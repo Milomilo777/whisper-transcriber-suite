@@ -3023,11 +3023,15 @@ class DownloadService:
 
         if not written:
             app.download_events.put(("subtitle_status", task, _("conversion failed")))
-            app.download_events.put((
+            # Terminal events carry the run's generation: a pause + resume
+            # landing after the ownership re-check above must not see this
+            # stale error flip the fresh run's row (see _post_terminal).
+            self._post_terminal(
                 "error", task,
                 "Captions were downloaded but none of the selected output "
                 "formats could be produced from them.",
-            ))
+                run_generation,
+            )
             return
 
         app.download_events.put((
