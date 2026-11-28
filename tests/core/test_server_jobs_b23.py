@@ -113,3 +113,43 @@ def test_failed_job_folder_with_an_unknown_file_is_still_retained(tmp_path):
             "an unaccounted engine artifact must retain the folder")
     finally:
         mgr.stop()
+
+
+# --- item 2: pause/resume must be refused while a job is settling ------------
+
+def test_pause_and_resume_are_refused_while_a_job_is_settling(tmp_path, monkeypatch):
+    """pause()/resume() must not flip a job that is already settling.
+
+    cancel() refuses once settling (the client must not see "cancelled" for a
+    finished job); pause()/resume() only checked terminal status, so a flip in
+    the settle window answered 200 OK and left job.paused set for ever — the
+    finished job then reported "paused": true in every poll.
+    """
+    observed: dict[str, bool] = {}
+
+    def writing(task, progress_cb=None, log_cb=None, language_cb=None):
+        base, _ = os.path.splitext(task.file_path)
+        with open(base + ".txt", "w", encoding="utf-8") as f:
+            f.write("transcript")
+        task.output_paths = [base + ".txt"]
+
+    mgr = _make_manager(tmp_path, writing)
+    original_settle = mgr._settle
+
+    def spying_settle(job, status, db, rid, duration, language,
+                      error="", *, guard_created=False):
+        observed["pause"] = mgr.pause(job.job_id)
+        observed["resume"] = mgr.resume(job.job_id)
+        observed["cancel"] = mgr.cancel(job.job_id)
+        return original_settle(job, status, db, rid, duration, language,
+                               error=error, guard_created=guard_created)
+
+    monkeypatch.setattr(mgr, "_settle", spying_settle)
+    try:
+        jid = mgr.submit_upload("clip.mp4", b"data", ["txt"])
+        job = _wait_terminal(mgr, jid)
+        assert job is not None and job.status == STATUS_FINISHED
+        assert observed == {"pause": False, "resume": False, "cancel": False}
+        assert job.paused is False
+    finally:
+        mgr.stop()
