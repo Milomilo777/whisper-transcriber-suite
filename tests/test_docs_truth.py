@@ -206,6 +206,24 @@ def test_build_doc_method_a_output_matches_the_spec(docs_by_file: dict[str, str]
     )
 
 
+def test_build_doc_macos_workflow_triggers_match_the_workflow_file(docs_by_file: dict[str, str]) -> None:
+    """BUILD.md must describe macos-app.yml's real triggers."""
+    build_md = docs_by_file.get("BUILD.md", "")
+    flat = re.sub(r"\s+", " ", build_md)
+    workflow = (
+        Path(__file__).resolve().parent.parent / ".github" / "workflows" / "macos-app.yml"
+    ).read_text(encoding="utf-8")
+    assert "workflow_dispatch" in workflow and re.search(r"push:\s*\n\s*branches:", workflow), (
+        "macos-app.yml is expected to allow dispatch and branch pushes"
+    )
+    assert "is `workflow_dispatch`-only" not in flat, (
+        "BUILD.md must not claim macos-app.yml only runs on manual dispatch"
+    )
+    assert "runs on manual dispatch or a push to its own build branches" in flat, (
+        "BUILD.md must state macos-app.yml's dispatch + branch-push triggers"
+    )
+
+
 def test_mcp_docs_describe_the_configurable_gpu_temperature_limit(docs_by_file: dict[str, str]) -> None:
     from core.server.mcp_control import SAFE_KEYS
 

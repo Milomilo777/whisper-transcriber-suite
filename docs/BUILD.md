@@ -426,8 +426,8 @@ gh release upload vX.Y.Z some_temp_dir\macos-dmg-arm64\WhisperTranscriberSuite-v
 Check each job's log for `[mac-spec] highest bundled minos` — that is the
 real minimum macOS of that .dmg; put it in the release notes.
 
-`macos-app.yml` is `workflow_dispatch`-only (see the file's own header
-comment) so it never fires by accident on a normal push. The repo is
+`macos-app.yml` runs on manual dispatch or a push to its own build branches,
+which are listed in the workflow. Pushes to `master` do not trigger it. The repo is
 public, so this no longer burns paid private-repo macOS minutes.
 
 </details>
