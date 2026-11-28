@@ -36,13 +36,27 @@ def _fields(text: str) -> set[str] | None:
 def catalog_problems(path: Path, source: dict[str, Any]) -> tuple[list[str], list[str]]:
     """(problems, missing keys) of one catalog file against the source messages."""
     problems: list[str] = []
+    duplicates: list[str] = []
+
+    def _pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        values: dict[str, Any] = {}
+        for name, value in pairs:
+            if name in values:
+                duplicates.append(name)
+            values[name] = value
+        return values
+
     try:
         raw = path.read_bytes()
-        doc = json.loads(raw.decode("utf-8"))
+        doc = json.loads(raw.decode("utf-8"), object_pairs_hook=_pairs)
     except (OSError, UnicodeDecodeError, ValueError) as e:
         return [f"not valid UTF-8 JSON: {e}"], []
     if b"\r" in raw:
         problems.append("has CR line endings (LF only)")
+    # json.loads keeps only the last of two copies of a key, so the older translation would
+    # silently fall out of the app too (app.i18n reads the file the same way).
+    problems.extend(f"{name!r} appears more than once; the last copy wins"
+                    for name in sorted(set(duplicates)))
     if not isinstance(doc, dict) or set(doc) != {"_meta", "messages"}:
         return problems + ["top level must be exactly _meta and messages"], []
     meta, messages = doc["_meta"], doc["messages"]
@@ -240,6 +254,18 @@ def test_validator_catches_bad_json_and_crlf(tmp_path: Path) -> None:
     crlf = _write(tmp_path, "fr", {})
     crlf.write_bytes(crlf.read_bytes().replace(b"\n", b"\r\n") + b"\r\n")
     assert any("CR" in p for p in catalog_problems(crlf, SOURCE)[0])
+
+
+def test_validator_catches_a_duplicated_key(tmp_path: Path) -> None:
+    """json.loads keeps the last copy of a doubled key, so one translation silently vanishes."""
+    path = _write(tmp_path, "de", {"Save": "Speichern"})
+    raw = json.dumps({"_meta": {"code": "de"}, "messages": {"Save": "Speichern (alt)",
+                                                            "Saved {name}": "Gespeichert"}},
+                     ensure_ascii=False).replace('"Save": "Speichern (alt)"',
+                                                 '"Save": "Speichern (alt)", "Save": "Speichern"')
+    path.write_text(raw, encoding="utf-8")
+    problems, _missing = catalog_problems(path, SOURCE)
+    assert any("'Save'" in p and "more than once" in p for p in problems), problems
 
 
 def test_shipped_catalog_rejects_blank_plural_form(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
