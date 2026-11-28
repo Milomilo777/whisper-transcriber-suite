@@ -162,7 +162,11 @@ def fetch_episode(url: str, *, timeout: float = 30.0) -> SmtvEpisode:
     Raises SmtvError on any failure shape so callers only need one
     except clause.
     """
-    page_url = (url or "").strip()
+    # clean_url, not a bare strip(): parse_episode_id accepted the URL
+    # after dropping invisible marks, so the GET must use that same
+    # cleaned text — urllib raises UnicodeEncodeError on a request line
+    # that still carries a zero-width space / bidi mark.
+    page_url = clean_url(url)
     parsed_id = parse_episode_id(page_url)
     if parsed_id is None:
         raise SmtvError(f"not an SMTV episode URL: {page_url!r}")
