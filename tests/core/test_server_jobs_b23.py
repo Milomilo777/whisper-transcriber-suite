@@ -1,0 +1,115 @@
+"""Slice b23 bug-hunt tests for the server job manager (jobs.py).
+
+Each test pins one defect found by reading the settle/reclaim path; all run
+against a stubbed transcribe callable (never the real model, no network).
+"""
+from __future__ import annotations
+
+import os
+import time
+from typing import Any
+
+import pytest
+
+from core.server.jobs import (
+    STATUS_ERROR,
+    STATUS_FINISHED,
+    JobManager,
+)
+
+
+def _wait_terminal(mgr: JobManager, job_id: str, timeout: float = 5.0) -> Any:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        job = mgr.get(job_id)
+        if job is not None and job.status in (
+            STATUS_FINISHED, STATUS_ERROR, "cancelled",
+        ):
+            return job
+        time.sleep(0.02)
+    return mgr.get(job_id)
+
+
+def _make_manager(tmp_path, transcribe_fn, **kw) -> JobManager:
+    mgr = JobManager(
+        transcribe_fn,
+        jobs_root=str(tmp_path / "server_jobs"),
+        outputs_root=str(tmp_path / "server_outputs"),
+        record_history=False,
+        **kw,
+    )
+    mgr.start()
+    return mgr
+
+
+# --- item 1: the settings file must not defeat the retained-folder proof -----
+
+def test_failed_job_with_settings_folder_is_reclaimed(tmp_path, monkeypatch):
+    """A failed job's folder must not be retained by the server's own settings.
+
+    The engine raised before writing anything, so the job folder ends up
+    holding only server-owned files: the marker, the empty keep guard and the
+    per-job settings file (.whisperproject.json, written because the job
+    carried options). None of them is a result, so the uncertainty proof in
+    _only_retained_files must pass and _drain must reclaim the folder. It
+    used to keep the folder for ever (and, after eviction, as an orphan no
+    purge ever touches), because the settings file was not accounted.
+    """
+    def boom(task, progress_cb=None, log_cb=None, language_cb=None):
+        raise RuntimeError("engine exploded")
+
+    mgr = _make_manager(tmp_path, boom)
+    settings_seen = {}
+
+    original_settle = mgr._settle
+
+    def spying_settle(job, status, db, rid, duration, language,
+                      error="", *, guard_created=False):
+        # The folder can be reclaimed the moment the job reads as terminal,
+        # so check the settings file here, while the folder still exists.
+        settings_seen["present"] = os.path.isfile(
+            os.path.join(job.work_dir, ".whisperproject.json"))
+        return original_settle(job, status, db, rid, duration, language,
+                               error=error, guard_created=guard_created)
+
+    monkeypatch.setattr(mgr, "_settle", spying_settle)
+    try:
+        jid = mgr.submit_upload("clip.mp4", b"data", ["txt"],
+                                options={"diarization_enabled": True})
+        job = _wait_terminal(mgr, jid)
+        assert job is not None and job.status == STATUS_ERROR
+        assert settings_seen == {"present": True}
+        deadline = time.time() + 5.0
+        while time.time() < deadline and os.path.isdir(job.work_dir):
+            time.sleep(0.02)
+        assert not os.path.isdir(job.work_dir), (
+            "job folder holding only server-owned files was never reclaimed")
+    finally:
+        mgr.stop()
+
+
+def test_failed_job_folder_with_an_unknown_file_is_still_retained(tmp_path):
+    """Genuinely unaccounted files still keep the folder (fail-closed intact)."""
+    def writes_unknown_then_raises(task, progress_cb=None, log_cb=None,
+                                   language_cb=None):
+        base, _ = os.path.splitext(task.file_path)
+        with open(base + ".mystery.bin", "wb") as f:
+            f.write(b"unknown engine artifact")
+        raise RuntimeError("engine exploded after writing")
+
+    mgr = _make_manager(tmp_path, writes_unknown_then_raises)
+    try:
+        jid = mgr.submit_upload("clip.mp4", b"data", ["txt"],
+                                options={"diarization_enabled": True})
+        job = _wait_terminal(mgr, jid)
+        assert job is not None and job.status == STATUS_ERROR
+        deadline = time.time() + 1.0
+        while time.time() < deadline and not os.path.isfile(
+                os.path.join(job.work_dir, "clip.mystery.bin")):
+            time.sleep(0.02)
+        # Give the worker's post-run reclaim a chance to run.
+        time.sleep(0.3)
+        assert os.path.isdir(job.work_dir), (
+            "an unaccounted engine artifact must retain the folder")
+    finally:
+        mgr.stop()

@@ -703,8 +703,10 @@ class JobManager:
     def _only_retained_files(self, directory: str, retained: set[str]) -> bool:
         """Prove an uncertain folder has no unaccounted-for files or links."""
         accounted = {os.path.normcase(os.path.abspath(path)) for path in retained}
+        # PROJECT_FILE_NAME is the settings file this server wrote for the job
+        # (never a result), so it must not keep the folder retained for ever.
         accounted.update(os.path.normcase(os.path.join(os.path.abspath(directory), name))
-                         for name in (_KEEP_FILE, _JOB_DIR_MARKER))
+                         for name in (_KEEP_FILE, _JOB_DIR_MARKER, PROJECT_FILE_NAME))
         pending = [directory]
         try:
             root = os.lstat(directory)
