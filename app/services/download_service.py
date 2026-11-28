@@ -1593,6 +1593,19 @@ class DownloadService:
                 raw_end = ""
         section_start = _parse_timecode(raw_start)
         section_end = _parse_timecode(raw_end)
+        # A mistyped bound ("0:00;60") must not silently download the whole
+        # video: refuse the submission and say so, the same input the
+        # Transcribe tab refuses. Blank and zero bounds stay "unset" below.
+        if (raw_start.strip() and section_start is None) or (
+            raw_end.strip() and section_end is None
+        ):
+            messagebox.showwarning(
+                _("Invalid time range"),
+                _("Invalid start time.") if (raw_start.strip() and section_start is None)
+                else _("Invalid end time."),
+                parent=app,
+            )
+            return
         # The fields default to "0:00:00"; treat a zero (or blank) bound as
         # "unset" so the default = the full video. A real 0:00:00 start is
         # the beginning anyway (== open-left) and a 0:00:00 end is
