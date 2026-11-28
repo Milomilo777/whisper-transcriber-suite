@@ -156,6 +156,9 @@ def build_payload(*, repo_root: Path, python: Path, build_dir: Path, dist_dir: P
     environment["PYTHONPATH"] = str(snapshot)
     environment["PYTHONHASHSEED"] = "0"
     environment["SOURCE_DATE_EPOCH"] = source_date_epoch
+    # The child's stdout goes to pyinstaller.log, which is read back as UTF-8;
+    # without this it encodes with the machine's legacy code page.
+    environment["PYTHONUTF8"] = "1"
     frozen_spec = snapshot / spec.relative_to(repo_root)
     command = [str(python), "-m", "PyInstaller", "--distpath", str(dist_dir),
                "--workpath", str(work_dir), str(frozen_spec)]
