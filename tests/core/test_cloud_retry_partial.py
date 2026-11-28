@@ -412,3 +412,38 @@ def test_gemini_keeps_finished_chunks_when_a_later_encode_fails(monkeypatch, tmp
     assert len(info.value.segments) == 1
     assert info.value.segments[0]["text"] == "hi"
     assert encodes["n"] == 2
+
+
+def test_google_keeps_finished_chunks_when_a_later_encode_fails(monkeypatch, tmp_path):
+    calls = {"n": 0}
+
+    def recognize(request=None, timeout=None):
+        calls["n"] += 1
+        return types.SimpleNamespace(results=[_result("hello", result_end=2.0)])
+
+    encodes = {"n": 0}
+
+    def failing_encode_from_second(audio_path, start, end):
+        encodes["n"] += 1
+        if encodes["n"] >= 2:
+            raise RuntimeError(
+                "ffmpeg could not prepare this file for the Google Cloud "
+                "backend (it may be corrupt or an unsupported format)")
+        p = tmp_path / "g0.flac"
+        p.write_bytes(b"\x00" * 1000)
+        return str(p)
+
+    monkeypatch.setattr(g, "_encode_chunk_flac", failing_encode_from_second)
+    backend = g.GoogleCloudSttBackend(config={})
+    backend._project_id = "p1"
+    backend._chunk_seconds = 10.0
+    monkeypatch.setattr(
+        backend, "_build_client",
+        lambda: types.SimpleNamespace(recognize=recognize))
+    monkeypatch.setattr(backend, "_cloud_speech_types", lambda: _FakeCloudSpeech)
+
+    with pytest.raises(PartialResultError) as info:
+        backend._run_standard("/no/such.wav", "auto", False, 30.0,
+                              None, None, None, None)
+    assert len(info.value.segments) == 1
+    assert calls["n"] == 1
