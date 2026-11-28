@@ -91,7 +91,9 @@ def test_a_failed_transcription_start_is_still_reported(tmp_path):
     assert any("could not be started" in entry for entry in order), order
 
 
-def test_no_success_cue_when_the_history_row_is_missing(tmp_path):
+def test_a_missing_history_row_is_reported_and_the_saved_file_still_announced(tmp_path):
+    """The history failure is logged first; the file is on disk, so the person
+    still gets the Downloaded line instead of only an error."""
     media = tmp_path / "clip.mp4"
     media.write_bytes(b"saved")
     order = []
@@ -104,5 +106,7 @@ def test_no_success_cue_when_the_history_row_is_missing(tmp_path):
     DownloadService(app)._finish(task, "finished", str(media))
 
     assert media.read_bytes() == b"saved"
-    assert any("history record update failed" in entry for entry in order)
-    assert not any("Downloaded" in entry for entry in order)
+    failed = [i for i, entry in enumerate(order) if "history record update failed" in entry]
+    announced = [i for i, entry in enumerate(order) if "Downloaded" in entry]
+    assert failed and announced, order
+    assert failed[0] < announced[0], order

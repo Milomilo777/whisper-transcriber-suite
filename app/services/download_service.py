@@ -4023,11 +4023,14 @@ class DownloadService:
                     task.status = "error"
                     task.end_time = time.time() if getattr(task, "end_time", None) is None else task.end_time
         # A synchronous chain error already persisted its outcome and notified the user.
-        recorded = not chain_settled and self._finish_history(
-            task, "error" if chain_error else status,
-            [saved_path] if saved_path else [], error=chain_error,
-        )
-        if recorded is not False and status == "finished" and saved_path:
+        # The history attempt comes first; a failed history write is logged by
+        # _finish_history, but the file IS saved, so the success cues still follow.
+        if not chain_settled:
+            self._finish_history(
+                task, "error" if chain_error else status,
+                [saved_path] if saved_path else [], error=chain_error,
+            )
+        if not chain_settled and status == "finished" and saved_path:
             app.log(
                 f"✓ Downloaded: {os.path.basename(saved_path)} "
                 f"({size_str}) → {os.path.dirname(saved_path) or '.'}"
