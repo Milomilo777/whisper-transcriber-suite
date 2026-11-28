@@ -41,7 +41,7 @@ def _escape_md_heading(title: str) -> str:
 
 def write(segments: list[dict], audio_path: str = "") -> str:
     title = _escape_md_heading(
-        os.path.basename(audio_path) if audio_path else "Transcript"
+        normalize_text(os.path.basename(audio_path)) if audio_path else "Transcript"
     )
     lines: list[str] = [f"# {title}", ""]
     for seg in segments:
