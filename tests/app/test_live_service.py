@@ -322,6 +322,28 @@ def test_transcribe_refuses_when_the_worker_already_exited(wired):
         lt.transcribe_chunk("chunk.wav")
 
 
+def test_a_chunk_registered_after_the_worker_died_burns_no_timeout(
+        wired, monkeypatch):
+    """The reader thread can finish (a worker crash, or stop()'s
+    teardown) while a consumer is inside transcribe_chunk but has not
+    registered its slot yet: _fail_all_pending then misses the slot and
+    the caller used to wait out the whole chunk timeout with no answer
+    possible, wedging the session (and Stop) for minutes. A worker that
+    dies right between two chunks must fail the next one immediately."""
+    import app.services.live_service as live_service
+
+    monkeypatch.setattr(live_service, "CHUNK_TIMEOUT_S", 5.0)
+    lt, proc = wired
+    proc.stdout.close_stream()   # the reader exits: dead, pending failed
+    assert _wait(lambda: not lt._reader.is_alive())
+    started = time.monotonic()
+    with pytest.raises(LiveWorkerError):
+        lt.transcribe_chunk("chunk.wav")
+    assert time.monotonic() - started < 2.0, (
+        "the chunk waited out the timeout with no answer possible"
+    )
+
+
 def test_stop_releases_pending_chunks(wired):
     lt, proc = wired
     box: dict = {}
