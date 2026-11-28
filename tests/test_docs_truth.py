@@ -173,6 +173,20 @@ def test_manual_steps_build_exit_codes_point_at_build_bat(docs_by_file: dict[str
     )
 
 
+def test_sample_clip_doc_matches_the_installers(docs_by_file: dict[str, str]) -> None:
+    """Only installer.iss names the clip; the embed installer packs the whole tree."""
+    clip_md = docs_by_file.get("SAMPLE_CLIP.md", "")
+    flat = re.sub(r"\s+", " ", clip_md)
+    # installer_embed.iss copies embed_build\* wholesale (its comment says so);
+    # only installer.iss lists assets\sample_clip.mp3 by name.
+    assert "`installer.iss` lists it by name" in flat, (
+        "SAMPLE_CLIP.md must say only installer.iss names the clip"
+    )
+    assert "`installer.iss` and `installer_embed.iss` list it by name" not in flat, (
+        "SAMPLE_CLIP.md must not claim installer_embed.iss lists the clip by name"
+    )
+
+
 def test_mcp_docs_describe_the_configurable_gpu_temperature_limit(docs_by_file: dict[str, str]) -> None:
     from core.server.mcp_control import SAFE_KEYS
 
