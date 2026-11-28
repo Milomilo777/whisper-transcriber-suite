@@ -7851,7 +7851,21 @@ class App(tk.Tk):
             self.post_to_main(lambda: self._yt_dlp_update_done(result))
 
         from core._threads import safe_thread
-        safe_thread(_work, name="yt-dlp-update")
+        try:
+            safe_thread(_work, name="yt-dlp-update")
+        except Exception:  # noqa: BLE001 - a failed start must not wedge the bar
+            # "can't start new thread": _yt_dlp_updating would stay True —
+            # blocking offer_yt_dlp_update for the whole session — and the
+            # bar would sit in its progress mode, whose only close path was
+            # this worker's done-callback. Same guard as the server
+            # start/stop and installer paths.
+            logger.exception("Could not start the yt-dlp update thread")
+            self._yt_dlp_updating = False
+            bar.show_result(
+                "Could not start the video downloader update. No worker thread was available.",
+                before=self.nb, can_retry=True,
+            )
+            self.log("Could not update the video downloader (no worker thread available).")
 
     def _yt_dlp_update_done(self, result: Any) -> None:
         self._yt_dlp_updating = False
