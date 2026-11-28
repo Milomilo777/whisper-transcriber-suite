@@ -91,6 +91,20 @@ def test_install_doc_names_the_default_output_formats(docs_by_file: dict[str, st
         )
 
 
+def test_install_doc_places_transcribe_after_download_checkbox(docs_by_file: dict[str, str]) -> None:
+    """INSTALL.md must point at the Download Videos tab checkbox, not Advanced."""
+    install_md = docs_by_file.get("INSTALL.md", "")
+    flat = re.sub(r"\s+", " ", install_md)
+    # Advanced has no control for auto_transcribe_after_download
+    # (app/dialogs/advanced.py); the checkbox lives on the Download Videos tab.
+    assert "**Transcribe after download** on this tab is ticked" in flat, (
+        "INSTALL.md must name the Download Videos tab checkbox"
+    )
+    assert "enabled in Advanced, the downloaded file is transcribed" not in flat, (
+        "INSTALL.md must not claim the auto-transcribe switch is in Advanced"
+    )
+
+
 def test_mcp_docs_describe_the_configurable_gpu_temperature_limit(docs_by_file: dict[str, str]) -> None:
     from core.server.mcp_control import SAFE_KEYS
 

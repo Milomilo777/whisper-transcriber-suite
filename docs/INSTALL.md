@@ -165,7 +165,7 @@ and `Ctrl+Y` to redo it. On a Mac, use `Cmd` in place of `Ctrl`.
 4. For audio only, change format to mp3/m4a
 5. Click **Download**
 
-If "Auto-transcribe after download" is enabled in Advanced, the downloaded file is transcribed automatically.
+If **Transcribe after download** on this tab is ticked, the downloaded file is transcribed automatically.
 
 - **YouTube** needs a small JavaScript helper (Deno) for yt-dlp. When a
   YouTube link is pasted and it is missing, an **Install YouTube helper**
