@@ -162,6 +162,17 @@ def test_manual_steps_theme_menu_path_matches_the_menubar(docs_by_file: dict[str
     )
 
 
+def test_manual_steps_build_exit_codes_point_at_build_bat(docs_by_file: dict[str, str]) -> None:
+    """build.bat's exit codes are documented in its own header, not docs/BUILD.md."""
+    steps_md = docs_by_file.get("MANUAL_STEPS.md", "")
+    assert "exit codes documented in `build.bat`'s own header" in steps_md, (
+        "MANUAL_STEPS.md must point at build.bat's header for the exit codes"
+    )
+    assert "exit codes documented in `docs/BUILD.md`" not in steps_md, (
+        "MANUAL_STEPS.md must not claim docs/BUILD.md documents build.bat's exit codes"
+    )
+
+
 def test_mcp_docs_describe_the_configurable_gpu_temperature_limit(docs_by_file: dict[str, str]) -> None:
     from core.server.mcp_control import SAFE_KEYS
 

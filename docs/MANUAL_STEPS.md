@@ -98,7 +98,7 @@ Restart. Auto-transcribe-after-download enqueues a transcription job with the de
 
 - App won't start: open `%LOCALAPPDATA%\WhisperTranscriberSuite\logs\app.log` — Phase 1.3 set up rotation; the most recent run is at the bottom
 - Config got corrupt: it's been renamed to `config.json.corrupt` next to the live file, defaults restored automatically (Phase 0 C2 fix)
-- PyInstaller build broken: run `build.bat verify` from the repo root to see which file is missing; exit codes documented in `docs/BUILD.md`
+- PyInstaller build broken: run `build.bat verify` from the repo root to see which file is missing; exit codes documented in `build.bat`'s own header
 
 ---
 
