@@ -268,6 +268,16 @@ class ModelDownloadDialog(tk.Toplevel):
         # so don't loop back into the same failing location blindly.
         if not dlg.saved:
             return False
+        # The retry worker re-reads the config from disk, but the app's
+        # long-lived copy kept the old (failing) folder until restart:
+        # _model_bytes_present and the Live tab read it, so the next
+        # transcription asked for the download again and a Live download
+        # targeted the folder that just failed. Mirror the two keys the
+        # picker committed (absent on hosts without an app config).
+        app_cfg = getattr(self.master, "app_config", None)
+        if isinstance(app_cfg, dict):
+            app_cfg["hub_folder"] = cfg.get("hub_folder")
+            app_cfg["model_path"] = cfg.get("model_path")
         return True
 
     def _apply_progress(self, payload: dict[str, Any]) -> None:
