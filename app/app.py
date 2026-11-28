@@ -1715,7 +1715,12 @@ class App(tk.Tk):
             if choice is not None:
                 return False
         else:
-            self.app_config.clear()
+            # Adopt the saved candidate in place. ``apply_choice`` only sets
+            # keys on a copy of this same dict, so an update reaches the same
+            # state; clearing first would blank the shared config for a moment,
+            # and a reader on another thread (telemetry senders, finish hooks,
+            # the local server) would see defaults instead of the user's
+            # choices in that window.
             self.app_config.update(candidate)
             if isinstance(self.app_config, LoadedConfig) and isinstance(candidate, LoadedConfig):
                 # save_config advanced the staged snapshot, not the live object's

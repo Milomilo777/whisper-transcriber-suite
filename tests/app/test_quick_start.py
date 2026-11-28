@@ -682,3 +682,41 @@ def test_every_offered_language_maps_back_to_a_transcribe_tab_name():
         assert qs.language_name_for(code) in names, code
     assert qs.language_name_for("") == ""
     assert qs.language_name_for("xx") == ""
+
+
+class _ReaderObservedConfig(dict):
+    """A live config a concurrent reader samples: a thread (the launch ping,
+    the finish hooks, the local server) may read ``app_config`` at any moment,
+    including between the two statements that adopt a saved candidate."""
+
+    def __init__(self, *args, observations: list, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self._observations = observations
+
+    def clear(self) -> None:  # noqa: D102 - sampled as a reader would see it
+        super().clear()
+        self._observations.append(dict(self))
+
+
+def test_finish_never_empties_the_live_config_a_reader_may_sample(monkeypatch, tmp_path):
+    """Applying the window's choices must not blank the shared config object.
+
+    Other threads read ``app_config`` directly (telemetry senders, the finish
+    hooks, the local server). ``clear()`` + ``update()`` exposed every key as
+    missing for the moment between the two calls; a reader in that window saw
+    defaults instead of the user's choices.
+    """
+    app_mod, fake, _saved = _fake_app(monkeypatch, tmp_path)
+    observed: list = []
+    fake.app_config = _ReaderObservedConfig(
+        fake.app_config, observations=observed,
+        telemetry_opt_in=False, install_id="kept",
+    )
+    app_mod.App._on_quick_start_done(  # type: ignore[arg-type]
+        fake, qs.QuickStartChoice("en", "fast", str(tmp_path)),
+    )
+    for sample in observed:
+        assert sample.get("telemetry_opt_in") is False
+        assert sample.get("whisper_model") == "large-v3"
+    assert fake.app_config["telemetry_opt_in"] is False
+    assert fake.app_config["whisper_model"] == "small"
