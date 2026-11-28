@@ -88,6 +88,24 @@ def test_unknown_memory_means_no_cap() -> None:
     assert acc.models_by_level("auto", 0.0) == acc.models_by_level("auto", 64.0)
 
 
+@pytest.mark.parametrize("code,plain", [
+    # the Transcribe tab's picker code (app.domain.languages), not Whisper's
+    ("zh-Hans,zh-CN", "zh"),
+    ("zh-Hant,zh-TW", "zh"),
+    ("iw", "he"),  # the app's legacy Hebrew code
+    ("pt-BR", "pt"),
+])
+def test_picker_codes_read_as_their_language(code: str, plain: str) -> None:
+    assert acc.models_by_level(code, 16.0) == acc.models_by_level(plain, 16.0)
+
+
+def test_the_chinese_picker_gets_the_measured_best_model() -> None:
+    # "zh-Hans,zh-CN" must resolve like "zh", whose measured Best is Turbo ΓÇö
+    # an unnormalised code fell through to the unmeasured Large v3.
+    assert acc.model_for_level("zh-Hans,zh-CN", "best", 16.0) == "large-v3-turbo"
+    assert acc.level_for_model("large-v3-turbo", "zh-Hans,zh-CN", 16.0) is not None
+
+
 # ------------------------------------------------------------- properties
 
 @pytest.mark.parametrize("language", LANGUAGES)

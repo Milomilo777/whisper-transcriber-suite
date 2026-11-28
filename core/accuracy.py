@@ -18,6 +18,7 @@ catalog model picked in Advanced settings) is "Custom" and is never rewritten.
 from __future__ import annotations
 
 from .hardware import fit_model_to_ram
+from .language_models import normalize
 from .language_defaults import recommended_model
 
 LEVELS: tuple[str, ...] = ("fast", "balanced", "best")
@@ -28,8 +29,9 @@ BALANCED_MODEL = "large-v3-turbo"
 def models_by_level(language: str | None, ram_gb: float = 0.0) -> dict[str, str]:
     """``{level: slug}`` for ``language`` (a Whisper code, ``"auto"`` or empty) on a
     computer with ``ram_gb`` of memory (0 = unknown, no cap)."""
-    fast = fit_model_to_ram(recommended_model(language, "fast"), ram_gb)
-    best = fit_model_to_ram(recommended_model(language, "best"), ram_gb)
+    code = normalize(language)
+    fast = fit_model_to_ram(recommended_model(code, "fast"), ram_gb)
+    best = fit_model_to_ram(recommended_model(code, "best"), ram_gb)
     balanced = fit_model_to_ram(BALANCED_MODEL, ram_gb)
     return {"fast": fast, "balanced": balanced, "best": best}
 
