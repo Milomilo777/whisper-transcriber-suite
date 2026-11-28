@@ -228,8 +228,8 @@ This needs **Python**, installable from https://python.org (tick "Add to PATH" d
 
 ### The model download stops or fails
 
-- Start the transcription again: the download continues where it stopped (the zip mirror and
-  huggingface.co both resume), it does not start from zero.
+- Start the transcription again: the download continues where it stopped
+  (huggingface.co resumes), it does not start from zero.
 - A model folder without `model.bin` is an unfinished download, not a model; the app offers to
   download it again.
 - The error box says why it failed. "Not enough free disk space" names the space needed: free it
