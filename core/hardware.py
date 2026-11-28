@@ -1309,11 +1309,20 @@ def _cpu_compute_type(value: Any) -> str:
 # "Copy diagnostics" button answered "did not complete".
 _DIAGNOSTICS_PROBE_TIMEOUT_S = 90.0
 
+# Budget for the wizard's snapshot / CUDA checks. The Hardware wizard itself
+# waits 60 s (app.widgets.hardware_wizard HardwareWizard.PROBE_TIMEOUT_S)
+# before giving up on a probe, and cuda_status's own bounded probes (10 s
+# driver + 15 s library load) plus the engine package imports can
+# legitimately exceed the shared 25 s default on a first-load antivirus
+# scan — the child died and the inconclusive CPU fallback was applied while
+# the UI was still patiently waiting for the real answer.
+_SNAPSHOT_PROBE_TIMEOUT_S = 60.0
+
 
 def isolated_cuda_status() -> CudaStatus:
     from .hardware_probe import query
     try:
-        return CudaStatus(**query("cuda")["cuda"])
+        return CudaStatus(**query("cuda", timeout=_SNAPSHOT_PROBE_TIMEOUT_S)["cuda"])
     except Exception:  # noqa: BLE001 - failure is unknown, not proof of CPU-only hardware
         logger.warning("Isolated hardware check did not complete", exc_info=True)
         return CudaStatus(False, False, reason="The hardware check did not complete.", inconclusive=True)
@@ -1322,7 +1331,7 @@ def isolated_cuda_status() -> CudaStatus:
 def probe_hardware_snapshot() -> tuple[list[Tier], CudaStatus]:
     from .hardware_probe import query
     try:
-        result = query("snapshot")
+        result = query("snapshot", timeout=_SNAPSHOT_PROBE_TIMEOUT_S)
         status = CudaStatus(**result["cuda"])
         tiers = [Tier(**item) for item in result["tiers"]]
         if not tiers:
