@@ -172,6 +172,25 @@ def test_system_status_reads_decimal_gpu_temperature(monkeypatch, reported, expe
     assert data["gpus"][0]["temperature_c"] == expected
 
 
+def test_system_status_reports_a_gpu_whose_memory_fields_are_unavailable(monkeypatch):
+    # nvidia-smi prints "[N/A]" for queries the driver cannot answer (same
+    # reason temperature uses _celsius); one such field must not erase every
+    # GPU from the report.
+    from core import config
+    from core.server import mcp_control
+    monkeypatch.setattr(config, "load_config", lambda: dict(config.DEFAULT_CONFIG))
+    monkeypatch.setattr(mcp_control, "models", lambda cfg: [])
+    monkeypatch.setattr(mcp_control.subprocess, "run", Mock(return_value=Mock(
+        returncode=0, stdout="GPU, [N/A], 8192, 40\nGPU, variant, 1024, [N/A], 55.5\n")))
+    data = call("system_status")["result"]["structuredContent"]
+    assert data["gpus"] == [
+        {"name": "GPU", "free_vram_mib": None, "total_vram_mib": 8192,
+         "temperature_c": 40},
+        {"name": "GPU, variant", "free_vram_mib": 1024, "total_vram_mib": None,
+         "temperature_c": 56},
+    ]
+
+
 def test_local_job_preserves_original_and_exports_before_done(tmp_path):
     from core.server.jobs import JobManager, STATUS_FINISHED
     source = tmp_path / "media.wav"
