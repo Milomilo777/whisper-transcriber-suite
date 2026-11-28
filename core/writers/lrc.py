@@ -17,6 +17,11 @@ def write(segments: list[dict], audio_path: str = "") -> str:
         title = title.replace("[", "").replace("]", "")
         lines.append(f"[ti:{replace_lone_surrogates(title)}]")
     for seg in segments:
+        if not isinstance(seg, dict):
+            # A hand-edited transcript JSON can carry a null / bare string
+            # among the segments; skip it like the other writers do instead
+            # of aborting the whole .lrc on seg.get().
+            continue
         # coerce_seconds: clamp a malformed start (None / non-numeric /
         # non-finite) instead of aborting the whole .lrc.
         start = coerce_seconds(seg.get("start"))

@@ -50,6 +50,11 @@ def write(
         )
     cues: list[dict] = []
     for seg, translated in zip(segments, translations):
+        if not isinstance(seg, dict):
+            # A hand-edited transcript JSON can carry a null / bare string
+            # among the segments; skip it like the other writers do instead
+            # of aborting the whole .srt on seg.get().
+            continue
         original = normalize_text(seg.get("text", ""))
         translated_line = normalize_text(translated or "")
         if not original and not translated_line:

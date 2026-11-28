@@ -32,6 +32,11 @@ def fmt_express_scribe_time(seconds: float) -> str:
 def write(segments: list[dict], audio_path: str = "") -> str:
     lines: list[str] = []
     for seg in segments:
+        if not isinstance(seg, dict):
+            # A hand-edited transcript JSON can carry a null / bare string
+            # among the segments; skip it like the other writers do instead
+            # of aborting the whole file on seg.get().
+            continue
         # labelled_text: same prefix + normalized text, but "" when the
         # segment is empty, so it gets no dangling "Speaker: " label.
         text = labelled_text(seg)

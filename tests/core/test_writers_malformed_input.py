@@ -48,6 +48,15 @@ _TEXT_FORMATS = [
 
 _BINARY_FORMATS = ["docx", "pdf", "smtv_docx"]
 
+# A hand-edited transcript JSON can carry a ``null`` (or a bare string /
+# number) among the segments. prepare_cues' contract says such entries
+# "carry no text and are skipped: one hand-edited ``null`` in the list must
+# not abort the whole file"; srt / vtt / ass / txt / otr already do. The
+# rest of the registry used to AttributeError on seg.get() and drop that
+# entire output file while its valid neighbours wrote fine. (json is not
+# listed here: its writer is covered by its own sweep.)
+JUNK_SEGMENTS = [None, "junk", 5]
+
 # One malformed segment per failure mode a hand-edited / externally
 # produced transcript can actually carry; the trailing segment proves the
 # write did not abort before reaching valid content.
@@ -93,6 +102,33 @@ def test_bilingual_srt_writer_survives_malformed_timestamps():
 
     body = bilingual_srt.write(
         [*BAD_SEGMENTS, GOOD_SEGMENT], ["t"] * (len(BAD_SEGMENTS) + 1)
+    )
+    assert "KEEP" in body
+
+
+# --- non-dict segment entries -----------------------------------------------
+
+
+@pytest.mark.parametrize("fmt", [f for f in _TEXT_FORMATS if f != "json"])
+def test_text_writer_skips_non_dict_segments(fmt):
+    body = get_writer(fmt)([*JUNK_SEGMENTS, GOOD_SEGMENT], "audio.wav")
+    assert "KEEP" in body
+
+
+@pytest.mark.parametrize("fmt", _BINARY_FORMATS)
+def test_binary_writer_skips_non_dict_segments(fmt):
+    payload = _binary_payload(fmt, [*JUNK_SEGMENTS, GOOD_SEGMENT])
+    if fmt == "pdf":
+        assert payload[:5] == b"%PDF-"
+    else:
+        assert payload[:4] == b"PK\x03\x04"
+
+
+def test_bilingual_srt_writer_skips_non_dict_segments():
+    from core.writers import bilingual_srt
+
+    body = bilingual_srt.write(
+        [*JUNK_SEGMENTS, GOOD_SEGMENT], ["", "", "", "KEEP translated"]
     )
     assert "KEEP" in body
 
