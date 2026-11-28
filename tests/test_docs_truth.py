@@ -292,6 +292,18 @@ def test_tutorial_names_the_published_release_assets(docs_by_file: dict[str, str
     assert ASSET.match("WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe")
 
 
+def test_tutorial_default_formats_match_config(docs_by_file: dict[str, str]) -> None:
+    """The tutorial's default formats line must match DEFAULT_CONFIG."""
+    from core.config import DEFAULT_CONFIG
+
+    tut_path = Path(__file__).resolve().parent.parent / "docs" / "tutorial" / "INSTALL_AND_USE.md"
+    flat = re.sub(r"\s+", " ", tut_path.read_text(encoding="utf-8"))
+    expected = "` + `".join(DEFAULT_CONFIG["output_formats"])
+    assert f"Default is `{expected}`." in flat, (
+        "tutorial must state the DEFAULT_CONFIG output_formats as the default"
+    )
+
+
 def test_mcp_docs_describe_the_configurable_gpu_temperature_limit(docs_by_file: dict[str, str]) -> None:
     from core.server.mcp_control import SAFE_KEYS
 

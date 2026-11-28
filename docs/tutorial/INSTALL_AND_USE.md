@@ -57,7 +57,7 @@ that it's fully offline.
    shows them with an **Open** button.
 
 **Output formats** (srt, vtt, txt, json, docx, pdf, …) are chosen in
-**Advanced settings**. Default is `srt` + `json`.
+**Advanced settings**. Default is `srt` + `json` + `txt`.
 
 ---
 
