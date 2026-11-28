@@ -372,8 +372,12 @@ class VoiceCloneWorker:
             slot["event"].set()
             return
         if event == "model_error":
-            # A model_error usually accompanies an "error" event for the
-            # same request; nothing extra to do beyond the log line above.
+            # The worker emits this on its own when its voice runtime cannot
+            # initialise (a broken SciPy DLL on Windows) and then exits: the
+            # "exited unexpectedly" line alone hid the real, actionable
+            # cause. Say what the worker reported (a throwing log callback
+            # must not take the session's only reader down).
+            self._log_line(str(msg.get("message") or "model error"))
             return
 
     def _fail_all_pending(self, reason: str) -> None:
