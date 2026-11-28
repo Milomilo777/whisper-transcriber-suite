@@ -4222,7 +4222,22 @@ class App(tk.Tk):
             self.post_to_main(lambda: self._js_runtime_install_done(result, error))
 
         from core._threads import safe_thread
-        safe_thread(_work, name="deno-install")
+        try:
+            safe_thread(_work, name="deno-install")
+        except Exception:  # noqa: BLE001 - a failed start must not kill the feature
+            # "can't start new thread": _js_runtime_installing would stay True
+            # and the button disabled for the whole session.
+            logger.exception("Could not start the Deno-install thread")
+            self._js_runtime_installing = False
+            if button is not None:
+                try:
+                    button.state(["!disabled"])
+                except tk.TclError:
+                    pass
+            self.format_status_var.set(
+                _("Could not install the YouTube helper: {error}",
+                  error="No worker thread was available."))
+            self.log("YouTube helper (Deno) install could not start; try again.")
 
     def _js_runtime_install_done(self, path: str, error: str) -> None:
         self._js_runtime_installing = False
@@ -4583,7 +4598,19 @@ class App(tk.Tk):
             finally:
                 state["done"] = True
 
-        threading.Thread(target=_work, name="optdeps-install", daemon=True).start()
+        try:
+            threading.Thread(target=_work, name="optdeps-install", daemon=True).start()
+        except Exception:  # noqa: BLE001 - a failed start must not orphan the window
+            # "can't start new thread": the install window's only close path
+            # was the worker observing the cancel event, so without this the
+            # window (and its disabled Cancel) could never go away.
+            logger.exception("Could not start the optional-install thread")
+            try:
+                win.destroy()
+            except tk.TclError:
+                pass
+            self.log(f"{friendly} install could not start; continuing without it.")
+            return False
 
         def _poll() -> None:
             if state["done"]:
@@ -6541,7 +6568,19 @@ class App(tk.Tk):
                 msg = str(e)
                 self.post_to_main(lambda: self._on_server_failed(msg))
 
-        _t.Thread(target=_work, name="server-start", daemon=True).start()
+        try:
+            _t.Thread(target=_work, name="server-start", daemon=True).start()
+        except Exception:  # noqa: BLE001 - a failed start must not wedge the toggle
+            # "can't start new thread" (thread/handle exhaustion): without
+            # this the toggle stays disabled and _server_busy stays True for
+            # the whole session. Same guard as tabs.py / live_tab.py.
+            logger.exception("Could not start the server-start thread")
+            self._server_busy = False
+            self.server_toggle_btn.config(text=_("Start web access"), state="normal")
+            self.server_open_btn.config(state="disabled")
+            self.server_status_var.set(pgettext("web access status", "Off"))
+            self.server_url_var.set("")
+            self.log("Could not start web access (no worker thread available).")
 
     def _stop_server_async(self) -> None:
         import threading as _t
@@ -6561,7 +6600,22 @@ class App(tk.Tk):
                 self._server_handle = None
                 self.post_to_main(self._on_server_stopped)
 
-        _t.Thread(target=_work, name="server-stop", daemon=True).start()
+        try:
+            _t.Thread(target=_work, name="server-stop", daemon=True).start()
+        except Exception:  # noqa: BLE001 - a failed start must not wedge the toggle
+            # The stop never happened: the server is still running, so restore
+            # the toggle instead of leaving it disabled on "Stopping...".
+            logger.exception("Could not start the server-stop thread")
+            self._server_busy = False
+            running = handle is not None and handle.is_running()
+            self.server_toggle_btn.config(
+                text=_("Stop web access") if running else _("Start web access"),
+                state="normal")
+            self.server_open_btn.config(state="normal" if running else "disabled")
+            self.server_status_var.set(
+                _("Running on this computer.") if running
+                else pgettext("web access status", "Off"))
+            self.log("Could not stop web access (no worker thread available); try again.")
 
     def _on_server_started(
         self, urls: list[str], port: int, share_lan: bool
