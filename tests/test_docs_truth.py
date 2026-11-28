@@ -59,6 +59,21 @@ def test_cli_flags_in_docs(user_docs_content: str) -> None:
     assert not missing, f"CLI flags missing from docs: {missing}"
 
 
+def test_install_doc_default_model_matches_fresh_install(docs_by_file: dict[str, str]) -> None:
+    """INSTALL.md must name the model a fresh install actually starts on."""
+    from core.config import FRESH_INSTALL_MODEL_SLUG
+
+    install_md = docs_by_file.get("INSTALL.md", "")
+    flat = re.sub(r"\s+", " ", install_md)
+    assert f"The default model is `{FRESH_INSTALL_MODEL_SLUG}`" in flat, (
+        "INSTALL.md troubleshooting must name the fresh-install default "
+        f"model ({FRESH_INSTALL_MODEL_SLUG})"
+    )
+    assert "Skip** to keep the defaults (Large v3 Turbo, about 1.6 GB)" in flat, (
+        "INSTALL.md quick start must state the Skip default (large-v3-turbo, ~1.6 GB)"
+    )
+
+
 def test_mcp_docs_describe_the_configurable_gpu_temperature_limit(docs_by_file: dict[str, str]) -> None:
     from core.server.mcp_control import SAFE_KEYS
 
