@@ -5,7 +5,7 @@ merge_with_next on hand-edited word records.
 """
 from __future__ import annotations
 
-from core.segment_ops import split_viewer_cue
+from core.segment_ops import split_at, split_viewer_cue
 
 
 def test_split_viewer_cue_rejects_word_clocks_that_overlap_the_boundary():
@@ -38,3 +38,19 @@ def test_split_viewer_cue_still_prefers_word_clocks_when_ordered():
     }
     left, right = split_viewer_cue(cue, 5)
     assert (left["end"], right["start"]) == (3.0, 6.0)
+
+
+def test_split_at_keeps_tiny_cue_times_forward():
+    # A duration below the 1e-9 clamp slack must not let the second clamp
+    # push the split point before the segment start: that made the left cue
+    # end before it started.
+    seg = [{"start": 10.0, "end": 10.0 + 1e-15, "text": "ab cd"}]
+    left, right = split_at(seg, 0, 3)
+    assert left["start"] <= left["end"] <= right["start"] <= right["end"]
+    assert (left["text"], right["text"]) == ("ab", "cd")
+
+
+def test_split_at_clamp_still_splits_normal_cues_interior():
+    seg = [{"start": 0.0, "end": 10.0, "text": "ab cd"}]
+    left, right = split_at(seg, 0, 3)
+    assert left["start"] < left["end"] <= right["start"] < right["end"]
