@@ -385,16 +385,23 @@ class WhisperDecode:
                         clips = kwargs.get("clip_timestamps")
                         if clips is not None and not (isinstance(clips, (str, list)) and len(clips) == 0):
                             stamps = [float(t) for t in (clips.split(",") if isinstance(clips, str) else clips)]
-                            relative = []
-                            for i in range(0, len(stamps), 2):
-                                end = stamps[i + 1] if i + 1 < len(stamps) else float("inf")
-                                if end > cursor:
-                                    relative.append(max(0.0, stamps[i] - cursor))
-                                    if i + 1 < len(stamps):
-                                        relative.append(end - cursor)
-                            if not relative:
-                                return
-                            options["clip_timestamps"] = relative
+                            if stamps == [0.0]:
+                                # "0" is faster-whisper's own whole-file marker,
+                                # and the only value under which it still runs
+                                # the VAD filter; a retry must keep that (a
+                                # rewritten [0.0] silently disabled the filter).
+                                options.pop("clip_timestamps", None)
+                            else:
+                                relative = []
+                                for i in range(0, len(stamps), 2):
+                                    end = stamps[i + 1] if i + 1 < len(stamps) else float("inf")
+                                    if end > cursor:
+                                        relative.append(max(0.0, stamps[i] - cursor))
+                                        if i + 1 < len(stamps):
+                                            relative.append(end - cursor)
+                                if not relative:
+                                    return
+                                options["clip_timestamps"] = relative
                         if isinstance(audio, (str, os.PathLike)):
                             source = _slice_audio_from(str(audio), cursor, _checkpoint.partials_dir())
                             temporary.append(source)
