@@ -980,7 +980,12 @@ def normalize_options(raw: Any) -> dict[str, Any]:
             coerced: Any = _coerce_bool(value)
         elif kind == "float01":
             f = _coerce_float(value)
-            coerced = None if f is None else max(0.0, min(1.0, f))
+            # A non-finite value is not a threshold: NaN would survive this
+            # clamp whole (min(1.0, nan) is 1.0 because NaN compares False)
+            # and silently pick the most aggressive setting. Drop it, the way
+            # _coerce_int drops non-finite int options.
+            coerced = (None if f is None or not math.isfinite(f)
+                       else max(0.0, min(1.0, f)))
         elif kind == "int_nonneg":
             i = _coerce_int(value)
             coerced = None if i is None else _clamp_int(key, max(0, i))
