@@ -471,3 +471,53 @@ def test_unknown_duration_plan_follows_configured_chunk_seconds():
     plan = na.unknown_duration_plan(10.0)
     assert plan[0] == (0.0, 10.0)
     assert plan[-1][1] >= 16 * 3600
+
+
+# ---------------------------------------------------------------- word timestamps
+
+
+def test_word_timestamps_survive_a_silent_first_window(monkeypatch):
+    """A clean word-timestamp call with an EMPTY chunks list means "no speech
+    in this window", not "the model cannot time words" (unsupported models
+    RAISE). Caching False there made every later spoken window fall back to
+    plain text, silently losing word timestamps for the whole file.
+    """
+    import numpy as np
+
+    calls: list[str] = []
+
+    def fake_pipe(inputs, **kwargs):
+        if kwargs.get("return_timestamps") == "word":
+            calls.append("word")
+            if not np.any(inputs["raw"]):  # a silent window
+                return {"text": "", "chunks": []}
+            calls.append("words-ok")
+            return {
+                "text": "hello world",
+                "chunks": [
+                    {"text": " hello", "timestamp": (0.0, 0.5)},
+                    {"text": " world", "timestamp": (0.5, 1.0)},
+                ],
+            }
+        calls.append("plain")
+        return {"text": "hello world"}
+
+    def fake_decode(audio_path, start, end):
+        return np.zeros(16000, dtype=np.float32) if start == 0 else np.ones(
+            16000, dtype=np.float32)
+
+    monkeypatch.setattr(na, "_decode_window", fake_decode)
+    monkeypatch.setattr(na, "plan_chunks", lambda *a, **k: [(0, 1), (1, 2)])
+
+    backend = na.NvidiaAsrBackend()
+    backend._ready = True
+    backend._pipe = fake_pipe
+
+    segs, _info = backend.transcribe_to_segments("x.wav", duration=2.0,
+                                                 want_words=True)
+    # The spoken window must still go through the word-timestamp call...
+    assert calls.count("word") >= 2
+    # ...and yield word timings instead of degrading to plain text.
+    word_segs = [s for s in segs if s.get("words")]
+    assert word_segs, "word timestamps lost after a silent first window"
+    assert backend._supports_word_ts is True

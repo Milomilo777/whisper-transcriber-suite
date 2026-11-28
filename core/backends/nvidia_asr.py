@@ -717,10 +717,18 @@ class NvidiaAsrBackend(Backend):
                     return_timestamps="word",
                     chunk_length_s=PIPELINE_CHUNK_LENGTH_S,
                 )
-                has = bool(isinstance(res, dict) and res.get("chunks"))
-                self._supports_word_ts = has
-                if has:
+                if isinstance(res, dict) and res.get("chunks"):
+                    self._supports_word_ts = True
                     return res, True
+                # A CLEAN return without chunks is NOT "the model cannot time
+                # words" — an unsupported model RAISES on that path (the
+                # except below caches that). No chunks on a clean return means
+                # this window simply has no recognisable speech. Cache True so
+                # the spoken windows that follow a silent FIRST window keep
+                # their word timestamps, and reuse this call's own text
+                # (usually empty) instead of running the window a second time.
+                self._supports_word_ts = True
+                return res, False
             except Exception as exc:  # noqa: BLE001 — model lacks word-timestamp path
                 from ..hardware import classify_cuda_load_failure
                 if (isinstance(exc, RuntimeError) and self._device.startswith("cuda")
