@@ -376,3 +376,39 @@ def test_words_are_joined_without_spaces_for_unspaced_scripts():
 ])
 def test_uses_no_word_spaces(code, want):
     assert g.uses_no_word_spaces(code) is want
+
+
+# --- DEFECT: an ffmpeg encode failure on a LATER chunk must keep the
+# finished chunks, exactly like a network failure on a later chunk does.
+
+
+def test_gemini_keeps_finished_chunks_when_a_later_encode_fails(monkeypatch, tmp_path):
+    backend = cs.CloudSttBackend(
+        config={"cloud_stt_api_key": "fake", "cloud_stt_model": "m"})
+    backend.load()
+    backend._chunk_seconds = 10.0
+    encodes = {"n": 0}
+
+    def failing_encode_from_second(audio_path, start, end):
+        encodes["n"] += 1
+        if encodes["n"] >= 2:
+            # The source file went unreadable mid-run (e.g. a network share
+            # dropped) — the chunk never gets encoded, let alone sent.
+            raise RuntimeError(
+                "ffmpeg could not prepare this file for the cloud backend "
+                "(it may be corrupt or an unsupported format)")
+        p = tmp_path / "c0.flac"
+        p.write_bytes(b"\x00" * 1000)
+        return str(p)
+
+    monkeypatch.setattr(cs, "_encode_chunk_flac", failing_encode_from_second)
+    monkeypatch.setattr(
+        cs.CloudSttBackend, "_transcribe_one_chunk",
+        lambda self, flac_path, prompt, log_cb=None:
+            "[00:00:00.000 --> 00:00:01.000] hi")
+
+    with pytest.raises(PartialResultError) as info:
+        backend.transcribe_to_segments("/no/such.wav", duration=30.0)
+    assert len(info.value.segments) == 1
+    assert info.value.segments[0]["text"] == "hi"
+    assert encodes["n"] == 2
