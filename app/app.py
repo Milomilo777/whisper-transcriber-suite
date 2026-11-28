@@ -2548,7 +2548,7 @@ class App(tk.Tk):
         # The format picker blocks in wait_window, inside which the exit can
         # tear the app down; do not write the converted file (or touch the
         # destroyed console) after that.
-        if self._closing:
+        if getattr(self, "_closing", False):
             return
 
         try:
@@ -3276,7 +3276,7 @@ class App(tk.Tk):
             pass
         # The exit can run (and destroy the root) inside the wait_window above;
         # the resync below must not touch the destroyed pickers then.
-        if self._closing:
+        if getattr(self, "_closing", False):
             return
         self._refresh_engine_selector()
         self._refresh_model_selector()
@@ -4501,7 +4501,7 @@ class App(tk.Tk):
         # loop above while no task is queued: the app can be torn down and the
         # root destroyed before this returns. Whatever the dialog reported,
         # the continuation must not touch widgets or report success then.
-        if self._closing:
+        if getattr(self, "_closing", False):
             return False
         if dialog.success:
             # v1.0.3 — lazy model load.
