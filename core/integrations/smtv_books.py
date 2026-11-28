@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import os
+import http.client
 import time
 import urllib.parse
 import urllib.request
@@ -192,7 +193,10 @@ def fetch_cover(book: Book, *, timeout: float = 15.0, limit: int = 2_000_000) ->
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             ctype = str(resp.headers.get("Content-Type", ""))
             data = resp.read(limit + 1)
-    except OSError:
+    except (OSError, http.client.HTTPException):
+        # IncompleteRead (the server closed the connection mid-body) and the
+        # other pure http.client errors are not OSError subclasses, but they
+        # are the same "network did not allow a refresh" shape.
         if cached:
             return cached[0]
         raise
