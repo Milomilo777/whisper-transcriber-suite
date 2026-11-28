@@ -6230,6 +6230,19 @@ class App(tk.Tk):
         self.refresh_download_queue()
 
     def remove_task(self, t: TranscriptionTask) -> None:
+        # Status guard (mirrors cancel()/pause()/resume()): the right-click
+        # menus pick their entries from the status at popup time and tk_popup
+        # keeps the poll loop — dispatch included — running while the menu is
+        # up, so a row that read "waiting" then can already be "running" on a
+        # worker when its Remove item is clicked. Removing a task a live
+        # worker holds would drop its row while the run continues, with no
+        # way left to cancel it.
+        if getattr(t, "status", "") in ("running", "paused"):
+            self.log(
+                f"Remove skipped: {os.path.basename(t.file_path)} already "
+                f"started running; cancel it instead."
+            )
+            return
         if t.status == "waiting":
             # Never started, so no worker reports it: release the Download row that waits on
             # it, as cancel() does, or that row stays "transcribing" for good (review, 2026-10-21).
