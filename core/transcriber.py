@@ -3971,6 +3971,14 @@ def transcribe(
             while not MODEL_READY:
                 if MODEL_ERROR:
                     raise RuntimeError(MODEL_ERROR)
+                if getattr(task, "cancelled", False):
+                    # A cancel that lands while the (lazy) model reload is in
+                    # flight must end the task now, like every other
+                    # pre-decode stage — not pin the worker until the load
+                    # finishes. Nothing has been decoded, so there is no
+                    # checkpoint or output to preserve.
+                    log("Task cancelled", log_cb)
+                    return
                 time.sleep(0.5)
 
             # Per-file backend re-resolution above can select the default
