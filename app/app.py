@@ -4718,6 +4718,10 @@ class App(tk.Tk):
         from app.dialogs.media_audio import choose_queued_audio
         if not choose_queued_audio(self, task):
             return
+        # The picker's wait_window can span the app teardown (the exit runs
+        # inside it): queue nothing and touch no widget after that.
+        if getattr(self, "_closing", False):
+            return
         if self._same_job_active(task):
             # A second click (the button showed no change) queued the same job twice
             # (screenshot reviews, 2026-10-21): show the one that is there. Another part of
@@ -5237,7 +5241,10 @@ class App(tk.Tk):
             task = TranscriptionTask(path)
             if self._apply_task_options(task) is False:
                 return count
-            if not choose_queued_audio(self, task):
+            accepted = choose_queued_audio(self, task)
+            if getattr(self, "_closing", False):
+                break
+            if not accepted:
                 continue
             if self._same_job_active(task):
                 # Same rule as add(): a job already waiting, running or paused for this
@@ -5246,7 +5253,9 @@ class App(tk.Tk):
                 continue
             self.queue.append(task)
             count += 1
-        if count:
+        # The audio picker's wait_window can span the app teardown; the
+        # post-teardown tab select / tree rebuild must not run then.
+        if count and not getattr(self, "_closing", False):
             self.pb["value"] = 0
             self.nb.select(self.t2)
             self.refresh()
