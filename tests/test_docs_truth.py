@@ -133,6 +133,22 @@ def test_install_doc_does_not_mention_the_retired_zip_mirror(docs_by_file: dict[
     )
 
 
+def test_manual_steps_model_section_matches_the_picker(docs_by_file: dict[str, str]) -> None:
+    """MANUAL_STEPS.md section D must not claim the model picker is missing."""
+    from core.model_manager import _RETIRED_MIRROR_KEYS
+
+    steps_md = docs_by_file.get("MANUAL_STEPS.md", "")
+    flat = re.sub(r"\s+", " ", steps_md)
+    assert "no UI picker yet" not in flat, (
+        "MANUAL_STEPS.md must not claim the Whisper model picker is missing"
+    )
+    for key in _RETIRED_MIRROR_KEYS:
+        assert f"`{key}`" not in flat, (
+            f"MANUAL_STEPS.md must not tell readers to set the retired mirror "
+            f"key '{key}'"
+        )
+
+
 def test_mcp_docs_describe_the_configurable_gpu_temperature_limit(docs_by_file: dict[str, str]) -> None:
     from core.server.mcp_control import SAFE_KEYS
 
