@@ -224,6 +224,38 @@ def test_build_doc_macos_workflow_triggers_match_the_workflow_file(docs_by_file:
     )
 
 
+def test_cloud_stt_doc_labels_match_the_advanced_dialog(docs_by_file: dict[str, str]) -> None:
+    """CLOUD_STT.md's setup steps must name the real box title and dropdown entry."""
+    from core.backends.availability import engine_choices
+
+    cloud_md = docs_by_file.get("CLOUD_STT.md", "")
+    flat = re.sub(r"\s+", " ", cloud_md)
+    gemini_label = next(label for label, value in engine_choices(False)
+                        if value == "cloud_stt")
+    assert "Cloud Speech-to-Text (Gemini)" in flat, (
+        "CLOUD_STT.md must name the Advanced dialog's Gemini box title"
+    )
+    assert gemini_label in flat, (
+        "CLOUD_STT.md must name the Backend dropdown's human label for cloud_stt"
+    )
+    assert "dropdown to `cloud_stt`" not in flat, (
+        "CLOUD_STT.md must not present the internal value as a dropdown choice"
+    )
+
+
+def test_cloud_stt_docs_do_not_claim_a_shown_gemini_minute_cap(docs_by_file: dict[str, str]) -> None:
+    """No Gemini free-minutes figure is displayed anywhere in the Advanced dialog."""
+    for name in ("CLOUD_STT.md", "CONFIG.md"):
+        flat = re.sub(r"\s+", " ", docs_by_file.get(name, ""))
+        assert "figure shown in the Advanced dialog" not in flat, (
+            f"{name} must not claim cloud_stt_free_minutes_cap is shown in the UI"
+        )
+    flat = re.sub(r"\s+", " ", docs_by_file.get("CLOUD_STT.md", ""))
+    assert "Cloud minutes used so far" in flat, (
+        "CLOUD_STT.md must describe the actual minutes label"
+    )
+
+
 def test_mcp_docs_describe_the_configurable_gpu_temperature_limit(docs_by_file: dict[str, str]) -> None:
     from core.server.mcp_control import SAFE_KEYS
 
