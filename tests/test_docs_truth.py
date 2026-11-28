@@ -350,6 +350,23 @@ def test_release_process_step8_lists_the_published_assets(docs_by_file: dict[str
     )
 
 
+def test_speed_meter_doc_does_not_describe_a_wizard_benchmark(docs_by_file: dict[str, str]) -> None:
+    """The hardware wizard has no speed benchmark, so SPEED_METER.md must not cite one."""
+    wizard = (
+        Path(__file__).resolve().parent.parent / "app" / "widgets" / "hardware_wizard.py"
+    ).read_text(encoding="utf-8")
+    assert "no speed benchmark" in wizard, (
+        "assumption check: the wizard must still document that it has no benchmark"
+    )
+    flat = re.sub(r"\s+", " ", docs_by_file.get("SPEED_METER.md", ""))
+    assert "wizard's benchmark" not in flat, (
+        "SPEED_METER.md must not reference a hardware-wizard benchmark that does not exist"
+    )
+    assert "The hardware wizard runs no speed benchmark" in flat, (
+        "SPEED_METER.md must state the wizard has no benchmark"
+    )
+
+
 def test_mcp_docs_describe_the_configurable_gpu_temperature_limit(docs_by_file: dict[str, str]) -> None:
     from core.server.mcp_control import SAFE_KEYS
 
