@@ -308,7 +308,7 @@ def test_release_process_doc_version_sources_are_honest(docs_by_file: dict[str, 
     """RELEASE_PROCESS.md must not claim the root specs derive a version."""
     rel_md = docs_by_file.get("RELEASE_PROCESS.md", "")
     flat = re.sub(r"\s+", " ", rel_md)
-    # The root specs embed no version at all; only the macOS spec reads one
+    # The Windows specs use fixed output names; the macOS spec reads the version
     # (core.__version__, whisper_project_mac.spec:87).
     assert "derive their version from these sources" not in flat, (
         "RELEASE_PROCESS.md must not claim the root PyInstaller specs derive "
@@ -316,6 +316,37 @@ def test_release_process_doc_version_sources_are_honest(docs_by_file: dict[str, 
     )
     assert "specs read the version from `pyproject.toml` automatically" not in flat, (
         "RELEASE_PROCESS.md must not claim the specs read pyproject.toml"
+    )
+
+
+def test_release_process_doc_points_at_real_migration_code(docs_by_file: dict[str, str]) -> None:
+    """RELEASE_PROCESS.md must point at the installer's real migration code."""
+    installer = (
+        Path(__file__).resolve().parent.parent / "installer_embed.iss"
+    ).read_text(encoding="utf-8")
+    rel_md = docs_by_file.get("RELEASE_PROCESS.md", "")
+    flat = re.sub(r"\s+", " ", rel_md)
+    assert "MigrateOldAppData" not in installer, (
+        "assumption check: the installer must not gain a MigrateOldAppData "
+        "function (then this doc pointer could return)"
+    )
+    assert "`MigrateOldAppData`" not in flat, (
+        "RELEASE_PROCESS.md must not cite a nonexistent MigrateOldAppData"
+    )
+    assert "`core.config.migrate_legacy_app_data`" in flat, (
+        "RELEASE_PROCESS.md must point at the real migration helpers"
+    )
+
+
+def test_release_process_step8_lists_the_published_assets(docs_by_file: dict[str, str]) -> None:
+    """Step 8 must list the one installer exe and the portable zip, not three exes."""
+    rel_md = docs_by_file.get("RELEASE_PROCESS.md", "")
+    flat = re.sub(r"\s+", " ", rel_md)
+    assert "* Three `*.exe` files" not in flat, (
+        "Step 8 must not tell the maintainer to upload three exe files"
+    )
+    assert "One `WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe`" in flat, (
+        "Step 8 must list the published installer asset"
     )
 
 
