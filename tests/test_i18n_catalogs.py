@@ -64,6 +64,15 @@ def _double_decoded(text: str) -> str | None:
     return fixed if fixed != text else None
 
 
+def _check_line_breaks(key: str, form: str, allowed: list[str], problems: list[str]) -> None:
+    """The source's line breaks stay in the translation (docs/TRANSLATING.md): each line of a
+    right-to-left catalog gets its own direction marks, and a lost break reflows a dialog."""
+    breaks = form.count("\n")
+    if breaks not in {text.count("\n") for text in allowed}:
+        problems.append(f"{key!r} has {breaks} line breaks, the source has "
+                        f"{sorted({text.count(chr(10)) for text in allowed})}")
+
+
 def catalog_problems(path: Path, source: dict[str, Any]) -> tuple[list[str], list[str]]:
     """(problems, missing keys) of one catalog file against the source messages."""
     problems: list[str] = []
@@ -127,6 +136,7 @@ def catalog_problems(path: Path, source: dict[str, Any]) -> tuple[list[str], lis
                     problems.append(f"{key!r} form {form!r} has placeholders {got} (allowed {wanted | {'n'}})")
                 if form:
                     _check_escapes(key, form, list(source[key]), problems)
+                    _check_line_breaks(key, form, list(source[key]), problems)
                     fixed = _double_decoded(form)
                     if fixed:
                         problems.append(f"{key!r} is UTF-8 decoded twice (shows as {fixed[:40]!r})")
@@ -136,10 +146,12 @@ def catalog_problems(path: Path, source: dict[str, Any]) -> tuple[list[str], lis
                 continue
             if value and _fields(value) != _fields(msgid):
                 problems.append(f"{key!r}: placeholders {_fields(value)} differ from {_fields(msgid)}")
-            _check_escapes(key, value, [msgid], problems)
-            fixed = _double_decoded(value)
-            if fixed:
-                problems.append(f"{key!r} is UTF-8 decoded twice (shows as {fixed[:40]!r})")
+            if value:
+                _check_escapes(key, value, [msgid], problems)
+                _check_line_breaks(key, value, [msgid], problems)
+                fixed = _double_decoded(value)
+                if fixed:
+                    problems.append(f"{key!r} is UTF-8 decoded twice (shows as {fixed[:40]!r})")
     # Direction marks are added by app.i18n where Tk needs them (docs/TRANSLATING.md); one typed
     # into a translation doubles them, and Tk on Windows draws the isolates as boxes.
     for key, value in messages.items():
@@ -313,9 +325,28 @@ def test_validator_catches_a_duplicated_key(tmp_path: Path) -> None:
     assert any("'Save'" in p and "more than once" in p for p in problems), problems
 
 
+def test_validator_catches_a_lost_line_break(tmp_path: Path) -> None:
+    source = dict(SOURCE, **{"One\nTwo": "One\nTwo"})  # en.json stores the msgid as the value
+    merged = _write(tmp_path, "de", {"Save": "Speichern", "One\nTwo": "Eins Zwei"})
+    problems, _missing = catalog_problems(merged, source)
+    assert any("line breaks" in p for p in problems), problems
+    kept = _write(tmp_path, "de", {"Save": "Speichern", "One\nTwo": "Eins\nZwei"})
+    assert not [p for p in catalog_problems(kept, source)[0] if "line breaks" in p]
+
+
 def test_shipped_catalog_rejects_blank_plural_form(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     source = {"{n} file": ["{n} file", "{n} files"]}
     path = _write(tmp_path, "ru", {"{n} file": ["", "{n} файла", "{n} файлов"]})
     monkeypatch.setattr(sys.modules[__name__], "_source", lambda: source)
     with pytest.raises(AssertionError, match="empty"):
         test_catalog_covers_every_source_message(path)
+
+
+def test_validator_allows_an_empty_multiline_translation(tmp_path):
+    source = dict(SOURCE, **{"One\nTwo": "One\nTwo"})
+    catalog = _write(tmp_path, "de", {"Save": "Speichern", "One\nTwo": ""})
+
+    problems, missing = catalog_problems(catalog, source)
+
+    assert problems == []
+    assert "One\nTwo" in missing
