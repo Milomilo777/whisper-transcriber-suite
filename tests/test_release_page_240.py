@@ -173,3 +173,13 @@ def test_cli_accepts_original_svg_baseline(tmp_path):
                             capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stderr
     assert "320 holds" in result.stdout and "42 language home pages" in result.stdout
+
+
+def test_release_page_cli_refuses_optimized_python():
+    # The checks are assert statements; python -O strips them, so the tool must
+    # refuse to run rather than print a false PASS.
+    result = subprocess.run([sys.executable, "-O", str(ROOT / "tools/check_release_page.py"),
+                             "--root", str(ROOT)],
+                            capture_output=True, text=True, timeout=60)
+    assert result.returncode != 0, "release-page checks passed with their asserts optimized away"
+    assert "PASS" not in result.stdout

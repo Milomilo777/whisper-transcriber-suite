@@ -264,6 +264,12 @@ def check_page(html: str, lang: str, site: Path, relative: Path) -> None:
 
 
 def main() -> int:
+    if sys.flags.optimize:
+        # Every check above is an assert statement, which python -O and
+        # PYTHONOPTIMIZE strip out; refuse to run rather than print a false PASS.
+        print("release page checks refuse optimized Python (-O/PYTHONOPTIMIZE)",
+              file=sys.stderr)
+        return 2
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--baseline-svg", type=Path,
