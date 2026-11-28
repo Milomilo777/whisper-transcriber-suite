@@ -31,10 +31,10 @@ Currently supported:
     JSON file (NOT an API key); supports word timestamps + diarization
     and a cheaper GCS batch mode. Opt-in via the Advanced dialog.
 
-  * ``nvidia_asr`` — OPTIONAL cloud transcription via NVIDIA Nemotron 3.5
-    ASR (NVCF gRPC streaming endpoint). Uploads audio to NVIDIA; requires
-    a free API key from build.nvidia.com. Supports ~40 BCP-47 locales and
-    word-level timestamps. Opt-in via the Advanced dialog.
+  * ``nvidia_asr`` — OPTIONAL local transcription via a Hugging Face
+    transformers ASR model (default NVIDIA Parakeet TDT v3). Everything
+    runs on this machine; the model weights download on first use.
+    Opt-in via the Advanced dialog.
 """
 from __future__ import annotations
 
