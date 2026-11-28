@@ -149,6 +149,19 @@ def test_manual_steps_model_section_matches_the_picker(docs_by_file: dict[str, s
         )
 
 
+def test_manual_steps_theme_menu_path_matches_the_menubar(docs_by_file: dict[str, str]) -> None:
+    """MANUAL_STEPS.md section E must match the View menu's real structure."""
+    steps_md = docs_by_file.get("MANUAL_STEPS.md", "")
+    # The Light/Dark/System radio buttons sit directly in the View menu
+    # (app/app.py builds menu v); there is no Theme submenu.
+    assert "`View → Light / Dark / System`" in steps_md, (
+        "MANUAL_STEPS.md must point at the View menu's theme radio buttons"
+    )
+    assert "View → Theme" not in steps_md, (
+        "MANUAL_STEPS.md must not name a Theme submenu"
+    )
+
+
 def test_mcp_docs_describe_the_configurable_gpu_temperature_limit(docs_by_file: dict[str, str]) -> None:
     from core.server.mcp_control import SAFE_KEYS
 
