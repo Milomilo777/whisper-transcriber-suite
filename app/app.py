@@ -4895,6 +4895,19 @@ class App(tk.Tk):
             return
         if not self._ensure_transcribe_ready():
             return
+        # The gate can pump events for minutes (the model-download modal,
+        # the worker load): re-check before appending, like add(),
+        # _rerun_task and queue_transcript_comparison do after their
+        # dialogs — a copy queued meanwhile (a viewer comparison rerun of
+        # the sample, a watched folder on the data folder) would otherwise
+        # get a second task and two workers would race on its outputs.
+        if any(
+            t.file_path == path and t.status in ("waiting", "running", "paused")
+            for t in self.queue
+        ):
+            self.log("The sample clip is already in the queue.")
+            self.nb.select(self.t2)
+            return
         task = TranscriptionTask(path)
         task.language = sample_clip.SAMPLE_CLIP_LANGUAGE
         task.open_when_done = True
