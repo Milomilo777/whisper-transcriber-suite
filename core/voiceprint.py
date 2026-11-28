@@ -167,10 +167,15 @@ def enrol_with_vector(
     # would think the enrolment succeeded. Reject at the DB gate.
     try:
         finite = all(math.isfinite(x) for x in vector)
-    except TypeError as e:
+    except (TypeError, OverflowError) as e:
         raise ValueError("Vector must contain only finite values") from e
     if not finite:
         raise ValueError("Vector must contain only finite values")
+    try:
+        blob = _vector_to_blob(vector)
+    except OverflowError as e:
+        raise ValueError("Vector values must fit in a 32-bit float") from e
+
     import time
     owns = conn is None
     conn = conn or _open_db()
@@ -179,8 +184,7 @@ def enrol_with_vector(
             cur = conn.execute(
                 "INSERT INTO voices (name, vector, dim, source, created_at) "
                 "VALUES (?, ?, ?, ?, ?)",
-                (name.strip(), _vector_to_blob(vector), len(vector),
-                 source, int(time.time())),
+                (name.strip(), blob, len(vector), source, int(time.time())),
             )
             return int(cur.lastrowid or 0)
     finally:
