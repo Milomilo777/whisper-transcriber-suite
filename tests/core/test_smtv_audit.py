@@ -54,6 +54,18 @@ def test_sanitise_filename():
     # Ensure ? is stripped out
     assert not set('<>:"/\\|?*') & set(smtv._sanitise_filename('a\ud800b?c'))
 
+def test_sanitise_filename_limits_utf8_bytes():
+    # macOS and Linux cap one file name at 255 UTF-8 BYTES: a 90-character
+    # Chinese or 130-character Arabic episode title (the site has ch/gb/ar
+    # editions) used to produce a 270/260-byte name and the write failed
+    # with ENAMETOOLONG.
+    for title in ("长" * 90, "ك" * 130, "ا" * 200):
+        name = smtv._sanitise_filename(title)
+        assert len(name.encode("utf-8")) <= 200
+        assert name
+    # ASCII titles keep the existing 180-character cap.
+    assert len(smtv._sanitise_filename("a" * 300)) == 180
+
 def test_warn_time_range_unsupported(caplog):
     smtv.warn_time_range_unsupported("http://url")
     assert "Time-range download is not supported" in caplog.text

@@ -82,6 +82,10 @@ _PART_RE = re.compile(r"\bPart\s+(\d+)\s+of\s+(\d+)\b", re.I)
 _CDN_PREFIX = "https://cf-vdo.suprememastertv.com/vod/video/download-mp4.php?file="
 _DEFAULT_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) WhisperTranscriberSuite"
 _UNSAFE_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+# Byte budget for a sanitised name: 255 UTF-8 bytes per file name on macOS
+# and Linux, minus room for the extension, the downloader's run tags
+# (".r99.part") and a " (999)" dedup suffix.
+_MAX_FILENAME_BYTES = 200
 
 
 # ---------------------------------------------------------------- types ----
@@ -519,6 +523,15 @@ def _sanitise_filename(name: str) -> str:
     cleaned = re.sub(r"\s+", " ", cleaned)
     if len(cleaned) > 180:
         cleaned = cleaned[:180].rstrip()
+    # macOS and Linux cap ONE FILE NAME at 255 UTF-8 bytes, and the
+    # downloader still appends an extension, run tags and "(N)" suffixes
+    # afterwards: a 90-character Chinese or 130-character Arabic episode
+    # title (the site has ch/gb/ar editions) used to reach ~270 bytes and
+    # fail the write with ENAMETOOLONG. Whole characters only, and bytes
+    # not characters — the same trim core.finish_hooks.safe_note_stem
+    # makes for note names.
+    cleaned = cleaned.encode("utf-8", "ignore")[:_MAX_FILENAME_BYTES]
+    cleaned = cleaned.decode("utf-8", "ignore").strip(" .")
     if not cleaned:
         return "smtv_episode"
     # Windows reserves CON / PRN / AUX / NUL / COM1-9 / LPT1-9 as
