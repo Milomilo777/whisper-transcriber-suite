@@ -1301,6 +1301,15 @@ def _cpu_compute_type(value: Any) -> str:
     return "int8"
 
 
+# Worst-case wall-clock budget for one full diagnostics report. The report
+# runs the bounded driver probe and the bounded CUDA library load TWICE each
+# (its own sections, then the verdict via cuda_status), so a machine slow
+# enough to need diagnostics can spend 2 x (10 s + 15 s) inside those probes
+# alone; the shared 25 s probe budget killed the child exactly there and the
+# "Copy diagnostics" button answered "did not complete".
+_DIAGNOSTICS_PROBE_TIMEOUT_S = 90.0
+
+
 def isolated_cuda_status() -> CudaStatus:
     from .hardware_probe import query
     try:
@@ -1329,7 +1338,7 @@ def probe_hardware_snapshot() -> tuple[list[Tier], CudaStatus]:
 def isolated_diagnostics_report() -> str:
     from .hardware_probe import query
     try:
-        report = query("diagnostics")["report"]
+        report = query("diagnostics", timeout=_DIAGNOSTICS_PROBE_TIMEOUT_S)["report"]
         if not isinstance(report, str):
             raise ValueError("Invalid diagnostic report")
         return report
