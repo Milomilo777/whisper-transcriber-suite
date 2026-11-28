@@ -147,9 +147,10 @@ Turn the check off under **Advanced → App behaviour**.
 2. **Browse** → pick an audio or video file (mp3, mp4, wav, m4a, mkv, …)
 3. Click **Transcribe**
 4. Watch the **Transcription Queue** tab for progress
-5. When done, two files are written next to your input:
+5. When done, three files are written next to your input:
    - `<filename>.srt` — subtitle file
    - `<filename>.json` — segments with precise timestamps
+   - `<filename>.txt` — plain transcript text
 
 Keyboard: `Ctrl+O` browse · `Ctrl+Enter` transcribe · `Esc` cancel ·
 `Ctrl+Q` exit.

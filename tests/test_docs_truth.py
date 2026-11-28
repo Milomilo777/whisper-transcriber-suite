@@ -74,6 +74,23 @@ def test_install_doc_default_model_matches_fresh_install(docs_by_file: dict[str,
     )
 
 
+def test_install_doc_names_the_default_output_formats(docs_by_file: dict[str, str]) -> None:
+    """INSTALL.md's "when done" list must match the default output_formats."""
+    from core.config import DEFAULT_CONFIG
+
+    install_md = docs_by_file.get("INSTALL.md", "")
+    flat = re.sub(r"\s+", " ", install_md)
+    count = len(DEFAULT_CONFIG["output_formats"])
+    word = {2: "two", 3: "three"}.get(count, str(count))
+    assert re.search(rf"\b({count}|{word}) files are written next to your input", flat), (
+        f"INSTALL.md must state that {count} files are written by default"
+    )
+    for fmt in DEFAULT_CONFIG["output_formats"]:
+        assert f"`<filename>.{fmt}`" in install_md, (
+            f"INSTALL.md must list the default .{fmt} output file"
+        )
+
+
 def test_mcp_docs_describe_the_configurable_gpu_temperature_limit(docs_by_file: dict[str, str]) -> None:
     from core.server.mcp_control import SAFE_KEYS
 
