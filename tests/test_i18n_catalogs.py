@@ -48,6 +48,22 @@ def _check_escapes(key: str, form: str, allowed: list[str], problems: list[str])
         problems.append(f"{key!r} has printf-style {seq!r}; the layer formats with str.format")
 
 
+def _double_decoded(text: str) -> str | None:
+    """The text a UTF-8 file decoded as Latin-1 would show, when ``text`` is such a mojibake.
+
+    Encoding back to Latin-1 and decoding as UTF-8 only succeeds when every character of
+    ``text`` is the Latin-1 view of whole UTF-8 bytes; natural accented text fails to decode
+    ("Âge" -> 0xC2 'g' ...) while mojibake round-trips to the original ("Ã©" -> "é").
+    """
+    if not all(ord(ch) <= 0xFF for ch in text):
+        return None
+    try:
+        fixed = text.encode("latin-1").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return None
+    return fixed if fixed != text else None
+
+
 def catalog_problems(path: Path, source: dict[str, Any]) -> tuple[list[str], list[str]]:
     """(problems, missing keys) of one catalog file against the source messages."""
     problems: list[str] = []
@@ -111,6 +127,9 @@ def catalog_problems(path: Path, source: dict[str, Any]) -> tuple[list[str], lis
                     problems.append(f"{key!r} form {form!r} has placeholders {got} (allowed {wanted | {'n'}})")
                 if form:
                     _check_escapes(key, form, list(source[key]), problems)
+                    fixed = _double_decoded(form)
+                    if fixed:
+                        problems.append(f"{key!r} is UTF-8 decoded twice (shows as {fixed[:40]!r})")
         else:
             if not isinstance(value, str):
                 problems.append(f"{key!r} must be a string")
@@ -118,6 +137,9 @@ def catalog_problems(path: Path, source: dict[str, Any]) -> tuple[list[str], lis
             if value and _fields(value) != _fields(msgid):
                 problems.append(f"{key!r}: placeholders {_fields(value)} differ from {_fields(msgid)}")
             _check_escapes(key, value, [msgid], problems)
+            fixed = _double_decoded(value)
+            if fixed:
+                problems.append(f"{key!r} is UTF-8 decoded twice (shows as {fixed[:40]!r})")
     # Direction marks are added by app.i18n where Tk needs them (docs/TRANSLATING.md); one typed
     # into a translation doubles them, and Tk on Windows draws the isolates as boxes.
     for key, value in messages.items():
@@ -248,6 +270,7 @@ def test_validator_accepts_cjk_punctuation_in_japanese(tmp_path: Path) -> None:
     ("de", {"Save": "50%% gespeichert"}, {}, "printf-style"),
     ("de", {"Saved {name}": "%(name)s gespeichert"}, {}, "printf-style"),
     ("de", {"Save": "Speichern\r"}, {}, "carriage return"),
+    ("de", {"Save": "Gespeichert Ã©"}, {}, "decoded twice"),
     ("ru", {"{n} file": ["{n} файл", "{n} файлов\r"]}, {}, "carriage return"),
     ("ru", {"{n} file": ["{n} файл", "{n} файлов"]}, {}, "plural forms"),
     ("de", {"{n} file": "Datei"}, {}, "list"),
