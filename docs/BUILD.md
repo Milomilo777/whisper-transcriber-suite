@@ -58,7 +58,7 @@ instead, because a Windows-style tree cannot become a working `.app`.
 ```cmd
 :: Method A — Portable single-file exe (~447 MB; NOT the shipped "Portable" — unpublished)
 pyinstaller --noconfirm --clean whisper_project_onefile.spec
-:: Output: dist\WhisperTranscriberSuite-vX.Y.Z-Portable.exe
+:: Output: dist\WhisperTranscriberSuite-v1.0.3-Portable.exe  (the exe name is hardcoded in the spec)
 
 :: Method B — Compact installer (~326 MB; unshipped, optional)
 pyinstaller --noconfirm --clean --distpath dist_onedir whisper_project_onedir.spec
@@ -97,7 +97,9 @@ unpacks the bundle to `%TEMP%\_MEI<random>\` (~5 s on a typical
 machine) and runs the app from there. `core.paths.resource_base()`
 points to that temp dir at runtime.
 
-Output: `dist\WhisperTranscriberSuite-vX.Y.Z-Portable.exe` (~447 MB; the bundled
+Output: `dist\WhisperTranscriberSuite-v1.0.3-Portable.exe` — the exe name is
+hardcoded in the spec (`name='WhisperTranscriberSuite-v1.0.3-Portable'`), not
+derived from the release version (~447 MB; the bundled
 `stable_whisper` + transitive `torch` pushed the v0.7.0 ~190 MB up by
 the audit-2 polish push).
 
@@ -466,7 +468,7 @@ For the compiled artefacts, run the smoke E2E against each:
 
 ```cmd
 :: Method A
-set WHISPER_SMOKE_EXE=dist\WhisperTranscriberSuite-vX.Y.Z-Portable.exe
+set WHISPER_SMOKE_EXE=dist\WhisperTranscriberSuite-v1.0.3-Portable.exe
 python -m pytest tests\smoke\test_exe_real_e2e.py
 
 :: Method B (after silent install to C:\Temp\test_B)

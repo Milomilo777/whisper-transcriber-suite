@@ -4,6 +4,7 @@ import ast
 import glob
 import os
 import re
+from pathlib import Path
 
 import pytest
 
@@ -184,6 +185,24 @@ def test_sample_clip_doc_matches_the_installers(docs_by_file: dict[str, str]) ->
     )
     assert "`installer.iss` and `installer_embed.iss` list it by name" not in flat, (
         "SAMPLE_CLIP.md must not claim installer_embed.iss lists the clip by name"
+    )
+
+
+def test_build_doc_method_a_output_matches_the_spec(docs_by_file: dict[str, str]) -> None:
+    """BUILD.md must name the output file the onefile spec actually writes."""
+    build_md = docs_by_file.get("BUILD.md", "")
+    spec = (
+        Path(__file__).resolve().parent.parent
+        / "whisper_project_onefile.spec"
+    ).read_text(encoding="utf-8")
+    m = re.search(r"name='([^']+Portable)'", spec)
+    assert m is not None, "onefile spec must still name its exe"
+    exe_name = m.group(1)
+    assert exe_name in build_md, (
+        f"BUILD.md must name the spec's actual output file {exe_name}"
+    )
+    assert "dist\\WhisperTranscriberSuite-vX.Y.Z-Portable.exe" not in build_md, (
+        "BUILD.md must not promise a version-derived onefile name"
     )
 
 
