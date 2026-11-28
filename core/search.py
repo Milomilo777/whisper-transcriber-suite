@@ -676,15 +676,24 @@ def _file_needs_reindex(conn: sqlite3.Connection, json_path: str) -> bool:
     return abs(float(row["mtime"]) - float(st.st_mtime)) > 0.5 or int(row["size"]) != int(st.st_size)
 
 
-def _mark_file_indexed(conn: sqlite3.Connection, json_path: str) -> None:
-    try:
-        st = os.stat(json_path)
-    except OSError:
-        return
+def _mark_file_indexed(conn: sqlite3.Connection, json_path: str,
+                       at_read: "os.stat_result | None" = None) -> None:
+    """Record the file's stat so an unchanged file skips the next pass.
+
+    The stat is the one taken BEFORE the segments were read: a transcript
+    rewritten while the pass was reading must not inherit the newer stat
+    against the older text, or the index would believe it is up to date
+    and serve stale hits until the file changes yet again.
+    """
+    if at_read is None:
+        try:
+            at_read = os.stat(json_path)
+        except OSError:
+            return
     conn.execute(
         "INSERT OR REPLACE INTO indexed_files (json_path, mtime, size) "
         "VALUES (?, ?, ?)",
-        (json_path, float(st.st_mtime), int(st.st_size)),
+        (json_path, float(at_read.st_mtime), int(at_read.st_size)),
     )
 
 
@@ -717,6 +726,10 @@ def index_file(
             needs_reindex = not _file_has_embeddings(conn, json_path)
         if not needs_reindex:
             return 0
+        try:
+            stat_at_read = os.stat(json_path)
+        except OSError:
+            stat_at_read = None
         segments = _read_segments(json_path)
         if segments is None:
             # Transient read failure: keep whatever is already indexed and
@@ -753,7 +766,7 @@ def index_file(
                         "vector, dim) VALUES (?, ?, ?, ?)",
                         (json_path, idx, _vector_to_blob(vec), len(vec)),
                     )
-            _mark_file_indexed(conn, json_path)
+            _mark_file_indexed(conn, json_path, stat_at_read)
         return indexed
     finally:
         if owns_conn:
