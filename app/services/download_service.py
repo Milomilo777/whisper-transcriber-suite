@@ -3879,6 +3879,8 @@ class DownloadService:
         # Set when a "Make subtitled video" download turns out to have no picture.
         chain_error = ""
         chain_report = ""
+        chain_settled = False
+        size_str = "?"
         # Stale-pause guard: a paused task that the user already resumed has
         # been re-dispatched (status running/waiting) and may even be the
         # current download again. The torn-down thread's late "paused" event
@@ -4005,17 +4007,14 @@ class DownloadService:
                 and not (chain_error := self._subbed_without_video(task, saved_path))
             ):
                 try:
+                    # Mark the hand-off before invoking a ready worker's callback:
+                    # it can settle the row synchronously if the job is a duplicate.
+                    task.status = "transcribing"
+                    task.end_time = None
                     app.enqueue_transcription_from_download(
                         saved_path, task.detected_language, source_download=task
                     )
-                    # Show the download row as "transcribing" so the user
-                    # knows work continues after the download — the file is
-                    # being transcribed, which can be slow. The app /
-                    # finish_task flip it back to "finished" when done.
-                    task.status = "transcribing"
-                    # The Time column froze at the download's end while the transcription went on (it
-                    # stops at end_time); run it again until the row is really finished.
-                    task.end_time = None
+                    chain_settled = task.status == "error"
                 except Exception as e:  # noqa: BLE001
                     # The file is kept, but the row must not read as plain success while the
                     # transcription the person asked for never started.
@@ -4023,8 +4022,8 @@ class DownloadService:
                     chain_report = chain_error
                     task.status = "error"
                     task.end_time = time.time() if getattr(task, "end_time", None) is None else task.end_time
-        # One history update covers success, a failed hand-off, and terminal failures.
-        recorded = self._finish_history(
+        # A synchronous chain error already persisted its outcome and notified the user.
+        recorded = not chain_settled and self._finish_history(
             task, "error" if chain_error else status,
             [saved_path] if saved_path else [], error=chain_error,
         )

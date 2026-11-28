@@ -13,6 +13,7 @@ demand.
 from __future__ import annotations
 
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -69,12 +70,17 @@ class _FakeApp:
     def refresh(self) -> None:
         self.refreshed += 1
 
+    def refresh_download_queue(self) -> None:
+        pass
+
     def _warn_english_only(self, language, name) -> None:
         pass
 
     # Bind the real helper so these tests exercise the actual scheduling
     # logic that enqueue_transcription_from_download now delegates to.
     _when_worker_ready = App._when_worker_ready
+    # ... and the real duplicate-job guard the enqueue must consult.
+    _active_dup_in_queue = App._active_dup_in_queue
 
 
 def _call(app: _FakeApp) -> None:
@@ -177,3 +183,89 @@ def test_enqueue_gives_up_at_once_when_the_worker_died_while_loading(monkeypatch
     assert any("engine stopped while loading" in m for m in app.logs)
     assert not any("timed out" in m or "within" in m for m in app.logs)
     assert after.pending == []
+
+
+def _waiting_task(path: str) -> object:
+    from core.task import TranscriptionTask
+
+    task = TranscriptionTask(path)
+    task.status = "waiting"
+    return task
+
+
+def test_enqueue_skips_a_file_already_queued_by_hand():
+    """The same file queued by hand is not transcribed a second time.
+
+    The model load can take minutes between the download finishing and the
+    real enqueue; the user can queue the downloaded file by hand in that
+    window (or an earlier copy of it may still be waiting). Without the
+    duplicate guard the auto-transcribe enqueue ran the same file twice in
+    parallel, both runs writing the same output files.
+    """
+    svc = _FakeService(ready=True)  # worker ready: _enqueue runs at once
+    after = _FakeAfter()
+    app = _FakeApp(svc, after)
+    app.queue.append(_waiting_task("/tmp/clip.mp4"))
+    _call(app)
+    assert len(app.queue) == 1      # only the hand-queued job, no duplicate
+    assert any("already in the queue" in m for m in app.logs)
+    assert after.pending == []      # nothing left polling
+
+
+def test_enqueue_dup_release_download_row():
+    """A duplicate skip hands the waiting download row back instead of
+    leaving it mirrored to a transcription that will never run."""
+    svc = _FakeService(ready=True)
+    after = _FakeAfter()
+    app = _FakeApp(svc, after)
+    app.queue.append(_waiting_task("/tmp/clip.mp4"))
+    row = SimpleNamespace(
+        status="finished", end_time=1.0, transcription_task=None,
+        make_subbed_video=False,
+    )
+    App.enqueue_transcription_from_download(app, "/tmp/clip.mp4", "en", source_download=row)  # type: ignore[arg-type]
+    assert len(app.queue) == 1
+    assert row.transcription_task is None
+    assert row.status == "finished"
+    assert row.end_time == 1.0      # untouched: the row had already ended
+
+
+@pytest.mark.parametrize("make_subbed_video", [False, True])
+def test_finished_download_releases_a_duplicate_with_a_ready_worker(tmp_path, make_subbed_video):
+    from app.domain.tasks import VideoDownloadTask
+    from app.services.download_service import DownloadService
+
+    media = tmp_path / "clip.mp4"
+    media.write_bytes(b"saved")
+    app = _FakeApp(_FakeService(ready=True), _FakeAfter())
+    app.queue.append(_waiting_task(str(media)))
+    app.app_config = {"auto_transcribe_after_download": True}
+    app.download_queue = []
+    app.download_current = None
+    history = []
+    app.history = SimpleNamespace(finish_download=lambda *a, **kwargs: history.append(kwargs) or True)
+    app.refresh_download_queue = lambda: None
+    app.enqueue_transcription_from_download = App.enqueue_transcription_from_download.__get__(app)
+    service = app.download_service = DownloadService(app)
+    service._subbed_without_video = lambda *_: ""
+    task = VideoDownloadTask("https://example.com/c", str(tmp_path), "Audio and video -> mp4", {})
+    task.status = "running"
+    task.history_id = 1
+    task.make_subbed_video = make_subbed_video
+
+    service._finish(task, "finished", str(media))
+
+    assert len(app.queue) == 1
+    assert task.transcription_task is None
+    assert task.end_time is not None
+    assert media.read_bytes() == b"saved"
+    assert not any("Now transcribing" in message for message in app.logs)
+    assert len(history) == 1
+    assert history[0]["output_paths"] == [str(media)]
+    if make_subbed_video:
+        assert task.status == history[0]["status"] == "error"
+        assert "already queued" in history[0]["error"]
+        assert not any("Downloaded" in message for message in app.logs)
+    else:
+        assert task.status == history[0]["status"] == "finished"
+        assert any("Downloaded" in message for message in app.logs)

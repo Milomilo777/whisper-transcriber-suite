@@ -5344,7 +5344,32 @@ class App(tk.Tk):
                 source_download, "status", None
             ) in ("cancelled", "error"):
                 return
+            # That wait can last minutes: the file may have been queued by
+            # hand meanwhile (or an earlier copy of it is still in the
+            # queue). Transcribing it twice would race on the same output
+            # files, so a still-active job blocks the auto enqueue — the
+            # same guard the watched folder and Re-run use — and the
+            # download row is handed back instead of mirroring a run that
+            # will never happen.
             task = TranscriptionTask(file_path)
+            if App._same_job_active(self, task):
+                self.log(f"Auto-transcribe skipped: {base} is already in the queue.")
+                if source_download is not None:
+                    source_download.transcription_task = None
+                    if getattr(source_download, "make_subbed_video", False):
+                        from app.services.subbed_video import end_chain
+
+                        end_chain(
+                            self, source_download, "error",
+                            error="The file was already queued for transcription; "
+                                  "no subtitled video was made.",
+                        )
+                        return
+                    source_download.status = "finished"
+                    if getattr(source_download, "end_time", None) is None:
+                        source_download.end_time = time.time()
+                    self.refresh_download_queue()
+                return
             if hasattr(task, "language"):
                 setattr(task, "language", language)
             # Link the originating download row to this transcription so
