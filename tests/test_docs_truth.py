@@ -105,6 +105,20 @@ def test_install_doc_places_transcribe_after_download_checkbox(docs_by_file: dic
     )
 
 
+def test_install_doc_otr_import_is_in_the_help_menu(docs_by_file: dict[str, str]) -> None:
+    """INSTALL.md's oTranscribe round-trip must end in the Help menu item."""
+    install_md = docs_by_file.get("INSTALL.md", "")
+    flat = re.sub(r"\s+", " ", install_md)
+    # The import moved from the Transcribe tab to the Help menu
+    # (app/app.py, "Import oTranscribe (.otr) → SRT...").
+    assert "**Help** menu → **Import oTranscribe (.otr) → SRT...**" in flat, (
+        "INSTALL.md must send the .otr import to the Help menu item"
+    )
+    assert "Transcribe** tab → **Import .otr" not in flat, (
+        "INSTALL.md must not place the .otr import on the Transcribe tab"
+    )
+
+
 def test_mcp_docs_describe_the_configurable_gpu_temperature_limit(docs_by_file: dict[str, str]) -> None:
     from core.server.mcp_control import SAFE_KEYS
 

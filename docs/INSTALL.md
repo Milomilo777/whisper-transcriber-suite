@@ -180,7 +180,7 @@ If **Transcribe after download** on this tab is ticked, the downloaded file is t
 1. After a successful transcription, go to **Transcription Queue**
 2. **Right-click** the row → **Export → oTranscribe (.otr)**
 3. Open the `.otr` file at https://otranscribe.com, edit, export
-4. Back to the **Transcribe** tab → **Import .otr → SRT...**
+4. Back in the app: **Help** menu → **Import oTranscribe (.otr) → SRT...**
 
 ---
 
