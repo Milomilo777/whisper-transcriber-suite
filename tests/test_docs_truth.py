@@ -304,6 +304,21 @@ def test_tutorial_default_formats_match_config(docs_by_file: dict[str, str]) -> 
     )
 
 
+def test_release_process_doc_version_sources_are_honest(docs_by_file: dict[str, str]) -> None:
+    """RELEASE_PROCESS.md must not claim the root specs derive a version."""
+    rel_md = docs_by_file.get("RELEASE_PROCESS.md", "")
+    flat = re.sub(r"\s+", " ", rel_md)
+    # The root specs embed no version at all; only the macOS spec reads one
+    # (core.__version__, whisper_project_mac.spec:87).
+    assert "derive their version from these sources" not in flat, (
+        "RELEASE_PROCESS.md must not claim the root PyInstaller specs derive "
+        "the version"
+    )
+    assert "specs read the version from `pyproject.toml` automatically" not in flat, (
+        "RELEASE_PROCESS.md must not claim the specs read pyproject.toml"
+    )
+
+
 def test_mcp_docs_describe_the_configurable_gpu_temperature_limit(docs_by_file: dict[str, str]) -> None:
     from core.server.mcp_control import SAFE_KEYS
 

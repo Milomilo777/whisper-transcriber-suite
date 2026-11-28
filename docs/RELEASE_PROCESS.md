@@ -56,8 +56,8 @@ without bumping the version". Short version:
 
 Set the release number consistently in `pyproject.toml`, `core/__init__.py`,
 `installer_embed.iss` (`MyAppVersion`) and `installer.iss` (`AppVersion` and
-`OutputBaseFilename`). The PyInstaller specifications derive their version from
-these sources. Keep historical release links and download badges intact.
+`OutputBaseFilename`). The Windows onefile spec uses a fixed executable name, and the macOS spec
+reads `core.__version__`. Keep historical release links and download badges intact.
 
 ```
 - version = "0.8.0-dev"
@@ -206,8 +206,7 @@ build_embed_installer.bat
 
 Update the version-string portions of `installer.iss` /
 `installer_embed.iss` (line ~13: `AppVersion=…`,
-`OutputBaseFilename=…`) before running ISCC. The PyInstaller
-specs read the version from `pyproject.toml` automatically.
+`OutputBaseFilename=…`) before running ISCC. The Windows PyInstaller specs use fixed output names.
 
 ## Step 6 — Manual install + uninstall test
 
