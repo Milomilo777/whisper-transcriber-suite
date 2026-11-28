@@ -2545,6 +2545,11 @@ class App(tk.Tk):
         fmt = self._ask_convert_format(in_path)
         if not fmt:
             return
+        # The format picker blocks in wait_window, inside which the exit can
+        # tear the app down; do not write the converted file (or touch the
+        # destroyed console) after that.
+        if self._closing:
+            return
 
         try:
             out_path = _convert.convert_file(in_path, fmt)
@@ -3269,6 +3274,10 @@ class App(tk.Tk):
             self.wait_window(dlg)
         except Exception:  # noqa: BLE001
             pass
+        # The exit can run (and destroy the root) inside the wait_window above;
+        # the resync below must not touch the destroyed pickers then.
+        if self._closing:
+            return
         self._refresh_engine_selector()
         self._refresh_model_selector()
         self._sync_telemetry_menu()
@@ -4473,6 +4482,12 @@ class App(tk.Tk):
         finally:
             self._model_question_open = False
             self.model_setup_running = False
+        # The exit path (X button, File -> Exit) runs inside the wait_window
+        # loop above while no task is queued: the app can be torn down and the
+        # root destroyed before this returns. Whatever the dialog reported,
+        # the continuation must not touch widgets or report success then.
+        if self._closing:
+            return False
         if dialog.success:
             # v1.0.3 — lazy model load.
             # Used to call ``transcription_service.start_standby()``
@@ -4886,6 +4901,11 @@ class App(tk.Tk):
              deferring it here saves ~1.5 GB of idle RAM in sessions where the
              user never clicks Transcribe.
         """
+        # The gates above can hold blocking dialogs (model download, optional
+        # install) whose loops run the exit path; once the app is closing, no
+        # new worker may be spawned (stop_all has already run).
+        if getattr(self, "_closing", False):
+            return False
         if not self._model_bytes_present():
             if self.model_setup_running:
                 self.log("Model download already in progress — please wait.")
