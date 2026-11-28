@@ -270,6 +270,28 @@ def test_cloud_stt_google_doc_bucket_field_is_always_visible(docs_by_file: dict[
     )
 
 
+def test_tutorial_names_the_published_release_assets(docs_by_file: dict[str, str]) -> None:
+    """The tutorial must name the artifacts check_public_release.py accepts."""
+    from tools.check_public_release import ASSET
+
+    tut_md = docs_by_file.get("INSTALL_AND_USE.md") or ""
+    if not tut_md:
+        tut_path = Path(__file__).resolve().parent.parent / "docs" / "tutorial" / "INSTALL_AND_USE.md"
+        tut_md = tut_path.read_text(encoding="utf-8")
+    flat = re.sub(r"\s+", " ", tut_md)
+    assert "WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe" in flat, (
+        "tutorial must name the published Windows installer asset"
+    )
+    assert "WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip" in flat, (
+        "tutorial must name the published Portable zip asset"
+    )
+    assert "Setup-Standard" not in flat, (
+        "no released artifact is named Setup-Standard"
+    )
+    # sanity: the patterns really allow the names the doc pins
+    assert ASSET.match("WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe")
+
+
 def test_mcp_docs_describe_the_configurable_gpu_temperature_limit(docs_by_file: dict[str, str]) -> None:
     from core.server.mcp_control import SAFE_KEYS
 

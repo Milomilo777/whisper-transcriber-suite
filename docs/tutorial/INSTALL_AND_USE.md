@@ -13,14 +13,15 @@ outline for a video tutorial.
 ### Windows (easiest)
 
 1. Open the **Releases** page and download the latest
-   **`WhisperTranscriberSuite-vX.Y.Z-Setup-Standard.exe`**.
+   **`WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe`**.
 2. Run it. If Windows SmartScreen warns ("unknown publisher"), click
    **More info → Run anyway** (the app is unsigned but safe).
 3. Pick the install folder, finish, and launch **Whisper Transcriber Suite** from the
    Start menu / desktop shortcut.
 
-Prefer no install? Download **`...-Portable.zip`**, extract it anywhere, and
-double-click **`Run Whisper Transcriber Suite.bat`**.
+Prefer no install? Download
+**`WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip`**, extract it
+anywhere, and double-click **`Run Whisper Transcriber Suite.bat`**.
 
 ### macOS
 
