@@ -61,7 +61,7 @@ def case(gate, tmp_path, monkeypatch):
     def links(version):
         return [group / f'{gate.APP_NAME} {version}.lnk', desktop / f'{gate.APP_NAME} {version}.lnk']
 
-    def fake_run(argv, label, output, *, installer=False):
+    def fake_run(argv, label, output, *, installer=False, **kwargs):
         commands.append((label, argv, installer))
         if label in faults:
             raise gate.GateError(f'{label} failed synthetically')
@@ -293,3 +293,19 @@ def test_existing_registration_without_display_version_is_not_ignored(gate, monk
     versions = gate.registered_versions()
     assert len(versions) == 1, 'An existing malformed registration must block clean-machine admission'
     assert versions[0] != gate.BASELINE_VERSION
+
+
+def test_installed_smoke_budget_covers_the_child_internal_worst_case(gate, case, monkeypatch):
+    recorded = {}
+    fake_run = gate.run_checked
+
+    def capture(argv, label, work, **kwargs):
+        recorded[label] = kwargs.get("timeout_s", 600)
+        return fake_run(argv, label, work, **kwargs)
+
+    monkeypatch.setattr(gate, "run_checked", capture)
+    gate.execute_gate(case.new, "2.4.0", case.work, case.old, case.report)
+
+    # The child permits 4 x 120 s tool probes and 300 s for its help probe.
+    assert recorded["installed-smoke"] > 4 * 120 + 300
+    assert recorded["uninstall"] == 600
