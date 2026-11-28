@@ -3677,23 +3677,26 @@ class DownloadService:
     def _finish_history(
         self, task: "VideoDownloadTask", status: str, output_paths: list[str],
         *, error: str = "",
-    ) -> None:
+    ) -> bool:
         """Finalise the task's history row; one retry on a failure (a short
         database lock), then an error in the log rather than a silent
         "running" row that the next launch shows as "interrupted"."""
         history = getattr(self.app, "history", None)
         row = int(getattr(task, "history_id", 0) or 0)
-        if history is None or not row:
-            return
+        if history is None:
+            return True
         last: Exception | None = None
         for _attempt in range(2):
             try:
-                history.finish_download(
+                written = history.finish_download(
                     row, status=status, output_paths=output_paths,
                     detected_language=getattr(task, "detected_language", "") or "",
                     error=error,
                 )
-                return
+                if written is not False:
+                    return True
+                last = RuntimeError("Download history row was not found")
+                break
             except Exception as e:  # noqa: BLE001
                 last = e
         logger.error("history record update failed for download %s: %s", row, last)
@@ -3701,6 +3704,7 @@ class DownloadService:
         # path when the app has one (the plain log writes a Tk widget).
         log = getattr(self.app, "log_threadsafe", None) or self.app.log
         log(f"history record update failed: {last}")
+        return False
 
     def remove_partial_files(self, task: "VideoDownloadTask") -> list[str]:
         """Delete what a cancelled download left in the user's folder: the
@@ -3874,6 +3878,7 @@ class DownloadService:
         app = self.app
         # Set when a "Make subtitled video" download turns out to have no picture.
         chain_error = ""
+        chain_report = ""
         # Stale-pause guard: a paused task that the user already resumed has
         # been re-dispatched (status running/waiting) and may even be the
         # current download again. The torn-down thread's late "paused" event
@@ -3987,16 +3992,6 @@ class DownloadService:
                         size_str = f"{size / (1024 * 1024 * 1024):.2f} GB"
                 except OSError:
                     size_str = "?"
-                app.log(
-                    f"✓ Downloaded: {os.path.basename(saved_path)} "
-                    f"({size_str}) → {os.path.dirname(saved_path) or '.'}"
-                )
-                if getattr(app, "chime_on_complete_var", None) is not None:
-                    try:
-                        if app.chime_on_complete_var.get():
-                            app.bell()
-                    except Exception:  # noqa: BLE001
-                        pass
             # "Make subtitled video" always transcribes: its SRT is what the
             # burn stage needs (an SMTV article .txt has no timings).
             if (
@@ -4021,23 +4016,35 @@ class DownloadService:
                     # The Time column froze at the download's end while the transcription went on (it
                     # stops at end_time); run it again until the row is really finished.
                     task.end_time = None
-                    app.log(f"-> Now transcribing: {os.path.basename(saved_path)}")
                 except Exception as e:  # noqa: BLE001
                     # The file is kept, but the row must not read as plain success while the
                     # transcription the person asked for never started.
                     chain_error = f"The download finished, but its transcription could not be started: {e}"
-                    app.log(chain_error)
+                    chain_report = chain_error
                     task.status = "error"
                     task.end_time = time.time() if getattr(task, "end_time", None) is None else task.end_time
-            # macOS banner, like the chime above, but only when no transcription follows: that
-            # stage (or the burn after it) is the job's last and posts the banner.
-            if saved_path and task.status != "transcribing":
-                desktop_alert.download_done(app, saved_path)
-        # Phase 3a — finalise the history row.
-        self._finish_history(
+        # One history update covers success, a failed hand-off, and terminal failures.
+        recorded = self._finish_history(
             task, "error" if chain_error else status,
             [saved_path] if saved_path else [], error=chain_error,
         )
+        if recorded is not False and status == "finished" and saved_path:
+            app.log(
+                f"✓ Downloaded: {os.path.basename(saved_path)} "
+                f"({size_str}) → {os.path.dirname(saved_path) or '.'}"
+            )
+            if getattr(app, "chime_on_complete_var", None) is not None:
+                try:
+                    if app.chime_on_complete_var.get():
+                        app.bell()
+                except Exception:  # noqa: BLE001
+                    pass
+            if task.status == "transcribing":
+                app.log(f"-> Now transcribing: {os.path.basename(saved_path)}")
+            else:
+                desktop_alert.download_done(app, saved_path)
+        if chain_report:
+            app.log(chain_report)
         if app.download_current is task:
             app.download_current = None
         self.process_queue()
