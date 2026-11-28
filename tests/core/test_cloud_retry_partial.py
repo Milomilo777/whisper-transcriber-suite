@@ -447,3 +447,35 @@ def test_google_keeps_finished_chunks_when_a_later_encode_fails(monkeypatch, tmp
                               None, None, None, None)
     assert len(info.value.segments) == 1
     assert calls["n"] == 1
+
+
+# --- NVIDIA Parakeet (local): same partial-result contract ------------------
+
+def test_nvidia_keeps_finished_windows_when_a_later_decode_fails(monkeypatch):
+    import numpy as np
+    from core.backends import nvidia_asr as na
+
+    decodes = {"n": 0}
+
+    def failing_decode_from_second(audio_path, start, end):
+        decodes["n"] += 1
+        if decodes["n"] >= 2:
+            raise RuntimeError(
+                "ffmpeg could not prepare this file for the NVIDIA Parakeet "
+                "backend (it may be corrupt or an unsupported format)")
+        return np.zeros(16000, dtype=np.float32)
+
+    monkeypatch.setattr(na, "_decode_window", failing_decode_from_second)
+    monkeypatch.setattr(na, "plan_chunks", lambda *a, **k: [(0, 1), (1, 2)])
+    monkeypatch.setattr(base, "RETRY_DELAYS_S", (0.0, 0.0, 0.0))
+
+    backend = na.NvidiaAsrBackend()
+    backend._ready = True
+    backend._supports_word_ts = False
+    backend._pipe = lambda *a, **kw: {"text": "hello"}
+
+    with pytest.raises(PartialResultError) as info:
+        backend.transcribe_to_segments("/no/such.wav", duration=2.0)
+    assert len(info.value.segments) == 1
+    assert info.value.segments[0]["text"] == "hello"
+    assert decodes["n"] == 2

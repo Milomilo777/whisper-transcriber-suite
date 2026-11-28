@@ -841,7 +841,23 @@ class NvidiaAsrBackend(Backend):
                     log_cb("Task cancelled")
                 break
 
-            audio = _decode_window(audio_path, chunk_start, chunk_end)
+            try:
+                audio = _decode_window(audio_path, chunk_start, chunk_end)
+            except Exception as e:  # noqa: BLE001 - classified below
+                # A decode failure on window idx+1 (source file went
+                # unreadable / corrupt mid-run) must not discard the windows
+                # that already finished — same partial-result contract as the
+                # pipeline paths below.
+                if cancelled and cancelled():
+                    if log_cb:
+                        log_cb("Task cancelled")
+                    break
+                if all_segments:
+                    raise PartialResultError(
+                        f"NVIDIA Parakeet transcription failed: {e}",
+                        all_segments,
+                    ) from e
+                raise
             # Unknown-length: a slice past EOF decodes to ~nothing -> stop.
             if duration_unknown and idx > 0 and audio.size < _EMPTY_PCM_SAMPLES:
                 if log_cb:
