@@ -156,11 +156,15 @@ def is_hub_configured(config: dict[str, Any]) -> bool:
 def normalise_hub_path(raw: str | Path) -> str:
     """Trim + absolutize a user-typed path string.
 
-    Empty input maps to the default. We return the user-facing string
-    representation rather than a Path so the caller can write it back
-    to JSON without a custom serialiser.
+    Empty or whitespace-only input maps to the default (the same rule
+    ``is_hub_configured`` applies to a stored value): resolving bare
+    spaces against the current directory used to make the app folder
+    itself the model hub on Windows (the trailing-space component
+    normalises away) and a folder named ' ' on macOS / Linux. We return
+    the user-facing string representation rather than a Path so the
+    caller can write it back to JSON without a custom serialiser.
     """
-    if not raw:
+    if not str(raw or "").strip():
         return str(default_hub_folder())
     return str(Path(str(raw).strip()).expanduser().resolve())
 
