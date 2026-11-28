@@ -6165,6 +6165,12 @@ class App(tk.Tk):
             after_transcription(self, dl, t, False)
             return
         dl.status = "finished"
+        # The hand-off set end_time = None so the Time column ran while the
+        # row said "transcribing"; it is finished now, so freeze it here like
+        # every other release path does (cancel_download, pause_download, the
+        # hand-off timeout), or the finished row's Elapsed keeps counting.
+        if getattr(dl, "end_time", None) is None:
+            dl.end_time = time.time()
         self.refresh_download_queue()
 
     def remove_task(self, t: TranscriptionTask) -> None:
