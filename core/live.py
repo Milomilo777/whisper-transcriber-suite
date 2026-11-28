@@ -809,11 +809,17 @@ class LiveSession:
             self._elapsed_bytes += len(pcm)
             self._seq += 1
             seq = self._seq
+            # Counted BEFORE the put: the consumer decrements as soon as
+            # it takes the item, and a take can happen the instant the
+            # item is visible. Counting after the put could land after
+            # that decrement and re-add a count for a chunk that was
+            # already transcribed -- pending_chunks() then never reached
+            # zero again, so the recording was wrongly kept as
+            # "incomplete" at every stop.
+            self._queued += 1
         item = (seq, pcm, start_s, self.config.sample_rate)
         try:
             self._chunks.put_nowait(item)
-            with self._lock:
-                self._queued += 1
             return
         except queue.Full:
             pass
@@ -829,10 +835,12 @@ class LiveSession:
             pass
         try:
             self._chunks.put_nowait(item)
-            with self._lock:
-                self._queued += 1
         except queue.Full:
+            # Our slot never opened: the newest audio is the one lost,
+            # and its pre-count must go with it.
             self.dropped_chunks += 1
+            with self._lock:
+                self._queued = max(0, self._queued - 1)
             return
         self._emit(LiveEvent(
             kind="warning",

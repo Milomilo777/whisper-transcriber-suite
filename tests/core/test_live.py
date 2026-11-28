@@ -597,6 +597,85 @@ def test_emit_never_blocks_when_the_ui_stops_draining(tmp_path):
     assert session.events.qsize() == 2
 
 
+# --------------------------------------------- pending-chunk bookkeeping
+
+
+class _RacedQueue:
+    """Chunk queue that freezes ``put_nowait`` at the worst moment.
+
+    ``_submit`` used to count a queued chunk *after* ``put_nowait`` made
+    it visible. The consumer takes an item the instant it appears and
+    decrements ``_queued`` under the lock, so the producer's late
+    increment could land after that decrement and re-add a count for a
+    chunk that was already transcribed. This wrapper holds the producer
+    inside ``put_nowait`` until the consumer has taken the item and run
+    its bookkeeping, forcing that exact interleaving deterministically.
+    """
+
+    def __init__(self, session: live.LiveSession,
+                 taken: threading.Event) -> None:
+        self._inner: queue.Queue[tuple[int, bytes, float, int] | None] = (
+            queue.Queue(maxsize=max(1, session.max_pending_chunks))
+        )
+        self._taken = taken
+        self._armed = True
+
+    def put_nowait(self, item: tuple[int, bytes, float, int] | None) -> None:
+        self._inner.put_nowait(item)
+        if self._armed and item is not None:
+            self._armed = False
+            assert self._taken.wait(timeout=5.0), (
+                "consumer never picked the chunk up"
+            )
+
+    def get(self, *args, **kwargs):
+        return self._inner.get(*args, **kwargs)
+
+    def get_nowait(self):
+        return self._inner.get_nowait()
+
+    def empty(self) -> bool:
+        return self._inner.empty()
+
+
+def test_a_chunk_taken_during_submit_is_not_counted_forever(tmp_path):
+    """``_submit`` counted a queued chunk after ``put_nowait`` made it
+    visible. The consumer can take the item and decrement ``_queued`` in
+    that window, so the late increment re-added a count for a chunk that
+    was already transcribed: ``pending_chunks()`` then never reached
+    zero again, the drain status stuck at "transcribing 1 remaining
+    part", and ``incomplete_reason`` claimed words were missing, so the
+    session audio was wrongly kept at every stop."""
+    session = live.LiveSession(
+        transcribe_chunk=lambda p: "", work_dir=str(tmp_path / "work")
+    )
+    # Signalled from inside _consume_one, which the consumer's loop
+    # reaches only after its take + _queued decrement under the lock:
+    # waiting on it pins the producer's count after the consumer's.
+    taken = threading.Event()
+    real_consume_one = session._consume_one
+
+    def consume_one(item):
+        taken.set()
+        real_consume_one(item)
+
+    session._consume_one = consume_one
+    session._chunks = _RacedQueue(session, taken)
+    consumer = threading.Thread(target=session._consume, daemon=True)
+    consumer.start()
+    session._submit(_speech(3.0) + _silence(0.8))
+    session._capture_done.set()
+    session._put_sentinel()
+    consumer.join(timeout=5.0)
+    assert not consumer.is_alive(), "the consumer never finished the backlog"
+    assert session.pending_chunks() == 0, (
+        "a fully transcribed chunk is still counted as pending"
+    )
+    assert session.incomplete_reason == "", (
+        "nothing was lost, so the recording must not be kept as incomplete"
+    )
+
+
 # ------------------------------------------------------------ availability
 
 
