@@ -5,7 +5,7 @@ merge_with_next on hand-edited word records.
 """
 from __future__ import annotations
 
-from core.segment_ops import merge_with_next, split_at, split_viewer_cue
+from core.segment_ops import linear_sync, merge_with_next, shift, split_at, split_viewer_cue
 
 
 def test_split_viewer_cue_rejects_word_clocks_that_overlap_the_boundary():
@@ -83,3 +83,16 @@ def test_merge_with_next_keeps_real_word_lists():
     ]
     merged = merge_with_next(segs, 0)
     assert [w["word"] for w in merged[0]["words"]] == ["hello", "world"]
+
+
+def test_shift_and_linear_sync_treat_null_words_as_missing():
+    # "words": null must behave like an absent list in every op, matching
+    # split_at and merge_with_next, instead of raising TypeError.
+    segs = [{"start": 1.0, "end": 2.0, "text": "a", "words": None}]
+    shifted = shift(segs, 1.0)
+    assert (shifted[0]["start"], shifted[0]["end"]) == (2.0, 3.0)
+    assert shifted[0]["words"] is None
+
+    synced = linear_sync(segs, (1.0, 2.0), (2.0, 4.0))
+    assert (synced[0]["start"], synced[0]["end"]) == (2.0, 4.0)
+    assert synced[0]["words"] is None

@@ -39,7 +39,9 @@ def shift(segments: list[dict], seconds: float, *, start_index: int = 0, end_ind
         seg["end"] = new_end
 
         if "words" in seg:
-            for w in seg["words"]:
+            # "words": null from a hand-edited transcript means no records,
+            # like split_at and merge_with_next already treat it.
+            for w in seg["words"] or []:
                 new_w_start = w["start"] + seconds
                 new_w_end = w["end"] + seconds
                 if new_w_start < 0 or new_w_end < 0:
@@ -74,7 +76,9 @@ def linear_sync(segments: list[dict], a: tuple[float, float], b: tuple[float, fl
         seg["end"] = new_end
 
         if "words" in seg:
-            for w in seg["words"]:
+            # "words": null from a hand-edited transcript means no records,
+            # like split_at and merge_with_next already treat it.
+            for w in seg["words"] or []:
                 new_w_start = new_a + (w["start"] - old_a) * scale
                 new_w_end = new_a + (w["end"] - old_a) * scale
                 if not math.isfinite(new_w_start) or not math.isfinite(new_w_end) or new_w_start < 0 or new_w_end < 0:
