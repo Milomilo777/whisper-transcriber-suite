@@ -87,8 +87,8 @@ There are two ways this backend can transcribe. You pick with the
   take **up to ~24 hours** to come back, and it **needs a Google Cloud
   Storage bucket you own** (the app uploads the audio there, transcribes
   it, then deletes the uploaded copy). Enter your bucket name in the
-  **"Cloud Storage bucket:"** field, which only appears when batch mode is
-  on. The bucket entry is greyed out while batch mode is off.
+  **"Cloud Storage bucket:"** field, which is always visible; the bucket
+  entry is greyed out while batch mode is off.
 
 Use standard mode for normal day-to-day work; use batch mode only when you
 have a lot of audio, do not need it back quickly, and have a bucket set up.

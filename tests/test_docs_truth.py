@@ -256,6 +256,20 @@ def test_cloud_stt_docs_do_not_claim_a_shown_gemini_minute_cap(docs_by_file: dic
     )
 
 
+def test_cloud_stt_google_doc_bucket_field_is_always_visible(docs_by_file: dict[str, str]) -> None:
+    """The Cloud Storage bucket entry is always shown; batch mode only greys it out."""
+    doc_md = docs_by_file.get("CLOUD_STT_GOOGLE.md", "")
+    flat = re.sub(r"\s+", " ", doc_md)
+    # app/dialogs/advanced.py grids the bucket entry unconditionally and
+    # _refresh_gcloud_dynamic only toggles state normal/disabled.
+    assert "the bucket entry is greyed out while batch mode is off" in flat, (
+        "CLOUD_STT_GOOGLE.md must describe the greyed-out state"
+    )
+    assert "field, which only appears when batch mode is on" not in flat, (
+        "CLOUD_STT_GOOGLE.md must not claim the bucket field is conditionally shown"
+    )
+
+
 def test_mcp_docs_describe_the_configurable_gpu_temperature_limit(docs_by_file: dict[str, str]) -> None:
     from core.server.mcp_control import SAFE_KEYS
 
