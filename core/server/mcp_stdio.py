@@ -54,7 +54,8 @@ def serve(manager: Any, source: TextIO, output: TextIO) -> None:
             return
         if not line:
             return
-        if len(line) > MAX_MESSAGE:
+        frame = line[:-1] if line.endswith("\n") else line
+        if len(frame) > MAX_MESSAGE:
             # Drain this frame without allocating an unbounded line.
             while line and not line.endswith("\n"):
                 line = source.readline(MAX_MESSAGE + 1)

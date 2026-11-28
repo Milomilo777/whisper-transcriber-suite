@@ -591,6 +591,30 @@ def test_stdio_oversize_frame_and_diagnostic_isolation(monkeypatch, capsys):
     assert "diagnostic" in capsys.readouterr().err
 
 
+def test_stdio_message_cap_counts_the_frame_not_the_newline(monkeypatch):
+    # A frame of exactly MAX_MESSAGE characters is the documented cap (the
+    # HTTP transport accepts a body of exactly 1 MiB too); the newline
+    # terminator the transport adds is not part of the message.
+    from core.server import mcp_stdio
+    monkeypatch.setattr(mcp_stdio, "MAX_MESSAGE", 80)
+    head = '{"jsonrpc":"2.0","id":"'
+    tail = '","method":"ping"}'
+    payload = head + "p" * (80 - len(head) - len(tail)) + tail
+    assert len(payload) == 80
+    oversized = payload + "!"
+    out = io.StringIO()
+    mcp_stdio.serve(Mock(),
+                    io.StringIO(payload + "\n" + oversized + "\n"
+                                '{"jsonrpc":"2.0","id":2,"method":"ping"}\n'),
+                    out)
+    answers = [json.loads(line) for line in out.getvalue().splitlines()]
+    assert "error" not in answers[0]
+    assert answers[0]["result"] == {}
+    assert answers[1]["error"]["code"] == -32700
+    assert answers[1]["error"]["message"] == "message too large"
+    assert answers[2] == {"jsonrpc": "2.0", "id": 2, "result": {}}
+
+
 @pytest.mark.parametrize("peer", ["127.0.0.1", "192.168.1.20"])
 def test_http_dispatch_uses_actual_peer_not_forwarded_header(peer, monkeypatch, tmp_path):
     from core import config
