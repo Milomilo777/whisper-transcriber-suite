@@ -371,7 +371,11 @@ def split_viewer_cue(cue: dict, offset: int, translation_offset: int | None = No
         except (KeyError, TypeError, ValueError, OverflowError):
             pass
         else:
-            if start < timed_end <= end and start <= timed_start < end:
+            # Word clocks win only while they keep the halves in order:
+            # word records that overlap across the boundary would start the
+            # right cue before the left cue ends, so fall back to the
+            # character-ratio boundary instead.
+            if start < timed_end <= timed_start < end:
                 left_end, right_start = timed_end, timed_start
     if left_end <= start or right_start >= end:
         raise SegmentOpError("This cue is too short to split.")

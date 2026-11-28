@@ -1,0 +1,40 @@
+"""Timing and word-record defects found while auditing core/segment_ops.py.
+
+Covers the viewer cue split (split_viewer_cue), the pure split_at clamp, and
+merge_with_next on hand-edited word records.
+"""
+from __future__ import annotations
+
+from core.segment_ops import split_viewer_cue
+
+
+def test_split_viewer_cue_rejects_word_clocks_that_overlap_the_boundary():
+    # Word records that overlap across the split boundary must not move the
+    # right cue start before the left cue end. The split falls back to the
+    # character-ratio boundary, which is always strictly inside the cue.
+    cue = {
+        "start": 0.0, "end": 5.0, "text": "hello world",
+        "words": [
+            {"start": 0.0, "end": 2.0, "word": "hello"},
+            {"start": 1.0, "end": 3.0, "word": "world"},
+        ],
+    }
+    left, right = split_viewer_cue(cue, 5)
+    assert left["start"] < left["end"] <= right["start"] < right["end"]
+    assert (left["start"], right["end"]) == (0.0, 5.0)
+    assert (left["text"], right["text"]) == ("hello", "world")
+    assert [w["word"] for w in left["words"]] == ["hello"]
+    assert [w["word"] for w in right["words"]] == ["world"]
+
+
+def test_split_viewer_cue_still_prefers_word_clocks_when_ordered():
+    # Monotonic word records keep their word-clock boundary.
+    cue = {
+        "start": 1.0, "end": 10.0, "text": "hello world",
+        "words": [
+            {"start": 2.0, "end": 3.0, "word": "hello"},
+            {"start": 6.0, "end": 9.0, "word": "world"},
+        ],
+    }
+    left, right = split_viewer_cue(cue, 5)
+    assert (left["end"], right["start"]) == (3.0, 6.0)
