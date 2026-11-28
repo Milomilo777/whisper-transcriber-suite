@@ -894,8 +894,14 @@ def _install_impl(
         if not force and is_available(feature):
             return True
         # pip unpacks into staging, then the merge copies it next to the
-        # extras: about twice the installed size.
-        if not _has_room(feature, final_target, 2 * _FEATURE_SIZE_MB.get(feature, 500), log_cb):
+        # extras: about twice the installed size. The table is per whole
+        # feature, so a partial install (``packages``, e.g. one outdated
+        # package from upgrade_plan) skips this estimate: guessing torch's
+        # gigabytes for a transformers-only upgrade would refuse on disks
+        # that fit, and the check before the merge still sees the real
+        # staged tree.
+        if not packages and not _has_room(
+                feature, final_target, 2 * _FEATURE_SIZE_MB.get(feature, 500), log_cb):
             return False
         parent = os.path.dirname(final_target) or None
         staging = tempfile.mkdtemp(prefix="pylibs-stage-", dir=parent)
