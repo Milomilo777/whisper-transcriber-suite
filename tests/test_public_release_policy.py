@@ -114,3 +114,18 @@ def test_public_release_cli_checks_upload_list(asset, accepted):
         capture_output=True, text=True, timeout=30,
     )
     assert (result.returncode == 0) == accepted, result.stdout + result.stderr
+
+
+def test_public_release_cli_refuses_optimized_python():
+    import subprocess
+    import sys
+
+    # Every policy gate in the tool is an assert statement; python -O strips
+    # them, so the tool must refuse to run rather than print a false PASS.
+    result = subprocess.run(
+        [sys.executable, "-O", str(ROOT / "tools/check_public_release.py"),
+         "--assets", "SHA256SUMS.txt"],
+        capture_output=True, text=True, timeout=60,
+    )
+    assert result.returncode != 0, "upload guard passed with its checks optimized away"
+    assert "PASS" not in result.stdout
