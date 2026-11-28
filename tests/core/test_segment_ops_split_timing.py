@@ -5,7 +5,7 @@ merge_with_next on hand-edited word records.
 """
 from __future__ import annotations
 
-from core.segment_ops import split_at, split_viewer_cue
+from core.segment_ops import merge_with_next, split_at, split_viewer_cue
 
 
 def test_split_viewer_cue_rejects_word_clocks_that_overlap_the_boundary():
@@ -54,3 +54,32 @@ def test_split_at_clamp_still_splits_normal_cues_interior():
     seg = [{"start": 0.0, "end": 10.0, "text": "ab cd"}]
     left, right = split_at(seg, 0, 3)
     assert left["start"] < left["end"] <= right["start"] < right["end"]
+
+
+def test_merge_with_next_treats_null_words_as_missing():
+    # "words": null in a hand-edited transcript must merge like an absent
+    # list instead of raising TypeError.
+    segs = [
+        {"start": 0.0, "end": 1.0, "text": "hello", "words": None},
+        {"start": 1.0, "end": 2.0, "text": "world"},
+    ]
+    merged = merge_with_next(segs, 0)
+    assert merged[0]["text"] == "hello world"
+    assert merged[0]["words"] == []
+
+    flipped = [
+        {"start": 0.0, "end": 1.0, "text": "hello"},
+        {"start": 1.0, "end": 2.0, "text": "world", "words": None},
+    ]
+    assert merge_with_next(flipped, 0)[0]["words"] == []
+
+
+def test_merge_with_next_keeps_real_word_lists():
+    segs = [
+        {"start": 0.0, "end": 4.0, "text": "hello",
+         "words": [{"start": 0.0, "end": 2.0, "word": "hello"}]},
+        {"start": 4.0, "end": 8.0, "text": "world",
+         "words": [{"start": 5.0, "end": 7.0, "word": "world"}]},
+    ]
+    merged = merge_with_next(segs, 0)
+    assert [w["word"] for w in merged[0]["words"]] == ["hello", "world"]

@@ -138,7 +138,9 @@ def merge_with_next(segments: list[dict], index: int) -> list[dict]:
         new_seg["text"] = l_join + " " + r_join
 
     if "words" in left or "words" in right:
-        new_seg["words"] = copy.deepcopy(left.get("words", [])) + copy.deepcopy(right.get("words", []))
+        # A hand-edited transcript can carry "words": null; merge it like a
+        # missing list instead of raising TypeError, as split_at already does.
+        new_seg["words"] = copy.deepcopy(left.get("words") or []) + copy.deepcopy(right.get("words") or [])
 
     has_suspect = False
     suspect_val = False
