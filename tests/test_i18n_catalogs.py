@@ -5,6 +5,7 @@ The validator accepts partial fixtures; every shipped catalog must cover the sou
 from __future__ import annotations
 
 import json
+import re
 import string
 import subprocess
 import sys
@@ -24,6 +25,10 @@ BIDI_MARKS = frozenset(chr(c) for c in (0x200E, 0x200F, *range(0x202A, 0x202F), 
 # Ideographic comma and full stop; only Chinese and Japanese text uses them.
 CJK_PUNCT = frozenset("、。")
 CJK_PUNCT_CODES = frozenset({"ja", "zh-Hans", "zh-Hant"})
+# printf-style sequences print literally under str.format: "50%%" stays "50%%" on screen and
+# "%(name)s" shows the name in parentheses. The layer's placeholders are named braces. No space
+# flag: "75 % de" (French puts a space before %) and "% done" are ordinary text.
+PRINTF_STYLE = re.compile(r"%%|%(?:\([^)]*\))?[-#0+]*\d*(?:\.\d+)?[sdf]")
 
 
 def _fields(text: str) -> set[str] | None:
@@ -31,6 +36,16 @@ def _fields(text: str) -> set[str] | None:
         return {name for _lit, name, _spec, _conv in string.Formatter().parse(text) if name is not None}
     except ValueError:
         return None
+
+
+def _check_escapes(key: str, form: str, allowed: list[str], problems: list[str]) -> None:
+    """Escapes the layer would draw instead of interpret: printf-style sequences and a
+    carriage return (the source messages have none; check no translation sneaks one in)."""
+    if "\r" in form:
+        problems.append(f"{key!r} has a carriage return")
+    known = set().union(*(set(PRINTF_STYLE.findall(text)) for text in allowed))
+    for seq in sorted(set(PRINTF_STYLE.findall(form)) - known):
+        problems.append(f"{key!r} has printf-style {seq!r}; the layer formats with str.format")
 
 
 def catalog_problems(path: Path, source: dict[str, Any]) -> tuple[list[str], list[str]]:
@@ -94,12 +109,15 @@ def catalog_problems(path: Path, source: dict[str, Any]) -> tuple[list[str], lis
                 got = _fields(form)
                 if form and (got is None or not got <= wanted | {"n"}):
                     problems.append(f"{key!r} form {form!r} has placeholders {got} (allowed {wanted | {'n'}})")
+                if form:
+                    _check_escapes(key, form, list(source[key]), problems)
         else:
             if not isinstance(value, str):
                 problems.append(f"{key!r} must be a string")
                 continue
             if value and _fields(value) != _fields(msgid):
                 problems.append(f"{key!r}: placeholders {_fields(value)} differ from {_fields(msgid)}")
+            _check_escapes(key, value, [msgid], problems)
     # Direction marks are added by app.i18n where Tk needs them (docs/TRANSLATING.md); one typed
     # into a translation doubles them, and Tk on Windows draws the isolates as boxes.
     for key, value in messages.items():
@@ -227,6 +245,10 @@ def test_validator_accepts_cjk_punctuation_in_japanese(tmp_path: Path) -> None:
     ("de", {"Unknown": "x"}, {}, "not in en.json"),
     ("de", {"Saved {name}": "Gespeichert {nom}"}, {}, "placeholders"),
     ("de", {"Saved {name}": "Gespeichert"}, {}, "placeholders"),
+    ("de", {"Save": "50%% gespeichert"}, {}, "printf-style"),
+    ("de", {"Saved {name}": "%(name)s gespeichert"}, {}, "printf-style"),
+    ("de", {"Save": "Speichern\r"}, {}, "carriage return"),
+    ("ru", {"{n} file": ["{n} файл", "{n} файлов\r"]}, {}, "carriage return"),
     ("ru", {"{n} file": ["{n} файл", "{n} файлов"]}, {}, "plural forms"),
     ("de", {"{n} file": "Datei"}, {}, "list"),
     ("de", {"Save": ["a"]}, {}, "must be a string"),
