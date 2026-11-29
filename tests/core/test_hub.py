@@ -139,6 +139,20 @@ def test_normalise_hub_path_empty_returns_default(monkeypatch, tmp_path):
     assert hub.normalise_hub_path(None) == str(tmp_path / hub.HUB_SUBFOLDER_NAME)  # type: ignore[arg-type]
 
 
+def test_normalise_hub_path_whitespace_only_returns_default(monkeypatch, tmp_path):
+    """Spaces-only input is no hub choice.
+
+    ``is_hub_configured`` already treats a whitespace-only ``hub_folder``
+    as unconfigured; ``normalise_hub_path`` used to resolve the bare
+    spaces against the current directory instead — on Windows the
+    trailing-space component normalises away and the app folder itself
+    became the model hub, on macOS/Linux a folder literally named ' '
+    was created.
+    """
+    monkeypatch.setattr(hub, "default_hub_folder", lambda: tmp_path / hub.HUB_SUBFOLDER_NAME)
+    assert hub.normalise_hub_path("   ") == str(tmp_path / hub.HUB_SUBFOLDER_NAME)
+
+
 def test_normalise_hub_path_expands_user(tmp_path):
     out = hub.normalise_hub_path("~/whisper_hub")
     # ~ is expanded — the resulting path should not start with ~.

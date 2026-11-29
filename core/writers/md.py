@@ -41,10 +41,15 @@ def _escape_md_heading(title: str) -> str:
 
 def write(segments: list[dict], audio_path: str = "") -> str:
     title = _escape_md_heading(
-        os.path.basename(audio_path) if audio_path else "Transcript"
+        normalize_text(os.path.basename(audio_path)) if audio_path else "Transcript"
     )
     lines: list[str] = [f"# {title}", ""]
     for seg in segments:
+        if not isinstance(seg, dict):
+            # A hand-edited transcript JSON can carry a null / bare string
+            # among the segments; skip it like the other writers do instead
+            # of aborting the whole .md on seg.get().
+            continue
         text = normalize_text(seg.get("text", ""))
         if not text:
             continue

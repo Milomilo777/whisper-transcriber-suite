@@ -703,8 +703,10 @@ class JobManager:
     def _only_retained_files(self, directory: str, retained: set[str]) -> bool:
         """Prove an uncertain folder has no unaccounted-for files or links."""
         accounted = {os.path.normcase(os.path.abspath(path)) for path in retained}
+        # PROJECT_FILE_NAME is the settings file this server wrote for the job
+        # (never a result), so it must not keep the folder retained for ever.
         accounted.update(os.path.normcase(os.path.join(os.path.abspath(directory), name))
-                         for name in (_KEEP_FILE, _JOB_DIR_MARKER))
+                         for name in (_KEEP_FILE, _JOB_DIR_MARKER, PROJECT_FILE_NAME))
         pending = [directory]
         try:
             root = os.lstat(directory)
@@ -1051,19 +1053,26 @@ class JobManager:
 
         The owning :class:`_ServerTask` bridges ``paused`` to the job, so the
         engine's ``while task.paused`` loop stalls the live segment loop.
+        A settling job is refused like a terminal one: the engine has already
+        returned, so a "paused" answer would describe nothing — and the flag
+        would otherwise stay set on the finished job for ever.
         """
         with self._lock:
             job = self._jobs.get(job_id)
-            if job is None or job.status in _TERMINAL:
+            if job is None or job.settling or job.status in _TERMINAL:
                 return False
             job.paused = True
             return True
 
     def resume(self, job_id: str) -> bool:
-        """Clear a job's paused flag. Returns True if it was flippable."""
+        """Clear a job's paused flag. Returns True if it was flippable.
+
+        Refused while the job is settling, like :meth:`pause` and
+        :meth:`cancel`: the run is already over.
+        """
         with self._lock:
             job = self._jobs.get(job_id)
-            if job is None or job.status in _TERMINAL:
+            if job is None or job.settling or job.status in _TERMINAL:
                 return False
             job.paused = False
             return True

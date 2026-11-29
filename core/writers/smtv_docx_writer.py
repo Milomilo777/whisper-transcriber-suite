@@ -418,7 +418,12 @@ def write_bytes(
             _replace_in_paragraph(para, _HEADER_FOREIGN_LABEL, lang_label)
 
     # --- Transcription rows -------------------------------------------
-    nonempty = [s for s in segments if normalize_text(s.get("text"))]
+    # A hand-edited transcript JSON can carry a null / bare string among the
+    # segments; skip it like the other writers do instead of aborting the
+    # whole .docx on s.get().
+    nonempty = [
+        s for s in segments if isinstance(s, dict) and normalize_text(s.get("text"))
+    ]
 
     for idx, seg in enumerate(nonempty):
         row_index = _FIRST_DATA_ROW + idx

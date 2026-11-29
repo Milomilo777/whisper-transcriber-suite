@@ -88,15 +88,16 @@ for downloaded videos and audio (transcripts are always saved next to the
 file they come from). Each choice shows the model it picks, its download
 size and a rough time per minute of audio on your computer. For Persian,
 **Best quality** picks a model trained for Persian (Nemotron ASR Persian).
-Click **Finish**, or **Skip** to keep the defaults (the Large v3 model,
-about 3 GB). Either way the window does not appear again; every choice can
+Click **Finish**, or **Skip** to keep the defaults (Large v3 Turbo,
+about 1.6 GB). Either way the window does not appear again; every choice can
 be changed later (the model on the Transcribe tab, the folder on the
 Download tab).
 
 #### Model download (one time)
 The model downloads the first time you transcribe: a "Whisper model
 required" dialog appears with its size. Click **Download**. Small is about
-500 MB; Large v3 is about 3 GB and takes 10–30 minutes at average speeds.
+500 MB; the default Large v3 Turbo is about 1.6 GB; Large v3 is about 3 GB —
+the larger models take 10–30 minutes at average speeds.
 
 If the CDN download fails, you can install the model manually (see Troubleshooting below).
 
@@ -146,9 +147,10 @@ Turn the check off under **Advanced → App behaviour**.
 2. **Browse** → pick an audio or video file (mp3, mp4, wav, m4a, mkv, …)
 3. Click **Transcribe**
 4. Watch the **Transcription Queue** tab for progress
-5. When done, two files are written next to your input:
+5. When done, three files are written next to your input:
    - `<filename>.srt` — subtitle file
    - `<filename>.json` — segments with precise timestamps
+   - `<filename>.txt` — plain transcript text
 
 Keyboard: `Ctrl+O` browse · `Ctrl+Enter` transcribe · `Esc` cancel ·
 `Ctrl+Q` exit.
@@ -163,7 +165,7 @@ and `Ctrl+Y` to redo it. On a Mac, use `Cmd` in place of `Ctrl`.
 4. For audio only, change format to mp3/m4a
 5. Click **Download**
 
-If "Auto-transcribe after download" is enabled in Advanced, the downloaded file is transcribed automatically.
+If **Transcribe after download** on this tab is ticked, the downloaded file is transcribed automatically.
 
 - **YouTube** needs a small JavaScript helper (Deno) for yt-dlp. When a
   YouTube link is pasted and it is missing, an **Install YouTube helper**
@@ -178,7 +180,7 @@ If "Auto-transcribe after download" is enabled in Advanced, the downloaded file 
 1. After a successful transcription, go to **Transcription Queue**
 2. **Right-click** the row → **Export → oTranscribe (.otr)**
 3. Open the `.otr` file at https://otranscribe.com, edit, export
-4. Back to the **Transcribe** tab → **Import .otr → SRT...**
+4. Back in the app: **Help** menu → **Import oTranscribe (.otr) → SRT...**
 
 ---
 
@@ -220,14 +222,14 @@ This needs **Python**, installable from https://python.org (tick "Add to PATH" d
 
 ### Transcription is very slow
 
-- The default model is `large-v3` (large). On CPU with int8 it takes about 2–3× the audio length.
+- The default model is `large-v3-turbo` on a fresh install.
 - If you have an NVIDIA GPU: open Advanced → **Re-detect hardware…**. It picks CUDA when it can, and otherwise says why not — usually NVIDIA's cuBLAS library is missing (the graphics driver does not include it); the **Install GPU support** button installs it (~550 MB, one time). Speedup is 10×–20×. **Copy diagnostics** there gives a report to attach to a GitHub issue if it still fails.
 - Or use a smaller model (edit `config.json` at `%LOCALAPPDATA%\WhisperTranscriberSuite\config.json` by hand).
 
 ### The model download stops or fails
 
-- Start the transcription again: the download continues where it stopped (the zip mirror and
-  huggingface.co both resume), it does not start from zero.
+- Start the transcription again: the download continues where it stopped
+  (huggingface.co resumes), it does not start from zero.
 - A model folder without `model.bin` is an unfinished download, not a model; the app offers to
   download it again.
 - The error box says why it failed. "Not enough free disk space" names the space needed: free it

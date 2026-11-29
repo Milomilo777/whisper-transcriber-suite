@@ -39,7 +39,9 @@ def shift(segments: list[dict], seconds: float, *, start_index: int = 0, end_ind
         seg["end"] = new_end
 
         if "words" in seg:
-            for w in seg["words"]:
+            # "words": null from a hand-edited transcript means no records,
+            # like split_at and merge_with_next already treat it.
+            for w in seg["words"] or []:
                 new_w_start = w["start"] + seconds
                 new_w_end = w["end"] + seconds
                 if new_w_start < 0 or new_w_end < 0:
@@ -74,7 +76,9 @@ def linear_sync(segments: list[dict], a: tuple[float, float], b: tuple[float, fl
         seg["end"] = new_end
 
         if "words" in seg:
-            for w in seg["words"]:
+            # "words": null from a hand-edited transcript means no records,
+            # like split_at and merge_with_next already treat it.
+            for w in seg["words"] or []:
                 new_w_start = new_a + (w["start"] - old_a) * scale
                 new_w_end = new_a + (w["end"] - old_a) * scale
                 if not math.isfinite(new_w_start) or not math.isfinite(new_w_end) or new_w_start < 0 or new_w_end < 0:
@@ -138,7 +142,9 @@ def merge_with_next(segments: list[dict], index: int) -> list[dict]:
         new_seg["text"] = l_join + " " + r_join
 
     if "words" in left or "words" in right:
-        new_seg["words"] = copy.deepcopy(left.get("words", [])) + copy.deepcopy(right.get("words", []))
+        # A hand-edited transcript can carry "words": null; merge it like a
+        # missing list instead of raising TypeError, as split_at already does.
+        new_seg["words"] = copy.deepcopy(left.get("words") or []) + copy.deepcopy(right.get("words") or [])
 
     has_suspect = False
     suspect_val = False
@@ -245,11 +251,15 @@ def split_at(segments: list[dict], index: int, char_offset: int) -> list[dict]:
         split_point = seg["start"] + (seg["end"] - seg["start"]) * ratio
 
         if seg["start"] < seg["end"]:
-            # Clamp to ensure strict positive duration if original duration > 0
+            # Clamp to an interior split point. A duration below the 1e-9
+            # slack must share that slack instead of chaining the two 1e-9
+            # clamps: the second clamp then pushed the split back before the
+            # segment start and the left cue ended before it began.
+            slack = min(1e-9, (seg["end"] - seg["start"]) / 2)
             if split_point <= seg["start"]:
-                split_point = seg["start"] + 1e-9
-            if split_point >= seg["end"]:
-                split_point = seg["end"] - 1e-9
+                split_point = seg["start"] + slack
+            elif split_point >= seg["end"]:
+                split_point = seg["end"] - slack
 
         left_end_time = split_point
         right_start_time = split_point
@@ -371,7 +381,11 @@ def split_viewer_cue(cue: dict, offset: int, translation_offset: int | None = No
         except (KeyError, TypeError, ValueError, OverflowError):
             pass
         else:
-            if start < timed_end <= end and start <= timed_start < end:
+            # Word clocks win only while they keep the halves in order:
+            # word records that overlap across the boundary would start the
+            # right cue before the left cue ends, so fall back to the
+            # character-ratio boundary instead.
+            if start < timed_end <= timed_start < end:
                 left_end, right_start = timed_end, timed_start
     if left_end <= start or right_start >= end:
         raise SegmentOpError("This cue is too short to split.")

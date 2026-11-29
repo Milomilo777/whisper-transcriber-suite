@@ -172,6 +172,25 @@ def test_system_status_reads_decimal_gpu_temperature(monkeypatch, reported, expe
     assert data["gpus"][0]["temperature_c"] == expected
 
 
+def test_system_status_reports_a_gpu_whose_memory_fields_are_unavailable(monkeypatch):
+    # nvidia-smi prints "[N/A]" for queries the driver cannot answer (same
+    # reason temperature uses _celsius); one such field must not erase every
+    # GPU from the report.
+    from core import config
+    from core.server import mcp_control
+    monkeypatch.setattr(config, "load_config", lambda: dict(config.DEFAULT_CONFIG))
+    monkeypatch.setattr(mcp_control, "models", lambda cfg: [])
+    monkeypatch.setattr(mcp_control.subprocess, "run", Mock(return_value=Mock(
+        returncode=0, stdout="GPU, [N/A], 8192, 40\nGPU, variant, 1024, [N/A], 55.5\n")))
+    data = call("system_status")["result"]["structuredContent"]
+    assert data["gpus"] == [
+        {"name": "GPU", "free_vram_mib": None, "total_vram_mib": 8192,
+         "temperature_c": 40},
+        {"name": "GPU, variant", "free_vram_mib": 1024, "total_vram_mib": None,
+         "temperature_c": 56},
+    ]
+
+
 def test_local_job_preserves_original_and_exports_before_done(tmp_path):
     from core.server.jobs import JobManager, STATUS_FINISHED
     source = tmp_path / "media.wav"
@@ -589,6 +608,30 @@ def test_stdio_oversize_frame_and_diagnostic_isolation(monkeypatch, capsys):
     frames = [json.loads(line) for line in out.getvalue().splitlines()]
     assert len(frames) == 2 and frames[1]["result"] == {}
     assert "diagnostic" in capsys.readouterr().err
+
+
+def test_stdio_message_cap_counts_the_frame_not_the_newline(monkeypatch):
+    # A frame of exactly MAX_MESSAGE characters is the documented cap (the
+    # HTTP transport accepts a body of exactly 1 MiB too); the newline
+    # terminator the transport adds is not part of the message.
+    from core.server import mcp_stdio
+    monkeypatch.setattr(mcp_stdio, "MAX_MESSAGE", 80)
+    head = '{"jsonrpc":"2.0","id":"'
+    tail = '","method":"ping"}'
+    payload = head + "p" * (80 - len(head) - len(tail)) + tail
+    assert len(payload) == 80
+    oversized = payload + "!"
+    out = io.StringIO()
+    mcp_stdio.serve(Mock(),
+                    io.StringIO(payload + "\n" + oversized + "\n"
+                                '{"jsonrpc":"2.0","id":2,"method":"ping"}\n'),
+                    out)
+    answers = [json.loads(line) for line in out.getvalue().splitlines()]
+    assert "error" not in answers[0]
+    assert answers[0]["result"] == {}
+    assert answers[1]["error"]["code"] == -32700
+    assert answers[1]["error"]["message"] == "message too large"
+    assert answers[2] == {"jsonrpc": "2.0", "id": 2, "result": {}}
 
 
 @pytest.mark.parametrize("peer", ["127.0.0.1", "192.168.1.20"])

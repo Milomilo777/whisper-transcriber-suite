@@ -12,8 +12,9 @@ Two-step pipeline:
      Pure Python, no model dependencies. Always available.
   2. (Optional) :func:`title_chapters_with_llm` runs each chapter
      through the local LLM (when installed) to label it with a
-     6-word headline. Falls back to "Chapter N" when LLM isn't
-     ready.
+     6-word headline. Falls back to a first-sentence heuristic title
+     (or "Chapter" when the chapter has no text) when the LLM
+     isn't ready.
 
 Output shape (what :func:`build_chapters` returns):
 

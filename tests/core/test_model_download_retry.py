@@ -76,3 +76,65 @@ def test_cancel_event_cleared_even_without_prior_cancel(monkeypatch):
 
     assert not dlg.cancel_event.is_set()
     assert dlg.done is False
+
+
+class _FakeHubDialog:
+    """Stands in for HubSetupDialog: commits a pick into the passed config."""
+
+    saved = True
+
+    def __init__(self, master, config, *, save=None, on_done=None):
+        config["hub_folder"] = "C:/new/hub"
+        config["model_path"] = "C:/new/hub/models/faster-whisper-large-v3"
+
+    def wait_window(self, _dlg):
+        return None
+
+
+def _bare_not_writable_dialog(app_config):
+    from app.dialogs.model_download import ModelDownloadDialog
+
+    dlg = ModelDownloadDialog.__new__(ModelDownloadDialog)
+    dlg.not_writable_dir = "C:/old/hub"  # type: ignore[attr-defined]
+    dlg.not_writable_reason = "permission"  # type: ignore[attr-defined]
+    dlg.master = type("FakeApp", (), {"app_config": app_config})()  # type: ignore[attr-defined]
+    dlg.wait_window = lambda _dlg: None  # type: ignore[method-assign]
+    return dlg
+
+
+def test_retry_after_repick_updates_the_app_config(monkeypatch):
+    """A committed hub re-pick must reach the app's in-memory config too.
+
+    The retry worker reads a fresh load_config(), but the app's long-lived
+    copy kept the old (failing) folder until restart: _model_bytes_present
+    and the Live tab read it, so the next transcription asked for the
+    download again and a Live download targeted the folder that just failed.
+    """
+    import app.dialogs.model_download as md
+
+    monkeypatch.setattr(md.messagebox, "askyesno", lambda *a, **kw: True)
+    monkeypatch.setattr("app.dialogs.hub_setup.HubSetupDialog", _FakeHubDialog)
+
+    app_config = {
+        "hub_folder": "C:/old/hub",
+        "model_path": "C:/old/hub/models/faster-whisper-large-v3",
+    }
+    dlg = _bare_not_writable_dialog(app_config)
+
+    assert dlg._handle_not_writable("C:/old/hub") is True
+    assert app_config["hub_folder"] == "C:/new/hub"
+    assert app_config["model_path"] == "C:/new/hub/models/faster-whisper-large-v3"
+
+
+def test_no_app_config_still_retries(monkeypatch):
+    """A master without an app_config (tests, other hosts) must keep the
+    retry behaviour and must not crash."""
+    import app.dialogs.model_download as md
+
+    monkeypatch.setattr(md.messagebox, "askyesno", lambda *a, **kw: True)
+    monkeypatch.setattr("app.dialogs.hub_setup.HubSetupDialog", _FakeHubDialog)
+
+    dlg = _bare_not_writable_dialog(None)
+    dlg.master = object()  # type: ignore[attr-defined]
+
+    assert dlg._handle_not_writable("C:/old/hub") is True

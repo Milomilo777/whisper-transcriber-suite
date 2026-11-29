@@ -126,6 +126,14 @@ def _celsius(value: str) -> int | None:
     return round(number) if 0 <= number < 200 else None
 
 
+def _mib(value: str) -> int | None:
+    """nvidia-smi memory column: "[N/A]" and the like mean unknown."""
+    try:
+        return int(value)
+    except ValueError:
+        return None
+
+
 def system_status(cfg: dict[str, Any]) -> dict[str, Any]:
     versions = {"python": platform.python_version()}
     for name in ("faster-whisper", "ctranslate2"):
@@ -142,10 +150,15 @@ def system_status(cfg: dict[str, Any]) -> dict[str, Any]:
             timeout=3, **new_session_kwargs())
         if result.returncode == 0:
             for line in result.stdout.splitlines():
-                name, free, total, temperature = [v.strip() for v in line.split(",")]
-                gpus.append({"name": name, "free_vram_mib": int(free),
-                             "total_vram_mib": int(total),
-                             "temperature_c": _celsius(temperature)})
+                # A GPU name can carry a comma and a query can come back
+                # "[N/A]": keep the line's readable fields instead of
+                # dropping every GPU behind a ValueError.
+                fields = [v.strip() for v in line.rsplit(",", 3)]
+                if len(fields) < 4:
+                    continue
+                gpus.append({"name": fields[0], "free_vram_mib": _mib(fields[1]),
+                             "total_vram_mib": _mib(fields[2]),
+                             "temperature_c": _celsius(fields[3])})
     except (OSError, ValueError, subprocess.SubprocessError):
         pass
     return {"device": safe_settings(cfg).get("device", "auto"), "gpus": gpus,

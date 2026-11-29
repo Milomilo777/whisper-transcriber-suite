@@ -147,6 +147,19 @@ def test_enrol_rejects_non_numeric_vector_with_value_error(tmp_path):
         conn.close()
 
 
+def test_enrol_rejects_value_beyond_the_float32_blob_range(tmp_path):
+    """The stored blob packs float32: a finite value beyond its range
+    (1e300 passes the finiteness gate) must raise the documented
+    ValueError, not an OverflowError leaking out of struct.pack."""
+    conn = _conn(tmp_path)
+    try:
+        with pytest.raises(ValueError):
+            vp.enrol_with_vector("Alice", [1e300, 0.0], conn=conn)
+        assert vp.list_voices(conn=conn) == []
+    finally:
+        conn.close()
+
+
 def test_enrol_non_numeric_vector_error_keeps_the_original_cause(tmp_path):
     """The ValueError for a non-numeric element points at the TypeError that
     raised it, so a traceback shows which element was wrong."""
@@ -279,5 +292,15 @@ def test_relabel_segments_with_no_enrolled_voices_is_noop(tmp_path):
         changed = vp.relabel_segments(segs, cluster_vectors=clusters, conn=conn)
         assert changed == 0
         assert segs[0]["speaker"] == "SPEAKER_00"
+    finally:
+        conn.close()
+
+
+def test_enrol_rejects_an_integer_too_large_to_convert(tmp_path):
+    conn = _conn(tmp_path)
+    try:
+        with pytest.raises(ValueError):
+            vp.enrol_with_vector("Speaker", [10**1000], conn=conn)
+        assert vp.list_voices(conn=conn) == []
     finally:
         conn.close()

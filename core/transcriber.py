@@ -901,7 +901,14 @@ def _loop_guard_restart(
         if language and not kwargs.get("language") and not kwargs.get("multilingual"):
             kwargs["language"] = language
         with _vad_window.windowed_vad(_vad_window_seconds()):
-            runner.language_offset = offset + rel
+            # The language audit reports whole-file times, so keep the
+            # runner's own origin (the tail origin on a resume, the clip
+            # start in a time-range run) and add this restart's position
+            # within the guarded audio. ``offset`` alone is the guarded
+            # timeline's origin, which a resumed tail holds at zero while
+            # its decode position sits hours into the file.
+            origin = getattr(runner, "language_offset", 0.0)
+            runner.language_offset = origin + rel
             segments, _info = runner.transcribe(sliced, **kwargs)
         return _shift_segments(segments, offset + rel)
 
@@ -3964,6 +3971,14 @@ def transcribe(
             while not MODEL_READY:
                 if MODEL_ERROR:
                     raise RuntimeError(MODEL_ERROR)
+                if getattr(task, "cancelled", False):
+                    # A cancel that lands while the (lazy) model reload is in
+                    # flight must end the task now, like every other
+                    # pre-decode stage — not pin the worker until the load
+                    # finishes. Nothing has been decoded, so there is no
+                    # checkpoint or output to preserve.
+                    log("Task cancelled", log_cb)
+                    return
                 time.sleep(0.5)
 
             # Per-file backend re-resolution above can select the default

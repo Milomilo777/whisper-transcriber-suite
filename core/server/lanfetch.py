@@ -33,7 +33,12 @@ from typing import Any
 
 from core import offline
 from core.server import dlproxy, netguard
-from core.server.jobs import DownloadCancelled, DownloadLimits, strip_url_secrets
+from core.server.jobs import (
+    DownloadCancelled,
+    DownloadLimits,
+    _WIN_RESERVED_NAMES,
+    strip_url_secrets,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -183,6 +188,12 @@ def _file_name(url: str, content_type: str) -> str:
         ext = mimetypes.guess_extension(content_type.split(";", 1)[0].strip())
         if ext:
             name += ext
+    # A Windows reserved DEVICE stem ("CON.mp3", "NUL", "COM1.wav") names a
+    # device, not a file: the final os.replace of the download would fail and
+    # a fully transferred file would be thrown away. Same guard as
+    # jobs._safe_filename applies to uploaded names.
+    if name.split(".", 1)[0].rstrip(" ").upper() in _WIN_RESERVED_NAMES:
+        name = "_" + name
     return name
 
 

@@ -1715,7 +1715,12 @@ class App(tk.Tk):
             if choice is not None:
                 return False
         else:
-            self.app_config.clear()
+            # Adopt the saved candidate in place. ``apply_choice`` only sets
+            # keys on a copy of this same dict, so an update reaches the same
+            # state; clearing first would blank the shared config for a moment,
+            # and a reader on another thread (telemetry senders, finish hooks,
+            # the local server) would see defaults instead of the user's
+            # choices in that window.
             self.app_config.update(candidate)
             if isinstance(self.app_config, LoadedConfig) and isinstance(candidate, LoadedConfig):
                 # save_config advanced the staged snapshot, not the live object's
@@ -2540,6 +2545,11 @@ class App(tk.Tk):
         fmt = self._ask_convert_format(in_path)
         if not fmt:
             return
+        # The format picker blocks in wait_window, inside which the exit can
+        # tear the app down; do not write the converted file (or touch the
+        # destroyed console) after that.
+        if getattr(self, "_closing", False):
+            return
 
         try:
             out_path = _convert.convert_file(in_path, fmt)
@@ -3264,6 +3274,10 @@ class App(tk.Tk):
             self.wait_window(dlg)
         except Exception:  # noqa: BLE001
             pass
+        # The exit can run (and destroy the root) inside the wait_window above;
+        # the resync below must not touch the destroyed pickers then.
+        if getattr(self, "_closing", False):
+            return
         self._refresh_engine_selector()
         self._refresh_model_selector()
         self._sync_telemetry_menu()
@@ -4208,7 +4222,22 @@ class App(tk.Tk):
             self.post_to_main(lambda: self._js_runtime_install_done(result, error))
 
         from core._threads import safe_thread
-        safe_thread(_work, name="deno-install")
+        try:
+            safe_thread(_work, name="deno-install")
+        except Exception:  # noqa: BLE001 - a failed start must not kill the feature
+            # "can't start new thread": _js_runtime_installing would stay True
+            # and the button disabled for the whole session.
+            logger.exception("Could not start the Deno-install thread")
+            self._js_runtime_installing = False
+            if button is not None:
+                try:
+                    button.state(["!disabled"])
+                except tk.TclError:
+                    pass
+            self.format_status_var.set(
+                _("Could not install the YouTube helper: {error}",
+                  error="No worker thread was available."))
+            self.log("YouTube helper (Deno) install could not start; try again.")
 
     def _js_runtime_install_done(self, path: str, error: str) -> None:
         self._js_runtime_installing = False
@@ -4468,6 +4497,12 @@ class App(tk.Tk):
         finally:
             self._model_question_open = False
             self.model_setup_running = False
+        # The exit path (X button, File -> Exit) runs inside the wait_window
+        # loop above while no task is queued: the app can be torn down and the
+        # root destroyed before this returns. Whatever the dialog reported,
+        # the continuation must not touch widgets or report success then.
+        if getattr(self, "_closing", False):
+            return False
         if dialog.success:
             # v1.0.3 — lazy model load.
             # Used to call ``transcription_service.start_standby()``
@@ -4563,7 +4598,19 @@ class App(tk.Tk):
             finally:
                 state["done"] = True
 
-        threading.Thread(target=_work, name="optdeps-install", daemon=True).start()
+        try:
+            threading.Thread(target=_work, name="optdeps-install", daemon=True).start()
+        except Exception:  # noqa: BLE001 - a failed start must not orphan the window
+            # "can't start new thread": the install window's only close path
+            # was the worker observing the cancel event, so without this the
+            # window (and its disabled Cancel) could never go away.
+            logger.exception("Could not start the optional-install thread")
+            try:
+                win.destroy()
+            except tk.TclError:
+                pass
+            self.log(f"{friendly} install could not start; continuing without it.")
+            return False
 
         def _poll() -> None:
             if state["done"]:
@@ -4670,6 +4717,10 @@ class App(tk.Tk):
             return
         from app.dialogs.media_audio import choose_queued_audio
         if not choose_queued_audio(self, task):
+            return
+        # The picker's wait_window can span the app teardown (the exit runs
+        # inside it): queue nothing and touch no widget after that.
+        if getattr(self, "_closing", False):
             return
         if self._same_job_active(task):
             # A second click (the button showed no change) queued the same job twice
@@ -4844,6 +4895,19 @@ class App(tk.Tk):
             return
         if not self._ensure_transcribe_ready():
             return
+        # The gate can pump events for minutes (the model-download modal,
+        # the worker load): re-check before appending, like add(),
+        # _rerun_task and queue_transcript_comparison do after their
+        # dialogs — a copy queued meanwhile (a viewer comparison rerun of
+        # the sample, a watched folder on the data folder) would otherwise
+        # get a second task and two workers would race on its outputs.
+        if any(
+            t.file_path == path and t.status in ("waiting", "running", "paused")
+            for t in self.queue
+        ):
+            self.log("The sample clip is already in the queue.")
+            self.nb.select(self.t2)
+            return
         task = TranscriptionTask(path)
         task.language = sample_clip.SAMPLE_CLIP_LANGUAGE
         task.open_when_done = True
@@ -4881,6 +4945,11 @@ class App(tk.Tk):
              deferring it here saves ~1.5 GB of idle RAM in sessions where the
              user never clicks Transcribe.
         """
+        # The gates above can hold blocking dialogs (model download, optional
+        # install) whose loops run the exit path; once the app is closing, no
+        # new worker may be spawned (stop_all has already run).
+        if getattr(self, "_closing", False):
+            return False
         if not self._model_bytes_present():
             if self.model_setup_running:
                 self.log("Model download already in progress — please wait.")
@@ -5185,7 +5254,10 @@ class App(tk.Tk):
             task = TranscriptionTask(path)
             if self._apply_task_options(task) is False:
                 return count
-            if not choose_queued_audio(self, task):
+            accepted = choose_queued_audio(self, task)
+            if getattr(self, "_closing", False):
+                break
+            if not accepted:
                 continue
             if self._same_job_active(task):
                 # Same rule as add(): a job already waiting, running or paused for this
@@ -5194,7 +5266,9 @@ class App(tk.Tk):
                 continue
             self.queue.append(task)
             count += 1
-        if count:
+        # The audio picker's wait_window can span the app teardown; the
+        # post-teardown tab select / tree rebuild must not run then.
+        if count and not getattr(self, "_closing", False):
             self.pb["value"] = 0
             self.nb.select(self.t2)
             self.refresh()
@@ -5270,7 +5344,32 @@ class App(tk.Tk):
                 source_download, "status", None
             ) in ("cancelled", "error"):
                 return
+            # That wait can last minutes: the file may have been queued by
+            # hand meanwhile (or an earlier copy of it is still in the
+            # queue). Transcribing it twice would race on the same output
+            # files, so a still-active job blocks the auto enqueue — the
+            # same guard the watched folder and Re-run use — and the
+            # download row is handed back instead of mirroring a run that
+            # will never happen.
             task = TranscriptionTask(file_path)
+            if App._same_job_active(self, task):
+                self.log(f"Auto-transcribe skipped: {base} is already in the queue.")
+                if source_download is not None:
+                    source_download.transcription_task = None
+                    if getattr(source_download, "make_subbed_video", False):
+                        from app.services.subbed_video import end_chain
+
+                        end_chain(
+                            self, source_download, "error",
+                            error="The file was already queued for transcription; "
+                                  "no subtitled video was made.",
+                        )
+                        return
+                    source_download.status = "finished"
+                    if getattr(source_download, "end_time", None) is None:
+                        source_download.end_time = time.time()
+                    self.refresh_download_queue()
+                return
             if hasattr(task, "language"):
                 setattr(task, "language", language)
             # Link the originating download row to this transcription so
@@ -6160,9 +6259,28 @@ class App(tk.Tk):
             after_transcription(self, dl, t, False)
             return
         dl.status = "finished"
+        # The hand-off set end_time = None so the Time column ran while the
+        # row said "transcribing"; it is finished now, so freeze it here like
+        # every other release path does (cancel_download, pause_download, the
+        # hand-off timeout), or the finished row's Elapsed keeps counting.
+        if getattr(dl, "end_time", None) is None:
+            dl.end_time = time.time()
         self.refresh_download_queue()
 
     def remove_task(self, t: TranscriptionTask) -> None:
+        # Status guard (mirrors cancel()/pause()/resume()): the right-click
+        # menus pick their entries from the status at popup time and tk_popup
+        # keeps the poll loop — dispatch included — running while the menu is
+        # up, so a row that read "waiting" then can already be "running" on a
+        # worker when its Remove item is clicked. Removing a task a live
+        # worker holds would drop its row while the run continues, with no
+        # way left to cancel it.
+        if getattr(t, "status", "") in ("running", "paused"):
+            self.log(
+                f"Remove skipped: {os.path.basename(t.file_path)} already "
+                f"started running; cancel it instead."
+            )
+            return
         if t.status == "waiting":
             # Never started, so no worker reports it: release the Download row that waits on
             # it, as cancel() does, or that row stays "transcribing" for good (review, 2026-10-21).
@@ -6510,7 +6628,19 @@ class App(tk.Tk):
                 msg = str(e)
                 self.post_to_main(lambda: self._on_server_failed(msg))
 
-        _t.Thread(target=_work, name="server-start", daemon=True).start()
+        try:
+            _t.Thread(target=_work, name="server-start", daemon=True).start()
+        except Exception:  # noqa: BLE001 - a failed start must not wedge the toggle
+            # "can't start new thread" (thread/handle exhaustion): without
+            # this the toggle stays disabled and _server_busy stays True for
+            # the whole session. Same guard as tabs.py / live_tab.py.
+            logger.exception("Could not start the server-start thread")
+            self._server_busy = False
+            self.server_toggle_btn.config(text=_("Start web access"), state="normal")
+            self.server_open_btn.config(state="disabled")
+            self.server_status_var.set(pgettext("web access status", "Off"))
+            self.server_url_var.set("")
+            self.log("Could not start web access (no worker thread available).")
 
     def _stop_server_async(self) -> None:
         import threading as _t
@@ -6530,7 +6660,22 @@ class App(tk.Tk):
                 self._server_handle = None
                 self.post_to_main(self._on_server_stopped)
 
-        _t.Thread(target=_work, name="server-stop", daemon=True).start()
+        try:
+            _t.Thread(target=_work, name="server-stop", daemon=True).start()
+        except Exception:  # noqa: BLE001 - a failed start must not wedge the toggle
+            # The stop never happened: the server is still running, so restore
+            # the toggle instead of leaving it disabled on "Stopping...".
+            logger.exception("Could not start the server-stop thread")
+            self._server_busy = False
+            running = handle is not None and handle.is_running()
+            self.server_toggle_btn.config(
+                text=_("Stop web access") if running else _("Start web access"),
+                state="normal")
+            self.server_open_btn.config(state="normal" if running else "disabled")
+            self.server_status_var.set(
+                _("Running on this computer.") if running
+                else pgettext("web access status", "Off"))
+            self.log("Could not stop web access (no worker thread available); try again.")
 
     def _on_server_started(
         self, urls: list[str], port: int, share_lan: bool
@@ -7744,7 +7889,21 @@ class App(tk.Tk):
             self.post_to_main(lambda: self._yt_dlp_update_done(result))
 
         from core._threads import safe_thread
-        safe_thread(_work, name="yt-dlp-update")
+        try:
+            safe_thread(_work, name="yt-dlp-update")
+        except Exception:  # noqa: BLE001 - a failed start must not wedge the bar
+            # "can't start new thread": _yt_dlp_updating would stay True —
+            # blocking offer_yt_dlp_update for the whole session — and the
+            # bar would sit in its progress mode, whose only close path was
+            # this worker's done-callback. Same guard as the server
+            # start/stop and installer paths.
+            logger.exception("Could not start the yt-dlp update thread")
+            self._yt_dlp_updating = False
+            bar.show_result(
+                "Could not start the video downloader update. No worker thread was available.",
+                before=self.nb, can_retry=True,
+            )
+            self.log("Could not update the video downloader (no worker thread available).")
 
     def _yt_dlp_update_done(self, result: Any) -> None:
         self._yt_dlp_updating = False

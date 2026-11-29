@@ -206,3 +206,12 @@ def test_detect_boh_marks_alone_still_not_flagged():
 def test_detect_boh_marks_do_not_create_a_match():
     """Stripping marks must not merge unrelated words into a phrase."""
     assert h.detect_boh("thanks for\u200fwatching the video tonight") is False
+
+
+def test_detect_boh_ignores_bidi_isolates_and_arabic_letter_mark():
+    """The newer RTL control marks (bidi isolates LRI..PDI, the Arabic
+    letter mark) must behave like RLM: a wrapped phrase still matches,
+    marks alone still match nothing."""
+    assert h.detect_boh("\u2066Thanks for watching!\u2069") is True
+    assert h.detect_boh("\u061c...\u061c") is True
+    assert h.detect_boh("\u2066\u2069\u061c") is False

@@ -171,7 +171,12 @@ def write_bytes(segments: list[dict], audio_path: str = "") -> bytes:
         story.append(Paragraph(shaped_title[0], title_style))
     else:
         story.append(Paragraph(f"<b>{markup(title, bold=True)}</b>", title_style))
-    nonempty = [s for s in segments if normalize_text(s.get("text", ""))]
+    # A hand-edited transcript JSON can carry a null / bare string among the
+    # segments; skip it like the other writers do instead of aborting the
+    # whole PDF on s.get().
+    nonempty = [
+        s for s in segments if isinstance(s, dict) and normalize_text(s.get("text", ""))
+    ]
     if nonempty:
         # A last segment without an end time counts up to its start.
         last_end = coerce_seconds(

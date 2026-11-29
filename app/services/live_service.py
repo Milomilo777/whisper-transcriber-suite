@@ -182,6 +182,15 @@ class LiveTranscriber:
         slot: dict[str, Any] = {"event": done, "result": None, "error": None}
         with self._lock:
             self._pending[chunk_id] = slot
+        if self._dead.is_set():
+            # The worker died (or stop() tore the pipe down) between the
+            # entry check and this registration: the reader thread has
+            # already failed everything pending and will never answer
+            # this id, so the wait below would burn the whole chunk
+            # timeout for nothing.
+            with self._lock:
+                self._pending.pop(chunk_id, None)
+            raise LiveWorkerError("The live worker is not running.")
         payload = {
             "action": "transcribe_live",
             "id": chunk_id,

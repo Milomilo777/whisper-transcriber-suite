@@ -29,6 +29,6 @@ ffmpeg -ss 21.0 -t 18.5 -i <source>.mp3 -ac 1 -ar 16000 -af "afade=t=in:d=0.03,a
 ## Shipping
 
 `assets/` is a data directory in all three PyInstaller specs, so the clip is bundled with each of
-them; `installer.iss` and `installer_embed.iss` list it by name next to the icon files, because
-the icons and the clip are read from the install folder. `tests/core/test_sample_clip.py` checks
-every list.
+them; `installer.iss` lists it by name next to the icon files, and `installer_embed.iss` packs the
+whole `embed_build\` tree that already holds it — the icons and the clip are read from the install
+folder. `tests/core/test_sample_clip.py` checks every list.

@@ -717,10 +717,18 @@ class NvidiaAsrBackend(Backend):
                     return_timestamps="word",
                     chunk_length_s=PIPELINE_CHUNK_LENGTH_S,
                 )
-                has = bool(isinstance(res, dict) and res.get("chunks"))
-                self._supports_word_ts = has
-                if has:
+                if isinstance(res, dict) and res.get("chunks"):
+                    self._supports_word_ts = True
                     return res, True
+                # A CLEAN return without chunks is NOT "the model cannot time
+                # words" — an unsupported model RAISES on that path (the
+                # except below caches that). No chunks on a clean return means
+                # this window simply has no recognisable speech. Cache True so
+                # the spoken windows that follow a silent FIRST window keep
+                # their word timestamps, and reuse this call's own text
+                # (usually empty) instead of running the window a second time.
+                self._supports_word_ts = True
+                return res, False
             except Exception as exc:  # noqa: BLE001 — model lacks word-timestamp path
                 from ..hardware import classify_cuda_load_failure
                 if (isinstance(exc, RuntimeError) and self._device.startswith("cuda")
@@ -841,7 +849,23 @@ class NvidiaAsrBackend(Backend):
                     log_cb("Task cancelled")
                 break
 
-            audio = _decode_window(audio_path, chunk_start, chunk_end)
+            try:
+                audio = _decode_window(audio_path, chunk_start, chunk_end)
+            except Exception as e:  # noqa: BLE001 - classified below
+                # A decode failure on window idx+1 (source file went
+                # unreadable / corrupt mid-run) must not discard the windows
+                # that already finished — same partial-result contract as the
+                # pipeline paths below.
+                if cancelled and cancelled():
+                    if log_cb:
+                        log_cb("Task cancelled")
+                    break
+                if all_segments:
+                    raise PartialResultError(
+                        f"NVIDIA Parakeet transcription failed: {e}",
+                        all_segments,
+                    ) from e
+                raise
             # Unknown-length: a slice past EOF decodes to ~nothing -> stop.
             if duration_unknown and idx > 0 and audio.size < _EMPTY_PCM_SAMPLES:
                 if log_cb:

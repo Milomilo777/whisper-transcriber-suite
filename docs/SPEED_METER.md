@@ -48,8 +48,8 @@ The numbers come from `core/speed_meter.py` (pure, tested with a fake clock in
   they show no live speed or time left (the column says `shown when done`), only the final speed.
   Their clock stops while the engine reports the job paused.
 
-The hardware wizard's benchmark (a silent clip with voice detection off) is never used for any of
-these numbers.
+The hardware wizard runs no speed benchmark at all (it only probes the
+hardware), so none of these numbers come from it.
 
 ## Where the numbers go
 

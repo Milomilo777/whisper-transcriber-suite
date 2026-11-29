@@ -11,6 +11,60 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Publish download badges from the main branch.
 - Expand the English homepage with eight 2.5 highlights and four 2.4 release cards.
 
+### Fixed
+
+- Keep resumed loop-guard language audit times on the original recording timeline.
+- Let users cancel transcription while the model is still loading.
+- Keep live recordings from being marked incomplete when a worker takes a chunk immediately.
+- Preserve silence filtering when faster-whisper resumes decoding after CUDA runs out of memory.
+- Keep finished Gemini chunks when preparing a later chunk fails.
+- Keep finished Google Cloud Speech-to-Text chunks when preparing a later chunk fails.
+- Keep finished NVIDIA Parakeet windows when decoding a later window fails.
+- Preserve NVIDIA Parakeet word timestamps after a silent window.
+- Keep newly split viewer cues in time order when their word timings overlap.
+- Prevent splits from inverting very short subtitle cues.
+- Join transcript segments with missing word timestamps.
+- Shift and synchronize transcripts with missing word timestamps.
+- Accept MCP messages that fit the size limit before the terminating newline.
+- Report NVIDIA GPUs even when some memory readings are unavailable.
+- Ignore non-finite voice-activity thresholds sent to the local server.
+- Save LAN downloads under usable names when a filename is reserved by Windows.
+- Give CUDA diagnostics enough time to finish their hardware checks.
+- Keep hardware detection running for the duration of the wizard's wait.
+- Let individual package upgrades use less disk space than a full feature install.
+- Reindex transcripts that change while Search is reading them.
+- Export valid transcript segments when the JSON contains a stray non-segment entry.
+- Keep line breaks in filenames from splitting LRC and Markdown titles.
+- Treat standalone bidirectional marks as empty text during transcript checks.
+- Give invalid speaker enrollment vectors a clear error.
+- Explain when voice cloning fails because it ran out of memory.
+- Open episode links that were pasted with invisible formatting marks.
+- Keep cached book covers when a server returns an incomplete image.
+- Keep long multilingual episode filenames within filesystem limits.
+- Use the default model folder when the configured path is blank.
+- Omit embedded subtitle streams when burning new subtitles onto a video.
+- Log microphone input overflows that drop part of a recording.
+- Reclaim expired server job folders that contain only their own settings and preserved outputs.
+- Refuse server pause and resume requests while a job is saving its results.
+- Use the measured accuracy recommendations for language variants in the Transcribe picker.
+- Keep the app's settings available while quick start saves them.
+- Return immediately when the live worker exits before receiving a chunk.
+- Use a newly selected model folder immediately after a download retry.
+- Show the model folder warning for pasted paths the system cannot use.
+- Warn about mistyped download times before fetching a full video.
+- Keep stale caption conversion errors from ending a resumed download.
+- Show model startup errors in the voice-cloning log.
+- Freeze the elapsed time when a download finishes its transcription hand-off.
+- Stop dialog actions that return after the main window closes.
+- Restore controls if a web access or installer worker cannot start.
+- Stop adding audio to the queue when the track picker closes during app exit.
+- Keep a task visible if it starts while its Remove menu is open.
+- Let users retry when the video downloader updater cannot start.
+- Avoid starting the same sample transcription twice.
+- Keep transcript viewer playback controls visible in short windows.
+- Record download history before reporting completion.
+- Skip an identical transcription already queued for a completed download.
+
 ## [2.5.0] - 2026-11-26
 
 ### Added

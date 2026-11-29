@@ -99,7 +99,8 @@ def ps_literal(value: str) -> str:
     return "'" + value.replace("'", "''") + "'"
 
 
-def run_checked(argv: list[str], label: str, work: Path, *, installer: bool = False) -> None:
+def run_checked(argv: list[str], label: str, work: Path, *, installer: bool = False,
+                timeout_s: float = 600.0) -> None:
     if installer:
         # -Wait includes descendants, including Inno's temporary uninstaller.
         # https://learn.microsoft.com/powershell/module/microsoft.powershell.management/start-process
@@ -116,7 +117,8 @@ def run_checked(argv: list[str], label: str, work: Path, *, installer: bool = Fa
     with (work / f"{label}-process.log").open("xb") as log:
         try:
             result = subprocess.run(argv, cwd=work, env=env, stdout=log,
-                                    stderr=subprocess.STDOUT, timeout=600, creationflags=flags)
+                                    stderr=subprocess.STDOUT, timeout=timeout_s,
+                                    creationflags=flags)
         except subprocess.TimeoutExpired as error:
             raise GateTimeout(
                 f"{label} timed out; descendants may remain. Abort and discard this VM; "
@@ -190,7 +192,11 @@ def execute_gate(new: Path, expected: str, work: Path, cached: Path | None, repo
     if any(path.exists() for path in old_links) or not all(path.is_file() for path in new_links):
         raise GateError("Upgrade left historical shortcuts or failed to create current shortcuts")
     smoke = Path(__file__).resolve().with_name("smoke_windows_install.py")
-    run_checked([str(root / "python/python.exe"), str(smoke), str(root), expected], "installed-smoke", work)
+    # smoke_windows_install.py itself allows 4 x 120 s tool probes plus 300 s for
+    # its --help probe; the parent budget must exceed that so a slow but healthy
+    # machine is not discarded as timed out.
+    run_checked([str(root / "python/python.exe"), str(smoke), str(root), expected],
+                "installed-smoke", work, timeout_s=1200.0)
     report["completed"].append("upgrade-preserves-sentinels-and-retires-old-shortcuts")
     run_checked([str(root / "unins000.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES",
                  "/NORESTART", f"/LOG={work / 'uninstall.log'}"], "uninstall", work, installer=True)

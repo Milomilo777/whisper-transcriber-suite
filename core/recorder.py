@@ -241,6 +241,12 @@ class Recorder:
     _started_at: float = 0.0
     _stopped_at: float = 0.0
     _wrote_wave: bool = False
+    #: How many ``read()`` calls came back with PortAudio's overflow flag
+    #: set. Each one means samples were dropped between reads, and the
+    #: WAV/live timeline does not show the gap — everything after it sits
+    #: too early. The audio is unrecoverable; the count + the warning log
+    #: are what makes the shortened timeline traceable.
+    _overflow_blocks: int = 0
     #: The open microphone stream while the capture thread owns it, so
     #: :meth:`stop` can abort a read that does not return on its own.
     _stream: Any = field(default=None, repr=False)
@@ -252,6 +258,7 @@ class Recorder:
             raise RuntimeError("Recorder is already running")
         self._frames.clear()
         self._wrote_wave = False
+        self._overflow_blocks = 0
         self._stop_event.clear()
         self.last_error = None
         self._started_at = time.time()
@@ -450,8 +457,20 @@ class Recorder:
                 self._stream = stream
                 while not self._stop_event.is_set():
                     reading = True
-                    data, _overflow = stream.read(1024)
+                    data, overflow = stream.read(1024)
                     reading = False
+                    if overflow:
+                        # PortAudio dropped samples between reads: the
+                        # block sequence continues but the missing audio
+                        # is gone, so the rest of the take sits too early
+                        # on the timeline. Say so instead of passing
+                        # silently (the flag is one-way until the next
+                        # read, so each affected read warns once).
+                        self._overflow_blocks += 1
+                        logger.warning(
+                            "Mic input overflow: audio was dropped before "
+                            "block #%d; timestamps after it sit too early "
+                            "on the recording", self._overflow_blocks)
                     block = bytes(data)
                     wf.writeframes(block)
                     wrote_any_frames = True

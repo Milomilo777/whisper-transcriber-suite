@@ -30,11 +30,15 @@ from typing import Any, Iterable
 logger = logging.getLogger(__name__)
 
 
-# Zero-width spaces/joiners, LRM/RLM, bidi embeddings and overrides, word joiner, BOM:
-# deleted before the bag match, the same marks core/completeness.py deletes before its
-# blank-text test -- the app wraps RTL subtitle lines in RLM (core/burn_subs.py), so a
-# hallucination phrase can arrive wrapped in marks that carry no words.
-_INVISIBLE = dict.fromkeys([*range(0x200B, 0x2010), *range(0x202A, 0x202F), 0x2060, 0xFEFF])
+# Zero-width spaces/joiners, LRM/RLM, the Arabic letter mark, bidi embeddings, overrides
+# and isolates, word joiner, BOM: deleted before the bag match, the same marks
+# core/completeness.py deletes before its blank-text test -- the app wraps RTL subtitle
+# lines in RLM (core/burn_subs.py), so a hallucination phrase can arrive wrapped in
+# marks that carry no words.
+_INVISIBLE = dict.fromkeys([
+    *range(0x200B, 0x2010), *range(0x202A, 0x202F), 0x2060, *range(0x2066, 0x206A),
+    0x061C, 0xFEFF,
+])
 
 
 def _normalize(text: str) -> str:

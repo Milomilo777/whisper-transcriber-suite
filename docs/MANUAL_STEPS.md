@@ -60,14 +60,14 @@ The current limitations are all design choices or out-of-scope features waiting 
 
 ---
 
-## D. If you want to change the active Whisper model right now (no UI picker yet)
+## D. If you want to change the active Whisper model right now
 
-The model picker is Phase 2b (deferred). Until then:
+The app has a picker: **Advanced settings → Whisper model**. To change it by hand instead:
 
 1. Quit the app
 2. Open `%LOCALAPPDATA%\WhisperTranscriberSuite\config.json` in a text editor
-3. Edit the `model_path` field to point at your preferred model folder (must be a faster-whisper / CTranslate2-format folder; e.g. an extracted `models--Systran--faster-whisper-medium`)
-4. Optionally also edit the `model` object's `url` and `md5` fields so `ensure_model` knows where to refetch it from
+3. Set `whisper_model` to the model's slug and the `model` object to its `name` and `hf_repo` — the same fields the picker writes
+4. Optionally set `model_path` to point at a model folder of your own (must be a faster-whisper / CTranslate2-format folder; e.g. an extracted `models--Systran--faster-whisper-medium`)
 5. Save and restart the app
 
 If the path is unreachable on startup, the new fallback in Phase 0 will substitute `%LOCALAPPDATA%\WhisperTranscriberSuite\Cache\models\<name>` and log a warning — your edit will be honored once a valid folder is at that path.
@@ -76,7 +76,7 @@ If the path is unreachable on startup, the new fallback in Phase 0 will substitu
 
 ## E. If you want to switch theme
 
-`View → Theme → Light / Dark / System` from the menubar. The setting persists in `config.json` (`theme` key). On Windows, System follows the Windows "default app mode" setting and switches while the app is open, and the title bars of the window and its dialogs follow the theme (Windows' own message boxes and file dialogs keep the system title bar).
+`View → Light / Dark / System` from the menubar. The setting persists in `config.json` (`theme` key). On Windows, System follows the Windows "default app mode" setting and switches while the app is open, and the title bars of the window and its dialogs follow the theme (Windows' own message boxes and file dialogs keep the system title bar).
 
 ---
 
@@ -98,10 +98,10 @@ Restart. Auto-transcribe-after-download enqueues a transcription job with the de
 
 - App won't start: open `%LOCALAPPDATA%\WhisperTranscriberSuite\logs\app.log` — Phase 1.3 set up rotation; the most recent run is at the bottom
 - Config got corrupt: it's been renamed to `config.json.corrupt` next to the live file, defaults restored automatically (Phase 0 C2 fix)
-- PyInstaller build broken: run `build.bat verify` from the repo root to see which file is missing; exit codes documented in `docs/BUILD.md`
+- PyInstaller build broken: run `build.bat verify` from the repo root to see which file is missing; exit codes documented in `build.bat`'s own header
 
 ---
 
 ## Summary
 
-Nothing here blocks you. The one open human decision is **which Phase to implement next** (or whether to tag `v0.5.0` first) — see [ROADMAP.md](ROADMAP.md) Progress snapshot for the candidates. Sections D–G above cover the few settings the GUI doesn't yet expose, in case you want to tweak them by hand.
+Nothing here blocks you. The one open human decision is **which Phase to implement next** (or whether to tag `v0.5.0` first) — see [ROADMAP.md](ROADMAP.md) Progress snapshot for the candidates. Sections D–G above cover settings you may want to tweak by hand.

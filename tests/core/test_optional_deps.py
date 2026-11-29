@@ -272,6 +272,40 @@ def test_unreadable_disk_usage_does_not_block_the_install(monkeypatch, tmp_path)
     assert optional_deps._has_room("alignment", str(tmp_path), 10 ** 9, None) is True
 
 
+def test_a_partial_install_does_not_need_the_whole_feature_size(monkeypatch, tmp_path):
+    """A one-package install (``packages``, e.g. the outdated transformers from
+    ``upgrade_plan``) must not be refused because the WHOLE feature (torch and
+    librosa included) would not fit: the pre-pip estimate is a whole-feature
+    number, and the merge below still checks the real staged tree."""
+    final = tmp_path / "pylibs"
+    monkeypatch.setattr(optional_deps, "extras_dir", lambda: str(final))
+    monkeypatch.setattr(optional_deps, "can_install", lambda: True)
+    monkeypatch.setattr(optional_deps.offline, "is_offline", lambda *a, **k: False)
+    monkeypatch.setattr(
+        optional_deps, "is_available", lambda feat: (final / "transformers").is_dir()
+    )
+    # Room for a transformers-only upgrade, not for nvidia_asr's whole 2 GB table entry.
+    monkeypatch.setattr(optional_deps.shutil, "disk_usage", lambda _p: _usage(2500))
+    started: dict = {}
+
+    def _popen(cmd, **_k):
+        staging = cmd[cmd.index("--target") + 1]
+        started["path"] = staging
+        pkg = os.path.join(staging, "transformers")
+        os.makedirs(pkg)
+        with open(os.path.join(pkg, "__init__.py"), "wb") as f:
+            f.write(b"x" * (64 * 1024))
+        return SimpleNamespace(stdout=iter(()), returncode=0, wait=lambda timeout=None: 0)
+
+    monkeypatch.setattr(optional_deps.subprocess, "Popen", _popen)
+    assert optional_deps.install(
+        "nvidia_asr", force=True, packages=["transformers>=5.18,<=5.20.2"],
+    ) is True
+    assert "path" in started, "pip must run even when the whole feature would not fit"
+    assert (final / "transformers").is_dir()
+    assert not (final / "torch").exists()
+
+
 # --- C2.51b M6 / M7: installs from two processes; a package in use ----------
 
 

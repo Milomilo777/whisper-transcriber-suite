@@ -27,10 +27,13 @@ def _hash(path: Path) -> str:
 
 
 def _source_revision(repo_root: Path) -> tuple[str, str]:
+    # Git emits paths as UTF-8 bytes; decoding with the ambient Windows code page
+    # raises UnicodeDecodeError for a non-ASCII path on a legacy-locale machine.
     revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(repo_root),
-        check=True, capture_output=True, text=True).stdout.strip()
+        check=True, capture_output=True, text=True, encoding="utf-8").stdout.strip()
     status = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"],
-        cwd=str(repo_root), check=True, capture_output=True, text=True).stdout.strip()
+        cwd=str(repo_root), check=True, capture_output=True, text=True,
+        encoding="utf-8").stdout.strip()
     return revision, status
 
 
@@ -131,7 +134,8 @@ def build_payload(*, repo_root: Path, python: Path, build_dir: Path, dist_dir: P
         raise ValueError("Build from committed source, or explicitly select --scratch-fixture")
     source_inputs = _source_inputs(repo_root)
     source_date_epoch = subprocess.run(["git", "show", "-s", "--format=%ct", revision],
-        cwd=str(repo_root), check=True, capture_output=True, text=True).stdout.strip()
+        cwd=str(repo_root), check=True, capture_output=True, text=True,
+        encoding="utf-8").stdout.strip()
     if not source_date_epoch.isdecimal():
         raise ValueError("Git did not return a numeric source commit timestamp")
     probe = _probe_environment(python)
@@ -152,6 +156,9 @@ def build_payload(*, repo_root: Path, python: Path, build_dir: Path, dist_dir: P
     environment["PYTHONPATH"] = str(snapshot)
     environment["PYTHONHASHSEED"] = "0"
     environment["SOURCE_DATE_EPOCH"] = source_date_epoch
+    # The child's stdout goes to pyinstaller.log, which is read back as UTF-8;
+    # without this it encodes with the machine's legacy code page.
+    environment["PYTHONUTF8"] = "1"
     frozen_spec = snapshot / spec.relative_to(repo_root)
     command = [str(python), "-m", "PyInstaller", "--distpath", str(dist_dir),
                "--workpath", str(work_dir), str(frozen_spec)]

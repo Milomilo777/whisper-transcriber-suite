@@ -163,6 +163,53 @@ def test_index_file_io_error_keeps_existing_index(tmp_path, monkeypatch):
         conn.close()
 
 
+def test_index_file_of_a_file_rewritten_mid_read_stays_reindexable(tmp_path, monkeypatch):
+    """The transcript changing WHILE the index pass reads it must not glue
+    the new mtime/size onto the old text. _mark_file_indexed re-stats the
+    file after the read, so a save/re-transcription that lands between the
+    read and the stat stored the NEW stat against the OLD segments and the
+    pass believed the file up to date: searches kept returning the stale
+    text until the file changed yet again."""
+    p = tmp_path / "t.json"
+    _write_transcript(p, [{"start": 0.0, "end": 1.0, "text": "old text here"}])
+    conn = _open_db_at(tmp_path)
+    real_needs_reindex = sm._file_needs_reindex
+    try:
+        assert sm.index_file(str(p), conn=conn) == 1
+        # Force exactly one more pass (as reindex_all_history does for a
+        # changed file); later passes use the real stat check.
+        forced = [True]
+
+        def _needs_once(_conn, _p):
+            if forced[0]:
+                forced[0] = False
+                return True
+            return real_needs_reindex(_conn, _p)
+
+        monkeypatch.setattr(sm, "_file_needs_reindex", _needs_once)
+
+        def _changed_mid_read(_fp, **_kw):
+            # The user saves a new version while this pass is reading.
+            _write_transcript(p, [{"start": 0.0, "end": 1.0, "text": "fresh text now"}])
+            return [{"start": 0.0, "end": 1.0, "text": "old text here"}]
+
+        monkeypatch.setattr(sm.json, "load", _changed_mid_read)
+        sm.index_file(str(p), conn=conn)
+        monkeypatch.undo()
+        # The disk now holds the NEW content; the index must know it is
+        # behind, not believe it is up to date with the new stat.
+        assert real_needs_reindex(conn, str(p)) is True, (
+            "indexing stale text must not record the newer file stat"
+        )
+        # The next pass then converges on the new content.
+        assert sm.index_file(str(p), conn=conn) == 1
+        hits = sm.search("fresh text", conn=conn)
+        assert len(hits) == 1 and hits[0].text == "fresh text now"
+        assert real_needs_reindex(conn, str(p)) is False
+    finally:
+        conn.close()
+
+
 # ---------- FTS5 query ---------------------------------------------------------
 
 

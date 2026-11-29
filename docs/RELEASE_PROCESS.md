@@ -56,8 +56,8 @@ without bumping the version". Short version:
 
 Set the release number consistently in `pyproject.toml`, `core/__init__.py`,
 `installer_embed.iss` (`MyAppVersion`) and `installer.iss` (`AppVersion` and
-`OutputBaseFilename`). The PyInstaller specifications derive their version from
-these sources. Keep historical release links and download badges intact.
+`OutputBaseFilename`). The Windows onefile spec uses a fixed executable name, and the macOS spec
+reads `core.__version__`. Keep historical release links and download badges intact.
 
 ```
 - version = "0.8.0-dev"
@@ -206,8 +206,7 @@ build_embed_installer.bat
 
 Update the version-string portions of `installer.iss` /
 `installer_embed.iss` (line ~13: `AppVersion=…`,
-`OutputBaseFilename=…`) before running ISCC. The PyInstaller
-specs read the version from `pyproject.toml` automatically.
+`OutputBaseFilename=…`) before running ISCC. The Windows PyInstaller specs use fixed output names.
 
 ## Step 6 — Manual install + uninstall test
 
@@ -248,23 +247,13 @@ ship the release with a known install / uninstall regression.
    in-app **Help → Check for updates...** notify-only check just points
    them at the download page (`core.updates`, on by default, never auto-installs).
 
-7. **Migration from the pre-rebrand "Whisper Project" product**
-   (Standard installer only, and only needs a real run once — after
-   that this step can be dropped from the checklist). On a machine
-   with the OLD product still installed (old AppId
-   `{734B46B9-5E70-4C4E-8833-0A7506A64376}`, old data at
-   `%LOCALAPPDATA%\WhisperProject\`), run the new Setup-Standard.
-   Confirm: the old product's uninstaller ran silently (its
-   Add/Remove Programs entry is gone), the new app launches with the
-   old settings/hub choice already in place at
-   `%LOCALAPPDATA%\WhisperTranscriberSuite\config.json`, and the OLD
-   `%LOCALAPPDATA%\WhisperProject\` folder is still there untouched
-   (the migration copies, it never deletes the source). See
-   `installer_embed.iss`'s `MigrateOldAppData` in `[Code]` for the
-   logic; `tests/core/test_inno_uninstall_parser.py` only checks the
-   script text is wired to the right GUIDs/paths, not that xcopy/Exec
-   actually behave correctly at install time — this manual run is the
-   only real proof.
+7. **Migration from the pre-rebrand "Whisper Project" product.** On a machine
+   with the predecessor installed, run the current Windows installer into a
+   separate folder. Check that the predecessor and its profile remain intact,
+   then launch the new app and verify that it has imported the old settings,
+   including the model folder. The installer's predecessor-folder guard is in
+   `installer_embed.iss`. The application copies the profile on first launch
+   through `core.config.migrate_legacy_app_data`.
 
 ## Step 7 — Tag + push
 
@@ -308,7 +297,8 @@ confirm the content with `git archive` of the same commit, and re-pin size and S
 
 Upload to your private channel:
 
-* Three `*.exe` files
+* One `WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe`
+* One `WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip`
 * The release notes (from Step 3) — paste into the announcement.
 * If the changelog mentioned migration notes (Step 3), repeat
   them in the announcement.

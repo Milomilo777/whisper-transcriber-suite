@@ -265,6 +265,24 @@ def test_probe_writable_returns_true_and_cleans_up_on_success(
     assert list(target.iterdir()) == []
 
 
+def test_probe_writable_survives_a_pasted_unusable_path(
+    tk_root, tmp_path, monkeypatch
+):
+    """A pasted path the OS layer cannot even name (a NUL byte) must be
+    answered with the not-writable warning, not a crash: os.makedirs raises
+    ValueError for it, which is not an OSError, and a paste into the hub
+    entry can carry one. quick_start.finish already guards this input
+    class; the hub picker must too."""
+    import app.dialogs.hub_setup as hs
+
+    monkeypatch.setattr(hub, "default_hub_folder", lambda: tmp_path / hub.HUB_SUBFOLDER_NAME)
+    monkeypatch.setattr(hs.messagebox, "showwarning", lambda *a, **kw: None)
+
+    dlg = HubSetupDialog(tk_root, {}, save=lambda _c: None)
+
+    assert dlg._probe_writable("C:/temp/foo\x00bar") is False
+
+
 # ---------- save_callback failure tolerance -----------------------------------
 
 

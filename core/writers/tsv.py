@@ -38,6 +38,11 @@ def _ms(value: object) -> int:
 def write(segments: list[dict], audio_path: str = "") -> str:
     rows: list[str] = ["start\tend\ttext"]
     for seg in segments:
+        if not isinstance(seg, dict):
+            # A hand-edited transcript JSON can carry a null / bare string
+            # among the segments; skip it like the other writers do instead
+            # of aborting the whole .tsv on seg.get().
+            continue
         text = labelled_text(seg).replace("\t", " ")
         start_ms = _ms(seg.get("start", 0.0))
         # A missing or unusable end falls back to the start and an earlier

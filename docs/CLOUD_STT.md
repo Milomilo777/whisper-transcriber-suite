@@ -29,9 +29,10 @@ a simple pasted key:
    account.
 2. Click **Create API key** and copy the key.
 3. In the app, open **Advanced > Backend**, find the **Cloud
-   Speech-to-Text (Google)** box, paste the key into the masked **Google
+   Speech-to-Text (Gemini)** box, paste the key into the masked **Google
    API key** field, and click **Test key** to verify it.
-4. Set the **Backend** dropdown to `cloud_stt`, then **Save**.
+4. Set the **Backend** dropdown to "Gemini cloud — simple API key",
+   then **Save**.
 
 The key is stored in cleartext in your per-user `config.json` under
 `%LOCALAPPDATA%\WhisperTranscriberSuite` (the same place cookies and folder paths
@@ -57,10 +58,11 @@ billing console for the authoritative balance:
 
 > https://console.cloud.google.com/billing
 
-The Advanced dialog shows `Cloud minutes used: N` next to an informational
-free-tier figure (`cloud_stt_free_minutes_cap`, default ~60 min). That cap
-is informational only — it is **not** enforced and does not block
-transcription.
+The Advanced dialog shows `Cloud minutes used so far: N` (counted on this
+computer) and links to Google's billing console for the authoritative
+balance. The display shows the usage accumulated by this app. `cloud_stt_free_minutes_cap` in
+`config.json` is informational only — it is **not** enforced and does not
+block transcription.
 
 ## Quota / error behaviour
 

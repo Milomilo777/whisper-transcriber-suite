@@ -228,7 +228,10 @@ class HubSetupDialog(tk.Toplevel):
             os.unlink(probe)
             probe = None
             return True
-        except OSError as e:
+        except (OSError, ValueError) as e:
+            # ValueError: a path the OS cannot even name (a pasted NUL
+            # byte) is not an OSError, but the user needs the same
+            # actionable warning, not a crash in the OK handler.
             logger.warning("Hub folder %r is not writable: %s", path, e)
             if probe is not None:
                 # Either the close or the unlink above failed after

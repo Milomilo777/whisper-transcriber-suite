@@ -1399,7 +1399,24 @@ class GoogleCloudSttBackend(Backend):
                     log_cb("Task cancelled")
                 break
 
-            flac_path = _encode_chunk_flac(audio_path, chunk_start, chunk_end)
+            try:
+                flac_path = _encode_chunk_flac(audio_path, chunk_start, chunk_end)
+            except Exception as e:  # noqa: BLE001 - classified below
+                # An ffmpeg failure on chunk idx+1 (source file went
+                # unreadable / corrupt mid-run) must not discard the chunks
+                # that already finished — same partial-result contract as the
+                # recognize path below.
+                if cancelled and cancelled():
+                    was_cancelled = True
+                    if log_cb:
+                        log_cb("Task cancelled")
+                    break
+                if all_segments:
+                    raise PartialResultError(
+                        f"{e} (chunks 1-{idx} of {total} were finished and "
+                        "kept as a partial subtitle file)",
+                        all_segments) from e
+                raise
             try:
                 with open(flac_path, "rb") as fp:
                     content = fp.read()

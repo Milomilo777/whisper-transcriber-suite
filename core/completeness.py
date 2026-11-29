@@ -11,9 +11,13 @@ from dataclasses import dataclass
 from typing import Any
 from core.writers.base import coerce_seconds
 
-# Zero-width spaces/joiners, LRM/RLM, bidi embeddings and overrides, word joiner, BOM: deleted before the
-# blank-text test, so a segment holding only these marks counts as empty.
-_INVISIBLE = dict.fromkeys([*range(0x200B, 0x2010), *range(0x202A, 0x202F), 0x2060, 0xFEFF])
+# Zero-width spaces/joiners, LRM/RLM, the Arabic letter mark, bidi embeddings, overrides
+# and isolates, word joiner, BOM: deleted before the blank-text test, so a segment holding
+# only these marks counts as empty. Same marks core/hallucination.py deletes.
+_INVISIBLE = dict.fromkeys([
+    *range(0x200B, 0x2010), *range(0x202A, 0x202F), 0x2060, *range(0x2066, 0x206A),
+    0x061C, 0xFEFF,
+])
 
 
 @dataclass(frozen=True)

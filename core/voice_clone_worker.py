@@ -129,6 +129,36 @@ def emit(event: str, **payload: Any) -> None:
         print(line, flush=True)
 
 
+#: Prefix of a generation error caused by running out of memory (RAM or GPU
+#: memory). OmniVoice on a CPU peaks near 5 GiB while it generates; a close
+#: call fails with a bare MemoryError, whose own text is often empty or a
+#: raw allocation line the tab would show as-is.
+OUT_OF_MEMORY_NOTE = (
+    "Not enough memory to generate this voice clip. Close other programs and "
+    "try again; shorter text helps too."
+)
+
+# numpy raises MemoryError ("Unable to allocate 2.1 GiB ..."), torch a
+# RuntimeError naming the allocator or the CUDA error.
+_OUT_OF_MEMORY_MARKERS = ("bad_alloc", "bad allocation", "unable to allocate",
+                          "not enough memory", "out of memory")
+
+
+def _error_message(exc: BaseException) -> str:
+    """The error text sent to the app; an out-of-memory failure says so
+    plainly, like ``core.worker``'s job errors do."""
+    try:
+        text = str(exc) or type(exc).__name__
+        lowered = text.lower()
+        # Markers only on engine RuntimeErrors: other errors can name a file.
+        if isinstance(exc, MemoryError) or (
+                isinstance(exc, RuntimeError) and any(m in lowered for m in _OUT_OF_MEMORY_MARKERS)):
+            return f"{OUT_OF_MEMORY_NOTE} ({type(exc).__name__}: {text})"
+        return text
+    except BaseException:  # even formatting an allocation failure can fail
+        return type(exc).__name__
+
+
 def _process_priority() -> str:
     """This process's CPU and I/O priority for the start log line, e.g.
     ``"cpu=BELOW_NORMAL_PRIORITY_CLASS, io=IOPRIO_LOW"`` ("unknown" when it
@@ -330,9 +360,10 @@ def main() -> int:
             )
         except Exception as e:  # noqa: BLE001
             logger.exception("Voice-clone generation failed")
+            message = _error_message(e)
             if not model_loaded:
-                emit("model_error", message=str(e))
-            emit("error", id=req_id, message=str(e))
+                emit("model_error", message=message)
+            emit("error", id=req_id, message=message)
         finally:
             # Cache ownership is intentional; a loop-local reference would
             # keep the previous TTS alive when next command unloads that cache.

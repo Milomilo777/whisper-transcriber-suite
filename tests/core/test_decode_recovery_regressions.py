@@ -134,6 +134,22 @@ def test_retry_rebases_clip_timestamps_on_each_slice(clips, expected):
     assert clips == original
 
 
+def test_retry_keeps_the_default_whole_file_clip_marker_for_vad():
+    # faster-whisper only runs its VAD filter while clip_timestamps is exactly
+    # its default marker "0"; rewriting that marker as [0.0] on a lazy CUDA
+    # retry silently disabled the VAD filter for the rest of the audio.
+    engine = Engine([[segment(2, 4, "first"), RuntimeError(OOM)],
+                     [segment(0, 2, "second")]])
+    runner = WhisperDecode(lambda options: engine, lambda: True,
+                           lambda options, oom: None, 0)
+    data = np.arange(20 * 16000)
+    segments, _ = runner.transcribe(data, vad_filter=True, clip_timestamps="0")
+    assert [(s.start, s.end) for s in segments] == [(2, 4), (4, 6)]
+    assert engine.calls[1][1]["vad_filter"] is True
+    # Absent = faster-whisper's own default "0": the VAD filter stays on.
+    assert "clip_timestamps" not in engine.calls[1][1]
+
+
 def test_resume_retry_never_rewinds_past_saved_silence(decode, monkeypatch):
     from core import _checkpoint as cp
 

@@ -11,6 +11,7 @@ Hermetic: fake urlopen, tmp cache dir, no network, no PIL.
 """
 from __future__ import annotations
 
+import http.client
 import os
 import time
 from typing import Any
@@ -71,3 +72,32 @@ def test_an_oversized_reply_keeps_the_stale_cached_cover(cache, monkeypatch):
 
     monkeypatch.setattr(sb.urllib.request, "urlopen", fake_urlopen)
     assert sb.fetch_cover(book) == stale
+
+
+class _TruncatedResp(_Resp):
+    """A connection the server closed mid-body (IncompleteRead)."""
+
+    def read(self, n: int = -1) -> bytes:
+        raise http.client.IncompleteRead(b"\xff\xd8\xff", 100)
+
+
+def test_a_truncated_reply_keeps_the_stale_cached_cover(cache, monkeypatch):
+    book = sb.BOOKS[2]
+    stale = _seed_stale_cover(book, cache)
+
+    def fake_urlopen(req, timeout=None):
+        return _TruncatedResp(b"", "image/jpeg")
+
+    monkeypatch.setattr(sb.urllib.request, "urlopen", fake_urlopen)
+    assert sb.fetch_cover(book) == stale
+
+
+def test_a_truncated_reply_without_cache_raises_as_before(cache, monkeypatch):
+    def fake_urlopen(req, timeout=None):
+        return _TruncatedResp(b"", "image/jpeg")
+
+    monkeypatch.setattr(sb.urllib.request, "urlopen", fake_urlopen)
+    # Same re-raise shape the OSError branch keeps: the caller shows the
+    # placeholder either way.
+    with pytest.raises((OSError, http.client.HTTPException)):
+        sb.fetch_cover(sb.BOOKS[2])

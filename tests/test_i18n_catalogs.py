@@ -5,6 +5,7 @@ The validator accepts partial fixtures; every shipped catalog must cover the sou
 from __future__ import annotations
 
 import json
+import re
 import string
 import subprocess
 import sys
@@ -24,6 +25,10 @@ BIDI_MARKS = frozenset(chr(c) for c in (0x200E, 0x200F, *range(0x202A, 0x202F), 
 # Ideographic comma and full stop; only Chinese and Japanese text uses them.
 CJK_PUNCT = frozenset("、。")
 CJK_PUNCT_CODES = frozenset({"ja", "zh-Hans", "zh-Hant"})
+# printf-style sequences print literally under str.format: "50%%" stays "50%%" on screen and
+# "%(name)s" shows the name in parentheses. The layer's placeholders are named braces. No space
+# flag: "75 % de" (French puts a space before %) and "% done" are ordinary text.
+PRINTF_STYLE = re.compile(r"%%|%(?:\([^)]*\))?[-#0+]*\d*(?:\.\d+)?[sdf]")
 
 
 def _fields(text: str) -> set[str] | None:
@@ -33,16 +38,65 @@ def _fields(text: str) -> set[str] | None:
         return None
 
 
+def _check_escapes(key: str, form: str, allowed: list[str], problems: list[str]) -> None:
+    """Escapes the layer would draw instead of interpret: printf-style sequences and a
+    carriage return (the source messages have none; check no translation sneaks one in)."""
+    if "\r" in form:
+        problems.append(f"{key!r} has a carriage return")
+    known = set().union(*(set(PRINTF_STYLE.findall(text)) for text in allowed))
+    for seq in sorted(set(PRINTF_STYLE.findall(form)) - known):
+        problems.append(f"{key!r} has printf-style {seq!r}; the layer formats with str.format")
+
+
+def _double_decoded(text: str) -> str | None:
+    """The text a UTF-8 file decoded as Latin-1 would show, when ``text`` is such a mojibake.
+
+    Encoding back to Latin-1 and decoding as UTF-8 only succeeds when every character of
+    ``text`` is the Latin-1 view of whole UTF-8 bytes; natural accented text fails to decode
+    ("Âge" -> 0xC2 'g' ...) while mojibake round-trips to the original ("Ã©" -> "é").
+    """
+    if not all(ord(ch) <= 0xFF for ch in text):
+        return None
+    try:
+        fixed = text.encode("latin-1").decode("utf-8")
+    except (UnicodeEncodeError, UnicodeDecodeError):
+        return None
+    return fixed if fixed != text else None
+
+
+def _check_line_breaks(key: str, form: str, allowed: list[str], problems: list[str]) -> None:
+    """The source's line breaks stay in the translation (docs/TRANSLATING.md): each line of a
+    right-to-left catalog gets its own direction marks, and a lost break reflows a dialog."""
+    breaks = form.count("\n")
+    if breaks not in {text.count("\n") for text in allowed}:
+        problems.append(f"{key!r} has {breaks} line breaks, the source has "
+                        f"{sorted({text.count(chr(10)) for text in allowed})}")
+
+
 def catalog_problems(path: Path, source: dict[str, Any]) -> tuple[list[str], list[str]]:
     """(problems, missing keys) of one catalog file against the source messages."""
     problems: list[str] = []
+    duplicates: list[str] = []
+
+    def _pairs(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        values: dict[str, Any] = {}
+        for name, value in pairs:
+            if name in values:
+                duplicates.append(name)
+            values[name] = value
+        return values
+
     try:
         raw = path.read_bytes()
-        doc = json.loads(raw.decode("utf-8"))
+        doc = json.loads(raw.decode("utf-8"), object_pairs_hook=_pairs)
     except (OSError, UnicodeDecodeError, ValueError) as e:
         return [f"not valid UTF-8 JSON: {e}"], []
     if b"\r" in raw:
         problems.append("has CR line endings (LF only)")
+    # json.loads keeps only the last of two copies of a key, so the older translation would
+    # silently fall out of the app too (app.i18n reads the file the same way).
+    problems.extend(f"{name!r} appears more than once; the last copy wins"
+                    for name in sorted(set(duplicates)))
     if not isinstance(doc, dict) or set(doc) != {"_meta", "messages"}:
         return problems + ["top level must be exactly _meta and messages"], []
     meta, messages = doc["_meta"], doc["messages"]
@@ -80,12 +134,24 @@ def catalog_problems(path: Path, source: dict[str, Any]) -> tuple[list[str], lis
                 got = _fields(form)
                 if form and (got is None or not got <= wanted | {"n"}):
                     problems.append(f"{key!r} form {form!r} has placeholders {got} (allowed {wanted | {'n'}})")
+                if form:
+                    _check_escapes(key, form, list(source[key]), problems)
+                    _check_line_breaks(key, form, list(source[key]), problems)
+                    fixed = _double_decoded(form)
+                    if fixed:
+                        problems.append(f"{key!r} is UTF-8 decoded twice (shows as {fixed[:40]!r})")
         else:
             if not isinstance(value, str):
                 problems.append(f"{key!r} must be a string")
                 continue
             if value and _fields(value) != _fields(msgid):
                 problems.append(f"{key!r}: placeholders {_fields(value)} differ from {_fields(msgid)}")
+            if value:
+                _check_escapes(key, value, [msgid], problems)
+                _check_line_breaks(key, value, [msgid], problems)
+                fixed = _double_decoded(value)
+                if fixed:
+                    problems.append(f"{key!r} is UTF-8 decoded twice (shows as {fixed[:40]!r})")
     # Direction marks are added by app.i18n where Tk needs them (docs/TRANSLATING.md); one typed
     # into a translation doubles them, and Tk on Windows draws the isolates as boxes.
     for key, value in messages.items():
@@ -213,6 +279,11 @@ def test_validator_accepts_cjk_punctuation_in_japanese(tmp_path: Path) -> None:
     ("de", {"Unknown": "x"}, {}, "not in en.json"),
     ("de", {"Saved {name}": "Gespeichert {nom}"}, {}, "placeholders"),
     ("de", {"Saved {name}": "Gespeichert"}, {}, "placeholders"),
+    ("de", {"Save": "50%% gespeichert"}, {}, "printf-style"),
+    ("de", {"Saved {name}": "%(name)s gespeichert"}, {}, "printf-style"),
+    ("de", {"Save": "Speichern\r"}, {}, "carriage return"),
+    ("de", {"Save": "Gespeichert Ã©"}, {}, "decoded twice"),
+    ("ru", {"{n} file": ["{n} файл", "{n} файлов\r"]}, {}, "carriage return"),
     ("ru", {"{n} file": ["{n} файл", "{n} файлов"]}, {}, "plural forms"),
     ("de", {"{n} file": "Datei"}, {}, "list"),
     ("de", {"Save": ["a"]}, {}, "must be a string"),
@@ -242,9 +313,40 @@ def test_validator_catches_bad_json_and_crlf(tmp_path: Path) -> None:
     assert any("CR" in p for p in catalog_problems(crlf, SOURCE)[0])
 
 
+def test_validator_catches_a_duplicated_key(tmp_path: Path) -> None:
+    """json.loads keeps the last copy of a doubled key, so one translation silently vanishes."""
+    path = _write(tmp_path, "de", {"Save": "Speichern"})
+    raw = json.dumps({"_meta": {"code": "de"}, "messages": {"Save": "Speichern (alt)",
+                                                            "Saved {name}": "Gespeichert"}},
+                     ensure_ascii=False).replace('"Save": "Speichern (alt)"',
+                                                 '"Save": "Speichern (alt)", "Save": "Speichern"')
+    path.write_text(raw, encoding="utf-8")
+    problems, _missing = catalog_problems(path, SOURCE)
+    assert any("'Save'" in p and "more than once" in p for p in problems), problems
+
+
+def test_validator_catches_a_lost_line_break(tmp_path: Path) -> None:
+    source = dict(SOURCE, **{"One\nTwo": "One\nTwo"})  # en.json stores the msgid as the value
+    merged = _write(tmp_path, "de", {"Save": "Speichern", "One\nTwo": "Eins Zwei"})
+    problems, _missing = catalog_problems(merged, source)
+    assert any("line breaks" in p for p in problems), problems
+    kept = _write(tmp_path, "de", {"Save": "Speichern", "One\nTwo": "Eins\nZwei"})
+    assert not [p for p in catalog_problems(kept, source)[0] if "line breaks" in p]
+
+
 def test_shipped_catalog_rejects_blank_plural_form(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     source = {"{n} file": ["{n} file", "{n} files"]}
     path = _write(tmp_path, "ru", {"{n} file": ["", "{n} файла", "{n} файлов"]})
     monkeypatch.setattr(sys.modules[__name__], "_source", lambda: source)
     with pytest.raises(AssertionError, match="empty"):
         test_catalog_covers_every_source_message(path)
+
+
+def test_validator_allows_an_empty_multiline_translation(tmp_path):
+    source = dict(SOURCE, **{"One\nTwo": "One\nTwo"})
+    catalog = _write(tmp_path, "de", {"Save": "Speichern", "One\nTwo": ""})
+
+    problems, missing = catalog_problems(catalog, source)
+
+    assert problems == []
+    assert "One\nTwo" in missing

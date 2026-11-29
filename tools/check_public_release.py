@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -74,6 +75,12 @@ def check_public_surfaces(root: Path) -> tuple[str, ...]:
 
 
 def main() -> int:
+    if sys.flags.optimize:
+        # Every policy gate above is an assert statement, which python -O and
+        # PYTHONOPTIMIZE strip out; refuse to run rather than print a false PASS.
+        print("public release checks refuse optimized Python (-O/PYTHONOPTIMIZE)",
+              file=sys.stderr)
+        return 2
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument("--notes", type=Path, help="also check a proposed release body (strict when checking uploads)")

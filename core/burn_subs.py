@@ -1036,6 +1036,14 @@ def burn(
                 "-y",
                 "-i", video_path,
                 "-vf", subtitle_filter,
+                # The SRT is burned into the picture, so the source's own
+                # soft-subtitle streams must not reach the output: ffmpeg
+                # auto-selects the first one anyway and muxing it into the
+                # .mp4 fails the whole burn ("Could not find tag for codec
+                # ..., not currently supported in container", ffmpeg trac
+                # #2260) — while an .mkv output would carry the soft subs
+                # and players would draw them on top of the burned ones.
+                "-sn",
                 "-c:a", audio_codec,
                 # 8-bit 4:2:0 H.264 plays everywhere (a 10-bit or 4:4:4
                 # source otherwise gives a profile phones and TVs refuse).
