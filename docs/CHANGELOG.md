@@ -10,6 +10,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Update the website's release highlights and download details to 2.5.0 in all 42 languages.
 - Publish download badges from the main branch.
 - Expand the English homepage with eight 2.5 highlights and four 2.4 release cards.
+- Add two plain privacy checks to the Work offline guide: transcribe with no network at all, and watch the browser page's network requests.
 
 ### Fixed
 

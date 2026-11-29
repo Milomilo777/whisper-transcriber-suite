@@ -56,6 +56,17 @@ connection to `203.0.113.1`, a lookup of `work-offline-check.invalid` and a UDP 
   the app.
 - Bytes are not measured: no reliable per-app byte count exists without administrator rights.
 
+## The simplest check: no network at all
+
+Download a model once, then turn Wi-Fi off or unplug the cable (or block the app in the firewall)
+and transcribe a short file. It still finishes: the model runs on your computer. Features that need
+the network (link downloads, model downloads, cloud engines, the update check) say so instead.
+
+The browser page ([/try/](https://whisper-transcriber-suite.com/try/)) can be checked the same way: open the
+browser's developer tools (**F12** → **Network**), transcribe a file and look at the requests. You see the
+speech library and model files being downloaded (GET), but no upload carrying your audio (no POST of about
+your file's size).
+
 ## Check it yourself (Windows)
 
 Turn Work offline on, then use the app as usual: paste a link, start a transcription, open
