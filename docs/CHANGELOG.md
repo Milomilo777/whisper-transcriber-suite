@@ -61,7 +61,6 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep a task visible if it starts while its Remove menu is open.
 - Let users retry when the video downloader updater cannot start.
 - Avoid starting the same sample transcription twice.
-- Keep transcript viewer playback controls visible in short windows.
 - Record download history before reporting completion.
 - Skip an identical transcription already queued for a completed download.
 

@@ -1356,11 +1356,12 @@ class TranscriptViewer(tk.Toplevel):
         )
         # The video frame — VLC will render into this widget id when
         # available. Always pack it so the layout doesn't shift when
-        # VLC is missing; just keep it blank. Packed LAST, at the end of
-        # this method (see the packing note there).
+        # VLC is missing; just keep it blank.
         self.video_canvas = tk.Frame(parent, bg="black", height=300)
+        self.video_canvas.pack(fill="both", expand=True, pady=(4, 6))
 
         controls = ttk.Frame(parent)
+        controls.pack(fill="x")
         self.play_btn = ttk.Button(controls, text=_("▶ Play"), command=self._toggle_play)
         self.play_btn.pack(side="left")
         ttk.Button(controls, text=_("⏮ Restart"), command=self._restart).pack(
@@ -1375,6 +1376,7 @@ class TranscriptViewer(tk.Toplevel):
         # (self._seeking) so the thumb doesn't fight the drag. On release
         # we jump the player to the slider's fraction.
         self._transport = ttk.Frame(parent)
+        self._transport.pack(fill="x", pady=(8, 0))
 
         seek_row = ttk.Frame(self._transport)
         seek_row.pack(fill="x")
@@ -1422,6 +1424,7 @@ class TranscriptViewer(tk.Toplevel):
         self._words_lbl = ttk.Label(
             parent, text="", justify="left", wraplength=px(380), padding=(2, 4),
         )
+        self._words_lbl.pack(anchor="w", fill="x", pady=(8, 0))
 
         if self.vlc_mod is None:
             note = ttk.Label(
@@ -1432,20 +1435,7 @@ class TranscriptViewer(tk.Toplevel):
                 wraplength=px(360),
                 justify="left",
             )
-            note.pack(side="bottom", anchor="w", pady=(8, 0))
-
-        # The rows under the video frame are packed from the bottom edge
-        # up (side="bottom") and the video frame LAST: when the pane is
-        # too short for everything (a small laptop screen at high display
-        # scaling, for example) the packer shrinks the last-packed slave
-        # first, so the video frame absorbs the deficit while the
-        # transport bar keeps the height its four skip buttons need. The
-        # visual order is the same as it was when the pane is tall enough.
-        self._words_lbl.pack(side="bottom", anchor="w", fill="x", pady=(8, 0))
-        self._transport.pack(side="bottom", fill="x", pady=(8, 0))
-        controls.pack(side="bottom", fill="x")
-        self.video_canvas.pack(fill="both", expand=True, pady=(4, 6))
-
+            note.pack(anchor="w", pady=(8, 0))
         if self.vlc_mod is None or not self.media_path:
             # No embedded player, or no media file was found next to the
             # JSON → the transport bar can't control anything, so grey it
