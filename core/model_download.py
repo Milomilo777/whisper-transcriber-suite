@@ -770,6 +770,7 @@ class ModelDownloader:
         with contextlib.ExitStack() as stack:
             shared_part = part = verified.part_path(final)
             fresh = False
+            saved = None
             cause = "no download host is available"
             for host in self._ordered_hosts(hosts, repo, commit, final.name, cancel):
                 if host not in self.tried:
@@ -778,6 +779,8 @@ class ModelDownloader:
                 checkpoint = part.stat().st_size if part.exists() else 0
                 if checkpoint > info.size:
                     checkpoint = 0
+                if not fresh:
+                    saved = verified.partial_fingerprint(shared_part)
                 try:
                     try:
                         self._verified_transfer(url, part, info, cancel, fresh=fresh)
@@ -791,9 +794,13 @@ class ModelDownloader:
                         self._verified_transfer(url, part, info, cancel, fresh=True)
                     _check_cancel(cancel)
                     if fresh:
-                        self._file_op(lambda: verified.preserve_part(shared_part), cancel, rename=True)
-                    self._replace(part, final, cancel)
-                    if not fresh:
+                        def rename(source: Path, target: Path) -> None:
+                            self._file_op(lambda: os.rename(source, target), cancel, rename=True)
+
+                        with verified.retire_part(shared_part, saved, rename=rename):
+                            self._replace(part, final, cancel)
+                    else:
+                        self._replace(part, final, cancel)
                         self._remove_restart(part, cancel)
                     self.preferred = host
                     return

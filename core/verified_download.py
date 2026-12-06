@@ -180,6 +180,24 @@ def _part_identity(info: os.stat_result) -> tuple[int, int]:
     return info.st_dev, info.st_ino
 
 
+def _plain_dir_stat(folder: Path) -> os.stat_result | None:
+    try:
+        info = folder.lstat()
+    except OSError:
+        return None
+    if (stat.S_ISDIR(info.st_mode) and not getattr(info, "st_file_attributes", 0)
+            & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+        return info
+    return None
+
+
+def _same_plain_dir(folder: Path, expected: os.stat_result | None) -> bool:
+    if expected is None or not expected.st_ino:
+        return False
+    current = _plain_dir_stat(folder)
+    return current is not None and os.path.samestat(current, expected)
+
+
 @contextlib.contextmanager
 def fresh_part(part: Path, reason: PartIdentityError) -> Generator[Path]:
     """Keep the unverifiable partial and put the new file on the same volume."""
@@ -189,21 +207,45 @@ def fresh_part(part: Path, reason: PartIdentityError) -> Generator[Path]:
         yield Path(folder) / "payload"
 
 
-def preserve_part(path: Path) -> None:
-    """Retire a shared partial name without deleting the bytes at that name."""
+def partial_fingerprint(path: Path) -> tuple[int, int, int, int] | None:
+    """Remember a safely identified partial before attempting to resume it."""
+    try:
+        info = part_stat(path)
+        if info is not None:
+            return (*_part_identity(info), info.st_size, info.st_mtime_ns)
+    except (OSError, DownloadError):
+        pass
+    return None
+
+
+@contextlib.contextmanager
+def retire_part(path: Path, expected: tuple[int, int, int, int] | None, *,
+                rename: Callable[[Path, Path], None] | None = None) -> Generator[None]:
+    """Move the shared partial aside, reclaiming it only after publication."""
     if not os.path.lexists(path):
+        yield
         return
     folder = Path(tempfile.mkdtemp(prefix=f".{path.name[:64]}.saved-", dir=path.parent))
+    created = _plain_dir_stat(folder)
     previous = folder / "previous"
+    owned = False
     try:
-        os.rename(path, previous)
-    except OSError as exc:
-        with contextlib.suppress(OSError):
-            folder.rmdir()
-        if not isinstance(exc, FileNotFoundError):
-            raise
-    else:
-        logger.warning("The earlier saved partial is retained at %s", previous)
+        try:
+            (rename or os.rename)(path, previous)
+        except FileNotFoundError:
+            pass
+        else:
+            owned = expected is not None and partial_fingerprint(previous) == expected
+        yield
+        if (owned and _same_plain_dir(folder, created) and partial_fingerprint(previous) == expected
+                and _same_plain_dir(folder, created)):
+            _unlink(previous)
+    finally:
+        if not _same_plain_dir(folder, created) or os.path.lexists(previous):
+            logger.warning("The earlier saved partial is retained at %s", previous)
+        else:
+            with contextlib.suppress(OSError):
+                folder.rmdir()
 
 
 def _copy_prefix(source: BinaryIO, target: BinaryIO, size: int,
@@ -673,7 +715,7 @@ def download_verified(
         if is_verified(dest, size, sha256, check_cancel=check_cancel):  # the prior holder finished it
             check_cancel()
             return dest
-        part = part_path(dest)
+        shared_part = part = part_path(dest)
 
         def fetch_whole_file(*, fresh: bool = False) -> None:
             for _attempt in range(_MAX_RESTARTS + 1):
@@ -682,6 +724,7 @@ def download_verified(
                     return
             raise DownloadError(f"Could not download {what}: the server kept refusing the resume.")
 
+        saved = partial_fingerprint(part)
         resumed = part.is_file()
         try:
             fetch_whole_file()
@@ -705,7 +748,8 @@ def download_verified(
                 "not installed. Try again later."
             )
         try:
-            replace_with_retry(part, dest, check_cancel=check_cancel)
+            with retire_part(shared_part, saved) if part != shared_part else contextlib.nullcontext():
+                replace_with_retry(part, dest, check_cancel=check_cancel)
         except OSError as e:
             raise DownloadError(f"Could not save the file for {what}: {e}") from e
     logger.info("Downloaded and verified %s (%d bytes)", dest, size)

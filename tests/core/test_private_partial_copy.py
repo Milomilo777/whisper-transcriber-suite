@@ -14,6 +14,14 @@ from tests.core.test_model_download import Server, downloader, entry
 from tests.core.test_shared_download_ownership import target  # noqa: F401
 
 
+def link_directory(path, destination):
+    if os.name == "nt":
+        subprocess.run(["cmd.exe", "/d", "/c", "mklink", "/J", str(path), str(destination)],
+                       check=True, capture_output=True, creationflags=subprocess.CREATE_NO_WINDOW, timeout=10)
+    else:
+        path.symlink_to(destination, target_is_directory=True)
+
+
 def hide_link_count(monkeypatch, original):
     """Emulate the observed SMB metadata while retaining real hardlinks/IDs."""
     identity = (original.stat().st_dev, original.stat().st_ino)
@@ -112,6 +120,82 @@ def test_download_completes_when_file_ids_are_unavailable(target, monkeypatch, s
     if saved:
         preserved = list(target.part.parent.glob(f".{target.part.name}.saved-*/previous"))
         assert (preserved[0] if preserved else target.part).read_bytes() == target.data[:513]
+
+
+@pytest.mark.parametrize("outcome", ["published", "publish_failed", "replaced", "linked", "junction"])
+def test_fresh_download_retires_only_its_unchanged_partial(target, monkeypatch, caplog, outcome):
+    prefix = target.data[:513]
+    target.part.write_bytes(prefix)
+    original = target.part.with_suffix(".original")
+    foreign = b"another writer's file"
+    replace = os.replace
+
+    def unverifiable(*args, **kwargs):
+        raise vd.PartIdentityError("Synthetic resume failure with an unchanged shared file")
+
+    def publish(source, dest):
+        if Path(dest) == target.dest:
+            (retired,) = target.part.parent.glob(f".{target.part.name}.saved-*/previous")
+            assert retired.read_bytes() == prefix
+            if outcome == "publish_failed":
+                raise OSError(errno.EIO, "Synthetic publication failure")
+            if outcome == "replaced":
+                retired.rename(original)
+                retired.write_bytes(foreign)
+            if outcome == "linked":
+                original.hardlink_to(retired)
+            if outcome == "junction":
+                retired.parent.rename(original)
+                link_directory(retired.parent, original)
+        return replace(source, dest)
+
+    monkeypatch.setattr(vd, "prepare_part", unverifiable)
+    monkeypatch.setattr(os, "replace", publish)
+    if outcome == "publish_failed":
+        with pytest.raises((vd.DownloadError, md.mm.HuggingFaceDownloadError), match="Synthetic publication failure"):
+            target.run()
+        assert not target.dest.exists()
+    else:
+        target.run()
+        assert target.dest.read_bytes() == target.data
+    saved = list(target.part.parent.glob(f".{target.part.name}.saved-*"))
+    if outcome == "published":
+        assert not saved
+        assert not target.part.exists()
+    else:
+        (folder,) = saved
+        assert (folder / "previous").read_bytes() == (foreign if outcome == "replaced" else prefix)
+        assert "earlier saved partial is retained" in caplog.text
+        if outcome == "junction":
+            assert (original / "previous").read_bytes() == prefix
+        elif outcome != "publish_failed":
+            assert original.read_bytes() == prefix
+
+
+def test_fresh_download_keeps_a_replacement_inserted_during_transfer(target, monkeypatch, caplog):
+    prefix = target.data[:513]
+    target.part.write_bytes(prefix)
+    original = target.part.with_suffix(".original")
+    foreign = b"another writer's file"
+    open_payload = Path.open
+
+    def unverifiable(*args, **kwargs):
+        raise vd.PartIdentityError("Synthetic resume failure")
+
+    def open_path(path, mode="r", *args, **kwargs):
+        if path.name == "payload" and mode == "xb":
+            target.part.rename(original)
+            target.part.write_bytes(foreign)
+        return open_payload(path, mode, *args, **kwargs)
+
+    monkeypatch.setattr(vd, "prepare_part", unverifiable)
+    monkeypatch.setattr(Path, "open", open_path)
+    target.run()
+    (saved,) = target.part.parent.glob(f".{target.part.name}.saved-*/previous")
+    assert saved.read_bytes() == foreign
+    assert original.read_bytes() == prefix
+    assert target.dest.read_bytes() == target.data
+    assert "earlier saved partial is retained" in caplog.text
 
 
 @pytest.mark.parametrize("cancel_retry", [False, True], ids=["retry", "cancel"])
