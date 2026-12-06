@@ -180,6 +180,12 @@ def _part_identity(info: os.stat_result) -> tuple[int, int]:
     return info.st_dev, info.st_ino
 
 
+def _fresh_part_prefix(part: Path, lock_name: str) -> str:
+    # File and manifest downloads can use different locks in the same folder.
+    key = os.fsencode(lock_name) + b"\0" + os.fsencode(part.name)
+    return f".wts-download-{hashlib.sha256(key).hexdigest()[:24]}-"
+
+
 def _plain_dir_stat(folder: Path) -> os.stat_result | None:
     try:
         info = folder.lstat()
@@ -198,13 +204,47 @@ def _same_plain_dir(folder: Path, expected: os.stat_result | None) -> bool:
     return current is not None and os.path.samestat(current, expected)
 
 
+def _clean_fresh_folder(folder: Path, expected: os.stat_result | None) -> None:
+    try:
+        if not _same_plain_dir(folder, expected):
+            return
+        names = {child.name for child in folder.iterdir()}
+        if names - {"payload"}:
+            return
+        payload = folder / "payload"
+        saved = part_stat(payload) if names else None
+        if not _same_plain_dir(folder, expected):
+            return
+        if saved is not None:
+            latest = part_stat(payload)
+            if (not saved.st_ino or latest is None or not os.path.samestat(latest, saved)
+                    or not _same_plain_dir(folder, expected)):
+                return
+            payload.unlink()
+        folder.rmdir()
+    except (OSError, DownloadError) as exc:
+        logger.debug("Could not clean fresh download scratch %s: %s", folder, exc)
+
+
+def sweep_fresh_parts(part: Path, *, lock_name: str = "") -> None:
+    """Remove abandoned private transfers while holding the destination lock."""
+    prefix = _fresh_part_prefix(part, lock_name)
+    for folder in part.parent.glob(prefix + "*"):
+        # Match the suffix emitted by mkdtemp as well as the destination key.
+        if re.fullmatch(r"[a-z0-9_]{8}", folder.name.removeprefix(prefix)):
+            _clean_fresh_folder(folder, _plain_dir_stat(folder))
+
+
 @contextlib.contextmanager
-def fresh_part(part: Path, reason: PartIdentityError) -> Generator[Path]:
+def fresh_part(part: Path, reason: PartIdentityError, *, lock_name: str = "") -> Generator[Path]:
     """Keep the unverifiable partial and put the new file on the same volume."""
     logger.warning("%s Preserving saved bytes and starting a fresh download for %s.", reason, part.name)
-    with tempfile.TemporaryDirectory(prefix=".wts-download-", dir=part.parent,
-                                     ignore_cleanup_errors=True) as folder:
-        yield Path(folder) / "payload"
+    folder = Path(tempfile.mkdtemp(prefix=_fresh_part_prefix(part, lock_name), dir=part.parent))
+    created = _plain_dir_stat(folder)
+    try:
+        yield folder / "payload"
+    finally:
+        _clean_fresh_folder(folder, created)
 
 
 def partial_fingerprint(path: Path) -> tuple[int, int, int, int] | None:
@@ -716,6 +756,7 @@ def download_verified(
             check_cancel()
             return dest
         shared_part = part = part_path(dest)
+        sweep_fresh_parts(part)
 
         def fetch_whole_file(*, fresh: bool = False) -> None:
             for _attempt in range(_MAX_RESTARTS + 1):

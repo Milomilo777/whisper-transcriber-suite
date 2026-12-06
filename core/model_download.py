@@ -35,6 +35,7 @@ _RETRY_DELAYS = (1, 2, 4, 8, 16, 32)
 _RATE_WINDOW = 120
 _MINIMUM_RATE = 10 * 1024
 _FILE_RETRY_TIMEOUT = 30
+_DOWNLOAD_LOCK_NAME = ".model-download.lock"
 _FRESH_PARTS: dict[Path, Path] = {}  # Active private transfers, read by the progress thread.
 
 
@@ -710,7 +711,7 @@ class ModelDownloader:
             folder.mkdir(parents=True, exist_ok=True)
             busy = ("This file is already being downloaded (another window of the app?); "
                     "wait for that download to finish.")
-            with verified.exclusive_lock(folder / ".model-download.lock", busy, strict=True):
+            with verified.exclusive_lock(folder / _DOWNLOAD_LOCK_NAME, busy, strict=True):
                 ok = self._download(repo, folder, entry, cancel_event)
                 if ok:
                     _check_cancel(cancel_event)
@@ -748,6 +749,7 @@ class ModelDownloader:
                 if not final.is_file():
                     raise mm.ModelDestinationNotWritable(folder)
                 continue
+            verified.sweep_fresh_parts(part, lock_name=_DOWNLOAD_LOCK_NAME)
             part_info = verified.part_stat(part, recover=True)
             have = part_info.st_size if part_info is not None else 0
             needed += info.size - have if have <= info.size else info.size
@@ -786,7 +788,7 @@ class ModelDownloader:
                         self._verified_transfer(url, part, info, cancel, fresh=fresh)
                     except verified.PartIdentityError as exc:
                         _check_cancel(cancel)
-                        part = stack.enter_context(verified.fresh_part(part, exc))
+                        part = stack.enter_context(verified.fresh_part(part, exc, lock_name=_DOWNLOAD_LOCK_NAME))
                         progress_key = shared_part.absolute()
                         _FRESH_PARTS[progress_key] = part
                         stack.callback(_FRESH_PARTS.pop, progress_key, None)

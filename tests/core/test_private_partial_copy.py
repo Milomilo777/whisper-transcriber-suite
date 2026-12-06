@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import errno
+import json
 
 import pytest
 
@@ -196,6 +197,120 @@ def test_fresh_download_keeps_a_replacement_inserted_during_transfer(target, mon
     assert original.read_bytes() == prefix
     assert target.dest.read_bytes() == target.data
     assert "earlier saved partial is retained" in caplog.text
+
+
+def test_retry_sweeps_only_its_own_crashed_fresh_download(target, monkeypatch):
+    script = """
+import json, os, sys
+from pathlib import Path
+from core import verified_download as vd
+
+part = Path(sys.argv[1])
+lock_name = sys.argv[2]
+reason = vd.PartIdentityError('Synthetic hard exit during a fresh download')
+folders, downloads = [], []
+for filename, with_payload in [(part, True), (part, False), (part.with_name('other.part'), True),
+                               (part, True), (part, False), (part, False)]:
+    download = vd.fresh_part(filename, reason, lock_name=lock_name)
+    payload = download.__enter__()
+    folders.append(str(payload.parent))
+    if with_payload:
+        payload.write_bytes(b'old bytes')
+    # Keep the context alive until os._exit skips every cleanup handler.
+    downloads.append(download)
+print(json.dumps(folders), flush=True)
+os._exit(87)
+"""
+    no_window = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    lock_name = md._DOWNLOAD_LOCK_NAME if target.dest.name == "model.bin" else ""
+    crash = subprocess.run([sys.executable, "-c", script, str(target.part), lock_name],
+                           capture_output=True, text=True, creationflags=no_window, timeout=30)
+    assert crash.returncode == 87, crash.stderr
+    stale, empty, other, unexpected, linked, junction = map(Path, json.loads(crash.stdout))
+    (unexpected / "user-data").write_bytes(b"keep")
+    outside = target.part.parent / "outside"
+    outside.mkdir()
+    original = outside / "payload"
+    original.write_bytes(b"keep linked bytes")
+    (linked / "payload").hardlink_to(original)
+    junction.rmdir()
+    link_directory(junction, outside)
+    legacy = target.part.parent / ".wts-download-abcdefgh"
+    legacy.mkdir()
+    (legacy / "payload").write_bytes(b"unscoped legacy bytes")
+
+    def check_space(*args):
+        assert not stale.exists() and not empty.exists(), "scratch filled space needed by the retry"
+
+    monkeypatch.setattr(vd, "_check_free_space", check_space)
+    monkeypatch.setattr(md.mm, "_require_free_space", check_space)
+    target.run()
+    assert target.dest.read_bytes() == target.data
+    assert not stale.exists() and not empty.exists()
+    assert (other / "payload").read_bytes() == b"old bytes"
+    assert (unexpected / "user-data").read_bytes() == b"keep"
+    assert (legacy / "payload").read_bytes() == b"unscoped legacy bytes"
+    assert (linked / "payload").samefile(original)
+    assert (junction / "payload").read_bytes() == original.read_bytes() == b"keep linked bytes"
+
+
+@pytest.mark.parametrize("change", ["missing_ids", "junction"])
+def test_scratch_cleanup_keeps_files_when_scratch_identity_is_uncertain(tmp_path, monkeypatch, change):
+    part = tmp_path / "download.part"
+    part_stat = vd.part_stat
+    moved = tmp_path / "moved"
+    with vd.fresh_part(part, vd.PartIdentityError("Synthetic stale transfer")) as payload:
+        payload.write_bytes(b"scratch bytes")
+        checks = 0
+
+        def inspect(path, **kwargs):
+            nonlocal checks
+            if path != payload:
+                return part_stat(path, **kwargs)
+            checks += 1
+            if change == "junction" and checks == 2:
+                payload.parent.rename(moved)
+                link_directory(payload.parent, moved)
+            info = part_stat(path, **kwargs)
+            if change == "missing_ids" and info is not None:
+                return SimpleNamespace(st_dev=info.st_dev, st_ino=0)
+            return info
+
+        with monkeypatch.context() as patch:
+            patch.setattr(vd, "part_stat", inspect)
+            vd.sweep_fresh_parts(part)
+            assert payload.read_bytes() == b"scratch bytes"
+            if change == "junction":
+                assert (moved / "payload").read_bytes() == b"scratch bytes"
+
+
+def test_other_download_lock_cannot_sweep_active_model_scratch(tmp_path, monkeypatch):
+    data = b"pinned model bytes\n" * 1024
+    pins = entry(data)
+    final = tmp_path / "model.bin"
+    vd.part_path(final).write_bytes(data[:513])
+    monkeypatch.setattr(vd.offline, "require_online", lambda *args: None)
+
+    def unverifiable(*args, **kwargs):
+        raise vd.PartIdentityError("Synthetic resume failure")
+
+    monkeypatch.setattr(vd, "prepare_part", unverifiable)
+    with Server(data=data) as server:
+        open_path = Path.open
+        generic_ran = False
+
+        def open_payload(path, mode="r", *args, **kwargs):
+            nonlocal generic_ran
+            if path.name == "payload" and mode == "xb" and not generic_ran:
+                generic_ran = True
+                vd.download_verified(server.url + "/file", final, size=len(data),
+                                     sha256=pins.files[final.name].sha256, what="test model")
+                assert path.parent.is_dir()
+            return open_path(path, mode, *args, **kwargs)
+
+        monkeypatch.setattr(Path, "open", open_payload)
+        assert downloader(server.url).download("fixture/tiny", tmp_path, pins)
+    assert generic_ran and final.read_bytes() == data
 
 
 @pytest.mark.parametrize("cancel_retry", [False, True], ids=["retry", "cancel"])
