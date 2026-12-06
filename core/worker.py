@@ -921,6 +921,16 @@ def _report_error(
         task_id = task_id or getattr(task, "task_id", "")
     except BaseException:
         pass
+    checkpoint_id = ""
+    try:
+        candidate = getattr(task, "resume_checkpoint_id", "")
+        if event == "error" and candidate:
+            from ._checkpoint import has_resume_checkpoint
+
+            if has_resume_checkpoint(file_path, candidate):
+                checkpoint_id = candidate
+    except BaseException:
+        pass
     minimal: dict[str, Any] = {"failure_site": failure_site, "exception_family": family}
     try:
         from .failure_clue import worker_clue
@@ -948,6 +958,8 @@ def _report_error(
         if file_path:
             payload.update(file_path=file_path, task_id=task_id)
             payload["audio_track"] = getattr(task, "audio_track", None)
+        if checkpoint_id:
+            payload["resume_checkpoint_id"] = checkpoint_id
         written = getattr(task, "output_paths", None)
         if written:
             payload["outputs"] = [str(p) for p in written]
@@ -968,6 +980,9 @@ def _report_error(
                 fallback["file_path"] = file_path
             if task_id:
                 fallback["task_id"] = task_id
+            if checkpoint_id:
+                fallback["resume_checkpoint_id"] = checkpoint_id
+                fallback["audio_track"] = getattr(task, "audio_track", None)
             if event == "live_error":
                 fallback["id"] = chunk_id
             written = getattr(task, "output_paths", None)
@@ -1359,6 +1374,12 @@ def _main() -> int:
             # a full re-transcribe so the user always gets an output
             # rather than an error.
             task.resume = bool(command.get("resume", False))
+            from ._checkpoint import resume_checkpoint_id
+
+            selected_checkpoint = command.get("resume_from_checkpoint")
+            task.resume_from_checkpoint = resume_checkpoint_id(selected_checkpoint)
+            if selected_checkpoint and not task.resume_from_checkpoint:
+                raise ValueError("The selected checkpoint is invalid. Choose Re-run to start again.")
             task.audio_track = audio_ordinal(command.get("audio_track"))
             repair_name = command.get("repair_name")
             if isinstance(repair_name, str) and repair_name:
@@ -1408,6 +1429,11 @@ def _main() -> int:
                             task, progress_cb, log_cb, language_cb=language_cb
                         )
                     if not did_resume:
+                        if task.resume_from_checkpoint:
+                            raise RuntimeError(
+                                "The saved checkpoint could not be resumed with these settings. "
+                                "Choose Re-run to start again."
+                            )
                         transcribe(task, progress_cb, log_cb, language_cb=language_cb)
             finally:
                 # Clear the in-flight slot BEFORE the done event goes out.

@@ -480,6 +480,7 @@ def transcribe_command(t: Any) -> dict[str, Any]:
         "languages": list(t.languages) if getattr(t, "languages", None) else None,
         # Resume-from-cancellation flag (App.resume_task / crash-resume).
         "resume": bool(getattr(t, "resume", False)),
+        **({"resume_from_checkpoint": checkpoint} if (checkpoint := getattr(t, "resume_from_checkpoint", "")) else {}),
         # Time-slice (Transcribe-tab range); the worker has its own task
         # object, so the bounds must cross the process boundary.
         "clip_start": getattr(t, "clip_start", None),
@@ -2269,6 +2270,10 @@ class TranscriptionService:
                                 if isinstance(outs, list) and outs:
                                     failed.output_paths = [str(p) for p in outs]
                                 failed.status = "error"
+                                if "resume_checkpoint_id" in event:
+                                    from core._checkpoint import resume_checkpoint_id
+
+                                    failed.resume_checkpoint_id = resume_checkpoint_id(event["resume_checkpoint_id"])
                                 track = audio_ordinal(event.get("audio_track"))
                                 if track is not None:
                                     failed.audio_track = track
@@ -2670,6 +2675,7 @@ class TranscriptionService:
             t.error_reason = ""
             try:
                 t.failure_clue = None
+                t.resume_checkpoint_id = ""
                 t.failure_diag = None
                 import uuid
                 t.run_id = uuid.uuid4().hex[:16]
@@ -2995,6 +3001,18 @@ class TranscriptionService:
                     from core.writers import extension_for
                     paths = [f"{base}.{extension_for(str(fmt))}" for fmt in formats]
                     paths = _newest_output_set(paths, task.file_path)
+                run_options = None
+                if getattr(task, "audio_track", None) is not None or getattr(task, "repair_name", None):
+                    run_options = task_run_options(task)
+                if terminal_status == "error" and getattr(task, "resume_checkpoint_id", ""):
+                    run_options = {
+                        **task_run_options(task),
+                        "resume_checkpoint_id": task.resume_checkpoint_id,
+                        "resume_language": getattr(task, "language", None) or "",
+                        "resume_settings": task_settings.history_snapshot(
+                            getattr(task, "task_settings", None) or {},
+                        ),
+                    }
                 persisted = _retry_on_lock(lambda: history.finish_transcription(
                     task.history_id,
                     status=terminal_status,
@@ -3019,9 +3037,7 @@ class TranscriptionService:
                     if newly_finished else "",
                     model=str(getattr(task, "speed_model", "") or "")
                     if newly_finished else "",
-                    **({"run_options": task_run_options(task)}
-                       if getattr(task, "audio_track", None) is not None
-                       or getattr(task, "repair_name", None) else {}),
+                    **({"run_options": run_options} if run_options is not None else {}),
                 ))
                 if not persisted:
                     # Surfaced, not swallowed: the transcript FILES are

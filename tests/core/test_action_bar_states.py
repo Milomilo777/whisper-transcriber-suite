@@ -55,11 +55,10 @@ def test_states_finished_rerun_and_remove():
     }
 
 
-def test_states_error_rerun_and_remove_no_resume():
+def test_states_error_can_resume_with_checkpoint():
     assert _on(button_states_for_status("error")) == {"rerun", "remove"}
-    # Error never invites a resume from a possibly-stale partial.
     assert _on(button_states_for_status("error", has_checkpoint=True)) == {
-        "rerun", "remove"
+        "resume", "rerun", "remove"
     }
 
 

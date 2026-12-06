@@ -65,6 +65,9 @@ class TranscriptionTask:
         # transcribe automatically if the partial is stale (different
         # source mtime, changed model/config, etc.).
         self.resume: bool = False
+        # A failed attempt offers only the checkpoint generation it can resume.
+        self.resume_checkpoint_id: str = ""
+        self.resume_from_checkpoint: str = ""
         # Consecutive failed checkpoint writes in this run (reset by a
         # success). Once it reaches core.transcriber's limit the periodic
         # writer stops retrying for the rest of the run.

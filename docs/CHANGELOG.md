@@ -21,6 +21,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
   shared NVIDIA library folders keep the files of earlier installs (#23).
 - Record app-initiated transcription stops as cancellations and improve diagnostics for unexpected worker exits.
 - Explain transcription memory failures in plain language.
+- Offer Resume when a failed transcription can safely continue from its own saved progress.
 - Keep resumed loop-guard language audit times on the original recording timeline.
 - Let users cancel transcription while the model is still loading.
 - Keep live recordings from being marked incomplete when a worker takes a chunk immediately.

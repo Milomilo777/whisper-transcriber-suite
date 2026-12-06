@@ -1726,6 +1726,10 @@ def _write_periodic_checkpoint(
     backend, model_name = _current_backend_and_model()
     whisper_task = _translate.normalise_task(getattr(task, "whisper_task", None))
     try:
+        import uuid
+
+        resume_id = uuid.uuid4().hex
+        selected = getattr(task, "resume_from_checkpoint", "")
         _checkpoint.write_checkpoint(
             task.file_path,
             backend=backend,
@@ -1744,7 +1748,13 @@ def _write_periodic_checkpoint(
             audio_track=getattr(task, "audio_track", None),
             repair_name=getattr(task, "repair_name", None),
             repair_identity=getattr(task, "repair_identity", None),
+            resume_id=resume_id,
+            requested_language=getattr(task, "language", None) or "",
+            expected_resume_id=(getattr(task, "resume_checkpoint_id", "") or selected) if selected else "",
         )
+        task.resume_checkpoint_id = resume_id if segments_data and (
+            transcription_completed or backend in ("", "faster_whisper")
+        ) else ""
         task.checkpoint_failures = 0
     except Exception as e:  # noqa: BLE001
         task.checkpoint_failures += 1
@@ -1993,6 +2003,8 @@ def _write_task_outputs(
         kwargs["audio_track"] = ordinal
     if getattr(task, "repair_name", None):
         kwargs["audio_repaired"] = True
+    if getattr(task, "resume_from_checkpoint", ""):
+        kwargs["preserve_existing"] = True
     try:
         written = _write_outputs(base, segments_data, audio_path, formats, **kwargs)
     except _OutputRecoveryError as error:
@@ -2053,6 +2065,7 @@ def _write_outputs(
     audio_end: float | None = None,
     audio_track: int | None = None,
     audio_repaired: bool = False,
+    preserve_existing: bool = False,
 ) -> list[str]:
     """Keep the completed transcript if normal output publication fails.
 
@@ -2066,6 +2079,7 @@ def _write_outputs(
             base, segments_data, audio_path, formats, lang=lang,
             speaker_count=speaker_count, chapters=chapters, audio_end=audio_end,
             audio_track=audio_track, audio_repaired=audio_repaired,
+            preserve_existing=preserve_existing,
         )
     except Exception as error:
         # Per-format failures can wrap the backend's OOM in RuntimeError.
@@ -2119,6 +2133,7 @@ def _write_outputs_impl(
     audio_track: int | None = None,
     audio_repaired: bool = False,
     template: str | None = None,
+    preserve_existing: bool = False,
 ) -> _WrittenOutputs:
     """Write each requested format atomically.
 
@@ -2200,6 +2215,9 @@ def _write_outputs_impl(
             # name rather than the user's output_filename_template, so
             # it never collides with a normal ".docx" export.
             rendered = _smtv_output_path(base, lang)
+            if preserve_existing:
+                root, extension = os.path.splitext(rendered)
+                rendered = f"{root}.resumed{extension}"
         else:
             rendered = _render_filename_template(
                 template, base=base, ext=ext, lang=lang, speaker_count=speaker_count,
@@ -2234,7 +2252,9 @@ def _write_outputs_impl(
     # file could get an unexpected " (1)" suffix on its very first write,
     # even though no smtv_docx file had ever been written for this
     # source before. The team relies on the exact fixed name to find it.
-    indexed_planned = [(f, p) for f, p in planned if f != "smtv_docx"]
+    indexed_planned = [
+        (f, p) for f, p in planned if f != "smtv_docx" or preserve_existing
+    ]
     # A chapter sidecar belongs to the same numbered set as the transcript
     # outputs, so it takes part in the collision probe too: a re-run must
     # not leave its chapters at the previous run's name while the
@@ -2327,7 +2347,7 @@ def _write_outputs_impl(
 
         for fmt_name, rendered in planned:
             path = (
-                rendered if fmt_name == "smtv_docx"
+                rendered if fmt_name == "smtv_docx" and not preserve_existing
                 else _final_path(fmt_name, rendered, index)
             )
             # A stale staging name can alias another transcript. Allocate
@@ -3911,6 +3931,7 @@ def transcribe(
     log_cb: Callable[[str], None] | None = None,
     language_cb: Callable[[str, float], None] | None = None,
 ) -> None:
+    task.resume_checkpoint_id = ""
     # QW-12 / audit B6: prefix every log message with the source
     # file basename so parallel-worker output stays attributable.
     # We wrap log_cb at the top of transcribe so every downstream
@@ -4874,7 +4895,13 @@ def _write_resumed_outputs(
         f"{', '.join(os.path.basename(p) for p in written)}",
         log_cb,
     )
-    _checkpoint.delete_checkpoint(task.file_path)
+    selected = getattr(task, "resume_from_checkpoint", "")
+    if selected:
+        _checkpoint.delete_checkpoint(
+            task.file_path, expected_resume_id=getattr(task, "resume_checkpoint_id", "") or selected,
+        )
+    else:
+        _checkpoint.delete_checkpoint(task.file_path)
     if progress_cb:
         progress_cb(100)
 
@@ -4939,6 +4966,8 @@ def _keep_checkpoint_aside(
     the checkpoint stays exactly as it is, and the error says why.
     """
     try:
+        if selected := getattr(task, "resume_from_checkpoint", ""):
+            return _checkpoint.quarantine_checkpoint(task.file_path, reason, expected_resume_id=selected)
         return _checkpoint.quarantine_checkpoint(task.file_path, reason)
     except _checkpoint.CheckpointNotKeptError as e:
         log(f"ERROR: Resume: {e}. The task is stopped so the saved text is not overwritten.", log_cb)
@@ -4962,6 +4991,8 @@ def resume_transcription(
     other backends need their own slicer. A completed transcript can resume
     post-processing and output writing without another decoder call.
     """
+    task.resume_checkpoint_id = ""
+    selected = getattr(task, "resume_from_checkpoint", "")
     _remember_task_device(task)
     _clue_phase(task, "worker.prepare")
     log_cb = _with_task_prefix(log_cb, task)
@@ -4989,6 +5020,8 @@ def resume_transcription(
             return False
 
         data = _checkpoint.load_checkpoint(task.file_path)
+        if selected and (data is None or data.get("resume_id") != selected):
+            return False
         if data is None:
             # None also means unreadable. Preserve that first failed read
             # before a fresh route can reread valid bytes and supersede them.
@@ -5023,6 +5056,16 @@ def resume_transcription(
             model_name=model_name,
             cfg_fingerprint=cfg_fp,
         )
+        if selected and (
+            reason
+            or (data.get("backend"), data.get("model_name")) != (backend, model_name)
+            or data.get("config_fingerprint") not in cfg_fp
+            or data.get("requested_language") != (getattr(task, "language", None) or "")
+            or data.get("languages") != (list(mixed_language_pair(task) or ()) or None)
+            or cp_task != _translate.normalise_task(getattr(task, "whisper_task", None))
+            or _checkpoint_track_problem(task, data)
+        ):
+            return False
         if _checkpoint.keeps_text(reason):
             # The media is gone, changed or cannot be verified: never resume
             # onto whatever sits at the path now, but never destroy the saved
@@ -5084,6 +5127,8 @@ def resume_transcription(
                 _keep_checkpoint_aside(task, reason or "the saved timing has no supported tail to resume", log_cb)
                 return False
         _note_run_identity(task)
+        if data["segments"]:
+            task.resume_checkpoint_id = _checkpoint.resume_checkpoint_id(data.get("resume_id"))
         # A legacy missing key meant False even if this profile was created
         # under a newer default. Hash its original spelling, decode its value.
         saved_words = data.get("word_timestamps")

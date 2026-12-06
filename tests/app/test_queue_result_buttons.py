@@ -205,8 +205,9 @@ def test_a_cancelled_job_offers_re_run_but_not_resume(monkeypatch) -> None:
     monkeypatch.setattr(app_mod, "_set_enabled", lambda btn, on: setattr(btn, "enabled", on))
     cancelled = _task("cancelled")
     fake = _fake_app([cancelled])
-    fake._task_has_checkpoint = lambda _t: True
-    fake._resumable_tasks = lambda ts: list(ts)
+    cancelled.resume_checkpoint_id = "1" * 32
+    fake._task_has_checkpoint = lambda t: App._task_has_checkpoint(fake, t)
+    fake._resumable_tasks = lambda ts: App._resumable_tasks(fake, ts)
     App._bulk_task_menu(fake, [cancelled, _task("cancelled")], types.SimpleNamespace(x_root=0, y_root=0))  # type: ignore[arg-type]
     assert any(label.startswith("Re-run selected") for label in _Menu.labels)
     assert not any(label.startswith("Resume") for label in _Menu.labels)
@@ -215,3 +216,23 @@ def test_a_cancelled_job_offers_re_run_but_not_resume(monkeypatch) -> None:
     fake.resume = resumed.append
     App._action_bar_resume(fake)  # type: ignore[arg-type]
     assert resumed == []
+
+
+def test_failed_job_resume_reaches_bulk_menu_and_action_bar(monkeypatch) -> None:
+    import app.app as app_mod
+
+    monkeypatch.setattr(app_mod.tk, "Menu", _Menu)
+    failed = _task("error")
+    failed.resume_checkpoint_id = "1" * 32
+    unrecoverable = _task("error")
+    fake = _fake_app([failed, unrecoverable])
+    fake._task_has_checkpoint = lambda t: App._task_has_checkpoint(fake, t)
+    fake._resumable_tasks = lambda ts: App._resumable_tasks(fake, ts)
+    App._bulk_task_menu(fake, [failed, unrecoverable], types.SimpleNamespace(x_root=0, y_root=0))
+    assert "Resume" in _Menu.labels
+
+    resumed: list = []
+    fake._bulk_resume = resumed.extend
+    fake._update_queue_action_bar = lambda: None
+    App._action_bar_resume(fake)
+    assert resumed == [failed]
