@@ -827,8 +827,8 @@ reset):
 | **GPU** | none needed | an NVIDIA GPU with CUDA: about 10 to 20 times faster |
 | **Internet** | once, to download the model | |
 
-The installers carry their own Python and runtime files, so nothing else needs installing. GPU acceleration is
-NVIDIA CUDA only; AMD, Intel and Apple GPUs run on the CPU. An NVIDIA GPU needs the driver plus NVIDIA's cuBLAS
+The installers carry their own Python and runtime files, so nothing else needs installing. GPU acceleration uses
+NVIDIA CUDA, and on M-series Macs the Apple-silicon GPU through MLX; AMD and Intel GPUs run on the CPU. An NVIDIA GPU needs the driver plus NVIDIA's cuBLAS
 library, which **Advanced → Re-detect hardware… → Install GPU support** adds with one click. RTX 50-series
 cards are supported.
 
@@ -937,7 +937,7 @@ output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with ma
 ## Known limits
 
 - Windows builds are not code-signed and Mac builds are not notarized, so the first launch shows a warning.
-- GPU acceleration is NVIDIA CUDA only.
+- GPU acceleration works with NVIDIA graphics cards (CUDA) and, on M-series Macs, with the Apple-silicon GPU (MLX).
 - Linux has no package (no .deb, Flatpak or Snap); it installs from source with a script.
 - Capturing the system audio in Live works on Windows only. Live has no speaker labels and no translation.
 - Translation is to English only (and not with Large v3 Turbo or English-only models); other languages only
