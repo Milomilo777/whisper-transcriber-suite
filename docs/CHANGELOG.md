@@ -15,6 +15,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 ### Fixed
 
 - Restart verified model downloads when the saved partial's identity cannot be confirmed (#22).
+- Repair optional package reinstalls that fail on wheel metadata or nested data folders (#23).
 - Keep resumed loop-guard language audit times on the original recording timeline.
 - Let users cancel transcription while the model is still loading.
 - Keep live recordings from being marked incomplete when a worker takes a chunk immediately.
