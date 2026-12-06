@@ -2201,6 +2201,7 @@ def _write_outputs_impl(
     # previous output: name.srt + name.json become name (1).srt +
     # name (1).json together (a consistent set, not mismatched indices).
     planned: list[tuple[str, str]] = []
+    smtv_moved = False
     for fmt_name in requested_known:
         if fmt_name not in available:
             continue
@@ -2215,9 +2216,12 @@ def _write_outputs_impl(
             # name rather than the user's output_filename_template, so
             # it never collides with a normal ".docx" export.
             rendered = _smtv_output_path(base, lang)
-            if preserve_existing:
+            if preserve_existing and os.path.lexists(rendered):
+                # A resumed failed job never replaces an export another attempt
+                # published; when the exact name is free it keeps that name.
                 root, extension = os.path.splitext(rendered)
                 rendered = f"{root}.resumed{extension}"
+                smtv_moved = True
         else:
             rendered = _render_filename_template(
                 template, base=base, ext=ext, lang=lang, speaker_count=speaker_count,
@@ -2253,7 +2257,7 @@ def _write_outputs_impl(
     # even though no smtv_docx file had ever been written for this
     # source before. The team relies on the exact fixed name to find it.
     indexed_planned = [
-        (f, p) for f, p in planned if f != "smtv_docx" or preserve_existing
+        (f, p) for f, p in planned if f != "smtv_docx" or smtv_moved
     ]
     # A chapter sidecar belongs to the same numbered set as the transcript
     # outputs, so it takes part in the collision probe too: a re-run must
@@ -2347,7 +2351,7 @@ def _write_outputs_impl(
 
         for fmt_name, rendered in planned:
             path = (
-                rendered if fmt_name == "smtv_docx" and not preserve_existing
+                rendered if fmt_name == "smtv_docx" and not smtv_moved
                 else _final_path(fmt_name, rendered, index)
             )
             # A stale staging name can alias another transcript. Allocate

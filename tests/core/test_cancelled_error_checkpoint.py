@@ -281,6 +281,24 @@ def test_selected_resume_keeps_existing_fixed_name_exports(endpoint_case, monkey
     assert Path(task.output_paths[0]).read_bytes() == b"resumed export"
 
 
+def test_selected_resume_uses_the_exact_fixed_name_when_it_is_free(endpoint_case, monkeypatch):
+    # The transcription team finds this export by its exact name; a resumed failed job
+    # must not rename it when no other attempt published that file.
+    from pathlib import Path
+    from core.writers import smtv_docx_writer
+
+    task, prior, _ = prepare(endpoint_case, monkeypatch, resume=True)
+    tr._write_periodic_checkpoint(task, prior, 1.0, "en", 0.9, None, transcription_completed=True)
+    task.resume_from_checkpoint = task.resume_checkpoint_id
+    task.output_formats = ["smtv_docx"]
+    fixed = Path(tr._smtv_output_path(str(endpoint_case.audio.with_suffix("")), "en"))
+    assert not fixed.exists()
+    monkeypatch.setattr(smtv_docx_writer, "write_bytes", lambda *args, **kwargs: b"resumed export")
+    assert tr.resume_transcription(task)
+    assert [Path(p) for p in task.output_paths] == [fixed]
+    assert fixed.read_bytes() == b"resumed export"
+
+
 def test_selected_resume_keeps_checkpoint_published_during_decode(endpoint_case, monkeypatch):
     task, _, sentinel = prepare(endpoint_case, monkeypatch, resume=True)
     task.resume_from_checkpoint = task.resume_checkpoint_id
