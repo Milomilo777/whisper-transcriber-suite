@@ -366,9 +366,12 @@ def test_a_restarted_worker_gives_its_job_a_reason(tmp_path):
                     file_path=str(tmp_path / "talk.mp3"))
     worker = _worker(task, _LiveProc(), temporary=False)
     app.workers.append(worker)
-    svc.stop_worker = MagicMock()
+    svc._send_shutdown_async = MagicMock()
 
     svc.restart_worker(worker)
+    app.worker_events.put({"event": "worker_exit", "_worker_id": 1, "_token": "test-token",
+                           "_pid": worker["process"].pid, "return_code": 0})
+    svc._poll_once()
 
-    assert task.status == "error"
-    assert "stopped before it finished" in task.error_reason
+    assert task.status == "cancelled"
+    assert "app stopped" in task.recovery_note

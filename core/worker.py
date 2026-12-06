@@ -79,22 +79,32 @@ import time
 from collections import deque
 from typing import Any, Callable, Iterator, cast
 
-from . import task_settings
-from ._proc import parent_identity, wait_parent_gone
-from .config import load_config
-from .keep_awake import keep_awake
-from .logging_setup import setup_logging, worker_log_filename
-from .task import TranscriptionTask
-from .media_audio import audio_ordinal
-from .translate_task import normalise_task
-from .transcriber import (
-    get_effective_device,
-    get_model_error,
-    get_model_failure_clue,
-    load_existing_model,
-    resume_transcription,
-    transcribe,
-)
+from .worker_exit import enable_native_trace, record, record_bootstrap_error
+
+if __name__ == "__main__":
+    enable_native_trace()
+
+try:
+    from . import task_settings
+    from ._errors import OUT_OF_MEMORY_NOTE
+    from ._proc import parent_identity, wait_parent_gone
+    from .config import load_config
+    from .keep_awake import keep_awake
+    from .logging_setup import setup_logging, worker_log_filename
+    from .task import TranscriptionTask
+    from .media_audio import audio_ordinal
+    from .translate_task import normalise_task
+    from .transcriber import (
+        get_effective_device,
+        get_model_error,
+        get_model_failure_clue,
+        load_existing_model,
+        resume_transcription,
+        transcribe,
+    )
+except BaseException as startup_exc:
+    record_bootstrap_error(startup_exc)
+    raise
 
 logger = logging.getLogger(__name__)
 
@@ -211,11 +221,13 @@ def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str) -> None:
         word_count=int(getattr(task, "word_count", 0) or 0),
         audio_duration=float(getattr(task, "audio_duration", 0.0) or 0.0),
         no_speech=bool(getattr(task, "no_speech", False)),
+        cancelled=bool(getattr(task, "cancelled", False)),
         audio_track=getattr(task, "audio_track", None),
         speaker_labels_failed=bool(getattr(task, "speaker_labels_failed", False)),
         **recovery,
         **_speed_fields(task),
     )
+    record()
 
 
 # Parent loss. The app is the only writer of this worker's stdin pipe, so
@@ -826,30 +838,35 @@ class _OnceFilter(logging.Filter):
         return True
 
 
-#: Prefix of a job error caused by running out of memory (RAM or GPU memory).
-OUT_OF_MEMORY_NOTE = (
-    "Not enough memory to transcribe this file. Close other programs, pick a "
-    "smaller model, or transcribe a shorter part (Time range)."
-)
-
-# numpy raises MemoryError ("Unable to allocate 2.1 GiB for an array ..."),
-# CTranslate2 a RuntimeError naming std::bad_alloc or the CUDA error.
-_OUT_OF_MEMORY_MARKERS = ("bad_alloc", "bad allocation", "unable to allocate",
-                          "out of memory")
+def _memory_failure(exc: BaseException) -> bool:
+    """Recognise native allocation failures and explicitly wrapped errors."""
+    current = exc
+    for _ in range(16):
+        if isinstance(current, MemoryError):
+            return True
+        if isinstance(current, RuntimeError):
+            text = str(current).lower()
+            if text in {"std::bad_alloc", "bad allocation", "out of memory",
+                        "mkl_malloc: failed to allocate memory"} or text.startswith((
+                "cuda failed with error out of memory", "cuda out of memory",
+                "defaultcpuallocator: can't allocate memory",
+            )):
+                return True
+        if current.__cause__ is None:
+            return False
+        current = current.__cause__
+    return False
 
 
 def _job_error_message(exc: BaseException) -> str:
     """The error text sent to the app; an out-of-memory failure says so plainly."""
     try:
         text = str(exc) or type(exc).__name__
-        lowered = text.lower()
-        # Markers only on engine RuntimeErrors: other errors can name a file.
-        if isinstance(exc, MemoryError) or (
-                isinstance(exc, RuntimeError) and any(m in lowered for m in _OUT_OF_MEMORY_MARKERS)):
+        if _memory_failure(exc):
             return f"{OUT_OF_MEMORY_NOTE} ({type(exc).__name__}: {text})"
         return text
     except BaseException:  # even formatting an allocation failure can fail
-        return type(exc).__name__
+        return OUT_OF_MEMORY_NOTE if isinstance(exc, MemoryError) else type(exc).__name__
 
 
 def _try_emit_failure(event: str, payload: dict[str, Any]) -> bool:
@@ -860,16 +877,19 @@ def _try_emit_failure(event: str, payload: dict[str, Any]) -> bool:
         return False
 
 
-def _emit_stderr_failure(event: str, fallback: dict[str, Any]) -> None:
+def _emit_stderr_failure(event: str, fallback: dict[str, Any]) -> bool:
     try:
+        if sys.stderr is None:
+            return False
         record = {"event": event, **fallback}
         if _SESSION_TOKEN:
             record["_token"] = _SESSION_TOKEN
         with _emit_lock:
             # A failed stdout write can leave a partial line on the merged pipe.
             print("\n" + json.dumps(record), file=sys.stderr, flush=True)
+        return True
     except BaseException:
-        pass
+        return False
 
 
 def _report_error(
@@ -937,7 +957,11 @@ def _report_error(
         pass
     try:
         cls = type(exc).__name__ if type(exc) in (SystemExit, KeyboardInterrupt) else family
-        fallback = {"message": family, "diag": {"cls": cls}, **minimal}
+        fallback = {"message": OUT_OF_MEMORY_NOTE if family == "MemoryError" else family,
+                    "diag": {"cls": cls}, **minimal}
+        for key in ("observed_code", "last_stage"):
+            if key in clue:
+                fallback[key] = clue[key]
         # Keep correlation and saved outputs in the local protocol only.
         try:
             if file_path:
@@ -951,7 +975,17 @@ def _report_error(
                 fallback["outputs"] = [str(p) for p in written]
         except BaseException:
             pass
-        _emit_stderr_failure(event, fallback)
+        if _emit_stderr_failure(event, fallback):
+            return
+    except BaseException:
+        pass
+    try:
+        code = clue.get("observed_code")
+        if not code or code == "none":
+            code = "worker_system_exit" if isinstance(exc, SystemExit) else "worker_python_error"
+        record(clue.get("last_stage") or getattr(task, "_telemetry_stage", None),
+               code=code, family=clue.get("exception_family", family),
+               run_id=getattr(task, "run_id", None))
     except BaseException:
         pass
 
@@ -1134,9 +1168,12 @@ def _main() -> int:
         except Exception:  # noqa: BLE001 - do not break the startup error event
             logger.debug("Startup failure clue unavailable", exc_info=True)
         if not _try_emit_failure("startup_error", {**clue, "message": detail}):
-            _emit_stderr_failure(
+            if not _emit_stderr_failure(
                 "startup_error", {**clue, "message": "The worker could not load the transcription model."},
-            )
+            ):
+                code = clue.get("observed_code")
+                record(code=code if code not in (None, "none") else "model_load_failed",
+                       family=clue.get("exception_family"))
         heartbeat_stop.set()
         return 1
 
@@ -1295,6 +1332,7 @@ def _main() -> int:
             continue
         task_id = _normalise_task_id(command.get("task_id"))
 
+        record()
         task: TranscriptionTask | None = None
         try:
             task = TranscriptionTask(file_path)

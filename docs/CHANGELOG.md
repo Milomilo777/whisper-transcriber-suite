@@ -19,6 +19,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Installing an optional package a second time (for example the voice model software) no longer fails with
   "Invalid package path in install recovery record"; package metadata and data folders are replaced whole, and
   shared NVIDIA library folders keep the files of earlier installs (#23).
+- Record app-initiated transcription stops as cancellations and improve diagnostics for unexpected worker exits.
+- Explain transcription memory failures in plain language.
 - Keep resumed loop-guard language audit times on the original recording timeline.
 - Let users cancel transcription while the model is still loading.
 - Keep live recordings from being marked incomplete when a worker takes a chunk immediately.

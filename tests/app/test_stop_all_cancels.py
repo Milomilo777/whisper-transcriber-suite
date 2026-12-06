@@ -149,10 +149,9 @@ def test_a_failing_cancel_write_still_lets_the_shutdown_through(
     assert seen == ["cancel", "shutdown"]
 
 
-def test_stopping_one_worker_for_a_restart_keeps_the_plain_shutdown(
+def test_stopping_one_busy_worker_also_requests_its_checkpoint(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Only the exit path adds the cancel; restart/retire callers are unchanged."""
     svc, app = _service()
     worker = _worker(_Task())
     app.workers.append(worker)
@@ -160,21 +159,19 @@ def test_stopping_one_worker_for_a_restart_keeps_the_plain_shutdown(
 
     svc.stop_worker(worker)
 
-    assert [m["action"] for _w, m in sent] == ["shutdown"]
+    assert [m["action"] for _w, m in sent] == ["cancel", "shutdown"]
 
 
-def test_a_plain_stop_all_keeps_sending_only_the_shutdown(
+def test_a_plain_stop_all_also_requests_busy_worker_checkpoints(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Engine switches and model changes stop workers with the app still running: the
-    cancelled task's ``done`` event would be read there as a finished run."""
     svc, app = _service()
     app.workers.append(_worker(_Task()))
     sent = _capture(svc, monkeypatch)
 
     svc.stop_all()
 
-    assert [m["action"] for _w, m in sent] == ["shutdown"]
+    assert [m["action"] for _w, m in sent] == ["cancel", "shutdown"]
 
 
 # ------------------------------------------------------------- the longer exit grace
@@ -273,7 +270,7 @@ def test_other_stop_all_callers_and_idle_workers_keep_the_short_grace(
     monkeypatch.setattr(TranscriptionService, "EXIT_CANCEL_GRACE_S", 3.0)
     monkeypatch.setattr(TranscriptionService, "STOP_TERMINATE_S", 0.2)
 
-    svc.stop_all()  # the engine-switch caller: no cancel, so no longer grace
+    svc.stop_all()  # The engine switch still uses the short grace.
 
     assert killed == [proc]
 

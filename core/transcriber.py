@@ -2799,7 +2799,7 @@ def _run_post_pipeline(
             from . import diarization as _diar
 
             if _diar.is_available():
-                task._telemetry_stage = "diarize"
+                _clue_phase(task, "worker.postprocess", stage="diarize")
                 log("Diarising speakers...", log_cb)
                 num_speakers = int(config.get("diarization_num_speakers", -1))
                 threshold = float(config.get("diarization_cluster_threshold", 0.5))

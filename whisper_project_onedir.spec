@@ -378,6 +378,7 @@ a = Analysis(
         'core.yt_dlp_update',
         'core.watcher',
         'core.worker',
+        'core.worker_exit',
         'core.integrations.otranscribe',
         'core.integrations.smtv',
         'core.integrations.smtv_browse',
