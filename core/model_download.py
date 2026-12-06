@@ -788,6 +788,7 @@ class ModelDownloader:
                         self._verified_transfer(url, part, info, cancel, fresh=fresh)
                     except verified.PartIdentityError as exc:
                         _check_cancel(cancel)
+                        saved = exc.retirement_fingerprint(saved)
                         part = stack.enter_context(verified.fresh_part(part, exc, lock_name=_DOWNLOAD_LOCK_NAME))
                         progress_key = shared_part.absolute()
                         _FRESH_PARTS[progress_key] = part

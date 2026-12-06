@@ -67,7 +67,7 @@ def test_hidden_alias_resumes_a_verified_http_download(target, monkeypatch):
     assert not target.dest.samefile(original)
 
 
-@pytest.mark.parametrize("failure", ["detach", "publish", "replaced"])
+@pytest.mark.parametrize("failure", ["detach", "persistent_detach", "publish", "replaced"])
 def test_unverifiable_resume_restarts_in_a_private_file(target, monkeypatch, caplog, failure):
     prefix = target.data[:513]
     target.part.write_bytes(prefix)
@@ -85,16 +85,27 @@ def test_unverifiable_resume_restarts_in_a_private_file(target, monkeypatch, cap
             rename(source, original)
             source.write_bytes(foreign)
         rename(source, dest)
-        if (failure == "detach" and claiming) or (failure == "publish" and publishing):
+        if (failure == "persistent_detach" and claiming) or (failure == "publish" and publishing):
             shifted.add(identity(dest.stat()))
 
     def changed(info):
         device, inode = identity(info)
         return (device, -inode) if (device, inode) in shifted else (device, inode)
 
+    lstat = Path.lstat
+
+    def moved_id(path, *args, **kwargs):
+        info = lstat(path, *args, **kwargs)
+        if failure == "detach" and path.name == "previous":
+            fields = {name: getattr(info, name) for name in dir(info) if name.startswith("st_")}
+            fields["st_ino"] = -info.st_ino
+            return SimpleNamespace(**fields)
+        return info
+
     monkeypatch.setattr(vd, "_PART_WINDOWS", True)
     monkeypatch.setattr(os, "rename", renamed)
     monkeypatch.setattr(vd, "_part_identity", changed)
+    monkeypatch.setattr(Path, "lstat", moved_id)
     target.run()
     assert target.dest.read_bytes() == target.data
     assert not any(target.ranges())
@@ -103,9 +114,13 @@ def test_unverifiable_resume_restarts_in_a_private_file(target, monkeypatch, cap
         assert md.model_complete(target.dest.parent, entry(target.data))
     if failure == "replaced":
         assert original.read_bytes() == prefix
-    preserved = foreign if failure == "replaced" else prefix
-    saved = list(target.part.parent.glob(f".{target.part.name}.saved-*/previous"))
-    assert (saved[0] if saved else target.part).read_bytes() == preserved
+    saved = list(target.part.parent.glob(f".{target.part.name}.saved-*"))
+    if failure in {"detach", "persistent_detach"}:
+        assert not saved
+        assert not target.part.exists()
+    else:
+        preserved = foreign if failure == "replaced" else prefix
+        assert ((saved[0] / "previous") if saved else target.part).read_bytes() == preserved
 
 
 @pytest.mark.parametrize("saved", [False, True], ids=["fresh", "resume"])
@@ -123,26 +138,40 @@ def test_download_completes_when_file_ids_are_unavailable(target, monkeypatch, s
         assert (preserved[0] if preserved else target.part).read_bytes() == target.data[:513]
 
 
-@pytest.mark.parametrize("outcome", ["published", "publish_failed", "replaced", "linked", "junction"])
+@pytest.mark.parametrize("outcome", ["published", "publish_failed", "replaced", "linked", "junction",
+                                     "changed_size", "changed_mtime"])
 def test_fresh_download_retires_only_its_unchanged_partial(target, monkeypatch, caplog, outcome):
     prefix = target.data[:513]
     target.part.write_bytes(prefix)
     original = target.part.with_suffix(".original")
-    foreign = b"another writer's file"
-    replace = os.replace
+    foreign = b"x" * len(prefix)
+    rename, replace = os.rename, os.replace
+    retired_bytes = prefix + b"tail" if outcome == "changed_size" else prefix
 
     def unverifiable(*args, **kwargs):
         raise vd.PartIdentityError("Synthetic resume failure with an unchanged shared file")
 
+    def retire(source, dest):
+        rename(source, dest)
+        if Path(source) == target.part:
+            info = Path(dest).stat()
+            if outcome == "changed_size":
+                Path(dest).write_bytes(retired_bytes)
+                os.utime(dest, ns=(info.st_atime_ns, info.st_mtime_ns))
+            if outcome == "changed_mtime":
+                os.utime(dest, ns=(info.st_atime_ns, info.st_mtime_ns + 2_000_000_000))
+
     def publish(source, dest):
         if Path(dest) == target.dest:
             (retired,) = target.part.parent.glob(f".{target.part.name}.saved-*/previous")
-            assert retired.read_bytes() == prefix
+            assert retired.read_bytes() == retired_bytes
             if outcome == "publish_failed":
                 raise OSError(errno.EIO, "Synthetic publication failure")
             if outcome == "replaced":
+                info = retired.stat()
                 retired.rename(original)
                 retired.write_bytes(foreign)
+                os.utime(retired, ns=(info.st_atime_ns, info.st_mtime_ns))
             if outcome == "linked":
                 original.hardlink_to(retired)
             if outcome == "junction":
@@ -151,6 +180,7 @@ def test_fresh_download_retires_only_its_unchanged_partial(target, monkeypatch, 
         return replace(source, dest)
 
     monkeypatch.setattr(vd, "prepare_part", unverifiable)
+    monkeypatch.setattr(os, "rename", retire)
     monkeypatch.setattr(os, "replace", publish)
     if outcome == "publish_failed":
         with pytest.raises((vd.DownloadError, md.mm.HuggingFaceDownloadError), match="Synthetic publication failure"):
@@ -165,19 +195,20 @@ def test_fresh_download_retires_only_its_unchanged_partial(target, monkeypatch, 
         assert not target.part.exists()
     else:
         (folder,) = saved
-        assert (folder / "previous").read_bytes() == (foreign if outcome == "replaced" else prefix)
+        assert (folder / "previous").read_bytes() == (foreign if outcome == "replaced" else retired_bytes)
         assert "earlier saved partial is retained" in caplog.text
         if outcome == "junction":
             assert (original / "previous").read_bytes() == prefix
-        elif outcome != "publish_failed":
+        elif outcome in {"replaced", "linked"}:
             assert original.read_bytes() == prefix
 
 
 def test_fresh_download_keeps_a_replacement_inserted_during_transfer(target, monkeypatch, caplog):
     prefix = target.data[:513]
     target.part.write_bytes(prefix)
+    saved_stat = target.part.stat()
     original = target.part.with_suffix(".original")
-    foreign = b"another writer's file"
+    foreign = b"x" * len(prefix)
     open_payload = Path.open
 
     def unverifiable(*args, **kwargs):
@@ -187,6 +218,7 @@ def test_fresh_download_keeps_a_replacement_inserted_during_transfer(target, mon
         if path.name == "payload" and mode == "xb":
             target.part.rename(original)
             target.part.write_bytes(foreign)
+            os.utime(target.part, ns=(saved_stat.st_atime_ns, saved_stat.st_mtime_ns))
         return open_payload(path, mode, *args, **kwargs)
 
     monkeypatch.setattr(vd, "prepare_part", unverifiable)

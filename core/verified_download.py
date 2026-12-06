@@ -55,6 +55,7 @@ _FREE_SPACE_MARGIN = 64 * 1024 * 1024
 # the resume range.
 _MAX_RESTARTS = 1
 _PART_WINDOWS = os.name == "nt"
+_PartFingerprint = tuple[int, int, int, int]
 
 
 class DownloadError(RuntimeError):
@@ -67,6 +68,14 @@ class DownloadCancelled(DownloadError):
 
 class PartIdentityError(DownloadError):
     """The shared partial cannot safely be reused on this attempt."""
+
+    restoration: tuple[_PartFingerprint, _PartFingerprint] | None = None
+
+    def retirement_fingerprint(self, saved: _PartFingerprint | None) -> _PartFingerprint | None:
+        """Carry forward the ID recorded when the original partial was restored."""
+        if self.restoration is not None and self.restoration[0] == saved:
+            return self.restoration[1]
+        return saved
 
 
 def raise_if_cancelled(event: threading.Event | None, what: str) -> None:
@@ -247,7 +256,7 @@ def fresh_part(part: Path, reason: PartIdentityError, *, lock_name: str = "") ->
         _clean_fresh_folder(folder, created)
 
 
-def partial_fingerprint(path: Path) -> tuple[int, int, int, int] | None:
+def partial_fingerprint(path: Path) -> _PartFingerprint | None:
     """Remember a safely identified partial before attempting to resume it."""
     try:
         info = part_stat(path)
@@ -259,7 +268,7 @@ def partial_fingerprint(path: Path) -> tuple[int, int, int, int] | None:
 
 
 @contextlib.contextmanager
-def retire_part(path: Path, expected: tuple[int, int, int, int] | None, *,
+def retire_part(path: Path, expected: _PartFingerprint | None, *,
                 rename: Callable[[Path, Path], None] | None = None) -> Generator[None]:
     """Move the shared partial aside, reclaiming it only after publication."""
     if not os.path.lexists(path):
@@ -268,16 +277,23 @@ def retire_part(path: Path, expected: tuple[int, int, int, int] | None, *,
     folder = Path(tempfile.mkdtemp(prefix=f".{path.name[:64]}.saved-", dir=path.parent))
     created = _plain_dir_stat(folder)
     previous = folder / "previous"
-    owned = False
+    retired = None
     try:
+        before = partial_fingerprint(path)
         try:
             (rename or os.rename)(path, previous)
         except FileNotFoundError:
             pass
         else:
-            owned = expected is not None and partial_fingerprint(previous) == expected
+            if before is not None and before == expected and _same_plain_dir(folder, created):
+                candidate = partial_fingerprint(previous)
+                # A rename can change the file ID on the filesystem that forced
+                # a fresh transfer. Match size and mtime across the move, then
+                # pin the new ID against replacements during publication.
+                if candidate is not None and candidate[2:] == before[2:]:
+                    retired = candidate
         yield
-        if (owned and _same_plain_dir(folder, created) and partial_fingerprint(previous) == expected
+        if (retired is not None and _same_plain_dir(folder, created) and partial_fingerprint(previous) == retired
                 and _same_plain_dir(folder, created)):
             _unlink(previous)
     finally:
@@ -436,6 +452,7 @@ def prepare_part(path: Path, offset: int, *,
     scratch = Path(tempfile.mkdtemp(prefix=f".{path.name[:64]}.private-", dir=path.parent))
     snapshot, previous = scratch / "prefix", scratch / "previous"
     moved = keep = False
+    detached = None
     lease = exclusive_lock(scratch / "lease", "Partial preparation is already active", strict=True)
     lease.__enter__()
     try:
@@ -466,19 +483,27 @@ def prepare_part(path: Path, offset: int, *,
         os.rename(path, previous)
         moved = True
         if _part_identity(previous.lstat()) != identity:
+            detached = partial_fingerprint(previous)
             raise PartIdentityError("The saved partial changed while it was detached.")
         private = _publish_part_exclusive(snapshot, path, check_cancel, record_created=record_created)
         current = part_stat(path)
         if current is None or _part_identity(current) != private:
             raise PartIdentityError("The private partial changed before it could be opened.")
         return private
-    except BaseException:
+    except BaseException as exc:
         if moved:
             # Recovery itself can fail; preserve the claimed bytes first.
             keep = True
             if not os.path.lexists(path):
                 try:
+                    original = (*identity, before.st_size, before.st_mtime_ns)
+                    unchanged = (detached is not None and detached[2:] == original[2:]
+                                 and partial_fingerprint(previous) == detached)
                     _publish_part_exclusive(previous, path, lambda: None, record_created=record_created)
+                    if unchanged and isinstance(exc, PartIdentityError):
+                        restored = partial_fingerprint(path)
+                        if restored is not None and restored[2:] == original[2:]:
+                            exc.restoration = original, restored
                 except Exception:  # noqa: BLE001 - never erase a failed recovery
                     pass
             keep = previous.exists()
@@ -777,6 +802,7 @@ def download_verified(
                 fetch_whole_file()
         except PartIdentityError as exc:
             check_cancel()
+            saved = exc.retirement_fingerprint(saved)
             part = stack.enter_context(fresh_part(part, exc))
             fetch_whole_file(fresh=True)
         check_cancel()
