@@ -58,6 +58,137 @@ def test_hidden_alias_resumes_a_verified_http_download(target, monkeypatch):
     assert not target.dest.samefile(original)
 
 
+@pytest.mark.parametrize("failure", ["detach", "publish", "replaced"])
+def test_unverifiable_resume_restarts_in_a_private_file(target, monkeypatch, caplog, failure):
+    prefix = target.data[:513]
+    target.part.write_bytes(prefix)
+    rename = os.rename
+    identity = vd._part_identity
+    shifted = set()
+    original = target.part.with_suffix(".original")
+    foreign = b"unrelated bytes inserted while claiming the resume file"
+
+    def renamed(source, dest):
+        source, dest = Path(source), Path(dest)
+        claiming = source == target.part and dest.name == "previous" and ".private-" in dest.parent.name
+        publishing = source.name == "prefix" and dest == target.part
+        if failure == "replaced" and claiming:
+            rename(source, original)
+            source.write_bytes(foreign)
+        rename(source, dest)
+        if (failure == "detach" and claiming) or (failure == "publish" and publishing):
+            shifted.add(identity(dest.stat()))
+
+    def changed(info):
+        device, inode = identity(info)
+        return (device, -inode) if (device, inode) in shifted else (device, inode)
+
+    monkeypatch.setattr(vd, "_PART_WINDOWS", True)
+    monkeypatch.setattr(os, "rename", renamed)
+    monkeypatch.setattr(vd, "_part_identity", changed)
+    target.run()
+    assert target.dest.read_bytes() == target.data
+    assert not any(target.ranges())
+    assert "starting a fresh download" in caplog.text
+    if target.dest.name == "model.bin":
+        assert md.model_complete(target.dest.parent, entry(target.data))
+    if failure == "replaced":
+        assert original.read_bytes() == prefix
+    preserved = foreign if failure == "replaced" else prefix
+    saved = list(target.part.parent.glob(f".{target.part.name}.saved-*/previous"))
+    assert (saved[0] if saved else target.part).read_bytes() == preserved
+
+
+@pytest.mark.parametrize("saved", [False, True], ids=["fresh", "resume"])
+def test_download_completes_when_file_ids_are_unavailable(target, monkeypatch, saved):
+    if saved:
+        target.part.write_bytes(target.data[:513])
+    identity = vd._part_identity
+    no_id = SimpleNamespace(st_mode=0o100644, st_ino=0)
+    monkeypatch.setattr(vd, "_part_identity", lambda info: identity(no_id))
+    target.run()
+    assert target.dest.read_bytes() == target.data
+    assert not any(target.ranges())
+    if saved:
+        preserved = list(target.part.parent.glob(f".{target.part.name}.saved-*/previous"))
+        assert (preserved[0] if preserved else target.part).read_bytes() == target.data[:513]
+
+
+@pytest.mark.parametrize("cancel_retry", [False, True], ids=["retry", "cancel"])
+def test_model_setup_tracks_private_fallback_and_preserves_prefix_until_verified(
+    tmp_path, monkeypatch, cancel_retry,
+):
+    import threading
+
+    data = b"pinned model bytes\n" * 1024
+    pins = entry(data)
+    dest = tmp_path / "model.bin"
+    part = vd.part_path(dest)
+    prefix = data[:513]
+    part.write_bytes(prefix)
+    cancel = threading.Event()
+    identity = vd._part_identity
+    no_id = SimpleNamespace(st_mode=0o100644, st_ino=0)
+    monkeypatch.setattr(vd, "_part_identity", lambda info: identity(no_id))
+    monkeypatch.setattr(vd.offline, "require_online", lambda *a: None)
+    monkeypatch.setattr(md, "load_manifest", lambda: {"fixture/tiny": pins})
+    seen_progress = []
+
+    with Server(data=data, actions=[{"cut": 4096}]) as server:
+        client = md.ModelDownloader(hosts=[server.url], retry_delays=(0,), allow_loopback_redirects=True)
+        monkeypatch.setattr(md, "ModelDownloader", lambda: client)
+        wait = client._wait
+
+        def retry(delay, event):
+            seen_progress.append(md.downloaded_bytes(tmp_path, pins))
+            assert part.read_bytes() == prefix
+            assert not dest.exists()
+            if cancel_retry:
+                cancel.set()
+            wait(delay, event)
+
+        monkeypatch.setattr(client, "_wait", retry)
+        config = {"model": {"name": "fixture", "hf_repo": "fixture/tiny"}, "model_path": str(tmp_path)}
+        if cancel_retry:
+            with pytest.raises(md.mm.DownloadCancelled):
+                md.mm.ensure_model(config, cancel_event=cancel)
+            assert not dest.exists() and part.read_bytes() == prefix
+        else:
+            assert Path(md.mm.ensure_model(config, cancel_event=cancel)) == tmp_path
+            assert dest.read_bytes() == data
+            assert md.model_complete(tmp_path, pins)
+            assert not part.exists()
+        assert [requested_range for _, requested_range in server.gets] == [None] * (1 if cancel_retry else 2)
+    assert seen_progress == [4096]
+    assert not list(tmp_path.glob(".wts-download-*"))
+
+
+def test_model_fallback_after_mirror_rollback_releases_private_progress(tmp_path, monkeypatch):
+    data = b"pinned model bytes\n" * 1024
+    pins = entry(data)
+    dest = tmp_path / "model.bin"
+    part = vd.part_path(dest)
+    part.write_bytes(data[:513])
+    monkeypatch.setattr(vd.offline, "require_online", lambda *a: None)
+
+    with Server(data=data, actions=[{"range": "bytes 0-1/2"}]) as first, Server(data=data) as second:
+        client = downloader(first.url, second.url)
+        transfer = client._transfer
+
+        def lose_identity_after_rollback(url, path, info, cancel, *, fresh=False):
+            if url.startswith(second.url) and not fresh:
+                raise vd.PartIdentityError("synthetic unavailable identity after rollback")
+            return transfer(url, path, info, cancel, fresh=fresh)
+
+        monkeypatch.setattr(client, "_transfer", lose_identity_after_rollback)
+        assert client.download("fixture/tiny", tmp_path, pins)
+        assert [value for _, value in first.gets] == ["bytes=513-"]
+        assert [value for _, value in second.gets] == [None]
+    assert dest.read_bytes() == data
+    assert part.absolute() not in md._FRESH_PARTS
+    assert not list(tmp_path.glob(".wts-download-*"))
+
+
 @pytest.mark.parametrize("stage", ["copy", "claimed", "published"])
 def test_forced_exit_recovers_the_full_prefix_before_http_range(target, stage):
     before = target.data[:513]
