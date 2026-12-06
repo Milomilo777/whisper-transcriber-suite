@@ -56,11 +56,16 @@ SITE_FRAMES: dict[tuple[str, str | None], str] = {
 }
 
 
-def phase(task: Any, site: str) -> None:
+def phase(task: Any, site: str, *, stage: str | None = None) -> None:
     """Mark the currently observed phase without ever interrupting a job."""
     try:
         task._failure_site = site
-        task._telemetry_stage = _STAGES.get(site, "other")
+        stage = stage or _STAGES.get(site, "other")
+        if getattr(task, "_telemetry_stage", None) != stage:
+            task._telemetry_stage = stage
+            from .worker_exit import record
+
+            record(stage, run_id=getattr(task, "run_id", None))
     except Exception:  # noqa: BLE001
         logger.debug("Could not mark failure phase", exc_info=True)
 
@@ -127,6 +132,9 @@ def os_error(exc: BaseException) -> int:
 _PATTERNS = (
     ("numpy_alloc_failed", re.compile(r"Unable to allocate [0-9.]+ (?:bytes|KiB|MiB|GiB|TiB) for an array with shape \([0-9, ]*\) and data type [A-Za-z0-9_<>|]+")),
     ("ct2_bad_alloc", re.compile(r"(?:std::bad_alloc|bad allocation)")),
+    ("ct2_cpu_oom", re.compile(r"(?:[Oo]ut of memory|mkl_malloc: failed to allocate memory)")),
+    ("ct2_onednn_error", re.compile(r"could not (?:create a memory object|execute a primitive)")),
+    ("ct2_mkl_error", re.compile(r"Intel oneMKL ERROR: Parameter [1-9][0-9]{0,2} was incorrect on entry to [A-Za-z0-9_]{1,60}\.")),
     ("cuda_out_of_memory", re.compile(r"CUDA failed with error out of memory")),
     ("cublas_missing", re.compile(r"Library (?:cublas(?:Lt)?64_[0-9]+\.dll|(?:lib)?cublas(?:Lt)?\.so(?:\.[0-9]+)*) is not found or cannot be loaded")),
     ("cudnn_missing", re.compile(
@@ -140,6 +148,8 @@ _TOKENIZER_PATTERN = re.compile(
 
 
 def observed_code(exc: BaseException) -> str:
+    if isinstance(exc, SystemExit) and exc.code not in (None, 0):
+        return "worker_system_exit"
     if isinstance(exc, ImportError):
         return "worker_import_failed"
     if isinstance(exc, OSError):
@@ -474,6 +484,15 @@ def worker_clue(exc: BaseException, task: Any = None, *, site: str | None = None
     try:
         failure_site = site or site_from_traceback(exc.__traceback__, getattr(task, "_failure_site", "other"))
         origin = exc
+        # Alternative engines wrap a decoder failure to carry its accepted
+        # segments. Attribute the failure to the original decoder.
+        from .backends.base import PartialResultError
+        for _ in range(8):
+            if not isinstance(origin, PartialResultError) or origin.__cause__ is None:
+                break
+            origin = origin.__cause__
+        if origin is not exc:
+            failure_site = site_from_traceback(origin.__traceback__, failure_site)
         if failure_site in {"worker.model", "worker.prepare", "worker.output"}:
             seen = {id(origin)}
             while True:
@@ -520,7 +539,9 @@ def exit_observed_code(value: Any) -> str:
     code = normalise_exit_code(value)
     windows = {0xC0000005: "native_access_violation", 0xC0000135: "dll_not_found",
                0xC0000139: "dll_not_found", 0xC000001D: "illegal_instruction",
-               0xC00000FD: "stack_overflow", 0xC0000409: "stack_overflow"}
+               0xC00000FD: "stack_overflow", 0xC0000409: "stack_overflow",
+               0x40010004: "worker_os_terminated",
+               0xC0000017: "worker_os_memory_exhausted", 0xC000012D: "worker_os_memory_exhausted"}
     if sys.platform == "win32" and code in windows:
         return windows[code]
     if sys.platform != "win32" and code < 0:
@@ -544,7 +565,9 @@ def parent_clue(site: str, *, device: str = "unknown", exit_code: Any = 0,
     if site == "parent.worker_exit":
         code = exit_observed_code(exit_code)
         if (code != "worker_exit_unclassified" or row.get("observed_code") == "none") and not (
-                code == "killed_by_signal" and row.get("observed_code") not in {None, "none"}):
+                code == "killed_by_signal" and row.get("observed_code") not in {
+                    None, "none", "worker_exit_without_report",
+                }):
             row["observed_code"] = code
             row.pop("fingerprint", None)
     clean = sanitise_clue(row, status="error")
@@ -630,6 +653,13 @@ def stderr_clue(lines: list[str]) -> dict[str, str]:
           tail[-2].strip() == "terminate called after throwing an instance of 'std::bad_alloc'" and
           terminal == "what():  std::bad_alloc"):
         result.update(exception_family="RuntimeError", observed_code="ct2_bad_alloc")
+    if result.get("observed_code") is None:
+        for header, blank, thread, frame in zip(tail, tail[1:], tail[2:], tail[3:]):
+            if (header == "Fatal Python error: Aborted" and not blank
+                    and re.fullmatch(r"(?:Current thread|Thread) 0x[0-9a-fA-F]+ \(most recent call first\):", thread)
+                    and (frame.startswith('  File "') or frame == "  <no Python frame>")):
+                result["observed_code"] = "worker_native_abort"
+                break
     if frames:
         result["top_frame"] = frames[-1]
         site = "other"

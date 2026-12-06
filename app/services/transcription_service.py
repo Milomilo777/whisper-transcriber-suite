@@ -23,7 +23,9 @@ from typing import TYPE_CHECKING, Any, Literal
 from app import desktop_alert
 from app.domain.task_outputs import is_sidecar_json, task_transcript_json
 from core import task_settings
-from core._proc import kill_process_tree, new_session_kwargs
+from core._errors import OUT_OF_MEMORY_NOTE
+from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs
+from core._proc import stop_transcription_tree as kill_process_tree
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
 from core.task import task_run_options
 from core.media_audio import audio_ordinal
@@ -168,6 +170,15 @@ def _mark_stopped_early(task: Any) -> None:
     """Give a job ended by a worker teardown a reason when it has none yet."""
     if not getattr(task, "error_reason", ""):
         task.error_reason = _("The transcription stopped before it finished; try the file again.")
+
+
+APP_STOP_NOTE = "The app stopped the transcription worker."
+
+
+def _mark_stopped_by_app(task: Any) -> None:
+    task.status = "cancelled"
+    task.cancelled = True
+    task.recovery_note = APP_STOP_NOTE
 
 
 def _respell(path: str, form: Literal["NFC", "NFD"] | None) -> str:
@@ -469,6 +480,7 @@ def transcribe_command(t: Any) -> dict[str, Any]:
         "languages": list(t.languages) if getattr(t, "languages", None) else None,
         # Resume-from-cancellation flag (App.resume_task / crash-resume).
         "resume": bool(getattr(t, "resume", False)),
+        **({"resume_from_checkpoint": checkpoint} if (checkpoint := getattr(t, "resume_from_checkpoint", "")) else {}),
         # Time-slice (Transcribe-tab range); the worker has its own task
         # object, so the bounds must cross the process boundary.
         "clip_start": getattr(t, "clip_start", None),
@@ -997,8 +1009,11 @@ class TranscriptionService:
 
     def start_worker(self, worker: dict[str, Any] | None = None, temporary: bool = False) -> None:
         app = self.app
-        if worker and worker["process"] and worker["process"].poll() is None:
-            return
+        if worker is not None:
+            process = worker.get("process")
+            if (worker not in app.workers or worker.get("task") is not None
+                    or (process is not None and process.poll() is None)):
+                return
 
         if worker is None:
             import uuid as _uuid
@@ -1047,6 +1062,10 @@ class TranscriptionService:
 
         worker.pop("stale", None)
         worker.pop("stderr_clue", None)
+        worker.pop("shutdown_process", None)
+        worker.pop("stop_target", None)
+        worker.pop("restart_after_exit", None)
+        worker.pop("restart_ticket", None)
         # What this process is about to load, for labels: the config can change
         # while the worker lives on.
         worker.update(self._engine_snapshot())
@@ -1063,6 +1082,17 @@ class TranscriptionService:
 
         env = transcription_worker_env()
         env["WHISPER_WORKER_TOKEN"] = worker["token"]
+        from tempfile import TemporaryDirectory
+
+        from core import worker_exit
+
+        env.pop(worker_exit.EXIT_FILE_ENV, None)
+        exit_dir = None
+        try:
+            exit_dir = TemporaryDirectory(prefix="wts-worker-", ignore_cleanup_errors=True)
+            env[worker_exit.EXIT_FILE_ENV] = os.path.join(exit_dir.name, "exit.json")
+        except OSError:
+            logger.debug("Could not create worker exit breadcrumb directory", exc_info=True)
         kwargs: dict[str, Any] = {
             "cwd": os.path.dirname(os.path.abspath(app.entry_file)),
             "stdin": subprocess.PIPE,
@@ -1081,6 +1111,8 @@ class TranscriptionService:
         try:
             process = subprocess.Popen(cmd, **kwargs)
         except Exception:
+            if exit_dir is not None:
+                exit_dir.cleanup()
             # The worker never existed: leave no dead dict behind (it was
             # appended above, before the spawn).
             worker["process"] = None
@@ -1107,6 +1139,34 @@ class TranscriptionService:
 
         stderr_tail: deque[str] = deque(maxlen=STDERR_TAIL_LINES)
         exit_clue: dict[str, str] = {}
+        breadcrumb: dict[str, str] | None = None
+        exit_lock = threading.Lock()
+
+        def collect_exit_clue() -> dict[str, str]:
+            # Normally the reader sees EOF. The watchdog may beat it when a
+            # grandchild inherited stdout. Either can collect the same record.
+            nonlocal breadcrumb
+            with exit_lock:
+                if breadcrumb is None:
+                    breadcrumb = {}
+                    if exit_dir is not None:
+                        from pathlib import Path
+
+                        try:
+                            breadcrumb = worker_exit.read(Path(exit_dir.name) / "exit.json")
+                        except Exception:
+                            logger.debug("Could not read worker exit breadcrumb", exc_info=True)
+                        try:
+                            exit_dir.cleanup()
+                        except Exception:
+                            logger.debug("Could not clean up worker exit breadcrumb", exc_info=True)
+                try:
+                    run_id = getattr(worker.get("task"), "run_id", None) if worker.get("token") == spawn_token else None
+                    return worker_exit.combine(breadcrumb, exit_clue, run_id)
+                except Exception:
+                    return exit_clue
+
+        worker["collect_exit_clue"] = collect_exit_clue
 
         def reader() -> None:
             # worker_exit is queued in ``finally``: it is what finishes a
@@ -1114,8 +1174,6 @@ class TranscriptionService:
             # line, however malformed, may end this thread without it.
             try:
                 for line in process.stdout:  # type: ignore[union-attr]
-                    if not line.strip():
-                        continue
                     try:
                         _queue_worker_line(line)
                     except Exception:  # noqa: BLE001 - keep draining the pipe
@@ -1126,7 +1184,7 @@ class TranscriptionService:
                 app.worker_events.put(
                     {"event": "worker_exit", "return_code": return_code,
                      "_pid": process.pid, "_worker_id": worker["id"],
-                     "_token": spawn_token, **exit_clue}
+                     "_token": spawn_token, **collect_exit_clue()}
                 )
 
         def _queue_worker_line(line: str) -> None:
@@ -1145,13 +1203,19 @@ class TranscriptionService:
 
                 # One extra character marks a truncated line for the classifier.
                 stderr_tail.append(stderr_line[:2049])
-                exit_clue = stderr_clue(list(stderr_tail)) if complete_line else {}
+                clue = stderr_clue(list(stderr_tail)) if complete_line else {}
+                if exit_clue.get("observed_code") != "worker_native_abort" or clue.get(
+                    "observed_code"
+                ) not in (None, "none"):
+                    exit_clue = clue
             else:
                 # The worker lived past that text, so it did not cause a later exit.
                 stderr_tail.clear()
                 exit_clue = {}
             if worker.get("token") == spawn_token:
                 worker["stderr_clue"] = exit_clue
+            if not line:
+                return
             # Valid JSON that is not an object (a stray print of a number or
             # a list) is a log line too.
             event: dict[str, Any] = (
@@ -1225,15 +1289,13 @@ class TranscriptionService:
     def stop_all(self, cancel_running: bool = False) -> None:
         """Stop every worker.
 
-        ``cancel_running`` (the app exit): a worker that is transcribing is
-        asked to cancel first. It handles ``shutdown`` only after the running
-        task returns, and only the cancel makes the transcriber write its
-        resume checkpoint; without it the grace below ran out and the worker
-        was killed, losing the work since the last periodic checkpoint. Only
-        the exit uses it: the cancelled task ends with a ``done`` event that a
-        live app would read as a finished run (the exit never polls it; see
-        :meth:`settle_done_on_exit`).
+        Ask a busy worker to checkpoint by cancelling before shutdown.
+        App exit (cancel_running=True) gives that checkpoint more time.
         """
+        for worker in list(self.app.workers):
+            worker.pop("restart_after_exit", None)
+            if worker.pop("restart_ticket", None) is not None and worker.get("process") is None:
+                self.retire_worker(worker)
         workers = self.active_workers() + list(self._retiring)
         if cancel_running:
             self._stop_workers(workers, cancel_running=True)
@@ -1258,21 +1320,33 @@ class TranscriptionService:
         window 7 s per busy worker).
         """
         live: list[tuple[dict[str, Any], Any]] = []
+        already_stopping: list[tuple[dict[str, Any], Any]] = []
         for worker in workers:
             process = worker.get("process")
             if process and process.poll() is None:
-                live.append((worker, process))
+                if "cancel_message" in worker:
+                    target = worker
+                elif worker.get("shutdown_process") is process:
+                    target = worker["stop_target"]
+                else:
+                    target = self._stop_target(worker, process)
+                with target["stop_lock"]:
+                    if not target.get("stop_started"):
+                        target["stop_started"] = True
+                        live.append((target, process))
+                    elif cancel_running:
+                        already_stopping.append((target, process))
         if not live:
+            if already_stopping:
+                self._wait_for_exit(already_stopping, self.EXIT_CANCEL_GRACE_S)
             return
         shutdown_msg = json.dumps({"action": "shutdown"}) + "\n"
         grace = self.STOP_GRACE_S
         for worker, _process in live:
-            before: list[str] = []
-            if cancel_running:
-                cancel_msg = self._cancel_message_for_running(worker)
-                if cancel_msg:
-                    before.append(cancel_msg)
-                    grace = max(grace, self.EXIT_CANCEL_GRACE_S)
+            cancel_msg = worker["cancel_message"]
+            before = [cancel_msg] if cancel_msg else []
+            if cancel_msg and cancel_running:
+                grace = max(grace, self.EXIT_CANCEL_GRACE_S)
             self._send_shutdown_async(worker, shutdown_msg, before)
 
         stragglers = self._wait_for_exit(live, grace)
@@ -1283,14 +1357,41 @@ class TranscriptionService:
             # blocked inside a grandchild (ffmpeg/ffprobe/demucs) that
             # TerminateProcess would orphan on Windows. _proc walks the whole
             # tree (taskkill /T on Windows, killpg on POSIX).
-            kill_process_tree(process, force=False)
+            self._signal_worker_tree(worker, process, force=False)
         stragglers = self._wait_for_exit(stragglers, self.STOP_TERMINATE_S)
         for worker, process in stragglers:
             logger.warning(
                 "stop_worker: worker %s ignored terminate(); killing",
                 worker.get("id", "?"),
             )
-            kill_process_tree(process, force=True)
+            self._signal_worker_tree(worker, process, force=True)
+        if already_stopping:
+            self._wait_for_exit(already_stopping, self.EXIT_CANCEL_GRACE_S)
+
+    @staticmethod
+    def _signal_worker_tree(worker: dict[str, Any], process: Any, *, force: bool) -> None:
+        previous = worker.get("tree_signal")
+        worker["tree_signal"] = "pending"
+        try:
+            if kill_process_tree(process, force=force):
+                worker["tree_signal"] = "sent"
+        finally:
+            if worker["tree_signal"] == "pending":
+                worker["tree_signal"] = previous
+
+    def _stop_target(self, worker: dict[str, Any], process: Any) -> dict[str, Any]:
+        """Capture one process on the Tk thread before permitting a helper to stop it."""
+        target = {
+            "id": worker.get("id", "?"),
+            "process": process,
+            "stdin_lock": worker.get("stdin_lock"),
+            "cancel_message": self._cancel_message_for_running(worker),
+            "stop_lock": threading.Lock(),
+        }
+        worker["shutdown_process"] = process
+        worker["stop_target"] = target
+        worker["ready"] = False
+        return target
 
     @staticmethod
     def _cancel_message_for_running(worker: dict[str, Any]) -> str:
@@ -1518,11 +1619,15 @@ class TranscriptionService:
         shutdown. A failed write is logged and does not stop the next line.
         """
         worker_id = worker.get("id", "?")
+        target = {
+            "id": worker_id, "process": worker.get("process"),
+            "stdin_lock": worker.get("stdin_lock"),
+        }
 
         def _async_shutdown() -> None:
             for line in [*(before or []), message]:
                 try:
-                    self._locked_stdin_write(worker, line)
+                    self._locked_stdin_write(target, line)
                 except Exception:
                     logger.debug(
                         "stop_worker: stdin write failed for worker %s",
@@ -1549,6 +1654,15 @@ class TranscriptionService:
 
     def restart_worker(self, worker: dict[str, Any]) -> None:
         live = worker.get("task")
+        process = worker.get("process")
+        if live is not None and process is not None and getattr(live, "status", None) not in (
+            "finished", "error", "cancelled",
+        ):
+            # Keep the task routable until its queued terminal event or the
+            # process exit. Either may establish a real result or failure.
+            worker["restart_after_exit"] = process
+            self.stop_worker(worker)
+            return
         if live is not None:
             # Never silently drop a live task: every in-file call site
             # happens to call this only when the slot is already empty,
@@ -1574,14 +1688,35 @@ class TranscriptionService:
             if worker not in self.app.workers:
                 return
         self.stop_worker(worker)
+        self._schedule_worker_restart(worker)
+
+    def _schedule_worker_restart(self, worker: dict[str, Any]) -> None:
         worker["process"] = None
         worker["ready"] = False
         worker["task"] = None
         self.app.model_loading = True
-        self.app.after(300, lambda: self.start_worker(worker, temporary=worker.get("temporary", False)))
+        ticket = worker["restart_ticket"] = object()
+
+        def restart() -> None:
+            if (worker in self.app.workers and worker.get("restart_ticket") is ticket
+                    and not getattr(self.app, "_closing", False)):
+                self.start_worker(worker, temporary=worker.get("temporary", False))
+
+        self.app.after(300, restart)
 
     def retire_worker(self, worker: dict[str, Any]) -> None:
+        worker.pop("restart_after_exit", None)
+        worker.pop("restart_ticket", None)
         live = worker.get("task")
+        process = worker.get("process")
+        if live is not None and process is not None and getattr(live, "status", None) not in (
+            "finished", "error", "cancelled",
+        ):
+            worker["ready"] = False
+            if process.poll() is None and worker.get("shutdown_process") is not process:
+                self._stop_target(worker, process)
+                self._stop_in_background(worker, process, keep_tracked=True)
+            return
         if live is not None:
             # Same guarantee as restart_worker: dropping worker["task"]
             # directly would leave a terminal status unset and a history
@@ -1612,36 +1747,32 @@ class TranscriptionService:
         if worker in self.app.workers:
             self.app.workers.remove(worker)
         self.update_model_state()
-        if process is not None and process.poll() is None:
+        if (process is not None and process.poll() is None
+                and worker.get("shutdown_process") is not process):
             self._stop_in_background(worker, process)
 
-    def _stop_in_background(self, worker: dict[str, Any], process: Any) -> None:
+    def _stop_in_background(self, worker: dict[str, Any], process: Any, *, keep_tracked: bool = False) -> None:
         """stop_worker() for a retired worker, off the Tk thread.
 
         retire_worker runs inside poll() after every job that ends a
         temporary worker; the shutdown wait (up to STOP_GRACE_S +
         STOP_TERMINATE_S) froze the window for that long.
         """
-        shadow: dict[str, Any] = {
-            "id": worker.get("id", "?"),
-            "process": process,
-            "stdin_lock": worker.get("stdin_lock"),
-        }
-        self._retiring.append(shadow)
+        target = worker.get("stop_target") if keep_tracked else None
+        if target is None or target["process"] is not process:
+            target = self._stop_target(worker, process)
+        self._retiring.append(target)
 
         def _stop() -> None:
             try:
-                self._stop_workers([shadow])
+                self._stop_workers([target])
             except Exception:  # noqa: BLE001 - a helper thread must not die loudly
-                logger.exception("Stopping retired worker %s failed", shadow["id"])
+                logger.exception("Stopping retired worker %s failed", target["id"])
             finally:
-                try:
-                    self._retiring.remove(shadow)
-                except ValueError:
-                    pass
+                self._retiring.remove(target)
 
         threading.Thread(
-            target=_stop, name=f"retire-w{shadow['id']}", daemon=True,
+            target=_stop, name=f"retire-w{target['id']}", daemon=True,
         ).start()
 
     # Routing -----------------------------------------------------------------
@@ -1773,26 +1904,12 @@ class TranscriptionService:
                     logger.exception("Could not stop failed worker %s", failed.get("id", "?"))
         return True
 
-    def _fail_tasks_and_clear_workers_on_startup_error(self) -> None:
-        """Finish every in-flight task before discarding all worker dicts.
-
-        ``startup_error`` handling tree-kills ALL workers via ``stop_all``
-        (which genuinely targets every active worker, not just the failed
-        one) and then clears ``app.workers``. Without this, healthy workers
-        mid-transcribe on a DIFFERENT task have their ``worker["task"]``
-        silently discarded: never finished, history never closed, status
-        stuck at "running" forever with no owner. Mirrors the
-        ``worker_exit`` pattern (status -> "error", ``finish_task`` with
-        ``keep_status=True``) but preserves an already-terminal status
-        instead of overwriting it. Per-task guards so one bad task cannot
-        block the rest of the teardown.
-        """
+    def _stop_workers_after_startup_error(self, failed: dict[str, Any]) -> None:
+        """Retire the failed worker and cancel siblings still starting up."""
         for other in list(self.app.workers):
             otask = other.get("task")
-            if otask is None:
-                continue
             try:
-                if getattr(otask, "status", None) not in (
+                if other is failed and otask is not None and getattr(otask, "status", None) not in (
                     "finished", "error", "cancelled",
                 ):
                     otask.status = "error"
@@ -1801,15 +1918,13 @@ class TranscriptionService:
                             "The transcription engine or model could not start; "
                             "try the file again."
                         )
-                self.finish_task(other, keep_status=True)
+                self.retire_worker(other)
             except Exception:  # noqa: BLE001 - teardown must not wedge poll
                 logger.exception(
                     "Failed to finish orphaned task on worker %s during "
                     "startup_error teardown",
                     other.get("id", "?"),
                 )
-        self.stop_all()
-        self.app.workers = []
 
     # Audit D8: if a worker stops emitting events (including the
     # 5-second heartbeat) for this long, declare it wedged + restart.
@@ -1930,6 +2045,13 @@ class TranscriptionService:
                 )
                 continue
 
+            if (event_type == "worker_exit"
+                    and (worker.get("stop_target") or {}).get("tree_signal") == "pending"):
+                # A background retire can reap the process before its tree
+                # signal result has been recorded. Keep the exit routable.
+                app.worker_events.put(event)
+                break
+
             # Audit D8: any event counts as liveness.
             worker["last_event_at"] = now
             if (event_type in {"heartbeat", "progress"} and worker.get("task") is not None
@@ -1949,6 +2071,8 @@ class TranscriptionService:
                 if event_type == "log":
                     app.model_status(event.get("message", ""))
                 elif event_type == "ready":
+                    if worker.get("shutdown_process") is worker.get("process") is not None:
+                        continue
                     worker["ready"] = True
                     # R3: the worker's ready event additively carries the device
                     # it actually loaded onto. .get() defaults keep an OLD worker
@@ -1987,7 +2111,7 @@ class TranscriptionService:
                     kept_healthy = self._retire_failed_worker_if_others_healthy(worker)
                     if engine != "faster_whisper":
                         if not kept_healthy:
-                            self._fail_tasks_and_clear_workers_on_startup_error()
+                            self._stop_workers_after_startup_error(worker)
                         detail = str(
                             event.get("message") or "engine failed to start"
                         )
@@ -2016,7 +2140,7 @@ class TranscriptionService:
                         # worker wedged its task at 'running' forever (history
                         # row open, queue blocked by the active-but-dead
                         # worker). Only the second download modal is gated.
-                        self._fail_tasks_and_clear_workers_on_startup_error()
+                        self._stop_workers_after_startup_error(worker)
                         if not app.model_setup_running:
                             app.log("Existing model failed to load. Starting required download.")
                             # Defer so the loading modal is fully torn down (its
@@ -2086,6 +2210,16 @@ class TranscriptionService:
                             worker["task"].speaker_labels_failed = bool(
                                 event.get("speaker_labels_failed")
                             )
+                            process = worker.get("process")
+                            old_stop_ack = (
+                                process is not None
+                                and worker.get("shutdown_process") is process
+                                and "cancelled" not in event
+                                and not getattr(worker["task"], "output_paths", None)
+                                and not worker["task"].no_speech
+                            )
+                            if (event.get("cancelled") is True or old_stop_ack) and not _user_cancelled(worker["task"]):
+                                _mark_stopped_by_app(worker["task"])
                             try:
                                 from core.failure_clue import sanitise_clue
                                 worker["task"].failure_clue = sanitise_clue(event, status="finished")
@@ -2136,6 +2270,10 @@ class TranscriptionService:
                                 if isinstance(outs, list) and outs:
                                     failed.output_paths = [str(p) for p in outs]
                                 failed.status = "error"
+                                if "resume_checkpoint_id" in event:
+                                    from core._checkpoint import resume_checkpoint_id
+
+                                    failed.resume_checkpoint_id = resume_checkpoint_id(event["resume_checkpoint_id"])
                                 track = audio_ordinal(event.get("audio_track"))
                                 if track is not None:
                                     failed.audio_track = track
@@ -2194,7 +2332,10 @@ class TranscriptionService:
                     # The exit of the process this dict still holds (not one
                     # restart_worker already let go of) ends the worker.
                     process = worker.get("process")
-                    own_exit = process is not None and getattr(process, "pid", None) == event.get("_pid")
+                    event_pid = event.get("_pid")
+                    own_exit = process is not None and event_pid in (None, getattr(process, "pid", None))
+                    if process is not None and not own_exit:
+                        continue
                     worker["ready"] = False
                     worker["process"] = None
                     if worker["task"] is not None:
@@ -2220,15 +2361,24 @@ class TranscriptionService:
                                 self.finish_task(worker, keep_status=False)
                             else:
                                 code = event.get("return_code")
-                                worker["task"].status = "error"
-                                _remember_failure_clue(worker["task"], worker,
-                                                       event=event, site="parent.worker_exit", exit_code=code)
-                                worker["task"].error_reason = _(
-                                    "The transcription stopped unexpectedly (exit code {code}); "
-                                    "try the file again.", code=code,
-                                )
-                                worker["task"].recovery_note = f"Transcription worker exited with code {code}"
-                                app.log(f"Transcription worker exited with code {code}")
+                                if own_exit and self._requested_worker_exit(worker, process, event):
+                                    _mark_stopped_by_app(worker["task"])
+                                else:
+                                    worker["task"].status = "error"
+                                    _remember_failure_clue(worker["task"], worker,
+                                                           event=event, site="parent.worker_exit", exit_code=code)
+                                    worker["task"].error_reason = _(
+                                        "The transcription stopped unexpectedly (exit code {code}); "
+                                        "try the file again.", code=code,
+                                    )
+                                    clue = getattr(worker["task"], "failure_clue", None) or {}
+                                    if clue.get("exception_family") == "MemoryError" or clue.get("observed_code") in {
+                                        "worker_os_memory_exhausted", "ct2_bad_alloc", "ct2_cpu_oom",
+                                        "numpy_alloc_failed", "cuda_out_of_memory",
+                                    }:
+                                        worker["task"].error_reason = OUT_OF_MEMORY_NOTE
+                                    worker["task"].recovery_note = f"Transcription worker exited with code {code}"
+                                    app.log(f"Transcription worker exited with code {code}")
                                 self.finish_task(worker, keep_status=True)
                         else:
                             # paused/cancelled/other terminal: unchanged behaviour (paused -> error)
@@ -2237,8 +2387,10 @@ class TranscriptionService:
                     # an ensure_worker_ready() modal forever — release it.
                     self._release_pending_load(worker, success=False)
                     if own_exit and worker["task"] is None and worker in app.workers:
-                        # Dead and idle: nothing can route to it again.
-                        app.workers.remove(worker)
+                        if worker.get("restart_after_exit") is process and not getattr(app, "_closing", False):
+                            self._schedule_worker_restart(worker)
+                        else:
+                            app.workers.remove(worker)
                     self.update_model_state()
             except Exception:  # noqa: BLE001
                 # One malformed/unexpected event must never wedge the whole
@@ -2259,6 +2411,8 @@ class TranscriptionService:
         self._expire_blocked_cancels(now)
         self._expire_dead_workers(now)
         for w in list(self.active_workers()):
+            if w.get("shutdown_process") is w.get("process"):
+                continue
             last = float(w.get("last_event_at") or 0.0)
             if not (last and now - last > self.LIVENESS_TIMEOUT_S):
                 continue
@@ -2272,6 +2426,20 @@ class TranscriptionService:
     DEAD_WORKER_GRACE_S: float = 10.0
 
     CANCEL_SEND_TIMEOUT_S: float = 5.0
+
+    @staticmethod
+    def _requested_worker_exit(worker: dict[str, Any], process: Any, event: dict[str, Any]) -> bool:
+        if worker.get("shutdown_process") is not process:
+            return False
+        if event.get("observed_code") not in (None, "none", "worker_exit_without_report"):
+            return False
+        if event.get("exception_family") not in (None, "other"):
+            return False
+        code = event.get("return_code")
+        return code == 0 or (
+            (worker.get("stop_target") or {}).get("tree_signal") == "sent"
+            and code in (WORKER_STOP_EXIT_CODE, -9, -15)
+        )
 
     def _expire_blocked_cancels(self, now: float) -> None:
         """Retire a worker whose command pipe cannot accept its cancellation.
@@ -2321,17 +2489,18 @@ class TranscriptionService:
             since = w.setdefault("dead_since", now)
             if now - since < self.DEAD_WORKER_GRACE_S or w.get("exit_synthesized"):
                 continue
-            w["exit_synthesized"] = True
             logger.warning(
                 "Worker %s process exited %.0fs ago without a worker_exit event; "
                 "finishing it now", w.get("id", "?"), now - since,
             )
+            collect = w.get("collect_exit_clue")
             self.app.worker_events.put({
                 "event": "worker_exit", "return_code": process.poll(),
-                **w.get("stderr_clue", {}),
+                **(collect() if collect is not None else w.get("stderr_clue", {})),
                 "_pid": getattr(process, "pid", None), "_worker_id": w.get("id"),
                 "_token": w.get("token"),
             })
+            w["exit_synthesized"] = True
 
     def _restart_wedged_worker(self, w: dict[str, Any], silent_for: float) -> None:
         app = self.app
@@ -2506,6 +2675,7 @@ class TranscriptionService:
             t.error_reason = ""
             try:
                 t.failure_clue = None
+                t.resume_checkpoint_id = ""
                 t.failure_diag = None
                 import uuid
                 t.run_id = uuid.uuid4().hex[:16]
@@ -2766,6 +2936,8 @@ class TranscriptionService:
         newly_finished = (
             not keep_status and (not task.cancelled or completed_despite_cancel)
         )
+        if newly_finished and getattr(task, "recovery_note", "") == APP_STOP_NOTE:
+            task.recovery_note = ""
         # The status this run must be recorded/reported under. task.status
         # itself isn't flipped to "finished" until after the history write
         # below (see the ordering comment there) -- history must record
@@ -2829,6 +3001,18 @@ class TranscriptionService:
                     from core.writers import extension_for
                     paths = [f"{base}.{extension_for(str(fmt))}" for fmt in formats]
                     paths = _newest_output_set(paths, task.file_path)
+                run_options = None
+                if getattr(task, "audio_track", None) is not None or getattr(task, "repair_name", None):
+                    run_options = task_run_options(task)
+                if terminal_status == "error" and getattr(task, "resume_checkpoint_id", ""):
+                    run_options = {
+                        **task_run_options(task),
+                        "resume_checkpoint_id": task.resume_checkpoint_id,
+                        "resume_language": getattr(task, "language", None) or "",
+                        "resume_settings": task_settings.history_snapshot(
+                            getattr(task, "task_settings", None) or {},
+                        ),
+                    }
                 persisted = _retry_on_lock(lambda: history.finish_transcription(
                     task.history_id,
                     status=terminal_status,
@@ -2853,9 +3037,7 @@ class TranscriptionService:
                     if newly_finished else "",
                     model=str(getattr(task, "speed_model", "") or "")
                     if newly_finished else "",
-                    **({"run_options": task_run_options(task)}
-                       if getattr(task, "audio_track", None) is not None
-                       or getattr(task, "repair_name", None) else {}),
+                    **({"run_options": run_options} if run_options is not None else {}),
                 ))
                 if not persisted:
                     # Surfaced, not swallowed: the transcript FILES are
@@ -2915,6 +3097,8 @@ class TranscriptionService:
         if newly_finished:
             self._post_usage_stats(task, word_count, audio_duration, worker)
         elif terminal_status in ("error", "cancelled"):
+            if getattr(task, "recovery_note", "") == APP_STOP_NOTE:
+                app.log(f"{APP_STOP_NOTE} {os.path.basename(task.file_path)}")
             run_key = getattr(task, "start_time", None)
             if getattr(task, "_failure_stats_posted_for", object()) != run_key:
                 try:
@@ -2976,7 +3160,8 @@ class TranscriptionService:
                 logger.exception("Could not count the finished job")
         desktop_alert.job_ended(app, task)
         app.update_overall_progress()
-        if worker.get("temporary") and not any(t.status == "waiting" for t in app.queue):
+        if (worker.get("temporary") and worker.get("restart_after_exit") is None
+                and not any(t.status == "waiting" for t in app.queue)):
             self.retire_worker(worker)
 
     def _note_failure_for_offer(self, task: Any) -> None:

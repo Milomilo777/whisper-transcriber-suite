@@ -255,7 +255,7 @@ def test_f2_first_dispatch_caches_from_fresh_history_id(monkeypatch):
 
 # ---------------------------------------------------------------- F4
 
-def _f4_run(monkeypatch, healthy_ready: bool):
+def _f4_run(monkeypatch, healthy_ready: bool, completed_output=None):
     import app.services.transcription_service as ts_mod
 
     failed_proc = _AliveProc(pid=501)
@@ -271,6 +271,7 @@ def _f4_run(monkeypatch, healthy_ready: bool):
     }
     q: "queue.Queue[dict]" = queue.Queue()
     finished_rows = []
+    messages = []
     history = SimpleNamespace(
         finish_transcription=lambda *a, **k: (
             finished_rows.append(k), True
@@ -282,14 +283,22 @@ def _f4_run(monkeypatch, healthy_ready: bool):
         app_config={},
         model_setup_running=False,  # enter the faster_whisper teardown branch
         after=lambda *a, **k: None,
-        log=lambda m: None,
+        log=messages.append,
         update_overall_progress=lambda: None,
         show_last_result=lambda t: None,
         refresh_download_queue=lambda: None,
         history=history,
     )
     svc = TranscriptionService(app)  # type: ignore[arg-type]
-    monkeypatch.setattr(svc, "stop_all", lambda: None)
+    def stop_in_background(w, process, **kwargs):
+        if kwargs.get("keep_tracked"):
+            if completed_output:
+                q.put({"event": "done", "outputs": [str(completed_output)],
+                       "_worker_id": w["id"], "_pid": process.pid})
+            q.put({"event": "worker_exit", "return_code": 0,
+                   "_worker_id": w["id"], "_pid": process.pid})
+
+    monkeypatch.setattr(svc, "_stop_in_background", stop_in_background)
     monkeypatch.setattr(
         svc, "_derive_transcript_stats", lambda task: (0, 0.0)
     )
@@ -319,18 +328,33 @@ def _f4_run(monkeypatch, healthy_ready: bool):
         "_worker_id": 1, "_pid": 501,
     })
     svc.poll()
+    app.messages = messages
     return orphan, healthy_worker, failed_worker, finished_rows, app
 
 
 def test_f4_startup_error_finishes_orphaned_tasks(monkeypatch):
-    # No healthy READY worker remains (the one holding h20 never became ready),
-    # so the teardown branch runs and every in-flight task ends as an error.
+    # The worker holding h20 did not fail. The app stops it while tearing
+    # down the worker that reported a startup error.
     orphan, healthy_worker, _failed, finished_rows, app = _f4_run(
         monkeypatch, healthy_ready=False
     )
-    assert orphan.status == "error"
+    assert orphan.status == "cancelled"
     assert healthy_worker["task"] is None
-    assert finished_rows and finished_rows[0]["status"] == "error"
+    assert finished_rows and finished_rows[0]["status"] == "cancelled"
+    assert "app stopped" in finished_rows[0]["error"]
+    assert any("app stopped" in message for message in app.messages)
+    assert app.workers == []
+
+
+def test_f4_startup_error_keeps_a_siblings_completed_result(monkeypatch, tmp_path):
+    output = tmp_path / "kept.srt"
+    output.write_text("completed speech", encoding="utf-8")
+    task, slot, _, rows, app = _f4_run(monkeypatch, healthy_ready=False, completed_output=output)
+    assert task.status == "finished"
+    assert task.output_paths == [str(output)]
+    assert rows[0]["status"] == "finished"
+    assert rows[0]["output_paths"] == [str(output)]
+    assert slot["task"] is None
     assert app.workers == []
 
 
@@ -394,13 +418,20 @@ def test_f5_restart_worker_finishes_a_live_task(monkeypatch):
         show_last_result=lambda t: None,
         history=None,
         model_loading=False,
+        worker_events=queue.Queue(),
     )
     svc = TranscriptionService(app)  # type: ignore[arg-type]
-    monkeypatch.setattr(svc, "stop_worker", lambda w: None)
+    monkeypatch.setattr(svc, "_send_shutdown_async", lambda *args: None)
+    monkeypatch.setattr(svc, "_wait_for_exit", lambda *args: [])
     svc._post_usage_stats = lambda *a, **k: None  # type: ignore[method-assign]
     svc.restart_worker(worker)
-    assert task.status == "error"
-    assert worker["task"] is None
+    assert worker["task"] is task
+    assert worker["restart_after_exit"] is worker["process"]
+    app.worker_events.put({"event": "worker_exit", "return_code": 0,
+                           "_worker_id": worker["id"], "_pid": worker["process"].pid})
+    svc.poll()
+    assert task.status == "cancelled" and worker["task"] is None
+    assert worker["restart_ticket"]
 
 
 def test_f5_retire_worker_finishes_a_live_task(monkeypatch):
@@ -418,13 +449,21 @@ def test_f5_retire_worker_finishes_a_live_task(monkeypatch):
         update_overall_progress=lambda: None,
         show_last_result=lambda t: None,
         history=None,
+        worker_events=queue.Queue(),
     )
     svc = TranscriptionService(app)  # type: ignore[arg-type]
     monkeypatch.setattr(svc, "stop_worker", lambda w: None)
+    monkeypatch.setattr(svc, "_stop_in_background", lambda *a, **kw: None)
     monkeypatch.setattr(svc, "update_model_state", lambda: None)
     svc._post_usage_stats = lambda *a, **k: None  # type: ignore[method-assign]
     svc.retire_worker(worker)
-    assert task.status == "error"
+    assert worker["task"] is task
+    assert worker["shutdown_process"] is worker["process"]
+    assert not worker["ready"]
+    app.worker_events.put({"event": "worker_exit", "return_code": 0,
+                           "_worker_id": worker["id"], "_pid": worker["process"].pid})
+    svc.poll()
+    assert task.status == "cancelled"
     assert worker not in app.workers
 
 

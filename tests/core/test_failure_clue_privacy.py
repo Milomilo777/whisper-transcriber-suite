@@ -64,6 +64,9 @@ def test_closed_shapes_ignore_template_parameters_and_reject_extra_text():
 
 @pytest.mark.parametrize("code,messages", [
     ("ct2_bad_alloc", ["std::bad_alloc", "bad allocation"]),
+    ("ct2_cpu_oom", ["out of memory", "mkl_malloc: failed to allocate memory"]),
+    ("ct2_onednn_error", ["could not create a memory object", "could not execute a primitive"]),
+    ("ct2_mkl_error", ["Intel oneMKL ERROR: Parameter 5 was incorrect on entry to GEMM."]),
     ("cuda_out_of_memory", ["CUDA failed with error out of memory"]),
     ("cublas_missing", ["Library cublas64_12.dll is not found or cannot be loaded",
                         "Library libcublas.so.11 is not found or cannot be loaded"]),
@@ -78,6 +81,24 @@ def test_closed_shapes_hash_only_the_template_id(code, messages):
         assert clue.shape_hash(message) == expected != EMPTY_HASH
         for suffix in (" memory model audio device", "\u200b", "\x00", "\n"):
             assert clue.shape_hash(message + suffix) == EMPTY_HASH
+
+
+@pytest.mark.parametrize(("code", "message"), [
+    ("ct2_bad_alloc", "bad allocation"),
+    ("ct2_cpu_oom", "out of memory"),
+    ("ct2_cpu_oom", "mkl_malloc: failed to allocate memory"),
+    ("ct2_onednn_error", "could not execute a primitive"),
+    ("ct2_mkl_error", "Intel oneMKL ERROR: Parameter 5 was incorrect on entry to GEMM."),
+])
+@pytest.mark.parametrize("module", ["faster_whisper.transcribe", "unrelated"])
+def test_engine_code_requires_a_library_frame(code, message, module):
+    namespace = {"__name__": module}
+    exec("def generate(message):\n    raise RuntimeError(message)", namespace)
+    with pytest.raises(RuntimeError) as error:
+        namespace["generate"](message)
+    observed = clue.worker_clue(error.value)
+    assert observed["observed_code"] == (code if module.startswith("faster_whisper") else "none")
+    assert_closed(observed)
 
 
 @pytest.mark.parametrize("lines", [

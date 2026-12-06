@@ -27,6 +27,9 @@ import math
 import os
 import re
 import tempfile
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -155,6 +158,52 @@ def source_key(source_path: str) -> str:
 
 def checkpoint_path(source_path: str) -> Path:
     return partials_dir() / f"{source_key(source_path)}.json"
+
+
+def resume_checkpoint_id(value: Any) -> str:
+    return value if isinstance(value, str) and re.fullmatch(r"[0-9a-f]{32}", value) else ""
+
+
+def has_resume_checkpoint(source_path: str, checkpoint_id: str) -> bool:
+    """Check the receipt at the start of the file without reading its segments."""
+    return _has_resume_id(checkpoint_path(source_path), checkpoint_id)
+
+
+def _has_resume_id(path: Path, checkpoint_id: str) -> bool:
+    if not resume_checkpoint_id(checkpoint_id):
+        return False
+    prefix = b'{"resume_id": "' + checkpoint_id.encode("ascii") + b'"'
+    try:
+        with path.open("rb") as stream:
+            return stream.read(len(prefix)) == prefix
+    except OSError:
+        return False
+
+
+@contextmanager
+def _checkpoint_lock(path: Path) -> Iterator[None]:
+    """Serialise checkpoint replacement and removal, including across workers."""
+    # Use a small fixed set of locks per profile. Keep their directory entries
+    # so another writer always locks the same file. Closing releases the lock.
+    with path.with_name(f".checkpoint-{path.name[0]}.lock").open("a+b") as stream:
+        deadline = time.monotonic() + _REPLACE_RETRY_SECONDS
+        while True:
+            try:
+                if os.name == "nt":
+                    import msvcrt
+
+                    stream.seek(0)
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    import fcntl
+
+                    fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except OSError as error:
+                if error.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK) or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.02)
+        yield
 
 
 def config_fingerprint(
@@ -486,7 +535,9 @@ def _copy_aside(path: Path, why: OSError) -> tuple[Path | None, bool]:
     ) from last
 
 
-def quarantine_checkpoint(source_path: str, reason: str = "") -> Path | None:
+def quarantine_checkpoint(
+    source_path: str, reason: str = "", *, expected_resume_id: str = "",
+) -> Path | None:
     """Keep the checkpoint aside; return the kept path (None = nothing to keep).
 
     The kept name does not end in ``.json``, so the resume path no longer
@@ -506,6 +557,13 @@ def quarantine_checkpoint(source_path: str, reason: str = "") -> Path | None:
     path = checkpoint_path(source_path)
     if not path.exists():
         return None
+    with _checkpoint_lock(path):
+        if expected_resume_id and not _has_resume_id(path, expected_resume_id):
+            return None
+        return _quarantine_checkpoint(path, source_path, reason)
+
+
+def _quarantine_checkpoint(path: Path, source_path: str, reason: str) -> Path | None:
     target: Path | None = None
     rename_error: OSError | None = None
     for _ in range(8):
@@ -569,6 +627,9 @@ def write_checkpoint(
     audio_track: int | None = None,
     repair_name: str | None = None,
     repair_identity: tuple[int, int, int] | None = None,
+    resume_id: str = "",
+    requested_language: str = "",
+    expected_resume_id: str = "",
 ) -> Path:
     """Atomically persist a checkpoint.
 
@@ -599,6 +660,7 @@ def write_checkpoint(
     mtime: float | None = identity[1] if identity else None
 
     payload: dict[str, Any] = {
+        **({"resume_id": resume_id, "requested_language": requested_language} if resume_id else {}),
         "schema_version": SCHEMA_VERSION,
         "source_path": abs_path,
         "source_size": size,
@@ -664,16 +726,19 @@ def write_checkpoint(
         # writers raised PermissionError about once in 100 rounds).
         deadline = _time.monotonic() + _REPLACE_RETRY_SECONDS
         delay = 0.005
-        while True:
-            try:
-                os.replace(tmp, path)
-                replaced = True
-                break
-            except PermissionError:
-                if _time.monotonic() >= deadline:
-                    raise
-                _time.sleep(delay)
-                delay = min(delay * 2, 0.1)
+        with _checkpoint_lock(path):
+            if expected_resume_id and not _has_resume_id(path, expected_resume_id):
+                raise OSError("Another run replaced the selected checkpoint.")
+            while True:
+                try:
+                    os.replace(tmp, path)
+                    replaced = True
+                    break
+                except PermissionError:
+                    if _time.monotonic() >= deadline:
+                        raise
+                    _time.sleep(delay)
+                    delay = min(delay * 2, 0.1)
     finally:
         # Any exception type (a TypeError from bad segment data, a
         # KeyboardInterrupt) must leave no scratch file behind.
@@ -708,12 +773,15 @@ def load_checkpoint(source_path: str) -> dict[str, Any] | None:
     return data
 
 
-def delete_checkpoint(source_path: str) -> None:
+def delete_checkpoint(source_path: str, *, expected_resume_id: str = "") -> None:
     """Remove the checkpoint file for ``source_path``, if any."""
     path = checkpoint_path(source_path)
     _RUN_IDENTITY.pop(os.path.abspath(source_path), None)
     try:
-        path.unlink()
+        if path.exists():
+            with _checkpoint_lock(path):
+                if not expected_resume_id or _has_resume_id(path, expected_resume_id):
+                    path.unlink()
     except FileNotFoundError:
         pass
     except OSError as e:
@@ -790,8 +858,10 @@ def sweep_partials(
                     removed += 1
             elif _CHECKPOINT_NAME.fullmatch(name):
                 if p.stat().st_mtime < json_cutoff:
-                    p.unlink()
-                    removed += 1
+                    with _checkpoint_lock(p):
+                        if p.stat().st_mtime < json_cutoff:
+                            p.unlink()
+                            removed += 1
         except OSError:
             continue
     return removed

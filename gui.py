@@ -544,6 +544,21 @@ def main() -> int:
     from core import process_exit
     sys.argv = process_exit.consume_wait_for_pid(sys.argv)
 
+    if "--worker" in sys.argv:
+        from core.worker_exit import enable_native_trace, record_bootstrap_error
+
+        enable_native_trace()
+        try:
+            from core import tls_trust
+
+            tls_trust.configure()
+            from core.worker import main as worker_main
+
+            return worker_main()
+        except BaseException as exc:
+            record_bootstrap_error(exc)
+            raise
+
     # Before any HTTPS request and before the workers start (they inherit
     # it): the frozen macOS build would otherwise look for the build
     # machine's CA file and every urllib request would fail verification.
@@ -561,9 +576,6 @@ def main() -> int:
         sys.argv.remove("--hardware-probe-worker")
         _hardware_probe_main()
         return 0
-    if "--worker" in sys.argv:
-        from core.worker import main as _worker_main
-        return _worker_main()
     if "--voice-clone-worker" in sys.argv:
         from core.voice_clone_worker import main as _voice_clone_worker_main
         return _voice_clone_worker_main()

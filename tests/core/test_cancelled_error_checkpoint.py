@@ -1,5 +1,8 @@
 """Cancellation racing a decoder error must not lose accepted resume work."""
+import io
 import json
+import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -112,3 +115,271 @@ def test_failed_error_checkpoint_is_reported_without_replacing_old_work(endpoint
         assert checkpoint(task) is None
     assert sentinel.read_bytes() == b"previous completed output"
     assert not task.output_paths and endpoint_case.writes == []
+
+
+@pytest.mark.parametrize("resume", [False, True])
+@pytest.mark.parametrize("batched", [False, True])
+def test_cpu_allocation_failure_can_resume_accepted_segments(endpoint_case, monkeypatch, resume, batched):
+    from app.app import App
+    from app.services import transcription_service as ts
+    from app.widgets.tabs import button_states_for_status
+    from core import worker
+    from tests.core.test_worker_lifecycle_c251b import _app
+
+    task, prior, sentinel = prepare(endpoint_case, monkeypatch, resume)
+    offset = 1.0 if resume else 0.0
+
+    def decoded():
+        yield Segment(1.1 - offset, 1.5 - offset, "valid", [])
+        raise RuntimeError("bad allocation")
+
+    install_model(monkeypatch, decoded(), duration=endpoint_case.duration - offset)
+    model = tr.MODEL
+    if batched:
+        monkeypatch.setitem(tr.config, "vad_filter", True)
+        if resume:  # Checkpoint the same options the decoder is about to use.
+            tr._write_periodic_checkpoint(task, prior, 1.0, "en", 0.9, None)
+        monkeypatch.setattr(tr, "PIPELINE", model)
+        monkeypatch.setattr(tr, "MODEL", SimpleNamespace())
+
+    events = []
+    monkeypatch.setattr(worker, "emit", lambda name, **event: events.append({"event": name, **event}))
+    with pytest.raises(RuntimeError, match="bad allocation") as failure:
+        (tr.resume_transcription if resume else tr.transcribe)(task)
+    assert_prefix(endpoint_case, task, prior, sentinel)
+    worker._report_error(failure.value, task)
+    assert events[0]["message"].startswith(worker.OUT_OF_MEMORY_NOTE)
+    assert events[0]["resume_checkpoint_id"] == task.resume_checkpoint_id
+
+    app = _app()
+    service = ts.TranscriptionService(app)
+    monkeypatch.setattr(service, "_post_usage_stats", lambda *a, **k: None)
+    task.status = "running"
+    slot = {"id": 1, "token": "test", "process": None, "task": task, "ready": True}
+    app.workers.append(slot)
+    app.worker_events.put({"_worker_id": 1, "_token": "test", **events[0]})
+    service.poll()
+    assert task.status == "error"
+    assert "Not enough memory" in task.error_reason
+    assert button_states_for_status(task.status, App._task_has_checkpoint(app, task))["resume"]
+
+    queued = []
+    app.queue = queued
+    app._active_dup_in_queue = lambda _: False
+    app._task_has_checkpoint = lambda item: App._task_has_checkpoint(app, item)
+    app.transcription_service = SimpleNamespace(ensure_worker_ready=lambda _: True)
+    App.resume_task(app, task)
+    assert queued[0].resume
+    assert queued[0].resume_from_checkpoint == task.resume_checkpoint_id
+    if batched:
+        monkeypatch.setattr(tr, "PIPELINE", None)
+    install_model(monkeypatch, [Segment(0.1, 0.6, "recovered", [])], duration=0.988)
+    assert tr.resume_transcription(queued[0])
+    assert [row["text"] for row in endpoint_case.writes[-1]] == [
+        row["text"] for row in prior
+    ] + ["valid", "recovered"]
+    assert sentinel.read_bytes() == b"previous completed output"
+
+
+def test_earlier_checkpoint_does_not_enable_resume_for_a_new_failure(endpoint_case, monkeypatch):
+    from core import worker
+
+    previous, _, _ = prepare(endpoint_case, monkeypatch, resume=True)
+    current = output_task(endpoint_case)
+    events = []
+    monkeypatch.setattr(worker, "emit", lambda name, **event: events.append(event))
+    worker._report_error(MemoryError(), current)
+    assert cp.has_checkpoint(previous.file_path)
+    assert "resume_checkpoint_id" not in events[0]
+    assert events[0]["message"].startswith(worker.OUT_OF_MEMORY_NOTE)
+
+
+def test_failed_resume_cannot_read_another_attempts_checkpoint(endpoint_case, monkeypatch):
+    task, prior, sentinel = prepare(endpoint_case, monkeypatch, resume=True)
+    # A successful checkpoint write grants only the specific resume it saved.
+    queued = output_task(endpoint_case)
+    queued.resume_from_checkpoint = getattr(task, "resume_checkpoint_id", "1" * 32)
+    replacement = output_task(endpoint_case)
+    tr._write_periodic_checkpoint(replacement, prior, 1.0, "en", 0.9, None)
+    path = cp.checkpoint_path(queued.file_path)
+    saved = path.read_bytes()
+
+    def resume_wrong_media(*args):
+        pytest.fail("the replaced checkpoint reached decoding")
+
+    monkeypatch.setattr(tr, "_prepare_task_input", resume_wrong_media)
+    assert tr.resume_transcription(queued) is False
+    assert path.read_bytes() == saved
+    assert sentinel.read_bytes() == b"previous completed output"
+
+
+@pytest.mark.parametrize("change", ["model", "language", "range", "track", "repair", "task"])
+def test_selected_checkpoint_rejects_different_settings(endpoint_case, monkeypatch, change):
+    task, _, sentinel = prepare(endpoint_case, monkeypatch, resume=True)
+    task.resume_from_checkpoint = task.resume_checkpoint_id
+    if change == "model":
+        backend, model = tr._current_backend_and_model()
+        monkeypatch.setattr(tr, "_current_backend_and_model", lambda: (backend, model + "-changed"))
+    elif change == "language":
+        task.language = "fa"
+    elif change == "range":
+        task.clip_start = 0.2
+    elif change == "track":
+        task.audio_track = 2
+    elif change == "repair":
+        task.repair_name = "other.wav"
+    else:
+        task.whisper_task = "translate"
+    path = cp.checkpoint_path(task.file_path)
+    original = path.read_bytes()
+    assert tr.resume_transcription(task) is False
+    assert path.read_bytes() == original
+    assert sentinel.read_bytes() == b"previous completed output"
+
+
+def test_worker_rejects_stale_selected_checkpoint_without_starting_fresh(
+    endpoint_case, monkeypatch, capsys,
+):
+    from app.services.transcription_service import transcribe_command
+    from core import worker
+
+    task, prior, sentinel = prepare(endpoint_case, monkeypatch, resume=True)
+    task.resume = True
+    task.resume_from_checkpoint = task.resume_checkpoint_id
+    tr._write_periodic_checkpoint(output_task(endpoint_case), prior, 1.0, "en", 0.9, None)
+    monkeypatch.setattr(worker, "load_existing_model", lambda cb: True)
+
+    def unexpected_fresh_run(*args, **kwargs):
+        pytest.fail("a rejected failed-job resume must never launch a fresh transcription")
+
+    monkeypatch.setattr(worker, "transcribe", unexpected_fresh_run)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(
+        json.dumps(transcribe_command(task)) + '\n{"action": "shutdown"}\n',
+    ))
+    worker.main()
+    events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    errors = [event for event in events if event["event"] == "error"]
+    assert len(errors) == 1
+    assert "Choose Re-run" in errors[0]["message"]
+    assert "resume_checkpoint_id" not in errors[0]
+    assert sentinel.read_bytes() == b"previous completed output"
+
+
+def test_selected_resume_keeps_existing_fixed_name_exports(endpoint_case, monkeypatch):
+    from pathlib import Path
+    from core.writers import smtv_docx_writer
+
+    task, prior, _ = prepare(endpoint_case, monkeypatch, resume=True)
+    tr._write_periodic_checkpoint(task, prior, 1.0, "en", 0.9, None, transcription_completed=True)
+    task.resume_from_checkpoint = task.resume_checkpoint_id
+    task.output_formats = ["smtv_docx"]
+    fixed = Path(tr._smtv_output_path(str(endpoint_case.audio.with_suffix("")), "en"))
+    fixed.write_bytes(b"newer export")
+    monkeypatch.setattr(smtv_docx_writer, "write_bytes", lambda *args, **kwargs: b"resumed export")
+    assert tr.resume_transcription(task)
+    assert fixed.read_bytes() == b"newer export"
+    assert Path(task.output_paths[0]).read_bytes() == b"resumed export"
+
+
+def test_selected_resume_uses_the_exact_fixed_name_when_it_is_free(endpoint_case, monkeypatch):
+    # The transcription team finds this export by its exact name; a resumed failed job
+    # must not rename it when no other attempt published that file.
+    from pathlib import Path
+    from core.writers import smtv_docx_writer
+
+    task, prior, _ = prepare(endpoint_case, monkeypatch, resume=True)
+    tr._write_periodic_checkpoint(task, prior, 1.0, "en", 0.9, None, transcription_completed=True)
+    task.resume_from_checkpoint = task.resume_checkpoint_id
+    task.output_formats = ["smtv_docx"]
+    fixed = Path(tr._smtv_output_path(str(endpoint_case.audio.with_suffix("")), "en"))
+    assert not fixed.exists()
+    monkeypatch.setattr(smtv_docx_writer, "write_bytes", lambda *args, **kwargs: b"resumed export")
+    assert tr.resume_transcription(task)
+    assert [Path(p) for p in task.output_paths] == [fixed]
+    assert fixed.read_bytes() == b"resumed export"
+
+
+def test_selected_resume_keeps_checkpoint_published_during_decode(endpoint_case, monkeypatch):
+    task, _, sentinel = prepare(endpoint_case, monkeypatch, resume=True)
+    task.resume_from_checkpoint = task.resume_checkpoint_id
+    path = cp.checkpoint_path(task.file_path)
+    replacement = []
+
+    def decode():
+        other = output_task(endpoint_case)
+        tr._write_periodic_checkpoint(
+            other, [{"start": 0.0, "end": 0.5, "text": "other run"}], 0.5, "en", 0.9, None,
+        )
+        replacement.append(path.read_bytes())
+        yield Segment(0.1, 0.6, "selected tail", [])
+
+    install_model(monkeypatch, decode(), duration=1.488)
+    assert tr.resume_transcription(task)
+    assert path.exists() and path.read_bytes() == replacement[0]
+    assert [row["text"] for row in endpoint_case.writes[-1]] == ["prior", "selected tail"]
+    assert sentinel.read_bytes() == b"previous completed output"
+
+
+def test_nemotron_wraps_the_original_failure_and_preserves_finished_text(endpoint_case, monkeypatch):
+    from core import failure_clue, worker
+    from core.backends.base import PartialResultError
+    from tests.core.test_nvidia_asr_recipe import SR, _ready_backend
+
+    case = endpoint_case
+    backend = _ready_backend(monkeypatch, [(0.0, 2.0)], [(0, SR), (SR, 2 * SR)])
+    results = iter(["متن"])
+
+    def decode(_audio):
+        try:
+            return next(results)
+        except StopIteration:
+            raise MemoryError() from None
+
+    backend._runner = decode
+    task = output_task(case)
+    with pytest.raises(PartialResultError) as error:
+        tr._transcribe_via_alt_backend("nvidia_asr", task, None, None, None, backend=backend)
+    assert isinstance(error.value.__cause__, PartialResultError)
+    assert failure_clue.worker_clue(error.value, task)["exception_family"] == "MemoryError"
+    assert worker._job_error_message(error.value).startswith(worker.OUT_OF_MEMORY_NOTE)
+    assert "متن" in case.audio.with_suffix(".partial.srt").read_text(encoding="utf8")
+    assert not cp.has_checkpoint(task.file_path)
+
+
+@pytest.mark.parametrize("accept", [False, True])
+def test_failed_job_resume_offer_survives_reopening_history(endpoint_case, monkeypatch, tmp_path, accept):
+    from app import app as app_module
+    from app.services import transcription_service as ts
+    from core.history import HistoryDB
+    from tests.core.test_worker_lifecycle_c251b import _app
+
+    task, _, _ = prepare(endpoint_case, monkeypatch, resume=True)
+    history_path = tmp_path / "history.db"
+    history = HistoryDB(history_path)
+    task.status = "running"
+    task.history_id = history.insert_transcription(task.file_path)
+    app = _app(history=history)
+    service = ts.TranscriptionService(app)
+    monkeypatch.setattr(service, "_post_usage_stats", lambda *a, **k: None)
+    app.workers.append({"id": 1, "token": "test", "process": None, "task": task, "ready": True})
+    app.worker_events.put({"event": "error", "_worker_id": 1, "_token": "test",
+                           "message": "Not enough memory",
+                           "resume_checkpoint_id": task.resume_checkpoint_id})
+    service.poll()
+    history.close()
+
+    reopened = HistoryDB(history_path)
+    try:
+        new_app = _app(history=reopened, _when_worker_ready=lambda enqueue, **kw: enqueue(),
+                       _active_dup_in_queue=lambda _: False)
+        monkeypatch.setattr(app_module.messagebox, "askyesno", lambda *a, **kw: accept)
+        app_module.App._maybe_offer_crash_resume(new_app)
+        assert [t.resume for t in new_app.queue] == ([True] if accept else [])
+        assert [t.resume_from_checkpoint for t in new_app.queue] == (
+            [task.resume_checkpoint_id] if accept else []
+        )
+        assert reopened.list_transcriptions()[0]["status"] == "error"
+        assert bool(reopened.list_resumable_transcription_failures()) is accept
+        assert cp.has_checkpoint(task.file_path)
+    finally:
+        reopened.close()

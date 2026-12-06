@@ -25,6 +25,11 @@ logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
 
+OUT_OF_MEMORY_NOTE = (
+    "Not enough memory to transcribe this file. Close other programs, pick a "
+    "smaller model, or transcribe a shorter part (Time range)."
+)
+
 
 def fmt_err(action: str, exc: BaseException | object) -> str:
     """Format an exception into a user-friendly string.

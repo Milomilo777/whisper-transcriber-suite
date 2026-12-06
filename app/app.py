@@ -373,7 +373,7 @@ def _resume_prompt_text(rows: list[dict[str, Any]]) -> str:
             "Resume it now?",
             "We found {n} transcriptions that were interrupted when the app was closed. "
             "Resume them now?", n)
-    if closed == 0:
+    if closed == 0 and all(r.get("status") != "error" for r in rows):
         return ngettext(
             "We found {n} transcription that was interrupted by a previous crash. "
             "Resume it now?",
@@ -5493,7 +5493,7 @@ class App(tk.Tk):
         # action bar uses (button_states_for_status), so the two can never
         # disagree about which actions a status offers.
         from app.widgets.tabs import button_states_for_status
-        states = button_states_for_status(task.status)
+        states = button_states_for_status(task.status, self._task_has_checkpoint(task))
         m = tk.Menu(self, tearoff=0)
         if states["pause"]:
             m.add_command(label=_("Pause"), command=lambda: self.pause(task))
@@ -5528,7 +5528,8 @@ class App(tk.Tk):
                     command=lambda: self._open_folder(task_output_folder(task), select=out_file),
                 )
                 m.add_separator()
-            # No "Resume" for a cancelled job (button_states_for_status): Re-run only.
+            if states["resume"]:
+                m.add_command(label=_("Resume"), command=lambda: self.resume_task(task))
             if states["rerun"]:
                 m.add_command(label=_("Re-run"), command=lambda: self._rerun_task(task))
             if states["remove"]:
@@ -5536,30 +5537,10 @@ class App(tk.Tk):
         m.tk_popup(e.x_root, e.y_root)
 
     def _task_has_checkpoint(self, task: TranscriptionTask) -> bool:
-        """True when a cancelled task has a resumable partial on disk.
-
-        Cheap, defensive probe shared by menu_row and the action bar so
-        both surface "Resume" under the same condition. Any failure (the
-        checkpoint module missing, a bad path) is swallowed — the probe
-        must never block the menu or the action-bar refresh.
-
-        Goes straight to ``core._checkpoint`` (a tiny, dependency-light
-        module — just hashlib/json/os/pathlib) rather than through
-        ``core.transcriber.has_resumable_checkpoint``: that one-line
-        wrapper forces the FIRST import of the whole faster_whisper /
-        ctranslate2 backend stack onto the Tk main thread, synchronously,
-        inside a probe that runs on every 500 ms refresh tick for every
-        selected row. That is exactly the kind of front-end wiring fault
-        that froze the whole app the moment a task was first cancelled —
-        the probe only ever needed a cheap file-existence check.
-        """
-        if getattr(task, "status", "") != "cancelled":
-            return False
-        try:
-            from core import _checkpoint
-            return bool(_checkpoint.has_checkpoint(task.file_path))
-        except Exception:  # noqa: BLE001
-            return False
+        """Use the worker's checkpoint report on each Queue refresh."""
+        return getattr(task, "status", "") == "error" and bool(
+            getattr(task, "resume_checkpoint_id", "")
+        )
 
     def download_menu_row(self, e: tk.Event) -> None:
         item = self.download_tree.identify_row(e.y)
@@ -5625,23 +5606,7 @@ class App(tk.Tk):
                 pass
 
     def _resumable_tasks(self, tasks: list[Any]) -> list[Any]:
-        # See _task_has_checkpoint: go straight to the lightweight
-        # core._checkpoint module rather than core.transcriber, which
-        # would force the heavy faster_whisper/ctranslate2 backend
-        # import onto the Tk main thread for a plain file-existence check.
-        try:
-            from core import _checkpoint
-        except Exception:  # noqa: BLE001
-            return []
-        out: list[Any] = []
-        for t in tasks:
-            if getattr(t, "status", "") == "cancelled":
-                try:
-                    if _checkpoint.has_checkpoint(t.file_path):
-                        out.append(t)
-                except Exception:  # noqa: BLE001
-                    pass
-        return out
+        return [task for task in tasks if self._task_has_checkpoint(task)]
 
     def _active_dup_in_queue(self, file_path: str) -> bool:
         """True if a non-terminal queue task already targets ``file_path``.
@@ -5698,6 +5663,8 @@ class App(tk.Tk):
             self.log("Resume cancelled: model load was cancelled")
             return
         for t in tasks:
+            if t.status == "error" and not self._task_has_checkpoint(t):
+                continue
             if self._active_dup_in_queue(t.file_path):
                 self.log(
                     f"Resume skipped: {os.path.basename(t.file_path)} is "
@@ -5716,6 +5683,7 @@ class App(tk.Tk):
             # Continue with the options the interrupted run started with.
             task_settings.inherit(nt, t)
             nt.resume = True
+            nt.resume_from_checkpoint = getattr(t, "resume_checkpoint_id", "")
             nt.cancelled = False
             self.queue.append(nt)
         self.refresh()
@@ -5732,7 +5700,9 @@ class App(tk.Tk):
         if terminal:
             m.add_command(label=_("Re-run selected ({count})", count=len(terminal)),
                           command=lambda ts=terminal: self._bulk_rerun(ts))
-            # No "Resume selected" for cancelled jobs: Re-run only (button_states_for_status).
+            if resumable := self._resumable_tasks(terminal):
+                m.add_command(label=_("Resume"),
+                              command=lambda ts=resumable: self._bulk_resume(ts))
             m.add_command(label=_("Remove selected ({count})", count=len(terminal)),
                           command=lambda ts=terminal: self._bulk_apply(ts, self.remove_task))
         waiting = [t for t in tasks if t.status == "waiting"]
@@ -5786,7 +5756,7 @@ class App(tk.Tk):
         self.refresh()
 
     def resume_task(self, task: TranscriptionTask) -> None:
-        """Re-enqueue a cancelled task to resume from its checkpoint.
+        """Re-enqueue a terminal task to resume from its checkpoint.
 
         We don't try to revive the original task object in place: the
         cancel path tore down its worker and the row is in a terminal
@@ -5794,10 +5764,10 @@ class App(tk.Tk):
         clearer for the user (a new Queue row appears) and matches
         the existing ``_rerun_task`` pattern.
 
-        The worker side falls back to a full re-run if the checkpoint
-        turns out to be stale at validation time, so the user always
-        gets an output.
+        A failed job can resume only its own saved checkpoint.
         """
+        if task.status == "error" and not self._task_has_checkpoint(task):
+            return
         # Interactive — surface the lazy-load modal if needed.
         if not self.transcription_service.ensure_worker_ready(self):
             self.log("Resume cancelled: model load was cancelled")
@@ -5820,6 +5790,7 @@ class App(tk.Tk):
         # Continue with the options the interrupted run started with.
         task_settings.inherit(new_task, task)
         new_task.resume = True
+        new_task.resume_from_checkpoint = getattr(task, "resume_checkpoint_id", "")
         new_task.cancelled = False
         self.queue.append(new_task)
         self.refresh()
@@ -6322,11 +6293,13 @@ class App(tk.Tk):
         self._update_queue_action_bar()
 
     def _action_bar_resume(self) -> None:
-        """Resume button — paused tasks resume in place. A cancelled job is re-run, not
-        resumed (button_states_for_status)."""
-        for t in list(self._selected_tasks()):
+        """Resume paused tasks in place and queue failed tasks with a checkpoint."""
+        tasks = list(self._selected_tasks())
+        for t in tasks:
             if getattr(t, "status", "") == "paused":
                 self.resume(t)
+        if resumable := self._resumable_tasks(tasks):
+            self._bulk_resume(resumable)
         self._update_queue_action_bar()
 
     def _update_queue_action_bar(self) -> None:
@@ -6345,9 +6318,7 @@ class App(tk.Tk):
 
         merged = {k: False for k in QUEUE_ACTION_KEYS}
         for t in self._selected_tasks():
-            # No checkpoint probe: a cancelled job offers Re-run only, and a disk check here
-            # ran every 500 ms for a selected row.
-            states = button_states_for_status(getattr(t, "status", ""))
+            states = button_states_for_status(getattr(t, "status", ""), self._task_has_checkpoint(t))
             for k, v in states.items():
                 if v:
                     merged[k] = True
@@ -8192,8 +8163,7 @@ class App(tk.Tk):
         _schedule(first, 0)
 
     def _maybe_offer_crash_resume(self) -> None:
-        """If history.db flagged any rows interrupted on launch, offer
-        to re-enqueue the still-existing files."""
+        """Offer to resume interrupted jobs and failures with saved checkpoints."""
         history = getattr(self, "history", None)
         if history is None or getattr(self, "_history_owner", True) is False:
             return
@@ -8201,17 +8171,30 @@ class App(tk.Tk):
             rows = history.list_interrupted_transcriptions() or []
         except Exception:  # noqa: BLE001
             return
+        try:
+            from core import _checkpoint
+
+            failed = [
+                r for r in history.list_resumable_transcription_failures()
+                if _checkpoint.has_resume_checkpoint(
+                    r["file_path"], r["run_options"].get("resume_checkpoint_id", ""),
+                )
+            ]
+        except Exception:
+            failed = []
+            logger.debug("Could not look up failed jobs with checkpoints", exc_info=True)
         interrupted = [
             r for r in rows
             if r.get("status") == "interrupted"
             and r.get("file_path")
             and os.path.isfile(r["file_path"])
         ]
-        if not interrupted:
+        candidates = interrupted + [r for r in failed if os.path.isfile(r["file_path"])]
+        if not candidates:
             return
         seen: set[str] = set()
         unique: list[dict[str, Any]] = []
-        for r in interrupted:
+        for r in candidates:
             p = r["file_path"]
             if p not in seen:
                 seen.add(p)
@@ -8230,6 +8213,12 @@ class App(tk.Tk):
                 )
             except Exception:  # noqa: BLE001
                 logger.debug("Failed to dismiss interrupted rows", exc_info=True)
+            if failed:
+                try:
+                    offered = {r["id"] for r in unique if r["status"] == "error"}
+                    history.dismiss_failed_resume_offers(offered)
+                except Exception:
+                    logger.debug("Failed to dismiss resume offers for failed jobs", exc_info=True)
             # Declining means "don't resume", not "throw the text away": set
             # each partial checkpoint aside in the data folder (with a readable
             # .txt copy) instead of deleting it. The kept files are not swept
@@ -8240,6 +8229,8 @@ class App(tk.Tk):
                 logger.debug("Checkpoint module unavailable", exc_info=True)
                 return
             for r in unique:
+                if r["status"] == "error":
+                    continue
                 try:
                     if not _checkpoint.has_checkpoint(r["file_path"]):
                         continue
@@ -8277,6 +8268,23 @@ class App(tk.Tk):
         def _do_resume() -> None:
             resumed = 0
             for r in unique:
+                # A failed job was offered specifically because it had
+                # saved work. The checkpoint may have gone while we waited
+                # for model readiness.
+                try:
+                    if r["status"] == "error":
+                        selected = r["run_options"]["resume_checkpoint_id"]
+                        has_checkpoint = _checkpoint.has_resume_checkpoint(r["file_path"], selected)
+                    else:
+                        selected = ""
+                        has_checkpoint = has_resumable_checkpoint(r["file_path"])
+                except Exception:
+                    has_checkpoint = False
+                    selected = ""
+                if r["status"] == "error" and (
+                    not has_checkpoint or self._active_dup_in_queue(r["file_path"])
+                ):
+                    continue
                 task = TranscriptionTask(r["file_path"])
                 lang = r.get("language") or ""
                 if lang and hasattr(task, "language"):
@@ -8287,12 +8295,15 @@ class App(tk.Tk):
                 # ... and its time range and mixed languages, which no
                 # setting restores (the checkpoint was made for them too).
                 apply_run_options(task, r.get("run_options"))
-                try:
-                    if has_resumable_checkpoint(r["file_path"]):
-                        task.resume = True
-                        resumed += 1
-                except Exception:  # noqa: BLE001
-                    pass
+                if selected:
+                    task.resume_from_checkpoint = selected
+                    task.language = r["run_options"].get("resume_language") or None
+                    settings = r["run_options"].get("resume_settings")
+                    if isinstance(settings, dict):
+                        task.task_settings = task_settings.history_snapshot(settings) or None
+                if has_checkpoint:
+                    task.resume = True
+                    resumed += 1
                 self.queue.append(task)
             # The re-run gets its own history row; retire the offered ones
             # (duplicates of the same file too) so the next launch does not

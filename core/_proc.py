@@ -24,6 +24,9 @@ from typing import Any
 
 logger = logging.getLogger(__name__)
 
+# Reserved for a forced stop through the worker's own process handle.
+WORKER_STOP_EXIT_CODE = 0x57545301
+
 
 def new_session_kwargs() -> dict[str, Any]:
     """Popen kwargs that isolate the child so its tree can be killed later.
@@ -82,12 +85,13 @@ def _wait_for_group_exit(pgid: int, timeout: float) -> bool:
 
 def kill_process_tree(
     process: Any, *, force: bool = False, timeout: float = 5.0
-) -> None:
+) -> bool:
     """Terminate ``process`` and all its descendants. Never raises.
 
     ``force=False`` requests a graceful tree terminate (taskkill without
     ``/F`` / ``SIGTERM``); ``force=True`` is the hard kill (``/F`` /
-    ``SIGKILL``). Safe to call on a ``None`` or already-exited process.
+    ``SIGKILL``). Return True when a terminate or kill request succeeds. Safe
+    to call on a ``None`` or already-exited process.
 
     On POSIX the child must have been spawned with
     ``new_session_kwargs()`` (``start_new_session=True``) so it leads its
@@ -97,13 +101,13 @@ def kill_process_tree(
     itself (see the guard below).
     """
     if process is None:
-        return
+        return False
     pid = getattr(process, "pid", None)
     try:
         if pid is None or process.poll() is not None:
-            return
+            return False
     except Exception:  # noqa: BLE001
-        return
+        return False
 
     if os.name == "nt":
         # A graceful taskkill (no /F) posts WM_CLOSE to top-level windows.
@@ -129,7 +133,7 @@ def kill_process_tree(
             )
             rc = getattr(result, "returncode", 0)
             if not isinstance(rc, int) or rc == 0:
-                return
+                return True
             if not force:
                 # Graceful taskkill could not terminate the tree — escalate to /F.
                 logger.debug(
@@ -146,7 +150,7 @@ def kill_process_tree(
                 )
                 rc = getattr(result, "returncode", 0)
                 if not isinstance(rc, int) or rc == 0:
-                    return
+                    return True
             # The forced kill reported failure too: fall through to the
             # parent-only signal below instead of treating it as done.
             logger.debug(
@@ -180,12 +184,14 @@ def kill_process_tree(
                     pid, own_pgid,
                 )
             else:
+                signalled = False
                 try:
                     os.killpg(pgid, sig)
+                    signalled = True
                     if force or sigkill == signal.SIGTERM:
                         # Hard kill already sent, or this platform has no
                         # distinct SIGKILL — nothing left to escalate to.
-                        return
+                        return True
                     # Graceful pass sent SIGTERM. A wedged child (stuck
                     # ffmpeg / demucs) can ignore it and survive, holding
                     # the source/output handle open. Mirror the Windows
@@ -199,23 +205,28 @@ def kill_process_tree(
                     if _wait_for_exit(process, timeout) and _wait_for_group_exit(
                         pgid, timeout - (_time.monotonic() - started)
                     ):
-                        return
+                        return True
                     logger.debug(
                         "graceful SIGTERM for pid %s did not exit within "
                         "%.1fs; escalating to SIGKILL",
                         pid, timeout,
                     )
                     os.killpg(pgid, sigkill)
-                    return
+                    return True
                 except Exception:  # noqa: BLE001
                     logger.debug("killpg failed for pid %s; signalling parent",
                                  pid, exc_info=True)
+                    if signalled and _wait_for_exit(process, 0):
+                        return True
 
     # Last resort: signal just the parent (better than nothing).
     try:
+        if process.poll() is not None:
+            return False
         process.kill() if force else process.terminate()
     except Exception:  # noqa: BLE001
-        pass
+        return False
+    return True
 
 
 def _kill_descendants(process: Any) -> int:
@@ -238,6 +249,30 @@ def _kill_descendants(process: Any) -> int:
         except Exception:  # noqa: BLE001 -- already gone
             pass
     return killed
+
+
+def stop_transcription_tree(process: Any, *, force: bool = False) -> bool:
+    """Stop a worker tree with a distinguishable root exit on Windows."""
+    if os.name != "nt":
+        return kill_process_tree(process, force=force)
+    try:
+        from _winapi import TerminateProcess
+        import psutil
+
+        if process.poll() is not None:
+            return False
+        children = psutil.Process(process.pid).children(recursive=True)
+        # A PID-based tree command can succeed even when the root crashed
+        # independently. Signal the owned handle with a dedicated exit code.
+        TerminateProcess(int(process._handle), WORKER_STOP_EXIT_CODE)
+    except Exception:
+        return kill_process_tree(process, force=force)
+    for child in reversed(children):
+        try:
+            child.kill()
+        except psutil.Error:
+            logger.debug("Could not stop worker descendant %s", child.pid, exc_info=True)
+    return True
 
 
 def kill_download_tree(
