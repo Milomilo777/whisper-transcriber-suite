@@ -35,6 +35,8 @@ _RETRY_DELAYS = (1, 2, 4, 8, 16, 32)
 _RATE_WINDOW = 120
 _MINIMUM_RATE = 10 * 1024
 _FILE_RETRY_TIMEOUT = 30
+_DOWNLOAD_LOCK_NAME = ".model-download.lock"
+_FRESH_PARTS: dict[Path, Path] = {}  # Active private transfers, read by the progress thread.
 
 
 @dataclass(frozen=True)
@@ -137,7 +139,8 @@ def downloaded_bytes(folder: Path, entry: ManifestEntry) -> int:
                 # Existing finals are reused even if they are an older revision.
                 total += info.size
                 continue
-            partial = verified.part_stat(verified.part_path(final))
+            part = verified.part_path(final)
+            partial = verified.part_stat(_FRESH_PARTS.get(part.absolute(), part))
             if partial is None:
                 # A concurrent promotion can move the part after the first check.
                 if final.is_file():
@@ -452,16 +455,16 @@ class ModelDownloader:
         elif cancel.wait(delay):
             raise _Cancelled
 
-    def _fetch(self, url: str, part: Path, info: FileInfo,
-               cancel: threading.Event | None) -> str | None:
+    def _prepare_partial(self, part: Path, size: int,
+                         cancel: threading.Event | None) -> tuple[int, tuple[int, int] | None]:
         part_info = verified.part_stat(part, recover=True)
         offset = part_info.st_size if part_info is not None else 0
-        if offset > info.size:
+        if offset > size:
             self._file_op(part.unlink, cancel)
             offset = 0
             part_info = None
-        if offset == info.size and part.exists():
-            return None
+        if offset == size and part_info is not None:
+            return offset, None
         identity = verified._part_identity(part_info) if part_info is not None else None
         prepared = self._prepared_parts.get(part)
         started = self._rate_clock()
@@ -476,11 +479,11 @@ class ModelDownloader:
                     self._prepared_parts.pop(part, None)
                     part_info = verified.part_stat(part, recover=True)
                     offset = part_info.st_size if part_info is not None else 0
-                    if offset > info.size:
+                    if offset > size:
                         self._file_op(part.unlink, cancel)
                         offset, part_info = 0, None
-                    if offset == info.size and part_info is not None:
-                        return None
+                    if offset == size and part_info is not None:
+                        return offset, None
                     identity = (verified._part_identity(part_info)
                                 if part_info is not None else None)
             if identity is None or prepared != identity:
@@ -494,6 +497,19 @@ class ModelDownloader:
             if self._rate is not None:
                 # Local copying and file-lock waits are not network stalls.
                 self._rate.started += max(0.0, self._rate_clock() - started)
+        return offset, prepared
+
+    def _fetch(self, url: str, part: Path, info: FileInfo,
+               cancel: threading.Event | None, *, fresh: bool = False) -> str | None:
+        if fresh:
+            # Only attempts in our private directory use this path. A short
+            # response is retried from byte zero without trusting file IDs.
+            self._file_op(lambda: part.unlink(missing_ok=True), cancel)
+            offset, prepared = 0, None
+        else:
+            offset, prepared = self._prepare_partial(part, info.size, cancel)
+            if offset == info.size and part.exists():
+                return None
         # Preparation checks its temporary prefix space separately. Recheck
         # after it finishes, including when an aliased original retained bytes.
         mm._require_free_space(part.parent, info.size - offset, "the model download")
@@ -524,7 +540,7 @@ class ModelDownloader:
                 if target != part:
                     self._prepared_parts.pop(target, None)
                 digest = self._receive(response, target, offset, info, cancel,
-                                       prepared=prepared if target == part else None)
+                                       prepared=prepared if target == part else None, fresh=fresh)
                 if target != part:
                     if digest != info.sha256:
                         raise _HostUnavailable("download does not match its pinned checksum", reject_bytes=True)
@@ -543,7 +559,7 @@ class ModelDownloader:
 
     def _receive(self, response: Any, target: Path, offset: int, info: FileInfo,
                  cancel: threading.Event | None, *,
-                 prepared: tuple[int, int] | None = None) -> str | None:
+                 prepared: tuple[int, int] | None = None, fresh: bool = False) -> str | None:
         # Count payload progress, not trickled HTTP chunk headers/keepalives.
         response.download_reader.body_started = True
         response.download_reader.last_byte = time.monotonic()
@@ -566,9 +582,12 @@ class ModelDownloader:
         stack = contextlib.ExitStack()
         try:
             with local_work():
-                stream = self._file_op(
-                    lambda: stack.enter_context(verified.open_part(target, offset, prepared=prepared)), cancel)
-                self._prepared_parts[target] = verified._part_identity(os.fstat(stream.fileno()))
+                if fresh:
+                    stream = self._file_op(lambda: stack.enter_context(target.open("xb")), cancel)
+                else:
+                    stream = self._file_op(
+                        lambda: stack.enter_context(verified.open_part(target, offset, prepared=prepared)), cancel)
+                    self._prepared_parts[target] = verified._part_identity(os.fstat(stream.fileno()))
             while True:
                 _check_cancel(cancel)
                 if self._rate is not None and done < info.size:
@@ -601,7 +620,7 @@ class ModelDownloader:
         return digest.hexdigest() if digest is not None else None
 
     def _transfer(self, url: str, part: Path, info: FileInfo,
-                  cancel: threading.Event | None) -> str | None:
+                  cancel: threading.Event | None, *, fresh: bool = False) -> str | None:
         # Retain this file's owned inode across mirror retries, never old jobs
         # or the completed restart scratch of a different file.
         self._prepared_parts = ({part: self._prepared_parts[part]}
@@ -616,6 +635,8 @@ class ModelDownloader:
             _check_cancel(cancel)
             self._rate.check()
             try:
+                if fresh:
+                    return self._fetch(url, part, info, cancel, fresh=True)
                 return self._fetch(url, part, info, cancel)
             except _Stalled:
                 stalls += 1
@@ -690,7 +711,7 @@ class ModelDownloader:
             folder.mkdir(parents=True, exist_ok=True)
             busy = ("This file is already being downloaded (another window of the app?); "
                     "wait for that download to finish.")
-            with verified.exclusive_lock(folder / ".model-download.lock", busy, strict=True):
+            with verified.exclusive_lock(folder / _DOWNLOAD_LOCK_NAME, busy, strict=True):
                 ok = self._download(repo, folder, entry, cancel_event)
                 if ok:
                     _check_cancel(cancel_event)
@@ -728,6 +749,7 @@ class ModelDownloader:
                 if not final.is_file():
                     raise mm.ModelDestinationNotWritable(folder)
                 continue
+            verified.sweep_fresh_parts(part, lock_name=_DOWNLOAD_LOCK_NAME)
             part_info = verified.part_stat(part, recover=True)
             have = part_info.st_size if part_info is not None else 0
             needed += info.size - have if have <= info.size else info.size
@@ -741,43 +763,71 @@ class ModelDownloader:
         missing.sort(key=lambda item: (item[0] == "model.bin", item[1].size))
         for name, info in missing:
             _check_cancel(cancel)
-            final = folder / name
-            part = verified.part_path(final)
+            self._download_file(repo, folder / name, info, hosts, entry.commit, cancel)
+        _check_cancel(cancel)
+        return True
+
+    def _download_file(self, repo: str, final: Path, info: FileInfo, hosts: list[str],
+                       commit: str, cancel: threading.Event | None) -> None:
+        with contextlib.ExitStack() as stack:
+            shared_part = part = verified.part_path(final)
+            fresh = False
+            saved = None
             cause = "no download host is available"
-            for host in self._ordered_hosts(hosts, repo, entry.commit, name, cancel):
+            for host in self._ordered_hosts(hosts, repo, commit, final.name, cancel):
                 if host not in self.tried:
                     self.tried.append(host)
-                url = self._url(host, repo, entry.commit, name)
+                url = self._url(host, repo, commit, final.name)
                 checkpoint = part.stat().st_size if part.exists() else 0
                 if checkpoint > info.size:
                     checkpoint = 0
+                if not fresh:
+                    saved = verified.partial_fingerprint(shared_part)
                 try:
-                    for restart in range(2):
-                        digest = self._transfer(url, part, info, cancel)
-                        if (part.stat().st_size == info.size
-                                and (digest or self._digest(part, cancel)) == info.sha256):
-                            break
-                        self._file_op(part.unlink, cancel)
-                        if digest is not None or restart:
-                            raise _HostUnavailable("download does not match its pinned checksum")
-                        # A resumed prefix may be stale or damaged; give this host
-                        # one clean transfer before attributing bad bytes to it.
+                    try:
+                        self._verified_transfer(url, part, info, cancel, fresh=fresh)
+                    except verified.PartIdentityError as exc:
+                        _check_cancel(cancel)
+                        saved = exc.retirement_fingerprint(saved)
+                        part = stack.enter_context(verified.fresh_part(part, exc, lock_name=_DOWNLOAD_LOCK_NAME))
+                        progress_key = shared_part.absolute()
+                        _FRESH_PARTS[progress_key] = part
+                        stack.callback(_FRESH_PARTS.pop, progress_key, None)
+                        fresh, checkpoint = True, 0
+                        self._verified_transfer(url, part, info, cancel, fresh=True)
                     _check_cancel(cancel)
-                    self._replace(part, final, cancel)
-                    self._remove_restart(part, cancel)
+                    if fresh:
+                        def rename(source: Path, target: Path) -> None:
+                            self._file_op(lambda: os.rename(source, target), cancel, rename=True)
+
+                        with verified.retire_part(shared_part, saved, rename=rename):
+                            self._replace(part, final, cancel)
+                    else:
+                        self._replace(part, final, cancel)
+                        self._remove_restart(part, cancel)
                     self.preferred = host
-                    break
+                    return
                 except _HostUnavailable as exc:
                     if exc.reject_bytes and part.exists():
-                        if checkpoint:
-                            with contextlib.ExitStack() as stack:
+                        if checkpoint and not fresh:
+                            with contextlib.ExitStack() as rollback:
                                 offset = min(checkpoint, part.stat().st_size)
-                                self._file_op(lambda: stack.enter_context(verified.open_part(part, offset)), cancel)
+                                self._file_op(lambda: rollback.enter_context(verified.open_part(part, offset)), cancel)
                         else:
                             self._file_op(part.unlink, cancel)
                     cause = str(exc)
                     self.unavailable.add(host)
-            else:
-                raise mm.HuggingFaceDownloadError(f"{cause}. Tried: {self._tried_names()}.")
-        _check_cancel(cancel)
-        return True
+            raise mm.HuggingFaceDownloadError(f"{cause}. Tried: {self._tried_names()}.")
+
+    def _verified_transfer(self, url: str, part: Path, info: FileInfo,
+                           cancel: threading.Event | None, *, fresh: bool) -> None:
+        for restart in range(2):
+            digest = (self._transfer(url, part, info, cancel, fresh=True) if fresh
+                      else self._transfer(url, part, info, cancel))
+            if (part.stat().st_size == info.size
+                    and (digest or self._digest(part, cancel)) == info.sha256):
+                return
+            self._file_op(part.unlink, cancel)
+            if digest is not None or restart:
+                raise _HostUnavailable("download does not match its pinned checksum")
+            # A resumed prefix may be stale or damaged. Give the host a clean transfer.

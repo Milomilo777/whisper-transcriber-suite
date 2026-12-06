@@ -14,6 +14,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Model downloads no longer fail on every retry with "The saved partial changed while it was detached": the app
+  starts a fresh private download instead, then removes the old partial and any abandoned download files (#22).
+- Installing an optional package a second time (for example the voice model software) no longer fails with
+  "Invalid package path in install recovery record"; package metadata and data folders are replaced whole, and
+  shared NVIDIA library folders keep the files of earlier installs (#23).
 - Keep resumed loop-guard language audit times on the original recording timeline.
 - Let users cancel transcription while the model is still loading.
 - Keep live recordings from being marked incomplete when a worker takes a chunk immediately.

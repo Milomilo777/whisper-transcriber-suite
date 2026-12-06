@@ -12,6 +12,125 @@ import pytest
 from core import optional_deps
 
 
+@pytest.mark.parametrize("first_feature", ["voice_clone", "nvidia_asr"])
+@pytest.mark.parametrize("resource", [
+    "numpy-2.4.6.dist-info/licenses/numpy/fft/pocketfft",
+    "numpy.egg-info/licenses",
+    "numpy-2.4.6.data/data",
+    "_sounddevice_data/portaudio-binaries/.github",
+    "assets/fonts",
+    "google/cloud/speech/resources/deep/assets",
+    "google/cloud/.github",
+])
+def test_optional_wheel_reinstall_replaces_resources_and_preserves_namespaces(
+    monkeypatch, tmp_path, resource, first_feature,
+):
+    deps = optional_deps
+    dest = tmp_path / "pylibs"
+    monkeypatch.setattr(deps, "extras_dir", lambda: str(dest))
+    monkeypatch.setattr(deps, "can_install", lambda: True)
+    feature_module = {"voice_clone": "omnivoice", "nvidia_asr": "transformers"}
+    monkeypatch.setattr(deps, "is_available", lambda feature: (dest / feature_module[feature]).is_dir())
+    monkeypatch.setattr(deps.offline, "is_offline", lambda: False)
+    monkeypatch.setattr(deps, "_has_room", lambda *args: True)
+    old_resource = "assets/images" if resource == "assets/fonts" else resource
+    installs = iter([
+        [f"{old_resource}/obsolete.txt", f"{feature_module[first_feature]}/__init__.py",
+         "torch/obsolete.py", "nvidia/cudnn/__init__.py",
+         "google/cloud/storage/__init__.py"],
+        [f"{resource}/LICENSE.txt", "omnivoice/__init__.py", "torch/current.py", "nvidia/cublas/__init__.py"],
+    ])
+
+    def pip(cmd, **kwargs):
+        stage = Path(cmd[cmd.index("--target") + 1])
+        for name in ["torch/__init__.py", *next(installs)]:
+            path = stage / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"package bytes")
+        if resource.startswith("_sounddevice_data/"):
+            (stage / "_sounddevice_data" / "__init__.py").touch()
+        return SimpleNamespace(stdout=iter(()), returncode=0, wait=lambda timeout=None: 0)
+
+    messages = []
+    monkeypatch.setattr(deps.subprocess, "Popen", pip)
+    assert deps.install(first_feature, force=True, log_cb=messages.append), messages
+    assert deps.install("voice_clone", force=(first_feature == "voice_clone"), log_cb=messages.append), messages
+    assert (dest / resource / "LICENSE.txt").is_file()
+    assert not (dest / old_resource / "obsolete.txt").exists()
+    assert (dest / "torch/current.py").is_file()
+    assert not (dest / "torch/obsolete.py").exists()
+    assert (dest / "nvidia/cudnn/__init__.py").is_file()
+    assert (dest / "nvidia/cublas/__init__.py").is_file()
+    assert (dest / "google/cloud/storage/__init__.py").is_file()
+    assert not (dest / deps._ROLLBACK_RECORD).exists()
+
+
+def test_declared_namespace_journal_recovers_hidden_and_max_depth_units(tmp_path):
+    deps = optional_deps
+    staging, final = tmp_path / "staging", tmp_path / "pylibs"
+    hidden = Path("google/cloud/.github")
+    deep = Path("google/cloud/speech/resources")
+    parents = deep.parents[:3]
+    for root, marker in ((staging, b"staged"), (final, b"original")):
+        for namespace in (*parents, deep):
+            pkg = root / namespace
+            pkg.mkdir(parents=True, exist_ok=True)
+            (pkg / "__init__.py").write_text("# pkgutil.extend_path", encoding="utf-8")
+        (root / hidden).mkdir()
+        (root / hidden / "marker").write_bytes(marker)
+        (root / deep / "marker").write_bytes(marker)
+
+    units = deps._merge_units(str(staging), str(final))
+    entries = {Path(dst).relative_to(final).as_posix(): True for _, dst in units}
+    assert set(entries) == {hidden.as_posix(), deep.as_posix(),
+                            *((parent / "__init__.py").as_posix() for parent in parents)}
+    pid = os.getpid()
+    deps._write_rollback_record(str(final), entries, pid)
+    for affected in (hidden, deep):
+        dest = deps._rollback_dest(str(final), affected.as_posix())
+        os.rename(dest, deps._merge_path(dest, "bak", pid))
+
+    assert deps._recover_install(str(final), None) == (True, 2)
+    assert (final / hidden / "marker").read_bytes() == b"original"
+    assert (final / deep / "marker").read_bytes() == b"original"
+    assert not (final / deps._ROLLBACK_RECORD).exists()
+
+
+def test_sequential_nvidia_wheels_share_native_bin_and_lib(monkeypatch, tmp_path):
+    deps = optional_deps
+    dest = tmp_path / "pylibs"
+    monkeypatch.setattr(deps, "extras_dir", lambda: str(dest))
+    monkeypatch.setattr(deps, "can_install", lambda: True)
+    monkeypatch.setattr(deps.offline, "is_offline", lambda: False)
+    monkeypatch.setattr(deps, "_has_room", lambda *args: True)
+    modules = {"nvidia_asr": "transformers", "voice_clone": "omnivoice"}
+    monkeypatch.setattr(deps, "is_available", lambda feature: (dest / modules[feature]).is_dir())
+    wheels = iter([("transformers", "runtime", b"first wheel"),
+                   ("omnivoice", "blas", b"second wheel")])
+
+    def pip(cmd, **kwargs):
+        stage = Path(cmd[cmd.index("--target") + 1])
+        module, library, data = next(wheels)
+        entries = [f"{module}/__init__.py", f"nvidia/cu13/bin/{library}.dll",
+                   f"nvidia/cu13/lib/{library}.lib", "nvidia/cu13/bin/common.dll"]
+        for name in entries:
+            path = stage / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        return SimpleNamespace(stdout=iter(()), returncode=0, wait=lambda timeout=None: 0)
+
+    monkeypatch.setattr(deps.subprocess, "Popen", pip)
+    assert deps.install("nvidia_asr", force=True)
+    assert deps.install("voice_clone")
+    cu13 = dest / "nvidia" / "cu13"
+    assert (cu13 / "bin/runtime.dll").read_bytes() == b"first wheel"
+    assert (cu13 / "lib/runtime.lib").read_bytes() == b"first wheel"
+    assert (cu13 / "bin/blas.dll").read_bytes() == b"second wheel"
+    assert (cu13 / "lib/blas.lib").read_bytes() == b"second wheel"
+    assert (cu13 / "bin/common.dll").read_bytes() == b"second wheel"
+    assert not (dest / deps._ROLLBACK_RECORD).exists()
+
+
 @pytest.mark.parametrize("locked", [False, True])
 @pytest.mark.parametrize("phase", ["publish", "verify"])
 def test_failed_merge_restores_or_retains_every_displaced_package(monkeypatch, tmp_path, locked, phase):

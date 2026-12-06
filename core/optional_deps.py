@@ -26,7 +26,7 @@ import sys
 import tempfile
 import threading
 import time
-from typing import Callable, Generator
+from typing import Callable, Generator, Literal
 
 from . import _proc, offline
 from .config import user_cache_dir
@@ -285,35 +285,35 @@ def _rm(path: str) -> None:
         pass
 
 
-def _is_shared_folder(path: str, *, top_level: bool) -> bool:
-    """True for a folder several installs add to: no ``__init__.py``, a
-    ``pkgutil`` namespace one, or (top level only) an empty one, as the NVIDIA
-    wheels ship in ``nvidia/``. A package below it (``nvidia/cublas``) is not
-    shared, even with an empty ``__init__.py``: it is replaced as a whole."""
+def _namespace_style(path: str, *, top_level: bool) -> Literal["implicit", "declared"] | None:
+    """Identify folders that may hold contributions from multiple wheels."""
     if not os.path.isdir(path) or os.path.islink(path):
-        return False
+        return None
     init = os.path.join(path, "__init__.py")
     if not os.path.exists(init):
-        return True
+        return "implicit"
     try:
         if os.path.getsize(init) > 2048:
-            return False
+            return None
         with open(init, "r", encoding="utf-8", errors="replace") as f:
             text = f.read()
     except OSError:
-        return False
+        return None
     if not text.strip():
         # An empty __init__.py makes a folder shared only when it holds nothing
         # but sub-folders (nvidia/); one with modules is a real package.
         try:
             names = os.listdir(path)
         except OSError:
-            return False  # unreadable: treat as a real package, never as shared
-        return top_level and not any(
+            return None
+        if top_level and not any(
             name != "__init__.py" and os.path.isfile(os.path.join(path, name))
             for name in names
-        )
-    return "extend_path" in text or "declare_namespace" in text
+        ):
+            return "implicit"
+    if "extend_path" in text or "declare_namespace" in text:
+        return "declared"
+    return None
 
 
 _DIST_INFO_RE = re.compile(r"^(?P<name>.+?)-(?P<version>[^-]+)\.dist-info$", re.I)
@@ -347,25 +347,52 @@ def _superseded_dist_infos(installed: list[str], folder: str) -> list[str]:
     return stale
 
 
-def _merge_units(staging: str, final: str, *, top_level: bool = True) -> list[tuple[str, str]]:
+def _has_python_modules(folder: str, depth: int = 0) -> bool:
+    """Look for importable content below a possible implicit namespace."""
+    with os.scandir(folder) as entries:
+        for entry in entries:
+            name = entry.name
+            if (name.split(".", 1)[0].isidentifier() and name.endswith((".py", ".pyc", ".pyd", ".so"))
+                    and (name != "__init__.py" or depth) and entry.is_file(follow_symlinks=False)):
+                return True
+            if (depth < _SWEEP_MAX_DEPTH and name.isidentifier() and name != "__pycache__"
+                    and entry.is_dir(follow_symlinks=False) and not _is_reparse_point(entry.path)
+                    and _has_python_modules(entry.path, depth + 1)):
+                return True
+    return False
+
+
+def _can_merge_namespace(src: str, dst: str, name: str, depth: int, *, nvidia: bool) -> bool:
+    if (depth >= _SWEEP_MAX_DEPTH or not name.isidentifier()
+            or _is_reparse_point(src) or _is_reparse_point(dst)):
+        return False
+    source = _namespace_style(src, top_level=(depth == 0))
+    target = _namespace_style(dst, top_level=(depth == 0))
+    if source is None or target is None:
+        return False
+    # NVIDIA wheels share native folders such as nvidia/cu13/bin and lib.
+    return (nvidia or "declared" in (source, target)
+            or _has_python_modules(src) or _has_python_modules(dst))
+
+
+def _merge_units(staging: str, final: str, *, depth: int = 0,
+                 nvidia: bool = False) -> list[tuple[str, str]]:
     """``(source, destination)`` pairs that move a staged tree into ``final``.
 
     A staged top-level entry replaces its destination as a whole (two versions
-    of one package must not mix). A shared folder (:func:`_is_shared_folder`)
+    of one package must not mix). A shared namespace folder
     present on both sides is merged child by child instead: replacing it whole
     deleted what an earlier install put there (installing ``cuda_runtime``
-    after torch removed ``nvidia/cudnn``).
+    after torch removed ``nvidia/cudnn``). Only recurse through import-shaped
+    names and only as far as the recovery journal can describe.
     """
     units: list[tuple[str, str]] = []
     for name in sorted(os.listdir(staging)):
         src = os.path.join(staging, name)
         dst = os.path.join(final, name)
-        if (
-            os.path.isdir(src)
-            and _is_shared_folder(src, top_level=top_level)
-            and _is_shared_folder(dst, top_level=top_level)
-        ):
-            units.extend(_merge_units(src, dst, top_level=False))
+        native_namespace = nvidia or (depth == 0 and name == "nvidia")
+        if _can_merge_namespace(src, dst, name, depth, nvidia=native_namespace):
+            units.extend(_merge_units(src, dst, depth=depth + 1, nvidia=native_namespace))
         else:
             units.append((src, dst))
     return units
@@ -430,9 +457,13 @@ def _entry_exists(path: str) -> bool:
 
 def _rollback_dest(folder: str, name: str) -> str:
     parts = name.split("/")
+    # A hidden resource may be a leaf in a package. Reserve root and
+    # intermediate hidden names, as well as the sweep's scratch names.
     if len(parts) > _SWEEP_MAX_DEPTH + 1 or any(
-        not part or part.startswith(".") or any(c in part for c in "\\:\0")
+        not part or any(c in part for c in "\\:\0")
         or part.rstrip(" .") != part for part in parts
+    ) or any(part.startswith(".") for part in parts[:-1]) or (
+        parts[-1].startswith(".") and (len(parts) == 1 or _LEFTOVER_RE.fullmatch(parts[-1].lower()))
     ):
         raise ValueError("Invalid package path in install recovery record")
     dest = folder
@@ -592,7 +623,7 @@ def _sweep_folder(folder: str, depth: int) -> tuple[int, int]:
             depth < _SWEEP_MAX_DEPTH
             and os.path.isdir(path)
             and not _is_reparse_point(path)
-            and _is_shared_folder(path, top_level=(depth == 0))
+            and _namespace_style(path, top_level=(depth == 0)) is not None
         ):
             r, d = _sweep_folder(path, depth + 1)
             restored += r
@@ -1055,8 +1086,8 @@ def _install_impl(
             if journal_written:
                 _recover_install(final_target, log_cb, published=published)
                 importlib.invalidate_caches()
+            _recovery_message(f"Could not finalise install: {merge_err}", log_cb)
             if log_cb:
-                log_cb(f"Could not finalise install: {merge_err}")
                 if isinstance(merge_err, PermissionError) or getattr(
                         merge_err, "winerror", None) in (5, 32, 33):
                     log_cb(

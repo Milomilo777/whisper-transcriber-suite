@@ -9,6 +9,8 @@ models). ``download_verified`` guarantees:
 * bytes go to ``<dest>.part``; a cut connection or a cancel keeps that file,
   and the next call resumes it with an HTTP ``Range`` request (a server that
   ignores the range is detected and the download restarts from zero);
+* if a partial's file identity cannot be verified, a fresh transfer uses a
+  separate private file and preserves the saved bytes;
 * the destination appears only after the byte count AND the SHA-256 match,
   with one ``os.replace`` -- so a half or forged file is never seen under
   the real name; a mismatching ``.part`` is deleted, never resumed;
@@ -53,6 +55,7 @@ _FREE_SPACE_MARGIN = 64 * 1024 * 1024
 # the resume range.
 _MAX_RESTARTS = 1
 _PART_WINDOWS = os.name == "nt"
+_PartFingerprint = tuple[int, int, int, int]
 
 
 class DownloadError(RuntimeError):
@@ -61,6 +64,18 @@ class DownloadError(RuntimeError):
 
 class DownloadCancelled(DownloadError):
     """The cancel event was set; the ``.part`` file is kept for a resume."""
+
+
+class PartIdentityError(DownloadError):
+    """The shared partial cannot safely be reused on this attempt."""
+
+    restoration: tuple[_PartFingerprint, _PartFingerprint] | None = None
+
+    def retirement_fingerprint(self, saved: _PartFingerprint | None) -> _PartFingerprint | None:
+        """Carry forward the ID recorded when the original partial was restored."""
+        if self.restoration is not None and self.restoration[0] == saved:
+            return self.restoration[1]
+        return saved
 
 
 def raise_if_cancelled(event: threading.Event | None, what: str) -> None:
@@ -170,8 +185,123 @@ def part_stat(path: Path, *, recover: bool = False) -> os.stat_result | None:
 
 def _part_identity(info: os.stat_result) -> tuple[int, int]:
     if not stat.S_ISREG(info.st_mode) or not info.st_ino:
-        raise DownloadError("The partial file identity could not be verified.")
+        raise PartIdentityError("The partial file identity could not be verified.")
     return info.st_dev, info.st_ino
+
+
+def _fresh_part_prefix(part: Path, lock_name: str) -> str:
+    # File and manifest downloads can use different locks in the same folder.
+    key = os.fsencode(lock_name) + b"\0" + os.fsencode(part.name)
+    return f".wts-download-{hashlib.sha256(key).hexdigest()[:24]}-"
+
+
+def _plain_dir_stat(folder: Path) -> os.stat_result | None:
+    try:
+        info = folder.lstat()
+    except OSError:
+        return None
+    if (stat.S_ISDIR(info.st_mode) and not getattr(info, "st_file_attributes", 0)
+            & stat.FILE_ATTRIBUTE_REPARSE_POINT):
+        return info
+    return None
+
+
+def _same_plain_dir(folder: Path, expected: os.stat_result | None) -> bool:
+    if expected is None or not expected.st_ino:
+        return False
+    current = _plain_dir_stat(folder)
+    return current is not None and os.path.samestat(current, expected)
+
+
+def _clean_fresh_folder(folder: Path, expected: os.stat_result | None) -> None:
+    try:
+        if not _same_plain_dir(folder, expected):
+            return
+        names = {child.name for child in folder.iterdir()}
+        if names - {"payload"}:
+            return
+        payload = folder / "payload"
+        saved = part_stat(payload) if names else None
+        if not _same_plain_dir(folder, expected):
+            return
+        if saved is not None:
+            latest = part_stat(payload)
+            if (not saved.st_ino or latest is None or not os.path.samestat(latest, saved)
+                    or not _same_plain_dir(folder, expected)):
+                return
+            payload.unlink()
+        folder.rmdir()
+    except (OSError, DownloadError) as exc:
+        logger.debug("Could not clean fresh download scratch %s: %s", folder, exc)
+
+
+def sweep_fresh_parts(part: Path, *, lock_name: str = "") -> None:
+    """Remove abandoned private transfers while holding the destination lock."""
+    prefix = _fresh_part_prefix(part, lock_name)
+    for folder in part.parent.glob(prefix + "*"):
+        # Match the suffix emitted by mkdtemp as well as the destination key.
+        if re.fullmatch(r"[a-z0-9_]{8}", folder.name.removeprefix(prefix)):
+            _clean_fresh_folder(folder, _plain_dir_stat(folder))
+
+
+@contextlib.contextmanager
+def fresh_part(part: Path, reason: PartIdentityError, *, lock_name: str = "") -> Generator[Path]:
+    """Keep the unverifiable partial and put the new file on the same volume."""
+    logger.warning("%s Preserving saved bytes and starting a fresh download for %s.", reason, part.name)
+    folder = Path(tempfile.mkdtemp(prefix=_fresh_part_prefix(part, lock_name), dir=part.parent))
+    created = _plain_dir_stat(folder)
+    try:
+        yield folder / "payload"
+    finally:
+        _clean_fresh_folder(folder, created)
+
+
+def partial_fingerprint(path: Path) -> _PartFingerprint | None:
+    """Remember a safely identified partial before attempting to resume it."""
+    try:
+        info = part_stat(path)
+        if info is not None:
+            return (*_part_identity(info), info.st_size, info.st_mtime_ns)
+    except (OSError, DownloadError):
+        pass
+    return None
+
+
+@contextlib.contextmanager
+def retire_part(path: Path, expected: _PartFingerprint | None, *,
+                rename: Callable[[Path, Path], None] | None = None) -> Generator[None]:
+    """Move the shared partial aside, reclaiming it only after publication."""
+    if not os.path.lexists(path):
+        yield
+        return
+    folder = Path(tempfile.mkdtemp(prefix=f".{path.name[:64]}.saved-", dir=path.parent))
+    created = _plain_dir_stat(folder)
+    previous = folder / "previous"
+    retired = None
+    try:
+        before = partial_fingerprint(path)
+        try:
+            (rename or os.rename)(path, previous)
+        except FileNotFoundError:
+            pass
+        else:
+            if before is not None and before == expected and _same_plain_dir(folder, created):
+                candidate = partial_fingerprint(previous)
+                # A rename can change the file ID on the filesystem that forced
+                # a fresh transfer. Match size and mtime across the move, then
+                # pin the new ID against replacements during publication.
+                if candidate is not None and candidate[2:] == before[2:]:
+                    retired = candidate
+        yield
+        if (retired is not None and _same_plain_dir(folder, created) and partial_fingerprint(previous) == retired
+                and _same_plain_dir(folder, created)):
+            _unlink(previous)
+    finally:
+        if not _same_plain_dir(folder, created) or os.path.lexists(previous):
+            logger.warning("The earlier saved partial is retained at %s", previous)
+        else:
+            with contextlib.suppress(OSError):
+                folder.rmdir()
 
 
 def _copy_prefix(source: BinaryIO, target: BinaryIO, size: int,
@@ -313,7 +443,7 @@ def prepare_part(path: Path, offset: int, *,
     _sweep_private_parts(path)
     before = part_stat(path)
     if offset and (before is None or before.st_size < offset):
-        raise DownloadError("The saved partial changed before it could be resumed.")
+        raise PartIdentityError("The saved partial changed before it could be resumed.")
     check_cancel()
     if before is None:
         return None
@@ -322,6 +452,7 @@ def prepare_part(path: Path, offset: int, *,
     scratch = Path(tempfile.mkdtemp(prefix=f".{path.name[:64]}.private-", dir=path.parent))
     snapshot, previous = scratch / "prefix", scratch / "previous"
     moved = keep = False
+    detached = None
     lease = exclusive_lock(scratch / "lease", "Partial preparation is already active", strict=True)
     lease.__enter__()
     try:
@@ -330,7 +461,7 @@ def prepare_part(path: Path, offset: int, *,
             current = part_stat(path)
             if (current is None or _part_identity(opened) != identity
                     or _part_identity(current) != identity):
-                raise DownloadError("The saved partial changed before it could be copied.")
+                raise PartIdentityError("The saved partial changed before it could be copied.")
             record = {"schema": 1, "part": str(path.absolute()), "old": identity,
                       "private": _part_identity(os.fstat(writer.fileno())), "offset": offset}
             _record_private_state(scratch, record)
@@ -346,25 +477,33 @@ def prepare_part(path: Path, offset: int, *,
         check_cancel()
         current = part_stat(path)
         if current is None or _part_identity(current) != identity:
-            raise DownloadError("The saved partial changed before it could be detached.")
+            raise PartIdentityError("The saved partial changed before it could be detached.")
         # Claim the old entry rather than overwriting it. A raced-in file is
         # retained and restored without ever opening it for modification.
         os.rename(path, previous)
         moved = True
-        if _part_identity(previous.stat()) != identity:
-            raise DownloadError("The saved partial changed while it was detached.")
+        if _part_identity(previous.lstat()) != identity:
+            detached = partial_fingerprint(previous)
+            raise PartIdentityError("The saved partial changed while it was detached.")
         private = _publish_part_exclusive(snapshot, path, check_cancel, record_created=record_created)
         current = part_stat(path)
         if current is None or _part_identity(current) != private:
-            raise DownloadError("The private partial changed before it could be opened.")
+            raise PartIdentityError("The private partial changed before it could be opened.")
         return private
-    except BaseException:
+    except BaseException as exc:
         if moved:
             # Recovery itself can fail; preserve the claimed bytes first.
             keep = True
             if not os.path.lexists(path):
                 try:
+                    original = (*identity, before.st_size, before.st_mtime_ns)
+                    unchanged = (detached is not None and detached[2:] == original[2:]
+                                 and partial_fingerprint(previous) == detached)
                     _publish_part_exclusive(previous, path, lambda: None, record_created=record_created)
+                    if unchanged and isinstance(exc, PartIdentityError):
+                        restored = partial_fingerprint(path)
+                        if restored is not None and restored[2:] == original[2:]:
+                            exc.restoration = original, restored
                 except Exception:  # noqa: BLE001 - never erase a failed recovery
                     pass
             keep = previous.exists()
@@ -394,10 +533,10 @@ def open_part(path: Path, offset: int, *,
         opened = os.fstat(stream.fileno())
         current = part_stat(path)
         opened_identity = _part_identity(opened)
-        if (not stat.S_ISREG(opened.st_mode) or opened.st_nlink != 1 or not opened.st_ino
-                or current is None or opened_identity != _part_identity(current)
-                or (identity is not None and opened_identity != identity)):
+        if opened.st_nlink != 1 or current is None or (identity is not None and opened_identity != identity):
             raise DownloadError("The saved partial changed before it could be written.")
+        if opened_identity != _part_identity(current):
+            raise PartIdentityError("The partial file handle and path report different identities.")
         stream.seek(offset)
         stream.truncate()
         yield stream
@@ -636,31 +775,36 @@ def download_verified(
     dest.parent.mkdir(parents=True, exist_ok=True)
     busy = ("This file is already being downloaded (another window of the app?); "
             "wait for that download to finish.")
-    with exclusive_lock(dest.with_name(dest.name + ".lock"), busy, strict=True):
+    with exclusive_lock(dest.with_name(dest.name + ".lock"), busy, strict=True), contextlib.ExitStack() as stack:
         check_cancel()
         if is_verified(dest, size, sha256, check_cancel=check_cancel):  # the prior holder finished it
             check_cancel()
             return dest
-        part = part_path(dest)
+        shared_part = part = part_path(dest)
+        sweep_fresh_parts(part)
 
-        def fetch_whole_file() -> None:
+        def fetch_whole_file(*, fresh: bool = False) -> None:
             for _attempt in range(_MAX_RESTARTS + 1):
                 if _fetch(url, part, size=size, what=what, progress_cb=progress_cb,
-                          cancel_event=cancel_event, chunk_size=chunk_size, timeout=timeout):
+                          cancel_event=cancel_event, chunk_size=chunk_size, timeout=timeout, fresh=fresh):
                     return
             raise DownloadError(f"Could not download {what}: the server kept refusing the resume.")
 
+        saved = partial_fingerprint(part)
         resumed = part.is_file()
-        fetch_whole_file()
-        check_cancel()
-        resumed_hash = file_sha256(part, check_cancel=check_cancel) if resumed else None
-        check_cancel()
-        if resumed and resumed_hash != sha256:
-            # The kept prefix may be from another file (an older pin, a server
-            # that changed it): fetch the whole file once before giving up.
-            logger.info("Resumed %s does not verify; downloading it again from the start", dest.name)
-            _unlink(part)
+        try:
             fetch_whole_file()
+            check_cancel()
+            if resumed and file_sha256(part, check_cancel=check_cancel) != sha256:
+                # The kept prefix may be from another pin. Give the server one clean transfer.
+                logger.info("Resumed %s does not verify; downloading it again from the start", dest.name)
+                _unlink(part)
+                fetch_whole_file()
+        except PartIdentityError as exc:
+            check_cancel()
+            saved = exc.retirement_fingerprint(saved)
+            part = stack.enter_context(fresh_part(part, exc))
+            fetch_whole_file(fresh=True)
         check_cancel()
         checksum = file_sha256(part, check_cancel=check_cancel)
         check_cancel()
@@ -671,7 +815,8 @@ def download_verified(
                 "not installed. Try again later."
             )
         try:
-            replace_with_retry(part, dest, check_cancel=check_cancel)
+            with retire_part(shared_part, saved) if part != shared_part else contextlib.nullcontext():
+                replace_with_retry(part, dest, check_cancel=check_cancel)
         except OSError as e:
             raise DownloadError(f"Could not save the file for {what}: {e}") from e
     logger.info("Downloaded and verified %s (%d bytes)", dest, size)
@@ -688,18 +833,19 @@ def _fetch(
     cancel_event: threading.Event | None,
     chunk_size: int,
     timeout: float,
+    fresh: bool = False,
 ) -> bool:
     """Bring ``part`` to ``size`` bytes. False = start over (the range was refused)."""
-    info = part_stat(part, recover=True)
+    info = None if fresh else part_stat(part, recover=True)
     offset = info.st_size if info is not None else 0
     if offset > size:
         _unlink(part)
         offset = 0
-    if offset == size:
+    if not fresh and offset == size:
         return True
     def check_cancel() -> None:
         raise_if_cancelled(cancel_event, what)
-    prepared = prepare_part(part, offset, check_cancel=check_cancel)
+    prepared = None if fresh else prepare_part(part, offset, check_cancel=check_cancel)
     # Prefix copying has its own check. Measure the remaining transfer after
     # that temporary peak, when any retained alias is reflected in free space.
     _check_free_space(part.parent, size - offset)
@@ -720,7 +866,8 @@ def _fetch(
             # cancelled read keeps the prefix already received. Simple injected
             # response doubles may only implement read().
             read_chunk = getattr(r, "read1", r.read)
-            with open_part(part, start, prepared=prepared) as f:
+            writer = part.open("xb") if fresh else open_part(part, start, prepared=prepared)
+            with writer as f:
                 while True:
                     if cancel_event is not None and cancel_event.is_set():
                         raise DownloadCancelled(f"Cancelled {what}; it resumes next time.")
