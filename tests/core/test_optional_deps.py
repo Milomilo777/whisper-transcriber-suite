@@ -96,6 +96,41 @@ def test_declared_namespace_journal_recovers_hidden_and_max_depth_units(tmp_path
     assert not (final / deps._ROLLBACK_RECORD).exists()
 
 
+def test_sequential_nvidia_wheels_share_native_bin_and_lib(monkeypatch, tmp_path):
+    deps = optional_deps
+    dest = tmp_path / "pylibs"
+    monkeypatch.setattr(deps, "extras_dir", lambda: str(dest))
+    monkeypatch.setattr(deps, "can_install", lambda: True)
+    monkeypatch.setattr(deps.offline, "is_offline", lambda: False)
+    monkeypatch.setattr(deps, "_has_room", lambda *args: True)
+    modules = {"nvidia_asr": "transformers", "voice_clone": "omnivoice"}
+    monkeypatch.setattr(deps, "is_available", lambda feature: (dest / modules[feature]).is_dir())
+    wheels = iter([("transformers", "runtime", b"first wheel"),
+                   ("omnivoice", "blas", b"second wheel")])
+
+    def pip(cmd, **kwargs):
+        stage = Path(cmd[cmd.index("--target") + 1])
+        module, library, data = next(wheels)
+        entries = [f"{module}/__init__.py", f"nvidia/cu13/bin/{library}.dll",
+                   f"nvidia/cu13/lib/{library}.lib", "nvidia/cu13/bin/common.dll"]
+        for name in entries:
+            path = stage / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        return SimpleNamespace(stdout=iter(()), returncode=0, wait=lambda timeout=None: 0)
+
+    monkeypatch.setattr(deps.subprocess, "Popen", pip)
+    assert deps.install("nvidia_asr", force=True)
+    assert deps.install("voice_clone")
+    cu13 = dest / "nvidia" / "cu13"
+    assert (cu13 / "bin/runtime.dll").read_bytes() == b"first wheel"
+    assert (cu13 / "lib/runtime.lib").read_bytes() == b"first wheel"
+    assert (cu13 / "bin/blas.dll").read_bytes() == b"second wheel"
+    assert (cu13 / "lib/blas.lib").read_bytes() == b"second wheel"
+    assert (cu13 / "bin/common.dll").read_bytes() == b"second wheel"
+    assert not (dest / deps._ROLLBACK_RECORD).exists()
+
+
 @pytest.mark.parametrize("locked", [False, True])
 @pytest.mark.parametrize("phase", ["publish", "verify"])
 def test_failed_merge_restores_or_retains_every_displaced_package(monkeypatch, tmp_path, locked, phase):

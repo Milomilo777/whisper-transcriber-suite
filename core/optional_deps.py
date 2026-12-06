@@ -362,7 +362,7 @@ def _has_python_modules(folder: str, depth: int = 0) -> bool:
     return False
 
 
-def _can_merge_namespace(src: str, dst: str, name: str, depth: int) -> bool:
+def _can_merge_namespace(src: str, dst: str, name: str, depth: int, *, nvidia: bool) -> bool:
     if (depth >= _SWEEP_MAX_DEPTH or not name.isidentifier()
             or _is_reparse_point(src) or _is_reparse_point(dst)):
         return False
@@ -370,13 +370,13 @@ def _can_merge_namespace(src: str, dst: str, name: str, depth: int) -> bool:
     target = _namespace_style(dst, top_level=(depth == 0))
     if source is None or target is None:
         return False
-    # NVIDIA's shared root can contain wheel contributions with only native
-    # libraries and no Python modules of their own.
-    return ((depth == 0 and name == "nvidia") or "declared" in (source, target)
+    # NVIDIA wheels share native folders such as nvidia/cu13/bin and lib.
+    return (nvidia or "declared" in (source, target)
             or _has_python_modules(src) or _has_python_modules(dst))
 
 
-def _merge_units(staging: str, final: str, *, depth: int = 0) -> list[tuple[str, str]]:
+def _merge_units(staging: str, final: str, *, depth: int = 0,
+                 nvidia: bool = False) -> list[tuple[str, str]]:
     """``(source, destination)`` pairs that move a staged tree into ``final``.
 
     A staged top-level entry replaces its destination as a whole (two versions
@@ -390,8 +390,9 @@ def _merge_units(staging: str, final: str, *, depth: int = 0) -> list[tuple[str,
     for name in sorted(os.listdir(staging)):
         src = os.path.join(staging, name)
         dst = os.path.join(final, name)
-        if _can_merge_namespace(src, dst, name, depth):
-            units.extend(_merge_units(src, dst, depth=depth + 1))
+        native_namespace = nvidia or (depth == 0 and name == "nvidia")
+        if _can_merge_namespace(src, dst, name, depth, nvidia=native_namespace):
+            units.extend(_merge_units(src, dst, depth=depth + 1, nvidia=native_namespace))
         else:
             units.append((src, dst))
     return units

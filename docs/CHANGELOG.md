@@ -18,6 +18,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Reclaim an unchanged saved partial once its verified replacement is published.
 - Remove abandoned private download files before retrying the same download.
 - Repair optional package reinstalls that fail on wheel metadata or nested data folders (#23).
+- Keep native NVIDIA libraries from earlier optional package installs when wheels share a folder.
 - Keep resumed loop-guard language audit times on the original recording timeline.
 - Let users cancel transcription while the model is still loading.
 - Keep live recordings from being marked incomplete when a worker takes a chunk immediately.
