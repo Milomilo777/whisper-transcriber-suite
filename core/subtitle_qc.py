@@ -123,12 +123,14 @@ def suggest_line_break(
 
             if prev_base >= 0 and (
                 text[prev_base] in _CJK_BREAK_PUNCTUATION
-                or (_is_cjk(text[prev_base]) and (
-                    word_boundaries is None or len(normalize_text(text[:i])) in word_boundaries
-                ))
+                or (_is_cjk(text[prev_base]) and (word_boundaries is None or word_boundaries))
             ):
                 splits.append((i, False))
 
+    # Separators can be inside an aligned timed token too.
+    if word_boundaries:
+        splits = [(i, is_space) for i, is_space in splits
+                  if len(normalize_text(text[:i])) in word_boundaries]
     if not splits:
         return None
 

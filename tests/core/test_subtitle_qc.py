@@ -663,6 +663,23 @@ def test_line_break_respects_aligned_cjk_word_boundaries():
     assert issue.suggestion is None
 
 
+@pytest.mark.parametrize("parts, separator", [(('甲乙丙丁，', '戊己庚辛'), ''), (('hello', 'world'), ' ')])
+def test_line_break_never_splits_an_aligned_timed_token(parts, separator):
+    left, right = parts
+    text = separator.join(parts)
+    seg = {"start": 0.0, "end": 2.0, "text": text,
+           "words": [{"word": text, "start": 0.0, "end": 2.0}]}
+
+    def suggestion():
+        return next(i.suggestion for i in subtitle_qc.check_segments([seg], QcLimits(max_line_chars=5))
+                    if i.code == "line_too_long")
+
+    assert suggestion() is None
+    seg["words"] = [{"word": left, "start": 0.0, "end": 1.0},
+                    {"word": right, "start": 1.0, "end": 2.0}]
+    assert suggestion() == parts
+
+
 @pytest.mark.parametrize("newline", ["\r", "\r\n", "\n"])
 def test_qc_counts_explicit_lines_like_subtitle_writers(newline):
     seg = {"start": 0.0, "end": 4.0, "text": newline.join(["alpha", "bravo", "delta"])}
