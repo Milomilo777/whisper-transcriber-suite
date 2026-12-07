@@ -902,12 +902,8 @@ def _install_impl(
             log_cb(offline.refused(f"installing {feature}"))
         return False
     with _install_lock, contextlib.ExitStack() as held:
-        # A concurrent caller may have installed it while we waited on
-        # the lock — don't run a second redundant (and racing) pip.
-        # When `force` is set, skip this short-circuit: a present-but-broken
-        # cache (find_spec succeeds but the real import fails — e.g. a
-        # grpcio .pyd built for another Python version) must be repaired,
-        # not reported as already installed.
+        # Check the installed versions after taking both locks. Another
+        # installer may have brought the feature up to date while we waited.
         if _stop_requested.is_set():
             return False  # the app is exiting: do not start another pip
         final_target = extras_dir()
@@ -922,8 +918,17 @@ def _install_impl(
             return False
         if restored or got == "waited":
             importlib.invalidate_caches()
-        if not force and is_available(feature):
-            return True
+        if not force and not packages and is_available(feature):
+            replace, foreign = upgrade_plan(feature)
+            if foreign:
+                _recovery_message(
+                    "Update these packages in the current Python environment: " + ", ".join(foreign),
+                    log_cb,
+                )
+                return False
+            if not replace:
+                return True
+            packages = pkgs = replace
         # pip unpacks into staging, then the merge copies it next to the
         # extras: about twice the installed size. The table is per whole
         # feature, so a partial install (``packages``, e.g. one outdated
