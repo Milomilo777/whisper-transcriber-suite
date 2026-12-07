@@ -1309,6 +1309,7 @@ class App(tk.Tk):
     queue_failure_var: tk.StringVar
     queue_failure_label: "ttk.Label"
     queue_repair_button: "ttk.Button"
+    queue_smaller_model_button: "ttk.Button"
     # Whether to chime the system bell when a job finishes (View menu)
     chime_on_complete_var: tk.BooleanVar
     # Recent-files submenu rebuilt every time it opens
@@ -3024,6 +3025,20 @@ class App(tk.Tk):
     def _build_tabs(self) -> None:
         # The language button sits in the top-right corner above the tabs, in every language.
         ui_language.build_button(self, self)
+        self.low_memory_banner = ttk.Frame(self)
+        self.low_memory_banner_var = tk.StringVar(master=self, value="")
+        ttk.Label(
+            self.low_memory_banner,
+            textvariable=self.low_memory_banner_var,
+            foreground=tokens.themed(tokens.DANGER_TEXT),
+            wraplength=px(760),
+            justify="left",
+        ).pack(side="left", fill="x", expand=True)
+        ttk.Button(
+            self.low_memory_banner,
+            text=_("Dismiss"),
+            command=lambda: App._dismiss_low_memory_warning(self),
+        ).pack(side="right", padx=(8, 0))
         self.nb = ttk.Notebook(self)
         self.nb.pack(fill="both", expand=True)
         self.t1 = ttk.Frame(self.nb)
@@ -3073,6 +3088,7 @@ class App(tk.Tk):
         # Widgets packed later use rtl_layout.pack_kw at their call site. (Plain function
         # calls: a test runs _build_tabs on a bare Tk host.)
         rtl_layout.keep_ltr(self.t8)
+        rtl_layout.mirror_tree(self.low_memory_banner)
         for tab in (self.t1, self.t2, self.t3, self.t5, self.t6, self.t7, self.t8):
             rtl_layout.mirror_tree(tab)
         rtl_layout.mirror_notebook(self.nb)
@@ -4443,6 +4459,39 @@ class App(tk.Tk):
 
         bind_tooltip(widget, lambda: self.device_badge_tip, wraplength=320)
 
+    def show_low_memory_warning(self, model: str, smaller: str) -> None:
+        """Show a short, dismissible advisory warning when free RAM looks low."""
+        if getattr(self, "_closing", False):
+            return
+        text = _(
+            "Low memory for {model}. Try {smaller} if it fails.",
+            model=short_model_name(self.app_config, model),
+            smaller=short_model_name(self.app_config, smaller),
+        )
+        self.log(text)
+        banner = _inst_attr(self, "low_memory_banner")
+        var = _inst_attr(self, "low_memory_banner_var")
+        nb = _inst_attr(self, "nb")
+        if banner is None or var is None:
+            return
+        try:
+            var.set(display(text))
+            if not banner.winfo_manager():
+                if nb is not None:
+                    banner.pack(fill="x", padx=10, pady=(4, 0), before=nb)
+                else:
+                    banner.pack(fill="x", padx=10, pady=(4, 0))
+        except tk.TclError:
+            pass
+
+    def _dismiss_low_memory_warning(self) -> None:
+        banner = _inst_attr(self, "low_memory_banner")
+        if banner is not None:
+            try:
+                banner.pack_forget()
+            except tk.TclError:
+                pass
+
     def warn_cpu_once(self, downgraded: bool) -> None:
         """One-time modal + log warning that transcription is on CPU (slower).
 
@@ -5623,6 +5672,14 @@ class App(tk.Tk):
                 m.add_command(label=_("Resume"), command=lambda: self.resume_task(task))
             if should_offer_locate(task.status, not missing):
                 m.add_command(label=_("Locate file…"), command=lambda: self._locate_task_file(task))
+            if task.status == "error":
+                from app.services.transcription_service import plan_smaller_model_retry
+
+                if plan_smaller_model_retry(task, self.app_config) is not None:
+                    m.add_command(
+                        label=_("Retry with a smaller model"),
+                        command=lambda: self._retry_with_smaller_model(task),
+                    )
             if states["rerun"]:
                 m.add_command(label=_("Re-run"), command=lambda: self._rerun_task(task))
             if states["remove"]:
@@ -5776,6 +5833,7 @@ class App(tk.Tk):
             # Continue with the options the interrupted run started with.
             task_settings.inherit(nt, t)
             nt.resume = True
+            nt.retry_output_id = getattr(t, "retry_output_id", "")
             nt.resume_from_checkpoint = getattr(t, "resume_checkpoint_id", "")
             nt.cancelled = False
             self.queue.append(nt)
@@ -5972,6 +6030,7 @@ class App(tk.Tk):
         # Continue with the options the interrupted run started with.
         task_settings.inherit(new_task, task)
         new_task.resume = True
+        new_task.retry_output_id = getattr(task, "retry_output_id", "")
         new_task.resume_from_checkpoint = getattr(task, "resume_checkpoint_id", "")
         new_task.cancelled = False
         self.queue.append(new_task)
@@ -6584,6 +6643,64 @@ class App(tk.Tk):
                     repair.pack(anchor="w", padx=10, pady=(0, 6), after=label)
             elif repair.winfo_manager():
                 repair.pack_forget()
+        smaller_btn = _inst_attr(self, "queue_smaller_model_button")
+        if smaller_btn is not None:
+            from app.services.transcription_service import plan_smaller_model_retry
+
+            tasks = self._selected_tasks()
+            can_retry_smaller = (
+                bool(line)
+                and len(tasks) == 1
+                and plan_smaller_model_retry(tasks[0], self.app_config) is not None
+            )
+            if can_retry_smaller:
+                if not smaller_btn.winfo_manager():
+                    anchor = repair if (repair is not None and repair.winfo_manager()) else label
+                    smaller_btn.pack(anchor="w", padx=10, pady=(0, 6), after=anchor)
+            elif smaller_btn.winfo_manager():
+                smaller_btn.pack_forget()
+
+    def _retry_with_smaller_model_selected(self) -> None:
+        tasks = self._selected_tasks()
+        if len(tasks) == 1:
+            self._retry_with_smaller_model(tasks[0])
+
+    def _retry_with_smaller_model(self, failed: TranscriptionTask) -> None:
+        """Confirm a model switch and queue a fresh retry after the model loads."""
+        from app.services.transcription_service import (
+            plan_smaller_model_retry,
+            prepare_smaller_model_retry_task,
+        )
+
+        if getattr(self, "_closing", False):
+            return
+        plan = plan_smaller_model_retry(failed, self.app_config)
+        if plan is None:
+            return
+        title = _("Retry with a smaller model")
+        if any(task.status in ("waiting", "running", "paused") for task in self.queue):
+            show_error(self, title, _("Wait for the queue to finish before switching models."))
+            return
+        confirmed = messagebox.askyesno(
+            title,
+            _("Switch to {model} and start a new run? Saved text will be kept.",
+              model=short_model_name(self.app_config, plan.smaller_model)),
+            parent=self,
+            default="no",
+        )
+        if (not confirmed or getattr(self, "_closing", False) or failed not in self.queue
+                or any(task.status in ("waiting", "running", "paused") for task in self.queue)
+                or plan_smaller_model_retry(failed, self.app_config) != plan):
+            return
+        if not self._switch_transcribe_model(plan.smaller_model) or not self._ensure_transcribe_ready():
+            return
+        if (getattr(self, "_closing", False) or failed not in self.queue
+                or any(task.status in ("waiting", "running", "paused") for task in self.queue)
+                or plan_smaller_model_retry(failed, self.app_config) != plan
+                or self.app_config.get("whisper_model") != plan.smaller_model):
+            return
+        self.queue.append(prepare_smaller_model_retry_task(failed, plan))
+        self.refresh()
 
     def _repair_selected_task(self) -> None:
         from app.dialogs.media_audio import offer_repaired_audio

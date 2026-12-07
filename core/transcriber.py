@@ -48,7 +48,7 @@ from ._proc import new_session_kwargs
 from .config import effective_word_timestamps, load_config
 from .model_manager import DownloadCancelled, ensure_model
 from .paths import bundled_binary, render_filename_template as _render_filename_template
-from .task import TranscriptionTask
+from .task import TranscriptionTask, task_output_stem
 from .writers import (
     FORMAT_EXTENSIONS,
     get_binary_writer,
@@ -1558,7 +1558,7 @@ def _protect_existing_checkpoint(
     the checkpoint and are skipped. A failure to keep it aside propagates and
     stops the task.
     """
-    if _clip_timestamps_arg(task) is not None:
+    if _clip_timestamps_arg(task) is not None or getattr(task, "retry_output_id", ""):
         return
     if not _checkpoint.has_checkpoint(task.file_path):
         return
@@ -1579,6 +1579,14 @@ def _protect_existing_checkpoint(
         f"it is kept aside ({kept}) and the run starts fresh.",
         log_cb,
     )
+
+
+def _clear_finished_checkpoint(task: TranscriptionTask) -> None:
+    if getattr(task, "retry_output_id", ""):
+        if receipt := getattr(task, "resume_checkpoint_id", ""):
+            _checkpoint.delete_checkpoint(task.file_path, expected_resume_id=receipt)
+    else:
+        _checkpoint.delete_checkpoint(task.file_path)
 
 
 def _checkpoint_track_problem(task: TranscriptionTask, data: dict[str, Any]) -> str:
@@ -1691,6 +1699,8 @@ def _write_periodic_checkpoint(
             repair_name=getattr(task, "repair_name", None),
             repair_identity=getattr(task, "repair_identity", None),
             resume_id=resume_id,
+            owner_run_id=getattr(task, "run_id", ""),
+            protect_foreign=bool(getattr(task, "retry_output_id", "")),
             requested_language=getattr(task, "language", None) or "",
             expected_resume_id=(getattr(task, "resume_checkpoint_id", "") or selected) if selected else "",
         )
@@ -1721,7 +1731,7 @@ def _save_partial_subtitles(
     Never raises: a failed write is logged and the original error still
     reaches the caller.
     """
-    path = os.path.splitext(task.file_path)[0] + ".partial.srt"
+    path = task_output_stem(task.file_path, getattr(task, "retry_output_id", "")) + ".partial.srt"
     part: str | None = None
     try:
         _enforce_audio_end(task, segments, log_cb=log_cb)
@@ -1838,7 +1848,7 @@ def _retry_output_destination(
         folder = tempfile.mkdtemp(prefix="exports-", dir=Path(recovery_path).parent)
         retry = _write_outputs_impl(
             os.path.join(folder, "transcript"), segments_data, audio_path, formats,
-            **writer_options, template="{base}.{ext}",
+            **{**writer_options, "template": "{base}.{ext}"},
         )
     except Exception as retry_error:
         logger.warning("Could not export in the recovery folder: %s", retry_error)
@@ -1864,8 +1874,13 @@ def _write_task_outputs(
         kwargs["audio_track"] = ordinal
     if getattr(task, "repair_name", None):
         kwargs["audio_repaired"] = True
-    if getattr(task, "resume_from_checkpoint", "") or getattr(task, "preserve_existing_run", False):
+    if (getattr(task, "resume_from_checkpoint", "")
+            or getattr(task, "preserve_existing_run", False)
+            or getattr(task, "retry_output_id", "")):
         kwargs["preserve_existing"] = True
+    if getattr(task, "retry_output_id", ""):
+        # A custom template can omit the source stem entirely.
+        kwargs["template"] = "{base}.{ext}"
     try:
         written = _write_outputs(base, segments_data, audio_path, formats, **kwargs)
     except _OutputRecoveryError as error:
@@ -1927,6 +1942,7 @@ def _write_outputs(
     audio_track: int | None = None,
     audio_repaired: bool = False,
     preserve_existing: bool = False,
+    template: str | None = None,
 ) -> list[str]:
     """Keep the completed transcript if normal output publication fails.
 
@@ -1940,7 +1956,7 @@ def _write_outputs(
             base, segments_data, audio_path, formats, lang=lang,
             speaker_count=speaker_count, chapters=chapters, audio_end=audio_end,
             audio_track=audio_track, audio_repaired=audio_repaired,
-            preserve_existing=preserve_existing,
+            preserve_existing=preserve_existing, template=template,
         )
     except Exception as error:
         # Per-format failures can wrap the backend's OOM in RuntimeError.
@@ -3235,7 +3251,7 @@ def _checked_whisper_task(task: "TranscriptionTask", backend_name: str) -> str:
 
 def _task_output_base(task: "TranscriptionTask") -> str:
     """Output path stem next to the source; a translate run gets ``.en-translated``."""
-    base = os.path.splitext(task.file_path)[0]
+    base = task_output_stem(task.file_path, getattr(task, "retry_output_id", ""))
     if _translate.normalise_task(getattr(task, "whisper_task", None)) == _translate.TASK_TRANSLATE:
         return _translate.translated_base(base)
     return base
@@ -4270,7 +4286,7 @@ def transcribe(
         # to the whole file with no clip marker), so deleting here would
         # wipe an unrelated partial from a cancelled whole-file job.
         if clip is None:
-            _checkpoint.delete_checkpoint(task.file_path)
+            _clear_finished_checkpoint(task)
 
         progress.finish()
 
@@ -4482,7 +4498,7 @@ def _transcribe_via_alt_backend(
             transcription_completed=True,
         )
 
-    base = os.path.splitext(task.file_path)[0]
+    base = _task_output_base(task) if getattr(task, "retry_output_id", "") else os.path.splitext(task.file_path)[0]
     # Defensive str cast: backends may emit None for language when
     # they couldn't detect. The faster_whisper path already
     # normalises via str(getattr(info, "language", "") or "")
@@ -4529,7 +4545,7 @@ def _transcribe_via_alt_backend(
     # run never writes a checkpoint, so deleting would wipe an unrelated
     # whole-file partial (same key, no clip marker).
     if not is_clipped:
-        _checkpoint.delete_checkpoint(task.file_path)
+        _clear_finished_checkpoint(task)
     # Cloud backend only: accumulate the transcribed minutes locally so
     # the Advanced dialog can show usage. The dollar free-credit balance
     # is NOT readable from an API key, so this local minute counter is

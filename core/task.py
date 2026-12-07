@@ -142,6 +142,14 @@ class TranscriptionTask:
         # Why a failed attempt failed, in the UI language, for the Queue's
         # line under the selected row; cleared at every dispatch too.
         self.error_reason: str = ""
+        # Model name/slug the worker was running when this attempt failed.
+        self.failed_model: str = ""
+        self.failed_backend: str = ""
+        # A smaller-model retry is a fresh run with an isolated output stem.
+        self.retry_output_id: str = ""
+        self.retry_model: tuple[str, str] | None = None
+        self.retry_checkpoint_id: str = ""
+        self.retry_checkpoint_owner: str = ""
         # Closed, best-effort usage-statistics clue for this attempt only.
         self.failure_clue: dict[str, str] | None = None
         # Class, allow-listed frames and message SHAPE of the failure (core.diagnostic); only offered, never auto-sent.
@@ -186,6 +194,8 @@ def task_run_options(task: TranscriptionTask) -> dict[str, Any]:
     languages = getattr(task, "languages", None)
     if languages:
         out["languages"] = [str(code) for code in languages]
+    if retry_output_id := getattr(task, "retry_output_id", ""):
+        out["retry_output_id"] = retry_output_id
     source = getattr(task, "comparison_source", None)
     if source:
         from .task_settings import history_snapshot
@@ -195,6 +205,20 @@ def task_run_options(task: TranscriptionTask) -> dict[str, Any]:
         if task.task_settings is not None:
             out["comparison_settings"] = history_snapshot(task.task_settings)
     return out
+
+
+def valid_retry_output_id(value: Any) -> str:
+    """Validate the filename token accepted from worker commands and history."""
+    if isinstance(value, str) and len(value) == 12 and all(c in "0123456789abcdef" for c in value):
+        return value
+    return ""
+
+
+def task_output_stem(file_path: str, retry_output_id: Any = "") -> str:
+    """Return the file's output stem, with the retry's isolated name when set."""
+    base = os.path.splitext(file_path)[0]
+    token = valid_retry_output_id(retry_output_id)
+    return f"{base}.retry-{token}" if token else base
 
 
 def apply_run_options(task: TranscriptionTask, options: Any) -> None:
@@ -209,6 +233,7 @@ def apply_run_options(task: TranscriptionTask, options: Any) -> None:
 
     task.audio_track = audio_ordinal(options.get("audio_track"))
     task.preserve_existing_run = options.get("preserve_existing_run") is True
+    task.retry_output_id = valid_retry_output_id(options.get("retry_output_id"))
     repair_name = options.get("repair_name")
     if isinstance(repair_name, str) and repair_name:
         task.repair_name = repair_name
