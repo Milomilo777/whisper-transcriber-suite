@@ -82,6 +82,7 @@ def test_pins_cover_everything_the_build_bundles_or_runs():
         "bin/ffmpeg.exe", "bin/ffprobe.exe", "bin/yt-dlp.exe", "bin/deno.exe",
         "bin/diarization/segmentation.onnx", "bin/diarization/embedding.onnx",
         "python/msvcp140.dll", "python/msvcp140_1.dll",
+        "python/msvcp140_atomic_wait.dll", "python/vcruntime140_threads.dll",
     }
     assert deps["python-build-standalone"]["files"] == []
     assert deps["inno-setup"]["files"] == []
@@ -120,8 +121,11 @@ def test_msvc_runtime_pin_is_app_local_and_only_filled_when_selected():
     deps = {d["name"]: d for d in fetch.load_pins()}
     dep = deps["msvc-runtime"]
     assert dep["explicit"] is True
-    assert {f["to"] for f in dep["files"]} == {"python/msvcp140.dll", "python/msvcp140_1.dll"}
-    # Both land next to vcruntime140.dll (python\), each pinned on its own as well as the wheel.
+    assert {f["to"] for f in dep["files"]} == {
+        "python/msvcp140.dll", "python/msvcp140_1.dll",
+        "python/msvcp140_atomic_wait.dll", "python/vcruntime140_threads.dll",
+    }
+    # All land next to vcruntime140.dll (python\), each pinned on its own as well as the wheel.
     assert all(f["member"].endswith(Path(f["to"]).name) and f["sha256"] != dep["sha256"] for f in dep["files"])
     assert "cp311" in dep["url"] and "win_amd64" in dep["url"]
     # Every other entry is unaffected: it has no "explicit" flag.
