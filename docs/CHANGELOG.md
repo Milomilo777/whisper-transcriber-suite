@@ -14,6 +14,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Show a warning when the model hub folder cannot be resolved, and keep the dialog open.
 - Start a fresh verified download when a saved partial reports inconsistent file identities.
 - Retry briefly when a scanner holds the saved partial of a verified download.
 - Model downloads no longer fail on every retry with "The saved partial changed while it was detached": the app
