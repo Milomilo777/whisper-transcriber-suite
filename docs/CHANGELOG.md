@@ -2,12 +2,6 @@
 
 All notable changes to this project. Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
-
-### Fixed
-
-- Bundle the Visual C++ runtime DLLs the voice add-on needs on clean Windows installations.
-
 ## [2.5.1] - 2026-12-07
 
 ### Changed
@@ -24,6 +18,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Bundle the Visual C++ runtime DLLs the voice add-on needs on clean Windows installations.
 - Start a replacement model worker for automatic transcription while the previous worker is shutting down.
 - Keep the saved Web / LAN port when a new entry is incomplete or invalid.
 - Keep watched folders distinct from neighboring folders with equivalent Unicode spellings.
