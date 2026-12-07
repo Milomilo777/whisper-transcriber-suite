@@ -27,6 +27,7 @@ from app.dialogs.quick_start import (
     apply_choice,
     short_model_name,
     should_show,
+    should_show_first_file_guidance,
 )
 from app.dialogs import language_suggestion, share_page, ui_language
 from app import desktop_alert, mac_native, rtl_layout, shortcuts
@@ -37,6 +38,7 @@ from app.dialogs.transcript_viewer import dirty_viewers as _dirty_viewers_now
 from app.dialogs.transcript_viewer import open_viewer as _open_transcript_viewer
 from app.domain.task_outputs import (
     check_output_folders_writable,
+    is_sidecar_json,
     missing_input_file,
     output_folders_for_paths,
     pick_transcript_json,
@@ -80,6 +82,7 @@ from app.widgets.tabs import (
     sync_transcribe_empty_state,
 )
 from app.widgets.tray import TrayController
+from app.widgets.update_bar import FirstFileBar
 from core import __version__ as _APP_VERSION
 from core import offline, subtitle_edit, task_settings
 from app.theme import (
@@ -1507,6 +1510,10 @@ class App(tk.Tk):
         # app_config, the bar is built on first use.
         self._star_bar: Any = None
         self._star_stamp_first_run()
+        # One-time first-file guidance after Quick start (app.widgets.update_bar.FirstFileBar).
+        self._first_file_bar: FirstFileBar | None = None
+        self._awaiting_first_result = False
+        self._first_file_result_task: TranscriptionTask | None = None
         # The quiet offer to send technical details of an unexplained failure (consent first).
         from app.services.diagnostic_offer import DiagnosticOffer
         self.diagnostic_offer = DiagnosticOffer(self)
@@ -1712,9 +1719,20 @@ class App(tk.Tk):
             self._quick_start_open = False
             self._ensure_hub_folder()
             return True
+        offer_first_file = (
+            choice is not None
+            and _inst_attr(self, "nb") is not None
+            and should_show_first_file_guidance(
+                self.app_config,
+                has_finished_history=any(task.status == "finished" for task in self.queue),
+                already_shown=_inst_attr(self, "_first_file_bar") is not None,
+            )
+        )
         try:
             candidate = copy.deepcopy(self.app_config)
             apply_choice(candidate, choice)
+            if offer_first_file:
+                candidate["first_file_guidance_done"] = True
             save_config(candidate)
         except Exception as e:  # noqa: BLE001
             logger.exception("Failed to save the quick start choices")
@@ -1763,6 +1781,15 @@ class App(tk.Tk):
             f"{self.app_config.get('download_folder')}. The model downloads on the first "
             "transcription."
         )
+        if offer_first_file and not self._closing:
+            from core._threads import safe_thread
+
+            self._awaiting_first_result = True
+            try:
+                safe_thread(self._check_first_file_history, name="first-file-history")
+            except RuntimeError:
+                self._awaiting_first_result = False
+                logger.exception("Could not start the first-file history check")
         return True
 
     def _ensure_hub_folder(self) -> None:
@@ -4112,13 +4139,14 @@ class App(tk.Tk):
         # discovers ffmpeg itself instead of failing on an empty bin dir.
         return _resource_bin_dir() if os.path.dirname(_bundled_binary("ffmpeg")) else ""
 
-    def browse(self) -> None:
+    def browse(self, *, start_transcription: bool = False) -> None:
         """Pick one or more files.
 
         The dialog supports multi-select; if the user picks several
         files we enqueue each. Single-file selection still just
         populates the file-picker entry without auto-enqueueing —
-        keeps the muscle-memory of "Browse → Transcribe" intact.
+        keeps the muscle-memory of "Browse → Transcribe" intact. The
+        first-file action also starts transcription for the chosen file.
         """
         from core.media_types import MEDIA_EXTENSIONS
 
@@ -4127,10 +4155,12 @@ class App(tk.Tk):
             filetypes=[(_("Audio and video"), " ".join("*" + ext for ext in MEDIA_EXTENSIONS)),
                        (_("All files"), "*.*")],
         )
-        if not chosen:
+        if not chosen or _inst_attr(self, "_closing", False):
             return
         if len(chosen) == 1:
             _show_file_in_box(self, chosen[0])
+            if start_transcription:
+                self.add()
             return
         # Several files started every one at once without a word (deep review, 2026-10-21):
         # one question first. A drop is a deliberate act and is not asked.
@@ -4971,7 +5001,7 @@ class App(tk.Tk):
         self.refresh()
 
     def open_sample_result(self, task: TranscriptionTask) -> None:
-        """Show the finished sample clip's transcript: the viewer, else the first output."""
+        """Show a finished transcript in the viewer or open its first transcript file."""
         json_path = self._task_json_output(task)
         if json_path and os.path.isfile(json_path):
             self.open_transcript_viewer_for(
@@ -4979,10 +5009,10 @@ class App(tk.Tk):
             )
             return
         for out in task.output_paths or ():
-            if os.path.isfile(out):
+            if not is_sidecar_json(out) and os.path.isfile(out):
                 self._open_file(out)
                 return
-        self.log("The sample clip finished but no transcript file was found.")
+        self.log("The job finished but no transcript file was found.")
 
     def _ensure_transcribe_ready(self) -> bool:
         """Run the one-time transcribe gates; True if a task may be enqueued.
@@ -8057,6 +8087,97 @@ class App(tk.Tk):
         star_invite.decline(self.app_config)
         self._star_save()
         self._hide_star_bar()
+
+    # One-time first-file guidance after Quick start -------------------------
+    def _has_finished_transcript(self) -> bool:
+        """Suppress onboarding when history is unavailable or a transcript already exists."""
+        history = getattr(self, "history", None)
+        if history is None:
+            return True
+        try:
+            return bool(history.has_finished_transcription())
+        except Exception:  # noqa: BLE001
+            logger.debug("Could not check finished transcription history", exc_info=True)
+            return True
+
+    def _check_first_file_history(self) -> None:
+        # A redirected profile can put history on a slow drive. The read
+        # runs off Tk and only the existing main-thread queue may show the bar.
+        has_finished_history = self._has_finished_transcript()
+        self.post_to_main(lambda: self._show_first_file_guidance(has_finished_history))
+
+    def _show_first_file_guidance(self, has_finished_history: bool) -> None:
+        if self._closing:
+            return
+        if has_finished_history:
+            self._awaiting_first_result = False
+            self._first_file_result_task = None
+            return
+        bar = self._ensure_first_file_bar()
+        if self._first_file_result_task is None:
+            bar.show_pick(_("Choose an audio or video file."), before=self.nb)
+        else:
+            bar.show_result(_("Your first transcript is ready."), before=self.nb)
+
+    def _ensure_first_file_bar(self) -> FirstFileBar:
+        bar = _inst_attr(self, "_first_file_bar")
+        if bar is None:
+            bar = FirstFileBar(
+                self,
+                on_pick=self._first_file_pick,
+                on_open_result=self._first_file_open_result,
+                on_dismiss=self._first_file_dismiss,
+            )
+            rtl_layout.mirror_tree(bar)
+            self._first_file_bar = bar
+        return bar
+
+    def _first_file_pick(self) -> None:
+        """Open the Transcribe file picker and start the chosen job."""
+        if getattr(self, "_closing", False):
+            return
+        nb = _inst_attr(self, "nb")
+        t1 = _inst_attr(self, "t1")
+        if nb is not None and t1 is not None:
+            nb.select(t1)
+        self.browse(start_transcription=True)
+
+    def _first_file_dismiss(self) -> None:
+        self._awaiting_first_result = False
+        self._first_file_result_task = None
+        self._hide_first_file_bar()
+
+    def _hide_first_file_bar(self) -> None:
+        bar = _inst_attr(self, "_first_file_bar")
+        if bar is not None:
+            bar.hide()
+
+    def offer_first_file_result(self, task: TranscriptionTask) -> None:
+        """Offer "Open result" once when a new user's first real transcription finishes."""
+        if not getattr(self, "_awaiting_first_result", False) or getattr(self, "_closing", False):
+            return
+        nb = _inst_attr(self, "nb")
+        if nb is None or not (
+            self._task_json_output(task)
+            or any(out and not is_sidecar_json(out) for out in task.output_paths or ())
+        ):
+            return
+        self._first_file_result_task = task
+        self._awaiting_first_result = False
+        # The eligibility read may still be pending. Keep this result until
+        # that read confirms the user has no earlier finished transcript.
+        if _inst_attr(self, "_first_file_bar") is not None:
+            self._show_first_file_guidance(False)
+
+    def _first_file_open_result(self) -> None:
+        """"Open result": open the finished first transcript the way the sample flow does."""
+        if getattr(self, "_closing", False):
+            return
+        task = getattr(self, "_first_file_result_task", None)
+        self._first_file_result_task = None
+        self._hide_first_file_bar()
+        if task is not None:
+            self.open_sample_result(task)
 
     # yt-dlp update bar (core.yt_dlp_update) ---------------------------------
     def _refresh_yt_dlp_versions(self) -> None:

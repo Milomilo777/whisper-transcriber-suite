@@ -405,6 +405,7 @@ DEFAULT_CONFIG = {
     #     from an older version never see the window.
     "quick_start_enabled": True,
     "quick_start_done": False,
+    "first_file_guidance_done": False,
     # The Transcribe tab's "More options" disclosure (speakers, per-word times, English
     # translation, time range, mixed languages): open or closed, as last left.
     "transcribe_more_options_open": False,
@@ -628,6 +629,7 @@ ONLINE_MODEL_OWNERS: frozenset[str] = frozenset({
 LOCAL_ONLY_KEYS: frozenset[str] = frozenset({
     "ui_language",
     "ui_language_hint_done",
+    "first_file_guidance_done",
     "telemetry_opt_in",
     "telemetry_notice_version",  # Retired local key; ignored, never accepted remotely.
     "install_id",

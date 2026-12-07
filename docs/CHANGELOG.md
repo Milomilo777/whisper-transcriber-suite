@@ -10,6 +10,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
   keep the breaks and preserve timing.
 - Locate a missing source file from a failed task and confirm its name and duration before starting a fresh run. Batch transcription checks that its output folders are writable before it starts.
 - Warn when a smaller Whisper model may fit available memory. After a memory failure, offer a confirmed retry that keeps the earlier saved progress and writes to a new output name.
+- Show a one-time "Transcribe your first file" bar after Quick start for new users, and offer "Open result" when their first transcription finishes. Also show a plain one-sentence next step when a model download fails.
 
 ### Changed
 
