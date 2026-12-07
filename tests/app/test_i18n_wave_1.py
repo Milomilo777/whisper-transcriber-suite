@@ -369,6 +369,7 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
         states[f"download_not_writable_{reason}"] = calls.take()
     dl = download()
     dl.error = "«disk full»"
+    dl.error_kind = md.ERROR_KIND_DISK_FULL
     dl.events.put(("done", None))
     dl._poll()
     states["download_failed"] = calls.take()

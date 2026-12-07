@@ -498,6 +498,64 @@ def test_app_finish_saves_before_updating_the_widgets(monkeypatch, tmp_path):
     fake._ensure_hub_folder.assert_not_called()
 
 
+def test_first_file_bar_opens_the_saved_result_once(tk_root, monkeypatch, tmp_path):
+    from tkinter import ttk
+
+    app_mod, fake, saved = _fake_app(monkeypatch, tmp_path)
+    app_type = app_mod.App
+    fake.nb = ttk.Notebook(tk_root)
+    fake.t1 = ttk.Frame(fake.nb)
+    fake.nb.add(fake.t1, text="Transcribe")
+    fake.nb.pack()
+    fake._closing = False
+    fake.queue = []
+    fake._has_finished_transcript = lambda: False
+    fake._check_first_file_history = lambda: app_type._check_first_file_history(fake)
+    fake._show_first_file_guidance = lambda has_history: app_type._show_first_file_guidance(fake, has_history)
+    checks, ui_calls = [], []
+    monkeypatch.setattr("core._threads.safe_thread", lambda target, **kwargs: checks.append(target))
+    fake.post_to_main = ui_calls.append
+    fake._hide_first_file_bar = lambda: app_type._hide_first_file_bar(fake)
+    fake._open_file = MagicMock()
+    fake._task_json_output = app_type._task_json_output
+    fake.open_sample_result = lambda task: app_type.open_sample_result(fake, task)
+    fake.browse = MagicMock()
+    bar = app_mod.FirstFileBar(
+        tk_root, on_pick=lambda: app_type._first_file_pick(fake),
+        on_open_result=lambda: app_type._first_file_open_result(fake),
+        on_dismiss=lambda: app_type._first_file_dismiss(fake),
+    )
+    fake._ensure_first_file_bar = lambda: bar
+    fake._first_file_bar = None
+    fake._first_file_result_task = None
+    choice = qs.QuickStartChoice("fa", "fast", str(tmp_path))
+
+    assert app_type._on_quick_start_done(fake, choice)
+    assert len(saved) == 1 and saved[0]["first_file_guidance_done"] is True
+    fake._first_file_bar = bar
+    assert not bar.visible
+    checks.pop()()
+    assert not bar.visible
+    ui_calls.pop()()
+    assert bar.visible
+    assert bar.action_button.cget("text") == "Transcribe your first file"
+    bar.action_button.invoke()
+    fake.browse.assert_called_once_with(start_transcription=True)
+
+    transcript = tmp_path / "گفتار (1).srt"
+    transcript.write_text("1\n00:00:00,000 --> 00:00:01,000\nسلام\n", encoding="utf-8")
+    task = app_mod.TranscriptionTask(str(tmp_path / "گفتار.wav"))
+    task.output_paths = [str(transcript)]
+    app_type.offer_first_file_result(fake, task)
+    assert bar.action_button.cget("text") == "Open result"
+    bar.action_button.invoke()
+    fake._open_file.assert_called_once_with(str(transcript))
+    assert not bar.visible
+    assert app_type._on_quick_start_done(fake, choice)
+    assert not checks
+    assert not bar.visible
+
+
 def test_app_finish_refreshes_the_engine_status_line(monkeypatch, tmp_path):
     """The engine row was probed before the window set the model folder, so it kept
     "Model not downloaded yet" next to a "Downloaded" model row."""

@@ -11,12 +11,14 @@ import tkinter as tk
 import urllib.error
 from queue import Empty, Queue
 from tkinter import messagebox, ttk
-from typing import Any
+from typing import Any, Iterator
 
 from app.dpi import place_over, px
 from app.i18n import _
 from core import offline
+from core import model_manager as mm
 from core.config import load_config, save_config
+from core.logging_setup import redact_urls
 from core.model_manager import (
     DownloadCancelled,
     InsufficientDiskSpace,
@@ -30,9 +32,6 @@ ERROR_KIND_DISK_FULL = "disk_full"
 ERROR_KIND_NOT_WRITABLE = "not_writable"
 ERROR_KIND_UNKNOWN = "unknown"
 
-_DISK_FULL_WINERRORS = {39, 112}
-_FILE_IN_USE_WINERRORS = {32, 33}
-
 _TLS_CUES = (
     "certificate_verify_failed",
     "certificate verify failed",
@@ -44,8 +43,7 @@ _TLS_CUES = (
     "ssl:",
     "sslerror",
     "ssl error",
-    "tls ",
-    "tls:",
+    "tls handshake",
 )
 _DISK_FULL_CUES = (
     "not enough free disk space",
@@ -63,7 +61,7 @@ _NOT_WRITABLE_CUES = (
     "model folder is not available",
 )
 _NETWORK_CUES = (
-    "offline",
+    "work offline",
     "could not reach",
     "unreachable",
     "no download host is available",
@@ -71,12 +69,16 @@ _NETWORK_CUES = (
     "connection reset",
     "connection aborted",
     "timed out",
-    "timeout",
+    "connection timeout",
     "name or service not known",
     "getaddrinfo failed",
     "temporary failure in name resolution",
-    "proxy",
+    "proxy error",
+    "proxy authentication required",
     "blocked on this network",
+    "http 403. tried:",
+    "http 407. tried:",
+    "[winerror 10013]",
     "repeated download stalls",
     "stopped early",
     "network is unreachable",
@@ -84,23 +86,21 @@ _NETWORK_CUES = (
 )
 
 
-def _iter_causes(exc: BaseException) -> list[BaseException]:
+def _iter_causes(exc: BaseException) -> Iterator[BaseException]:
     seen: set[int] = set()
-    chain: list[BaseException] = []
     stack: list[BaseException] = [exc]
     while stack:
         cur = stack.pop()
         if id(cur) in seen:
             continue
         seen.add(id(cur))
-        chain.append(cur)
-        if isinstance(cur, urllib.error.URLError) and isinstance(cur.reason, BaseException):
-            stack.append(cur.reason)
+        yield cur
         if cur.__cause__ is not None:
             stack.append(cur.__cause__)
-        if cur.__context__ is not None:
+        elif cur.__context__ is not None and not cur.__suppress_context__:
             stack.append(cur.__context__)
-    return chain
+        if isinstance(cur, urllib.error.URLError) and isinstance(cur.reason, BaseException):
+            stack.append(cur.reason)
 
 
 def classify_model_download_error(exc_or_text: BaseException | str | None) -> str:
@@ -112,52 +112,42 @@ def classify_model_download_error(exc_or_text: BaseException | str | None) -> st
     """
     if exc_or_text is None:
         return ERROR_KIND_UNKNOWN
-    if isinstance(exc_or_text, BaseException):
-        chain = _iter_causes(exc_or_text)
-        text = " ".join(str(item) for item in chain if str(item))
-        lower_chain = text.lower()
-        for item in chain:
-            if isinstance(item, ssl.SSLError):
-                return ERROR_KIND_TLS
-        if any(cue in lower_chain for cue in _TLS_CUES):
+    chain = list(_iter_causes(exc_or_text)) if isinstance(exc_or_text, BaseException) else []
+    network_error = False
+    for error in chain:
+        if isinstance(error, InsufficientDiskSpace) or mm._is_disk_full(error):
+            return ERROR_KIND_DISK_FULL
+        if getattr(error, "winerror", None) in mm._FILE_IN_USE_WINERRORS:
+            return ERROR_KIND_UNKNOWN
+        if getattr(error, "winerror", None) == 10013:  # WSAEACCES
+            return ERROR_KIND_NETWORK
+        names = mm._class_names(error)
+        if isinstance(error, ssl.SSLError) or "SSLError" in names:
             return ERROR_KIND_TLS
-        for item in chain:
-            if isinstance(item, InsufficientDiskSpace):
-                return ERROR_KIND_DISK_FULL
-            if isinstance(item, OSError) and (
-                item.errno == errno.ENOSPC
-                or getattr(item, "winerror", None) in _DISK_FULL_WINERRORS
-            ):
-                return ERROR_KIND_DISK_FULL
-        not_writable_errnos: set[int] = {errno.EACCES, errno.EPERM}
-        rofs = getattr(errno, "EROFS", None)
-        if isinstance(rofs, int):
-            not_writable_errnos.add(rofs)
-        for item in chain:
-            if isinstance(item, ModelDestinationNotWritable):
-                return ERROR_KIND_NOT_WRITABLE
-            if isinstance(item, OSError) and getattr(item, "winerror", None) not in _FILE_IN_USE_WINERRORS:
-                if isinstance(item, PermissionError) or item.errno in not_writable_errnos:
-                    return ERROR_KIND_NOT_WRITABLE
-        for item in chain:
-            if isinstance(
-                item,
-                (offline.OfflineModeError, socket.gaierror, ConnectionError, TimeoutError, urllib.error.URLError),
-            ):
-                return ERROR_KIND_NETWORK
-    else:
-        text = str(exc_or_text)
+        if isinstance(error, ModelDestinationNotWritable) or (
+            isinstance(error, OSError) and (mm._is_permission_error(error) or error.errno == errno.EROFS)
+        ):
+            # A connect error can wrap a POSIX socket-level EACCES.
+            return ERROR_KIND_NETWORK if network_error else ERROR_KIND_NOT_WRITABLE
+        if isinstance(error, urllib.error.HTTPError):
+            network_error |= error.code in (407, 408)
+        elif isinstance(error, (offline.OfflineModeError, socket.gaierror, urllib.error.URLError)):
+            network_error = True
+        else:
+            network_error |= bool(names & mm._NETWORK_ERROR_NAMES)
 
-    lower = text.lower()
-    if not lower.strip():
+    lower = (" ".join(str(error) for error in chain) if chain else str(exc_or_text)).lower()
+    if "a file in the model folder is in use" in lower:
         return ERROR_KIND_UNKNOWN
     if any(cue in lower for cue in _TLS_CUES):
         return ERROR_KIND_TLS
     if any(cue in lower for cue in _DISK_FULL_CUES):
         return ERROR_KIND_DISK_FULL
+    if "permission denied. tried:" in lower:
+        return ERROR_KIND_NETWORK
     if any(cue in lower for cue in _NOT_WRITABLE_CUES):
         return ERROR_KIND_NOT_WRITABLE
-    if any(cue in lower for cue in _NETWORK_CUES):
+    if network_error or any(cue in lower for cue in _NETWORK_CUES):
         return ERROR_KIND_NETWORK
     return ERROR_KIND_UNKNOWN
 
@@ -165,26 +155,14 @@ def classify_model_download_error(exc_or_text: BaseException | str | None) -> st
 def model_download_next_step(error_kind: str) -> str:
     """One short plain-English sentence saying what to do for ``error_kind``. Pure (no Tk)."""
     if error_kind == ERROR_KIND_TLS:
-        return _(
-            "Check your system date and time, or ask your network administrator "
-            "to allow secure connections to huggingface.co."
-        )
+        return _("Check your computer's clock or ask your network administrator about certificate errors.")
     if error_kind == ERROR_KIND_NETWORK:
-        return _(
-            "Check your internet connection, VPN, or proxy settings (and turn off "
-            "Work offline if it is on), then try again."
-        )
+        return _("Turn off Work offline if enabled, then check your connection or try another network.")
     if error_kind == ERROR_KIND_DISK_FULL:
-        return _(
-            "Free up space on this drive or choose a different folder in "
-            "Advanced settings > Model folder, then try again."
-        )
+        return _("Free up disk space or choose another Model folder in Advanced settings.")
     if error_kind == ERROR_KIND_NOT_WRITABLE:
-        return _(
-            "Choose a folder you can write to in Advanced settings > Model folder, "
-            "then try again."
-        )
-    return _("Check your connection and available disk space, then try again.")
+        return _("Choose a model folder you can write to.")
+    return _("Wait a moment, then try the model download again.")
 
 
 def fmt_bytes(value: float | int | None) -> str:
@@ -328,19 +306,15 @@ class ModelDownloadDialog(tk.Toplevel):
             self.not_writable_dir = e.directory
             self.not_writable_reason = getattr(e, "reason", "permission")
             self.success = False
-        except PermissionError as e:
-            # Bare permission error from anywhere in the download path
-            # that wasn't wrapped — treat it like a not-writable dest so
-            # the user gets the actionable re-pick prompt, not the raw
-            # OS string.
-            self.not_writable_dir = getattr(e, "filename", None) or str(e)
-            self.success = False
         except Exception as e:  # noqa: BLE001
             # str(e) can be "" for an exception raised with no message
             # (e.g. raise ValueError()) -- fall back so `if self.error:`
             # below still shows a dialog instead of closing silently.
-            self.error = str(e) or repr(e) or "Unknown error"
             self.error_kind = classify_model_download_error(e)
+            if self.error_kind == ERROR_KIND_NOT_WRITABLE and isinstance(e, OSError) and e.filename:
+                self.not_writable_dir = str(e.filename)
+            else:
+                self.error = redact_urls(str(e) or repr(e))
             self.success = False
         finally:
             self.done = True
@@ -380,7 +354,8 @@ class ModelDownloadDialog(tk.Toplevel):
                     next_step = model_download_next_step(self.error_kind)
                     messagebox.showerror(
                         _("Model setup failed"),
-                        f"{next_step}\n\n{self.error}",
+                        next_step,
+                        detail=self.error,
                         parent=self,
                     )
                 self.destroy()
@@ -408,10 +383,8 @@ class ModelDownloadDialog(tk.Toplevel):
         else:
             title = _("Model folder not writable")
             body = _(
-                "Whisper could not write to:\n\n{folder}\n\n"
-                "It may need administrator rights, or you can choose a "
-                "different folder under your user profile.\n\n"
-                "Pick a different folder now?", folder=directory,
+                "Choose a model folder you can write to.\n\n{folder}\n\nPick a different folder now?",
+                folder=directory,
             )
         retry = messagebox.askyesno(title, body, parent=self)
         if not retry:
