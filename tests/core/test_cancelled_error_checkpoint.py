@@ -234,24 +234,64 @@ def test_selected_checkpoint_rejects_a_different_source_path(endpoint_case, monk
     assert path.read_bytes() == original
 
 
-def test_selected_checkpoint_rejects_replacement_with_same_size_and_mtime(endpoint_case, monkeypatch):
-    task, _, _ = prepare(endpoint_case, monkeypatch, resume=True)
-    task.resume_from_checkpoint = task.resume_checkpoint_id
+@pytest.mark.parametrize("when", ["before_resume", "during_preparation", "during_slice", "crash_resume",
+                                  "repair_preparation", "repair_slice"])
+def test_selected_checkpoint_rejects_replacement_with_same_size_and_mtime(endpoint_case, monkeypatch, when):
+    task, prior, _ = prepare(endpoint_case, monkeypatch, resume=True)
     source = endpoint_case.audio
+    if when.startswith("repair_"):
+        repair = cp.partials_dir() / "repaired-audio-1-abcdefgh.wav"
+        repair.write_bytes(source.read_bytes())
+        task.repair_name = repair.name
+        task.repair_identity = tr.media_audio.repair_identity(repair)
+        tr._write_periodic_checkpoint(task, prior, 1.0, "en", 0.9, None)
+        source = repair
+    if when != "crash_resume":
+        task.resume_from_checkpoint = task.resume_checkpoint_id
     stat = source.stat()
     replacement = source.with_name("replacement.wav")
-    replacement.write_bytes(b"x" * stat.st_size)
+    replacement.write_bytes(source.read_bytes()[:-1] + b"x")
     os.utime(replacement, ns=(stat.st_atime_ns, stat.st_mtime_ns))
-    replacement.replace(source)
-    assert source.stat().st_mtime_ns == stat.st_mtime_ns
-    assert source.stat().st_ino != stat.st_ino
+    path = cp.checkpoint_path(task.file_path)
+    original = path.read_bytes()
 
-    def reject_replacement(*args):
+    def replace_source():
+        replacement.replace(source)
+        assert source.stat().st_mtime_ns == stat.st_mtime_ns
+        assert source.stat().st_ino != stat.st_ino
+
+    def decoded():
         pytest.fail("replacement source reached decoding")
+        yield
 
-    monkeypatch.setattr(tr, "_prepare_task_input", reject_replacement)
+    if when.endswith("preparation"):
+        prepare_input = tr._prepare_task_input
+
+        def prepare_replacement(*args):
+            replace_source()
+            return prepare_input(*args)
+
+        monkeypatch.setattr(tr, "_prepare_task_input", prepare_replacement)
+    elif when.endswith("slice"):
+        slice_audio = tr._slice_audio_from
+
+        def slice_replacement(*args):
+            replace_source()
+            return slice_audio(*args)
+
+        monkeypatch.setattr(tr, "_slice_audio_from", slice_replacement)
+    else:
+        replace_source()
+    install_model(monkeypatch, decoded(), duration=endpoint_case.duration - 1.0)
     assert tr.resume_transcription(task) is False
-    assert cp.has_resume_checkpoint(task.file_path, task.resume_from_checkpoint)
+    if when == "crash_resume":
+        (kept,) = path.parent.glob(f"{path.name}.unverified-*")
+        assert kept.read_bytes() == original
+        assert not path.exists()
+    else:
+        assert path.read_bytes() == original
+    assert not endpoint_case.audio.with_name("tail.wav").exists()
+    assert not endpoint_case.writes
 
 
 @pytest.mark.parametrize("change", ["model", "language", "range", "track", "repair", "task"])

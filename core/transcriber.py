@@ -1589,7 +1589,7 @@ def _current_backend_and_model() -> tuple[str, str]:
     return backend, model_name
 
 
-def _note_run_identity(task: "TranscriptionTask") -> None:
+def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | None = None) -> None:
     """Record the identity of the media this run starts on for its checkpoints.
 
     Every route that can write a checkpoint calls this at run start (fresh
@@ -1597,7 +1597,7 @@ def _note_run_identity(task: "TranscriptionTask") -> None:
     by path and lives as long as the worker, so a run that skipped this would
     stamp its text with an EARLIER run's media identity.
     """
-    _checkpoint.note_source_identity(task.file_path)
+    _checkpoint.note_source_identity(task.file_path, observed=observed)
     try:
         task.identity_noted = True
     except AttributeError:
@@ -5038,7 +5038,7 @@ def resume_transcription(
         data = _checkpoint.load_checkpoint(task.file_path)
         if selected and (
             data is None or data.get("resume_id") != selected
-            or not _checkpoint.matches_resume_source(data, task.file_path)
+            or _checkpoint.matching_resume_source(data, task.file_path) is None
         ):
             return False
         if data is None:
@@ -5121,6 +5121,24 @@ def resume_transcription(
             return False
         if not _prepare_task_input(task, media):
             return True
+
+        saved_input = data
+        stamped = "source_file_stamp" in saved_input
+        observed_source = None
+
+        def input_changed() -> bool:
+            nonlocal observed_source
+            problem = _checkpoint_track_problem(task, saved_input)
+            if stamped:
+                observed_source = _checkpoint.matching_resume_source(saved_input, task.file_path)
+                if observed_source is None:
+                    problem = "the source file changed during preparation or processing"
+            if problem:
+                log(f"Resume: {problem}.", log_cb)
+            return bool(problem)
+
+        if input_changed():
+            return False
         source_end = _pcm_duration(_audio_input(task))
         saved_end = data.get("audio_end")
         if saved_end is not None and (
@@ -5145,7 +5163,7 @@ def resume_transcription(
                     or (backend and backend != "faster_whisper")):
                 _keep_checkpoint_aside(task, reason or "the saved timing has no supported tail to resume", log_cb)
                 return False
-        _note_run_identity(task)
+        _note_run_identity(task, observed=observed_source)
         if data["segments"]:
             task.resume_checkpoint_id = _checkpoint.resume_checkpoint_id(data.get("resume_id"))
         # A legacy missing key meant False even if this profile was created
@@ -5202,6 +5220,8 @@ def resume_transcription(
                 # The completed checkpoint stays as it is.
                 log("Task cancelled during resume.", log_cb)
                 return True
+            if input_changed():
+                return False
             _write_resumed_outputs(task, done_segments, done_language, speaker_count, log_cb, progress.finish)
             return True
 
@@ -5275,6 +5295,9 @@ def resume_transcription(
             # Don't delete the checkpoint — the slicer is the failure
             # mode, not the checkpoint, and the fresh transcribe will
             # overwrite the partial as it progresses anyway.
+            return False
+        if input_changed():
+            _remove_quietly(slice_path)
             return False
 
         # Demucs vocal separation must match the first half: checkpointed
@@ -5563,6 +5586,8 @@ def resume_transcription(
         # Post-pipeline must see the full ORIGINAL audio (diarisation,
         # alignment, chapters all need the whole file). Reuse the
         # existing helper unchanged.
+        if input_changed():
+            return False
         _clue_phase(task, "worker.postprocess")
         speaker_count = _run_post_pipeline(
             task, final_segments, detected_lang, log_cb, progress.diarization
@@ -5570,6 +5595,8 @@ def resume_transcription(
 
         if _handle_resume_cancelled():
             return True
+        if input_changed():
+            return False
 
         _write_resumed_outputs(task, final_segments, detected_lang, speaker_count, log_cb, progress.finish)
         elapsed = time.time() - start

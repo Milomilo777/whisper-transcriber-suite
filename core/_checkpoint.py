@@ -275,7 +275,7 @@ def config_for_resume(
     return dict(cfg)
 
 
-# Source identity (size, mtime) of the media each run started on, keyed by
+# Source identity of the media each run started on, keyed by
 # absolute path. A later stat blip must not replace it with "unknown": the
 # checkpoint then still says which media the saved segments came from.
 _RUN_IDENTITY: dict[str, os.stat_result] = {}
@@ -286,7 +286,7 @@ _RUN_IDENTITY: dict[str, os.stat_result] = {}
 UNVERIFIABLE_PREFIX = "checkpoint identity cannot be verified"
 
 
-def note_source_identity(source_path: str) -> None:
+def note_source_identity(source_path: str, *, observed: os.stat_result | None = None) -> None:
     """Remember the identity of the media a run starts on.
 
     Call once at run start, before the first checkpoint write. The note is
@@ -299,7 +299,7 @@ def note_source_identity(source_path: str) -> None:
     """
     abs_path = os.path.abspath(source_path)
     try:
-        _RUN_IDENTITY[abs_path] = os.stat(abs_path)
+        _RUN_IDENTITY[abs_path] = observed if observed is not None else os.stat(abs_path)
     except OSError:
         _RUN_IDENTITY.pop(abs_path, None)
 
@@ -323,18 +323,21 @@ def _source_file_stamp(st: os.stat_result) -> list[int]:
     return [st.st_dev, st.st_ino, st.st_mtime_ns]
 
 
-def matches_resume_source(data: dict[str, Any], source_path: str) -> bool:
-    """A selected checkpoint must name this file and match its saved identity."""
+def matching_resume_source(data: dict[str, Any], source_path: str) -> os.stat_result | None:
+    """Return the observed identity if the checkpoint still matches this file."""
     saved = data.get("source_path")
     if not isinstance(saved, str) or not saved or (
         os.path.normcase(os.path.abspath(saved)) != os.path.normcase(os.path.abspath(source_path))
     ):
-        return False
+        return None
     try:
         st = os.stat(source_path)
     except OSError:
-        return False
-    return bool(st.st_ino) and data.get("source_file_stamp") == _source_file_stamp(st)
+        return None
+    if (not st.st_ino or data.get("source_size") != st.st_size
+            or data.get("source_file_stamp") != _source_file_stamp(st)):
+        return None
+    return st
 
 
 class CheckpointNotKeptError(RuntimeError):
@@ -949,6 +952,10 @@ def media_identity_problem(data: dict[str, Any]) -> str:
     # coarser than Python's float repr suggests.
     if abs(saved_mtime - float(st.st_mtime)) > 0.001:
         return "source file mtime has changed since checkpoint"
+    if "source_file_stamp" in data and (
+        not st.st_ino or data["source_file_stamp"] != _source_file_stamp(st)
+    ):
+        return "source file identity has changed since checkpoint"
     return ""
 
 

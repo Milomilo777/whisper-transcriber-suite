@@ -23,7 +23,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Record app-initiated transcription stops as cancellations and improve diagnostics for unexpected worker exits.
 - Explain transcription memory failures in plain language.
 - Offer Resume when a failed transcription can safely continue from its own saved progress.
-- Verify the source file before resuming a failed transcription, including when a replacement has the same size and timestamp.
+- Verify the source throughout transcription recovery, including when a replacement has the same size and timestamp.
 - Use the failed job's saved progress when History also has an older interrupted run for the same file.
 - Preserve a fixed-name export published by another job while a failed transcription is resuming.
 - Keep resumed loop-guard language audit times on the original recording timeline.
