@@ -1311,7 +1311,7 @@ def _hold_session(app: Any, session: Any) -> None:
     held.append((session, len(getattr(app, "live_lines", []) or [])))
     where = str(getattr(session, "work_dir", ""))
     if getattr(session, "cleared_unsaved_text", False):
-        app.log(f"Live: the cleared text and session audio can be recovered from {where}")
+        app.log(_("You can recover the cleared live text and session audio here.\n{folder}", folder=where))
         return
     logger.info("Live session files kept until the transcript is saved: %s", where)
     app.log(f"Live: the session text and audio stay in {where} until the transcript is saved")

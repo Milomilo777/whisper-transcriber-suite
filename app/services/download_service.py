@@ -98,7 +98,7 @@ from queue import Empty
 from typing import TYPE_CHECKING, Any
 
 from app import desktop_alert
-from app.i18n import _, ngettext, pgettext
+from app.i18n import _, ngettext, pgettext, plain
 from app.domain.cookies import (
     COOKIE_BROWSERS,
     COOKIE_EXTRACTION_ERROR_RE,
@@ -4009,14 +4009,16 @@ class DownloadService:
                         app.log(f"(recovered downloaded file: {os.path.basename(recovered)})")
                     saved_path = recovered
                 else:
-                    chain_error = (
-                        "The download finished, but the file could not be told apart from others in the folder"
-                        if ambiguous else "The download finished, but the output file could not be found"
+                    notice = (
+                        _("The downloaded file could not be identified in the folder.")
+                        if ambiguous else _("The download finished, but the output file could not be found.")
                     )
-                    chain_error += (
-                        "; no subtitled video was made." if getattr(task, "make_subbed_video", False) else "."
-                    )
-                    app.log(chain_error)
+                    app.log(notice)
+                    chain_error = plain(notice)
+                    if getattr(task, "make_subbed_video", False):
+                        video_notice = _("No subtitled video was made.")
+                        app.log(video_notice)
+                        chain_error += " " + plain(video_notice)
                     status = task.status = "error"
                     task.saved_path = None
                     saved_path = None

@@ -152,7 +152,8 @@ def test_finish_fails_a_chain_whose_file_cannot_be_identified(tmp_path):
     svc._finish(task, "finished", saved_path=str(tmp_path / "Three.mp4"))  # type: ignore[arg-type]
     assert task.status == "error"
     assert "ENQUEUED" not in app.logs
-    assert any("could not be told apart" in m for m in app.logs)
+    assert "The downloaded file could not be identified in the folder." in app.logs
+    assert "No subtitled video was made." in app.logs
     assert not any("Downloaded" in m for m in app.logs)
 
 
@@ -184,7 +185,9 @@ def test_an_unidentifiable_chain_file_records_no_output(tmp_path):
     )
     svc._finish(task, "finished", saved_path=str(tmp_path / "Three.mp4"))  # type: ignore[arg-type]
     assert len(rows) == 1 and rows[0][:3] == (5, "error", [])
-    assert "no subtitled video was made" in rows[0][3]
+    assert rows[0][3] == (
+        "The downloaded file could not be identified in the folder. No subtitled video was made."
+    )
     assert task.status == "error"
     assert not getattr(task, "saved_path", None)
 

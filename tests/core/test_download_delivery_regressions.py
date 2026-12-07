@@ -42,6 +42,26 @@ def test_completion_without_a_file_records_an_error(service, tmp_path, announced
     assert "could not be found" in row["error"]
 
 
+@pytest.mark.parametrize("ambiguous", [False, True])
+def test_missing_download_explains_the_result_in_the_ui_language(service, monkeypatch, ambiguous):
+    from app import i18n
+    from tests.app.i18n_walk import is_pseudo_marked
+
+    svc, task = service
+    task.make_subbed_video = True
+    svc.app.history.finish_download.return_value = True
+    monkeypatch.setattr(svc, "_find_recovered_path", lambda *_: (None, ambiguous))
+    language = i18n.current_language()
+    try:
+        i18n.set_language(i18n.PSEUDO_LOCALE)
+        svc._finish(task, "finished", None)
+    finally:
+        i18n.set_language(language)
+    messages = [call.args[0] for call in svc.app.log.call_args_list]
+    assert len(messages) == 2 and all(is_pseudo_marked(line) for line in messages)
+    assert task.status == "error"
+
+
 def test_missing_caption_export_does_not_recover_a_media_file(service, tmp_path):
     svc, task = service
     task.caption_only = True

@@ -256,6 +256,24 @@ def test_clear_while_listening_keeps_unsaved_session_artifacts(tmp_path, finish)
         session.stop()
 
 
+def test_live_clear_recovery_notice_uses_the_ui_language(tmp_path):
+    from app import i18n
+    from tests.app.i18n_walk import is_pseudo_marked
+
+    logs = []
+    app = types.SimpleNamespace(log=logs.append)
+    session = types.SimpleNamespace(unsaved_text=True, cleared_unsaved_text=True, work_dir=tmp_path)
+    language = i18n.current_language()
+    try:
+        i18n.set_language(i18n.PSEUDO_LOCALE)
+        live_tab._hold_session(app, session)
+    finally:
+        i18n.set_language(language)
+    assert len(logs) == 1
+    assert is_pseudo_marked(logs[0])
+    assert f"\n{tmp_path}" in logs[0]
+
+
 def test_save_before_clear_does_not_mark_new_text_saved(tmp_path, monkeypatch):
     app = _make_app(None, None, tmp_path)
     app.live_lines.append("before clear")
