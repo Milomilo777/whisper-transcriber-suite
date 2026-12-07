@@ -40,6 +40,32 @@ def test_activate_safe_mode_is_noop_when_no_config(tmp_path, monkeypatch, capsys
     assert "no config to back up" in out
 
 
+@pytest.mark.parametrize("has_config", [False, True])
+def test_safe_mode_preserves_recovery_files_without_restoring_old_settings(
+    tmp_path, monkeypatch, has_config,
+):
+    import gui
+    from core import config
+
+    monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path))
+    cfg_path = Path(config.config_path())
+    cfg_path.parent.mkdir(parents=True, exist_ok=True)
+    files = {cfg_path.with_suffix(".json.bak"): '{"hub_folder": "/old"}',
+             cfg_path.with_suffix(".json.corrupt"): "damaged"}
+    if has_config:
+        files[cfg_path] = '{"hub_folder": "/new"}'
+    for path, data in files.items():
+        path.write_text(data, encoding="utf-8")
+    gui._activate_safe_mode()
+    loaded = config.load_config(fetch_online=False)
+    assert loaded["hub_folder"] == ""
+    assert loaded["quick_start_done"] is False
+    for path, data in files.items():
+        assert not path.exists()
+        backup, = path.parent.glob(f"{path.name}.safemode_backup-*")
+        assert backup.read_text(encoding="utf-8") == data
+
+
 def test_activate_safe_mode_handles_rename_failure(tmp_path, monkeypatch, capsys):
     """When os.replace fails (permission denied, antivirus lock),
     the function must print to stderr and return — never raise.
@@ -58,6 +84,30 @@ def test_activate_safe_mode_handles_rename_failure(tmp_path, monkeypatch, capsys
     _gui._activate_safe_mode()  # must not raise
     err = capsys.readouterr().err
     assert "could not back up config" in err
+
+
+def test_safe_mode_restores_recovery_chain_after_partial_failure(tmp_path, monkeypatch, capsys):
+    import gui
+    from core import config
+
+    cfg_path = tmp_path / "config.json"
+    files = {cfg_path: "current", cfg_path.with_suffix(".json.corrupt"): "damaged",
+             cfg_path.with_suffix(".json.bak"): "previous"}
+    for path, data in files.items():
+        path.write_text(data, encoding="utf-8")
+    monkeypatch.setattr(config, "config_path", lambda: str(cfg_path))
+    replace = os.replace
+
+    def locked_current(source, dest):
+        if Path(source) == cfg_path:
+            raise PermissionError("locked")
+        replace(source, dest)
+
+    monkeypatch.setattr(os, "replace", locked_current)
+    gui._activate_safe_mode()
+    assert "could not back up config" in capsys.readouterr().err
+    assert {path: path.read_text(encoding="utf-8") for path in files} == files
+    assert not list(tmp_path.glob("*.safemode_backup-*"))
 
 
 def test_main_safe_mode_flag_stripped_before_argparse(monkeypatch, tmp_path):

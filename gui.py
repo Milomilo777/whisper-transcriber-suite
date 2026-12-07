@@ -461,32 +461,37 @@ def _build_argparser() -> argparse.ArgumentParser:
 
 
 def _activate_safe_mode() -> None:
-    """Move the user's config aside + force fresh defaults this run.
-
-    Used by ``--safe-mode``. Renames
-    ``%LOCALAPPDATA%\\WhisperTranscriberSuite\\config.json`` to
-    ``config.json.safemode_backup-<timestamp>`` so the next launch
-    of ``load_config()`` returns ``DEFAULT_CONFIG`` with empty
-    ``hub_folder`` — the first-run dialog fires fresh. The user's
-    real config is preserved (renamed, not deleted) so they can
-    swap it back if they want.
-
-    Idempotent: if the config file doesn't exist (clean profile),
-    this is a no-op.
-    """
+    """Preserve the config and its recovery files, then start fresh."""
     import os
     import time
-    from core.config import config_path
+    import uuid
+    from core.config import _SAVE_LOCK, _config_file_lock, config_path
 
     cfg_path = config_path()
-    if not os.path.exists(cfg_path):
+    paths = (cfg_path + ".bak", cfg_path + ".corrupt", cfg_path)
+    if not any(os.path.exists(path) for path in paths):
         print(f"[safe-mode] no config to back up at {cfg_path}", flush=True)
         return
-    stamp = time.strftime("%Y%m%d-%H%M%S")
-    backup = f"{cfg_path}.safemode_backup-{stamp}"
+    stamp = time.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex
+    moved: list[tuple[str, str]] = []
     try:
-        os.replace(cfg_path, backup)
-        print(f"[safe-mode] config backed up to {backup}", flush=True)
+        with _SAVE_LOCK, _config_file_lock(cfg_path):
+            try:
+                for path in paths:
+                    if os.path.exists(path):
+                        backup = f"{path}.safemode_backup-{stamp}"
+                        os.replace(path, backup)
+                        moved.append((path, backup))
+            except OSError:
+                for path, backup in reversed(moved):
+                    try:
+                        os.replace(backup, path)
+                    except OSError as error:
+                        print(f"[safe-mode] recovery file remains at {backup}: {error}",
+                              file=sys.stderr, flush=True)
+                raise
+        for _, backup in moved:
+            print(f"[safe-mode] config backed up to {backup}", flush=True)
         print("[safe-mode] launching with default config + fresh "
               "first-run hub dialog.", flush=True)
     except OSError as e:
