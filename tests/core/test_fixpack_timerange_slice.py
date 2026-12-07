@@ -7,6 +7,7 @@ starting at 00:00:05); these tests lock the behaviour in hermetically.
 """
 from __future__ import annotations
 
+from pathlib import Path
 import sys
 import types
 from typing import Any, NamedTuple
@@ -57,6 +58,25 @@ class FSeg(NamedTuple):
 class _Info(NamedTuple):
     language: str = "en"
     language_probability: float = 0.9
+
+
+def test_repeated_slices_keep_the_first_slice_intact(transcriber, monkeypatch, tmp_path):
+    tr = transcriber
+    ffmpeg_runs = []
+
+    def fake_ffmpeg(cmd, **kwargs):
+        ffmpeg_runs.append(cmd[cmd.index("-ss") + 1])
+        Path(cmd[-1]).write_text(ffmpeg_runs[-1], encoding="utf-8")
+        return types.SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(tr.subprocess, "run", fake_ffmpeg)
+    first = Path(tr._slice_audio_from("same.wav", 3, tmp_path))
+    second = Path(tr._slice_audio_from("same.wav", 8, tmp_path))
+
+    assert first != second
+    assert first.read_text(encoding="utf-8") == "3.000"
+    assert second.read_text(encoding="utf-8") == "8.000"
+    assert tr._checkpoint._SLICE_NAME.fullmatch(second.name)
 
 
 # ---- _shift_segments (pure offset logic) -----------------------------------

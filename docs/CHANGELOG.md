@@ -28,6 +28,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Preserve a fixed-name export published by another job while a failed transcription is resuming.
 - Keep resumed loop-guard language audit times on the original recording timeline.
 - Let users cancel transcription while the model is still loading.
+- Let users cancel a resumed transcription while its model is still loading.
+- Keep separate audio slices when the decoder retries the same recording.
+- Preserve decoded text for timing recovery when the decoder reports an invalid timestamp.
+- Show progress for the remaining audio when a time range has only a start time.
+- Keep saved cue timings when a resumed audio slice ends early.
 - Keep live recordings from being marked incomplete when a worker takes a chunk immediately.
 - Preserve silence filtering when faster-whisper resumes decoding after CUDA runs out of memory.
 - Keep finished Gemini chunks when preparing a later chunk fails.

@@ -211,6 +211,93 @@ def test_resume_tail_caps_after_offset_on_original_timeline(endpoint_case, monke
     assert last["words"][0]["end"] == pytest.approx(case.duration)
 
 
+def test_resume_cancels_while_waiting_for_lazy_model(endpoint_case, monkeypatch):
+    task = output_task(endpoint_case)
+    tr._write_periodic_checkpoint(
+        task, [{"start": 0, "end": 1, "text": "saved"}], 1, "en", 0.9, None,
+    )
+    checkpoint = cp.checkpoint_path(task.file_path)
+    saved = checkpoint.read_bytes()
+    monkeypatch.setattr(tr, "MODEL_READY", False)
+    sleeps = []
+
+    def cancel_during_wait(seconds):
+        assert not sleeps, "resume kept waiting after cancellation"
+        sleeps.append(seconds)
+        task.cancelled = True
+
+    monkeypatch.setattr(tr.time, "sleep", cancel_during_wait)
+    assert tr.resume_transcription(task)
+    assert sleeps == [0.5] and checkpoint.read_bytes() == saved
+    assert not task.output_paths
+
+
+@pytest.mark.parametrize("clock", [float("nan"), float("inf")], ids=["nan", "inf"])
+def test_nonfinite_segment_end_preserves_text_before_progress(endpoint_case, monkeypatch, clock):
+    task = output_task(endpoint_case)
+    install_model(monkeypatch, [Segment(0, 0.8, "prefix"), Segment(1, clock, "bad clock"),
+                               Segment(1.4, 2.0, "tail after bad clock")])
+    with pytest.raises(RuntimeError, match="Recovery data:"):
+        tr.transcribe(task, progress_cb=lambda _: None)
+    records = [json.loads(path.read_text(encoding="utf-8"))
+               for path in cp.partials_dir().glob("*.timing-recovery.json")]
+    assert any([cue["text"] for cue in row["segments"]]
+               == ["prefix", "bad clock", "tail after bad clock"] for row in records)
+    saved = json.loads(cp.checkpoint_path(task.file_path).read_text(encoding="utf-8"))
+    assert [cue["text"] for cue in saved["segments"]] == ["prefix"]
+
+
+def test_start_only_clip_progress_uses_remaining_duration(endpoint_case, monkeypatch):
+    task = output_task(endpoint_case)
+    task.clip_start = 1.0
+    monkeypatch.setitem(tr.config, "diarization_enabled", False)
+    install_model(monkeypatch, [Segment(0.0, 1.2)], duration=1.488)
+    progress = []
+
+    tr.transcribe(task, progress_cb=progress.append)
+
+    assert 79 in progress  # 1.2 of 1.488 seconds, with one point reserved for export
+
+
+@pytest.mark.parametrize("tail_has_speech", [False, True])
+def test_shortened_resume_slice_does_not_shorten_saved_cue(endpoint_case, monkeypatch, tail_has_speech):
+    case = endpoint_case
+    media = case.audio.with_suffix(".mp3")
+    media.write_bytes(case.audio.read_bytes())
+    case.audio = media
+    task = output_task(case)
+    original_pcm_duration = tr._pcm_duration
+    monkeypatch.setattr(tr, "_pcm_duration", lambda path: (
+        None if str(path) == task.file_path else original_pcm_duration(path)
+    ))
+    task._audio_end = case.duration
+    tr._write_periodic_checkpoint(
+        task, [{"start": 0, "end": 2.47, "text": "saved cue"}], 2.4, "en", 0.9, None,
+    )
+    tail = [Segment(0.01, 0.065, "new cue")] if tail_has_speech else []
+    install_model(monkeypatch, tail, duration=0.05)
+
+    assert tr.resume_transcription(task)
+    cues = case.writes[-1]
+    assert cues[0] == {"start": 0, "end": 2.47, "text": "saved cue"}
+    assert len(cues) == 1 + tail_has_speech
+    if tail_has_speech:
+        assert cues[1]["text"] == "new cue"
+        assert cues[1]["end"] == pytest.approx(2.45)
+
+
+def test_resume_progress_ignores_a_nonfinite_loop_guard_tick(endpoint_case, monkeypatch):
+    task = output_task(endpoint_case)
+    tr._write_periodic_checkpoint(
+        task, [{"start": 0, "end": 1, "text": "saved"}], 1, "en", 0.9, None,
+    )
+    install_model(monkeypatch, [tr._loop_guard.LoopGuardTick(float("inf")),
+                               Segment(0.1, 0.5, "new")])
+
+    assert tr.resume_transcription(task, progress_cb=lambda _: None)
+    assert [cue["text"] for cue in endpoint_case.writes[-1]] == ["saved", "new"]
+
+
 @pytest.mark.parametrize(("captured", "cursor", "second_aligned_end"), [
     (1, 5.25, 6.18),
     (2, 6.18, 6.18),

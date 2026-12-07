@@ -26,6 +26,7 @@ import time
 import dataclasses
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
+from itertools import count
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
@@ -1001,6 +1002,12 @@ def _positive_duration(value: Any) -> float | None:
     return duration if math.isfinite(duration) and duration > 0 else None
 
 
+def _decode_percent(position: float, span: float, *, ceiling: int = 100) -> int:
+    if not math.isfinite(position) or not span > 0:
+        return 0
+    return int(min(ceiling, max(0.0, position / span * 100)))
+
+
 def _pcm_duration(path: str) -> float | None:
     """Verify the final PCM frame, without decoding another whole input."""
     import wave
@@ -1204,8 +1211,9 @@ def _enforce_audio_end(
     task: TranscriptionTask, segments: list[dict[str, Any]],
     *, recovery: Callable[[], list[dict[str, Any]]] | None = None,
     log_cb: Callable[[str], None] | None = None,
+    audio_end: float | None = None,
 ) -> None:
-    end = _positive_duration(getattr(task, "_audio_end", None))
+    end = _positive_duration(audio_end if audio_end is not None else getattr(task, "_audio_end", None))
     if end is None:
         return
     try:
@@ -1297,11 +1305,12 @@ def _enforce_decoded_audio_end(
     convert: Callable[[Any], dict[str, Any]],
     runner: Any = None,
     log_cb: Callable[[str], None] | None = None,
+    audio_end: float | None = None,
 ) -> None:
     try:
         # This writes the initial raw record BEFORE advancing the lazy decoder.
         original_count = len(bounded)
-        _enforce_audio_end(task, bounded, recovery=recovery, log_cb=log_cb)
+        _enforce_audio_end(task, bounded, recovery=recovery, log_cb=log_cb, audio_end=audio_end)
         if len(bounded) < original_count and runner is not None:
             # Preserve subsequent raw tail cues without a loop-guard restart.
             runner._timing_tail_seen = True
@@ -4080,7 +4089,7 @@ def transcribe(
         progress_span = (
             float(_clip_end_v) - _clip_start_s
             if (_clip_end_v and float(_clip_end_v) > _clip_start_s)
-            else duration
+            else max(0.0, duration - _clip_start_s)
         )
 
         # Time range: pre-slice the [clip_start, clip_end] span with a fast
@@ -4274,10 +4283,7 @@ def transcribe(
                 if _handle_cancelled():
                     return
 
-                percent = (
-                    min(100, max(0, int(((seg.end - _clip_start_s) / progress_span) * 100)))
-                    if progress_span else 0
-                )
+                percent = _decode_percent(float(seg.end) - _clip_start_s, progress_span)
                 # The decoded media length is authoritative for speed readouts.
                 pos = float(seg.end)
                 meter.update(min(pos, audio_end) if audio_end is not None else pos)
@@ -4793,6 +4799,9 @@ def _close_iterator_quietly(iterator: Any) -> None:
         pass
 
 
+_SLICE_SEQUENCE = count()
+
+
 def _slice_audio_from(
     source_path: str,
     start_seconds: float,
@@ -4822,9 +4831,8 @@ def _slice_audio_from(
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     sha = _checkpoint.source_key(source_path)
-    # Include pid + thread so two concurrent resume attempts on the
-    # same file don't clobber each other's slice.
-    slice_path = out_dir / f"{sha}.{os.getpid()}-{threading.get_ident()}.slice.wav"
+    # A retry can run while its previous decoder still owns the old slice.
+    slice_path = out_dir / f"{sha}.{os.getpid()}-{next(_SLICE_SEQUENCE)}.slice.wav"
 
     ffmpeg = bundled_binary("ffmpeg")
     cmd = [
@@ -5148,7 +5156,8 @@ def resume_transcription(
         ):
             _keep_checkpoint_aside(task, "the saved audio extent is invalid", log_cb)
             return False
-        task._audio_end = _positive_duration(saved_end) or source_end
+        saved_audio_end = _positive_duration(saved_end)
+        task._audio_end = saved_audio_end or source_end
         data, timing_recovered = _recover_checkpoint_timing(task, data, log_cb)
         if timing_recovered:
             # Dropping an unplaced suffix makes this a partial transcript.
@@ -5272,6 +5281,9 @@ def resume_transcription(
         while not MODEL_READY:
             if MODEL_ERROR:
                 raise RuntimeError(MODEL_ERROR)
+            if task.cancelled:
+                log("Task cancelled during resume.", log_cb)
+                return True
             time.sleep(0.5)
 
         # Same per-file lazy-load as transcribe(): the worker may have
@@ -5399,6 +5411,11 @@ def resume_transcription(
                 )
             _remember_audio_end(task, transcribe_slice, info, offset=last_end_time)
             audio_end = task._audio_end
+            if saved_audio_end is not None:
+                # A short seek can limit newly decoded cues, but it cannot
+                # shorten the verified source timeline of the saved prefix.
+                task._audio_end = saved_audio_end
+                audio_end = min(audio_end, saved_audio_end) if audio_end is not None else saved_audio_end
             if audio_end is not None:
                 meter.end_pos = audio_end
             _enforce_audio_end(task, prior_segments, log_cb=log_cb)
@@ -5487,9 +5504,7 @@ def resume_transcription(
                     # A dropped loop copy: cancel, pause and progress only.
                     if progress_cb:
                         if total_dur > 0.0:
-                            progress_cb(
-                                min(99, int((seg.end + last_end_time) / total_dur * 100))
-                            )
+                            progress_cb(_decode_percent(pos, total_dur, ceiling=99))
                         else:
                             progress_cb(99)
                     continue
@@ -5499,7 +5514,7 @@ def resume_transcription(
                 _enforce_decoded_audio_end(
                     task, bounded, recovery=lambda: prior_segments + new_segments_data + [d],
                     remaining=new_segments_iter, convert=_resume_segment,
-                    runner=runner, log_cb=log_cb,
+                    runner=runner, log_cb=log_cb, audio_end=audio_end,
                 )
                 if not bounded:
                     continue
@@ -5512,7 +5527,7 @@ def resume_transcription(
                     # resumed tail. Fall back to a flat 99 only if duration
                     # is unknown (ffprobe failed).
                     if total_dur > 0.0:
-                        progress_cb(min(99, int(d["end"] / total_dur * 100)))
+                        progress_cb(_decode_percent(float(bounded[0]["end"]), total_dur, ceiling=99))
                     else:
                         progress_cb(99)
 
