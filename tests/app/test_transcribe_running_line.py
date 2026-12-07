@@ -6,6 +6,7 @@ pure part needs no Tk; the last test builds the window.
 """
 from __future__ import annotations
 
+import threading
 import tkinter as tk
 from unittest.mock import patch
 
@@ -134,8 +135,10 @@ def test_the_idle_tick_does_not_touch_the_box_file(app, tmp_path, monkeypatch) -
     (a path on a sleeping network share would stall the window each time). The box's own
     trace still redraws the line when the text changes."""
     from app.widgets import tabs
+    from core import watcher
 
     calls: list[str] = []
+    monkeypatch.setattr(watcher, "cached_media_duration", lambda _path: None)
     real = tabs.file_ready_state
     monkeypatch.setattr(tabs, "file_ready_state", lambda text, *a, **k: calls.append(text) or real(text, *a, **k))
     media = tmp_path / "talk.mp3"
@@ -153,3 +156,82 @@ def test_the_idle_tick_does_not_touch_the_box_file(app, tmp_path, monkeypatch) -
 def test_a_stand_in_without_a_queue_list_shows_nothing() -> None:
     """Window tests stub App attributes with functions; the line must not iterate one."""
     assert running_job_line("", lambda: None) == (None, "")  # type: ignore[arg-type]
+
+
+def test_ready_line_probes_unlisted_media_off_the_tk_thread(app, tmp_path, monkeypatch):
+    from core import watcher
+
+    first = tmp_path / "notes.txt"
+    second = tmp_path / "recording.amr"
+    for path in (first, second):
+        path.write_bytes(b"x")
+    release_first = threading.Event()
+    first_started = threading.Event()
+    calls = []
+    threads = []
+
+    def probe(path):
+        on_tk_thread = threading.current_thread() is threading.main_thread()
+        calls.append((path, on_tk_thread))
+        if path == str(first) and not on_tk_thread:
+            first_started.set()
+            release_first.wait(5)
+        return path == str(second)
+
+    real_start = threading.Thread.start
+
+    def start(thread):
+        if thread.name == "ready-line-probe":
+            threads.append(thread)
+        return real_start(thread)
+
+    monkeypatch.setattr(watcher, "_ffprobe_has_audio", probe)
+    monkeypatch.setattr(watcher, "cached_media_duration", lambda path: None)
+    monkeypatch.setattr(threading.Thread, "start", start)
+    try:
+        app.fv.set(str(first))
+        assert all(not on_tk for _, on_tk in calls)
+        assert first_started.wait(5)
+        app.fv.set(str(second))
+        assert all(not on_tk for _, on_tk in calls)
+    finally:
+        release_first.set()
+    for i in range(2):
+        threads[i].join(timeout=5)
+        assert not threads[i].is_alive()
+        app.sync_transcribe_ready()
+    assert app.transcribe_ready_var.get().startswith("Ready: recording.amr")
+    app.fv.set(str(first))
+    assert "not an audio or video file" in app.transcribe_ready_var.get()
+    assert calls == [(str(first), False), (str(second), False)]
+
+
+def test_ready_line_recovers_from_a_failed_probe_thread_launch(app, tmp_path, monkeypatch):
+    from core import watcher
+
+    first = tmp_path / "first.amr"
+    second = tmp_path / "second.amr"
+    for path in (first, second):
+        path.write_bytes(b"x")
+    attempts = []
+    threads = []
+    real_start = threading.Thread.start
+
+    def start(thread):
+        if thread.name == "ready-line-probe":
+            attempts.append(thread.name)
+            if len(attempts) == 1:
+                raise RuntimeError("thread quota exhausted")
+            threads.append(thread)
+        return real_start(thread)
+
+    monkeypatch.setattr(watcher, "_ffprobe_has_audio", lambda path: True)
+    monkeypatch.setattr(watcher, "cached_media_duration", lambda path: None)
+    monkeypatch.setattr(threading.Thread, "start", start)
+    app.fv.set(str(first))
+    app.fv.set(str(second))
+    assert len(attempts) == 2
+    threads[0].join(timeout=5)
+    assert not threads[0].is_alive()
+    app.sync_transcribe_ready()
+    assert app.transcribe_ready_var.get().startswith("Ready: second.amr")

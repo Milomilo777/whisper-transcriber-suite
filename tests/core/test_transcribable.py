@@ -3,7 +3,7 @@
 A known media extension is accepted without running ffprobe; any other file is accepted
 only when ffprobe finds an audio stream in it (formats the extension list does not name),
 so a README picked by mistake is turned away instead of queued as a job that fails. When
-ffprobe cannot answer, the file is accepted and that non-answer is not remembered.
+ffprobe cannot answer, the file is accepted and that non-answer is remembered for that version.
 """
 from __future__ import annotations
 
@@ -65,11 +65,14 @@ def test_the_answer_is_cached_until_the_file_changes(tmp_path, probes):
     assert len(probes) == 2
 
 
-def test_no_answer_accepts_the_file_and_asks_again_next_time(tmp_path, probes):
+def test_no_answer_is_cached_as_accepted_until_the_file_changes(tmp_path, probes):
     path = _touch(tmp_path, "locked.bin")
     assert watcher.is_transcribable(path)
     assert watcher.is_transcribable(path)
-    assert len(probes) == 2, "a failed probe must not be cached"
+    assert probes == [path]
+    _touch(tmp_path, "locked.bin", b"changed")
+    assert watcher.is_transcribable(path)
+    assert probes == [path, path]
 
 
 @pytest.mark.parametrize("error", [

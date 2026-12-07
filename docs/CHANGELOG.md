@@ -80,6 +80,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Treat a voiceprint runtime that fails to load as unavailable.
 - Check speaker detection availability without loading its native library in the app or transcription worker.
 - Honor custom automatic speaker clustering thresholds.
+- Keep the Transcribe file field responsive while checking unfamiliar media formats.
+- Detect files moved into a watched folder reached through a symbolic link or directory junction.
+- Ignore videos moved into subfolders of a watched folder.
 
 ## [2.5.0] - 2026-11-26
 

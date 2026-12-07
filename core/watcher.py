@@ -13,6 +13,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import stat
 import subprocess
 import threading
 import unicodedata
@@ -20,6 +21,7 @@ from typing import Any, Callable
 
 from .burn_subs import is_burn_temp, is_own_output, is_reserved
 from .media_types import MEDIA_EXTENSIONS
+from .paths import same_file
 
 logger = logging.getLogger(__name__)
 
@@ -87,28 +89,35 @@ def is_transcribable(path: str) -> bool:
     """
     if is_media_file(path):
         return True
-    try:
-        st = os.stat(path)
-    except OSError:
+    key = _file_key(path)
+    if key is None:
         return False
-    if not os.path.isfile(path):
-        return False
-    key = (path, st.st_size, st.st_mtime_ns)
-    known = _probe_cache.get(key)
+    with _probe_lock:
+        known = _probe_cache.get(key)
     if known is not None:
         return known
-    answer = _ffprobe_has_audio(path)
-    if answer is None:
-        return True
-    if len(_probe_cache) >= _PROBE_CACHE_MAX:
-        _probe_cache.clear()
-    _probe_cache[key] = answer
+    answer = _ffprobe_has_audio(path) is not False
+    with _probe_lock:
+        if len(_probe_cache) >= _PROBE_CACHE_MAX and key not in _probe_cache:
+            _probe_cache.pop(next(iter(_probe_cache)))
+        _probe_cache[key] = answer
     return answer
 
 
-# ffprobe's definite answers per file version (path, size, mtime_ns); the file
-# ready line asks on every edit of the File or video link box.
+def cached_transcribable(path: str) -> bool | None:
+    """Cached readiness for this file version, or None when ffprobe is needed."""
+    if is_media_file(path):
+        return True
+    key = _file_key(path)
+    if key is None:
+        return False
+    with _probe_lock:
+        return _probe_cache.get(key)
+
+
+# Readiness per file version, including the decision to accept after a failed probe.
 _probe_cache: dict[tuple[str, int, int], bool] = {}
+_probe_lock = threading.Lock()
 _PROBE_CACHE_MAX = 64
 
 
@@ -141,6 +150,8 @@ def _file_key(path: str) -> tuple[str, int, int] | None:
     try:
         st = os.stat(path)
     except OSError:
+        return None
+    if not stat.S_ISREG(st.st_mode):
         return None
     return (path, st.st_size, st.st_mtime_ns)
 
@@ -217,24 +228,23 @@ def watch_skip_reason(path: str) -> str:
 
 
 def _is_inside(folder: str, path: bytes | str) -> bool:
-    """True when ``path`` resolves to a location inside ``folder``.
-
-    Used to filter ``on_moved`` events: some watchdog backends also report
-    a move OUT of the watched folder (source inside, destination outside),
-    and enqueueing a file that just left the folder would be wrong.
-    """
+    """Match moves into the watched directory itself, including via an alias."""
     if isinstance(path, bytes):
-        path = path.decode("utf-8", "replace")
+        path = os.fsdecode(path)
     if not path:
         return False
-    # macOS can report an NFD path for a folder stored in NFC (or the reverse).
-    folder = unicodedata.normalize("NFC", folder)
-    path = unicodedata.normalize("NFC", path)
+    # Compare directories so a moved symlink to a media file is treated like
+    # a created one. Resolve aliases before normalizing macOS Unicode names.
     try:
-        rel = os.path.relpath(os.path.abspath(path), os.path.abspath(folder))
-    except (OSError, ValueError):  # e.g. different drive on Windows
+        parent = os.path.realpath(os.path.dirname(os.path.abspath(path)))
+        watched = os.path.realpath(folder)
+    except (OSError, ValueError):
         return False
-    return rel != os.pardir and not rel.startswith(os.pardir + os.sep)
+    return (
+        unicodedata.normalize("NFC", os.path.normcase(parent))
+        == unicodedata.normalize("NFC", os.path.normcase(watched))
+        or same_file(parent, watched)
+    )
 
 
 def is_available() -> bool:

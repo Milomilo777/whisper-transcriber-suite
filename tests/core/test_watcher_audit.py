@@ -23,3 +23,25 @@ def test_is_inside_handles_nfd_nfc_mismatch():
     folder_nfc = unicodedata.normalize('NFC', folder)
     path_nfd = unicodedata.normalize('NFD', path)
     assert watcher._is_inside(folder_nfc, path_nfd)
+
+
+def test_is_inside_accepts_native_events_from_a_watched_folder_alias(tmp_path, monkeypatch):
+    alias = str(tmp_path / "alias" / "inbox")
+    target = str(tmp_path / "canonical" / "inbox")
+    realpath = watcher.os.path.realpath
+    monkeypatch.setattr(watcher.os.path, "realpath", lambda path: target if path == alias else realpath(path))
+    assert watcher._is_inside(alias, str(tmp_path / "canonical" / "inbox" / "clip.mp4"))
+
+
+def test_is_inside_rejects_moves_into_an_archive_subfolder(tmp_path):
+    assert not watcher._is_inside(str(tmp_path), str(tmp_path / "done" / "clip.mp4"))
+
+
+def test_is_inside_matches_directory_identity_on_a_case_insensitive_volume(tmp_path, monkeypatch):
+    folder = tmp_path / "Watch"
+    variant = tmp_path / "watch"
+    monkeypatch.setattr(watcher.os.path, "realpath", lambda path: path)
+    monkeypatch.setattr(watcher.os.path, "normcase", lambda path: path)
+    monkeypatch.setattr(watcher.os.path, "exists", lambda path: path in (str(folder), str(variant)))
+    monkeypatch.setattr(watcher.os.path, "samefile", lambda a, b: {a, b} == {str(folder), str(variant)})
+    assert watcher._is_inside(str(folder), str(variant / "clip.mp4"))
