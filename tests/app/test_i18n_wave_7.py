@@ -676,7 +676,7 @@ def tk_root() -> Iterator[None]:
 
 def _host_class() -> type:
     names = (
-        "_build_menu", "_populate_recent_menu", "_refresh_update_signs", "menu_row",
+        "_build_menu", "_populate_recent_menu", "_refresh_update_signs", "menu_row", "_post_task_menu",
         "download_menu_row", "_bulk_task_menu", "_bulk_download_menu", "_resumable_tasks",
         "_task_has_checkpoint", "_show_about", "_ask_convert_format", "_build_tabs",
         "show_last_result", "_offer_optional_install", "_finish_optional_install",
@@ -772,10 +772,13 @@ def capture_tk(mp: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, list[str]]:
 
         mp.setattr(_checkpoint, "has_checkpoint", lambda _p: True)
         event = types.SimpleNamespace(x=0, y=0, x_root=0, y_root=0)
-        host.tree = types.SimpleNamespace(identify_row=lambda _y: "i1", selection=lambda: (),
+        host.tree = types.SimpleNamespace(identify_row=lambda _y: "i1", selection=lambda: ("i1",),
                                           selection_set=lambda _i: None)
+        host._closing = False
+        host._run_input_check = lambda work, done: done(work())
         for status in ("waiting", "running", "paused", "finished", "cancelled", "error"):
-            t = types.SimpleNamespace(status=status, file_path=MEDIA, output_paths=[],
+            path = str(tmp_path / "missing.wav") if status == "error" else MEDIA
+            t = types.SimpleNamespace(status=status, file_path=path, output_paths=[],
                                       language="", detected_language="")
             host.row_map = {"i1": t}
             host.menu_row(event)

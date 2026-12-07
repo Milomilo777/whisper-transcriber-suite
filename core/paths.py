@@ -156,3 +156,84 @@ def _ensure_executable(path: str) -> None:
             os.chmod(path, st.st_mode | 0o111)
     except OSError:
         pass
+
+
+def render_filename_template(
+    template: str,
+    *,
+    base: str,
+    ext: str,
+    lang: str = "",
+    speaker_count: int = 0,
+    date: str | None = None,
+) -> str:
+    """Expand the ``output_filename_template`` config string.
+
+    Tokens supported: ``{base}``, ``{ext}``, ``{lang}``, ``{date}``,
+    ``{speaker_count}``. Missing tokens silently render as empty. Any
+    other ``{name}`` token is preserved verbatim so a typo doesn't
+    yield a confusing FileNotFound at write time.
+
+    Safety:
+      * Positional ``{0}`` (or any IndexError-raising shape) falls
+        back to the legacy ``"{base}.{ext}"`` layout.
+      * Malformed templates (unbalanced braces, attribute access)
+        fall back to the legacy layout — a corrupt config never
+        blocks a write.
+      * Path-traversal is rejected after render: the resolved
+        absolute path must stay under the directory of ``base``.
+        ``../etc/passwd.srt`` and similar escapes fall back to the
+        legacy layout.
+
+    ``base`` is the input-file stem *with* its directory prefix. That
+    keeps writes next to the source media by default; the user can
+    still pull files into a sibling folder by prefixing with e.g.
+    ``"transcripts/{base}.{ext}"`` — split paths are honoured by the
+    later ``os.makedirs(dirname, exist_ok=True)``.
+    """
+    import datetime as _dt
+
+    fields: dict[str, str] = {
+        "base": base,
+        "ext": ext,
+        "lang": (lang or "").strip(),
+        "speaker_count": str(int(speaker_count)) if speaker_count else "",
+        "date": date if date is not None else _dt.date.today().isoformat(),
+    }
+
+    class _Fmt(dict):
+        def __missing__(self, key: str) -> str:
+            # Preserve unknown tokens verbatim so the user can see the
+            # typo rather than getting a silent ENOENT.
+            return "{" + key + "}"
+
+    legacy = f"{base}.{ext}"
+    try:
+        rendered = template.format_map(_Fmt(fields))
+    except (IndexError, KeyError, ValueError, TypeError, AttributeError):
+        # Malformed template (unbalanced braces, positional `{0}`,
+        # attribute access in a token, etc.). Fall back to the safe
+        # legacy layout so a corrupt config never blocks a write.
+        return legacy
+
+    # Path-traversal guard. ``base`` always has a directory prefix
+    # (the source media's folder); a rendered path that resolves
+    # outside that root means the template tried to escape via
+    # ``../`` segments. Reject and fall back rather than write into
+    # an unintended location.
+    try:
+        base_dir = os.path.dirname(os.path.abspath(base)) or os.path.abspath(".")
+        rendered_abs = os.path.abspath(rendered)
+        # On Windows os.path.commonpath rejects mixed-drive args; in
+        # that case the template is clearly escaping (different drive
+        # letter than base) — fall back.
+        try:
+            common = os.path.commonpath([base_dir, rendered_abs])
+        except ValueError:
+            return legacy
+        if os.path.normcase(common) != os.path.normcase(base_dir):
+            return legacy
+    except (OSError, ValueError):
+        return legacy
+
+    return rendered

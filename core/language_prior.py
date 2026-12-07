@@ -7,6 +7,69 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 
+# faster-whisper accepts ISO-639-1 (+ a few special) codes only — never a
+# BCP-47 region tag like "en-US" / "pt-BR". Passing one makes transcribe()
+# raise, which silently produced NO output when an auto-transcribe carried
+# a download's "en-US" subtitle language (seen on a YouTube Short).
+_WHISPER_LANGS = frozenset({
+    "af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs",
+    "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi",
+    "fo", "fr", "gl", "gu", "ha", "haw", "he", "hi", "hr", "ht", "hu", "hy",
+    "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb",
+    "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt",
+    "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru",
+    "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw",
+    "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi",
+    "yi", "yo", "zh", "yue",
+})
+
+
+# Codes some sources/UI tables still emit that Whisper only accepts under
+# their modern / alternate spelling. The app's own language picker table
+# (app/domain/languages.py) ships "iw" for Hebrew and "jv" for Javanese;
+# yt-dlp subtitle metadata can carry "in"/"ji"/"nb"/"cmn". Without this map
+# those hints were dropped to auto-detect, silently ignoring an explicit
+# user choice (and for a downloaded file, its own language metadata).
+_LANG_ALIASES: dict[str, str] = {
+    "iw": "he",   # deprecated ISO 639-1 Hebrew
+    "in": "id",   # deprecated ISO 639-1 Indonesian
+    "ji": "yi",   # deprecated ISO 639-1 Yiddish
+    "jv": "jw",   # ISO 639-1 Javanese; Whisper uses the older "jw"
+    "nb": "no",   # Norwegian Bokmål -> Whisper's "no"
+    "cmn": "zh",  # Mandarin -> Whisper's "zh"
+}
+
+
+def normalize_whisper_language(code: str | None) -> str | None:
+    """Coerce a UI/download language hint into a Whisper-accepted code.
+
+    Returns a valid code, or None for auto-detect. Strips a BCP-47
+    region/script suffix ("en-US" -> "en", "zh-Hans" -> "zh") and drops
+    anything Whisper doesn't recognise rather than letting transcribe()
+    raise (which produced a silent no-output failure).
+    """
+    if not code:
+        return None
+    # Comma/space separated values (a yt-dlp multi-value code like
+    # "zh-Hans,zh-CN" or "pt,pt-BR,pt-PT") are in the source's own
+    # preference order; each value is one BCP-47 tag whose ONLY language
+    # subtag is its first "-" component ("en" of "en-US", "zh" of
+    # "zh-Hans"). Later components are regions/scripts — treating them as
+    # languages would turn a rejected "xx-BR" into Breton. Return the
+    # first tag Whisper accepts, aliases included; an unrecognised leading
+    # tag (a legacy "iw,he" pair, an experimental "xx,en") must not
+    # shadow a valid later alternative.
+    normalized = code.strip().lower().replace("_", "-").replace(" ", ",")
+    for value in normalized.split(","):
+        language = value.split("-", 1)[0]
+        if not language:
+            continue
+        candidate = _LANG_ALIASES.get(language, language)
+        if candidate in _WHISPER_LANGS:
+            return candidate
+    return None
+
+
 VERIFY_MARGIN = 0.15
 PREFLIGHT_SECONDS = 180.0
 

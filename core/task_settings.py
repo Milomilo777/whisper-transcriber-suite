@@ -222,6 +222,13 @@ def from_command(raw: Any) -> dict[str, Any] | None:
     return {key: copy.deepcopy(raw[key]) for key in PER_TASK_KEYS if key in raw}
 
 
+def output_template_for_preflight(cfg: Mapping[str, Any]) -> str:
+    """Read the template a newly dispatched task would use."""
+    disk = _no_ui_from_disk()
+    return str(disk.get("output_filename_template", cfg.get("output_filename_template"))
+               or "{base}.{ext}")
+
+
 def stamp(task: Any, cfg: Mapping[str, Any]) -> dict[str, Any] | None:
     """Give ``task`` its snapshot once, at dispatch; return the snapshot.
 
@@ -229,9 +236,14 @@ def stamp(task: Any, cfg: Mapping[str, Any]) -> dict[str, Any] | None:
     started with (a resume of it must continue with the same options).
     """
     existing = getattr(task, "task_settings", None)
+    checked = getattr(task, "checked_output_template", None)
     if isinstance(existing, dict):
+        if checked is not None:
+            existing["output_filename_template"] = checked
         return existing
     snap = snapshot({**cfg, **_no_ui_from_disk()})
+    if checked is not None:
+        snap["output_filename_template"] = checked
     try:
         task.task_settings = snap
     except Exception:  # noqa: BLE001 - frozen/tuple-like task objects

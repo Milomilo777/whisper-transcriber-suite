@@ -33,6 +33,7 @@ from .backends.faster_whisper_be import BatchedInferencePipeline, WhisperModel, 
 
 from . import _checkpoint
 from . import language_prior as _language_prior
+from .language_prior import normalize_whisper_language as _normalize_language
 from .failure_clue import phase as _clue_phase
 from .job_progress import JobProgress
 from . import loop_guard as _loop_guard
@@ -46,7 +47,7 @@ from . import vad_window as _vad_window
 from ._proc import new_session_kwargs
 from .config import effective_word_timestamps, load_config
 from .model_manager import DownloadCancelled, ensure_model
-from .paths import bundled_binary
+from .paths import bundled_binary, render_filename_template as _render_filename_template
 from .task import TranscriptionTask
 from .writers import (
     FORMAT_EXTENSIONS,
@@ -73,69 +74,6 @@ _CHECKPOINT_EVERY_N_SECONDS = 20.0
 # After this many consecutive failed checkpoint writes the periodic writer
 # stops for the rest of the run (final outputs and history still save).
 _CHECKPOINT_MAX_CONSECUTIVE_FAILURES = 3
-
-# faster-whisper accepts ISO-639-1 (+ a few special) codes only — never a
-# BCP-47 region tag like "en-US" / "pt-BR". Passing one makes transcribe()
-# raise, which silently produced NO output when an auto-transcribe carried
-# a download's "en-US" subtitle language (seen on a YouTube Short).
-_WHISPER_LANGS = frozenset({
-    "af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs",
-    "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi",
-    "fo", "fr", "gl", "gu", "ha", "haw", "he", "hi", "hr", "ht", "hu", "hy",
-    "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb",
-    "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt",
-    "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru",
-    "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw",
-    "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi",
-    "yi", "yo", "zh", "yue",
-})
-
-
-# Codes some sources/UI tables still emit that Whisper only accepts under
-# their modern / alternate spelling. The app's own language picker table
-# (app/domain/languages.py) ships "iw" for Hebrew and "jv" for Javanese;
-# yt-dlp subtitle metadata can carry "in"/"ji"/"nb"/"cmn". Without this map
-# those hints were dropped to auto-detect, silently ignoring an explicit
-# user choice (and for a downloaded file, its own language metadata).
-_LANG_ALIASES: dict[str, str] = {
-    "iw": "he",   # deprecated ISO 639-1 Hebrew
-    "in": "id",   # deprecated ISO 639-1 Indonesian
-    "ji": "yi",   # deprecated ISO 639-1 Yiddish
-    "jv": "jw",   # ISO 639-1 Javanese; Whisper uses the older "jw"
-    "nb": "no",   # Norwegian Bokmål -> Whisper's "no"
-    "cmn": "zh",  # Mandarin -> Whisper's "zh"
-}
-
-
-def _normalize_language(code: str | None) -> str | None:
-    """Coerce a UI/download language hint into a Whisper-accepted code.
-
-    Returns a valid code, or None for auto-detect. Strips a BCP-47
-    region/script suffix ("en-US" -> "en", "zh-Hans" -> "zh") and drops
-    anything Whisper doesn't recognise rather than letting transcribe()
-    raise (which produced a silent no-output failure).
-    """
-    if not code:
-        return None
-    # Comma/space separated values (a yt-dlp multi-value code like
-    # "zh-Hans,zh-CN" or "pt,pt-BR,pt-PT") are in the source's own
-    # preference order; each value is one BCP-47 tag whose ONLY language
-    # subtag is its first "-" component ("en" of "en-US", "zh" of
-    # "zh-Hans"). Later components are regions/scripts — treating them as
-    # languages would turn a rejected "xx-BR" into Breton. Return the
-    # first tag Whisper accepts, aliases included; an unrecognised leading
-    # tag (a legacy "iw,he" pair, an experimental "xx,en") must not
-    # shadow a valid later alternative.
-    normalized = code.strip().lower().replace("_", "-").replace(" ", ",")
-    for value in normalized.split(","):
-        language = value.split("-", 1)[0]
-        if not language:
-            continue
-        candidate = _LANG_ALIASES.get(language, language)
-        if candidate in _WHISPER_LANGS:
-            return candidate
-    return None
-
 
 logger = logging.getLogger(__name__)
 
@@ -1624,6 +1562,10 @@ def _protect_existing_checkpoint(
         return
     if not _checkpoint.has_checkpoint(task.file_path):
         return
+    if getattr(task, "preserve_existing_run", False):
+        kept = _keep_checkpoint_aside(task, "starting a separate run", log_cb)
+        log(f"Kept the earlier checkpoint aside ({kept}) before starting fresh.", log_cb)
+        return
     data = _checkpoint.load_checkpoint(task.file_path)
     if data is None:
         reason = "the saved checkpoint file is unreadable"
@@ -1817,87 +1759,6 @@ def has_resumable_checkpoint(source_path: str) -> bool:
     return _checkpoint.has_checkpoint(source_path)
 
 
-def _render_filename_template(
-    template: str,
-    *,
-    base: str,
-    ext: str,
-    lang: str = "",
-    speaker_count: int = 0,
-    date: str | None = None,
-) -> str:
-    """Expand the ``output_filename_template`` config string.
-
-    Tokens supported: ``{base}``, ``{ext}``, ``{lang}``, ``{date}``,
-    ``{speaker_count}``. Missing tokens silently render as empty. Any
-    other ``{name}`` token is preserved verbatim so a typo doesn't
-    yield a confusing FileNotFound at write time.
-
-    Safety:
-      * Positional ``{0}`` (or any IndexError-raising shape) falls
-        back to the legacy ``"{base}.{ext}"`` layout.
-      * Malformed templates (unbalanced braces, attribute access)
-        fall back to the legacy layout — a corrupt config never
-        blocks a write.
-      * Path-traversal is rejected after render: the resolved
-        absolute path must stay under the directory of ``base``.
-        ``../etc/passwd.srt`` and similar escapes fall back to the
-        legacy layout.
-
-    ``base`` is the input-file stem *with* its directory prefix. That
-    keeps writes next to the source media by default; the user can
-    still pull files into a sibling folder by prefixing with e.g.
-    ``"transcripts/{base}.{ext}"`` — split paths are honoured by the
-    later ``os.makedirs(dirname, exist_ok=True)``.
-    """
-    import datetime as _dt
-
-    fields: dict[str, str] = {
-        "base": base,
-        "ext": ext,
-        "lang": (lang or "").strip(),
-        "speaker_count": str(int(speaker_count)) if speaker_count else "",
-        "date": date if date is not None else _dt.date.today().isoformat(),
-    }
-
-    class _Fmt(dict):
-        def __missing__(self, key: str) -> str:
-            # Preserve unknown tokens verbatim so the user can see the
-            # typo rather than getting a silent ENOENT.
-            return "{" + key + "}"
-
-    legacy = f"{base}.{ext}"
-    try:
-        rendered = template.format_map(_Fmt(fields))
-    except (IndexError, KeyError, ValueError, TypeError, AttributeError):
-        # Malformed template (unbalanced braces, positional `{0}`,
-        # attribute access in a token, etc.). Fall back to the safe
-        # legacy layout so a corrupt config never blocks a write.
-        return legacy
-
-    # Path-traversal guard. ``base`` always has a directory prefix
-    # (the source media's folder); a rendered path that resolves
-    # outside that root means the template tried to escape via
-    # ``../`` segments. Reject and fall back rather than write into
-    # an unintended location.
-    try:
-        base_dir = os.path.dirname(os.path.abspath(base)) or os.path.abspath(".")
-        rendered_abs = os.path.abspath(rendered)
-        # On Windows os.path.commonpath rejects mixed-drive args; in
-        # that case the template is clearly escaping (different drive
-        # letter than base) — fall back.
-        try:
-            common = os.path.commonpath([base_dir, rendered_abs])
-        except ValueError:
-            return legacy
-        if os.path.normcase(common) != os.path.normcase(base_dir):
-            return legacy
-    except (OSError, ValueError):
-        return legacy
-
-    return rendered
-
-
 def _indexed_path(path: str, index: int) -> str:
     """Insert a `` (N)`` suffix before the extension for de-duplication.
 
@@ -2003,7 +1864,7 @@ def _write_task_outputs(
         kwargs["audio_track"] = ordinal
     if getattr(task, "repair_name", None):
         kwargs["audio_repaired"] = True
-    if getattr(task, "resume_from_checkpoint", ""):
+    if getattr(task, "resume_from_checkpoint", "") or getattr(task, "preserve_existing_run", False):
         kwargs["preserve_existing"] = True
     try:
         written = _write_outputs(base, segments_data, audio_path, formats, **kwargs)
@@ -2201,7 +2062,7 @@ def _write_outputs_impl(
     # previous output: name.srt + name.json become name (1).srt +
     # name (1).json together (a consistent set, not mismatched indices).
     planned: list[tuple[str, str]] = []
-    smtv_moved = False
+    smtv_moved = preserve_existing
     for fmt_name in requested_known:
         if fmt_name not in available:
             continue

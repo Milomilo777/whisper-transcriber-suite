@@ -6,7 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
-- Add a "Locate file…" action for failed tasks whose source file moved or vanished, starting a fresh transcription after confirming the file's name and duration, and check that batch output folders are writable off the UI thread before starting a batch.
+- Locate a missing source file from a failed task and confirm its name and duration before starting a fresh run. Batch transcription checks that its output folders are writable before it starts.
 
 ### Changed
 

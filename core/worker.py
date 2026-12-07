@@ -1392,6 +1392,7 @@ def _main() -> int:
             task.whisper_task = normalise_task(command.get("whisper_task"))
             # Per-task output formats (worker's config snapshot is stale).
             task.output_formats = command.get("output_formats")
+            task.preserve_existing_run = command.get("preserve_existing_run") is True
             # Per-task options the user may have changed since this worker
             # started (speaker labels, VAD, ...). Applied for this task only
             # by transcriber._runtime_overrides_scope; None = older parent.
