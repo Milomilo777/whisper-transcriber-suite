@@ -5163,7 +5163,10 @@ def resume_transcription(
                     or (backend and backend != "faster_whisper")):
                 _keep_checkpoint_aside(task, reason or "the saved timing has no supported tail to resume", log_cb)
                 return False
-        _note_run_identity(task, observed=observed_source)
+        if observed_source is None:
+            _note_run_identity(task)
+        else:
+            _note_run_identity(task, observed=observed_source)
         if data["segments"]:
             task.resume_checkpoint_id = _checkpoint.resume_checkpoint_id(data.get("resume_id"))
         # A legacy missing key meant False even if this profile was created
