@@ -1303,6 +1303,7 @@ class App(tk.Tk):
     queue_failure_var: tk.StringVar
     queue_failure_label: "ttk.Label"
     queue_repair_button: "ttk.Button"
+    queue_smaller_model_button: "ttk.Button"
     # Whether to chime the system bell when a job finishes (View menu)
     chime_on_complete_var: tk.BooleanVar
     # Recent-files submenu rebuilt every time it opens
@@ -3030,7 +3031,7 @@ class App(tk.Tk):
         ttk.Button(
             self.low_memory_banner,
             text=_("Dismiss"),
-            command=self._dismiss_low_memory_warning,
+            command=lambda: App._dismiss_low_memory_warning(self),
         ).pack(side="right", padx=(8, 0))
         self.nb = ttk.Notebook(self)
         self.nb.pack(fill="both", expand=True)
@@ -4454,19 +4455,14 @@ class App(tk.Tk):
 
         bind_tooltip(widget, lambda: self.device_badge_tip, wraplength=320)
 
-    def show_low_memory_warning(self, warning: Any) -> None:
+    def show_low_memory_warning(self, model: str, smaller: str) -> None:
         """Show a short, dismissible advisory warning when free RAM looks low."""
         if getattr(self, "_closing", False):
             return
-        model_label = short_model_name(self.app_config, warning.model)
-        smaller_label = short_model_name(self.app_config, warning.suggested_model)
         text = _(
-            "Low memory: {model} may need about {need} GB ({free} GB free). "
-            "Consider {smaller} in Advanced settings.",
-            model=model_label,
-            need=f"{warning.estimated_mb / 1024:.1f}",
-            free=f"{warning.available_mb / 1024:.1f}",
-            smaller=smaller_label,
+            "Low memory for {model}. Try {smaller} if it fails.",
+            model=short_model_name(self.app_config, model),
+            smaller=short_model_name(self.app_config, smaller),
         )
         self.log(text)
         banner = _inst_attr(self, "low_memory_banner")
@@ -5744,6 +5740,7 @@ class App(tk.Tk):
             # Continue with the options the interrupted run started with.
             task_settings.inherit(nt, t)
             nt.resume = True
+            nt.retry_output_id = getattr(t, "retry_output_id", "")
             nt.resume_from_checkpoint = getattr(t, "resume_checkpoint_id", "")
             nt.cancelled = False
             self.queue.append(nt)
@@ -5851,6 +5848,7 @@ class App(tk.Tk):
         # Continue with the options the interrupted run started with.
         task_settings.inherit(new_task, task)
         new_task.resume = True
+        new_task.retry_output_id = getattr(task, "retry_output_id", "")
         new_task.resume_from_checkpoint = getattr(task, "resume_checkpoint_id", "")
         new_task.cancelled = False
         self.queue.append(new_task)
@@ -6486,76 +6484,40 @@ class App(tk.Tk):
             self._retry_with_smaller_model(tasks[0])
 
     def _retry_with_smaller_model(self, failed: TranscriptionTask) -> None:
-        """Confirm with the user, quarantine the old checkpoint, switch to a
-        smaller model, and queue a new task with its own output name."""
-        if getattr(self, "_closing", False):
-            return
-        if failed.status != "error" or self._active_dup_in_queue(failed.file_path):
-            return
-        if not os.path.isfile(failed.file_path):
-            show_error(
-                self,
-                _("File missing"),
-                _("That file is no longer at:\n{path}", path=failed.file_path),
-            )
-            return
+        """Confirm a model switch and queue a fresh retry after the model loads."""
         from app.services.transcription_service import (
             plan_smaller_model_retry,
             prepare_smaller_model_retry_task,
         )
-        from core._checkpoint import CheckpointInUseError, CheckpointNotKeptError
-        from core.hardware import available_ram_mb, configured_device_hint
 
-        plan = plan_smaller_model_retry(
-            failed,
-            self.app_config,
-            device=configured_device_hint(self.app_config),
-            available_mb=available_ram_mb(),
-        )
+        if getattr(self, "_closing", False):
+            return
+        plan = plan_smaller_model_retry(failed, self.app_config)
         if plan is None:
             return
-        smaller_label = short_model_name(self.app_config, plan.smaller_model)
+        title = _("Retry with a smaller model")
+        if any(task.status in ("waiting", "running", "paused") for task in self.queue):
+            show_error(self, title, _("Wait for the queue to finish before switching models."))
+            return
         confirmed = messagebox.askyesno(
-            _("Retry with a smaller model"),
-            _(
-                "Switch to {model} and start a new transcription?\n\n"
-                "Any saved partial text will be kept untouched.",
-                model=smaller_label,
-            ),
+            title,
+            _("Switch to {model} and start a new run? Saved text will be kept.",
+              model=short_model_name(self.app_config, plan.smaller_model)),
             parent=self,
+            default="no",
         )
-        if not confirmed or getattr(self, "_closing", False):
+        if (not confirmed or getattr(self, "_closing", False) or failed not in self.queue
+                or any(task.status in ("waiting", "running", "paused") for task in self.queue)
+                or plan_smaller_model_retry(failed, self.app_config) != plan):
             return
-        if self._active_dup_in_queue(failed.file_path):
-            self.log(
-                f"Retry skipped: {os.path.basename(failed.file_path)} is already in the queue."
-            )
+        if not self._switch_transcribe_model(plan.smaller_model) or not self._ensure_transcribe_ready():
             return
-        if not self._switch_transcribe_model(plan.smaller_model):
+        if (getattr(self, "_closing", False) or failed not in self.queue
+                or any(task.status in ("waiting", "running", "paused") for task in self.queue)
+                or plan_smaller_model_retry(failed, self.app_config) != plan
+                or self.app_config.get("whisper_model") != plan.smaller_model):
             return
-        if not self._ensure_transcribe_ready():
-            self.log("Retry cancelled: the smaller model is not ready.")
-            return
-        if getattr(self, "_closing", False) or self._active_dup_in_queue(failed.file_path):
-            return
-        try:
-            new_task, _kept = prepare_smaller_model_retry_task(
-                failed, plan, self.app_config,
-            )
-        except (CheckpointInUseError, CheckpointNotKeptError, OSError) as exc:
-            logger.warning("Could not quarantine checkpoint before smaller-model retry: %s", exc)
-            show_error(
-                self,
-                _("Retry with a smaller model"),
-                _("Could not safely set aside the saved progress; the retry was not started."),
-                detail=str(exc),
-            )
-            return
-        self.queue.append(new_task)
-        self.log(
-            f"Retrying {os.path.basename(failed.file_path)} with {plan.smaller_model} "
-            f"(new output name)."
-        )
+        self.queue.append(prepare_smaller_model_retry_task(failed, plan))
         self.refresh()
 
     def _repair_selected_task(self) -> None:

@@ -17,9 +17,8 @@ import threading
 import time
 import unicodedata
 from collections import Counter, deque
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
-from pathlib import Path
 from queue import Empty
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -30,7 +29,7 @@ from core._errors import OUT_OF_MEMORY_NOTE
 from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs
 from core._proc import stop_transcription_tree as kill_process_tree
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
-from core.task import TranscriptionTask, task_run_options
+from core.task import TranscriptionTask, apply_run_options, task_output_stem, task_run_options
 from core.media_audio import audio_ordinal
 from core.translate_task import TRANSLATED_SUFFIX
 
@@ -154,6 +153,10 @@ def failure_reason(file_path: str, message: object) -> str:
     if name and not is_media_file(file_path):
         return _("{name} could not be read as audio or video.", name=name)
     text = _short_message(message)
+    if text == "The smaller model changed. Choose Retry with a smaller model again.":
+        return _("The smaller model changed. Choose Retry with a smaller model again.")
+    if text == "Saved progress belongs to a different or unknown run.":
+        return _("Saved progress belongs to a different or unknown run.")
     return _("Transcription failed: {message}", message=text) if text else ""
 
 
@@ -187,118 +190,57 @@ def is_memory_failure(task: Any) -> bool:
 class SmallerModelRetryPlan:
     """Plan for retrying a memory-failed job with a smaller Whisper model."""
 
-    source_path: str
-    failed_model: str
+    backend: str
     smaller_model: str
-    output_filename_template: str
-    resume_checkpoint_id: str = ""
-
-
-def retry_output_template(base_template: str | None, model_slug: str) -> str:
-    """Build a per-task output filename template that will not overwrite partial files."""
-    raw_tag = re.sub(r"[^A-Za-z0-9._-]+", "-", str(model_slug or "").strip())
-    while ".." in raw_tag:
-        raw_tag = raw_tag.replace("..", ".")
-    tag = raw_tag.strip(".-") or "smaller"
-    template = str(base_template or "").strip() or "{base}.{ext}"
-    if "{base}" in template:
-        return template.replace("{base}", f"{{base}}.{tag}", 1)
-    return f"{{base}}.{tag}.{{ext}}"
+    model_name: str
 
 
 def plan_smaller_model_retry(
-    task: Any,
-    config: Mapping[str, Any],
-    *,
-    device: str = "cpu",
-    available_mb: int | None = None,
+    task: TranscriptionTask, config: dict[str, Any],
 ) -> SmallerModelRetryPlan | None:
-    """Build a retry plan with a smaller Whisper model, or None if not applicable."""
-    if not is_memory_failure(task):
-        return None
-    backend = str(config.get("transcribe_backend") or "faster_whisper").strip().lower()
-    if backend not in ("faster_whisper", "mlx_whisper"):
-        return None
-    failed_model = str(getattr(task, "failed_model", "") or "").strip()
-    if not failed_model:
-        failed_model = str(config.get("whisper_model") or "").strip()
-    if not failed_model:
-        model_cfg = config.get("model")
-        if isinstance(model_cfg, Mapping):
-            failed_model = str(model_cfg.get("name") or "").strip()
-    if not failed_model:
-        failed_model = "large-v3"
+    """Choose a smaller model using the engine and model that actually failed."""
+    from core.backends.availability import normalise_engine
     from core.hardware import smaller_model_for
+    from core.model_manager import catalog_resolve_entry
 
-    translate = getattr(task, "whisper_task", "transcribe") == "translate"
-    smaller = smaller_model_for(
-        failed_model,
-        available_mb=available_mb,
-        device=device,
-        translate=translate,
-    )
-    if smaller is None:
+    backend = normalise_engine(config.get("transcribe_backend"))
+    if (
+        not is_memory_failure(task)
+        or backend not in ("faster_whisper", "mlx_whisper")
+        or backend != getattr(task, "failed_backend", "")
+    ):
         return None
-    prior_settings = getattr(task, "task_settings", None)
-    base_tpl = (
-        prior_settings.get("output_filename_template")
-        if isinstance(prior_settings, Mapping) and prior_settings.get("output_filename_template")
-        else config.get("output_filename_template")
+    # Use the size of the model rather than free host RAM: a CUDA failure
+    # may have exhausted VRAM while plenty of host RAM is still available.
+    smaller = smaller_model_for(
+        getattr(task, "failed_model", ""),
+        translate=getattr(task, "whisper_task", "") == "translate",
     )
-    template = retry_output_template(
-        str(base_tpl) if base_tpl is not None else None,
-        smaller,
-    )
-    return SmallerModelRetryPlan(
-        source_path=str(task.file_path),
-        failed_model=failed_model,
-        smaller_model=smaller,
-        output_filename_template=template,
-        resume_checkpoint_id=str(getattr(task, "resume_checkpoint_id", "") or ""),
-    )
+    entry = catalog_resolve_entry(config, smaller) if smaller else None
+    if smaller is None or entry is None:
+        return None
+    return SmallerModelRetryPlan(backend, smaller, entry["name"])
 
 
 def prepare_smaller_model_retry_task(
-    failed_task: Any,
-    plan: SmallerModelRetryPlan,
-    config: Mapping[str, Any],
-    *,
-    quarantine: Callable[..., Path | None] | None = None,
-) -> tuple[TranscriptionTask, Path | None]:
-    """Quarantine the old checkpoint and build a new task for ``plan``.
+    failed_task: TranscriptionTask, plan: SmallerModelRetryPlan,
+) -> TranscriptionTask:
+    """Build a fresh task with its own output stem and a worker-side checkpoint guard."""
+    from uuid import uuid4
 
-    The partial output files already on disk stay untouched, the old checkpoint
-    is set aside via :func:`core._checkpoint.quarantine_checkpoint` so it is
-    never mixed with the smaller model, and the new task gets its own output
-    filename template.
-    """
-    from core._checkpoint import quarantine_checkpoint
-
-    quarantine_fn = quarantine or quarantine_checkpoint
-    kept = quarantine_fn(
-        plan.source_path,
-        reason=f"Retry with smaller model ({plan.smaller_model}) after memory failure",
-        expected_resume_id=plan.resume_checkpoint_id,
+    new_task = TranscriptionTask(failed_task.file_path)
+    apply_run_options(new_task, task_run_options(failed_task))
+    new_task.language = failed_task.language
+    new_task.whisper_task = failed_task.whisper_task
+    new_task.output_formats = list(failed_task.output_formats) if failed_task.output_formats else None
+    new_task.retry_output_id = uuid4().hex[:12]
+    new_task.retry_model = (plan.backend, plan.model_name)
+    new_task.retry_checkpoint_id = (
+        failed_task.resume_checkpoint_id or failed_task.resume_from_checkpoint
     )
-    new_task = TranscriptionTask(str(failed_task.file_path))
-    new_task.audio_track = getattr(failed_task, "audio_track", None)
-    new_task.repair_name = getattr(failed_task, "repair_name", None)
-    if getattr(failed_task, "language", None):
-        new_task.language = failed_task.language
-    new_task.languages = getattr(failed_task, "languages", None)
-    new_task.clip_start = getattr(failed_task, "clip_start", None)
-    new_task.clip_end = getattr(failed_task, "clip_end", None)
-    new_task.whisper_task = getattr(failed_task, "whisper_task", "transcribe")
-    new_task.resume = False
-    new_task.resume_from_checkpoint = ""
-    new_task.cancelled = False
+    new_task.retry_checkpoint_owner = failed_task.run_id
     task_settings.inherit(new_task, failed_task)
-    baseline = task_settings.stamp(new_task, config) or {}
-    new_task.task_settings = {
-        **baseline,
-        "output_filename_template": plan.output_filename_template,
-    }
-    return new_task, kept
+    return new_task
 
 
 def _user_cancelled(task: Any) -> bool:
@@ -644,6 +586,12 @@ def transcribe_command(t: Any) -> dict[str, Any]:
         # against it. Optional for old workers — they ignore the extra key.
         "task_id": task_correlation_id(t),
         "run_id": getattr(t, "run_id", ""),
+        **({"retry_output_id": retry_id} if (retry_id := getattr(t, "retry_output_id", "")) else {}),
+        **({
+            "retry_model": list(retry_model),
+            "retry_checkpoint_id": t.retry_checkpoint_id,
+            "retry_checkpoint_owner": t.retry_checkpoint_owner,
+        } if (retry_model := getattr(t, "retry_model", None)) else {}),
     }
 
 
@@ -739,9 +687,7 @@ class TranscriptionService:
         # one is alive: set when a second worker failed to start, so a waiting
         # queue does not respawn a failing worker in a tight loop.
         self._spawn_hold_until: float = 0.0
-        # Advisory low-memory warning guard: checked at most once per batch
-        # before a worker loads the model; reset when the queue drains or the
-        # model changes.
+        # Show at most one pre-load advisory per batch, even with multiple workers.
         self._low_memory_warned_batch: bool = False
 
     def _ensure_poll_scheduled(self) -> None:
@@ -946,86 +892,18 @@ class TranscriptionService:
 
         app.after(250, _poll)
 
-    def reset_low_memory_warning(self) -> None:
-        """Allow the next transcription batch to run the advisory RAM check."""
-        self._low_memory_warned_batch = False
-
-    def maybe_warn_low_memory(self) -> None:
-        """Check available RAM off the UI thread before a worker loads the model.
-
-        Runs at most once per batch, never blocks, never changes the model, and
-        stays silent when memory cannot be read.
-        """
+    def _show_low_memory_warning(self, worker: dict[str, Any], event: dict[str, Any]) -> None:
         app = self.app
-        if self._low_memory_warned_batch or getattr(app, "_closing", False):
+        if (self._low_memory_warned_batch or getattr(app, "_closing", False)
+                or worker.get("stale") or worker.get("shutdown_process")):
             return
-        cfg = getattr(app, "app_config", None)
-        if not isinstance(cfg, Mapping) or not cfg:
-            return
-        backend = str(cfg.get("transcribe_backend") or "faster_whisper").strip().lower()
-        model_slug = str(cfg.get("whisper_model") or "").strip()
-        if not model_slug:
-            model_cfg = cfg.get("model")
-            if isinstance(model_cfg, Mapping):
-                model_slug = str(model_cfg.get("name") or "").strip()
-        if not model_slug:
-            return
-        cfg_snap = {
-            "device": cfg.get("device"),
-            "translate_to_english": bool(cfg.get("translate_to_english", False)),
-        }
-        self._low_memory_warned_batch = True
-
-        def _check() -> None:
-            try:
-                from core.hardware import (
-                    available_ram_mb,
-                    configured_device_hint,
-                    low_memory_warning,
-                )
-
-                avail = available_ram_mb()
-                device = configured_device_hint(cfg_snap)
-                warning = low_memory_warning(
-                    model_slug,
-                    available_mb=avail,
-                    device=device,
-                    backend=backend,
-                    translate=bool(cfg_snap["translate_to_english"]),
-                )
-            except Exception:  # noqa: BLE001 - advisory check must never fail a run
-                logger.debug("Low-memory preflight check failed", exc_info=True)
-                return
-            if warning is None or getattr(app, "_closing", False):
-                return
-            post = getattr(app, "post_to_main", None)
-            if callable(post):
-                post(lambda: self._deliver_low_memory_warning(warning))
-            else:
-                self._deliver_low_memory_warning(warning)
-
-        try:
-            threading.Thread(target=_check, name="low-memory-check", daemon=True).start()
-        except Exception:  # noqa: BLE001 - thread exhaustion must not block worker spawn
-            logger.debug("Could not start low-memory preflight thread", exc_info=True)
-
-    def _deliver_low_memory_warning(self, warning: Any) -> None:
-        app = self.app
-        if getattr(app, "_closing", False):
+        model, smaller = event.get("model"), event.get("smaller")
+        if not isinstance(model, str) or not isinstance(smaller, str) or not model or not smaller:
             return
         show = getattr(app, "show_low_memory_warning", None)
         if callable(show):
-            try:
-                show(warning)
-                return
-            except Exception:  # noqa: BLE001
-                logger.debug("Could not display low-memory banner", exc_info=True)
-        log_fn = getattr(app, "log", None)
-        if callable(log_fn):
-            log_fn(
-                f"Low memory: {warning.model} needs about {warning.estimated_mb / 1024:.1f} GB "
-                f"({warning.available_mb / 1024:.1f} GB free). Consider {warning.suggested_model}."
-            )
+            show(model, smaller)
+            self._low_memory_warned_batch = True
 
     def _show_cpu_warning(self, downgraded: bool) -> None:
         app = self.app
@@ -1297,7 +1175,6 @@ class TranscriptionService:
         # What this process is about to load, for labels: the config can change
         # while the worker lives on.
         worker.update(self._engine_snapshot())
-        self.maybe_warn_low_memory()
         app.model_loading = True
         worker["ready"] = False
         worker["task"] = None
@@ -1765,11 +1642,12 @@ class TranscriptionService:
             if not file_path:
                 return False
             settings = getattr(task, "task_settings", None)
-            if isinstance(settings, dict) and (
+            retry_id = getattr(task, "retry_output_id", "")
+            if not retry_id and isinstance(settings, dict) and (
                 settings.get("output_filename_template") or "{base}.{ext}"
             ) != "{base}.{ext}":
                 return False  # Custom names require the worker's authoritative paths.
-            base = os.path.splitext(file_path)[0]
+            base = task_output_stem(file_path, retry_id)
             if getattr(task, "whisper_task", "") == "translate":
                 base += TRANSLATED_SUFFIX
             formats = getattr(task, "output_formats", None)
@@ -2301,6 +2179,8 @@ class TranscriptionService:
             try:
                 if event_type == "log":
                     app.model_status(event.get("message", ""))
+                elif event_type == "low_memory":
+                    self._show_low_memory_warning(worker, event)
                 elif event_type == "ready":
                     if worker.get("shutdown_process") is worker.get("process") is not None:
                         continue
@@ -2517,6 +2397,7 @@ class TranscriptionService:
                                 )
                                 _remember_failure_clue(failed, worker, event=event)
                                 failed.failed_model = str(worker.get("model_name") or "")
+                                failed.failed_backend = str(worker.get("spawn_backend") or "")
                                 # Kept for the Queue row and the history row; both
                                 # said only "error" before.
                                 if is_memory_failure(failed):
@@ -2601,6 +2482,7 @@ class TranscriptionService:
                                 else:
                                     worker["task"].status = "error"
                                     worker["task"].failed_model = str(worker.get("model_name") or "")
+                                    worker["task"].failed_backend = str(worker.get("spawn_backend") or "")
                                     _remember_failure_clue(worker["task"], worker,
                                                            event=event, site="parent.worker_exit", exit_code=code)
                                     worker["task"].error_reason = _(
@@ -2906,6 +2788,7 @@ class TranscriptionService:
             t.recovery_note = ""
             t.error_reason = ""
             t.failed_model = ""
+            t.failed_backend = ""
             try:
                 t.failure_clue = None
                 t.resume_checkpoint_id = ""
@@ -3219,7 +3102,7 @@ class TranscriptionService:
                     # file) doesn't derive base='C:\my' and record bogus
                     # 'C:\my.srt' paths. Matches the base used everywhere
                     # the actual outputs are written (transcriber.py).
-                    base = os.path.splitext(task.file_path)[0]
+                    base = task_output_stem(task.file_path, getattr(task, "retry_output_id", ""))
                     if getattr(task, "whisper_task", "") == "translate":
                         base += TRANSLATED_SUFFIX
                     # What THIS run was dispatched to write (the snapshot
@@ -3235,7 +3118,8 @@ class TranscriptionService:
                     paths = [f"{base}.{extension_for(str(fmt))}" for fmt in formats]
                     paths = _newest_output_set(paths, task.file_path)
                 run_options = None
-                if getattr(task, "audio_track", None) is not None or getattr(task, "repair_name", None):
+                if (getattr(task, "audio_track", None) is not None or getattr(task, "repair_name", None)
+                        or getattr(task, "retry_output_id", "")):
                     run_options = task_run_options(task)
                 if terminal_status == "error" and getattr(task, "resume_checkpoint_id", ""):
                     run_options = {
@@ -3495,7 +3379,7 @@ class TranscriptionService:
             if not json_path and getattr(task, "file_path", ""):
                 # Same stem the worker wrote: a translate run's outputs
                 # carry ".en-translated" (core.transcriber._task_output_base).
-                cand_base = os.path.splitext(task.file_path)[0]
+                cand_base = task_output_stem(task.file_path, getattr(task, "retry_output_id", ""))
                 if (
                     _translate.normalise_task(getattr(task, "whisper_task", None))
                     == _translate.TASK_TRANSLATE

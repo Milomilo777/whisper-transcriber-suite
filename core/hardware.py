@@ -1630,15 +1630,8 @@ def _normalise_ram_device(device: str) -> str:
     return "cpu"
 
 
-def _canonical_ram_model_key(model: str) -> str | None:
-    """Map a catalog slug, config model name, or HF repo id to a RAM-table key."""
-    if not isinstance(model, str):
-        return None
-    raw = model.strip().lower()
-    if not raw:
-        return None
-    if "/" in raw:
-        raw = raw.rsplit("/", 1)[-1]
+def _ram_model_name(model: str) -> str:
+    raw = model.strip().lower().rsplit("/", 1)[-1] if isinstance(model, str) else ""
     for prefix, repl in (
         ("faster-distil-whisper-", "distil-"),
         ("faster-whisper-", ""),
@@ -1647,38 +1640,35 @@ def _canonical_ram_model_key(model: str) -> str | None:
         if raw.startswith(prefix):
             raw = repl + raw[len(prefix):]
             break
-    for suffix in ("-ct2", "-faster", "-deepdml"):
+    for suffix in ("-ct2", "-faster", "-deepdml", "-mlx"):
         if raw.endswith(suffix):
-            raw = raw[: -len(suffix)]
-    if raw.endswith(".en"):
-        raw = raw[: -len(".en")]
+            return raw.removesuffix(suffix)
+    return raw
+
+
+def _canonical_ram_model_key(model: str) -> str | None:
+    """Map a catalog slug, config model name, or repo id to a RAM-table key."""
+    raw = _ram_model_name(model).removesuffix(".en")
     if raw in MODEL_PEAK_RAM_MB_CPU:
         return raw
-    if raw in ("large",):
+    if raw == "large":
         return "large-v3"
     if raw in ("turbo", "deepdml-large-v3-turbo"):
         return "large-v3-turbo"
-    if raw.startswith("kotoba"):
-        return "distil-large-v3"
-    if "large-v3-turbo" in raw or "turbo" in raw:
-        return "large-v3-turbo"
-    if "distil-large-v3.5" in raw:
-        return "distil-large-v3.5"
-    if "distil-large-v3" in raw:
-        return "distil-large-v3"
-    if "distil-large-v2" in raw:
-        return "distil-large-v2"
-    if "distil-medium" in raw:
-        return "distil-medium"
-    if "distil-small" in raw:
-        return "distil-small"
-    if "large-v3" in raw or "large-sv" in raw:
-        return "large-v3"
-    if "large-v2" in raw:
-        return "large-v2"
-    if "large-v1" in raw:
-        return "large-v1"
-    return None
+    return {
+        "kotoba-whisper-v1.0": "distil-large-v3",
+        "kotoba-whisper-v2.0": "distil-large-v3",
+        "kotoba-v2.0": "distil-large-v3",
+        "belle-whisper-large-v3-turbo-zh": "large-v3-turbo",
+        "belle-large-v3-turbo-zh": "large-v3-turbo",
+        "primeline-large-v3-turbo-de": "large-v3-turbo",
+        "large-v3-turbo-german": "large-v3-turbo",
+        "ivrit-large-v3-turbo-he": "large-v3-turbo",
+        "thonburian-large-v3-th": "large-v3",
+        "biodatlab-whisper-th-large-v3": "large-v3",
+        "kb-whisper-large-sv": "large-v3",
+        "kb-whisper-large": "large-v3",
+    }.get(raw)
 
 
 def estimate_model_ram_mb(model: str, device: str = "cpu") -> int | None:
@@ -1701,37 +1691,20 @@ def smaller_model_for(
     device: str = "cpu",
     translate: bool = False,
 ) -> str | None:
-    """Return a strictly smaller catalog slug, or None when already smallest/unknown.
-
-    When ``available_mb`` is given, prefers the largest smaller model that fits
-    within ``available_mb`` (falling back to the smallest catalog model if none
-    fits strictly). When ``available_mb`` is None, returns the next meaningful
-    step down in memory.
-    """
+    """Return the largest smaller standard model within the optional host-RAM budget."""
     current_mb = estimate_model_ram_mb(slug, device)
     if current_mb is None:
         return None
-    norm = slug.strip().lower()
-    ladder = _SMALLER_LADDER_EN if norm.endswith(".en") else _SMALLER_LADDER_MULTI
-    strictly_smaller: list[tuple[str, int]] = []
+    name = _ram_model_name(slug)
+    english_only = name.endswith(".en") or name in ("distil-large-v2", "distil-large-v3", "distil-large-v3.5")
+    ladder = _SMALLER_LADDER_EN if english_only and not translate else _SMALLER_LADDER_MULTI
     for candidate in ladder:
-        if candidate == norm:
-            continue
-        if translate and "turbo" in candidate:
+        if translate and candidate == "large-v3-turbo":
             continue
         cand_mb = estimate_model_ram_mb(candidate, device)
-        if cand_mb is not None and cand_mb < current_mb:
-            strictly_smaller.append((candidate, cand_mb))
-    if not strictly_smaller:
-        return None
-    meaningful = [(c, mb) for c, mb in strictly_smaller if mb <= int(current_mb * 0.75)]
-    pool = meaningful or strictly_smaller
-    if available_mb is not None:
-        for candidate, cand_mb in pool:
-            if cand_mb <= available_mb:
-                return candidate
-        return pool[-1][0]
-    return pool[0][0]
+        if cand_mb is not None and cand_mb < current_mb and (available_mb is None or cand_mb <= available_mb):
+            return candidate
+    return None
 
 
 def low_memory_warning(
@@ -1741,16 +1714,12 @@ def low_memory_warning(
     device: str = "cpu",
     backend: str = "faster_whisper",
     translate: bool = False,
-    already_warned: bool = False,
 ) -> LowMemoryWarning | None:
     """Decide whether to show a low-memory advisory warning before model load.
 
-    Returns None when already warned for this batch, when the backend does not
-    load a local Whisper model, when available memory is unknown, when memory
-    is sufficient, or when no smaller model exists.
+    The warning requires a known local model, a readable RAM estimate and
+    a smaller model within the available budget.
     """
-    if already_warned:
-        return None
     if str(backend or "faster_whisper").strip().lower() not in _LOCAL_WHISPER_BACKENDS:
         return None
     if available_mb is None or isinstance(available_mb, bool) or available_mb <= 0:
@@ -1774,22 +1743,6 @@ def low_memory_warning(
         available_mb=int(available_mb),
         suggested_model=suggested,
     )
-
-
-def configured_device_hint(config: dict[str, Any]) -> str:
-    """Cheap, CTranslate2-free device hint (``'cuda'`` or ``'cpu'``) for pre-load checks."""
-    dev = str(config.get("device") or "auto").strip().lower()
-    if dev == "cuda" or dev.startswith("cuda:"):
-        return "cuda"
-    if dev != "auto":
-        return "cpu"
-    try:
-        data = load_hardware_choice()
-        if isinstance(data, dict) and str(data.get("device") or "").strip().lower() == "cuda":
-            return "cuda"
-    except Exception:  # noqa: BLE001
-        logger.debug("Could not read hardware.json for device hint", exc_info=True)
-    return "cpu"
 
 
 def recommend_models(

@@ -6,7 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
-- Show a one-time dismissible low-memory warning naming a smaller model before loading a Whisper model on tight RAM, and offer a confirmed "Retry with a smaller model" action after memory failures that preserves partial outputs and quarantines the old checkpoint.
+- Warn when a smaller Whisper model may fit available memory. After a memory failure, offer a confirmed retry that keeps the earlier saved progress and writes to a new output name.
 
 ### Changed
 

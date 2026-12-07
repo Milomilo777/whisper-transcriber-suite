@@ -164,6 +164,24 @@ def resume_checkpoint_id(value: Any) -> str:
     return value if isinstance(value, str) and re.fullmatch(r"[0-9a-f]{32}", value) else ""
 
 
+def _checkpoint_owner(value: Any) -> str:
+    return value if isinstance(value, str) and re.fullmatch(r"[0-9a-f]{16}", value) else ""
+
+
+def _has_checkpoint_owner(path: Path, run_id: str) -> bool:
+    if not _checkpoint_owner(run_id):
+        return False
+    try:
+        with path.open("rb") as stream:
+            header = stream.read(96)
+    except FileNotFoundError:
+        return False
+    # The receipt stays first for legacy readers. The owner immediately follows.
+    return bool(re.match(
+        rb'\{"resume_id": "[0-9a-f]{32}", "owner_run_id": "' + run_id.encode("ascii") + rb'"', header,
+    ))
+
+
 def has_resume_checkpoint(source_path: str, checkpoint_id: str) -> bool:
     """Check the receipt at the start of the file without reading its segments."""
     return _has_resume_id(checkpoint_path(source_path), checkpoint_id)
@@ -537,6 +555,7 @@ def _copy_aside(path: Path, why: OSError) -> tuple[Path | None, bool]:
 
 def quarantine_checkpoint(
     source_path: str, reason: str = "", *, expected_resume_id: str = "",
+    require_match: bool = False, expected_owner: str = "",
 ) -> Path | None:
     """Keep the checkpoint aside; return the kept path (None = nothing to keep).
 
@@ -552,13 +571,22 @@ def quarantine_checkpoint(
     :class:`CheckpointInUseError` is raised, so no fresh run starts over it.
     If the text cannot be kept either way this raises
     :class:`CheckpointNotKeptError`. Returns None when the checkpoint is
-    already gone (another process kept it aside).
+    already gone (another process kept it aside). A confirmed retry passes
+    require_match so a checkpoint belonging to another attempt stops the retry.
     """
     path = checkpoint_path(source_path)
-    if not path.exists():
+    if not require_match and not path.exists():
         return None
     with _checkpoint_lock(path):
-        if expected_resume_id and not _has_resume_id(path, expected_resume_id):
+        if (expected_resume_id or require_match) and not _has_resume_id(path, expected_resume_id):
+            if require_match:
+                if _has_checkpoint_owner(path, expected_owner):
+                    return _quarantine_checkpoint(path, source_path, reason)
+                try:
+                    path.stat()
+                except FileNotFoundError:
+                    return None
+                raise CheckpointNotKeptError("Saved progress belongs to a different or unknown run.")
             return None
         return _quarantine_checkpoint(path, source_path, reason)
 
@@ -630,6 +658,8 @@ def write_checkpoint(
     resume_id: str = "",
     requested_language: str = "",
     expected_resume_id: str = "",
+    owner_run_id: str = "",
+    protect_foreign: bool = False,
 ) -> Path:
     """Atomically persist a checkpoint.
 
@@ -660,7 +690,9 @@ def write_checkpoint(
     mtime: float | None = identity[1] if identity else None
 
     payload: dict[str, Any] = {
-        **({"resume_id": resume_id, "requested_language": requested_language} if resume_id else {}),
+        **({"resume_id": resume_id} if resume_id else {}),
+        **({"owner_run_id": owner} if (owner := _checkpoint_owner(owner_run_id)) else {}),
+        **({"requested_language": requested_language} if resume_id else {}),
         "schema_version": SCHEMA_VERSION,
         "source_path": abs_path,
         "source_size": size,
@@ -729,6 +761,13 @@ def write_checkpoint(
         with _checkpoint_lock(path):
             if expected_resume_id and not _has_resume_id(path, expected_resume_id):
                 raise OSError("Another run replaced the selected checkpoint.")
+            if protect_foreign and not expected_resume_id and not _has_checkpoint_owner(path, owner_run_id):
+                try:
+                    path.stat()
+                except FileNotFoundError:
+                    pass
+                else:
+                    raise OSError("Another run created a checkpoint for this file.")
             while True:
                 try:
                     os.replace(tmp, path)
