@@ -18,6 +18,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Recognize JSON-escaped model cache paths when offering cleanup during Windows uninstall.
 - Upgrade outdated optional packages even when their current versions still import.
 - Save generated voice audio only after the complete WAV has been tagged.
+- Wait for an unresponsive voice worker to exit before starting another.
 
 - Model downloads no longer fail on every retry with "The saved partial changed while it was detached": the app
   starts a fresh private download and clears old partials and abandoned files when it can verify they belong to the download (#22).
