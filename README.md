@@ -138,9 +138,10 @@ Prefer to see it first? [Watch the step-by-step video tour](https://www.youtube.
 <img src="docs/img/promo-features.svg" alt="Speaker labels, local engines faster-whisper, whisper.cpp and Parakeet, 14 transcript formats, no cloud and no cost." width="80%">
 </div>
 
-- **Local engines:** [faster-whisper](https://github.com/SYSTRAN/faster-whisper),
-  MLX Whisper, whisper.cpp and NVIDIA Parakeet support many languages.
-  Transcription uses CUDA, MLX on Apple silicon, or the CPU.
+- **Local engines:** [faster-whisper](https://github.com/SYSTRAN/faster-whisper)
+  (default), MLX Whisper, whisper.cpp and NVIDIA Parakeet, for the many languages Whisper
+  recognises. Uses an NVIDIA GPU through CUDA, or the GPU of Apple-silicon Macs through MLX, when it can,
+  otherwise the CPU.
 - **The app in your language:** menus, buttons and messages in 42 languages
   (machine-translated; corrections welcome). It follows your
   system language, or you pick one in Advanced settings. Windows and macOS offer Persian, Arabic
@@ -231,7 +232,7 @@ engines are opt-in.
 
 | Engine | Where it runs | Notes |
 |---|---|---|
-| **faster-whisper** | your computer | Whisper models in [CTranslate2](https://github.com/OpenNMT/CTranslate2) form. CPU (int8) by default, NVIDIA CUDA when usable. The only engine with live speed and time left, and full resume from a checkpoint. |
+| **faster-whisper** (default) | your computer | Whisper models in [CTranslate2](https://github.com/OpenNMT/CTranslate2) form. CPU (int8) by default, NVIDIA CUDA when usable. The only engine with live speed and time left, and full resume from a checkpoint. |
 | **whisper.cpp** | your computer | For low-end CPUs. One model, `ggml-large-v3-q5_0.bin` (about 1.1 GB), fetched with a button in Advanced settings. |
 | **NVIDIA Parakeet TDT v3** | your computer | `nvidia/parakeet-tdt-0.6b-v3` by default; any Hugging Face transformers speech model id or local folder also works. Its packages (a few GB) install on first use. |
 | **Gemini API** (opt-in) | Google's servers | Uploads the audio with your own free Gemini API key. No word timestamps. [docs/CLOUD_STT.md](docs/CLOUD_STT.md) |
@@ -681,7 +682,7 @@ python gui.py serve --lan --token SECRET  REM the whole local network, with a to
 | `GET /api/jobs/<id>/result?fmt=srt` | Download a result |
 | `POST /api/jobs/<id>/cancel`, `/pause`, `/resume` | Job control |
 | `GET /v1/models`, `POST /v1/audio/transcriptions` | OpenAI-compatible |
-| `POST /mcp` | Model Context Protocol ([tools](docs/SERVER.md#mcp-for-ai-assistants)) |
+| `POST /mcp` | Model Context Protocol (tools: `transcribe_url`, `transcribe_file`, `job_status`, `get_result`, `list_jobs`, `cancel_job`, `get_settings`, `set_settings`, `system_status`, `list_models`) |
 
 Examples:
 
