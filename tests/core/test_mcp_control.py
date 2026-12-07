@@ -581,6 +581,10 @@ def test_stdio_reuses_models_until_their_settings_change(monkeypatch, first_back
         cfg["transcribe_backend"] = "faster_whisper"
         cfg["model_path"] = "second"
         submit("changed model")
+        cfg["whisper_model"] = "tiny"
+        submit("changed catalog selection at the same path")
+        cfg["model"] = {**cfg["model"], "hf_repo": "Systran/another-tiny"}
+        submit("changed catalog repository at the same path")
         cfg["device"] = "cuda"
         submit("changed device")
 
@@ -588,9 +592,43 @@ def test_stdio_reuses_models_until_their_settings_change(monkeypatch, first_back
     assert mcp_stdio.main() == 0
     assert loads == [(first_backend, "first", "cpu"),
                      ("faster_whisper", "second", "cpu"),
+                     ("faster_whisper", "second", "cpu"),
+                     ("faster_whisper", "second", "cpu"),
                      ("faster_whisper", "second", "cuda")]
     assert alternate.unload.call_count == int(first_backend == "whisper_cpp")
-    assert decode.call_count == 4
+    assert decode.call_count == 6
+
+
+def test_stdio_model_key_follows_saved_catalog_selection(monkeypatch, tmp_path):
+    from core import config, model_manager
+    from core.server.mcp_stdio import _model_settings
+
+    config_path = tmp_path / "config.json"
+    monkeypatch.setattr(config, "config_path", lambda: str(config_path))
+    monkeypatch.setattr(config, "_legacy_config_path", lambda: str(tmp_path / "absent.json"))
+    monkeypatch.setattr(config, "_LAST_GOOD", None)
+    load = config.load_config
+    monkeypatch.setattr(config, "load_config", lambda: load(fetch_online=False))
+    tiny = model_manager.MODEL_REGISTRY["tiny"]
+    config_path.write_text(json.dumps({
+        "hub_folder": str(tmp_path / "models"), "transcribe_backend": "faster_whisper",
+        "model_catalog": {"local-tiny": {**tiny, "hf_repo": "Systran/another-tiny"}},
+    }), encoding="utf-8")
+
+    def select(slug):
+        result = call("set_settings", {"settings": {"whisper_model": slug}})["result"]
+        assert not result["isError"], result
+        return config.load_config()
+
+    base = select("base")
+    first = select("tiny")
+    replacement = select("local-tiny")
+    assert base["model_path"] != first["model_path"]
+    assert first["model_path"] == replacement["model_path"]
+    assert first["model"]["hf_repo"] != replacement["model"]["hf_repo"]
+    target = ("cpu", "int8")
+    assert _model_settings(base, target) != _model_settings(first, target)
+    assert _model_settings(first, target) != _model_settings(replacement, target)
 
 
 def test_stdio_oversize_frame_and_diagnostic_isolation(monkeypatch, capsys):
