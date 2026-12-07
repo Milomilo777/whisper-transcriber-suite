@@ -10,4 +10,4 @@ a GPU temperature limit and more than 60 bug fixes. See [2.5.0 in the changelog]
 - A full CPU run with speaker detection and a server memory-growth check on one long mixed workload.
 - Mixed-language recordings can still lose some speech in hard cases.
 
-See [Unreleased in the changelog](CHANGELOG.md#unreleased) for changes after 2.5.0.
+See [2.5.1 in the changelog](CHANGELOG.md#251---2026-12-07) for changes after 2.5.0.

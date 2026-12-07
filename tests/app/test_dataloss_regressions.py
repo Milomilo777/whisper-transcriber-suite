@@ -176,21 +176,27 @@ def test_are_outputs_complete_stale_files(tmp_path):
     file_path = tmp_path / "clip.mp4"
     file_path.touch()
     out_path = tmp_path / "clip.srt"
-    out_path.write_text("hello")
-
     start_time = time.time()
     task = SimpleNamespace(
         file_path=str(file_path),
         start_time=start_time
     )
+    before_dispatch = svc._snapshot_previous_outputs(task)
+    assert before_dispatch == ()
+    out_path.write_text("hello")
 
-    # Older by 60s is rejected
+    # Even with a snapshot, a 60-second gap is outside the clock tolerance.
+    task._pre_dispatch_outputs = before_dispatch
     os.utime(out_path, (start_time - 60.0, start_time - 60.0))
     assert svc._are_outputs_complete(task) is False
 
-    # Older by 1s is accepted
+    # A skewed timestamp is accepted only with evidence of a new output.
     os.utime(out_path, (start_time - 1.0, start_time - 1.0))
+    task._pre_dispatch_outputs = None
+    assert svc._are_outputs_complete(task) is False
+    task._pre_dispatch_outputs = before_dispatch
     assert svc._are_outputs_complete(task) is True
+    assert task.output_paths == [str(out_path)]
 
 def test_are_outputs_complete_finds_the_rerun_set_and_real_extensions(tmp_path):
     """A re-run writes ``clip (1).srt`` (the first run's ``clip.srt`` is kept) and the format
@@ -244,7 +250,9 @@ def test_worker_exit_recovery_logic(tmp_path, monkeypatch):
     file_path = tmp_path / "clip.mp4"
     file_path.touch()
     out_file = tmp_path / "clip.srt"
+    start_time = time.time()
     out_file.write_text("hello")
+    os.utime(out_file, (start_time + 1.0, start_time + 1.0))
 
     class FakeProc:
         pid = 111
@@ -252,7 +260,7 @@ def test_worker_exit_recovery_logic(tmp_path, monkeypatch):
 
     # Return code 0 logic
     task = SimpleNamespace(
-        status="running", cancelled=False, end_time=None, start_time=time.time(),
+        status="running", cancelled=False, end_time=None, start_time=start_time,
         file_path=str(file_path), history_id=7, source_download=None,
     )
 
@@ -269,7 +277,7 @@ def test_worker_exit_recovery_logic(tmp_path, monkeypatch):
 
     # Status == paused stays error
     task2 = SimpleNamespace(
-        status="paused", cancelled=False, end_time=None, start_time=time.time(),
+        status="paused", cancelled=False, end_time=None, start_time=start_time,
         file_path=str(file_path), history_id=8, source_download=None,
     )
     worker2 = {"task": task2, "temporary": False, "id": "w2", "process": FakeProc(), "ready": True}
@@ -281,7 +289,7 @@ def test_worker_exit_recovery_logic(tmp_path, monkeypatch):
 
     # Status == cancelled stays cancelled
     task3 = SimpleNamespace(
-        status="cancelled", cancelled=True, end_time=None, start_time=time.time(),
+        status="cancelled", cancelled=True, end_time=None, start_time=start_time,
         file_path=str(file_path), history_id=9, source_download=None,
     )
     worker3 = {"task": task3, "temporary": False, "id": "w3", "process": FakeProc(), "ready": True}

@@ -104,8 +104,11 @@ def test_physical_path_resolver_contract_is_identical_in_both_installers():
         resolver = function(source, 'CanonicalPredecessorFolder')
         assert 'PredecessorOpenPath(Current, 0, 7, 0, 3, $02000000, 0)' in resolver
         assert 'PredecessorFinalPath(Handle, Buffer, Length(Buffer), 2)' in resolver
-        assert 'if (Error <> 2) and (Error <> 3) then Exit;' in resolver
-        assert 'if Attributes <> $FFFFFFFF then Exit;' in resolver
+        missing_path_check = 'Error := DLLGetLastError();\n    if (Error <> 2) and (Error <> 3) then Exit;'
+        assert resolver.count(missing_path_check) == 2
+        assert ('Attributes := PredecessorPathAttributes(Current);\n'
+                '    if Attributes <> $FFFFFFFF then Exit;\n    ' + missing_path_check) in resolver
+        assert 'GetLastError@kernel32.dll' not in source
         assert 'Info.Attributes and FILE_ATTRIBUTE_DIRECTORY' in resolver
         assert 'finally\n        PredecessorClosePath(Handle);' in resolver
         assert "Suffix := Leaf + '\\' + Suffix;" in resolver
@@ -118,7 +121,7 @@ def test_physical_path_resolver_contract_is_identical_in_both_installers():
         assert "Pos('\\device\\mup\\', OldNamespace)" in guard
         assert "Pos('\\device\\mup\\', NewNamespace)" in guard
         for api in ('CreateFileW', 'GetFinalPathNameByHandleW', 'GetFileInformationByHandle',
-                    'CloseHandle', 'GetFileAttributesW', 'GetLastError', 'GetDriveTypeW', 'CompareStringOrdinal'):
+                    'CloseHandle', 'GetFileAttributesW', 'GetDriveTypeW', 'CompareStringOrdinal'):
             assert "external '" + api + '@kernel32.dll stdcall' in source
         values.append(resolver + function(source, 'PredecessorNamespace') + function(source, 'PredecessorPathsOverlap'))
     assert values[0] == values[1]

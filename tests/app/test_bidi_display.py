@@ -309,8 +309,10 @@ def _search_rows(monkeypatch):
         start_seconds=1.0, text=PERSIAN_NAME,
     )
     fake = types.SimpleNamespace(
-        _closing=False, _search_seq=1, status_var=MagicMock(), tree=_RecordingTree(), _hits=[],
+        _closing=False, winfo_exists=lambda: 1, _search_seq=1,
+        status_var=MagicMock(), tree=_RecordingTree(), _hits=[],
     )
+    fake._can_update = types.MethodType(search_dialog.SearchDialog._can_update, fake)
     search_dialog.SearchDialog._finish_search(fake, [hit], None, 1)  # type: ignore[arg-type]
     return fake, hit
 

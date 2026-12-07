@@ -5,7 +5,10 @@ in DownloadService._finish() is exercised.
 """
 from __future__ import annotations
 
+from pathlib import Path
 import types
+
+import pytest
 
 from app.services.download_service import DownloadService
 
@@ -34,9 +37,9 @@ class _FakeApp:
         self.refresh_called += 1
 
 
-def _task(detected_language: str = "en") -> object:
+def _task(folder: Path, detected_language: str = "en") -> types.SimpleNamespace:
     return types.SimpleNamespace(
-        url="https://x", folder="/tmp", format_label="mp4 video",
+        url="https://x", folder=str(folder), format_label="mp4 video",
         format_info={}, title="T",
         subtitles_enabled=False, subtitle_lang="",
         detected_language=detected_language,
@@ -45,12 +48,19 @@ def _task(detected_language: str = "en") -> object:
     )
 
 
-def test_finish_enqueues_when_flag_on():
+@pytest.fixture
+def downloaded_media(tmp_path):
+    path = tmp_path / "T.mp4"
+    path.write_bytes(b"downloaded media")
+    return path
+
+
+def test_finish_enqueues_when_flag_on(downloaded_media):
     app = _FakeApp(auto=True)
     svc = DownloadService(app)  # type: ignore[arg-type]
-    task = _task()
-    svc._finish(task, "finished", saved_path="/tmp/T.mp4")
-    assert app.enqueued == [("/tmp/T.mp4", "en")]
+    task = _task(downloaded_media.parent)
+    svc._finish(task, "finished", saved_path=str(downloaded_media))
+    assert app.enqueued == [(str(downloaded_media), "en")]
     # The download row is linked to its transcription and flipped to
     # "transcribing" so the user sees work continue after the download.
     assert app.enqueued_sources == [task]
@@ -58,42 +68,43 @@ def test_finish_enqueues_when_flag_on():
     assert any("transcrib" in m.lower() for m in app.logs)
 
 
-def test_finish_skips_when_flag_off():
+def test_finish_skips_when_flag_off(downloaded_media):
     app = _FakeApp(auto=False)
     svc = DownloadService(app)  # type: ignore[arg-type]
-    task = _task()
-    svc._finish(task, "finished", saved_path="/tmp/T.mp4")
+    task = _task(downloaded_media.parent)
+    svc._finish(task, "finished", saved_path=str(downloaded_media))
     assert app.enqueued == []
+    assert task.status == "finished"
 
 
-def test_finish_skips_when_no_saved_path():
+def test_finish_skips_when_no_saved_path(tmp_path):
     app = _FakeApp(auto=True)
     svc = DownloadService(app)  # type: ignore[arg-type]
-    task = _task()
+    task = _task(tmp_path)
     svc._finish(task, "finished", saved_path=None)
     assert app.enqueued == []
 
 
-def test_finish_skips_when_status_is_error():
+def test_finish_skips_when_status_is_error(downloaded_media):
     app = _FakeApp(auto=True)
     svc = DownloadService(app)  # type: ignore[arg-type]
-    task = _task()
-    svc._finish(task, "error", saved_path="/tmp/T.mp4")
+    task = _task(downloaded_media.parent)
+    svc._finish(task, "error", saved_path=str(downloaded_media))
     assert app.enqueued == []
 
 
-def test_finish_clears_download_current():
+def test_finish_clears_download_current(tmp_path):
     app = _FakeApp(auto=False)
-    task = _task()
+    task = _task(tmp_path)
     app.download_current = task
     svc = DownloadService(app)  # type: ignore[arg-type]
     svc._finish(task, "finished", saved_path=None)
     assert app.download_current is None
 
 
-def test_finish_passes_detected_language_to_enqueue():
+def test_finish_passes_detected_language_to_enqueue(downloaded_media):
     app = _FakeApp(auto=True)
     svc = DownloadService(app)  # type: ignore[arg-type]
-    task = _task(detected_language="fa")
-    svc._finish(task, "finished", saved_path="/tmp/T.mp4")
-    assert app.enqueued == [("/tmp/T.mp4", "fa")]
+    task = _task(downloaded_media.parent, detected_language="fa")
+    svc._finish(task, "finished", saved_path=str(downloaded_media))
+    assert app.enqueued == [(str(downloaded_media), "fa")]

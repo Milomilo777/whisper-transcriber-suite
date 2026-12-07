@@ -98,15 +98,16 @@ def test_a_different_single_link_file_inserted_at_open_is_preserved(target, monk
         return real_open(path, mode, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "open", replace_then_open)
-    error = None
-    try:
-        target.run()
-    except Exception as caught:
-        error = caught
-    assert swaps == [True] and target.part.stat().st_nlink == 1
-    assert target.part.read_bytes() == before and not target.dest.exists()
+    target.run()
+
+    assert swaps == [True]
+    assert target.ranges() == ["bytes=513-", None]
+    assert target.dest.read_bytes() == target.data
+    assert not target.part.exists()
+    saved, = target.part.parent.glob(f".{target.part.name}.saved-*/previous")
+    assert saved.stat().st_nlink == 1
+    assert saved.read_bytes() == before
     assert old_part.read_bytes() == target.data[:513]
-    assert isinstance(error, (vd.DownloadError, md.mm.HuggingFaceDownloadError, md.mm.ModelDestinationNotWritable))
 
 
 def test_ignored_range_restart_alias_cannot_modify_another_file(tmp_path, monkeypatch):
