@@ -2756,6 +2756,10 @@ def save_config(config: dict[str, Any]) -> None:
                 del to_persist["config_url"]
             for key in _NON_PERSISTED_KEYS:
                 to_persist.pop(key, None)
+            if ("telemetry_opt_in" in changed and to_persist.get("telemetry_opt_in") is False
+                    and "install_id" in to_persist):
+                # The opt-out also revokes an identity saved by another instance.
+                to_persist["install_id"] = ""
             if os.path.exists(path + ".corrupt"):
                 # The saved privacy choices were lost with a damaged file:
                 # write every switch the file does not hold yet explicitly,

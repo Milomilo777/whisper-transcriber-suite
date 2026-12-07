@@ -9,6 +9,32 @@ from core import config as config_module, diagnostic, offline, stats
 REAL_SAVE_CONFIG = config_module.save_config
 
 
+@pytest.mark.parametrize("encoding", ["utf-8-sig", "cp1252"])
+def test_saved_stats_preferences_accept_config_encodings(tmp_path, encoding):
+    path = tmp_path / "config.json"
+    identity = "7a2fc829-a15b-4f5d-992e-43f6d59ce798"
+    saved = {"install_id": identity, "telemetry_opt_in": True, "download_folder": "C:/Café"}
+    path.write_bytes(json.dumps(saved, ensure_ascii=False).encode(encoding))
+    assert stats._saved_consent_allows(path)
+    assert stats._saved_identity_matches(path, identity)
+    stats._erase_saved_install_ids(path, {identity})
+    assert json.loads(path.read_text(encoding="utf-8")) == saved | {"install_id": ""}
+
+
+def test_saving_opt_out_removes_identity_added_by_another_instance(tmp_path):
+    cfg = config_module.load_config(fetch_online=False)
+    path = tmp_path / "config.json"
+    identity = "7a2fc829-a15b-4f5d-992e-43f6d59ce798"
+    path.write_text(json.dumps({"install_id": identity, "theme": "dark"}), encoding="utf-8")
+    assert cfg.get("install_id") != identity
+    cfg["telemetry_opt_in"] = False
+    REAL_SAVE_CONFIG(cfg)
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["install_id"] == ""
+    assert saved["telemetry_opt_in"] is False
+    assert saved["theme"] == "dark"
+
+
 @pytest.fixture(autouse=True)
 def isolated_stats(tmp_path, monkeypatch):
     monkeypatch.setattr(config_module, "config_path", lambda: str(tmp_path / "config.json"))
