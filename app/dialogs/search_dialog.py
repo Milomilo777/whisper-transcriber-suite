@@ -135,6 +135,14 @@ class SearchDialog(tk.Toplevel):
         except Exception:  # noqa: BLE001
             pass
 
+    def _can_update(self) -> bool:
+        if self._closing:
+            return False
+        try:
+            return bool(self.winfo_exists())
+        except tk.TclError:
+            return False  # the root window has also been destroyed
+
     # -- indexing ----------------------------------------------------------
 
     def _reindex(self) -> None:
@@ -161,7 +169,7 @@ class SearchDialog(tk.Toplevel):
         safe_thread(_worker, name="search-reindex")
 
     def _finish_reindex(self, message: str) -> None:
-        if self._closing:
+        if not self._can_update():
             return
         self._reindexing = False
         self._reindex_btn.state(["!disabled"])
@@ -179,13 +187,14 @@ class SearchDialog(tk.Toplevel):
 
     def _run_search(self) -> None:
         query = (self.query_var.get() or "").strip()
+        self._search_seq += 1
+        seq = self._search_seq
         self.tree.delete(*self.tree.get_children())
         self._hits = []
         if not query:
+            self.status_var.set("")
             return
         self.status_var.set(_("Searching…"))
-        self._search_seq += 1
-        seq = self._search_seq
 
         def _worker() -> None:
             from core import search as _search
@@ -201,7 +210,7 @@ class SearchDialog(tk.Toplevel):
         safe_thread(_worker, name="search-query")
 
     def _finish_search(self, hits: list[Any], error: str | None, seq: int) -> None:
-        if self._closing:
+        if not self._can_update():
             return
         if seq != self._search_seq:
             # A newer search has since been started (the user kept

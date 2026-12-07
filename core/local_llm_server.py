@@ -640,10 +640,13 @@ class LocalLLMServer:
     def _attach_job_locked(self, pid: int) -> None:
         if sys.platform != "win32":
             return
+        job = None
         try:
             job = _WinJob()
             job.assign(pid)
         except OSError as e:
+            if job is not None:
+                job.close()
             # The pid record + reaper still cover a crash of the app.
             logger.warning("Could not tie the offline AI server to the app's lifetime: %s", e)
             return

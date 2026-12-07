@@ -63,6 +63,14 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Ask to load the model only once when re-running multiple selected Queue jobs.
 - Save a Web / LAN port typed into the port field, including when closing the app directly.
 - Apply the audio and video file check to file links opened from Finder.
+- Let the Windows installer use a new folder when the previous product is still installed elsewhere.
+- Recognize JSON-escaped model cache paths when offering cleanup during Windows uninstall.
+- Upgrade outdated optional packages even when their current versions still import.
+- Save generated voice audio only after the complete WAV has been tagged.
+- Wait for an unresponsive voice worker to exit before starting another.
+- Keep transcript search results cleared when an earlier query finishes late.
+- Ignore transcript search and indexing results after the search window is destroyed.
+- Release the Windows job handle when attaching the offline AI engine fails.
 
 - Model downloads no longer fail on every retry with "The saved partial changed while it was detached": the app
   starts a fresh private download and clears old partials and abandoned files when it can verify they belong to the download (#22).

@@ -29,6 +29,7 @@ import logging
 import os
 import re
 import stat
+import tempfile
 import time
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -672,9 +673,21 @@ def generate(
         # Never a 0-second file that the tab would report as done.
         raise RuntimeError("OmniVoice produced no audio for this text.")
 
-    Path(output_path).parent.mkdir(parents=True, exist_ok=True)
-    sf.write(output_path, audio[0], rate)
-    synthetic_audio.tag_wav(output_path)
+    output_dir = Path(output_path).parent
+    output_dir.mkdir(parents=True, exist_ok=True)
+    fd, staged = tempfile.mkstemp(prefix=".voice-", suffix=".wav", dir=output_dir)
+    try:
+        os.close(fd)
+        sf.write(staged, audio[0], rate)
+        # Tagging flushes the complete WAV to disk before it replaces the staged file.
+        synthetic_audio.tag_wav(staged)
+        synthetic_audio._replace_with_retry(staged, output_path)
+    except BaseException:
+        try:
+            os.unlink(staged)
+        except OSError:
+            pass
+        raise
     warning = ""
     if reference_paths and consent_record:
         try:

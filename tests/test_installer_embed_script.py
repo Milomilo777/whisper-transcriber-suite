@@ -103,6 +103,26 @@ def _both_installers():
             yield name, fh.read()
 
 
+@pytest.mark.parametrize("name,text", list(_both_installers()), ids=["embed", "compact"])
+def test_predecessor_check_uses_innos_saved_dll_error(name, text):
+    code = _section(text, "Code")
+    canonical = _function(code, "CanonicalPredecessorFolder")
+    assert "GetLastError@kernel32.dll" not in code, name
+    assert canonical.count("Error := DLLGetLastError();") == 2, name
+
+
+@pytest.mark.parametrize("name,text", list(_both_installers()), ids=["embed", "compact"])
+def test_uninstaller_decodes_json_escaped_hub_paths(name, text):
+    code = _section(text, "Code")
+    assert r'#include "platform\windows\installer_hub_path.iss"' in code, name
+    shared = Path(_ROOT, "platform", "windows", "installer_hub_path.iss").read_text(encoding="utf-8")
+    extractor = _function(shared, "ExtractHubFolder")
+    assert "LoadStringsFromFile(ConfigPath, Lines)" in extractor, name
+    assert "DecodeHubFolderValue(" in extractor, name
+    decoder = _function(shared, "DecodeHubFolderValue")
+    assert "'u':" in decoder and "CodeUnit" in decoder, name
+
+
 @pytest.mark.parametrize("name,text", list(_both_installers()), ids=["installer_embed.iss", "installer.iss"])
 def test_installers_leave_profile_import_to_application(name, text):
     """Raw installer copies can overwrite newer databases and omit WAL rows.

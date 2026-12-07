@@ -65,6 +65,19 @@ def gone(pid: int, timeout: float = 10.0) -> bool:
 # ---------------------------------------------------------------- arguments and checks
 
 
+@pytest.mark.skipif(os.name != "nt", reason="Windows Job Object")
+def test_job_handle_is_closed_if_assignment_fails(model, tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    job = Mock()
+    job.assign.side_effect = OSError("process already exited")
+    monkeypatch.setattr(lls, "_WinJob", lambda: job)
+    server = make(model, tmp_path)
+    server._attach_job_locked(1234)
+    job.close.assert_called_once_with()
+    assert server._job is None
+
+
 def test_args_bind_loopback_random_port_and_never_carry_the_key(model):
     args = lls.server_args(["llama-server"], lls.ServerOptions(model=model, peak_ram_mb=1), threads=4)
     pairs = dict(zip(args, args[1:]))
