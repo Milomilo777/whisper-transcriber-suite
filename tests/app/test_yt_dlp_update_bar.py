@@ -451,7 +451,7 @@ def test_the_media_phase_offers_the_update_on_a_403(monkeypatch):
     monkeypatch.setattr(svc, "build_download_command", lambda task, **_k: ["yt-dlp"])
     monkeypatch.setattr(
         svc, "_run_media_process",
-        lambda task, cmd: (1, _FAILURE, _FAILURE, None, None),
+        lambda task, cmd, generation: (1, _FAILURE, _FAILURE, None, None),
     )
     task = types.SimpleNamespace(cancelled=False, paused=False, url="https://youtu.be/abc")
     svc._media_phase(task)  # type: ignore[arg-type]

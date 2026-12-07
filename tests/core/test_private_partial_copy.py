@@ -352,6 +352,23 @@ def test_scratch_cleanup_keeps_files_when_scratch_identity_is_uncertain(tmp_path
                 assert (moved / "payload").read_bytes() == b"scratch bytes"
 
 
+def test_changed_prepared_handle_uses_a_fresh_transfer(target, monkeypatch):
+    target.part.write_bytes(target.data[:513])
+    prepare = vd.prepare_part
+
+    def changed_handle_id(path, offset, **kwargs):
+        identity = prepare(path, offset, **kwargs)
+        if path == target.part and identity is not None:
+            return identity[0], -identity[1]
+        return identity
+
+    monkeypatch.setattr(vd, "prepare_part", changed_handle_id)
+    target.run()
+    assert target.dest.read_bytes() == target.data
+    assert target.ranges()[-1] is None
+    assert not list(target.dest.parent.glob(".wts-download-*"))
+
+
 def test_other_download_lock_cannot_sweep_active_model_scratch(tmp_path, monkeypatch):
     data = b"pinned model bytes\n" * 1024
     pins = entry(data)

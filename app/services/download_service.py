@@ -681,7 +681,8 @@ def build_download_command(
     # "pause") picks up the existing .part fragment instead of restarting
     # from zero. yt-dlp continues by default for plain downloads, but being
     # explicit also covers the modes where it would otherwise overwrite.
-    command += ["--newline", *_YT_DLP_UTF8_ARGS, "-c", "-o", output]
+    # Recovery uses the local write time to distinguish fresh output from old files.
+    command += ["--newline", *_YT_DLP_UTF8_ARGS, "-c", "--no-mtime", "-o", output]
     # One video per task, like the format lookup: a link copied from inside
     # a playlist (watch?v=X&list=Y) would otherwise download the whole list.
     # (A link that is itself a playlist page still lists several items; the file-ownership
@@ -1138,6 +1139,16 @@ def _stop_requested(task: Any, generation: int | None) -> bool:
     if getattr(task, "cancelled", False) or getattr(task, "paused", False):
         return True
     return generation is not None and getattr(task, "_run_generation", generation) != generation
+
+
+def _register_media_process(task: "VideoDownloadTask", process: subprocess.Popen[str],
+                            generation: int | None) -> None:
+    # A stop during launch could not see this process. A superseded launch
+    # must also leave the newer run's slot alone.
+    if generation is None or getattr(task, "_run_generation", generation) == generation:
+        task.process = process
+    if _stop_requested(task, generation):
+        kill_download_tree(process)
 
 
 def _announcement(line: str) -> tuple[str, str] | None:
@@ -1614,6 +1625,11 @@ class DownloadService:
             section_start = None
         if not section_end:
             section_end = None
+        if section_start is not None and section_end is not None and section_end <= section_start:
+            messagebox.showwarning(
+                _("Invalid time range"), _("End time must be after start time."), parent=app,
+            )
+            return
         # Drop any bound at/beyond the probed video length. A user can TYPE a
         # timecode past the end (the slider clamps, the entry field doesn't);
         # an end >= duration is just "to the end" so dropping it is exactly
@@ -2478,7 +2494,7 @@ class DownloadService:
         or paused, or Work offline is on; True once it has posted the task's terminal event
         or a stop that landed during its waits owns the reporting.
         """
-        import types
+        from app.domain.tasks import VideoDownloadTask
 
         app = self.app
         info = task.format_info or {}
@@ -2493,8 +2509,8 @@ class DownloadService:
             f"trying the same video on YouTube: {yt_url} ---")))
         # yt-dlp's best audio (as mp3) or best video+audio (as mp4); no time range, as the
         # site path has none.
-        fallback = types.SimpleNamespace(
-            folder=task.folder, url=yt_url, section_start=None, section_end=None,
+        fallback = VideoDownloadTask(
+            folder=task.folder, url=yt_url, format_label="",
             format_info={"mode": "Audio" if audio else "Audio and video",
                          "output": "mp3" if audio else "mp4"},
         )
@@ -2508,6 +2524,7 @@ class DownloadService:
             if getattr(task, "_run_generation", run_generation) != run_generation:
                 return True
             if task.cancelled:
+                self.remove_partial_files(task)
                 self._post_terminal("done", task, "cancelled", run_generation)
                 return True
             if getattr(task, "paused", False):
@@ -2518,13 +2535,22 @@ class DownloadService:
                     run_generation,
                 )
                 return True
+            command = self.build_download_command(fallback)
             return_code, error_line, last_line, saved_path, _final = self._run_media_process(
-                task, self.build_download_command(fallback))  # type: ignore[arg-type]
+                task, command, run_generation)
+            without_cookies = strip_cookie_args(command)
+            if (return_code and without_cookies != command
+                    and not _stop_requested(task, run_generation)
+                    and _is_cookie_extraction_error(error_line or last_line)):
+                self._note_cookie_failure(task, error_line or last_line, "the YouTube copy")
+                return_code, error_line, last_line, saved_path, _final = self._run_media_process(
+                    task, without_cookies, run_generation)
         finally:
             yt_dlp_update.end_download(run_key)
         if getattr(task, "_run_generation", run_generation) != run_generation:
             return True  # a newer run owns the task now: stay silent
         if task.cancelled:
+            self.remove_partial_files(task)
             self._post_terminal("done", task, "cancelled", run_generation)
         elif getattr(task, "paused", False):
             self._post_terminal("done", task, "paused", run_generation)
@@ -2741,7 +2767,7 @@ class DownloadService:
             return
         try:
             command = download_guard.with_keep_source(self.build_download_command(task))
-            items = self._plan_pass(task, command)
+            items = self._plan_pass(task, command, run_generation)
             if not items or _stop_requested(task, run_generation):
                 return
             created = getattr(task, "created_paths", None)
@@ -2797,6 +2823,9 @@ class DownloadService:
             app.download_events.put(("subtitle_status", task, pgettext("subtitles", "cancelled")))
             self._post_terminal("done", task, "cancelled", run_generation)
             return True
+        if getattr(task, "paused", False):
+            app.download_events.put(("subtitle_status", task, pgettext("subtitles", "paused")))
+            return False
         if wrote_files:
             app.download_events.put(
                 (
@@ -3049,7 +3078,7 @@ class DownloadService:
         )
 
     def _run_media_process(
-        self, task: "VideoDownloadTask", command: list[str]
+        self, task: "VideoDownloadTask", command: list[str], run_generation: int | None = None,
     ) -> tuple[int, str, str, str | None, bool]:
         """Run one yt-dlp media download to completion.
 
@@ -3064,20 +3093,22 @@ class DownloadService:
         refuses to start when a file it would use belongs to someone else
         (``DownloadRefused``), and removes only what the job created.
         """
-        generation = getattr(task, "_run_generation", None)
+        if _stop_requested(task, run_generation):
+            return 1, "", "", None, False
         lock = _media_lock(task)
         if not lock.acquire(timeout=_STOP_WAIT):
             raise DownloadRefused(_(
                 "The earlier run of this download is still stopping. Wait a moment and try again."
             ))
         try:
-            return self._run_media_locked(task, command, generation)
+            return self._run_media_locked(task, command, run_generation)
         finally:
             _release_run_claims(task)
             lock.release()
 
     def _plan_pass(
-        self, task: "VideoDownloadTask", command: list[str], *, _retry_without_cookies: bool = False
+        self, task: "VideoDownloadTask", command: list[str], run_generation: int | None = None,
+        *, _retry_without_cookies: bool = False,
     ) -> "list[download_guard.PlannedItem] | None":
         """Ask yt-dlp which files the download will write (nothing is downloaded).
 
@@ -3091,9 +3122,12 @@ class DownloadService:
             # extra check, not a requirement.
             logger.info("download plan pass skipped: %s", reason)
 
+        plan_command = download_guard.plan_command(command)
+        if _stop_requested(task, run_generation):
+            return None
         try:
             proc = subprocess.Popen(
-                download_guard.plan_command(command),
+                plan_command,
                 cwd=os.path.dirname(os.path.abspath(app.entry_file)),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
@@ -3107,8 +3141,7 @@ class DownloadService:
         except OSError as e:
             note(str(e))
             return None
-        # Registered so Cancel and Pause can end the plan pass like any download.
-        task.process = proc
+        _register_media_process(task, proc, run_generation)
         try:
             out, err = proc.communicate(timeout=_PLAN_TIMEOUT)
         except subprocess.TimeoutExpired:
@@ -3125,23 +3158,22 @@ class DownloadService:
         finally:
             if task.process is proc:
                 task.process = None
+        if _stop_requested(task, run_generation):
+            return None
         if proc.returncode:
-            if not _stop_requested(task, None):
-                last = (err or out or "").strip().splitlines()
-                note(last[-1] if last else f"yt-dlp exit code {proc.returncode}")
-                # The browser's cookies could not be read: a public link needs none. Plan again
-                # without them (the plan is a safety check; skipping it dropped the numbering of
-                # the file names), and remember the failure when it will stay.
-                stripped = strip_cookie_args(command)
-                if (
-                    not _retry_without_cookies
-                    and stripped != list(command)
-                    and is_cookie_extraction_error(err or out or "")
-                ):
-                    value = str(app.app_config.get("cookies_from_browser", "") or "").strip()
-                    if cookies_unreadable_for_good(value, err or out or ""):
-                        remember_cookie_failure(app, value)
-                    return self._plan_pass(task, stripped, _retry_without_cookies=True)
+            last = (err or out or "").strip().splitlines()
+            note(last[-1] if last else f"yt-dlp exit code {proc.returncode}")
+            # Keep file ownership checks available when browser cookies are unreadable.
+            stripped = strip_cookie_args(command)
+            if (
+                not _retry_without_cookies
+                and stripped != command
+                and is_cookie_extraction_error(err or out or "")
+            ):
+                value = str(app.app_config.get("cookies_from_browser", "") or "").strip()
+                if cookies_unreadable_for_good(value, err or out or ""):
+                    remember_cookie_failure(app, value)
+                return self._plan_pass(task, stripped, run_generation, _retry_without_cookies=True)
             return None
         return download_guard.parse_plan(out or "", command) or None
 
@@ -3228,7 +3260,7 @@ class DownloadService:
                 pass
         command = download_guard.with_keep_source(command)
         audio = download_guard.command_audio_format(command) is not None
-        items = self._plan_pass(task, command)
+        items = self._plan_pass(task, command, generation)
         if _stop_requested(task, generation):
             return 1, "", "", None, False
         preferred = getattr(task, "name_number", 0)
@@ -3238,6 +3270,7 @@ class DownloadService:
         # What was in the folder before this run: a file of this list that the job
         # did not create is not the job's to resume, convert or delete.
         before = _listing(folder)
+        resumed_paths = {download_guard.norm(path) for path in created}
         try:
             task._start_listing = before
         except AttributeError:
@@ -3250,6 +3283,8 @@ class DownloadService:
                 and download_guard.path_stem(path) not in owned
             )
 
+        if _stop_requested(task, generation):
+            return 1, "", "", None, False
         proc = subprocess.Popen(
             command,
             cwd=os.path.dirname(os.path.abspath(app.entry_file)),
@@ -3264,7 +3299,7 @@ class DownloadService:
             # child (otherwise orphaned, holding the .part/output handle).
             **new_session_kwargs(),
         )
-        task.process = proc
+        _register_media_process(task, proc, generation)
 
         saved_path: str | None = None
         saved_is_final = False
@@ -3337,7 +3372,9 @@ class DownloadService:
                 app.download_events.put(("log", task, line))
 
         return_code = proc.wait()
-        stopped = bool(return_code) or task.cancelled or bool(getattr(task, "paused", False))
+        if task.process is proc:
+            task.process = None
+        stopped = bool(return_code) or _stop_requested(task, generation)
         if refused is None:
             if convert_open and stopped:
                 # A stopped or failed conversion leaves a truncated audio file; the next run
@@ -3367,7 +3404,8 @@ class DownloadService:
                 created.clear()
                 _forget_claims(task, release_names=False)
                 try:
-                    task._start_listing = frozenset()
+                    # Keep foreign pre-existing files out of filename recovery.
+                    task._start_listing = before - resumed_paths
                 except AttributeError:
                     pass
             else:
@@ -3392,7 +3430,7 @@ class DownloadService:
             ))
 
         return_code, last_error_line, last_line, saved_path, _ = (
-            self._run_media_process(task, self.build_download_command(task))
+            self._run_media_process(task, self.build_download_command(task), run_generation)
         )
 
         if run_generation is not None and getattr(task, "_run_generation", run_generation) != run_generation:
@@ -3430,7 +3468,7 @@ class DownloadService:
             )
             return_code, last_error_line, last_line, saved_path, _ = (
                 self._run_media_process(
-                    task, self.build_download_command(task, force_no_cookies=True)
+                    task, self.build_download_command(task, force_no_cookies=True), run_generation,
                 )
             )
             if (
@@ -3653,6 +3691,7 @@ class DownloadService:
         history = getattr(self.app, "history", None)
         if history is None:
             return
+        task._history_start_attempted = True
         try:
             row = int(getattr(task, "history_id", 0) or 0)
             if row and history.reopen_download(row):
@@ -3683,7 +3722,7 @@ class DownloadService:
         "running" row that the next launch shows as "interrupted"."""
         history = getattr(self.app, "history", None)
         row = int(getattr(task, "history_id", 0) or 0)
-        if history is None:
+        if history is None or (not row and not getattr(task, "_history_start_attempted", False)):
             return True
         last: Exception | None = None
         for _attempt in range(2):
@@ -3803,6 +3842,7 @@ class DownloadService:
             ".m4a", ".mp3", ".opus", ".aac", ".flac", ".wav", ".ogg",
         }
         started = float(getattr(task, "start_time", None) or 0.0)
+        before = getattr(task, "_start_listing", frozenset())
         found: list[tuple[float, str]] = []
         try:
             names = os.listdir(folder)
@@ -3814,6 +3854,8 @@ class DownloadService:
             if name.startswith(".") or is_download_intermediate(name):
                 continue
             full = os.path.join(folder, name)
+            if download_guard.norm(full) in before:
+                continue
             if burn_subs.is_reserved(full) or burn_subs.is_own_output(full):
                 continue
             try:
@@ -3952,33 +3994,36 @@ class DownloadService:
             except AttributeError:
                 pass
         if status == "finished":
-            task.progress = 100
             # Self-healing: saved_path is parsed from yt-dlp stdout, which can
             # mismatch the real file (a postprocessor rename, or an exotic
             # filename character that still slips past the utf-8 fix). If the
             # parsed path isn't on disk, fall back to the newest media file the
             # download just produced so the size readout AND auto-transcribe
             # still find it.
-            if not saved_path or not os.path.exists(saved_path):
-                recovered, ambiguous = self._find_recovered_path(task, saved_path)
+            if not saved_path or not os.path.isfile(saved_path):
+                recovered, ambiguous = (None, False)
+                if not getattr(task, "caption_only", False):
+                    recovered, ambiguous = self._find_recovered_path(task, saved_path)
                 if recovered:
                     if not saved_path or os.path.basename(recovered) != os.path.basename(saved_path):
                         app.log(f"(recovered downloaded file: {os.path.basename(recovered)})")
                     saved_path = recovered
-                elif ambiguous:
-                    # The parsed name is not on disk and the folder holds
-                    # several candidates: end the row with a reason, record
-                    # no output and hand nothing to the transcription.
+                else:
                     chain_error = (
-                        "The download finished, but the file could not be told "
-                        "apart from others in the folder"
-                        + ("; no subtitled video was made." if getattr(task, "make_subbed_video", False) else ".")
+                        "The download finished, but the file could not be told apart from others in the folder"
+                        if ambiguous else "The download finished, but the output file could not be found"
                     )
-                    app.log(f"{chain_error} ({os.path.basename(saved_path or '')})")
-                    status = "error"
-                    task.status = "error"
+                    chain_error += (
+                        "; no subtitled video was made." if getattr(task, "make_subbed_video", False) else "."
+                    )
+                    app.log(chain_error)
+                    status = task.status = "error"
+                    task.saved_path = None
                     saved_path = None
+            if getattr(task, "_start_listing", None):
+                task._start_listing = frozenset()
             if saved_path:
+                task.progress = 100
                 task.saved_path = saved_path
                 # Friendly completion line — the user actually wants
                 # to know "what file landed, where, how big". Ring

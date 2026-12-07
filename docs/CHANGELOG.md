@@ -14,6 +14,17 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Show a warning when the model hub folder cannot be resolved, and keep the dialog open.
+- Start a fresh verified download when a saved partial reports inconsistent file identities.
+- Retry briefly when a scanner holds the saved partial of a verified download.
+- Report a missing download file as an error and stop automatic transcription for that download.
+- Keep the local write time on downloads even when yt-dlp is configured to use server dates, so filename recovery can find the new file.
+- Honor Pause and Cancel during download startup, and prevent an older run from starting again after Resume.
+- Remove the download's own partial files when a YouTube fallback is cancelled.
+- Retry a YouTube fallback once without cookies when the browser's cookies cannot be read.
+- Show paused subtitles as paused when a download is put on hold.
+- Reject a download time range whose end is at or before its start.
+- Avoid reporting a history error when a download is refused before its history record is opened.
 - Model downloads no longer fail on every retry with "The saved partial changed while it was detached": the app
   starts a fresh private download and clears old partials and abandoned files when it can verify they belong to the download (#22).
 - Keep a partial model download that another program replaces during recovery or publication, even when the size and timestamp match.

@@ -245,8 +245,8 @@ def test_a_stop_during_the_plan_pass_starts_nothing(env):
     task = _task(folder)
     plain = svc._plan_pass
 
-    def plan_then_cancel(t, command):
-        result = plain(t, command)
+    def plan_then_cancel(t, command, generation):
+        result = plain(t, command, generation)
         t.cancelled = True                          # Cancel landed while the plan pass ran
         return result
 

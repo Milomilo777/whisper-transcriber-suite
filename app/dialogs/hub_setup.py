@@ -241,20 +241,31 @@ class HubSetupDialog(tk.Toplevel):
                     os.unlink(probe)
                 except OSError:
                     pass
-            messagebox.showwarning(
-                _("Folder not writable"),
-                _(
-                    "Whisper cannot write to:\n\n{folder}\n\n"
-                    "Please pick a folder under your user profile (for "
-                    "example on your main drive or an external drive).",
-                    folder=path,
-                ),
-                parent=self,
-            )
+            self._warn_unwritable(path)
             return False
 
+    def _warn_unwritable(self, path: str) -> None:
+        messagebox.showwarning(
+            _("Folder not writable"),
+            _(
+                "Whisper cannot write to:\n\n{folder}\n\n"
+                "Please pick a folder under your user profile (for "
+                "example on your main drive or an external drive).",
+                folder=path.replace("\x00", "\\0"),
+            ),
+            parent=self,
+        )
+
     def _on_ok(self) -> None:
-        path = _hub.normalise_hub_path(self._path_var.get())
+        raw = self._path_var.get()
+        try:
+            if "\x00" in raw:
+                raise ValueError("embedded null character")
+            path = _hub.normalise_hub_path(raw)
+        except (OSError, ValueError, RuntimeError) as e:
+            logger.warning("Could not resolve hub folder %r: %s", raw, e)
+            self._warn_unwritable(raw)
+            return
         if not self._probe_writable(path):
             # Keep the dialog open so the user can pick somewhere else.
             return

@@ -211,6 +211,58 @@ def test_a_scanner_holding_the_file_is_waited_out(server, tmp_path, monkeypatch)
     assert dest.read_bytes() == PAYLOAD and len(calls) == 3
 
 
+def test_scanner_delay_reclaiming_unverifiable_partial_is_retried(server, tmp_path, monkeypatch):
+    dest = tmp_path / "f.bin"
+    partial = vd.part_path(dest)
+    partial.write_bytes(PAYLOAD[:513])
+    rename = os.rename
+    attempts = []
+
+    def fail_to_prepare(*_args, **_kwargs):
+        raise vd.PartIdentityError("Synthetic unavailable resume identity")
+
+    def scanner(src, dst):
+        if src == partial and dst.name == "previous":
+            attempts.append(src)
+            if len(attempts) == 1:
+                raise PermissionError("Synthetic scanner delay")
+        rename(src, dst)
+
+    monkeypatch.setattr(vd, "prepare_part", fail_to_prepare)
+    monkeypatch.setattr(os, "rename", scanner)
+    assert _get(server, dest) == dest
+    assert dest.read_bytes() == PAYLOAD and not partial.exists()
+    assert attempts == [partial, partial]
+
+
+def test_cancel_during_retirement_retry_keeps_the_shared_partial(server, tmp_path, monkeypatch):
+    dest = tmp_path / "f.bin"
+    partial = vd.part_path(dest)
+    prefix = PAYLOAD[:513]
+    partial.write_bytes(prefix)
+    cancel = threading.Event()
+    rename = os.rename
+    attempts = []
+
+    def fail_to_prepare(*_args, **_kwargs):
+        raise vd.PartIdentityError("Synthetic unavailable resume identity")
+
+    def scanner(src, dst):
+        if src == partial and dst.name == "previous":
+            attempts.append(src)
+            cancel.set()
+            raise PermissionError("Synthetic scanner delay")
+        rename(src, dst)
+
+    monkeypatch.setattr(vd, "prepare_part", fail_to_prepare)
+    monkeypatch.setattr(os, "rename", scanner)
+    with pytest.raises(vd.DownloadCancelled):
+        _get(server, dest, cancel_event=cancel)
+    assert attempts == [partial]
+    assert partial.read_bytes() == prefix and not dest.exists()
+    assert not list(tmp_path.glob(".wts-download-*"))
+
+
 def test_a_scanner_that_never_lets_go_is_a_download_error(server, tmp_path, monkeypatch):
     def held(src, dst):
         raise PermissionError(32, "The process cannot access the file")
