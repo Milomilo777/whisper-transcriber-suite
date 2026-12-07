@@ -75,6 +75,9 @@ class SegmenterConfig:
         return int(self.sample_rate) * SAMPLE_WIDTH_BYTES
 
 
+_MIN_TAIL_S = 0.4
+
+
 def block_rms(pcm: bytes) -> float:
     """Normalised RMS (0..1) of mono int16 PCM. Empty input -> 0.0.
 
@@ -223,7 +226,13 @@ class Segmenter:
         dropped, self._dropped_bytes = self._dropped_bytes, 0
         return dropped
 
-    def flush(self, *, min_seconds: float = 0.4) -> bytes | None:
+    def flush_pause(self) -> bytes | None:
+        """Cut a meaningful tail when loopback audio stops delivering packets."""
+        if self._voiced and self.buffered_seconds >= _MIN_TAIL_S:
+            return self.flush()
+        return None
+
+    def flush(self, *, min_seconds: float = _MIN_TAIL_S) -> bytes | None:
         """Return the trailing audio at stop, if it is worth transcribing."""
         if not self._voiced or self.buffered_seconds < min_seconds:
             self._buf.clear()
@@ -478,6 +487,8 @@ class LiveSession:
     _protected: list = field(default_factory=list, repr=False)
     _artifact_lock: Any = field(default_factory=threading.RLock, repr=False)
     _discarded_chunks: int = 0
+    #: The window removed finished sentences before they could be saved.
+    cleared_unsaved_text: bool = field(default=False, init=False)
     #: time.monotonic() of start(), of the last block and of the last
     #: block holding any non-zero sample (0.0 = never).
     _started_at: float = 0.0
@@ -511,6 +522,8 @@ class LiveSession:
             sample_rate=self.config.sample_rate,
             on_frames=self._on_frames,
         )
+        if self.mode == "loopback":
+            rec.on_idle = self._on_loopback_idle
         try:
             rec.start()
         except Exception:
@@ -765,6 +778,16 @@ class LiveSession:
         return kept
 
     # ---------- capture side (runs on the recorder's thread) ---------
+
+    def _on_loopback_idle(self, seconds: float) -> None:
+        if seconds < self.config.silence_hold_s or self._stopping.is_set():
+            return
+        # Missing packets mark a pause, but insert no samples into the WAV
+        # or the segmenter's byte clock. The captions stay aligned to the WAV.
+        with self._lock:
+            tail = self._segmenter.flush_pause()
+        if tail:
+            self._submit(tail)
 
     def _on_frames(self, pcm: bytes, rate: int) -> None:
         if self._stopping.is_set():

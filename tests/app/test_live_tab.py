@@ -754,7 +754,10 @@ def test_failed_start_removes_the_session_folder(built, root, monkeypatch, tmp_p
         def __init__(self, *a, **kw):
             pass
 
-        def start(self):
+        def start(self, *, wait_ready=True):
+            pass
+
+        def wait_ready(self):
             pass
 
         def transcribe_chunk(self, path):
@@ -878,7 +881,10 @@ def test_live_worker_gets_a_thread_safe_log(built, root, monkeypatch):
         def __init__(self, entry_file, *, language=None, log=None, model_slug=None):
             got["log"] = log
 
-        def start(self):
+        def start(self, *, wait_ready=True):
+            pass
+
+        def wait_ready(self):
             pass
 
         def transcribe_chunk(self, path):
