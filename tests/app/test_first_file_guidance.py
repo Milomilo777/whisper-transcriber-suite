@@ -303,6 +303,45 @@ def test_result_finishing_before_onboarding_history_callback_is_settled(has_hist
     assert app._first_file_result_task is (None if has_history else task)
 
 
+@pytest.mark.parametrize("earlier_transcript", [False, True])
+def test_first_file_history_read_distinguishes_earlier_history_from_current_result(
+    tmp_path, monkeypatch, earlier_transcript,
+) -> None:
+    from app.app import App
+    from core import history as history_module
+    from core.task import TranscriptionTask
+
+    bar = Mock()
+    history = history_module.HistoryDB(tmp_path / "history.db")
+    try:
+        if earlier_transcript:
+            monkeypatch.setattr(history_module.time, "time", lambda: 99)
+            old = history.insert_transcription("previous.wav")
+            history.finish_transcription(old, "finished", ["previous.srt"])
+
+        # Persistence can finish in the same clock tick as the eligibility
+        # cutoff, before the background read actually runs.
+        monkeypatch.setattr(history_module.time, "time", lambda: 100)
+        task = TranscriptionTask("first.wav")
+        task.history_id = history.insert_transcription(task.file_path)
+        task.output_paths = ["first.srt"]
+        history.finish_transcription(task.history_id, "finished", task.output_paths)
+        app = SimpleNamespace(history=history, nb=object(), _closing=False,
+                              _awaiting_first_result=False, _first_file_result_task=task,
+                              _first_file_history_before=100,
+                              _ensure_first_file_bar=lambda: bar,
+                              post_to_main=lambda callback: callback())
+        app._has_finished_transcript = lambda: App._has_finished_transcript(app)
+        app._show_first_file_guidance = lambda has_history: App._show_first_file_guidance(app, has_history)
+
+        App._check_first_file_history(app)
+
+        assert bar.show_result.call_count == int(not earlier_transcript)
+        assert app._first_file_result_task is (None if earlier_transcript else task)
+    finally:
+        history.close()
+
+
 @pytest.mark.parametrize("persisted", [False, True])
 def test_first_result_offer_requires_the_finished_history_row(persisted) -> None:
     from app.app import TranscriptionTask
@@ -323,6 +362,44 @@ def test_first_result_offer_requires_the_finished_history_row(persisted) -> None
     if persisted:
         call_names = [call[0] for call in app.mock_calls]
         assert call_names.index("history.finish_transcription") < call_names.index("offer_first_file_result")
+
+
+@pytest.mark.parametrize("resume_style", [None, "single", "bulk"])
+def test_quick_start_sample_retry_does_not_consume_first_file_guidance(resume_style) -> None:
+    from app.app import App, TranscriptionTask
+    from app.services.transcription_service import (
+        SmallerModelRetryPlan, TranscriptionService, prepare_smaller_model_retry_task,
+    )
+
+    sample = TranscriptionTask("sample.wav")
+    sample.open_when_done = True
+    plan = SmallerModelRetryPlan("faster_whisper", "small", "small")
+    retry = prepare_smaller_model_retry_task(sample, plan)
+    if resume_style is not None:
+        retry.status = "error"
+        queue = SimpleNamespace(queue=[], transcription_service=SimpleNamespace(ensure_worker_ready=lambda _: True),
+                                _task_has_checkpoint=lambda _: True, _active_dup_in_queue=lambda _: False,
+                                refresh=lambda: None)
+        if resume_style == "single":
+            App.resume_task(queue, retry)
+        else:
+            App._bulk_resume(queue, [retry])
+        retry, = queue.queue
+    retry.history_id = 1
+    retry.output_paths = ["sample.retry.srt"]
+    app = Mock()
+    app.app_config = {}
+    app.queue = []
+    app.history.finish_transcription.return_value = True
+    service = TranscriptionService(app)
+    service._derive_transcript_stats = Mock(return_value=(0, 0.0))
+    service._post_usage_stats = Mock()
+
+    service.finish_task({"task": retry})
+
+    app.open_sample_result.assert_called_once_with(retry)
+    app.offer_first_file_result.assert_not_called()
+    app.note_job_success.assert_not_called()
 
 
 def test_pinned_host_block_and_legacy_gated_model_get_different_advice() -> None:

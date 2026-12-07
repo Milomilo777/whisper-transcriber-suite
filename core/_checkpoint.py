@@ -812,15 +812,18 @@ def load_checkpoint(source_path: str) -> dict[str, Any] | None:
     return data
 
 
-def delete_checkpoint(source_path: str, *, expected_resume_id: str = "") -> None:
+def delete_checkpoint(source_path: str, *, expected_resume_id: str = "", expected_owner: str = "") -> None:
     """Remove the checkpoint file for ``source_path``, if any."""
     path = checkpoint_path(source_path)
     _RUN_IDENTITY.pop(os.path.abspath(source_path), None)
     try:
         if path.exists():
             with _checkpoint_lock(path):
-                if not expected_resume_id or _has_resume_id(path, expected_resume_id):
-                    path.unlink()
+                if expected_resume_id and not _has_resume_id(path, expected_resume_id):
+                    return
+                if expected_owner and not _has_checkpoint_owner(path, expected_owner):
+                    return
+                path.unlink()
     except FileNotFoundError:
         pass
     except OSError as e:

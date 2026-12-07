@@ -231,6 +231,7 @@ def prepare_smaller_model_retry_task(
     apply_run_options(new_task, task_run_options(failed_task))
     new_task.language = failed_task.language
     new_task.whisper_task = failed_task.whisper_task
+    new_task.open_when_done = failed_task.open_when_done
     new_task.output_formats = list(failed_task.output_formats) if failed_task.output_formats else None
     new_task.retry_output_id = uuid4().hex[:12]
     new_task.retry_model = (plan.backend, plan.model_name)
@@ -1643,6 +1644,10 @@ class TranscriptionService:
                 return False
             settings = getattr(task, "task_settings", None)
             retry_id = getattr(task, "retry_output_id", "")
+            if getattr(task, "preserve_existing_run", False) and not retry_id:
+                # A relocated run shares the replacement's stem. A recent
+                # export at that stem can belong to the earlier run.
+                return False
             if not retry_id and isinstance(settings, dict) and (
                 settings.get("output_filename_template") or "{base}.{ext}"
             ) != "{base}.{ext}":

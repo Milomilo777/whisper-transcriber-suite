@@ -1581,10 +1581,16 @@ def _protect_existing_checkpoint(
     )
 
 
+def _preserves_earlier_run(task: TranscriptionTask) -> bool:
+    return bool(getattr(task, "preserve_existing_run", False) or getattr(task, "retry_output_id", ""))
+
+
 def _clear_finished_checkpoint(task: TranscriptionTask) -> None:
-    if getattr(task, "retry_output_id", ""):
+    if _preserves_earlier_run(task):
         if receipt := getattr(task, "resume_checkpoint_id", ""):
             _checkpoint.delete_checkpoint(task.file_path, expected_resume_id=receipt)
+        elif owner := getattr(task, "run_id", ""):
+            _checkpoint.delete_checkpoint(task.file_path, expected_owner=owner)
     else:
         _checkpoint.delete_checkpoint(task.file_path)
 
@@ -1700,7 +1706,7 @@ def _write_periodic_checkpoint(
             repair_identity=getattr(task, "repair_identity", None),
             resume_id=resume_id,
             owner_run_id=getattr(task, "run_id", ""),
-            protect_foreign=bool(getattr(task, "retry_output_id", "")),
+            protect_foreign=_preserves_earlier_run(task),
             requested_language=getattr(task, "language", None) or "",
             expected_resume_id=(getattr(task, "resume_checkpoint_id", "") or selected) if selected else "",
         )
@@ -1731,9 +1737,15 @@ def _save_partial_subtitles(
     Never raises: a failed write is logged and the original error still
     reaches the caller.
     """
-    path = task_output_stem(task.file_path, getattr(task, "retry_output_id", "")) + ".partial.srt"
     part: str | None = None
     try:
+        retry_id = getattr(task, "retry_output_id", "")
+        stem = task_output_stem(task.file_path, retry_id)
+        if not retry_id and getattr(task, "preserve_existing_run", False):
+            from uuid import uuid4
+
+            stem += f".relocated-{task.run_id or uuid4().hex[:16]}"
+        path = stem + ".partial.srt"
         _enforce_audio_end(task, segments, log_cb=log_cb)
         try:
             bounded = _segments_for_writer(segments, getattr(task, "_audio_end", None), "srt", source=task.file_path)
@@ -1874,9 +1886,7 @@ def _write_task_outputs(
         kwargs["audio_track"] = ordinal
     if getattr(task, "repair_name", None):
         kwargs["audio_repaired"] = True
-    if (getattr(task, "resume_from_checkpoint", "")
-            or getattr(task, "preserve_existing_run", False)
-            or getattr(task, "retry_output_id", "")):
+    if getattr(task, "resume_from_checkpoint", "") or _preserves_earlier_run(task):
         kwargs["preserve_existing"] = True
     if getattr(task, "retry_output_id", ""):
         # A custom template can omit the source stem entirely.

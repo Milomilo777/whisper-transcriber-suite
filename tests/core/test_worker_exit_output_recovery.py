@@ -18,7 +18,7 @@ import pytest
 from app.services import transcription_service as ts
 from core import transcriber as tr
 from core.history import HistoryDB
-from core.task import TranscriptionTask
+from core.task import TranscriptionTask, relocate_task
 
 
 @pytest.fixture(autouse=True)
@@ -93,6 +93,24 @@ def test_fresh_set_after_missing_indices_is_found(tmp_path, index):
     task = _task(source)
     assert _service()._are_outputs_complete(task)
     _same_outputs(task.output_paths, expected)
+
+
+def test_relocated_run_cannot_salvage_the_replacement_paths_earlier_exports(tmp_path):
+    source = tmp_path / "گفتگو 会議.wav"
+    source.touch()
+    previous = _write(source, "previous transcript")
+    task = relocate_task(TranscriptionTask(str(tmp_path / "missing.wav")), str(source))
+    task.start_time = time.time()
+    task.output_formats = ["srt", "json"]
+    service = _service()
+
+    assert not service._are_outputs_complete(task)
+    assert not task.output_paths
+
+    # Files explicitly reported by the worker can still be recovered.
+    task.output_paths = _write(source, "new transcript")
+    assert task.output_paths != previous
+    assert service._are_outputs_complete(task)
 
 
 def test_multiple_fresh_sets_are_ambiguous_without_reported_paths(tmp_path):

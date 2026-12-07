@@ -1516,6 +1516,7 @@ class App(tk.Tk):
         # One-time first-file guidance after Quick start (app.widgets.update_bar.FirstFileBar).
         self._first_file_bar: FirstFileBar | None = None
         self._awaiting_first_result = False
+        self._first_file_history_before: int | None = None
         self._first_file_result_task: TranscriptionTask | None = None
         # The quiet offer to send technical details of an unexplained failure (consent first).
         from app.services.diagnostic_offer import DiagnosticOffer
@@ -1788,6 +1789,9 @@ class App(tk.Tk):
         if offer_first_file and not self._closing:
             from core._threads import safe_thread
 
+            # A result saved while the off-thread read is pending belongs to
+            # this onboarding session. History records whole seconds.
+            self._first_file_history_before = int(time.time())
             self._awaiting_first_result = True
             try:
                 safe_thread(self._check_first_file_history, name="first-file-history")
@@ -5921,6 +5925,11 @@ class App(tk.Tk):
             task_settings.inherit(nt, t)
             nt.resume = True
             nt.retry_output_id = getattr(t, "retry_output_id", "")
+            nt.preserve_existing_run = getattr(t, "preserve_existing_run", False)
+            nt.open_when_done = getattr(t, "open_when_done", False)
+            formats = getattr(t, "output_formats", None)
+            if (nt.retry_output_id or nt.preserve_existing_run) and formats is not None:
+                nt.output_formats = list(formats)
             nt.resume_from_checkpoint = getattr(t, "resume_checkpoint_id", "")
             nt.cancelled = False
             self.queue.append(nt)
@@ -6118,6 +6127,10 @@ class App(tk.Tk):
         task_settings.inherit(new_task, task)
         new_task.resume = True
         new_task.retry_output_id = getattr(task, "retry_output_id", "")
+        new_task.preserve_existing_run = getattr(task, "preserve_existing_run", False)
+        new_task.open_when_done = getattr(task, "open_when_done", False)
+        if (new_task.retry_output_id or new_task.preserve_existing_run) and task.output_formats is not None:
+            new_task.output_formats = list(task.output_formats)
         new_task.resume_from_checkpoint = getattr(task, "resume_checkpoint_id", "")
         new_task.cancelled = False
         self.queue.append(new_task)
@@ -8152,7 +8165,7 @@ class App(tk.Tk):
         if history is None:
             return True
         try:
-            return bool(history.has_finished_transcription())
+            return bool(history.has_finished_transcription(before=getattr(self, "_first_file_history_before", None)))
         except Exception:  # noqa: BLE001
             logger.debug("Could not check finished transcription history", exc_info=True)
             return True

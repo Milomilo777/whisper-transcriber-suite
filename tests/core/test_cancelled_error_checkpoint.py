@@ -321,6 +321,71 @@ def test_relocated_run_keeps_the_replacement_paths_earlier_checkpoint(endpoint_c
     assert any(p.read_bytes() == before for p in saved.parent.glob(f"{saved.name}.unverified-*"))
 
 
+def test_relocated_run_keeps_the_replacement_paths_standalone_partial(endpoint_case, monkeypatch):
+    from core.task import TranscriptionTask, relocate_task
+
+    task, _, _ = prepare(endpoint_case, monkeypatch, resume=False)
+    earlier = endpoint_case.audio.with_suffix(".partial.srt")
+    earlier.write_bytes(b"earlier partial subtitle")
+    fresh = relocate_task(TranscriptionTask("missing.wav"), task.file_path)
+
+    tr._save_partial_subtitles(fresh, [{"start": 0.0, "end": 1.0, "text": "relocated text"}], None)
+
+    assert earlier.read_bytes() == b"earlier partial subtitle"
+    saved = [p for p in earlier.parent.glob("*.partial.srt") if p != earlier]
+    assert len(saved) == 1
+    assert "relocated text" in saved[0].read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("bulk", [False, True])
+def test_queue_resume_of_a_relocated_run_keeps_earlier_partial(endpoint_case, monkeypatch, bulk):
+    from app.app import App
+    from core.task import TranscriptionTask, relocate_task
+
+    source, _, _ = prepare(endpoint_case, monkeypatch, resume=False)
+    prior = endpoint_case.audio.with_suffix(".partial.srt")
+    prior.write_bytes(b"earlier partial subtitle")
+    failed = relocate_task(TranscriptionTask("missing.wav"), source.file_path)
+    failed.status = "error"
+    failed.output_formats = ["srt"]
+    failed.resume_checkpoint_id = "a" * 32
+    app = SimpleNamespace(queue=[], transcription_service=SimpleNamespace(ensure_worker_ready=lambda _: True),
+                          _task_has_checkpoint=lambda _: True, _active_dup_in_queue=lambda _: False,
+                          refresh=lambda: None)
+
+    if bulk:
+        App._bulk_resume(app, [failed])
+    else:
+        App.resume_task(app, failed)
+    resumed, = app.queue
+    tr._save_partial_subtitles(resumed, [{"start": 0.0, "end": 1.0, "text": "resumed text"}], None)
+
+    assert prior.read_bytes() == b"earlier partial subtitle"
+    assert resumed.resume_from_checkpoint == failed.resume_checkpoint_id
+    assert resumed.output_formats == failed.output_formats
+
+
+@pytest.mark.parametrize("completed", [False, True])
+def test_relocated_run_cannot_replace_or_clear_a_concurrent_checkpoint(endpoint_case, monkeypatch, completed):
+    from core.task import TranscriptionTask, relocate_task
+
+    task, prior, _ = prepare(endpoint_case, monkeypatch, resume=True)
+    fresh = relocate_task(TranscriptionTask("missing.wav"), task.file_path)
+    tr._protect_existing_checkpoint(fresh, None)
+    tr._write_periodic_checkpoint(task, prior, 1.0, "en", 0.9, None)
+    saved = cp.checkpoint_path(task.file_path)
+    before = saved.read_bytes()
+
+    if completed:
+        tr._clear_finished_checkpoint(fresh)
+    else:
+        tr._write_periodic_checkpoint(
+            fresh, [{"start": 0.0, "end": 0.5, "text": "relocated"}], 0.5, "en", 0.9, None,
+        )
+
+    assert saved.read_bytes() == before
+
+
 def test_selected_resume_keeps_checkpoint_published_during_decode(endpoint_case, monkeypatch):
     task, _, sentinel = prepare(endpoint_case, monkeypatch, resume=True)
     task.resume_from_checkpoint = task.resume_checkpoint_id
