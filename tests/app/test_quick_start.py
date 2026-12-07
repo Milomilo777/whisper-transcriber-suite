@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import socket
 import time
+from tkinter import ttk
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -303,6 +304,42 @@ def _all_widgets(widget):
     for child in widget.winfo_children():
         yield child
         yield from _all_widgets(child)
+
+
+@pytest.mark.parametrize("from_help", [False, True])
+def test_check_privacy_returns_the_grab_only_to_its_previous_owner(tk_root, from_help):
+    from app.app import App
+
+    tk_root.deiconify()
+    tk_root.app_config = {}
+    tk_root.post_to_main = lambda fn: tk_root.after(0, fn)
+    dialog = qs.QuickStartDialog(
+        tk_root, {}, on_done=lambda _choice: None, probe=lambda: (_CPU, 4),
+        on_check_privacy=lambda owner: App.open_network_log(tk_root, owner),
+    )
+    privacy = next(
+        w for w in _all_widgets(dialog)
+        if isinstance(w, ttk.Button) and w.cget("text") == "Check privacy…"
+    )
+    tk_root.update()
+    dialog.grab_set()
+    if from_help:
+        # The Aqua menu can invoke Help while Quick start still holds the grab.
+        App.open_network_log(tk_root)
+    else:
+        privacy.invoke()
+    win = tk_root._network_log_window
+    _pump(tk_root, lambda: dialog.grab_current() is win, timeout=2)
+    assert App.open_network_log(tk_root) is win
+    win.destroy()
+    assert dialog.grab_current() is dialog
+
+    dialog.grab_release()
+    privacy.invoke()
+    win = tk_root._network_log_window
+    _pump(tk_root, lambda: dialog.grab_current() is win, timeout=2)
+    win.destroy()
+    assert dialog.grab_current() is None
 
 
 def test_finish_returns_the_choice_and_creates_the_folder(tk_root, tmp_path):

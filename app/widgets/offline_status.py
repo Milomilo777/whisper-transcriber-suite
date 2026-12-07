@@ -21,14 +21,17 @@ from __future__ import annotations
 import threading
 import time
 import tkinter as tk
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from tkinter import ttk
 from typing import Any
+from urllib.parse import urlsplit
 
 from app import rtl_shaping
 from app.i18n import N_, _, ngettext, pgettext, plain, translate
 from app.theme import tokens
 from core import offline
+from core.backends.availability import normalise_engine
+from core.config import DEFAULT_CONFIG, effective_stats_url
 
 #: How often the open connections are listed while the bar is shown.
 POLL_MS = 10_000
@@ -130,31 +133,25 @@ _KIND_WORDS = {
 }
 
 
-def network_use_lines(config: Mapping[str, Any] | None) -> list[str]:
-    """Separate lines for what may use the network under ``config``."""
-    cfg: Mapping[str, Any] = config if config is not None else {}
-    backend = str(cfg.get("transcribe_backend") or "").strip().lower() or "faster_whisper"
-    cloud_label = _CLOUD_BACKENDS.get(backend)
-    telemetry_on = offline.coerce_flag(cfg.get("telemetry_opt_in", True), False)
-    stats_url_ok = ("stats_url" not in cfg) or bool(str(cfg.get("stats_url") or "").strip())
-
+def network_use_lines(config: dict[str, Any]) -> list[str]:
+    """Describe possible model, stats and cloud requests for the current settings."""
+    cloud_label = _CLOUD_BACKENDS.get(normalise_engine(config.get("transcribe_backend")))
     lines: list[str] = []
     if cloud_label is None:
-        lines.append(
-            _("- One-time model download: the speech model downloads once on first "
-              "transcription, then runs on this computer.")
-        )
-    if telemetry_on and stats_url_ok:
-        lines.append(
-            _("- Optional anonymous usage statistics: on (Help > Usage statistics; "
-              "no file names or audio are sent).")
-        )
-    if cloud_label is not None:
-        lines.append(
-            _("- Optional cloud engine ({engine}): audio is sent to that service "
-              "for transcription (Settings > Advanced > Engine).",
-              engine=translate(cloud_label))
-        )
+        lines.append(_("- One-time model download: each local model downloads if it is missing."))
+    else:
+        lines.append(_("- Optional cloud engine ({engine}): sends audio to that service.",
+                       engine=translate(cloud_label)))
+    consent = config.get("telemetry_opt_in", DEFAULT_CONFIG["telemetry_opt_in"])
+    if offline.coerce_flag(consent, False):
+        try:
+            url = urlsplit(str(effective_stats_url(config) or "").strip())
+        except ValueError:
+            pass  # A damaged endpoint is unusable.
+        else:
+            if url.scheme in ("http", "https") and url.hostname:
+                lines.append(_("- Optional usage statistics: sends run details and an install ID, "
+                               "without file names or audio."))
     return lines
 
 
@@ -164,30 +161,18 @@ def log_text(
     probes: Sequence[offline.ProbeResult] = (),
     probes_when: float | None = None,
     *,
-    config: Mapping[str, Any] | None = None,
-    offline_on: bool | None = None,
+    config: dict[str, Any] | None = None,
+    offline_on: bool = True,
 ) -> str:
     """The Network log as plain, copyable text."""
-    is_off = (
-        offline_on
-        if offline_on is not None
-        else (offline.flag_from(config) if config is not None else True)
-    )
     lines: list[str] = []
-    if not is_off:
+    if not offline_on:
         lines += [
-            _("Work offline is off. Turn on File > Work offline to block network "
-              "connections and run Verify offline now."),
+            _("Work offline is off. Turn on File > Work offline to run Verify offline now."),
             "",
         ]
-    uses = network_use_lines(config)
-    if uses:
-        heading = (
-            _("What may use the network when Work offline is off (blocked while it is on):")
-            if is_off
-            else _("What may use the network with your current settings:")
-        )
-        lines += [heading, *uses, ""]
+    if config is not None:
+        lines += [_("What may use the network"), *network_use_lines(config), ""]
     lines += [
         _("Work offline: Network log of this window since {time}", time=_clock(act.since)),
         _("Refused: {refused}    Automatic requests not sent: {skipped}    Connections allowed "
@@ -249,7 +234,7 @@ class NetworkLogWindow(tk.Toplevel):
         *,
         get_check: Callable[[], offline.ConnectionCheck | None],
         post_to_main: Callable[[Callable[[], None]], None],
-        get_config: Callable[[], Mapping[str, Any]] | None = None,
+        get_config: Callable[[], dict[str, Any]] | None = None,
     ) -> None:
         super().__init__(master)
         self.title(_("Network log (Work offline)"))
@@ -259,6 +244,7 @@ class NetworkLogWindow(tk.Toplevel):
         self._get_config = get_config
         self._probes: list[offline.ProbeResult] = []
         self._probes_when: float | None = None
+        self._probes_since: float | None = None
         self._verifying = False
         body = ttk.Frame(self, padding=10)
         body.pack(fill="both", expand=True)
@@ -280,13 +266,16 @@ class NetworkLogWindow(tk.Toplevel):
 
     def content(self) -> str:
         cfg = self._get_config() if self._get_config is not None else None
+        activity = offline.activity()
+        offline_on = offline.is_offline()
+        show_probes = offline_on and self._probes_since == activity.since
         return log_text(
-            offline.activity(),
+            activity,
             self._get_check(),
-            self._probes,
-            self._probes_when,
+            self._probes if show_probes else (),
+            self._probes_when if show_probes else None,
             config=cfg,
-            offline_on=offline.is_offline(),
+            offline_on=offline_on,
         )
 
     def refresh(self) -> None:
@@ -308,6 +297,9 @@ class NetworkLogWindow(tk.Toplevel):
 
     def verify(self) -> None:
         """Run :func:`core.offline.self_test` off the Tk thread, then show the result."""
+        if not offline.is_offline() or self._verifying:
+            return
+        since = offline.activity().since
         self._verifying = True
         self.verify_button.configure(state="disabled")
 
@@ -316,19 +308,15 @@ class NetworkLogWindow(tk.Toplevel):
                 probes = offline.self_test()
             except RuntimeError as e:
                 probes = [offline.ProbeResult(_("Verify offline now"), False, str(e))]
-            self._post(lambda: self._show_probes(probes))
+            self._post(lambda: self._show_probes(probes, since))
 
         threading.Thread(target=work, name="offline-verify", daemon=True).start()
 
-    def _show_probes(self, probes: list[offline.ProbeResult]) -> None:
+    def _show_probes(self, probes: list[offline.ProbeResult], since: float) -> None:
         self._verifying = False
-        try:
-            if not self.winfo_exists():
-                return
-        except tk.TclError:
-            return
         self._probes = probes
         self._probes_when = time.time()
+        self._probes_since = since
         self.refresh()
 
 
@@ -341,13 +329,11 @@ class OfflineStatusBar(ttk.Frame):
         *,
         post_to_main: Callable[[Callable[[], None]], None],
         poll: Callable[[], offline.ConnectionCheck] = offline.poll_connections,
-        get_config: Callable[[], Mapping[str, Any]] | None = None,
-        on_open_log: Callable[[], Any] | None = None,
+        on_open_log: Callable[[], object] | None = None,
     ) -> None:
         super().__init__(master, padding=(10, 0, 10, 4))
         self._post = post_to_main
         self._poll = poll
-        self._get_config = get_config
         self._on_open_log = on_open_log
         self._after_id: str | None = None
         self._closed = False
@@ -462,5 +448,4 @@ class OfflineStatusBar(ttk.Frame):
             self.winfo_toplevel(),
             get_check=lambda: self.check,
             post_to_main=self._post,
-            get_config=self._get_config,
         )

@@ -254,12 +254,17 @@ def test_on_engine_selected_persists_and_restarts_once(App, monkeypatch):
 
     saved: list[dict] = []
     monkeypatch.setattr("app.app.save_config", lambda _cfg: saved.append(_cfg))
+    shown: list[str] = []
+    a._network_log_window = types.SimpleNamespace(
+        refresh=lambda: shown.append(a.app_config["transcribe_backend"]),
+    )
 
     App._on_engine_selected(a)
 
     assert a.app_config["transcribe_backend"] == "google_cloud_stt"
     assert a.transcription_service.stop_all_calls == 1
     assert len(saved) == 1
+    assert shown == ["google_cloud_stt"]
 
 
 def test_on_engine_selected_asks_before_stopping_a_busy_worker(App, monkeypatch):

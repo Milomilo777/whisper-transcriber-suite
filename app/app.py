@@ -14,7 +14,7 @@ from datetime import date
 from pathlib import Path
 from queue import Empty, Full, Queue
 from tkinter import filedialog, messagebox, ttk
-from typing import Any, Callable, Mapping, TypeVar
+from typing import TYPE_CHECKING, Any, Callable, Mapping, TypeVar
 
 import sv_ttk
 
@@ -110,6 +110,9 @@ from core.paths import bundled_binary as _bundled_binary
 from core.paths import same_file as _same_file
 from app.domain.speed_text import speed_cell_text, task_summary_text
 from core.watcher import FolderWatcher
+
+if TYPE_CHECKING:
+    from app.widgets.offline_status import NetworkLogWindow
 
 logger = logging.getLogger(__name__)
 _CheckResult = TypeVar("_CheckResult")
@@ -1946,7 +1949,7 @@ class App(tk.Tk):
         # menu instead ("About <App>", wired to tkAboutDialog by
         # mac_native.install), so Help does not repeat it.
         h.add_separator()
-        h.add_command(label=_("Check privacy…"), command=self.open_network_log)
+        h.add_command(label=_("Check privacy…"), command=lambda: self.open_network_log())
         h.add_command(label=_("Report a problem…"),
                       command=lambda: self._open_problem_report(self))
         if not aqua:
@@ -2271,8 +2274,8 @@ class App(tk.Tk):
             logger.exception("Failed to save the usage-statistics choice")
             self.telemetry_opt_in_var.set(bool(self.app_config.get("telemetry_opt_in", True)))
             self.log(f"Could not save preference: {e}")
-            return
-        self.log("Usage statistics: on." if on else "Usage statistics: off (nothing is sent).")
+        else:
+            self.log("Usage statistics: on." if on else "Usage statistics: off (nothing is sent).")
         self._refresh_network_log_window()
 
     def _sync_telemetry_menu(self) -> None:
@@ -2363,36 +2366,44 @@ class App(tk.Tk):
         if not offline.is_offline():
             if bar is not None:
                 bar.hide()
-            self._refresh_network_log_window()
-            return
-        if bar is None:
-            from app.widgets.offline_status import OfflineStatusBar
-            bar = OfflineStatusBar(
-                self,
-                post_to_main=self.post_to_main,
-                get_config=lambda: self.app_config,
-                on_open_log=self.open_network_log,
-            )
-            rtl_layout.mirror_tree(bar)
-            self._offline_bar = bar
-        bar.show(before=nb)
+        else:
+            if bar is None:
+                from app.widgets.offline_status import OfflineStatusBar
+                bar = OfflineStatusBar(
+                    self, post_to_main=self.post_to_main, on_open_log=self.open_network_log,
+                )
+                rtl_layout.mirror_tree(bar)
+                self._offline_bar = bar
+            bar.show(before=nb)
         self._refresh_network_log_window()
 
     def _refresh_network_log_window(self) -> None:
         """Refresh an open Network log window after a privacy setting changes."""
         win = _inst_attr(self, "_network_log_window")
-        if win is not None and win.winfo_exists():
+        if win is not None:
             win.refresh()
 
-    def open_network_log(self, parent: tk.Misc | None = None) -> Any:
+    def open_network_log(self, parent: tk.Toplevel | None = None) -> NetworkLogWindow:
         """Open (or lift and refresh) the Network log window."""
+        from app.widgets.grab import take_grab_over
         from app.widgets.offline_status import NetworkLogWindow
 
-        win = _inst_attr(self, "_network_log_window")
+        win: NetworkLogWindow | None = _inst_attr(self, "_network_log_window")
+        if parent is None:
+            # The native Help menu can run while another dialog holds a grab.
+            try:
+                grab = self.grab_current()
+            except (tk.TclError, KeyError):
+                grab = None
+            if isinstance(grab, tk.Toplevel) and grab is not win:
+                parent = grab
         if win is not None and win.winfo_exists():
-            win.lift()
-            win.refresh()
-            return win
+            if parent is None or win.master is parent:
+                win.deiconify()
+                win.lift()
+                win.refresh()
+                return win
+            win.destroy()
 
         def _current_check() -> offline.ConnectionCheck | None:
             bar = _inst_attr(self, "_offline_bar")
@@ -2407,6 +2418,9 @@ class App(tk.Tk):
             get_config=lambda: self.app_config,
         )
         rtl_layout.mirror_tree(win)
+        if parent is not None:
+            win.transient(parent)
+            take_grab_over(parent, win)
         self._network_log_window = win
         return win
 
@@ -3455,6 +3469,7 @@ class App(tk.Tk):
                 f"Transcription engine set to {value}. "
                 "It will be used on the next transcription."
             )
+            self._refresh_network_log_window()
         self._refresh_engine_status()
         self._sync_model_picker_for_engine()
 

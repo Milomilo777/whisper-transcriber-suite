@@ -198,7 +198,7 @@ class QuickStartDialog(tk.Toplevel):
         on_done: Callable[[QuickStartResult], bool | None],
         probe: Probe | None = None,
         on_try_sample: Callable[[], None] | None = None,
-        on_check_privacy: Callable[[tk.Misc], Any] | None = None,
+        on_check_privacy: Callable[[tk.Toplevel], object] | None = None,
     ) -> None:
         super().__init__(master)
         self._on_try_sample = on_try_sample
@@ -317,21 +317,11 @@ class QuickStartDialog(tk.Toplevel):
             foreground=tokens.themed(tokens.TEXT_MUTED), wraplength=px(500), justify="left",
         ).pack(anchor="w", pady=(0, 12))
 
-        self._privacy_button: ttk.Button | None = None
-        if self._on_check_privacy is not None:
-            privacy_row = ttk.Frame(body)
-            privacy_row.pack(fill="x", pady=(0, 12))
-            self._privacy_button = ttk.Button(
-                privacy_row, text=_("Check privacy…"), command=self._open_privacy_check,
-            )
-            self._privacy_button.pack(side="right", padx=(8, 0))
-            ttk.Label(
-                privacy_row,
-                text=_("Transcription runs on this computer."),
-                foreground=tokens.themed(tokens.TEXT_MUTED),
-                wraplength=px(360),
-                justify="left",
-            ).pack(side="left", fill="x", expand=True)
+        check_privacy = self._on_check_privacy
+        if check_privacy is not None:
+            ttk.Button(
+                body, text=_("Check privacy…"), command=lambda: check_privacy(self),
+            ).pack(anchor="w", pady=(0, 12))
 
         actions = ttk.Frame(body)
         actions.pack(fill="x")
@@ -497,27 +487,6 @@ class QuickStartDialog(tk.Toplevel):
         )
         if folder:
             self.folder_var.set(os.path.normpath(folder))
-
-    def _open_privacy_check(self) -> None:
-        if self._on_check_privacy is None or self._closed:
-            return
-        win = self._on_check_privacy(self)
-        if isinstance(win, tk.Toplevel) and win.winfo_exists():
-            try:
-                win.transient(self)
-                win.lift()
-                win.grab_set()
-            except tk.TclError:
-                pass
-
-            def _restore_grab(event: tk.Event) -> None:
-                if event.widget is win and not self._closed and self.winfo_exists():
-                    try:
-                        self.grab_set()
-                    except tk.TclError:
-                        pass
-
-            win.bind("<Destroy>", _restore_grab, add="+")
 
     def finish_and_try_sample(self) -> None:
         """Finish, then transcribe the bundled sample clip with the chosen model."""
