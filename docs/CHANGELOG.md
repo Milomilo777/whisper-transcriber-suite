@@ -16,6 +16,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Keep natural word spacing and report the detected language in Google Cloud Auto transcription.
 - Show Parakeet audio decoding errors, including when the file cannot be read at the start.
+- Check Google Cloud credentials and batch bucket settings before downloading libraries, and flag builds that cannot install the client.
+- Set up the missing Google Cloud Storage library when switching to batch transcription.
 - Recover for the next Parakeet job if building the CPU model after a GPU memory error fails.
 - Keep Google Cloud batch preparation alive and honor cancellation before audio upload or paid submission.
 - Use the same CUDA device index for Parakeet recognition and GPU temperature monitoring.

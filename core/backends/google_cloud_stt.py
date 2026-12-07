@@ -1084,69 +1084,11 @@ class GoogleCloudSttBackend(Backend):
         progress_cb: Callable[[dict[str, Any]], None] | None = None,
         cancel_event: threading.Event | None = None,
     ) -> bool:
-        """Validate the service-account file + read config. Cheap & offline.
-
-        Deliberately does NOT make a network call (which could hang) — the
-        client is built lazily on the first transcribe. Sets a clear
-        ``_error`` and returns False on any misconfiguration.
-        """
+        """Validate settings before installing any missing client libraries."""
         self._ready = False
         self._error = None
         self._client = None
         cfg = self._cfg()
-
-        if not runtime_available():
-            # On-demand first-use install. The library is intentionally NOT
-            # bundled (slim build), so install it into the user extras dir the
-            # first time this engine actually runs — in the worker too, not
-            # only via the Advanced "Test connection" path. Without this a
-            # direct Transcribe on a fresh machine just failed with "library
-            # not installed" and the job never appeared.
-            if status_cb:
-                status_cb(
-                    "Installing the Google Cloud Speech library "
-                    "(one-time setup, needs internet)..."
-                )
-            installed = False
-            try:
-                from core import optional_deps
-
-                # find_spec can see a present-but-broken cache (e.g. a
-                # grpcio native extension built for a different Python
-                # version) that fails on the real import that
-                # runtime_available() performs. Detect that case BEFORE
-                # installing and force a clean reinstall to repair it —
-                # otherwise install() would short-circuit on is_available()
-                # and never touch the broken cache.
-                broken = optional_deps.is_available("google_cloud_stt")
-                if broken and status_cb:
-                    status_cb(
-                        "Repairing a broken Google Cloud library install "
-                        "(rebuilding for this Python)..."
-                    )
-
-                installed = optional_deps.install(
-                    "google_cloud_stt",
-                    log_cb=status_cb,
-                    cancel_event=cancel_event,
-                    force=broken,
-                )
-                optional_deps.activate()
-            except Exception as e:  # noqa: BLE001
-                if status_cb:
-                    status_cb(f"Google Cloud library install error: {e}")
-                installed = False
-            if not installed or not runtime_available():
-                self._error = (
-                    "The Google Cloud Speech library could not be installed "
-                    "automatically (no internet?). Open Advanced > Backend to "
-                    "install it, or switch to the offline engine."
-                )
-                if status_cb:
-                    status_cb(self._error)
-                return False
-            if status_cb:
-                status_cb("Google Cloud Speech library installed.")
 
         self._credentials_path = (
             str(cfg.get("gcloud_stt_credentials_json") or "").strip()
@@ -1174,7 +1116,7 @@ class GoogleCloudSttBackend(Backend):
                 status_cb(self._error)
             return False
 
-        # Batch mode needs a bucket + the storage lib. Refuse cleanly here.
+        # A batch job needs both a bucket and the Storage client.
         if self._batch_mode and not self._bucket:
             self._error = (
                 "Batch mode is on but no Google Cloud Storage bucket is set. "
@@ -1182,6 +1124,11 @@ class GoogleCloudSttBackend(Backend):
                 "mode to use the standard (online) path."
             )
             if status_cb:
+                status_cb(self._error)
+            return False
+
+        if not self._ensure_runtime(status_cb, progress_cb, cancel_event):
+            if status_cb and self._error:
                 status_cb(self._error)
             return False
 
@@ -1200,6 +1147,56 @@ class GoogleCloudSttBackend(Backend):
                 "detail": f"{self._project_id} / {self._model}",
             })
         return True
+
+    def _ensure_runtime(
+        self,
+        status_cb: Callable[[str], None] | None,
+        progress_cb: Callable[[dict[str, Any]], None] | None,
+        cancel_event: threading.Event | None,
+    ) -> bool:
+        speech_ready = runtime_available()
+        if speech_ready and (not self._batch_mode or storage_available()):
+            return True
+
+        from .. import optional_deps
+
+        # When Speech already imports, leave it in place and install
+        # Storage. The feature's default probe only checks Speech.
+        library = "Google Cloud Storage" if speech_ready else "Google Cloud Speech"
+        if not optional_deps.can_install():
+            self._error = f"The {library} library is unavailable. {optional_deps.FROZEN_INSTALL_MESSAGE}"
+            return False
+
+        message = f"Installing the {library} library (one-time setup, needs internet)..."
+        if progress_cb:
+            progress_cb({"phase": "installing", "status": message, "percent": 0, "detail": library})
+        if status_cb:
+            status_cb(message)
+        try:
+            # A broken Speech install can still pass the find_spec probe.
+            force = speech_ready or optional_deps.is_available("google_cloud_stt")
+            installed = optional_deps.install(
+                "google_cloud_stt",
+                log_cb=status_cb,
+                cancel_event=cancel_event,
+                force=force,
+                packages=["google-cloud-storage"] if speech_ready else None,
+            )
+            optional_deps.activate()
+        except Exception as e:  # noqa: BLE001
+            if status_cb:
+                status_cb(f"Google Cloud library install error: {e}")
+            installed = False
+
+        if installed and runtime_available():
+            if not self._batch_mode or storage_available():
+                return True
+            library = "Google Cloud Storage"
+        self._error = (
+            f"The {library} library could not be installed automatically. "
+            "Check your internet connection or switch to an offline engine."
+        )
+        return False
 
     def is_ready(self) -> bool:
         return self._ready

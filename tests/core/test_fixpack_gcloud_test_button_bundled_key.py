@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import types
 
+import pytest
+
 import app.dialogs.advanced as adv
 from core.backends import google_cloud_stt as g
 
@@ -105,3 +107,25 @@ def test_empty_field_falls_back_to_bundled_key(monkeypatch, tmp_path):
     assert "bundled key" in result
     # The worker thread was scheduled (not skipped) -- the guard let it through.
     assert spawned, "expected the connection-test worker to be scheduled"
+
+
+@pytest.mark.parametrize("have_key", [False, True])
+def test_connection_checks_settings_before_installing(monkeypatch, tmp_path, have_key):
+    from core import optional_deps
+    from core import _threads
+
+    keyfile = tmp_path / "test.json"
+    if have_key:
+        keyfile.write_text('{"project_id": "test-project"}', encoding="utf-8")
+    installs = []
+    monkeypatch.setattr(g, "runtime_available", lambda: False)
+    monkeypatch.setattr(optional_deps, "install", lambda *a, **k: installs.append(a) or False)
+    monkeypatch.setattr(_threads, "safe_thread", lambda fn, **kw: fn())
+
+    dlg = _fake_dialog()
+    dlg._gcloud_credentials.set(str(keyfile))
+    dlg._gcloud_batch_mode.set(have_key)
+    adv.AdvancedDialog._test_gcloud_connection(dlg)
+
+    assert installs == []
+    assert ("bucket" if have_key else "file not found") in dlg._gcloud_test_result.get()

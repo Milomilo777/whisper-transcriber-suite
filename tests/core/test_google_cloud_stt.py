@@ -794,8 +794,11 @@ def test_minutes_for_uses_known_duration_without_probe():
 
 
 def test_load_missing_credentials_clear_error(monkeypatch):
-    # Pretend the google lib IS importable so load() reaches the JSON check.
-    monkeypatch.setattr(g, "runtime_available", lambda: True)
+    from core import optional_deps
+
+    monkeypatch.setattr(g, "runtime_available", lambda: False)
+    install_attempts = []
+    monkeypatch.setattr(optional_deps, "install", lambda *a, **k: install_attempts.append(a))
     # Neutralise any build-bundled key so the "no credentials at all" path is
     # exercised (a dev/build tree may carry creds/gcloud_stt.json).
     monkeypatch.setattr(g, "bundled_credentials_path", lambda: "")
@@ -807,6 +810,7 @@ def test_load_missing_credentials_clear_error(monkeypatch):
     err = backend.get_error() or ""
     assert "service-account JSON" in err
     assert statuses and "JSON" in statuses[-1]
+    assert install_attempts == []
 
 
 def test_load_bad_json_path_clear_error(monkeypatch, tmp_path):
@@ -819,7 +823,7 @@ def test_load_bad_json_path_clear_error(monkeypatch, tmp_path):
     assert "not found" in (backend.get_error() or "")
 
 
-def test_load_installs_google_lib_on_first_use(monkeypatch):
+def test_load_installs_google_lib_on_first_use(monkeypatch, tmp_path):
     """When the google lib is missing, load() installs it on demand (the
     worker path, not only the Advanced 'Test connection' path) instead of just
     erroring — otherwise a direct Transcribe on a fresh machine fails."""
@@ -833,8 +837,9 @@ def test_load_installs_google_lib_on_first_use(monkeypatch):
     # repair path must NOT be taken (force=False).
     monkeypatch.setattr(od, "is_available", lambda feature: False)
 
-    def fake_install(feature, log_cb=None, cancel_event=None, timeout=None, force=False):
+    def fake_install(feature, log_cb=None, cancel_event=None, timeout=None, force=False, packages=None):
         assert feature == "google_cloud_stt"
+        assert packages is None
         state["install"] += 1
         state["force"] = force
         state["avail"] = True  # pretend pip succeeded
@@ -843,17 +848,14 @@ def test_load_installs_google_lib_on_first_use(monkeypatch):
     monkeypatch.setattr(od, "install", fake_install)
     monkeypatch.setattr(od, "activate", lambda: None)
 
-    backend = g.GoogleCloudSttBackend(config={"gcloud_stt_credentials_json": ""})
+    backend = g.GoogleCloudSttBackend(config={"gcloud_stt_credentials_json": _write_sa_json(tmp_path)})
     ok = backend.load()
     assert state["install"] == 1  # install attempted on first use
     assert state["force"] is False  # fresh case: nothing to repair
-    # No creds were configured, so it can't finish loading, but it DID get
-    # past the runtime gate (proving the auto-install + re-check ran).
-    assert ok is False
-    assert "service-account JSON" in (backend.get_error() or "")
+    assert ok is True
 
 
-def test_load_repairs_broken_cache_with_force_install(monkeypatch):
+def test_load_repairs_broken_cache_with_force_install(monkeypatch, tmp_path):
     """find_spec sees a present-but-broken cache (e.g. a grpcio .pyd built
     for another Python) while the real import in runtime_available() fails.
     load() must detect that and pass force=True so optional_deps.install()
@@ -868,7 +870,8 @@ def test_load_repairs_broken_cache_with_force_install(monkeypatch):
     # import fails (runtime_available() is False).
     monkeypatch.setattr(od, "is_available", lambda feature: True)
 
-    def fake_install(feature, log_cb=None, cancel_event=None, timeout=None, force=False):
+    def fake_install(feature, log_cb=None, cancel_event=None, timeout=None, force=False, packages=None):
+        assert packages is None
         assert feature == "google_cloud_stt"
         state["install"] += 1
         state["force"] = force
@@ -878,15 +881,14 @@ def test_load_repairs_broken_cache_with_force_install(monkeypatch):
     monkeypatch.setattr(od, "install", fake_install)
     monkeypatch.setattr(od, "activate", lambda: None)
 
-    backend = g.GoogleCloudSttBackend(config={"gcloud_stt_credentials_json": ""})
+    backend = g.GoogleCloudSttBackend(config={"gcloud_stt_credentials_json": _write_sa_json(tmp_path)})
     ok = backend.load()
     assert state["install"] == 1
     assert state["force"] is True  # broken cache -> force a clean reinstall
-    assert ok is False
-    assert "service-account JSON" in (backend.get_error() or "")
+    assert ok is True
 
 
-def test_load_lib_missing_clear_error(monkeypatch):
+def test_load_lib_missing_clear_error(monkeypatch, tmp_path):
     # Lib missing AND the on-demand install can't run (e.g. offline): degrade
     # to a clear, actionable error instead of a raw failure.
     monkeypatch.setattr(g, "bundled_credentials_path", lambda: "")
@@ -894,7 +896,7 @@ def test_load_lib_missing_clear_error(monkeypatch):
     import core.optional_deps as od
     monkeypatch.setattr(od, "install", lambda *a, **k: False)
     monkeypatch.setattr(od, "activate", lambda: None)
-    backend = g.GoogleCloudSttBackend(config={"gcloud_stt_credentials_json": ""})
+    backend = g.GoogleCloudSttBackend(config={"gcloud_stt_credentials_json": _write_sa_json(tmp_path)})
     ok = backend.load()
     assert ok is False
     assert "could not be installed" in (backend.get_error() or "").lower()
@@ -913,7 +915,11 @@ def test_load_ok_with_valid_json(monkeypatch, tmp_path):
 
 
 def test_load_batch_without_bucket_refused(monkeypatch, tmp_path):
-    monkeypatch.setattr(g, "runtime_available", lambda: True)
+    from core import optional_deps
+
+    monkeypatch.setattr(g, "runtime_available", lambda: False)
+    install_attempts = []
+    monkeypatch.setattr(optional_deps, "install", lambda *a, **k: install_attempts.append(a))
     path = _write_sa_json(tmp_path)
     backend = g.GoogleCloudSttBackend(config={
         "gcloud_stt_credentials_json": path,
@@ -923,6 +929,34 @@ def test_load_batch_without_bucket_refused(monkeypatch, tmp_path):
     ok = backend.load()
     assert ok is False
     assert "bucket" in (backend.get_error() or "").lower()
+    assert install_attempts == []
+
+
+@pytest.mark.parametrize("can_install, repairs_storage", [(True, True), (True, False), (False, False)])
+def test_load_batch_with_speech_but_without_storage(monkeypatch, tmp_path, can_install, repairs_storage):
+    from core import optional_deps
+
+    installs = []
+    monkeypatch.setattr(g, "runtime_available", lambda: True)
+    monkeypatch.setattr(g, "storage_available", lambda: repairs_storage and bool(installs))
+    monkeypatch.setattr(optional_deps, "can_install", lambda: can_install)
+    monkeypatch.setattr(optional_deps, "install", lambda feature, **kw: installs.append((feature, kw)) or True)
+    monkeypatch.setattr(optional_deps, "activate", lambda: None)
+    backend = g.GoogleCloudSttBackend(config={
+        "gcloud_stt_credentials_json": _write_sa_json(tmp_path),
+        "gcloud_stt_batch_mode": True,
+        "gcloud_stt_bucket": "test-bucket",
+    })
+    assert backend.load() is repairs_storage
+    if can_install:
+        assert len(installs) == 1
+        assert installs[0][0] == "google_cloud_stt"
+        assert installs[0][1]["force"] is True
+        assert installs[0][1]["packages"] == ["google-cloud-storage"]
+    else:
+        assert installs == []
+    if not repairs_storage:
+        assert "storage" in (backend.get_error() or "").lower()
 
 
 def test_transcribe_without_load_raises(monkeypatch):

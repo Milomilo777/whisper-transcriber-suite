@@ -3087,14 +3087,9 @@ class AdvancedDialog(tk.Toplevel):
     def _test_gcloud_connection(self) -> None:
         """Validate the service account on a DAEMON thread (never blocks UI).
 
-        Steps, all off the Tk thread:
-          1. Ensure the google libraries are installed (install on demand
-             via core.optional_deps if missing, surfacing an "installing..."
-             status).
-          2. Build the backend, call load() (validates the JSON + project),
-             then build the v2 SpeechClient (proves auth + the credentials
-             parse). A clean client build is enough to confirm the account
-             without spending a recognise call.
+        Load the backend to validate settings and install its libraries as
+        needed, then build the v2 SpeechClient to check the credentials
+        without spending a recognize call.
 
         The result is marshalled back to the Tk main thread via
         ``app.post_to_main`` before touching the result StringVar — never
@@ -3128,23 +3123,16 @@ class AdvancedDialog(tk.Toplevel):
             self.app.post_to_main(lambda: _set_result(msg))
 
         def _worker() -> None:
-            try:
-                from core import optional_deps
-                from core.backends import google_cloud_stt as _g
-                if not _g.runtime_available():
+            installing = False
+
+            def _progress(event: dict[str, Any]) -> None:
+                nonlocal installing
+                if event.get("phase") == "installing":
+                    installing = True
                     _status(_("Installing Google Cloud libraries (one-time)..."))
-                    ok_install = optional_deps.install(
-                        "google_cloud_stt", log_cb=self.app.log_threadsafe
-                    )
-                    if not ok_install or not _g.runtime_available():
-                        _status(
-                            offline.message("installing the Google Cloud libraries")
-                            if offline.is_offline() else
-                            _("FAILED — could not install the Google Cloud "
-                              "libraries. Check your internet connection and "
-                              "retry.")
-                        )
-                        return
+
+            try:
+                from core.backends import google_cloud_stt as _g
                 config = {
                     "gcloud_stt_credentials_json": path,
                     "gcloud_stt_batch_mode": batch,
@@ -3158,8 +3146,16 @@ class AdvancedDialog(tk.Toplevel):
                     ),
                 }
                 backend = _g.GoogleCloudSttBackend(config=config)
-                if not backend.load():
-                    _status(_("FAILED — {message}", message=backend.get_error() or _("unknown error")))
+                if not backend.load(status_cb=self.app.log_threadsafe, progress_cb=_progress):
+                    if installing:
+                        _status(
+                            offline.message("installing the Google Cloud libraries")
+                            if offline.is_offline() else
+                            _("FAILED — could not install the Google Cloud "
+                              "libraries. Check your internet connection and retry.")
+                        )
+                    else:
+                        _status(_("FAILED — {message}", message=backend.get_error() or _("unknown error")))
                     return
                 # Building the client proves the JSON authenticates and the
                 # Speech-to-Text client can initialise (no audio spent).
