@@ -209,6 +209,29 @@ class _CppBytesResponse:
         return None
 
 
+def test_cpp_download_retries_a_scanner_lock_on_the_staged_model(tmp_path, monkeypatch):
+    from core.backends import whisper_cpp as cpp
+
+    destination = tmp_path / "model.bin"
+    model = b"complete model"
+    monkeypatch.setattr(cpp.urllib.request, "urlopen", lambda *a, **k: _CppBytesResponse([model]))
+    real_replace = cpp.os.replace
+    attempts = []
+
+    def replace(src, dst):
+        if dst == destination:
+            attempts.append(src)
+            if len(attempts) == 1:
+                raise PermissionError("temporarily locked")
+        return real_replace(src, dst)
+
+    monkeypatch.setattr(cpp.os, "replace", replace)
+    assert cpp.download_default_model(url="https://example.com/test", dest=destination) == str(destination)
+    assert destination.read_bytes() == model
+    assert len(attempts) == 2 and attempts[0] == attempts[1]
+    assert list(tmp_path.glob("*.part")) == []
+
+
 @pytest.mark.parametrize("second_fails", [False, True])
 def test_cpp_overlapping_downloads_keep_their_own_bytes(tmp_path, monkeypatch, second_fails):
     import threading
