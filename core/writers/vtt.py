@@ -17,26 +17,26 @@ from .base import (
     coerce_seconds,
     escape_vtt_text,
     fmt_vtt_time,
-    karaoke_tokens,
-    normalize_text,
+    karaoke_tokens_with_breaks,
+    normalize_subtitle_text,
     prepare_cues,
     speaker_prefix,
 )
 
 
 def _plain_payload(seg: dict) -> str:
-    return escape_vtt_text(normalize_text(seg.get("text", "")))
+    return escape_vtt_text(normalize_subtitle_text(seg.get("text", "")))
 
 
 def _karaoke_payload(seg: dict) -> str:
     # Only a word list that still spells the (possibly edited) text is
-    # usable; karaoke_tokens skips non-dict entries and blank tokens (from
-    # hand-edited or externally produced JSON) and returns None otherwise.
-    tokens = karaoke_tokens(seg)
+    # usable; karaoke_tokens_with_breaks skips non-dict entries and blank tokens
+    # (from hand-edited or externally produced JSON) and returns None otherwise.
+    tokens = karaoke_tokens_with_breaks(seg)
     if tokens is None:
         return _plain_payload(seg)
     parts: list[str] = []
-    for w, word_text, space_before in tokens:
+    for w, word_text, sep_before in tokens:
         # w.get("start", default) only returns the default when the key
         # is ABSENT; an explicit start=None (hand-edited / externally
         # produced JSON re-fed for re-export) would make float(None)
@@ -49,10 +49,10 @@ def _karaoke_payload(seg: dict) -> str:
             ts_val = seg.get("start", 0.0)
         ts_seconds = coerce_seconds(ts_val, coerce_seconds(seg.get("start")))
         ts = fmt_vtt_time(ts_seconds)
-        # A space only where the text has one: CJK words carry none, and a
-        # spacing-only edit ("to day" -> "today") must show in the cue.
-        if parts and space_before:
-            parts.append(" ")
+        # Keep the exact separator from text: none for unspaced CJK, " " for
+        # word spaces, "\n" for explicit subtitle line breaks.
+        if parts and sep_before:
+            parts.append(sep_before)
         parts.append(f"<{ts}><c>{escape_vtt_text(word_text)}</c>")
     return "".join(parts)
 

@@ -1285,6 +1285,21 @@ class TranscriptViewer(tk.Toplevel):
         self._qc_tree.configure(yscrollcommand=scroll.set, xscrollcommand=horizontal.set)
         self._qc_detail_var = tk.StringVar(value=_("Select a finding to show its cue and seek media."))
         ttk.Label(parent, textvariable=self._qc_detail_var, wraplength=px(340)).pack(fill="x")
+        self._qc_preview_var = tk.StringVar(value="")
+        ttk.Label(parent, textvariable=self._qc_preview_var, wraplength=px(340),
+                  justify="left").pack(fill="x", pady=(4, 0))
+        qc_actions = ttk.Frame(parent)
+        qc_actions.pack(fill="x", pady=(6, 0))
+        self._qc_apply_break_btn = ttk.Button(
+            qc_actions, text=_("Apply line break"),
+            command=self._apply_selected_line_break, state="disabled",
+        )
+        self._qc_apply_break_btn.pack(side="left")
+        self._qc_apply_all_breaks_btn = ttk.Button(
+            qc_actions, text=_("Apply all line breaks"),
+            command=self._apply_all_line_breaks, state="disabled",
+        )
+        self._qc_apply_all_breaks_btn.pack(side="left", padx=(6, 0))
         self._qc_tree.bind("<<TreeviewSelect>>", self._on_qc_select)
 
     def _refresh_quality(self) -> None:
@@ -1319,6 +1334,18 @@ class TranscriptViewer(tk.Toplevel):
                         errors=errors, warnings=len(self._qc_issues) - errors)
         self._qc_summary_var.set(summary)
         self._qc_detail_var.set(_("Select a finding to show its cue and seek media."))
+        if hasattr(self, "_qc_preview_var"):
+            self._qc_preview_var.set("")
+        if hasattr(self, "_qc_apply_break_btn"):
+            self._qc_apply_break_btn.state(["disabled"])
+        if hasattr(self, "_qc_apply_all_breaks_btn"):
+            has_suggestions = any(
+                issue.code == "line_too_long" and issue.suggestion
+                for issue in self._qc_issues
+            )
+            self._qc_apply_all_breaks_btn.state(
+                ["!disabled"] if has_suggestions else ["disabled"]
+            )
         for row, issue in enumerate(self._qc_issues):
             self._qc_tree.insert("", "end", iid=str(row), values=(
                 issue.index + 1, _("Error") if issue.severity == "error" else _("Warning"),
@@ -1327,6 +1354,10 @@ class TranscriptViewer(tk.Toplevel):
     def _on_qc_select(self, _event: tk.Event | None) -> None:
         selected = self._qc_tree.selection()
         if not selected:
+            if hasattr(self, "_qc_preview_var"):
+                self._qc_preview_var.set("")
+            if hasattr(self, "_qc_apply_break_btn"):
+                self._qc_apply_break_btn.state(["disabled"])
             return
         try:
             issue = self._qc_issues[int(selected[0])]
@@ -1340,6 +1371,14 @@ class TranscriptViewer(tk.Toplevel):
         self._qc_detail_var.set(_("Cue {cue} at {time}: {message}",
                                   cue=idx + 1, time=(_fmt_hms_ms(start) if start is not None else
                                                     _("invalid or out of range")), message=issue.message))
+        has_break = issue.code == "line_too_long" and bool(issue.suggestion)
+        if hasattr(self, "_qc_preview_var"):
+            self._qc_preview_var.set(
+                _("Suggested break:\n{preview}", preview="\n".join(issue.suggestion))
+                if has_break and issue.suggestion else ""
+            )
+        if hasattr(self, "_qc_apply_break_btn"):
+            self._qc_apply_break_btn.state(["!disabled"] if has_break else ["disabled"])
         item = str(idx)
         if not self.tree.exists(item):
             self.search_var.set("")
@@ -1349,6 +1388,75 @@ class TranscriptViewer(tk.Toplevel):
         if start is not None:
             self._seek_to(start)
         self._set_active_segment(idx)
+
+    def _qc_suggestion_for_cue(self, idx: int) -> tuple[str, ...] | None:
+        for issue in getattr(self, "_qc_issues", ()):
+            if issue.index == idx and issue.code == "line_too_long" and issue.suggestion:
+                return issue.suggestion
+        return None
+
+    def _apply_cue_line_break(
+        self, index: int, suggestion: tuple[str, ...] | list[str],
+    ) -> bool:
+        if getattr(self, "_closing", False) or not 0 <= index < len(self.segments):
+            return False
+        try:
+            segments = subtitle_qc.apply_line_break(self.segments, index, suggestion)
+        except (IndexError, ValueError):
+            return False
+        self._apply_edit(segments, _("Apply line break"))
+        item = str(index)
+        if hasattr(self, "tree") and self.tree.exists(item):
+            self.tree.selection_set(item)
+            self.tree.focus(item)
+            self.tree.see(item)
+        return True
+
+    def _apply_selected_line_break(self) -> None:
+        if getattr(self, "_closing", False) or not hasattr(self, "_qc_tree"):
+            return
+        selected = self._qc_tree.selection()
+        if not selected:
+            return
+        try:
+            issue = self._qc_issues[int(selected[0])]
+        except (ValueError, IndexError):
+            return
+        if issue.code != "line_too_long" or not issue.suggestion:
+            return
+        self._apply_cue_line_break(issue.index, issue.suggestion)
+
+    def _apply_all_line_breaks(self) -> None:
+        if getattr(self, "_closing", False):
+            return
+        issues = getattr(self, "_qc_issues", ())
+        segments, applied = subtitle_qc.apply_line_breaks(self.segments, issues)
+        if not applied:
+            return
+        self._apply_edit(segments, _("Apply all line breaks"))
+        notify(
+            self,
+            ngettext(
+                "Applied line break to {n} cue. Use Save changes ({shortcut}) to write.",
+                "Applied line breaks to {n} cues. Use Save changes ({shortcut}) to write.",
+                applied,
+                shortcut=shortcuts.accel_text("s"),
+            ),
+            "success",
+        )
+
+    def _confirm_apply_line_break(self, index: int, suggestion: tuple[str, ...]) -> None:
+        if getattr(self, "_closing", False) or not 0 <= index < len(self.segments):
+            return
+        original = self.segments[index]
+        if not messagebox.askyesno(
+            _("Apply line break"),
+            _("Break this cue into two lines?\n\n{preview}", preview="\n".join(suggestion)),
+            parent=self,
+        ):
+            return
+        if index < len(self.segments) and self.segments[index] is original:
+            self._apply_cue_line_break(index, suggestion)
 
     def _build_media_panel(self, parent: ttk.Frame) -> None:
         ttk.Label(parent, text=_("Media"), font=("TkDefaultFont", 10, "bold")).pack(
@@ -2389,6 +2497,12 @@ class TranscriptViewer(tk.Toplevel):
                 command=lambda s=speaker: self._rename_speaker(s),
             )
         menu.add_command(label=_("Edit cue text…"), command=lambda: self._edit_cue_text(idx))
+        line_break = self._qc_suggestion_for_cue(idx)
+        if line_break is not None:
+            menu.add_command(
+                label=_("Apply line break…"),
+                command=lambda i=idx, s=line_break: self._confirm_apply_line_break(i, s),
+            )
         menu.add_command(
             label=_("Edit timestamp..."),
             command=lambda i=idx: self._open_edit_timestamp(i),

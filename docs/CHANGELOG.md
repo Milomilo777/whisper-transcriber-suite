@@ -4,6 +4,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+
+- Preview, apply, and undo suggested two-line breaks for long subtitle cues in the transcript viewer, preserving those line breaks when exporting to SRT, WebVTT, and ASS while keeping cue timings and word timestamps intact.
+
 ### Changed
 
 - Expand the website comparison and add a guide to offline Whisper transcription on Windows.

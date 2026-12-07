@@ -7,7 +7,9 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
+from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from core.writers.base import coerce_seconds
 
@@ -86,6 +88,7 @@ class QcIssue:
     message: str
     value: float | None
     limit: float | None
+    suggestion: tuple[str, ...] | None = None
 
 
 def suggest_line_break(text: str, max_line_chars: int, max_lines: int = 2) -> list[str] | None:
@@ -280,15 +283,18 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
             longest_line = max((visible_length(line) for line in lines), default=0)
             if longest_line > limits.max_line_chars:
                 msg = f'Line is too long: {longest_line} characters (limit {limits.max_line_chars}).'
+                suggestion: tuple[str, ...] | None = None
                 if len(lines) == 1:
                     suggested = suggest_line_break(text, limits.max_line_chars, limits.max_lines)
                     if suggested is not None:
                         msg += ' (a 2-line break fits)'
+                        suggestion = tuple(suggested)
 
                 issues.append(QcIssue(
                     index=i, code='line_too_long', severity='warning',
                     message=msg,
-                    value=longest_line, limit=limits.max_line_chars
+                    value=longest_line, limit=limits.max_line_chars,
+                    suggestion=suggestion,
                 ))
 
             norm_text = _normalize_text_for_repeated(text)
@@ -313,3 +319,69 @@ def summarize(issues: list[QcIssue]) -> dict[str, int]:
 
     # Sort keys
     return {k: counts[k] for k in sorted(counts.keys())}
+
+
+def _clean_suggestion_lines(suggestion: Sequence[str]) -> list[str]:
+    lines: list[str] = []
+    for part in suggestion:
+        for raw_line in part.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+            cleaned = raw_line.strip()
+            if cleaned:
+                lines.append(cleaned)
+    return lines
+
+
+def apply_line_break(
+    segments: Sequence[dict[str, Any]],
+    index: int,
+    suggestion: Sequence[str],
+) -> list[dict[str, Any]]:
+    """Return a new segment list with ``suggestion`` applied to ``segments[index]``.
+
+    Joins non-empty lines with a single ``"\\n"``. Input segments are never
+    mutated; ``start``, ``end``, ``words``, and all other metadata on the
+    segment are preserved unchanged.
+    """
+    if not 0 <= index < len(segments):
+        raise IndexError(f"Segment index {index} out of range.")
+    lines = _clean_suggestion_lines(suggestion)
+    if len(lines) < 2:
+        raise ValueError("Line-break suggestion must contain at least two non-empty lines.")
+    new_text = "\n".join(lines)
+    result = list(segments)
+    updated = dict(segments[index])
+    updated["text"] = new_text
+    result[index] = updated
+    return result
+
+
+def apply_line_breaks(
+    segments: Sequence[dict[str, Any]],
+    issues: Sequence[QcIssue],
+) -> tuple[list[dict[str, Any]], int]:
+    """Apply all line-break suggestions from ``issues`` in one pass.
+
+    Returns ``(new_segments, applied_count)``. Input segments are never
+    mutated; timings and ``words`` are preserved unchanged.
+    """
+    result = list(segments)
+    applied = 0
+    seen: set[int] = set()
+    for issue in issues:
+        if issue.code != "line_too_long" or not issue.suggestion:
+            continue
+        idx = issue.index
+        if idx in seen or not 0 <= idx < len(result):
+            continue
+        lines = _clean_suggestion_lines(issue.suggestion)
+        if len(lines) < 2:
+            continue
+        new_text = "\n".join(lines)
+        if result[idx].get("text") == new_text:
+            continue
+        updated = dict(result[idx])
+        updated["text"] = new_text
+        result[idx] = updated
+        seen.add(idx)
+        applied += 1
+    return result, applied
