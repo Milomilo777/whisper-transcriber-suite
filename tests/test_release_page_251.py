@@ -46,9 +46,11 @@ def test_notes_keep_media_and_install_command(notes):
 
 
 def test_notes_keep_credit_and_platform_links(notes):
-    assert "Thanks to @carlosnewmusic" in notes
-    assert "](https://github.com/Milomilo777/whisper-transcriber-suite/issues/22)" in notes
-    assert "](https://github.com/Milomilo777/whisper-transcriber-suite/issues/23)" in notes
+    assert (
+        "Thanks to the reporter of the "
+        "[model download](https://github.com/Milomilo777/whisper-transcriber-suite/issues/22) and "
+        "[voice add-on install](https://github.com/Milomilo777/whisper-transcriber-suite/issues/23) failures"
+    ) in notes
     assert "Intel Macs need macOS 12+; Apple-silicon Macs need macOS 14+." in notes
     assert "](https://sourceforge.net/projects/whisper-transcriber-suite/files/v2.5.1/)" in notes
 

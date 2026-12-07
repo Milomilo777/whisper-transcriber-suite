@@ -304,7 +304,7 @@ claude mcp add --transport http whisper http://127.0.0.1:<port>/mcp --header "Au
   filled in; only the password is left for you to replace.
 - `<access password>` is the server's optional **Access password**. With no
   password set, leave the whole `--header` argument out.
-- `transcribe_url` downloads media from HTTP or HTTPS links. With stdio or a connection from `127.0.0.1`,
+- `transcribe_url` downloads media from HTTP or HTTPS links. With stdio or a loopback HTTP connection,
   `transcribe_file` also accepts paths inside `mcp_allowed_folders`.
 - Claude Desktop cannot reach a local server directly (it runs local MCP
   servers as commands and wants a public HTTPS address for remote ones), so
