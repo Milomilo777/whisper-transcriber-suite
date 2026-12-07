@@ -102,8 +102,7 @@ def test_availability_reason_returns_str():
 
 
 def test_is_available_restores_gc_state():
-    """Regression for the 2026-08-15 GC-mid-import crash class (see
-    core/backends/google_cloud_stt.py); sherpa-onnx is native, same risk."""
+    """The package presence check leaves the caller's GC state alone."""
     import gc
     for was_enabled in (True, False):
         if was_enabled:
@@ -118,8 +117,7 @@ def test_is_available_restores_gc_state():
 
 
 def test_availability_reason_also_restores_gc_state():
-    """availability_reason() does its own guarded import via the shared
-    _sherpa_onnx_importable() helper — must not leave GC disabled either."""
+    """The availability diagnostic leaves the caller's GC state alone."""
     import gc
     for was_enabled in (True, False):
         if was_enabled:

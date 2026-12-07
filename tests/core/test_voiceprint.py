@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import sys
+from collections import namedtuple
+from contextlib import closing
+from types import ModuleType
 
 import pytest
 
@@ -38,6 +41,51 @@ def test_enrol_speaker_raises_when_pyannote_missing(monkeypatch, tmp_path):
     monkeypatch.setattr(vp, "runtime_available", lambda: False)
     with pytest.raises(vp.VoiceprintUnavailable):
         vp.enrol_speaker("Alice", str(tmp_path / "audio.wav"))
+
+
+@pytest.mark.parametrize("error", [OSError, RuntimeError])
+def test_broken_native_voiceprint_runtime_is_reported_as_unavailable(monkeypatch, tmp_path, error):
+    import builtins
+
+    real_import = builtins.__import__
+
+    def guarded_import(name, *args, **kwargs):
+        if name == "pyannote.audio":
+            raise error("native library failed to load")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", guarded_import)
+    assert not vp.runtime_available()
+    assert vp.runtime_availability_reason()
+    with pytest.raises(vp.VoiceprintUnavailable):
+        vp.enrol_speaker("Alice", str(tmp_path / "audio.wav"))
+
+
+def test_enrol_speaker_crops_with_a_pyannote_segment(monkeypatch, tmp_path):
+    segment_type = namedtuple("Segment", ["start", "end"])
+    path = str(tmp_path / "audio.wav")
+
+    class Inference:
+        def __init__(self, model, window):
+            assert model == vp.DEFAULT_EMBEDDING_MODEL and window == "whole"
+
+        def crop(self, audio_path, segment):
+            assert audio_path == path
+            assert isinstance(segment, segment_type)
+            assert (segment.start, segment.end) == (1.5, 3.0)
+            return [1.0, 0.0]
+
+    package = ModuleType("pyannote")
+    package.audio = ModuleType("pyannote.audio")
+    package.audio.Inference = Inference
+    package.core = ModuleType("pyannote.core")
+    package.core.Segment = segment_type
+    for module in (package, package.audio, package.core):
+        monkeypatch.setitem(sys.modules, module.__name__, module)
+
+    with closing(_conn(tmp_path)) as conn:
+        voice_id = vp.enrol_speaker("Alice", path, start_seconds=1.5, end_seconds=3.0, conn=conn)
+        assert vp.list_voices(conn=conn) == [vp.EnrolledVoice(voice_id, "Alice", [1.0, 0.0], path)]
 
 
 # ---------- BLOB pack ----------------------------------------------------------

@@ -127,6 +127,17 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Avoid starting the same sample transcription twice.
 - Record download history before reporting completion.
 - Skip an identical transcription already queued for a completed download.
+- Enroll a voice from a selected clip using its exact time range.
+- Treat a voiceprint runtime that fails to load as unavailable.
+- Check speaker detection availability without loading its native library in the app or transcription worker.
+- Honor custom automatic speaker clustering thresholds.
+- Keep the Transcribe file field responsive while checking unfamiliar media formats.
+- Detect files moved into a watched folder reached through a symbolic link or directory junction.
+- Ignore videos moved into subfolders of a watched folder.
+- Keep finished subtitle video encodes when the app closes during the final save.
+- Retry cleanup of locked subtitle video placeholders and remove any remainder on a later startup.
+- Keep the Chinese font when burned subtitles use Japanese punctuation, and the Persian font when Arabic-script letters dominate.
+- Use a plain chapter title when there is no text to summarize.
 
 ## [2.5.0] - 2026-11-26
 
