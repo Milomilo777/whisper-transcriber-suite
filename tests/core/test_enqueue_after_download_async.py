@@ -48,8 +48,8 @@ class _FakeService:
     def ready_workers(self):
         return [object()] if self._ready else []
 
-    def active_workers(self):
-        return [object()] if self._active else []
+    def model_load_pending(self):
+        return self._active
 
     def start_worker(self, temporary: bool = False) -> None:
         self.spawns += 1
@@ -118,6 +118,50 @@ def test_enqueue_reuses_in_flight_worker_without_second_spawn():
     _call(app)
     assert svc.spawns == 0           # don't spawn a duplicate
     assert len(after.pending) == 1
+
+
+@pytest.mark.parametrize("unavailable", ["shutdown_process", "transport_failed"])
+def test_enqueue_replaces_a_worker_that_cannot_finish_loading(monkeypatch, unavailable):
+    from app.services.transcription_service import TranscriptionService
+
+    after = _FakeAfter()
+    app = _FakeApp(_FakeService(), after)
+    old = SimpleNamespace(poll=lambda: None)
+    new = {"process": SimpleNamespace(poll=lambda: None), "ready": False}
+    app.workers = [
+        {"process": old, "ready": False,
+         unavailable: old if unavailable == "shutdown_process" else True},
+    ]
+    service = TranscriptionService(app)
+    monkeypatch.setattr(service, "start_worker", lambda **_kw: app.workers.append(new))
+    app.transcription_service = service
+
+    _call(app)
+    assert app.workers[1:] == [new]
+    assert not app.queue
+    new["ready"] = True
+    after.pump()
+    assert [task.file_path for task in app.queue] == ["/tmp/clip.mp4"]
+
+
+def test_enqueue_waits_for_a_scheduled_worker_restart(monkeypatch):
+    from app.services.transcription_service import TranscriptionService
+
+    after = _FakeAfter()
+    app = _FakeApp(_FakeService(), after)
+    worker = {"process": None, "ready": False, "restart_ticket": object()}
+    app.workers = [worker]
+    service = TranscriptionService(app)
+    monkeypatch.setattr(service, "start_worker", lambda **_kw: pytest.fail("restart already scheduled"))
+    app.transcription_service = service
+
+    _call(app)
+    after.pump()
+    assert not app.queue and len(after.pending) == 1
+    worker.pop("restart_ticket")
+    worker.update(process=SimpleNamespace(poll=lambda: None), ready=True)
+    after.pump()
+    assert [task.file_path for task in app.queue] == ["/tmp/clip.mp4"]
 
 
 def test_enqueue_keeps_polling_until_ready():

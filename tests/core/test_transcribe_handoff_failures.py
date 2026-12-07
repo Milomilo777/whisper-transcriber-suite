@@ -70,8 +70,8 @@ class _Svc:
     def ready_workers(self):
         return []
 
-    def active_workers(self):
-        return self.workers
+    def model_load_pending(self):
+        return bool(self.workers)
 
     def start_worker(self, temporary=False):
         self.workers.append({"id": 1})

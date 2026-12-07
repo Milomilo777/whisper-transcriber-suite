@@ -5445,7 +5445,7 @@ class App(tk.Tk):
         ``ensure_worker_ready(headless=True)``, which blocks on a
         ``threading.Event.wait`` for up to the model-load timeout. Those
         handlers run on the Tk main thread, so a cold model load froze
-        the whole UI. This spawns a worker if none is alive and polls
+        the whole UI. This starts a worker when no model load is pending and polls
         for readiness with ``after()`` instead; ``on_timeout`` (if
         given) runs when the load doesn't finish within the timeout.
         """
@@ -5453,9 +5453,8 @@ class App(tk.Tk):
         if svc.ready_workers():
             on_ready()
             return
-        # Spawn a worker if none is alive yet — but don't spawn a second
-        # if one is already loading (a parallel path may have started it).
-        if not svc.active_workers():
+        # Reuse a healthy load or a replacement that is already scheduled.
+        if not svc.model_load_pending():
             svc.start_worker(temporary=False)
             if loading_label:
                 self.log(f"Loading Whisper model — {loading_label}")
@@ -5467,11 +5466,9 @@ class App(tk.Tk):
                 on_ready()
                 return
             now = time.monotonic()
-            # A worker that is still alive is still loading (a large model on
-            # a CPU takes minutes): keep waiting for it up to a long safety
-            # cap. Give up at once when no worker is left (the load failed
-            # or the process died), whatever the time.
-            if not svc.active_workers():
+            # A healthy load or a scheduled restart can still become ready.
+            # Give up once the remaining processes are only shutting down.
+            if not svc.model_load_pending():
                 # Say what happened: "timed out" here sent people looking for a slow disk.
                 self.log("The transcription engine stopped while loading the Whisper model.")
                 if on_timeout is not None:

@@ -673,6 +673,21 @@ class TranscriptionService:
     def ready_workers(self) -> list[dict[str, Any]]:
         return [w for w in self.active_workers() if w["ready"]]
 
+    def loading_workers(self) -> list[dict[str, Any]]:
+        return [
+            w for w in self.active_workers()
+            if not w["ready"] and w.get("shutdown_process") is not w["process"]
+            and not w.get("transport_failed")
+        ]
+
+    def model_load_pending(self) -> bool:
+        """Include scheduled restarts when an asynchronous caller can keep waiting."""
+        return bool(self.loading_workers()) or any(
+            w.get("restart_ticket") is not None
+            or (w.get("process") is not None and w.get("restart_after_exit") is w["process"])
+            for w in self.app.workers
+        )
+
     def idle_workers(self) -> list[dict[str, Any]]:
         return [w for w in self.ready_workers() if w["task"] is None]
 
@@ -879,11 +894,7 @@ class TranscriptionService:
         # RAM, and the extra worker was never retired. Such an adopted
         # worker belongs to whoever started it, so a cancel or timeout
         # here leaves it running.
-        loading = [
-            w for w in self.active_workers()
-            if not w["ready"] and w.get("shutdown_process") is not w["process"]
-            and not w.get("transport_failed")
-        ]
+        loading = self.loading_workers()
         if loading:
             new_id = loading[0]["id"]
             spawned = False
