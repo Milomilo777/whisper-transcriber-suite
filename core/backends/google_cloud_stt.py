@@ -75,6 +75,7 @@ from .. import offline
 from .._gc_import_guard import gc_disabled_import
 from .._liveness_tick import liveness_tick
 from ..config import load_config
+from ..language_models import normalize
 from .base import (
     Backend,
     LanguageInfo,
@@ -586,6 +587,22 @@ def parse_recognize_results(
     want_speaker: bool = False,
     no_word_spaces: bool = False,
 ) -> list[dict[str, Any]]:
+    """Convert v2 results to a list of segments using the requested spacing."""
+    segments, _ = _parse_recognize_results(
+        results, want_words=want_words, want_speaker=want_speaker,
+        no_word_spaces=no_word_spaces,
+    )
+    return segments
+
+
+def _parse_recognize_results(
+    results: Any,
+    *,
+    want_words: bool,
+    want_speaker: bool,
+    no_word_spaces: bool,
+    auto_language: bool = False,
+) -> tuple[list[dict[str, Any]], str]:
     """Convert v2 ``response.results`` into Whisper-shaped segment dicts.
 
     The v2 service returns per-word offsets but groups them into only a
@@ -594,7 +611,9 @@ def parse_recognize_results(
     when per-word offsets ARE present we collect ALL words across ALL results
     and re-segment them into readable phrases via ``group_words_into_phrases``
     (gap / max-length / sentence-punctuation / speaker-change splits, with
-    empty + zero-length phrases dropped).
+    empty + zero-length phrases dropped). In Auto, a change in spacing
+    rules also starts a new phrase. Return the first detected language
+    from a result carrying speech.
 
     A result that carries NO words (only a ``transcript`` string — e.g. a run
     where the model returned no offsets) falls back to a single segment for
@@ -608,6 +627,8 @@ def parse_recognize_results(
     segments: list[dict[str, Any]] = []
     pending_words: list[dict[str, Any]] = []
     prev_end = 0.0
+    detected = ""
+    pending_no_spaces = no_word_spaces
 
     def _flush_words() -> None:
         nonlocal pending_words, prev_end
@@ -617,7 +638,7 @@ def parse_recognize_results(
             pending_words,
             want_words=want_words,
             want_speaker=want_speaker,
-            no_word_spaces=no_word_spaces,
+            no_word_spaces=pending_no_spaces,
         )
         for ph in phrases:
             segments.append(ph)
@@ -631,6 +652,15 @@ def parse_recognize_results(
         top = alternatives[0]
         text = (getattr(top, "transcript", "") or "").strip()
         words_raw = list(getattr(top, "words", None) or [])
+        if auto_language and (text or words_raw):
+            tag = getattr(result, "language_code", "") or ""
+            primary = normalize(tag)
+            if primary and primary != "auto":
+                detected = detected or ("zh" if primary == "cmn" else primary)
+                use_no_spaces = uses_no_word_spaces(tag)
+                if use_no_spaces != pending_no_spaces:
+                    _flush_words()
+                    pending_no_spaces = use_no_spaces
 
         word_dicts: list[dict[str, Any]] = []
         for w in words_raw:
@@ -674,7 +704,7 @@ def parse_recognize_results(
         prev_end = seg["end"]
 
     _flush_words()
-    return segments
+    return segments, detected
 
 
 #: Bare ISO-639 code -> a sensible BCP-47 default for the v2 API. The v2
@@ -1041,6 +1071,7 @@ class GoogleCloudSttBackend(Backend):
         # audio Google actually transcribed, and whether the user cancelled.
         self._last_billable_seconds: float = 0.0
         self._last_was_cancelled: bool = False
+        self._last_detected_language = ""
 
     # -- lifecycle ---------------------------------------------------------
 
@@ -1263,6 +1294,7 @@ class GoogleCloudSttBackend(Backend):
         # depends on it — billed audio is recorded on every exit path.
         self._last_billable_seconds = 0.0
         self._last_was_cancelled = True
+        self._last_detected_language = ""
 
         try:
             if self._batch_mode:
@@ -1285,7 +1317,7 @@ class GoogleCloudSttBackend(Backend):
             # paid request completes, so it is accurate on every exit path.
             self._accumulate_usage(self._last_billable_seconds, log_cb)
 
-        detected = language or ""
+        detected = self._last_detected_language if language_code == "auto" else (language or "")
         return segments, LanguageInfo(
             language=detected, probability=1.0 if detected else 0.0
         )
@@ -1377,6 +1409,9 @@ class GoogleCloudSttBackend(Backend):
             )
 
         all_segments: list[dict[str, Any]] = []
+        detected = normalize(language_code) if language_code != "auto" else ""
+        if detected == "cmn":
+            detected = "zh"
         was_cancelled = False
         # Track billed audio on the instance AS each paid request completes
         # (not once at the end): if a later chunk raises, everything Google
@@ -1415,7 +1450,7 @@ class GoogleCloudSttBackend(Backend):
                     raise PartialResultError(
                         f"{e} (chunks 1-{idx} of {total} were finished and "
                         "kept as a partial subtitle file)",
-                        all_segments) from e
+                        all_segments, detected) from e
                 raise
             try:
                 with open(flac_path, "rb") as fp:
@@ -1481,7 +1516,7 @@ class GoogleCloudSttBackend(Backend):
                             f"{classify_google_error(e)} (chunks 1-{idx} of "
                             f"{total} were finished and kept as a partial "
                             "subtitle file)",
-                            all_segments) from e
+                            all_segments, detected) from e
                     raise RuntimeError(classify_google_error(e)) from e
                 # This chunk was actually sent to Google — count its audio
                 # toward billing. When the duration is known, clamp the last
@@ -1503,12 +1538,14 @@ class GoogleCloudSttBackend(Backend):
                 except OSError:
                     pass
 
-            seg = parse_recognize_results(
+            seg, chunk_language = _parse_recognize_results(
                 getattr(response, "results", None),
                 want_words=want_words,
                 want_speaker=self._diarization,
                 no_word_spaces=uses_no_word_spaces(language_code),
+                auto_language=language_code == "auto",
             )
+            detected = detected or chunk_language
             if self._diarization:
                 # v2 speaker labels are only consistent within one recognize
                 # request; namespace each chunk's labels so "1" in chunk 2 is
@@ -1526,6 +1563,7 @@ class GoogleCloudSttBackend(Backend):
                     f"{len(seg)} segment(s)."
                 )
         self._last_was_cancelled = was_cancelled
+        self._last_detected_language = detected
         return all_segments
 
     # -- BATCH (GCS upload + long-running op + inline result) -------------
@@ -1762,12 +1800,15 @@ class GoogleCloudSttBackend(Backend):
                     + (f": {message}" if message else ".")
                 )
             return []
-        return parse_recognize_results(
+        segments, detected = _parse_recognize_results(
             transcript.results,
             want_words=want_words,
             want_speaker=self._diarization,
             no_word_spaces=uses_no_word_spaces(language_code),
+            auto_language=language_code == "auto",
         )
+        self._last_detected_language = detected
+        return segments
 
     # -- GCS upload / delete ----------------------------------------------
 

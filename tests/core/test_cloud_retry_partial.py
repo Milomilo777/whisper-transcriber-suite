@@ -214,20 +214,24 @@ def _google(monkeypatch, tmp_path, recognize):
     return backend
 
 
-def test_google_keeps_finished_chunks_when_a_later_one_fails(monkeypatch, tmp_path):
+@pytest.mark.parametrize("language_code, expected_language", [("fa-IR", "fa"), ("auto", "fa")])
+def test_google_keeps_finished_chunks_when_a_later_one_fails(
+    monkeypatch, tmp_path, language_code, expected_language,
+):
     calls = {"n": 0}
 
     def recognize(request=None, timeout=None):
         calls["n"] += 1
         if calls["n"] >= 2:
             raise ValueError("backend exploded")  # not transient
-        return types.SimpleNamespace(results=[_result("hello", result_end=2.0)])
+        return types.SimpleNamespace(results=[_result("hello", result_end=2.0, language_code="fa-IR")])
 
     backend = _google(monkeypatch, tmp_path, recognize)
     with pytest.raises(PartialResultError) as info:
-        backend._run_standard("/no/such.wav", "auto", False, 30.0,
+        backend._run_standard("/no/such.wav", language_code, False, 30.0,
                               None, None, None, None)
     assert len(info.value.segments) == 1
+    assert info.value.language.split("-")[0] == expected_language
     assert calls["n"] == 2
 
 
@@ -443,9 +447,10 @@ def test_google_keeps_finished_chunks_when_a_later_encode_fails(monkeypatch, tmp
     monkeypatch.setattr(backend, "_cloud_speech_types", lambda: _FakeCloudSpeech)
 
     with pytest.raises(PartialResultError) as info:
-        backend._run_standard("/no/such.wav", "auto", False, 30.0,
+        backend._run_standard("/no/such.wav", "fa-IR", False, 30.0,
                               None, None, None, None)
     assert len(info.value.segments) == 1
+    assert info.value.language.split("-")[0] == "fa"
     assert calls["n"] == 1
 
 

@@ -259,11 +259,12 @@ def _word(word, start, end, *, conf=0.9, speaker=""):
     )
 
 
-def _result(transcript, words=(), result_end=0.0):
+def _result(transcript, words=(), result_end=0.0, language_code=""):
     alt = types.SimpleNamespace(transcript=transcript, words=list(words))
     return types.SimpleNamespace(
         alternatives=[alt],
         result_end_offset=dt.timedelta(seconds=result_end),
+        language_code=language_code,
     )
 
 
@@ -353,6 +354,11 @@ class _FakeCloudSpeech:
     class RecognizeRequest:
         def __init__(self, **kw):
             self.kw = kw
+
+    class BatchRecognizeRequest(RecognizeRequest):
+        ProcessingStrategy = types.SimpleNamespace(DYNAMIC_BATCHING=1)
+
+    BatchRecognizeFileMetadata = RecognitionOutputConfig = InlineOutputConfig = RecognizeRequest
 
 
 def test_build_recognition_config_words_no_diarization():
@@ -947,6 +953,44 @@ def test_get_backend_keeps_gemini_cloud_stt_separate():
 
 
 # ---------------------------------------------------------------- batch parse
+
+
+@pytest.mark.parametrize("batch", [False, True])
+def test_auto_language_preserves_detected_word_spacing(monkeypatch, tmp_path, batch):
+    backend = g.GoogleCloudSttBackend(config={})
+    backend._ready = True
+    backend._batch_mode = batch
+    backend._bucket = "test-bucket"
+    flac = tmp_path / "audio.flac"
+    flac.write_bytes(b"audio")
+    results = [
+        _result("日本語", [_word("日本", 0.0, 0.2), _word("語", 0.2, 0.4)], language_code="ja-JP"),
+        _result("some words", [_word("some", 0.4, 0.6), _word("words", 0.6, 0.8)], language_code="en-US"),
+        _result("你好", [_word("你", 0.8, 1.0), _word("好", 1.0, 1.2)], language_code="cmn-Hans-CN"),
+    ]
+    uri = "gs://test-bucket/audio.flac"
+    response = types.SimpleNamespace(results=results)
+    file_result = types.SimpleNamespace(inline_result=types.SimpleNamespace(transcript=response))
+    batch_response = types.SimpleNamespace(results={uri: file_result})
+    replies = iter([response, types.SimpleNamespace(results=[])])
+    monkeypatch.setattr(g, "_encode_chunk_flac", lambda *a: str(flac))
+    monkeypatch.setattr(g, "storage_available", lambda: True)
+    monkeypatch.setattr(backend, "_cloud_speech_types", lambda: _FakeCloudSpeech)
+    monkeypatch.setattr(backend, "_build_client", lambda: types.SimpleNamespace(
+        recognize=lambda **kw: next(replies),
+        batch_recognize=lambda **kw: types.SimpleNamespace(result=lambda **opts: batch_response),
+    ))
+    monkeypatch.setattr(backend, "_upload_to_gcs", lambda *a: (uri, "audio.flac"))
+    monkeypatch.setattr(backend, "_delete_gcs_blob", lambda *a: None)
+
+    segments, info = backend.transcribe_to_segments("audio.wav", duration=1.2, want_words=True)
+    assert [seg["text"] for seg in segments] == ["日本語", "some words", "你好"]
+    assert info.language.split("-")[0] == "ja"
+    if not batch:
+        flac.write_bytes(b"audio")
+        segments, info = backend.transcribe_to_segments("silent.wav", duration=1.2)
+        assert segments == []
+        assert info.language == ""
 
 
 def test_parse_batch_response_inline_by_uri():
