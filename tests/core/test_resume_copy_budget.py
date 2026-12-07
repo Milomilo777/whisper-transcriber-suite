@@ -142,17 +142,40 @@ def test_replacement_after_reuse_probe_cannot_truncate_an_unrelated_suffix(tmp_p
     with Server(data=data, actions=[{"status": 503}]) as server:
         client = md.ModelDownloader(hosts=[server.url], retry_delays=(0,), allow_loopback_redirects=True)
         opened = client._open
+        swapped = False
+
         def replace_after_open(*args, **kwargs):
+            nonlocal swapped
             response = opened(*args, **kwargs)
-            if not kwargs.get("probe"):
-                part.unlink(); part.hardlink_to(original)
-                if hide_links: hide_link_count(monkeypatch, original)
+            if not kwargs.get("probe") and not swapped:
+                part.unlink()
+                part.hardlink_to(original)
+                swapped = True
+                if hide_links:
+                    hide_link_count(monkeypatch, original)
             return response
+
         monkeypatch.setattr(client, "_open", replace_after_open)
-        with pytest.raises(md.mm.HuggingFaceDownloadError):
-            client.download("fixture/tiny", tmp_path, entry(data))
+        if hide_links:
+            assert client.download("fixture/tiny", tmp_path, entry(data))
+        else:
+            with pytest.raises(md.mm.HuggingFaceDownloadError):
+                client.download("fixture/tiny", tmp_path, entry(data))
+
+    ranges = [value for _, value in server.gets]
+    assert swapped and ranges[:2] == ["bytes=32768-", "bytes=32768-"]
     assert original.read_bytes() == original_bytes
-    assert not (tmp_path / "model.bin").exists()
+    final = tmp_path / "model.bin"
+    if hide_links:
+        assert ranges[2:] == [None]
+        assert final.read_bytes() == data
+        assert not part.exists()
+        saved, = tmp_path.glob(".model.bin.part.saved-*/previous")
+        assert saved.read_bytes() == original_bytes
+    else:
+        assert ranges[2:] == []
+        assert part.samefile(original)
+        assert not final.exists()
 
 
 def test_retained_alias_rechecks_free_space_after_the_copy(target, monkeypatch):

@@ -262,14 +262,17 @@ def _download_task() -> SimpleNamespace:
     )
 
 
-def test_download_hands_off_to_transcription_even_with_auto_transcribe_off():
+def test_download_hands_off_to_transcription_even_with_auto_transcribe_off(media, monkeypatch):
     app = _App()
     svc = DownloadService(app)  # type: ignore[arg-type]
     task = _download_task()
+    task.folder = os.path.dirname(media)
+    monkeypatch.setattr(subbed_video.burn_subs, "probe_media", lambda *_a, **_k: SimpleNamespace(has_video=True))
 
-    svc._finish(task, "finished", saved_path="/tmp/T.mp4")  # type: ignore[arg-type]
+    svc._finish(task, "finished", saved_path=media)  # type: ignore[arg-type]
 
-    assert app.enqueued == [("/tmp/T.mp4", task)]
+    assert app.enqueued == [(media, task)]
+    assert task.saved_path == media
     assert task.status == "transcribing"
 
 
