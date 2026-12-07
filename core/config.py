@@ -1095,6 +1095,15 @@ def _apply_runtime_fallbacks(config: dict[str, Any]) -> dict[str, Any]:
                 derived,
             )
 
+    hub_mounted = bool(hub_folder) and _drive_is_mounted(hub_folder)
+    if hub_folder and not hub_mounted:
+        fallback_hub = str(_hub.default_hub_folder())
+        logger.warning("hub_folder %r is on an unmounted drive; using %s for this run",
+                       hub_folder, fallback_hub)
+        config["hub_folder"] = fallback_hub
+    else:
+        fallback_hub = hub_folder
+
     # Compute model_path on the fly when it's missing or unreachable,
     # using the hub folder when configured. Resolution order:
     # explicit model_path wins → hub_folder + model_name → the same
@@ -1118,8 +1127,8 @@ def _apply_runtime_fallbacks(config: dict[str, Any]) -> dict[str, Any]:
         raw_name = (config.get("model") or {}).get("name")
         model_name = (raw_name.strip() if isinstance(raw_name, str) else "") \
             or "whisper-model"
-        effective_hub = hub_folder or str(_hub.default_hub_folder())
-        source = "hub_folder" if hub_folder else "default_hub_fallback"
+        effective_hub = fallback_hub or str(_hub.default_hub_folder())
+        source = "hub_folder" if hub_mounted else "default_hub_fallback"
         try:
             fallback = _hub.model_folder_for(effective_hub, model_name)
         except ValueError:
@@ -1316,11 +1325,16 @@ def fetch_online_config(
 
     # Refuse non-http(s) config URLs: a file:// / ftp:// / custom scheme would let
     # urlopen read a local file (or reach an internal host — SSRF) and cache it.
-    if url and urllib.parse.urlparse(url).scheme.lower() not in ("http", "https"):
-        logger.warning(
-            "online config_url %r uses a non-http(s) scheme; refusing it", url
-        )
-        url = ""
+    if url:
+        try:
+            scheme = urllib.parse.urlparse(url).scheme.lower()
+        except ValueError:
+            logger.warning("Malformed online config URL; using the cached config")
+            url = ""
+        else:
+            if scheme not in ("http", "https"):
+                logger.warning("online config_url uses a non-http(s) scheme; refusing it")
+                url = ""
 
     if url and _online_known_missing(cache_path, url):
         logger.debug(
@@ -2393,15 +2407,16 @@ def load_config(*, fetch_online: bool = True) -> dict[str, Any]:
     if len(cleaned_formats) != len(formats):
         logger.warning("Invalid output format entries; keeping valid choices")
         merged["output_formats"] = cleaned_formats or list(DEFAULT_CONFIG["output_formats"])
+    merged["sponsorblock_categories"] = [
+        category for category in merged["sponsorblock_categories"] if isinstance(category, str)
+    ]
     from .backends import mlx_whisper_be as _mlx
 
     _mlx.resolve_engine_choice(merged, baseline)
     result = _apply_runtime_fallbacks(merged)
     # The derived model_path and an unmounted download_folder cleared for
     # this session are not changes to save (see the _persistable_* helpers).
-    # Nor is a hub_folder derived from a legacy model_path: it is derived
-    # again on every load, and saving it would overwrite a folder another
-    # process saved meanwhile.
+    # A derived or temporarily replaced hub_folder also stays in memory.
     for key in ("model_path", "download_folder", "hub_folder"):
         if key in result:
             baseline[key] = copy.deepcopy(result[key])
@@ -2741,6 +2756,10 @@ def save_config(config: dict[str, Any]) -> None:
                 del to_persist["config_url"]
             for key in _NON_PERSISTED_KEYS:
                 to_persist.pop(key, None)
+            if ("telemetry_opt_in" in changed and to_persist.get("telemetry_opt_in") is False
+                    and "install_id" in to_persist):
+                # The opt-out also revokes an identity saved by another instance.
+                to_persist["install_id"] = ""
             if os.path.exists(path + ".corrupt"):
                 # The saved privacy choices were lost with a damaged file:
                 # write every switch the file does not hold yet explicitly,

@@ -853,12 +853,13 @@ def test_load_config_merges_online_allowlisted_key(isolated_dirs, monkeypatch):
         return io.BytesIO(json.dumps(online_payload).encode("utf-8"))
 
     monkeypatch.setattr(cfg.urllib.request, "urlopen", _fake_urlopen)
+    local_hub = str(isolated_dirs / "local" / "hub")
     Path(cfg.config_path()).write_text(
-        json.dumps({"hub_folder": "D:/local/hub"}), encoding="utf-8"
+        json.dumps({"hub_folder": local_hub}), encoding="utf-8"
     )
     config = cfg.load_config(fetch_online=True)
     assert config["stats_url"] == "https://online.whisper-transcriber-suite.com/stats"  # from online
-    assert config["hub_folder"] == "D:/local/hub"          # local wins; online ignored
+    assert config["hub_folder"] == local_hub              # local wins; online ignored
     cfg.refresh_online_config()  # leave the memo clean for other tests
 
 

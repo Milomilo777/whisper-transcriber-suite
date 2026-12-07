@@ -618,6 +618,39 @@ def test_save_keeps_a_switch_changed_elsewhere_while_open(monkeypatch) -> None:
     assert cfg["telemetry_opt_in"] is False  # changed in the dialog: written
 
 
+def test_advanced_opt_out_revokes_identity_only_after_settings_save(monkeypatch) -> None:
+    import tkinter.messagebox as mb
+
+    from app.dialogs import advanced as adv
+    from core import stats
+
+    identity = "7a2fc829-a15b-4f5d-992e-43f6d59ce798"
+    original = _base_cfg() | {"telemetry_opt_in": True, "install_id": identity}
+    cfg = dict(original)
+    events = []
+
+    def save(candidate):
+        events.append(("save", candidate["telemetry_opt_in"], candidate["install_id"]))
+        if sum(event[0] == "save" for event in events) == 1:
+            raise OSError("disk full")
+
+    def forget(candidate, **kwargs):
+        revoked = kwargs.get("revoked_install_id", candidate["install_id"])
+        events.append(("revoke", revoked))
+
+    monkeypatch.setattr(adv, "save_config", save)
+    monkeypatch.setattr(adv, "forget_install_id", forget)
+    monkeypatch.setattr(stats, "forget_install_id", forget)
+    monkeypatch.setattr(mb, "showerror", lambda *a, **k: None)
+    dlg = _fake_dialog(_fake_app(cfg), _telemetry_opt_in=_V(False))
+    adv.AdvancedDialog._save_and_close(dlg)
+    assert cfg == original
+    assert events == [("save", False, "")]
+    adv.AdvancedDialog._save_and_close(dlg)
+    assert events == [("save", False, ""), ("save", False, ""), ("revoke", identity)]
+    assert cfg["install_id"] == ""
+
+
 def test_a_failed_save_keeps_the_dialog_open_and_says_so(monkeypatch) -> None:
     """S09-9: a save error is shown and the dialog is not closed as if saved."""
     import tkinter.messagebox as mb

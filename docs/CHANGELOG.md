@@ -37,6 +37,16 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Accept MCP file submissions over IPv6 loopback when the file is in an allowed folder.
 - Preserve media extensions and usable filenames when shortening long LAN download names.
 - Preserve multipart upload options that cross the server's initial read boundary.
+- Show the last words from Windows system audio when playback pauses and no more audio arrives.
+- Keep the recovery journal and audio for unsaved live text cleared during a recording.
+- Shut down Live cleanly if the app closes while the speech model is still loading.
+- Refresh the Live model picker after Start downloads a missing model.
+- Use the local model cache when the configured model drive is disconnected.
+- Start fresh in safe mode even when earlier configuration recovery files exist.
+- Use the cached online settings when a configured URL is malformed.
+- Keep Advanced Settings usable when saved SponsorBlock choices include invalid entries.
+- Read usage-statistics preferences from settings files saved with a UTF-8 BOM or Windows ANSI encoding.
+- Apply usage-statistics opt-out and erase the saved identity after the settings change is saved.
 - Model downloads no longer fail on every retry with "The saved partial changed while it was detached": the app
   starts a fresh private download and clears old partials and abandoned files when it can verify they belong to the download (#22).
 - Keep a partial model download that another program replaces during recovery or publication, even when the size and timestamp match.

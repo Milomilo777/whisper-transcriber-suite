@@ -47,6 +47,12 @@ def http_error(code):
     return urllib.error.HTTPError(URL, code, "error", {}, None)
 
 
+def test_malformed_online_url_uses_cache_without_a_request(tmp_path):
+    cache = tmp_path / "online.json"
+    cache.write_text('{"latest_version": "1.2.3"}', encoding="utf-8")
+    assert cfg.fetch_online_config("https://[bad", cache_path=cache)["latest_version"] == "1.2.3"
+
+
 def test_default_config_url_is_owned_and_never_saved(monkeypatch, tmp_path):
     assert cfg.DEFAULT_CONFIG["config_url"] == (
         "https://whisper-transcriber-suite.com/app_config.json"

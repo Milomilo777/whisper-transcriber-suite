@@ -2547,7 +2547,6 @@ class AdvancedDialog(tk.Toplevel):
             value = bool(var.get())
             if at_open.get(key) != value:
                 cfg[key] = value
-        forget_install_id(cfg)  # stats off: the stored random id goes
         # Written only when the pick changed here (like the switches above); getattr for the
         # stand-in dialogs of the tests that build no picker.
         ui_language_changed = False
@@ -2587,6 +2586,10 @@ class AdvancedDialog(tk.Toplevel):
         )
         cfg["watched_folder"] = new_watched
         cfg["watched_folder_enabled"] = new_watched_enabled
+        turned_stats_off = bool(before.get("telemetry_opt_in", True)) and not cfg.get("telemetry_opt_in", True)
+        revoked_install_id = cfg.get("install_id")
+        if turned_stats_off and "install_id" in cfg:
+            cfg["install_id"] = ""
         try:
             save_config(cfg)
         except Exception as e:  # noqa: BLE001
@@ -2609,6 +2612,8 @@ class AdvancedDialog(tk.Toplevel):
                 parent=self,
             )
             return
+        if turned_stats_off:
+            forget_install_id(cfg, revoked_install_id=revoked_install_id)
         if _model_changed:
             self.app.log(
                 f"Whisper model changed to {new_slug}. The new model "

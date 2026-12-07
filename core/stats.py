@@ -403,18 +403,18 @@ def _error_rate_path() -> Path:
     return Path(config_file()).with_name("telemetry-errors.json")
 
 
-def forget_install_id(config: dict[str, Any]) -> None:
+def forget_install_id(config: dict[str, Any], *, revoked_install_id: object = None) -> None:
     """Invalidate queued sends immediately and erase local state off the caller.
 
-    Call it right before saving a changed ``telemetry_opt_in``. Turning the
-    switch on again then makes a new, unrelated id. A request already admitted
-    for delivery cannot be recalled. Disk erasure is best effort.
+    If the opt-out save already cleared the id, pass the previous id for
+    disk cleanup. Turning the switch on again makes a new, unrelated id.
+    A request already admitted for delivery cannot be recalled.
     """
     global _CONSENT_GENERATION, _ERASURE_DONE, _ERASURE_PENDING, _ERASURE_RUNNING
     with _CONSENT_LOCK:
         if bool(config.get("telemetry_opt_in", False)):
             return
-        old_id = config.get("install_id")
+        old_id = config.get("install_id") if revoked_install_id is None else revoked_install_id
         if "install_id" in config:
             config["install_id"] = ""
         _CONSENT_GENERATION += 1
@@ -445,6 +445,15 @@ def forget_install_id(config: dict[str, Any]) -> None:
             logger.warning("Could not schedule local telemetry erasure", exc_info=True)
 
 
+def _read_saved_stats_config(path: Path) -> dict[str, Any] | None:
+    from core.config import _parse_config_bytes
+
+    limit = 1024 * 1024
+    with path.open("rb") as stream:
+        raw = stream.read(limit + 1)
+    return _parse_config_bytes(raw) if len(raw) <= limit else None
+
+
 def _erase_saved_install_ids(path: Path, revoked: set[str]) -> None:
     """Remove only revoked identities, ordered after admitted config saves.
 
@@ -456,14 +465,15 @@ def _erase_saved_install_ids(path: Path, revoked: set[str]) -> None:
     from core.config import _SAVE_LOCK, _config_file_lock, _write_text_atomic
 
     with _SAVE_LOCK, _config_file_lock(str(path)):
-        if not path.is_file():
+        try:
+            saved = _read_saved_stats_config(path)
+        except FileNotFoundError:
             return
-        with path.open("r", encoding="utf-8") as stream:
-            raw = stream.read(1024 * 1024 + 1)
-        saved = json.loads(raw) if len(raw) <= 1024 * 1024 else None
-        if isinstance(saved, dict) and saved.get("install_id") in revoked:
-            saved["install_id"] = ""
-            _write_text_atomic(path, json.dumps(saved, indent=2, ensure_ascii=False) + "\n")
+        if saved is not None:
+            identity = saved.get("install_id")
+            if isinstance(identity, str) and identity in revoked:
+                saved["install_id"] = ""
+                _write_text_atomic(path, json.dumps(saved, indent=2, ensure_ascii=False) + "\n")
 
 
 def _erase_local_state() -> None:
@@ -527,10 +537,8 @@ def diagnostics_enabled(config: dict[str, Any]) -> bool:
 def _saved_consent_allows(path: Path) -> bool:
     """Recheck an explicit saved opt-out in another app instance, off the UI thread."""
     try:
-        with path.open("r", encoding="utf-8") as stream:
-            raw = stream.read(1024 * 1024 + 1)
-        saved = json.loads(raw) if len(raw) <= 1024 * 1024 else None
-        return isinstance(saved, dict) and saved.get("telemetry_opt_in", True) is True
+        saved = _read_saved_stats_config(path)
+        return saved is not None and saved.get("telemetry_opt_in", True) is True
     except FileNotFoundError:
         return True  # A new install has no saved override of the default.
     except (OSError, ValueError, UnicodeError):
@@ -542,10 +550,8 @@ def _saved_identity_matches(path: Path, install_id: object) -> bool:
     if install_id is None:
         return True
     try:
-        with path.open("r", encoding="utf-8") as stream:
-            raw = stream.read(1024 * 1024 + 1)
-        saved = json.loads(raw) if len(raw) <= 1024 * 1024 else None
-        return isinstance(saved, dict) and saved.get("install_id") == install_id
+        saved = _read_saved_stats_config(path)
+        return saved is not None and saved.get("install_id") == install_id
     except FileNotFoundError:
         return True  # A new profile may keep its generated identity in memory.
     except (OSError, ValueError, UnicodeError):

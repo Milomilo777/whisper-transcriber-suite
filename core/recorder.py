@@ -251,6 +251,8 @@ class Recorder:
     #: :meth:`stop` can abort a read that does not return on its own.
     _stream: Any = field(default=None, repr=False)
     last_error: Optional[str] = None
+    #: Elapsed time since the last loopback packet, on the capture thread.
+    on_idle: Optional[Callable[[float], None]] = field(default=None, repr=False, kw_only=True)
 
     def start(self) -> None:
         """Begin recording in a background daemon thread."""
@@ -537,15 +539,26 @@ class Recorder:
                     # Silent outputs may deliver no loopback packets. Poll
                     # the nonblocking availability API so Stop can close the
                     # stream on this thread without waiting for new playback.
+                    idle_sink = self.on_idle
+                    last_packet_at: float | None = None
                     while not self._stop_event.is_set():
                         available = stream.get_read_available()
                         if available <= 0:
+                            if idle_sink is not None and last_packet_at is not None:
+                                try:
+                                    idle_sink(time.monotonic() - last_packet_at)
+                                except Exception:  # noqa: BLE001
+                                    logger.exception("Recorder idle sink raised; continuing capture")
                             self._stop_event.wait(0.01)
                             continue
                         data = stream.read(min(1024, available), exception_on_overflow=False)
                         mono = _downmix_to_mono_int16(data, channels)
+                        if not mono:
+                            self._stop_event.wait(0.01)
+                            continue
                         wf.writeframes(mono)
                         wrote_any_frames = True
+                        last_packet_at = time.monotonic()
                         self._emit_frames(mono, actual_rate)
                 finally:
                     # Each guarded independently: if stop_stream() raises
