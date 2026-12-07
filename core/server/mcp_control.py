@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.metadata
+import ipaddress
 import platform
 import subprocess
 from pathlib import Path
@@ -165,10 +166,22 @@ def system_status(cfg: dict[str, Any]) -> dict[str, Any]:
             "models": models(cfg), "versions": versions}
 
 
+def _local_peer(peer: str) -> bool:
+    if peer == "stdio":
+        return True
+    try:
+        address = ipaddress.ip_address(peer)
+    except ValueError:
+        return False
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped is not None:
+        address = address.ipv4_mapped
+    return address.is_loopback
+
+
 def call(name: str, args: dict[str, Any], manager: Any, peer: str) -> dict[str, Any]:
     if name == "transcribe_file":
-        if peer not in {"stdio", "127.0.0.1"}:
-            raise _ToolError("local files require stdio or a connection from 127.0.0.1")
+        if not _local_peer(peer):
+            raise _ToolError("local files require stdio or a loopback connection")
         _check_keys(args, ("path", "language", "formats"))
         cfg = config.load_config()
         path, root = allowed_file(args.get("path"), cfg)

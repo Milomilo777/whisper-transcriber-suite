@@ -76,7 +76,8 @@ def serve(manager: Any, source: TextIO, output: TextIO) -> None:
 def _model_settings(cfg: dict[str, Any], target: tuple[str, str]) -> tuple[object, ...] | None:
     backend = str(cfg.get("transcribe_backend") or "faster_whisper").strip().lower()
     if backend == "faster_whisper":
-        return (backend, *target, cfg.get("model_path"))
+        return (backend, *target, cfg.get("model_path"), cfg.get("whisper_model"),
+                (cfg.get("model") or {}).get("hf_repo"))
     if backend == "whisper_cpp":
         return (backend, *target)
     if backend == "mlx_whisper":

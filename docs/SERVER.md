@@ -351,7 +351,7 @@ returned by `get_result`; it names the `/api/jobs/<id>/result?fmt=` route to
 download them from. Results are JSON in `structuredContent` with the same
 JSON as text in `content`.
 
-`transcribe_file` requires stdio or an actual HTTP peer of `127.0.0.1` and
+`transcribe_file` requires stdio or an actual HTTP loopback peer and
 an explicit `mcp_allowed_folders` configuration grant. LAN peers are refused,
 including when they send a forwarded loopback address. Links to this computer
 itself remain refused (see [Security caveats](#security-caveats)).
@@ -506,9 +506,9 @@ links can exhaust the query channel of another client at the same address,
 while header authentication remains available. Renewed guesses after each
 lockout can sustain that query-channel denial.
 
-Each distinct candidate is admitted atomically **before** its constant-time
-comparison. A percent-encoded header may represent two candidates (literal and
-decoded); each consumes one header comparison. A mixed header/query request also
+Each credential is admitted atomically **before** its constant-time
+comparison. An encoded header and a literal header each consume one header
+comparison. A mixed header/query request also
 consumes one query comparison if that candidate is reached. A candidate blocked
 in one channel does not hide an admitted candidate in the other. On success,
 only the matching channel is refunded; wrong candidates in the other channel

@@ -30,10 +30,14 @@ def test_settings_never_expose_secrets(monkeypatch):
     assert "mcp_allowed_folders" not in json.dumps(response)
 
 
-@pytest.mark.parametrize("peer", ["192.168.1.2", "::1", "", "127.0.0.1.evil"])
+@pytest.mark.parametrize("peer", ["192.168.1.2", "::ffff:192.168.1.2", "2001:db8::2",
+                                  "", "127.0.0.1.evil", "localhost"])
 def test_file_refused_for_nonlocal_peer(peer):
-    response = call("transcribe_file", {"path": "/file.wav"}, peer)
+    manager = Mock()
+    response = call("transcribe_file", {"path": "/file.wav"}, peer, manager=manager)
     assert response["result"]["isError"] is True
+    assert "local files require stdio or a" in response["result"]["content"][0]["text"]
+    manager.submit_local.assert_not_called()
 
 
 def test_stdio_round_trip():
@@ -70,6 +74,22 @@ def test_file_allowlist_and_staging(monkeypatch, tmp_path):
     except OSError:
         pytest.skip("symlink creation unavailable")
     assert call("transcribe_file", {"path": str(link)})["result"]["isError"] is True
+
+
+@pytest.mark.parametrize("peer", ["127.0.0.1", "::1", "::ffff:127.0.0.1"])
+def test_file_submission_from_loopback_preserves_folder_grant(monkeypatch, tmp_path, peer):
+    from core import config
+    media = tmp_path / "sample.wav"
+    media.write_bytes(b"media")
+    cfg = {**config.DEFAULT_CONFIG, "mcp_allowed_folders": []}
+    monkeypatch.setattr(config, "load_config", lambda: cfg)
+    manager = Mock()
+    manager.submit_local.return_value = "job"
+    assert call("transcribe_file", {"path": str(media)}, peer, manager)["result"]["isError"]
+    manager.submit_local.assert_not_called()
+    cfg["mcp_allowed_folders"] = [str(tmp_path)]
+    assert not call("transcribe_file", {"path": str(media)}, peer, manager)["result"]["isError"]
+    manager.submit_local.assert_called_once()
 
 
 @pytest.mark.parametrize("values", [{"server_token": "secret"}, {"model_path": "/tmp"},
@@ -581,6 +601,10 @@ def test_stdio_reuses_models_until_their_settings_change(monkeypatch, first_back
         cfg["transcribe_backend"] = "faster_whisper"
         cfg["model_path"] = "second"
         submit("changed model")
+        cfg["whisper_model"] = "tiny"
+        submit("changed catalog selection at the same path")
+        cfg["model"] = {**cfg["model"], "hf_repo": "Systran/another-tiny"}
+        submit("changed catalog repository at the same path")
         cfg["device"] = "cuda"
         submit("changed device")
 
@@ -588,9 +612,43 @@ def test_stdio_reuses_models_until_their_settings_change(monkeypatch, first_back
     assert mcp_stdio.main() == 0
     assert loads == [(first_backend, "first", "cpu"),
                      ("faster_whisper", "second", "cpu"),
+                     ("faster_whisper", "second", "cpu"),
+                     ("faster_whisper", "second", "cpu"),
                      ("faster_whisper", "second", "cuda")]
     assert alternate.unload.call_count == int(first_backend == "whisper_cpp")
-    assert decode.call_count == 4
+    assert decode.call_count == 6
+
+
+def test_stdio_model_key_follows_saved_catalog_selection(monkeypatch, tmp_path):
+    from core import config, model_manager
+    from core.server.mcp_stdio import _model_settings
+
+    config_path = tmp_path / "config.json"
+    monkeypatch.setattr(config, "config_path", lambda: str(config_path))
+    monkeypatch.setattr(config, "_legacy_config_path", lambda: str(tmp_path / "absent.json"))
+    monkeypatch.setattr(config, "_LAST_GOOD", None)
+    load = config.load_config
+    monkeypatch.setattr(config, "load_config", lambda: load(fetch_online=False))
+    tiny = model_manager.MODEL_REGISTRY["tiny"]
+    config_path.write_text(json.dumps({
+        "hub_folder": str(tmp_path / "models"), "transcribe_backend": "faster_whisper",
+        "model_catalog": {"local-tiny": {**tiny, "hf_repo": "Systran/another-tiny"}},
+    }), encoding="utf-8")
+
+    def select(slug):
+        result = call("set_settings", {"settings": {"whisper_model": slug}})["result"]
+        assert not result["isError"], result
+        return config.load_config()
+
+    base = select("base")
+    first = select("tiny")
+    replacement = select("local-tiny")
+    assert base["model_path"] != first["model_path"]
+    assert first["model_path"] == replacement["model_path"]
+    assert first["model"]["hf_repo"] != replacement["model"]["hf_repo"]
+    target = ("cpu", "int8")
+    assert _model_settings(base, target) != _model_settings(first, target)
+    assert _model_settings(first, target) != _model_settings(replacement, target)
 
 
 def test_stdio_oversize_frame_and_diagnostic_isolation(monkeypatch, capsys):

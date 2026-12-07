@@ -344,18 +344,16 @@ def token_ok(expected: str, header_token: str | None,
     # Encoding both sides with the same codec preserves the constant-time
     # property for the realistic (matching) case.
     exp_b = expected.encode("utf-8")
-    candidates = [header_token, query_token]
-    # Browsers refuse a header value above U+00FF (a Persian password), so the
-    # web page sends the header percent-encoded; the raw form still works too.
-    if header_token and "%" in header_token:
-        candidates.append(urllib.parse.unquote(header_token))
-    for candidate in candidates:
-        if candidate is None:
-            continue
-        cand_b = candidate.encode("utf-8", "ignore")
-        if hmac.compare_digest(cand_b, exp_b):
+    if header_token is not None:
+        candidate = header_token.encode("utf-8", "ignore")
+        # Every decoded escape shrinks three bytes to one. Only one form can
+        # match the password's byte length, even for a literal percent escape.
+        if len(candidate) != len(exp_b) and b"%" in candidate:
+            candidate = urllib.parse.unquote_to_bytes(candidate)
+        if hmac.compare_digest(candidate, exp_b):
             return True
-    return False
+    return query_token is not None and hmac.compare_digest(
+        query_token.encode("utf-8", "ignore"), exp_b)
 
 
 # One ``key=value`` pair of a query string inside a logged request line. Like
@@ -584,7 +582,7 @@ class _StreamedUpload(NamedTuple):
     fields: dict[str, str]
 
 
-def scan_multipart_file(data: bytes, boundary: str) -> _UploadParts:
+def scan_multipart_file(data: bytes, boundary: str, *, partial: bool = False) -> _UploadParts:
     """Locate the ``file`` part's byte RANGE + text fields without copying it.
 
     A streaming-friendly companion to :func:`extract_upload`: instead of
@@ -594,6 +592,8 @@ def scan_multipart_file(data: bytes, boundary: str) -> _UploadParts:
     fixed-size chunks. Text fields (small) are still decoded eagerly. Pure (no
     I/O) so it is unit-testable; the live path feeds it only the leading window
     of the temp file (large file payloads are never materialised in RAM).
+    When that window ends before the request body does, ``partial`` omits any text
+    field whose closing delimiter has not been read yet.
     """
     if not boundary:
         return _UploadParts("", -1, -1, {})
@@ -650,7 +650,7 @@ def scan_multipart_file(data: bytes, boundary: str) -> _UploadParts:
             filename = fname
             file_start = body_start
             file_end = body_end
-        elif name:
+        elif name and (nxt != -1 or not partial):
             fields[name] = data[body_start:body_end].decode("utf-8", "replace")
 
     return _UploadParts(filename, file_start, file_end, fields)
@@ -1754,27 +1754,20 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             self._auth_wait = max(srv.auth_throttle.peek(who),
                                   srv.navigation_auth_throttle.peek(who))
             return False
-        candidates: list[tuple[AuthThrottle, str]] = []
-        if header:
-            candidates.append((srv.auth_throttle, header))
-            decoded = urllib.parse.unquote(header)
-            if decoded != header:
-                candidates.append((srv.auth_throttle, decoded))
-        if query:
-            candidates.append((srv.navigation_auth_throttle, query))
+        candidates = ((srv.auth_throttle, header, None),
+                      (srv.navigation_auth_throttle, None, query))
         compared = False
         waits: list[int] = []
-        for throttle, candidate in candidates:
-            # Every distinct password comparison needs its own atomic booking.
+        for throttle, header_token, query_token in candidates:
+            if not (header_token or query_token):
+                continue
             # A blocked header must not hide an independently admitted URL token.
             wait = throttle.admit(who)
             if wait:
                 waits.append(wait)
                 continue
             compared = True
-            # Pass the already selected value in the non-decoding slot. Header
-            # decoding above is explicit, deduplicated and separately counted.
-            if token_ok(srv.token, None, candidate):
+            if token_ok(srv.token, header_token, query_token):
                 throttle.refund(who)
                 self._session_cookie = auth_session.issue(
                     srv.session_key, srv.token, now=now)
@@ -2512,7 +2505,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         delim_base = b"--" + boundary.encode("latin-1")
         with open(tmp_path, "rb") as f:
             head = f.read(min(size, _MULTIPART_HEADER_WINDOW))
-            parts = scan_multipart_file(head, boundary)
+            parts = scan_multipart_file(head, boundary, partial=len(head) < size)
             file_start = parts.file_start
             file_end = parts.file_end
             fields = dict(parts.fields)
