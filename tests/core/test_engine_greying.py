@@ -258,16 +258,31 @@ def test_google_cloud_missing_client_is_a_first_use_install(monkeypatch):
     assert st.ready is False and st.blocked is False
 
 
-def test_google_cloud_missing_key_is_blocked(monkeypatch):
+@pytest.mark.parametrize("have_runtime", [False, True])
+def test_google_cloud_missing_key_is_blocked(monkeypatch, have_runtime):
     from core.backends import google_cloud_stt as gcs
 
-    monkeypatch.setattr(gcs, "runtime_available", lambda: True)
+    monkeypatch.setattr(gcs, "runtime_available", lambda: have_runtime)
     monkeypatch.setattr(eng, "has_gcloud_key", lambda cfg: False)
 
     st = eng.engine_status("google_cloud_stt", {}, deep=True)
 
     assert st.ready is False and st.blocked is True
     assert "service-account" in st.detail
+
+
+def test_google_cloud_missing_client_is_blocked_without_pip(monkeypatch):
+    from core import optional_deps
+    from core.backends import google_cloud_stt as gcs
+
+    monkeypatch.setattr(eng, "has_gcloud_key", lambda cfg: True)
+    monkeypatch.setattr(gcs, "runtime_available", lambda: False)
+    monkeypatch.setattr(optional_deps, "can_install", lambda: False)
+
+    st = eng.engine_status("google_cloud_stt", {}, deep=True)
+
+    assert st.ready is False and st.blocked is True
+    assert st.detail == optional_deps.FROZEN_INSTALL_MESSAGE
 
 
 def test_faster_whisper_unimportable_is_blocked(monkeypatch):

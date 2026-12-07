@@ -214,20 +214,24 @@ def _google(monkeypatch, tmp_path, recognize):
     return backend
 
 
-def test_google_keeps_finished_chunks_when_a_later_one_fails(monkeypatch, tmp_path):
+@pytest.mark.parametrize("language_code, expected_language", [("fa-IR", "fa"), ("auto", "fa")])
+def test_google_keeps_finished_chunks_when_a_later_one_fails(
+    monkeypatch, tmp_path, language_code, expected_language,
+):
     calls = {"n": 0}
 
     def recognize(request=None, timeout=None):
         calls["n"] += 1
         if calls["n"] >= 2:
             raise ValueError("backend exploded")  # not transient
-        return types.SimpleNamespace(results=[_result("hello", result_end=2.0)])
+        return types.SimpleNamespace(results=[_result("hello", result_end=2.0, language_code="fa-IR")])
 
     backend = _google(monkeypatch, tmp_path, recognize)
     with pytest.raises(PartialResultError) as info:
-        backend._run_standard("/no/such.wav", "auto", False, 30.0,
+        backend._run_standard("/no/such.wav", language_code, False, 30.0,
                               None, None, None, None)
     assert len(info.value.segments) == 1
+    assert info.value.language.split("-")[0] == expected_language
     assert calls["n"] == 2
 
 
@@ -443,15 +447,17 @@ def test_google_keeps_finished_chunks_when_a_later_encode_fails(monkeypatch, tmp
     monkeypatch.setattr(backend, "_cloud_speech_types", lambda: _FakeCloudSpeech)
 
     with pytest.raises(PartialResultError) as info:
-        backend._run_standard("/no/such.wav", "auto", False, 30.0,
+        backend._run_standard("/no/such.wav", "fa-IR", False, 30.0,
                               None, None, None, None)
     assert len(info.value.segments) == 1
+    assert info.value.language.split("-")[0] == "fa"
     assert calls["n"] == 1
 
 
 # --- NVIDIA Parakeet (local): same partial-result contract ------------------
 
-def test_nvidia_keeps_finished_windows_when_a_later_decode_fails(monkeypatch):
+@pytest.mark.parametrize("failure", ["decode", "inference"])
+def test_nvidia_keeps_finished_windows_when_a_later_decode_fails(monkeypatch, failure):
     import numpy as np
     from core.backends import nvidia_asr as na
 
@@ -459,7 +465,7 @@ def test_nvidia_keeps_finished_windows_when_a_later_decode_fails(monkeypatch):
 
     def failing_decode_from_second(audio_path, start, end):
         decodes["n"] += 1
-        if decodes["n"] >= 2:
+        if decodes["n"] >= 2 and failure == "decode":
             raise RuntimeError(
                 "ffmpeg could not prepare this file for the NVIDIA Parakeet "
                 "backend (it may be corrupt or an unsupported format)")
@@ -472,10 +478,16 @@ def test_nvidia_keeps_finished_windows_when_a_later_decode_fails(monkeypatch):
     backend = na.NvidiaAsrBackend()
     backend._ready = True
     backend._supports_word_ts = False
-    backend._pipe = lambda *a, **kw: {"text": "hello"}
+    def infer(*args, **kwargs):
+        if decodes["n"] >= 2:
+            raise RuntimeError("inference failed")
+        return {"text": "hello"}
+
+    backend._pipe = infer
 
     with pytest.raises(PartialResultError) as info:
-        backend.transcribe_to_segments("/no/such.wav", duration=2.0)
+        backend.transcribe_to_segments("/no/such.wav", language="fa", duration=2.0)
     assert len(info.value.segments) == 1
     assert info.value.segments[0]["text"] == "hello"
+    assert info.value.language == "fa"
     assert decodes["n"] == 2

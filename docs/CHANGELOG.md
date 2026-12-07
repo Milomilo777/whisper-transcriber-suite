@@ -47,6 +47,14 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep Advanced Settings usable when saved SponsorBlock choices include invalid entries.
 - Read usage-statistics preferences from settings files saved with a UTF-8 BOM or Windows ANSI encoding.
 - Apply usage-statistics opt-out and erase the saved identity after the settings change is saved.
+- Keep natural word spacing and report the detected language in Google Cloud Auto transcription.
+- Show Parakeet audio decoding errors, including when the file cannot be read at the start.
+- Check Google Cloud credentials and batch bucket settings before downloading libraries, and flag builds that cannot install the client.
+- Set up the missing Google Cloud Storage library when switching to batch transcription.
+- Recover for the next Parakeet job if building the CPU model after a GPU memory error fails.
+- Keep Google Cloud batch preparation alive and honor cancellation before audio upload or paid submission.
+- Use the same CUDA device index for Parakeet recognition and GPU temperature monitoring.
+- Retry publishing completed whisper.cpp downloads when a scanner briefly locks the model file.
 - Model downloads no longer fail on every retry with "The saved partial changed while it was detached": the app
   starts a fresh private download and clears old partials and abandoned files when it can verify they belong to the download (#22).
 - Keep a partial model download that another program replaces during recovery or publication, even when the size and timestamp match.

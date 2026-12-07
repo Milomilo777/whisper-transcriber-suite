@@ -142,8 +142,9 @@ def test_rnnt_failure_names_the_model(monkeypatch):
         raise ValueError("bad input")
 
     be._runner = boom  # type: ignore[assignment]
-    with pytest.raises(RuntimeError, match="nemotron-asr-streaming-farsi failed: bad input"):
-        be.transcribe_to_segments("x.wav", language="fa", duration=10.0)
+    with pytest.raises(na.PartialResultError, match="nemotron-asr-streaming-farsi failed: bad input") as error:
+        be.transcribe_to_segments("x.wav", language="en", duration=10.0)
+    assert error.value.language == "fa"
 
 
 def test_load_builds_the_rnnt_runner_not_the_pipeline(monkeypatch):

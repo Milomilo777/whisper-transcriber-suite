@@ -75,6 +75,7 @@ from .. import offline
 from .._gc_import_guard import gc_disabled_import
 from .._liveness_tick import liveness_tick
 from ..config import load_config
+from ..language_models import normalize
 from .base import (
     Backend,
     LanguageInfo,
@@ -586,6 +587,22 @@ def parse_recognize_results(
     want_speaker: bool = False,
     no_word_spaces: bool = False,
 ) -> list[dict[str, Any]]:
+    """Convert v2 results to a list of segments using the requested spacing."""
+    segments, _ = _parse_recognize_results(
+        results, want_words=want_words, want_speaker=want_speaker,
+        no_word_spaces=no_word_spaces,
+    )
+    return segments
+
+
+def _parse_recognize_results(
+    results: Any,
+    *,
+    want_words: bool,
+    want_speaker: bool,
+    no_word_spaces: bool,
+    auto_language: bool = False,
+) -> tuple[list[dict[str, Any]], str]:
     """Convert v2 ``response.results`` into Whisper-shaped segment dicts.
 
     The v2 service returns per-word offsets but groups them into only a
@@ -594,7 +611,9 @@ def parse_recognize_results(
     when per-word offsets ARE present we collect ALL words across ALL results
     and re-segment them into readable phrases via ``group_words_into_phrases``
     (gap / max-length / sentence-punctuation / speaker-change splits, with
-    empty + zero-length phrases dropped).
+    empty + zero-length phrases dropped). In Auto, a change in spacing
+    rules also starts a new phrase. Return the first detected language
+    from a result carrying speech.
 
     A result that carries NO words (only a ``transcript`` string — e.g. a run
     where the model returned no offsets) falls back to a single segment for
@@ -608,6 +627,8 @@ def parse_recognize_results(
     segments: list[dict[str, Any]] = []
     pending_words: list[dict[str, Any]] = []
     prev_end = 0.0
+    detected = ""
+    pending_no_spaces = no_word_spaces
 
     def _flush_words() -> None:
         nonlocal pending_words, prev_end
@@ -617,7 +638,7 @@ def parse_recognize_results(
             pending_words,
             want_words=want_words,
             want_speaker=want_speaker,
-            no_word_spaces=no_word_spaces,
+            no_word_spaces=pending_no_spaces,
         )
         for ph in phrases:
             segments.append(ph)
@@ -631,6 +652,15 @@ def parse_recognize_results(
         top = alternatives[0]
         text = (getattr(top, "transcript", "") or "").strip()
         words_raw = list(getattr(top, "words", None) or [])
+        if auto_language and (text or words_raw):
+            tag = getattr(result, "language_code", "") or ""
+            primary = normalize(tag)
+            if primary and primary != "auto":
+                detected = detected or ("zh" if primary == "cmn" else primary)
+                use_no_spaces = uses_no_word_spaces(tag)
+                if use_no_spaces != pending_no_spaces:
+                    _flush_words()
+                    pending_no_spaces = use_no_spaces
 
         word_dicts: list[dict[str, Any]] = []
         for w in words_raw:
@@ -674,7 +704,7 @@ def parse_recognize_results(
         prev_end = seg["end"]
 
     _flush_words()
-    return segments
+    return segments, detected
 
 
 #: Bare ISO-639 code -> a sensible BCP-47 default for the v2 API. The v2
@@ -1041,6 +1071,7 @@ class GoogleCloudSttBackend(Backend):
         # audio Google actually transcribed, and whether the user cancelled.
         self._last_billable_seconds: float = 0.0
         self._last_was_cancelled: bool = False
+        self._last_detected_language = ""
 
     # -- lifecycle ---------------------------------------------------------
 
@@ -1053,69 +1084,11 @@ class GoogleCloudSttBackend(Backend):
         progress_cb: Callable[[dict[str, Any]], None] | None = None,
         cancel_event: threading.Event | None = None,
     ) -> bool:
-        """Validate the service-account file + read config. Cheap & offline.
-
-        Deliberately does NOT make a network call (which could hang) — the
-        client is built lazily on the first transcribe. Sets a clear
-        ``_error`` and returns False on any misconfiguration.
-        """
+        """Validate settings before installing any missing client libraries."""
         self._ready = False
         self._error = None
         self._client = None
         cfg = self._cfg()
-
-        if not runtime_available():
-            # On-demand first-use install. The library is intentionally NOT
-            # bundled (slim build), so install it into the user extras dir the
-            # first time this engine actually runs — in the worker too, not
-            # only via the Advanced "Test connection" path. Without this a
-            # direct Transcribe on a fresh machine just failed with "library
-            # not installed" and the job never appeared.
-            if status_cb:
-                status_cb(
-                    "Installing the Google Cloud Speech library "
-                    "(one-time setup, needs internet)..."
-                )
-            installed = False
-            try:
-                from core import optional_deps
-
-                # find_spec can see a present-but-broken cache (e.g. a
-                # grpcio native extension built for a different Python
-                # version) that fails on the real import that
-                # runtime_available() performs. Detect that case BEFORE
-                # installing and force a clean reinstall to repair it —
-                # otherwise install() would short-circuit on is_available()
-                # and never touch the broken cache.
-                broken = optional_deps.is_available("google_cloud_stt")
-                if broken and status_cb:
-                    status_cb(
-                        "Repairing a broken Google Cloud library install "
-                        "(rebuilding for this Python)..."
-                    )
-
-                installed = optional_deps.install(
-                    "google_cloud_stt",
-                    log_cb=status_cb,
-                    cancel_event=cancel_event,
-                    force=broken,
-                )
-                optional_deps.activate()
-            except Exception as e:  # noqa: BLE001
-                if status_cb:
-                    status_cb(f"Google Cloud library install error: {e}")
-                installed = False
-            if not installed or not runtime_available():
-                self._error = (
-                    "The Google Cloud Speech library could not be installed "
-                    "automatically (no internet?). Open Advanced > Backend to "
-                    "install it, or switch to the offline engine."
-                )
-                if status_cb:
-                    status_cb(self._error)
-                return False
-            if status_cb:
-                status_cb("Google Cloud Speech library installed.")
 
         self._credentials_path = (
             str(cfg.get("gcloud_stt_credentials_json") or "").strip()
@@ -1143,7 +1116,7 @@ class GoogleCloudSttBackend(Backend):
                 status_cb(self._error)
             return False
 
-        # Batch mode needs a bucket + the storage lib. Refuse cleanly here.
+        # A batch job needs both a bucket and the Storage client.
         if self._batch_mode and not self._bucket:
             self._error = (
                 "Batch mode is on but no Google Cloud Storage bucket is set. "
@@ -1151,6 +1124,11 @@ class GoogleCloudSttBackend(Backend):
                 "mode to use the standard (online) path."
             )
             if status_cb:
+                status_cb(self._error)
+            return False
+
+        if not self._ensure_runtime(status_cb, progress_cb, cancel_event):
+            if status_cb and self._error:
                 status_cb(self._error)
             return False
 
@@ -1169,6 +1147,56 @@ class GoogleCloudSttBackend(Backend):
                 "detail": f"{self._project_id} / {self._model}",
             })
         return True
+
+    def _ensure_runtime(
+        self,
+        status_cb: Callable[[str], None] | None,
+        progress_cb: Callable[[dict[str, Any]], None] | None,
+        cancel_event: threading.Event | None,
+    ) -> bool:
+        speech_ready = runtime_available()
+        if speech_ready and (not self._batch_mode or storage_available()):
+            return True
+
+        from .. import optional_deps
+
+        # When Speech already imports, leave it in place and install
+        # Storage. The feature's default probe only checks Speech.
+        library = "Google Cloud Storage" if speech_ready else "Google Cloud Speech"
+        if not optional_deps.can_install():
+            self._error = f"The {library} library is unavailable. {optional_deps.FROZEN_INSTALL_MESSAGE}"
+            return False
+
+        message = f"Installing the {library} library (one-time setup, needs internet)..."
+        if progress_cb:
+            progress_cb({"phase": "installing", "status": message, "percent": 0, "detail": library})
+        if status_cb:
+            status_cb(message)
+        try:
+            # A broken Speech install can still pass the find_spec probe.
+            force = speech_ready or optional_deps.is_available("google_cloud_stt")
+            installed = optional_deps.install(
+                "google_cloud_stt",
+                log_cb=status_cb,
+                cancel_event=cancel_event,
+                force=force,
+                packages=["google-cloud-storage"] if speech_ready else None,
+            )
+            optional_deps.activate()
+        except Exception as e:  # noqa: BLE001
+            if status_cb:
+                status_cb(f"Google Cloud library install error: {e}")
+            installed = False
+
+        if installed and runtime_available():
+            if not self._batch_mode or storage_available():
+                return True
+            library = "Google Cloud Storage"
+        self._error = (
+            f"The {library} library could not be installed automatically. "
+            "Check your internet connection or switch to an offline engine."
+        )
+        return False
 
     def is_ready(self) -> bool:
         return self._ready
@@ -1263,6 +1291,7 @@ class GoogleCloudSttBackend(Backend):
         # depends on it — billed audio is recorded on every exit path.
         self._last_billable_seconds = 0.0
         self._last_was_cancelled = True
+        self._last_detected_language = ""
 
         try:
             if self._batch_mode:
@@ -1285,7 +1314,7 @@ class GoogleCloudSttBackend(Backend):
             # paid request completes, so it is accurate on every exit path.
             self._accumulate_usage(self._last_billable_seconds, log_cb)
 
-        detected = language or ""
+        detected = self._last_detected_language if language_code == "auto" else (language or "")
         return segments, LanguageInfo(
             language=detected, probability=1.0 if detected else 0.0
         )
@@ -1377,6 +1406,9 @@ class GoogleCloudSttBackend(Backend):
             )
 
         all_segments: list[dict[str, Any]] = []
+        detected = normalize(language_code) if language_code != "auto" else ""
+        if detected == "cmn":
+            detected = "zh"
         was_cancelled = False
         # Track billed audio on the instance AS each paid request completes
         # (not once at the end): if a later chunk raises, everything Google
@@ -1415,7 +1447,7 @@ class GoogleCloudSttBackend(Backend):
                     raise PartialResultError(
                         f"{e} (chunks 1-{idx} of {total} were finished and "
                         "kept as a partial subtitle file)",
-                        all_segments) from e
+                        all_segments, detected) from e
                 raise
             try:
                 with open(flac_path, "rb") as fp:
@@ -1481,7 +1513,7 @@ class GoogleCloudSttBackend(Backend):
                             f"{classify_google_error(e)} (chunks 1-{idx} of "
                             f"{total} were finished and kept as a partial "
                             "subtitle file)",
-                            all_segments) from e
+                            all_segments, detected) from e
                     raise RuntimeError(classify_google_error(e)) from e
                 # This chunk was actually sent to Google — count its audio
                 # toward billing. When the duration is known, clamp the last
@@ -1503,12 +1535,14 @@ class GoogleCloudSttBackend(Backend):
                 except OSError:
                     pass
 
-            seg = parse_recognize_results(
+            seg, chunk_language = _parse_recognize_results(
                 getattr(response, "results", None),
                 want_words=want_words,
                 want_speaker=self._diarization,
                 no_word_spaces=uses_no_word_spaces(language_code),
+                auto_language=language_code == "auto",
             )
+            detected = detected or chunk_language
             if self._diarization:
                 # v2 speaker labels are only consistent within one recognize
                 # request; namespace each chunk's labels so "1" in chunk 2 is
@@ -1526,6 +1560,7 @@ class GoogleCloudSttBackend(Backend):
                     f"{len(seg)} segment(s)."
                 )
         self._last_was_cancelled = was_cancelled
+        self._last_detected_language = detected
         return all_segments
 
     # -- BATCH (GCS upload + long-running op + inline result) -------------
@@ -1575,24 +1610,39 @@ class GoogleCloudSttBackend(Backend):
             max_speakers=self._diar_max(),
         )
 
-        # Decode the WHOLE file once (batch accepts up to 8 h; no chunking).
-        flac_path = _encode_chunk_flac(audio_path, 0.0, 0.0)
-        gcs_uri = ""
-        blob_name = ""
-        try:
-            if log_cb:
-                log_cb("Batch submitted (cheaper, may take a while)...")
-            gcs_uri, blob_name = self._upload_to_gcs(flac_path, log_cb)
-        finally:
-            try:
-                os.unlink(flac_path)
-            except OSError:
-                pass
+        def cancel_before_submit() -> bool:
+            if cancelled and cancelled():
+                self._last_was_cancelled = True
+                if log_cb:
+                    log_cb("Task cancelled")
+                return True
+            return False
 
+        if cancel_before_submit():
+            return []
+
+        blob_name = ""
         response: Any = None
         operation: Any = None
         was_cancelled = False
         try:
+            with liveness_tick(log_cb, "Google Cloud STT batch preparation"):
+                # Batch accepts the whole file, without chunking.
+                flac_path = _encode_chunk_flac(audio_path, 0.0, 0.0)
+                try:
+                    if log_cb:
+                        log_cb("Uploading audio for Google Cloud batch transcription...")
+                    if cancel_before_submit():
+                        return []
+                    gcs_uri, blob_name = self._upload_to_gcs(flac_path, log_cb)
+                finally:
+                    try:
+                        os.unlink(flac_path)
+                    except OSError:
+                        pass
+
+            if cancel_before_submit():
+                return []
             request = cloud_speech.BatchRecognizeRequest(
                 recognizer=recognizer,
                 config=config,
@@ -1607,6 +1657,8 @@ class GoogleCloudSttBackend(Backend):
             )
             try:
                 with liveness_tick(log_cb, "Google Cloud STT batch"):
+                    if cancel_before_submit():
+                        return []
                     # Bound the SUBMIT RPC too — a network blackhole at submit
                     # time would otherwise hang the worker indefinitely.
                     operation = client.batch_recognize(
@@ -1619,7 +1671,9 @@ class GoogleCloudSttBackend(Backend):
                 raise RuntimeError(classify_google_error(e)) from e
         finally:
             # Always delete the uploaded blob, success or failure.
-            self._delete_gcs_blob(blob_name, log_cb)
+            if blob_name:
+                with liveness_tick(log_cb, "Google Cloud STT batch cleanup"):
+                    self._delete_gcs_blob(blob_name, log_cb)
 
         if was_cancelled:
             # User pressed Stop mid-batch. The standard path returns its
@@ -1762,12 +1816,15 @@ class GoogleCloudSttBackend(Backend):
                     + (f": {message}" if message else ".")
                 )
             return []
-        return parse_recognize_results(
+        segments, detected = _parse_recognize_results(
             transcript.results,
             want_words=want_words,
             want_speaker=self._diarization,
             no_word_spaces=uses_no_word_spaces(language_code),
+            auto_language=language_code == "auto",
         )
+        self._last_detected_language = detected
+        return segments
 
     # -- GCS upload / delete ----------------------------------------------
 

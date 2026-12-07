@@ -135,7 +135,7 @@ def download_default_model(
             _checkpoint._flush_to_disk(fp)
         # Same-directory replacement cannot fall back to a partial copy or
         # place a model inside a directory that appeared during download.
-        from core.verified_download import exclusive_lock
+        from core.verified_download import exclusive_lock, replace_with_retry
 
         with exclusive_lock(dest.with_name(dest.name + ".lock"),
                             "The model is being published by another download. Try again shortly.",
@@ -152,7 +152,7 @@ def download_default_model(
                 downloaded != DEFAULT_MODEL_SIZE_BYTES or digest.hexdigest() != DEFAULT_MODEL_SHA256
             ):
                 raise RuntimeError("whisper.cpp model does not match its pinned size/checksum; it was not installed.")
-            os.replace(staged, dest)
+            replace_with_retry(Path(staged), dest)
     except BaseException:
         try:
             os.unlink(staged)
