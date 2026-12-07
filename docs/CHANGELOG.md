@@ -83,6 +83,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep the Transcribe file field responsive while checking unfamiliar media formats.
 - Detect files moved into a watched folder reached through a symbolic link or directory junction.
 - Ignore videos moved into subfolders of a watched folder.
+- Keep finished subtitle video encodes when the app closes during the final save.
+- Retry cleanup of locked subtitle video placeholders and remove any remainder on a later startup.
+- Keep the Chinese font when burned subtitles use Japanese punctuation, and the Persian font when Arabic-script letters dominate.
 
 ## [2.5.0] - 2026-11-26
 

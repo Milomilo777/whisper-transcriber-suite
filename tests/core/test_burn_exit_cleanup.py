@@ -15,6 +15,8 @@ import sys
 import tempfile
 import threading
 import time
+from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -145,6 +147,103 @@ def test_exit_removes_the_chains_empty_placeholder(tmp_path, monkeypatch):
     assert sorted(os.listdir(folder)) == ["clip.mp4", "clip.srt"]
     assert isinstance(result.get("error"), burn_subs.BurnCancelled)
     assert not burn_subs.is_reserved(reserved)  # no longer listed as reserved
+
+
+def test_exit_during_publication_retry_preserves_the_finished_video(tmp_path, monkeypatch):
+    video, srt, out = _files(tmp_path)
+    out = burn_subs.reserve_output_path(out)
+    proc = SimpleNamespace(wait=lambda timeout: 0, poll=lambda: 0)
+    monkeypatch.setattr(burn_subs, "kill_process_tree", lambda *a, **kw: None)
+
+    def encode(cmd, *, on_process, **kwargs):
+        on_process(proc)
+        Path(cmd[-1]).write_bytes(b"finished encode")
+
+    real_replace = os.replace
+    attempts = []
+
+    def replace(src, dst, *args, **kwargs):
+        if dst == out:
+            attempts.append(dst)
+            if len(attempts) == 1:
+                burn_subs.abandon_active_burns(patience=0)
+                raise PermissionError("the destination was temporarily locked")
+        return real_replace(src, dst, *args, **kwargs)
+
+    monkeypatch.setattr(burn_subs, "_run_ffmpeg", encode)
+    monkeypatch.setattr(os, "replace", replace)
+    assert burn_subs.burn(video, srt, out, placeholder=out) == out
+    assert Path(out).read_bytes() == b"finished encode"
+    assert attempts == [out, out]
+
+
+@pytest.mark.parametrize("journal_update_locked", [False, True])
+def test_sweep_after_an_exit_timeout_keeps_the_finished_encode(tmp_path, monkeypatch, journal_update_locked):
+    video, srt, out = _files(tmp_path)
+    out = burn_subs.reserve_output_path(out)
+
+    def encode(cmd, **kwargs):
+        Path(cmd[-1]).write_bytes(b"finished encode")
+
+    real_replace = os.replace
+    real_unlink = os.unlink
+
+    def unlink(path, *args, **kwargs):
+        if journal_update_locked and str(path).endswith(".json"):
+            raise PermissionError("earlier journal generation is locked")
+        return real_unlink(path, *args, **kwargs)
+
+    def replace(src, dst, *args, **kwargs):
+        if journal_update_locked and dst.endswith(".json") and Path(dst).exists():
+            raise PermissionError("earlier journal generation is locked")
+        if dst == out:
+            # Publication has stalled beyond the shutdown budget. Replay the
+            # next launch's sweep as if this daemon had been terminated here.
+            burn_subs.abandon_active_burns(patience=0)
+            with monkeypatch.context() as restart:
+                restart.setattr(burn_subs, "_active", [])
+                restart.setattr(burn_subs, "_record_owner_running", lambda record: False)
+                assert src not in burn_subs.sweep_stale_burns()
+            assert Path(src).read_bytes() == b"finished encode"
+        return real_replace(src, dst, *args, **kwargs)
+
+    monkeypatch.setattr(burn_subs, "_run_ffmpeg", encode)
+    monkeypatch.setattr(os, "replace", replace)
+    monkeypatch.setattr(os, "unlink", unlink)
+    assert burn_subs.burn(video, srt, out, placeholder=out) == out
+    assert Path(out).read_bytes() == b"finished encode"
+
+
+@pytest.mark.parametrize("unlocks_during_close", [True, False])
+def test_exit_retries_locked_placeholder_and_keeps_the_journal_if_needed(
+    tmp_path, monkeypatch, _journal_in_tmp, unlocks_during_close,
+):
+    _, _, out = _files(tmp_path)
+    out = burn_subs.reserve_output_path(out)
+    entry = burn_subs._ActiveBurn("", out)
+    entry.proc = SimpleNamespace(wait=lambda timeout: 0, poll=lambda: 0)
+    burn_subs._journal_write(entry)
+    burn_subs._active.append(entry)
+    monkeypatch.setattr(burn_subs, "kill_process_tree", lambda *a, **kw: None)
+    real_unlink = os.unlink
+    failed = []
+
+    def unlink(path, *args, **kwargs):
+        if path == out and (not failed or not unlocks_during_close):
+            failed.append(path)
+            raise PermissionError("placeholder is locked")
+        return real_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "unlink", unlink)
+    assert burn_subs.abandon_active_burns(patience=0) == 1
+    assert failed
+    assert Path(out).exists() is not unlocks_during_close
+    assert bool(list(_journal_in_tmp.glob("*.json"))) is not unlocks_during_close
+    if not unlocks_during_close:
+        burn_subs._active.remove(entry)
+        monkeypatch.setattr(os, "unlink", real_unlink)
+        monkeypatch.setattr(burn_subs, "_record_owner_running", lambda record: False)
+        assert burn_subs.sweep_stale_burns() == [out]
 
 
 def test_exit_never_removes_a_placeholder_that_holds_data(tmp_path, monkeypatch):
