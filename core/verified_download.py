@@ -189,6 +189,44 @@ def _part_identity(info: os.stat_result) -> tuple[int, int]:
     return info.st_dev, info.st_ino
 
 
+def _open_partial_reader(path: Path) -> BinaryIO:
+    if os.name != "nt":
+        return path.open("rb")
+
+    import msvcrt
+    from _winapi import CloseHandle, CreateFile, FILE_GENERIC_READ
+
+    # Keep a reference to the file across rename on Windows. Do not follow a
+    # reparse point that appeared after the path check.
+    share_read_write_delete = 7
+    open_existing = 3
+    open_reparse_point = 0x00200000
+    handle = CreateFile(str(path), FILE_GENERIC_READ, share_read_write_delete, 0,
+                        open_existing, open_reparse_point, 0)
+    try:
+        fd = msvcrt.open_osfhandle(handle, os.O_RDONLY | os.O_BINARY)
+    except BaseException:
+        CloseHandle(handle)
+        raise
+    try:
+        return os.fdopen(fd, "rb")
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def _same_open_partial(reader: BinaryIO, path: Path) -> bool:
+    """Confirm continuity by comparing two open file handles after the rename."""
+    try:
+        with _open_partial_reader(path) as entry:
+            original = os.fstat(reader.fileno())
+            current = os.fstat(entry.fileno())
+            return (_part_identity(original) == _part_identity(current)
+                    and current.st_nlink == 1)
+    except (OSError, DownloadError):
+        return False
+
+
 def _fresh_part_prefix(part: Path, lock_name: str) -> str:
     # File and manifest downloads can use different locks in the same folder.
     key = os.fsencode(lock_name) + b"\0" + os.fsencode(part.name)
@@ -261,10 +299,14 @@ def partial_fingerprint(path: Path) -> _PartFingerprint | None:
     try:
         info = part_stat(path)
         if info is not None:
-            return (*_part_identity(info), info.st_size, info.st_mtime_ns)
+            return _stat_fingerprint(info)
     except (OSError, DownloadError):
         pass
     return None
+
+
+def _stat_fingerprint(info: os.stat_result) -> _PartFingerprint:
+    return (*_part_identity(info), info.st_size, info.st_mtime_ns)
 
 
 @contextlib.contextmanager
@@ -279,19 +321,27 @@ def retire_part(path: Path, expected: _PartFingerprint | None, *,
     previous = folder / "previous"
     retired = None
     try:
-        before = partial_fingerprint(path)
-        try:
-            (rename or os.rename)(path, previous)
-        except FileNotFoundError:
-            pass
-        else:
-            if before is not None and before == expected and _same_plain_dir(folder, created):
-                candidate = partial_fingerprint(previous)
-                # A rename can change the file ID on the filesystem that forced
-                # a fresh transfer. Match size and mtime across the move, then
-                # pin the new ID against replacements during publication.
-                if candidate is not None and candidate[2:] == before[2:]:
-                    retired = candidate
+        with contextlib.ExitStack() as stack:
+            reader = None
+            if expected is not None and partial_fingerprint(path) == expected:
+                try:
+                    opened = stack.enter_context(_open_partial_reader(path))
+                    if _stat_fingerprint(os.fstat(opened.fileno())) == expected:
+                        reader = opened
+                except (OSError, DownloadError):
+                    pass  # Still keep the earlier entry aside if its identity is uncertain.
+            try:
+                (rename or os.rename)(path, previous)
+            except FileNotFoundError:
+                pass
+            else:
+                if reader is not None and expected is not None and _same_plain_dir(folder, created):
+                    candidate = partial_fingerprint(previous)
+                    # Path IDs can change across rename. Equal metadata alone
+                    # cannot justify deleting a raced-in file.
+                    if (candidate is not None and candidate[2:] == expected[2:]
+                            and _same_open_partial(reader, previous)):
+                        retired = candidate
         yield
         if (retired is not None and _same_plain_dir(folder, created) and partial_fingerprint(previous) == retired
                 and _same_plain_dir(folder, created)):
@@ -448,15 +498,22 @@ def prepare_part(path: Path, offset: int, *,
     if before is None:
         return None
     identity = _part_identity(before)
+    original = (*identity, before.st_size, before.st_mtime_ns)
     _check_free_space(path.parent, offset)
     scratch = Path(tempfile.mkdtemp(prefix=f".{path.name[:64]}.private-", dir=path.parent))
+    created = _plain_dir_stat(scratch)
     snapshot, previous = scratch / "prefix", scratch / "previous"
     moved = keep = False
     detached = None
+    reader = None
     lease = exclusive_lock(scratch / "lease", "Partial preparation is already active", strict=True)
     lease.__enter__()
     try:
-        with open(path, "rb") as reader, open(snapshot, "x+b") as writer:
+        try:
+            reader = _open_partial_reader(path)
+        except OSError as exc:
+            raise PartIdentityError("The saved partial could not be opened for verification.") from exc
+        with open(snapshot, "x+b") as writer:
             opened = os.fstat(reader.fileno())
             current = part_stat(path)
             if (current is None or _part_identity(opened) != identity
@@ -482,8 +539,9 @@ def prepare_part(path: Path, offset: int, *,
         # retained and restored without ever opening it for modification.
         os.rename(path, previous)
         moved = True
-        if _part_identity(previous.lstat()) != identity:
+        if _same_plain_dir(scratch, created) and _same_open_partial(reader, previous):
             detached = partial_fingerprint(previous)
+        if detached != original:
             raise PartIdentityError("The saved partial changed while it was detached.")
         private = _publish_part_exclusive(snapshot, path, check_cancel, record_created=record_created)
         current = part_stat(path)
@@ -494,25 +552,32 @@ def prepare_part(path: Path, offset: int, *,
         if moved:
             # Recovery itself can fail; preserve the claimed bytes first.
             keep = True
-            if not os.path.lexists(path):
+            if _same_plain_dir(scratch, created) and not os.path.lexists(path):
                 try:
-                    original = (*identity, before.st_size, before.st_mtime_ns)
                     unchanged = (detached is not None and detached[2:] == original[2:]
                                  and partial_fingerprint(previous) == detached)
                     _publish_part_exclusive(previous, path, lambda: None, record_created=record_created)
-                    if unchanged and isinstance(exc, PartIdentityError):
+                    if (unchanged and reader is not None and isinstance(exc, PartIdentityError)
+                            and _same_open_partial(reader, path)):
                         restored = partial_fingerprint(path)
                         if restored is not None and restored[2:] == original[2:]:
                             exc.restoration = original, restored
                 except Exception:  # noqa: BLE001 - never erase a failed recovery
                     pass
-            keep = previous.exists()
-            if keep:
-                logger.warning("The earlier saved partial is retained at %s", previous)
+            keep = os.path.lexists(previous)
         raise
     finally:
+        if not _same_plain_dir(scratch, created):
+            keep = True
+        elif not keep and os.path.lexists(previous):
+            keep = (reader is None or detached is None or partial_fingerprint(previous) != detached
+                    or not _same_open_partial(reader, previous) or not _same_plain_dir(scratch, created))
+        if reader is not None:
+            reader.close()
         lease.__exit__(None, None, None)
-        if not keep:
+        if keep:
+            logger.warning("The earlier saved partial is retained at %s", previous)
+        else:
             for owned in (snapshot, previous, scratch / "state.json", scratch / "state.next", scratch / "lease"):
                 try:
                     owned.unlink(missing_ok=True)

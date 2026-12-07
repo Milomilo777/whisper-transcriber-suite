@@ -67,7 +67,33 @@ def test_hidden_alias_resumes_a_verified_http_download(target, monkeypatch):
     assert not target.dest.samefile(original)
 
 
-@pytest.mark.parametrize("failure", ["detach", "persistent_detach", "publish", "replaced"])
+def test_successful_resume_preserves_a_replacement_in_scratch(target, monkeypatch, caplog):
+    prefix = target.data[:513]
+    target.part.write_bytes(prefix)
+    original = target.part.with_suffix(".original")
+    foreign = b"x" * len(prefix)
+    publish = vd._publish_part_exclusive
+
+    def replace_retired_prefix(source, destination, *args, **kwargs):
+        identity = publish(source, destination, *args, **kwargs)
+        if source.name == "prefix" and destination == target.part:
+            previous = source.with_name("previous")
+            info = previous.stat()
+            previous.rename(original)
+            previous.write_bytes(foreign)
+            os.utime(previous, ns=(info.st_atime_ns, info.st_mtime_ns))
+        return identity
+
+    monkeypatch.setattr(vd, "_publish_part_exclusive", replace_retired_prefix)
+    target.run()
+    assert target.dest.read_bytes() == target.data
+    assert original.read_bytes() == prefix
+    (scratch,) = target.part.parent.glob(f".{target.part.name}.private-*")
+    assert (scratch / "previous").read_bytes() == foreign
+    assert "earlier saved partial is retained" in caplog.text
+
+
+@pytest.mark.parametrize("failure", ["detach", "persistent_detach", "publish", "replaced", "same_metadata"])
 def test_unverifiable_resume_restarts_in_a_private_file(target, monkeypatch, caplog, failure):
     prefix = target.data[:513]
     target.part.write_bytes(prefix)
@@ -75,15 +101,19 @@ def test_unverifiable_resume_restarts_in_a_private_file(target, monkeypatch, cap
     identity = vd._part_identity
     shifted = set()
     original = target.part.with_suffix(".original")
-    foreign = b"unrelated bytes inserted while claiming the resume file"
+    foreign = (b"x" * len(prefix) if failure == "same_metadata"
+               else b"unrelated bytes inserted while claiming the resume file")
 
     def renamed(source, dest):
         source, dest = Path(source), Path(dest)
         claiming = source == target.part and dest.name == "previous" and ".private-" in dest.parent.name
         publishing = source.name == "prefix" and dest == target.part
-        if failure == "replaced" and claiming:
+        if failure in {"replaced", "same_metadata"} and claiming:
+            info = source.stat()
             rename(source, original)
             source.write_bytes(foreign)
+            if failure == "same_metadata":
+                os.utime(source, ns=(info.st_atime_ns, info.st_mtime_ns))
         rename(source, dest)
         if (failure == "persistent_detach" and claiming) or (failure == "publish" and publishing):
             shifted.add(identity(dest.stat()))
@@ -112,14 +142,14 @@ def test_unverifiable_resume_restarts_in_a_private_file(target, monkeypatch, cap
     assert "starting a fresh download" in caplog.text
     if target.dest.name == "model.bin":
         assert md.model_complete(target.dest.parent, entry(target.data))
-    if failure == "replaced":
+    if failure in {"replaced", "same_metadata"}:
         assert original.read_bytes() == prefix
     saved = list(target.part.parent.glob(f".{target.part.name}.saved-*"))
     if failure in {"detach", "persistent_detach"}:
         assert not saved
         assert not target.part.exists()
     else:
-        preserved = foreign if failure == "replaced" else prefix
+        preserved = foreign if failure in {"replaced", "same_metadata"} else prefix
         assert ((saved[0] / "previous") if saved else target.part).read_bytes() == preserved
 
 
@@ -139,7 +169,7 @@ def test_download_completes_when_file_ids_are_unavailable(target, monkeypatch, s
 
 
 @pytest.mark.parametrize("outcome", ["published", "publish_failed", "replaced", "linked", "junction",
-                                     "changed_size", "changed_mtime"])
+                                     "changed_size", "changed_mtime", "replaced_during_rename"])
 def test_fresh_download_retires_only_its_unchanged_partial(target, monkeypatch, caplog, outcome):
     prefix = target.data[:513]
     target.part.write_bytes(prefix)
@@ -152,6 +182,11 @@ def test_fresh_download_retires_only_its_unchanged_partial(target, monkeypatch, 
         raise vd.PartIdentityError("Synthetic resume failure with an unchanged shared file")
 
     def retire(source, dest):
+        if Path(source) == target.part and outcome == "replaced_during_rename":
+            info = Path(source).stat()
+            rename(source, original)
+            Path(source).write_bytes(foreign)
+            os.utime(source, ns=(info.st_atime_ns, info.st_mtime_ns))
         rename(source, dest)
         if Path(source) == target.part:
             info = Path(dest).stat()
@@ -164,7 +199,7 @@ def test_fresh_download_retires_only_its_unchanged_partial(target, monkeypatch, 
     def publish(source, dest):
         if Path(dest) == target.dest:
             (retired,) = target.part.parent.glob(f".{target.part.name}.saved-*/previous")
-            assert retired.read_bytes() == retired_bytes
+            assert retired.read_bytes() == (foreign if outcome == "replaced_during_rename" else retired_bytes)
             if outcome == "publish_failed":
                 raise OSError(errno.EIO, "Synthetic publication failure")
             if outcome == "replaced":
@@ -195,11 +230,12 @@ def test_fresh_download_retires_only_its_unchanged_partial(target, monkeypatch, 
         assert not target.part.exists()
     else:
         (folder,) = saved
-        assert (folder / "previous").read_bytes() == (foreign if outcome == "replaced" else retired_bytes)
+        replacement = outcome in {"replaced", "replaced_during_rename"}
+        assert (folder / "previous").read_bytes() == (foreign if replacement else retired_bytes)
         assert "earlier saved partial is retained" in caplog.text
         if outcome == "junction":
             assert (original / "previous").read_bytes() == prefix
-        elif outcome in {"replaced", "linked"}:
+        elif outcome in {"replaced", "replaced_during_rename", "linked"}:
             assert original.read_bytes() == prefix
 
 
