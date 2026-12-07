@@ -885,6 +885,14 @@ class HistoryDB:
             ).fetchall()
             return [str(row[0] or "") for row in rows]
 
+    def has_finished_transcription(self) -> bool:
+        """True when at least one transcription finished in history."""
+        with self._write_lock:
+            row = self._conn.execute(
+                "SELECT 1 FROM transcriptions WHERE status='finished' LIMIT 1"
+            ).fetchone()
+            return row is not None
+
     def list_interrupted_transcriptions(self, limit: int = 1000) -> list[dict[str, Any]]:
         """Every ``interrupted`` row, newest first, however old.
 

@@ -4,6 +4,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+
+- Show a one-time "Transcribe your first file" bar after Quick start for new users, and offer "Open result" when their first transcription finishes. Also show a plain one-sentence next step when a model download fails.
+
 ### Changed
 
 - Expand the website comparison and add a guide to offline Whisper transcription on Windows.

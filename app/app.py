@@ -1500,6 +1500,11 @@ class App(tk.Tk):
         # app_config, the bar is built on first use.
         self._star_bar: Any = None
         self._star_stamp_first_run()
+        # One-time first-file guidance after Quick start (app.widgets.update_bar.FirstFileBar).
+        self._first_file_bar: Any = None
+        self._first_file_guidance_shown = False
+        self._awaiting_first_result = False
+        self._first_file_result_task: TranscriptionTask | None = None
         # The quiet offer to send technical details of an unexplained failure (consent first).
         from app.services.diagnostic_offer import DiagnosticOffer
         self.diagnostic_offer = DiagnosticOffer(self)
@@ -1756,6 +1761,9 @@ class App(tk.Tk):
             f"{self.app_config.get('download_folder')}. The model downloads on the first "
             "transcription."
         )
+        show_guide = getattr(self, "_maybe_show_first_file_guidance", None)
+        if callable(show_guide):
+            show_guide()
         return True
 
     def _ensure_hub_folder(self) -> None:
@@ -4730,6 +4738,9 @@ class App(tk.Tk):
             self.log(f"Already in the queue: {os.path.basename(text)}")
             return
         self.queue.append(task)
+        hide_guide = getattr(self, "_hide_first_file_bar", None)
+        if callable(hide_guide):
+            hide_guide()
         self.pb["value"] = 0
         self.nb.select(self.t2)
         self.log(f"Queued: {os.path.basename(text)}")
@@ -5269,6 +5280,9 @@ class App(tk.Tk):
         # The audio picker's wait_window can span the app teardown; the
         # post-teardown tab select / tree rebuild must not run then.
         if count and not getattr(self, "_closing", False):
+            hide_guide = getattr(self, "_hide_first_file_bar", None)
+            if callable(hide_guide):
+                hide_guide()
             self.pb["value"] = 0
             self.nb.select(self.t2)
             self.refresh()
@@ -7758,6 +7772,112 @@ class App(tk.Tk):
         star_invite.decline(self.app_config)
         self._star_save()
         self._hide_star_bar()
+
+    # One-time first-file guidance after Quick start -------------------------
+    def _has_finished_transcript(self) -> bool:
+        """True when the user already has any finished transcript in this session or history."""
+        if any(getattr(t, "status", "") == "finished" for t in getattr(self, "queue", ())):
+            return True
+        history = getattr(self, "history", None)
+        if history is None:
+            return False
+        try:
+            return bool(history.has_finished_transcription())
+        except Exception:  # noqa: BLE001
+            logger.debug("Could not check finished transcription history", exc_info=True)
+            return False
+
+    def _ensure_first_file_bar(self) -> Any:
+        bar = _inst_attr(self, "_first_file_bar")
+        if bar is None:
+            from app.widgets.update_bar import FirstFileBar
+            bar = FirstFileBar(
+                self,
+                on_pick=self._first_file_pick,
+                on_open_result=self._first_file_open_result,
+                on_dismiss=self._first_file_dismiss,
+            )
+            rtl_layout.mirror_tree(bar)
+            self._first_file_bar = bar
+        return bar
+
+    def _maybe_show_first_file_guidance(self) -> None:
+        """Offer one clear next step after Quick start for a brand-new user."""
+        if getattr(self, "_closing", False):
+            return
+        nb = _inst_attr(self, "nb")
+        if nb is None:
+            return
+        from app.dialogs.quick_start import should_show_first_file_guidance
+        if not should_show_first_file_guidance(
+            self.app_config,
+            has_finished_history=self._has_finished_transcript(),
+            already_shown=bool(getattr(self, "_first_file_guidance_shown", False)),
+        ):
+            return
+        self._first_file_guidance_shown = True
+        self._awaiting_first_result = True
+        self.app_config["first_file_guidance_done"] = True
+        try:
+            save_config(self.app_config)
+        except Exception as e:  # noqa: BLE001
+            logger.debug("Could not save first_file_guidance_done: %s", e)
+        self._ensure_first_file_bar().show_pick(
+            _("Ready to begin — pick an audio or video file to create your first transcript."),
+            before=nb,
+        )
+
+    def _first_file_pick(self) -> None:
+        """"Transcribe your first file": switch to the Transcribe tab and open the file picker."""
+        if getattr(self, "_closing", False):
+            return
+        self._hide_first_file_bar()
+        nb = _inst_attr(self, "nb")
+        t1 = _inst_attr(self, "t1")
+        if nb is not None and t1 is not None:
+            nb.select(t1)
+        self.browse()
+
+    def _first_file_dismiss(self) -> None:
+        self._awaiting_first_result = False
+        self._first_file_result_task = None
+        self._hide_first_file_bar()
+
+    def _hide_first_file_bar(self) -> None:
+        bar = _inst_attr(self, "_first_file_bar")
+        if bar is not None:
+            bar.hide()
+
+    def offer_first_file_result(self, task: TranscriptionTask) -> None:
+        """Offer "Open result" once when a new user's first real transcription finishes."""
+        if not getattr(self, "_awaiting_first_result", False) or getattr(self, "_closing", False):
+            return
+        self._awaiting_first_result = False
+        nb = _inst_attr(self, "nb")
+        if nb is None:
+            return
+        json_path = self._task_json_output(task)
+        has_output = bool(json_path and os.path.isfile(json_path)) or any(
+            bool(out) and os.path.isfile(out) for out in (task.output_paths or ())
+        )
+        if not has_output:
+            self._hide_first_file_bar()
+            return
+        self._first_file_result_task = task
+        self._ensure_first_file_bar().show_result(
+            _("Your first transcript is ready."),
+            before=nb,
+        )
+
+    def _first_file_open_result(self) -> None:
+        """"Open result": open the finished first transcript the way the sample flow does."""
+        if getattr(self, "_closing", False):
+            return
+        task = getattr(self, "_first_file_result_task", None)
+        self._first_file_result_task = None
+        self._hide_first_file_bar()
+        if task is not None:
+            self.open_sample_result(task)
 
     # yt-dlp update bar (core.yt_dlp_update) ---------------------------------
     def _refresh_yt_dlp_versions(self) -> None:

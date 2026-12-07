@@ -3154,6 +3154,12 @@ class TranscriptionService:
         # The gentle star invitation counts real jobs only (not the sample clip)
         # and shows its bar when nothing else is running.
         if newly_finished and not getattr(task, "open_when_done", False):
+            offer_first = getattr(app, "offer_first_file_result", None)
+            if callable(offer_first):
+                try:
+                    offer_first(task)
+                except Exception:  # noqa: BLE001 - the transcript is saved already
+                    logger.exception("Could not offer the first-file result")
             try:
                 app.note_job_success()
             except Exception:  # noqa: BLE001
