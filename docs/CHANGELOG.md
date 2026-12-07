@@ -19,6 +19,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Upgrade outdated optional packages even when their current versions still import.
 - Save generated voice audio only after the complete WAV has been tagged.
 - Wait for an unresponsive voice worker to exit before starting another.
+- Keep transcript search results cleared when an earlier query finishes late.
+- Ignore transcript search and indexing results after the search window is destroyed.
 
 - Model downloads no longer fail on every retry with "The saved partial changed while it was detached": the app
   starts a fresh private download and clears old partials and abandoned files when it can verify they belong to the download (#22).
