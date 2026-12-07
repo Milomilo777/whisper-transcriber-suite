@@ -4,6 +4,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+
+- Add **Help → Check privacy…** and a matching button in Quick start to open the Network log anytime, showing which
+  current settings may use the network alongside the check's limits and a step-by-step offline test in `docs/WORK_OFFLINE.md`.
+
 ### Changed
 
 - Expand the website comparison and add a guide to offline Whisper transcription on Windows.
