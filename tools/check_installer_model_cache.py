@@ -52,7 +52,11 @@ def check(compiler: Path, script: Path, scratch: Path) -> dict:
 
     marker = re.search(r"(?m)^\s*NoVoiceCloneMarker\s*=\s*([^;]+);", source)
     declarations = "const NoVoiceCloneMarker = " + marker[1] + ";\n" if marker else ""
-    support = routine("ExtractHubFolder") + "\n" + routine("IsPathInside") + "\n"
+    if r'#include "platform\windows\installer_hub_path.iss"' in source:
+        reader = (script.parent / "platform/windows/installer_hub_path.iss").read_text(encoding="utf-8")
+    else:
+        reader = routine("ExtractHubFolder")
+    support = reader + "\n" + routine("IsPathInside") + "\n"
     callback = routine("CurUninstallStepChanged")
     cases = [
         ("private", "private/models", "private/models"),

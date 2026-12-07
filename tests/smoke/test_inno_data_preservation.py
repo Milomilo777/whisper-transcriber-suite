@@ -1,4 +1,5 @@
 """Compile the actual uninstall directives into a lowest-privilege fixture."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -14,6 +15,64 @@ from tools.inno_sections import uninstall_delete_section
 
 ROOT=Path(__file__).resolve().parents[2]
 pytestmark = pytest.mark.skipif(os.name != 'nt', reason='Windows-only Inno smoke gate')
+
+
+def test_model_cache_path_reader_handles_utf8_and_json_escapes(tmp_path, inno_compiler):
+    def pascal(value):
+        return "'" + value.replace("'", "''") + "'"
+
+    profile = tmp_path / "profile"
+    config = profile / "WhisperTranscriberSuite" / "config.json"
+    config.parent.mkdir(parents=True)
+    hub = "C:\\Users\\Jos\u00e9-\U00010437\\Cache\\models"
+    config.write_text(json.dumps({"hub_folder": hub}, ensure_ascii=False, indent=2),
+                      encoding="utf-8")
+    reader = (ROOT / "platform/windows/installer_hub_path.iss").read_text(encoding="utf-8")
+    reader = reader.replace("{localappdata}", str(profile).replace("'", "''"))
+    marker = tmp_path / "passed.txt"
+    setup_log = tmp_path / "setup.log"
+    literal_escape = pascal(r'"C:\\users\\u00e9"')
+    invalid_hex = pascal(r'"C:\\bad\u00xx"')
+    embedded_null = pascal(r'"C:\\bad\u0000path"')
+    script = tmp_path / "path-probe.iss"
+    script.write_text(f"""[Setup]
+AppName=Model cache path fixture
+AppVersion=1
+DefaultDirName={tmp_path / "unused"}
+PrivilegesRequired=lowest
+Uninstallable=no
+OutputDir={tmp_path}
+OutputBaseFilename=path-probe
+[Code]
+{reader}
+function InitializeSetup(): Boolean;
+begin
+  Result := False;
+  if ExtractHubFolder() <> {pascal(hub)} then begin Log('Path fixture: UTF-8 path differs'); Exit; end;
+  if DecodeHubFolderValue({pascal(json.dumps(hub) + ",")}) <> {pascal(hub)} then begin Log('Path fixture: escaped path differs'); Exit; end;
+  if DecodeHubFolderValue({literal_escape}) <> 'C:\\users\\u00e9' then begin Log('Path fixture: literal escape differs'); Exit; end;
+  if DecodeHubFolderValue({invalid_hex}) <> '' then begin Log('Path fixture: accepted invalid escape'); Exit; end;
+  if DecodeHubFolderValue({embedded_null}) <> '' then begin Log('Path fixture: accepted null'); Exit; end;
+  if not SaveStringToFile({pascal(str(marker))}, 'ok', False) then Exit;
+end;
+""", encoding="utf-8-sig")
+    compile_result = subprocess.run(
+        [str(inno_compiler), "/Qp", str(script)], cwd=tmp_path, capture_output=True,
+        timeout=45, creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+    assert compile_result.returncode == 0, (compile_result.stdout + compile_result.stderr).decode(errors="replace")
+    result = subprocess.run(
+        [str(tmp_path / "path-probe.exe"), "/VERYSILENT", "/SUPPRESSMSGBOXES",
+         "/NORESTART", "/SP-", f"/LOG={setup_log}"],
+        cwd=tmp_path, capture_output=True, timeout=45, creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+    # The probe always stops at InitializeSetup without installing anything.
+    assert result.returncode == 1
+    assert marker.is_file(), [
+        line for line in setup_log.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+        if "Path fixture:" in line
+    ]
+    assert marker.read_text(encoding="ascii") == "ok"
 
 
 def test_actual_uninstall_section_retains_user_additions(tmp_path, inno_compiler):
