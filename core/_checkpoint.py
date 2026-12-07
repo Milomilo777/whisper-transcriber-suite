@@ -278,7 +278,7 @@ def config_for_resume(
 # Source identity (size, mtime) of the media each run started on, keyed by
 # absolute path. A later stat blip must not replace it with "unknown": the
 # checkpoint then still says which media the saved segments came from.
-_RUN_IDENTITY: dict[str, tuple[int, float]] = {}
+_RUN_IDENTITY: dict[str, os.stat_result] = {}
 
 # Prefix of every validate_checkpoint reason that means "the media identity
 # cannot be verified". The checkpoint is KEPT (quarantined) for those, never
@@ -287,7 +287,7 @@ UNVERIFIABLE_PREFIX = "checkpoint identity cannot be verified"
 
 
 def note_source_identity(source_path: str) -> None:
-    """Remember the size and mtime of the media a run starts on.
+    """Remember the identity of the media a run starts on.
 
     Call once at run start, before the first checkpoint write. The note is
     authoritative for the whole run: :func:`write_checkpoint` never replaces
@@ -299,8 +299,7 @@ def note_source_identity(source_path: str) -> None:
     """
     abs_path = os.path.abspath(source_path)
     try:
-        st = os.stat(abs_path)
-        _RUN_IDENTITY[abs_path] = (int(st.st_size), float(st.st_mtime))
+        _RUN_IDENTITY[abs_path] = os.stat(abs_path)
     except OSError:
         _RUN_IDENTITY.pop(abs_path, None)
 
@@ -318,6 +317,24 @@ def _previous_identity(abs_path: str) -> tuple[int, float] | None:
     if size == 0 and mtime == 0:
         return None  # the old poison pair is not an identity
     return size, float(mtime)
+
+
+def _source_file_stamp(st: os.stat_result) -> list[int]:
+    return [st.st_dev, st.st_ino, st.st_mtime_ns]
+
+
+def matches_resume_source(data: dict[str, Any], source_path: str) -> bool:
+    """A selected checkpoint must name this file and match its saved identity."""
+    saved = data.get("source_path")
+    if not isinstance(saved, str) or not saved or (
+        os.path.normcase(os.path.abspath(saved)) != os.path.normcase(os.path.abspath(source_path))
+    ):
+        return False
+    try:
+        st = os.stat(source_path)
+    except OSError:
+        return False
+    return bool(st.st_ino) and data.get("source_file_stamp") == _source_file_stamp(st)
 
 
 class CheckpointNotKeptError(RuntimeError):
@@ -643,24 +660,22 @@ def write_checkpoint(
     # The identity noted at run start is authoritative: a later stat would
     # describe whatever sits at the path NOW, and media replaced mid-run
     # would then be recorded for segments that came from the original.
-    identity: tuple[int, float] | None = _RUN_IDENTITY.get(abs_path)
-    if identity is None:
+    st = _RUN_IDENTITY.get(abs_path)
+    if st is None:
         try:
             st = os.stat(abs_path)
-            identity = (int(st.st_size), float(st.st_mtime))
-            _RUN_IDENTITY[abs_path] = identity
+            _RUN_IDENTITY[abs_path] = st
         except OSError:
-            # A transient stat blip (USB/SMB hiccup) must not blank the
-            # identity: use the one on the checkpoint already on disk. Only
-            # when that is missing too are the fields stored as null, and
-            # then validate_checkpoint refuses the checkpoint (kept, never
-            # auto-resumed) because the media cannot be verified.
-            identity = _previous_identity(abs_path)
+            pass
+    # A transient stat failure can retain the legacy size/mtime, but cannot
+    # grant a receipt for a selected resume without an observed file ID.
+    identity = (st.st_size, st.st_mtime) if st is not None else _previous_identity(abs_path)
     size: int | None = identity[0] if identity else None
     mtime: float | None = identity[1] if identity else None
 
     payload: dict[str, Any] = {
-        **({"resume_id": resume_id, "requested_language": requested_language} if resume_id else {}),
+        **({"resume_id": resume_id, "requested_language": requested_language,
+            "source_file_stamp": _source_file_stamp(st)} if resume_id and st is not None and st.st_ino else {}),
         "schema_version": SCHEMA_VERSION,
         "source_path": abs_path,
         "source_size": size,

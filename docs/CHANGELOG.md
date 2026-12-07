@@ -15,13 +15,16 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 ### Fixed
 
 - Model downloads no longer fail on every retry with "The saved partial changed while it was detached": the app
-  starts a fresh private download instead, then removes the old partial and any abandoned download files (#22).
+  starts a fresh private download and clears old partials and abandoned files when it can verify they belong to the download (#22).
 - Installing an optional package a second time (for example the voice model software) no longer fails with
   "Invalid package path in install recovery record"; package metadata and data folders are replaced whole, and
   shared NVIDIA library folders keep the files of earlier installs (#23).
 - Record app-initiated transcription stops as cancellations and improve diagnostics for unexpected worker exits.
 - Explain transcription memory failures in plain language.
 - Offer Resume when a failed transcription can safely continue from its own saved progress.
+- Verify the source file before resuming a failed transcription, including when a replacement has the same size and timestamp.
+- Use the failed job's saved progress when History also has an older interrupted run for the same file.
+- Preserve a fixed-name export published by another job while a failed transcription is resuming.
 - Keep resumed loop-guard language audit times on the original recording timeline.
 - Let users cancel transcription while the model is still loading.
 - Keep live recordings from being marked incomplete when a worker takes a chunk immediately.

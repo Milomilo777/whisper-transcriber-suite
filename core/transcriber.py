@@ -1590,7 +1590,7 @@ def _current_backend_and_model() -> tuple[str, str]:
 
 
 def _note_run_identity(task: "TranscriptionTask") -> None:
-    """Record the media this run starts on (size and date) for its checkpoints.
+    """Record the identity of the media this run starts on for its checkpoints.
 
     Every route that can write a checkpoint calls this at run start (fresh
     run, resume, language-model/alt-backend run). The identity cache is keyed
@@ -2390,9 +2390,21 @@ def _write_outputs_impl(
                         format_segments = [dict(segment, audio_track=audio_track, audio_repaired=audio_repaired)
                                            for segment in format_segments]
                     payload = get_writer(fmt_name)(format_segments, audio_path).encode("utf-8")
-                from .convert import _stage_output
+                from .convert import _install_new_output, _publish_new_output, _remove_staging, _stage_output
                 part_path = _stage_output(path, payload)
-                os.replace(part_path, path)
+                if fmt_name == "smtv_docx" and preserve_existing and not smtv_moved:
+                    # The name may have been taken while the writer rendered.
+                    # Only an exclusive publication can preserve that export.
+                    try:
+                        moved = _install_new_output(part_path, path)
+                    except FileExistsError:
+                        root, extension = os.path.splitext(path)
+                        path = _publish_new_output(f"{root}.resumed{extension}", payload)
+                        moved = False
+                    if not moved:
+                        _remove_staging(part_path)
+                else:
+                    os.replace(part_path, path)
                 claimed.discard(path)
             except Exception as e:  # noqa: BLE001
                 if part_path is not None:
@@ -5024,7 +5036,10 @@ def resume_transcription(
             return False
 
         data = _checkpoint.load_checkpoint(task.file_path)
-        if selected and (data is None or data.get("resume_id") != selected):
+        if selected and (
+            data is None or data.get("resume_id") != selected
+            or not _checkpoint.matches_resume_source(data, task.file_path)
+        ):
             return False
         if data is None:
             # None also means unreadable. Preserve that first failed read

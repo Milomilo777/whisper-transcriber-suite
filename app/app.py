@@ -8189,13 +8189,15 @@ class App(tk.Tk):
             and r.get("file_path")
             and os.path.isfile(r["file_path"])
         ]
-        candidates = interrupted + [r for r in failed if os.path.isfile(r["file_path"])]
+        # The failed row identifies the saved generation. An older interrupted
+        # row for that file must not claim or quarantine the same checkpoint.
+        candidates = [r for r in failed if os.path.isfile(r["file_path"])] + interrupted
         if not candidates:
             return
         seen: set[str] = set()
         unique: list[dict[str, Any]] = []
         for r in candidates:
-            p = r["file_path"]
+            p = os.path.normcase(os.path.abspath(r["file_path"]))
             if p not in seen:
                 seen.add(p)
                 unique.append(r)

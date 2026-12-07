@@ -1,6 +1,7 @@
 """Cancellation racing a decoder error must not lose accepted resume work."""
 import io
 import json
+import os
 import sys
 from types import SimpleNamespace
 
@@ -213,6 +214,46 @@ def test_failed_resume_cannot_read_another_attempts_checkpoint(endpoint_case, mo
     assert sentinel.read_bytes() == b"previous completed output"
 
 
+def test_selected_checkpoint_rejects_a_different_source_path(endpoint_case, monkeypatch):
+    task, _, _ = prepare(endpoint_case, monkeypatch, resume=True)
+    task.resume_from_checkpoint = task.resume_checkpoint_id
+    other = endpoint_case.audio.with_name("other.wav")
+    other.write_bytes(b"another source")
+    path = cp.checkpoint_path(task.file_path)
+    payload = checkpoint(task)
+    stat = other.stat()
+    payload.update(source_path=str(other), source_size=stat.st_size, source_mtime=stat.st_mtime)
+    original = json.dumps(payload).encode()
+    path.write_bytes(original)
+
+    def reject_foreign_input(*args):
+        pytest.fail("a checkpoint for another source reached decoding")
+
+    monkeypatch.setattr(tr, "_prepare_task_input", reject_foreign_input)
+    assert tr.resume_transcription(task) is False
+    assert path.read_bytes() == original
+
+
+def test_selected_checkpoint_rejects_replacement_with_same_size_and_mtime(endpoint_case, monkeypatch):
+    task, _, _ = prepare(endpoint_case, monkeypatch, resume=True)
+    task.resume_from_checkpoint = task.resume_checkpoint_id
+    source = endpoint_case.audio
+    stat = source.stat()
+    replacement = source.with_name("replacement.wav")
+    replacement.write_bytes(b"x" * stat.st_size)
+    os.utime(replacement, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    replacement.replace(source)
+    assert source.stat().st_mtime_ns == stat.st_mtime_ns
+    assert source.stat().st_ino != stat.st_ino
+
+    def reject_replacement(*args):
+        pytest.fail("replacement source reached decoding")
+
+    monkeypatch.setattr(tr, "_prepare_task_input", reject_replacement)
+    assert tr.resume_transcription(task) is False
+    assert cp.has_resume_checkpoint(task.file_path, task.resume_from_checkpoint)
+
+
 @pytest.mark.parametrize("change", ["model", "language", "range", "track", "repair", "task"])
 def test_selected_checkpoint_rejects_different_settings(endpoint_case, monkeypatch, change):
     task, _, sentinel = prepare(endpoint_case, monkeypatch, resume=True)
@@ -299,6 +340,27 @@ def test_selected_resume_uses_the_exact_fixed_name_when_it_is_free(endpoint_case
     assert fixed.read_bytes() == b"resumed export"
 
 
+def test_selected_resume_keeps_fixed_name_export_published_during_write(endpoint_case, monkeypatch):
+    from pathlib import Path
+    from core.writers import smtv_docx_writer
+
+    task, prior, _ = prepare(endpoint_case, monkeypatch, resume=True)
+    tr._write_periodic_checkpoint(task, prior, 1.0, "en", 0.9, None, transcription_completed=True)
+    task.resume_from_checkpoint = task.resume_checkpoint_id
+    task.output_formats = ["smtv_docx"]
+    fixed = Path(tr._smtv_output_path(str(endpoint_case.audio.with_suffix("")), "en"))
+    assert not fixed.exists()
+
+    def render(*args, **kwargs):
+        fixed.write_bytes(b"newer export")
+        return b"resumed export"
+
+    monkeypatch.setattr(smtv_docx_writer, "write_bytes", render)
+    assert tr.resume_transcription(task)
+    assert fixed.read_bytes() == b"newer export"
+    assert Path(task.output_paths[0]).read_bytes() == b"resumed export"
+
+
 def test_selected_resume_keeps_checkpoint_published_during_decode(endpoint_case, monkeypatch):
     task, _, sentinel = prepare(endpoint_case, monkeypatch, resume=True)
     task.resume_from_checkpoint = task.resume_checkpoint_id
@@ -347,7 +409,10 @@ def test_nemotron_wraps_the_original_failure_and_preserves_finished_text(endpoin
 
 
 @pytest.mark.parametrize("accept", [False, True])
-def test_failed_job_resume_offer_survives_reopening_history(endpoint_case, monkeypatch, tmp_path, accept):
+@pytest.mark.parametrize("older_interrupted", [False, True])
+def test_failed_job_resume_offer_survives_reopening_history(
+    endpoint_case, monkeypatch, tmp_path, accept, older_interrupted,
+):
     from app import app as app_module
     from app.services import transcription_service as ts
     from core.history import HistoryDB
@@ -356,6 +421,9 @@ def test_failed_job_resume_offer_survives_reopening_history(endpoint_case, monke
     task, _, _ = prepare(endpoint_case, monkeypatch, resume=True)
     history_path = tmp_path / "history.db"
     history = HistoryDB(history_path)
+    if older_interrupted:
+        history.insert_transcription(task.file_path)
+        assert history.mark_interrupted() == 1
     task.status = "running"
     task.history_id = history.insert_transcription(task.file_path)
     app = _app(history=history)
