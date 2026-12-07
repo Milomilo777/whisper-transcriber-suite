@@ -75,6 +75,63 @@ def test_idle_when_nothing_is_installing() -> None:
     assert optional_deps.installs_merging() is False
 
 
+@pytest.mark.parametrize("gate", ["model prompt", "model download", "alignment"])
+def test_transcribe_stops_when_a_gate_closes_the_app(gate):
+    app = types.SimpleNamespace(
+        _closing=False, model_setup_running=False, app_config={"alignment": "stable_ts"},
+        _model_bytes_present=lambda: gate == "alignment", log=lambda _msg: None,
+        transcription_service=types.SimpleNamespace(
+            ensure_worker_ready=lambda _app: pytest.fail("worker started after exit"),
+        ),
+    )
+
+    def close(*_args):
+        app._closing = True
+        return gate != "alignment"
+
+    app._ask_model_download = close if gate == "model prompt" else lambda: True
+    app.ensure_model_with_modal = close if gate == "model download" else lambda: True
+    app._offer_optional_install = close if gate == "alignment" else (
+        lambda *_args: pytest.fail("alignment offered after exit")
+    )
+    assert App._ensure_transcribe_ready(app) is False
+
+
+def test_transcribe_cannot_reenter_during_alignment_install():
+    spawned = []
+    app = types.SimpleNamespace(
+        _closing=False, app_config={"alignment": "stable_ts"},
+        _model_bytes_present=lambda: True, log=lambda _msg: None,
+        transcription_service=types.SimpleNamespace(
+            ensure_worker_ready=lambda _app: spawned.append(True) or True,
+        ),
+    )
+
+    def install(*_args):
+        app._offer_optional_install = lambda *_args: pytest.fail("duplicate install offered")
+        assert App._ensure_transcribe_ready(app) is False
+        return False  # continue without the optional package
+
+    app._offer_optional_install = install
+    assert App._ensure_transcribe_ready(app) is True
+    assert spawned == [True]
+
+
+def test_alignment_confirmation_cannot_open_a_progress_window_after_exit(monkeypatch):
+    app = types.SimpleNamespace(_closing=False)
+    monkeypatch.setattr(optional_deps, "is_available", lambda _feat: False)
+    monkeypatch.setattr(optional_deps, "can_install", lambda: True)
+
+    def close(*_args, **_kwargs):
+        app._closing = True
+        return True
+
+    monkeypatch.setattr(app_module.messagebox, "askyesno", close)
+    monkeypatch.setattr(app_module.tk, "Toplevel",
+                        lambda _app: pytest.fail("install window opened after exit"))
+    assert App._offer_optional_install(app, "alignment", "Alignment", "1 MB") is False
+
+
 def test_the_exit_request_aborts_a_running_pip_and_removes_its_staging(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:

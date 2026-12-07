@@ -273,6 +273,66 @@ def test_rows_stay_offered_when_the_model_never_loads(tmp_path: Path, monkeypatc
         db.close()
 
 
+def test_startup_resume_skips_a_file_queued_while_the_model_loads(tmp_path, monkeypatch):
+    from app.app import App
+    from core.task import TranscriptionTask
+
+    monkeypatch.setattr("app.app.messagebox.askyesno", lambda *a, **k: True)
+    db, original_ids = _interrupted_history(tmp_path)
+    with db:
+        another = tmp_path / "another.wav"
+        another.touch()
+        db.insert_transcription(str(another))
+        db.mark_interrupted()
+        pending = []
+        app = _ns_for_resume(db)
+        app._active_dup_in_queue = App._active_dup_in_queue.__get__(app)
+        app._when_worker_ready = lambda on_ready, **_kw: pending.append(on_ready)
+        logs = []
+        app.log = logs.append
+        App._maybe_offer_crash_resume(app)
+        assert app.queue == []
+        manual = TranscriptionTask(str(tmp_path / "talk.mp4"))
+        app.queue.append(manual)
+        (ready,) = pending
+        ready()
+        assert [task.file_path for task in app.queue] == [manual.file_path, str(another)]
+        assert any("Re-enqueued 1 " in msg for msg in logs)
+        # The duplicate may be removed or cancelled without processing the
+        # saved work. Its original History entries must remain recoverable.
+        assert sorted(_offered(db)) == sorted(original_ids)
+
+
+@pytest.mark.parametrize("matching_run,checkpoint,offered", [
+    (True, False, False),
+    (True, True, True),
+    (False, False, True),
+])
+def test_startup_resume_after_another_run_finishes(
+    tmp_path, monkeypatch, matching_run, checkpoint, offered,
+):
+    from app.app import App
+    from core.history import HistoryDB
+
+    media = tmp_path / "voice.wav"
+    media.touch()
+    monkeypatch.setattr("core._checkpoint.has_checkpoint", lambda _path: checkpoint)
+    with HistoryDB(tmp_path / "history.db") as db:
+        db.insert_transcription(str(media))
+        db.mark_interrupted()
+        finished = db.insert_transcription(
+            str(media), run_options=None if matching_run else {"clip_end": 4.0},
+        )
+        db.finish_transcription(finished, "finished")
+        prompts = []
+        monkeypatch.setattr("app.app.messagebox.askyesno",
+                            lambda *_a, **_kw: prompts.append(True) or True)
+        app = _ns_for_resume(db)
+        App._maybe_offer_crash_resume(app)
+        assert bool(prompts) is offered
+        assert [task.file_path for task in app.queue] == ([str(media)] if offered else [])
+
+
 def test_crash_resume_preserves_transcript_comparison(tmp_path, monkeypatch):
     from app import app as app_module
     from app.app import App

@@ -983,10 +983,6 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     # Mixed-language audio (experimental): off on every launch, like the language.
     app.mixed_lang_var = tk.BooleanVar(value=False)
     app.transcribe_lang2_var = tk.StringVar(value="English")
-    app.device_var = tk.StringVar(value=str(app.app_config.get("device", "auto")))
-    app.compute_type_var = tk.StringVar(
-        value=str(app.app_config.get("compute_type", "int8"))
-    )
     app.hotwords_var = tk.StringVar(value=str(app.app_config.get("hotwords", "")))
 
     # ── Row 0: hero drop zone ─────────────────────────────────────────
@@ -1776,7 +1772,7 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
         ),
         "rerun": ttk.Button(
             action_bar, text=_("Re-run"),
-            command=lambda: app._action_bar_apply(app._rerun_task, active_only=False),
+            command=app._action_bar_rerun,
         ),
         "remove": ttk.Button(
             action_bar, text=_("Remove"),
@@ -2474,11 +2470,14 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
     if not 1 <= saved_port <= 65535:
         saved_port = 8765
     app.server_port_var = tk.IntVar(value=saved_port)
-    ttk.Spinbox(
+    port_spinbox = ttk.Spinbox(
         port_row, from_=1, to=65535, width=8,
         textvariable=app.server_port_var,
-        command=app._save_server_prefs,
-    ).pack(side="left", padx=(8, 0))
+        command=app._save_server_port,
+    )
+    port_spinbox.pack(side="left", padx=(8, 0))
+    port_spinbox.bind("<FocusOut>", lambda _e: app._save_server_port())
+    port_spinbox.bind("<Return>", lambda _e: app._save_server_port())
     ttk.Label(
         port_row,
         text=_("(the number after the address; leave the default if unsure)"),

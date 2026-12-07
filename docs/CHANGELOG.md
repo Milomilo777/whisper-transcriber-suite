@@ -55,6 +55,15 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep Google Cloud batch preparation alive and honor cancellation before audio upload or paid submission.
 - Use the same CUDA device index for Parakeet recognition and GPU temperature monitoring.
 - Retry publishing completed whisper.cpp downloads when a scanner briefly locks the model file.
+- Prevent a second alignment install from starting and stop transcription setup when the app closes during a download.
+- Preserve the processing device and precision chosen in Advanced settings when Transcribe options change.
+- Keep a declined Accuracy change from switching models later when the language changes.
+- Start Web / LAN with the saved webhook secret when a newly typed secret is invalid.
+- Skip files already in the queue when startup recovery finishes loading the model.
+- Ask to load the model only once when re-running multiple selected Queue jobs.
+- Save a Web / LAN port typed into the port field, including when closing the app directly.
+- Apply the audio and video file check to file links opened from Finder.
+
 - Model downloads no longer fail on every retry with "The saved partial changed while it was detached": the app
   starts a fresh private download and clears old partials and abandoned files when it can verify they belong to the download (#22).
 - Keep a partial model download that another program replaces during recovery or publication, even when the size and timestamp match.

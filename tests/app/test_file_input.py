@@ -131,16 +131,19 @@ def test_the_ready_line_agrees_with_transcribe(tmp_path, no_probe: list[str]) ->
     assert file_ready_state(str(notes))[0] == "not_media"
 
 
-def test_finder_open_takes_audio_with_an_unlisted_extension(tmp_path, no_probe: list[str]) -> None:
-    call = tmp_path / "call.amr"
+@pytest.mark.parametrize("as_uri", [False, True])
+def test_finder_open_takes_audio_with_an_unlisted_extension(
+    tmp_path, no_probe: list[str], as_uri: bool,
+) -> None:
+    call = tmp_path / "phone call.amr"
     call.write_bytes(b"#!AMR\n")
     notes = tmp_path / "notes.txt"
     notes.write_text("x", encoding="utf-8")
     fake = _fake_app(_bulk_enqueue=lambda paths: len(paths))
-    App.open_paths(fake, [str(call)], require_media=True)  # type: ignore[arg-type]
+    App.open_paths(fake, [call.as_uri() if as_uri else str(call)], require_media=True)
     assert fake.fv.get() == str(call)
     fake = _fake_app(_bulk_enqueue=lambda paths: len(paths))
-    App.open_paths(fake, [str(notes)], require_media=True)  # type: ignore[arg-type]
+    App.open_paths(fake, [notes.as_uri() if as_uri else str(notes)], require_media=True)
     assert fake.fv.get() == ""
 
 
