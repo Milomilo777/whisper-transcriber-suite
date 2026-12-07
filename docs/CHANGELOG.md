@@ -4,6 +4,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+
+- Preview, apply, and undo subtitle line breaks in the transcript viewer. SRT, WebVTT, and ASS exports
+  keep the breaks and preserve timing.
+
 ### Changed
 
 - Expand the website comparison and add a guide to offline Whisper transcription on Windows.

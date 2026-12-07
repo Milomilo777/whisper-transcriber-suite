@@ -88,6 +88,20 @@ def normalize_text(text: object) -> str:
     return " ".join(cleaned.translate(_CONTROL_STRIP).split())
 
 
+def normalize_subtitle_text(text: object) -> str:
+    """Like :func:`normalize_text`, but preserves explicit line breaks.
+
+    Normalises ``\\r\\n`` and ``\\r`` to ``\\n``, collapses whitespace within
+    each line (stripping spaces around breaks), and drops empty or
+    whitespace-only lines so multiple breaks collapse into one and a cue
+    never contains a blank line. Input without ``\\r`` or ``\\n`` returns
+    the exact same string as :func:`normalize_text`.
+    """
+    raw = "" if text is None else str(text)
+    lines = map(normalize_text, raw.replace("\r\n", "\n").replace("\r", "\n").split("\n"))
+    return "\n".join(line for line in lines if line)
+
+
 #: Largest second count a writer accepts (~31,700 years); a bigger finite value is clamped.
 MAX_SECONDS = 1e12
 
@@ -179,24 +193,43 @@ def karaoke_tokens(seg: dict) -> list[tuple[dict, str, bool]] | None:
     words usable: the writer takes its spaces from ``text``, which also
     keeps CJK text (words without spaces) unspaced.
     """
+    tokens = _align_karaoke_tokens(seg, preserve_breaks=False)
+    if tokens is None:
+        return None
+    return [(w, token, bool(sep)) for w, token, sep in tokens]
+
+
+def karaoke_tokens_with_breaks(seg: dict) -> list[tuple[dict, str, str]] | None:
+    """Align ``words`` with ``text``, preserving explicit line breaks.
+
+    Returns ``(word, token, sep_before)`` where ``sep_before`` is ``""``,
+    ``" "`` or ``"\\n"`` (always ``""`` for the first token), or ``None``
+    when the words do not spell the text.
+    """
+    return _align_karaoke_tokens(seg, preserve_breaks=True)
+
+
+def _align_karaoke_tokens(seg: dict, *, preserve_breaks: bool) -> list[tuple[dict, str, str]] | None:
     words = seg.get("words") if isinstance(seg, dict) else None
     if not isinstance(words, list) or not words:
         return None
-    text = normalize_text(seg.get("text"))
+    normalize = normalize_subtitle_text if preserve_breaks else normalize_text
+    text = normalize(seg.get("text"))
     pos = 0
-    out: list[tuple[dict, str, bool]] = []
+    out: list[tuple[dict, str, str]] = []
     for w in words:
         if not isinstance(w, dict):
             continue
         token = normalize_text(w.get("word"))
         if not token:
             continue
-        space = pos < len(text) and text[pos] == " "
-        if space:
+        sep = ""
+        if pos < len(text) and text[pos] in (" ", "\n"):
+            sep = text[pos]
             pos += 1
         if not text.startswith(token, pos):
             return None
-        out.append((w, token, space))
+        out.append((w, token, sep if out else ""))
         pos += len(token)
     if not out or pos != len(text):
         return None

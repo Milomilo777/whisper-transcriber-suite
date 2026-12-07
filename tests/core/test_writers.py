@@ -30,6 +30,8 @@ from core.writers.base import (
     fmt_lrc_time,
     fmt_srt_time,
     fmt_vtt_time,
+    karaoke_tokens,
+    normalize_subtitle_text,
     normalize_text,
     sanitize_for_xml,
     speaker_prefix,
@@ -731,3 +733,199 @@ def test_docx_and_pdf_total_time_uses_the_start_when_the_last_end_is_missing():
     assert "01:00:00 total" in doc_xml
     pdf = fitz.open(stream=get_binary_writer("pdf")(segments, "a.wav"), filetype="pdf")
     assert "01:00:00 total" in "".join(page.get_text() for page in pdf)
+
+
+# ---------- Subtitle line breaks --------------------------------------------
+
+
+def test_normalize_subtitle_text_rules():
+    # Without line breaks, identical to normalize_text.
+    for sample in ("Hello   world", "  tabs\there  ", "", "   ", None, 42):
+        assert normalize_subtitle_text(sample) == normalize_text(sample)
+
+    # Normalizes CRLF / CR, strips spaces around breaks, collapses multiple breaks.
+    assert normalize_subtitle_text("Line 1\r\nLine 2") == "Line 1\nLine 2"
+    assert normalize_subtitle_text("Line 1\rLine 2") == "Line 1\nLine 2"
+    assert normalize_subtitle_text("  Line 1  \n  Line 2  ") == "Line 1\nLine 2"
+    assert normalize_subtitle_text("Line 1\n\n\nLine 2") == "Line 1\nLine 2"
+    assert normalize_subtitle_text("Line 1\n   \n\t\nLine 2") == "Line 1\nLine 2"
+    assert normalize_subtitle_text("\n\nOnly line\n\n") == "Only line"
+    assert normalize_subtitle_text("   \r\n  \n  ") == ""
+
+
+def test_alignment_for_other_consumers_keeps_historical_whitespace_matching():
+    word = {"word": "first second", "start": 1.0, "end": 2.0}
+    assert karaoke_tokens({"text": "first\nsecond", "words": [word]}) == [
+        (word, "first second", False)
+    ]
+
+
+@pytest.mark.parametrize(("lang", "line1", "line2"), [
+    ("en", "The quick brown fox jumps", "over the lazy dog"),
+    ("es", "El zorro marrón salta", "sobre el perro perezoso"),
+    ("zh", "今天天气非常好", "我们一起去公园散步吧"),
+    ("ja", "今日はとても良い天気なので", "公園を散歩しましょう"),
+    ("fa", "سلام دوستان عزیز امروز می‌خواهیم", "درباره Whisper صحبت کنیم"),
+])
+def test_srt_and_vtt_keep_line_breaks_across_scripts(lang, line1, line2):
+    segs = [{"start": 1.25, "end": 4.75, "text": f"{line1}\n{line2}"}]
+
+    srt_out = srt.write(segs)
+    assert srt_out == f"1\n00:00:01,250 --> 00:00:04,750\n{line1}\n{line2}\n"
+    # No empty line inside a cue (only the single trailing blank line after the cue).
+    assert "\n\n" not in srt_out.rstrip("\n")
+
+    vtt_out = vtt.write(segs)
+    assert vtt_out == f"WEBVTT\n\n00:00:01.250 --> 00:00:04.750\n{line1}\n{line2}\n"
+    cue_body = vtt_out.split("00:00:01.250 --> 00:00:04.750\n", 1)[1].rstrip("\n")
+    assert cue_body == f"{line1}\n{line2}"
+    assert "\n\n" not in cue_body
+
+
+def test_srt_and_vtt_normalize_crlf_and_collapse_breaks():
+    segs = [
+        {"start": 0.0, "end": 2.0, "text": "  First line \r\n\r\n   \n Second   line  "},
+        {"start": 2.5, "end": 4.0, "text": "Alpha\rBeta\n\nGamma"},
+    ]
+    srt_out = srt.write(segs)
+    assert srt_out == (
+        "1\n00:00:00,000 --> 00:00:02,000\nFirst line\nSecond line\n\n"
+        "2\n00:00:02,500 --> 00:00:04,000\nAlpha\nBeta\nGamma\n"
+    )
+    vtt_out = vtt.write(segs)
+    assert vtt_out == (
+        "WEBVTT\n\n"
+        "00:00:00.000 --> 00:00:02.000\nFirst line\nSecond line\n\n"
+        "00:00:02.500 --> 00:00:04.000\nAlpha\nBeta\nGamma\n"
+    )
+
+
+def test_vtt_karaoke_keeps_line_breaks_with_words():
+    # Words match across a line break: both karaoke timings and \n survive.
+    segs_en = [{
+        "start": 0.0,
+        "end": 4.0,
+        "text": "Hello world\nfoo bar",
+        "words": [
+            {"start": 0.0, "end": 1.0, "word": "Hello", "probability": 0.9},
+            {"start": 1.0, "end": 2.0, "word": "world", "probability": 0.9},
+            {"start": 2.0, "end": 3.0, "word": "foo", "probability": 0.9},
+            {"start": 3.0, "end": 4.0, "word": "bar", "probability": 0.9},
+        ],
+    }]
+    vtt_en = vtt.write(segs_en)
+    assert (
+        "<c>Hello</c> <00:00:01.000><c>world</c>\n"
+        "<00:00:02.000><c>foo</c> <00:00:03.000><c>bar</c>"
+    ) in vtt_en
+
+    # CJK where a single word token spans the line break: falls back to plain
+    # payload so the explicit line break still survives.
+    segs_zh = [{
+        "start": 0.0,
+        "end": 2.0,
+        "text": "你好\n世界",
+        "words": [{"start": 0.0, "end": 2.0, "word": "你好世界", "probability": 0.9}],
+    }]
+    vtt_zh = vtt.write(segs_zh)
+    assert "00:00:00.000 --> 00:00:02.000\n你好\n世界\n" in vtt_zh
+
+
+def test_cue_without_break_is_byte_identical_in_srt_vtt_ass():
+    from core.writers import ass
+
+    segs = [
+        {"start": 0.0, "end": 1.5, "text": "Hello   world"},
+        {
+            "start": 1.5,
+            "end": 3.25,
+            "text": "Second   line",
+            "words": [
+                {"start": 1.5, "end": 2.0, "word": "Second", "probability": 0.9},
+                {"start": 2.0, "end": 3.25, "word": "line", "probability": 0.8},
+            ],
+        },
+    ]
+    assert srt.write(segs) == (
+        "1\n00:00:00,000 --> 00:00:01,500\nHello world\n\n"
+        "2\n00:00:01,500 --> 00:00:03,250\nSecond line\n"
+    )
+    assert vtt.write(segs) == (
+        "WEBVTT\n\n"
+        "00:00:00.000 --> 00:00:01.500\nHello world\n\n"
+        "00:00:01.500 --> 00:00:03.250\n<c>Second</c> <00:00:02.000><c>line</c>\n"
+    )
+    ass_out = ass.write(segs)
+    dialogue_lines = [ln for ln in ass_out.splitlines() if ln.startswith("Dialogue:")]
+    assert dialogue_lines == [
+        "Dialogue: 0,0:00:00.00,0:00:01.50,Default,,0,0,0,,Hello world",
+        "Dialogue: 0,0:00:01.50,0:00:03.25,Default,,0,0,0,,{\\k50}Second {\\k125}line",
+    ]
+
+
+def test_other_writers_do_not_break_on_embedded_newline():
+    from core.writers import ass, elan, express_scribe, inqscribe
+
+    segs = [
+        {
+            "start": 0.0,
+            "end": 3.0,
+            "text": "First line\nSecond line",
+            "words": [
+                {"start": 0.0, "end": 0.7, "word": "First", "probability": 0.9},
+                {"start": 0.7, "end": 1.4, "word": "line", "probability": 0.9},
+                {"start": 1.4, "end": 2.2, "word": "Second", "probability": 0.9},
+                {"start": 2.2, "end": 3.0, "word": "line", "probability": 0.9},
+            ],
+        },
+        {"start": 3.5, "end": 5.0, "text": "Plain\nBreak"},
+    ]
+
+    # ASS uses \N hard break and keeps every Dialogue on a single physical line.
+    ass_out = ass.write(segs)
+    dialogues = [ln for ln in ass_out.splitlines() if ln.startswith("Dialogue:")]
+    assert len(dialogues) == 2
+    assert "\\N" in dialogues[0]
+    assert dialogues[1].endswith(",Plain\\NBreak")
+
+    # Single-line formats flatten \n to a space and keep one row per segment.
+    txt_lines = txt.write(segs).strip().split("\n")
+    assert txt_lines == ["First line Second line", "Plain Break"]
+
+    tsv_lines = tsv.write(segs).strip().split("\n")
+    assert len(tsv_lines) == 3
+    assert tsv_lines[1].split("\t")[2] == "First line Second line"
+
+    lrc_lines = lrc.write(segs).strip().split("\n")
+    assert lrc_lines == ["[00:00.00]First line Second line", "[00:03.50]Plain Break"]
+
+    md_out = md.write(segs, "clip.mp4")
+    assert "First line Second line" in md_out
+    assert "Plain Break" in md_out
+
+    assert express_scribe.write(segs).strip().splitlines() == [
+        "[00:00:00] First line Second line",
+        "[00:00:04] Plain Break",
+    ]
+    assert inqscribe.write(segs).strip().splitlines() == [
+        "[00:00:00.00]First line Second line",
+        "[00:00:03.50]Plain Break",
+    ]
+
+    # JSON preserves the explicit \n as valid JSON.
+    parsed_json = json.loads(json_writer.write(segs))
+    assert parsed_json[0]["text"] == "First line\nSecond line"
+    assert parsed_json[1]["text"] == "Plain\nBreak"
+
+    # OTR, ELAN, DOCX remain valid and flatten the break.
+    otr_payload = json.loads(otr.write(segs, "clip.mp4"))
+    assert "\n" not in otr_payload["text"]
+    assert "First line Second line" in otr_payload["text"]
+
+    eaf_out = elan.write(segs, "clip.mp4")
+    assert "First line Second line" in eaf_out
+
+    docx_bytes = docx_writer.write_bytes(segs, "clip.mp4")
+    assert docx_bytes[:4] == b"PK\x03\x04"
+    doc_xml = zipfile.ZipFile(io.BytesIO(docx_bytes)).read("word/document.xml").decode("utf-8")
+    assert "First line Second line" in doc_xml

@@ -32,7 +32,7 @@ class Widget:
 @pytest.mark.parametrize('factor', [1, 2])
 @pytest.mark.parametrize('cue', ['Segment de subtítols', 'Titulkový blok', 'Undertekstblok'])
 def test_quality_heading_fits_measured_font_without_collapsing_other_columns(monkeypatch, factor, cue):
-    for name in ['Frame', 'Label', 'Combobox', 'Treeview', 'Scrollbar']:
+    for name in ['Frame', 'Label', 'Combobox', 'Treeview', 'Scrollbar', 'Button']:
         monkeypatch.setattr(tv.ttk, name, Widget)
     monkeypatch.setattr(tv.tk, 'StringVar', lambda **kwargs: object())
     monkeypatch.setattr(tv, 'px', lambda n: n * factor)
@@ -54,7 +54,7 @@ def test_quality_heading_fits_measured_font_without_collapsing_other_columns(mon
 @pytest.mark.parametrize('locale', ['bg', 'el'])
 def test_quality_severity_fits_translated_cells_and_row_font(monkeypatch, factor, locale):
     messages = json.loads((Path(tv.__file__).parents[1] / 'locales' / (locale + '.json')).read_text(encoding='utf-8'))['messages']
-    for name in ['Frame', 'Label', 'Combobox', 'Treeview', 'Scrollbar']:
+    for name in ['Frame', 'Label', 'Combobox', 'Treeview', 'Scrollbar', 'Button']:
         monkeypatch.setattr(tv.ttk, name, Widget)
     monkeypatch.setattr(tv.tk, 'StringVar', lambda **kwargs: object())
     monkeypatch.setattr(tv, 'px', lambda n: n * factor)

@@ -1485,6 +1485,59 @@ def test_quality_panel_refresh_select_and_non_destructive(tmp_path):
         root.destroy()
 
 
+def test_quality_preview_undo_and_save_regenerates_multiline_exports(tmp_path, monkeypatch):
+    from app.dialogs import transcript_viewer as tv, viewer_exports
+
+    parts = ("今天天气非常好", "我们一起去", "公园散步吧")
+    segments = [{
+        "start": 1.0, "end": 6.0, "text": "".join(parts),
+        "words": [{"word": word, "start": i + 1.0, "end": i + 2.0, "probability": 0.99}
+                  for i, word in enumerate(parts)],
+    }]
+    path = tmp_path / "字幕 فارسی.json"
+    path.write_text(json.dumps(segments, ensure_ascii=False), encoding="utf-8")
+    for fmt in ("srt", "vtt"):
+        path.with_suffix(f".{fmt}").write_bytes(viewer_exports.render_bytes(fmt, segments, ""))
+    monkeypatch.setattr(tv, "notify", lambda *a, **k: None)
+    monkeypatch.setattr(tv, "show_error", lambda *a, **k: pytest.fail(str(a[1:])))
+    root = tk.Tk()
+    root.withdraw()
+    viewer = tv.TranscriptViewer(root, str(path), language="zh")
+    try:
+        row = next(str(i) for i, issue in enumerate(viewer._qc_issues)
+                   if issue.code == "line_too_long")
+        assert viewer._qc_apply_break_btn.instate(["disabled"])
+        viewer._qc_tree.selection_set(row)
+        viewer._on_qc_select(None)
+        expected = parts[0] + "\n" + "".join(parts[1:])
+        assert viewer._qc_preview_var.get().endswith(expected)
+        assert viewer._qc_apply_break_btn.instate(["!disabled"])
+        assert viewer.segments == segments
+
+        viewer._qc_apply_break_btn.invoke()
+        assert viewer.segments[0]["text"] == expected
+        assert viewer.tree.item("0", "values")[2] == expected.replace("\n", " ")
+        assert viewer._qc_apply_break_btn.instate(["disabled"])
+        assert json.loads(path.read_text(encoding="utf-8")) == segments
+        viewer._undo_edit()
+        assert viewer.segments == segments
+        viewer._redo_edit()
+        viewer._save_changes()
+        assert viewer._export_idle.wait(10)
+        saved = viewer_exports.segments_from_json(path.read_text(encoding="utf-8"))
+        assert saved == [{**segments[0], "text": expected}]
+        assert path.with_suffix(".srt").read_text(encoding="utf-8") == (
+            f"1\n00:00:01,000 --> 00:00:06,000\n{expected}\n"
+        )
+        assert path.with_suffix(".vtt").read_text(encoding="utf-8") == (
+            f"WEBVTT\n\n00:00:01.000 --> 00:00:06.000\n<c>{parts[0]}</c>\n"
+            f"<00:00:02.000><c>{parts[1]}</c><00:00:03.000><c>{parts[2]}</c>\n"
+        )
+    finally:
+        viewer.destroy()
+        root.destroy()
+
+
 def test_quality_language_thresholds_and_empty_state(tmp_path):
     from app.dialogs.transcript_viewer import TranscriptViewer
 
