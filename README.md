@@ -139,13 +139,13 @@ Prefer to see it first? [Watch the step-by-step video tour](https://www.youtube.
 </div>
 
 - **Local engines:** [faster-whisper](https://github.com/SYSTRAN/faster-whisper)
-  (default), MLX Whisper, whisper.cpp and NVIDIA Parakeet, for the many languages Whisper
+  (default on Windows, Linux and Intel Macs), MLX Whisper, whisper.cpp and NVIDIA Parakeet, for the many languages Whisper
   recognises. Uses an NVIDIA GPU through CUDA, or the GPU of Apple-silicon Macs through MLX, when it can,
   otherwise the CPU.
 - **The app in your language:** menus, buttons and messages in 42 languages
   (machine-translated; corrections welcome). It follows your
-  system language, or you pick one in Advanced settings. Windows and macOS offer Persian, Arabic
-  and Hebrew.
+  system language, or you pick one in Advanced settings. Persian, Arabic and Hebrew are offered on Windows and macOS.
+  Linux offers Persian and Arabic when text shaping is available.
 - **14 output formats:** SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX and
   PDF, plus the oTranscribe, ELAN, InqScribe and Express Scribe formats. DOCX
   and PDF draw most scripts with the system's fonts, and Persian, Arabic and Urdu read right to left
@@ -227,8 +227,8 @@ desktop app.
 
 ### Engines
 
-Pick an engine in **Advanced settings → Model & engine**. Four local engines include MLX on Apple silicon, and both cloud
-engines are opt-in.
+Pick an engine in **Advanced settings → Model & engine**. Four run on your computer, including MLX Whisper on Apple silicon.
+Two optional cloud engines exist for people who want them and stay off unless you choose them.
 
 | Engine | Where it runs | Notes |
 |---|---|---|
@@ -309,7 +309,8 @@ the computer and the app runs its default Whisper engine.
   original if it removed speech. It uses the bundled ffmpeg only ([docs/DENOISE.md](docs/DENOISE.md)).
 - **Word-timing refinement** (optional, stable-ts, about 700 MB on first use) tightens word timestamps to
   about ±50 ms at 10–30% more time.
-- A no-speech run saves the selected empty outputs and notes why in history, queue and result card.
+- A recording with no speech saves the selected output files without any transcribed speech.
+  The history, the queue and the result card say why.
 
 ## Accuracy and speed
 
@@ -378,7 +379,9 @@ Slovenščina, Lietuvių, 简体中文, 繁體中文, 日本語, 한국어, Ti�
 - Hindi was reviewed by a native speaker; the other 40 translations are machine-made.
   Corrections are welcome: [docs/TRANSLATING.md](docs/TRANSLATING.md).
 - The app follows your system's display language, or you pick one in **Advanced settings → App behaviour**.
-- Persian, Arabic and Hebrew mirror tabs, lists, scroll bars, dialogs, tick boxes and viewer panes where offered.
+- Persian, Arabic and Hebrew are offered on Windows and macOS, where the whole window mirrors right to left,
+  including tabs, lists, scroll bars, dialogs, tick boxes and the viewer's panes.
+  On Linux, Persian and Arabic also mirror the window when text shaping is available.
   Paths, links, times and numbers stay left to right.
 - The website is published in the same 42 languages, and this README in 41 translations (links at the top).
 
@@ -853,7 +856,8 @@ cards are supported.
   **Open** → **Open**. On macOS 15 and newer, open **System Settings → Privacy & Security** and click
   **Open Anyway**.
 - The website has a one-line Terminal installer that picks the right `.dmg` for your Mac.
-- The Mac app uses CPU on Intel and can use MLX on arm64. It is built without whisper.cpp and the optional
+- The Mac app runs on the CPU on Intel Macs and can use the GPU through MLX on Apple silicon.
+  CUDA is unavailable on supported macOS versions. It is built without whisper.cpp and the optional
   word-timing refinement, and cannot install extra Python packages, so features that install one on first use
   (Parakeet, voice cloning) need Windows or a source install.
 
@@ -925,7 +929,7 @@ and what was not checked are in [docs/COMPARISON.md](docs/COMPARISON.md)):
 | Windows | installer and portable ZIP | installer and ZIP | installer | yes | installers | Microsoft Store |
 | macOS | Apple silicon and Intel, not notarized | notarized | Apple silicon and Intel | Apple silicon | Apple silicon | |
 | Linux | from source with a script | Flatpak, tar.gz | .deb, .rpm | Flatpak, Snap, AppImage | tar.gz or source | Flathub |
-| GPU | CUDA, MLX | CUDA, Vulkan | NVIDIA, AMD, Intel, CoreML | CUDA, Apple silicon, Vulkan | CUDA | CUDA |
+| GPU | NVIDIA CUDA, Apple silicon (MLX) | CUDA, Vulkan | NVIDIA, AMD, Intel, CoreML | CUDA, Apple silicon, Vulkan | CUDA | CUDA |
 
 **Pick this app** for one tool that combines file transcription, a live microphone (and system audio on
 Windows), video downloads, a watched folder, 14 output formats and a local-network mode with an
@@ -964,7 +968,7 @@ app off the network and shows whether any connection is open.
 
 ### Does it upload my audio or video anywhere?
 
-No, not by default. faster-whisper, MLX Whisper, whisper.cpp and Parakeet all run locally. Audio leaves only
+No, not by default. faster-whisper, MLX Whisper, whisper.cpp and NVIDIA Parakeet all run on your computer. Audio leaves only
 if you pick one of the two optional cloud engines (Gemini API or Google Cloud Speech-to-Text), and transcript
 text only if you connect a remote AI provider yourself.
 
@@ -1020,7 +1024,8 @@ languages a model trained for that language is suggested.
 ### Which languages is the app itself in?
 
 42 interface languages. Hindi was reviewed by a native speaker; the other translations are machine-made.
-Windows/macOS mirror Persian, Arabic and Hebrew, and Linux can mirror Persian and Arabic.
+Persian, Arabic and Hebrew are offered on Windows and macOS, where the window mirrors right to left.
+Persian and Arabic are also offered on Linux when text shaping is available, with the same right-to-left layout.
 
 ### Can it transcribe YouTube videos?
 
@@ -1079,7 +1084,8 @@ library and Open WebUI) and an MCP endpoint for AI assistants, all served from y
 ### Does it work on a Mac?
 
 Yes. There are `.dmg` files for Apple silicon (macOS 14 or newer) and for Intel Macs (macOS 12 or newer). The
-app is not notarized, so you approve it once on first launch. MLX works on arm64.
+app is not notarized, so you approve it once on first launch. It runs on the CPU on Intel Macs.
+On Apple silicon it can use the GPU through MLX or run on the CPU.
 
 ### Does it work on Linux?
 
