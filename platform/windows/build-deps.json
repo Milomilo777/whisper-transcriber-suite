@@ -12,11 +12,11 @@
     },
     {
       "name": "msvc-runtime",
-      "version": "Microsoft Visual C++ 2015-2022 runtime 14.44.35211 (x64): msvcp140.dll and msvcp140_1.dll, taken from the msvc-runtime 14.44.35112 wheel for CPython 3.11 / win_amd64",
+      "version": "Microsoft Visual C++ 2015-2022 runtime 14.44.35211 (x64): msvcp140.dll, msvcp140_1.dll, msvcp140_atomic_wait.dll and vcruntime140_threads.dll, taken from the msvc-runtime 14.44.35112 wheel for CPython 3.11 / win_amd64",
       "url": "https://files.pythonhosted.org/packages/ce/92/5a10262c2a489d5854f96d69e287923d6f720c4935dd26634deb7a5426e9/msvc_runtime-14.44.35112-cp311-cp311-win_amd64.whl",
       "size": 1921911,
       "sha256": "aba7fbe71897d25ed53fbb7f391e9f50289378a8a9ae218ba18530c663448391",
-      "hash_source": "PyPI file digest (JSON API, /pypi/msvc-runtime/14.44.35112/json) and a download hashed on 2026-10-09; each DLL below has a valid Microsoft Authenticode signature (Get-AuthenticodeSignature, 2026-10-09), and the wheel's vcruntime140.dll and vcruntime140_1.dll are byte for byte the ones in the pinned python-build-standalone release above",
+      "hash_source": "PyPI file digest (JSON API, /pypi/msvc-runtime/14.44.35112/json) and a download hashed on 2026-10-09; each DLL below has a valid Microsoft Authenticode signature, and the wheel's vcruntime140.dll and vcruntime140_1.dll are byte for byte the ones in the pinned python-build-standalone release above",
       "explicit": true,
       "files": [
         {
@@ -28,6 +28,16 @@
           "member": "msvc_runtime-14.44.35112.data/data/msvcp140_1.dll",
           "to": "python/msvcp140_1.dll",
           "sha256": "bfad5aef4c63a669e3c140655cdfdf395b6c979b400a447bd5dcb65ed8826c3d"
+        },
+        {
+          "member": "msvc_runtime-14.44.35112.data/data/msvcp140_atomic_wait.dll",
+          "to": "python/msvcp140_atomic_wait.dll",
+          "sha256": "640b2aefced484d0368eea5bdd06addd0658a3a70a49256e560d6923b404a479"
+        },
+        {
+          "member": "msvc_runtime-14.44.35112.data/data/vcruntime140_threads.dll",
+          "to": "python/vcruntime140_threads.dll",
+          "sha256": "219915cf20822f34d5e7c1fdd4e21ae7f3396881096c51036225fb8f84b47afa"
         }
       ]
     },

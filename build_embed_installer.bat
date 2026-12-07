@@ -58,13 +58,11 @@ if errorlevel 1 (
   exit /b 3
 )
 
-REM The Visual C++ runtime DLLs the native packages import (ctranslate2 and onnxruntime need
-REM msvcp140.dll and msvcp140_1.dll) are NOT in the python-build-standalone tree, which carries
-REM only vcruntime140*.dll. A Windows 10 PC without the "Visual C++ 2015-2022 Redistributable"
-REM would fail to load the speech engines. Microsoft allows shipping these files unmodified with
-REM an application (app-local deployment, see THIRD_PARTY_NOTICES.md); they go next to
-REM vcruntime140.dll in python\, the folder that is searched first for every extension module and
-REM for the DLLs it imports. Pinned (size + SHA-256) in platform\windows\build-deps.json.
+REM The Python distribution supplies vcruntime140.dll and vcruntime140_1.dll. The pinned
+REM app-local runtime adds MSVC DLLs used by native packages, including msvcp140_atomic_wait.dll
+REM and vcruntime140_threads.dll for the on-demand PyTorch wheel. The files go next to python.exe
+REM so the Windows loader can resolve these imports on a PC without the Visual C++ Redistributable.
+REM See THIRD_PARTY_NOTICES.md and platform\windows\build-deps.json.
 echo [embed] adding the pinned Visual C++ runtime DLLs to python\ (app-local, SHA-256 checked)
 python "%ROOT%tools\fetch_windows_build_deps.py" --select msvc-runtime --root "%BUILD%"
 if errorlevel 1 (
