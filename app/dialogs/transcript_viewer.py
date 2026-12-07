@@ -64,7 +64,7 @@ from core import segment_ops, subtitle_edit, subtitle_qc
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key
 from core.search import find_folded_span, folded_contains, replace_folded
-from core.writers.base import words_match_text
+from core.writers.base import karaoke_tokens_with_breaks, words_match_text
 
 if TYPE_CHECKING:
     from core.history import HistoryDB
@@ -1292,12 +1292,12 @@ class TranscriptViewer(tk.Toplevel):
         qc_actions.pack(fill="x", pady=(6, 0))
         self._qc_apply_break_btn = ttk.Button(
             qc_actions, text=_("Apply line break"),
-            command=self._apply_selected_line_break, state="disabled",
+            command=lambda: self._apply_selected_line_break(), state="disabled",
         )
         self._qc_apply_break_btn.pack(side="left")
         self._qc_apply_all_breaks_btn = ttk.Button(
             qc_actions, text=_("Apply all line breaks"),
-            command=self._apply_all_line_breaks, state="disabled",
+            command=lambda: self._apply_all_line_breaks(), state="disabled",
         )
         self._qc_apply_all_breaks_btn.pack(side="left", padx=(6, 0))
         self._qc_tree.bind("<<TreeviewSelect>>", self._on_qc_select)
@@ -1309,7 +1309,8 @@ class TranscriptViewer(tk.Toplevel):
         language = profile or _language_code(self.language)
         # Match the editor's defensive text display, without changing the original data.
         cues = [{"start": seg.get("start"), "end": seg.get("end"),
-                 "text": _seg_text(seg)} for seg in self.segments]
+                 "text": _seg_text(seg), "words": seg.get("words")}
+                for seg in self.segments]
         snapshot = (language, cues)
         if snapshot == self._qc_snapshot:
             return  # search filtering does not rerun checks or erase the selection
@@ -1334,18 +1335,10 @@ class TranscriptViewer(tk.Toplevel):
                         errors=errors, warnings=len(self._qc_issues) - errors)
         self._qc_summary_var.set(summary)
         self._qc_detail_var.set(_("Select a finding to show its cue and seek media."))
-        if hasattr(self, "_qc_preview_var"):
-            self._qc_preview_var.set("")
-        if hasattr(self, "_qc_apply_break_btn"):
-            self._qc_apply_break_btn.state(["disabled"])
-        if hasattr(self, "_qc_apply_all_breaks_btn"):
-            has_suggestions = any(
-                issue.code == "line_too_long" and issue.suggestion
-                for issue in self._qc_issues
-            )
-            self._qc_apply_all_breaks_btn.state(
-                ["!disabled"] if has_suggestions else ["disabled"]
-            )
+        self._qc_preview_var.set("")
+        self._qc_apply_break_btn.state(["disabled"])
+        has_suggestions = any(issue.suggestion for issue in self._qc_issues)
+        self._qc_apply_all_breaks_btn.state(["!disabled"] if has_suggestions else ["disabled"])
         for row, issue in enumerate(self._qc_issues):
             self._qc_tree.insert("", "end", iid=str(row), values=(
                 issue.index + 1, _("Error") if issue.severity == "error" else _("Warning"),
@@ -1354,10 +1347,8 @@ class TranscriptViewer(tk.Toplevel):
     def _on_qc_select(self, _event: tk.Event | None) -> None:
         selected = self._qc_tree.selection()
         if not selected:
-            if hasattr(self, "_qc_preview_var"):
-                self._qc_preview_var.set("")
-            if hasattr(self, "_qc_apply_break_btn"):
-                self._qc_apply_break_btn.state(["disabled"])
+            self._qc_preview_var.set("")
+            self._qc_apply_break_btn.state(["disabled"])
             return
         try:
             issue = self._qc_issues[int(selected[0])]
@@ -1371,14 +1362,11 @@ class TranscriptViewer(tk.Toplevel):
         self._qc_detail_var.set(_("Cue {cue} at {time}: {message}",
                                   cue=idx + 1, time=(_fmt_hms_ms(start) if start is not None else
                                                     _("invalid or out of range")), message=issue.message))
-        has_break = issue.code == "line_too_long" and bool(issue.suggestion)
-        if hasattr(self, "_qc_preview_var"):
-            self._qc_preview_var.set(
-                _("Suggested break:\n{preview}", preview="\n".join(issue.suggestion))
-                if has_break and issue.suggestion else ""
-            )
-        if hasattr(self, "_qc_apply_break_btn"):
-            self._qc_apply_break_btn.state(["!disabled"] if has_break else ["disabled"])
+        suggestion = issue.suggestion
+        self._qc_preview_var.set(
+            _("Suggested break:\n{preview}", preview="\n".join(suggestion)) if suggestion else ""
+        )
+        self._qc_apply_break_btn.state(["!disabled"] if suggestion else ["disabled"])
         item = str(idx)
         if not self.tree.exists(item):
             self.search_var.set("")
@@ -1445,17 +1433,21 @@ class TranscriptViewer(tk.Toplevel):
             "success",
         )
 
-    def _confirm_apply_line_break(self, index: int, suggestion: tuple[str, ...]) -> None:
-        if getattr(self, "_closing", False) or not 0 <= index < len(self.segments):
+    def _confirm_apply_line_break(
+        self, index: int, original: dict[str, Any], suggestion: tuple[str, ...],
+    ) -> None:
+        if (self._closing or index >= len(self.segments)
+                or self.segments[index] is not original
+                or self._qc_suggestion_for_cue(index) != suggestion):
             return
-        original = self.segments[index]
         if not messagebox.askyesno(
             _("Apply line break"),
-            _("Break this cue into two lines?\n\n{preview}", preview="\n".join(suggestion)),
+            _("Suggested break:\n{preview}", preview="\n".join(suggestion)),
             parent=self,
         ):
             return
-        if index < len(self.segments) and self.segments[index] is original:
+        if (not self._closing and index < len(self.segments) and self.segments[index] is original
+                and self._qc_suggestion_for_cue(index) == suggestion):
             self._apply_cue_line_break(index, suggestion)
 
     def _build_media_panel(self, parent: ttk.Frame) -> None:
@@ -2415,7 +2407,8 @@ class TranscriptViewer(tk.Toplevel):
                 "",
                 "end",
                 iid=str(idx),
-                values=(_fmt_hms(_seg_float(seg, "start")), speaker, text),
+                values=(_fmt_hms(_seg_float(seg, "start")), speaker,
+                        text.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")),
                 tags=tags,
             )
         self._refresh_caption()
@@ -2501,7 +2494,7 @@ class TranscriptViewer(tk.Toplevel):
         if line_break is not None:
             menu.add_command(
                 label=_("Apply line break…"),
-                command=lambda i=idx, s=line_break: self._confirm_apply_line_break(i, s),
+                command=lambda: self._confirm_apply_line_break(idx, seg, line_break),
             )
         menu.add_command(
             label=_("Edit timestamp..."),
@@ -3439,9 +3432,13 @@ class TranscriptViewer(tk.Toplevel):
             self._set_active_segment(active_idx)
 
         seg = self.segments[active_idx]
+        text = _seg_text(seg)
         words = _seg_words(seg)
-        if not words or not words_match_text(seg):
-            self._words_lbl.configure(text=_seg_text(seg).strip())
+        multiline = "\n" in text or "\r" in text
+        aligned = karaoke_tokens_with_breaks(seg) if multiline else None
+        has_timing = aligned is not None if multiline else words_match_text(seg)
+        if not words or not has_timing:
+            self._words_lbl.configure(text=text.strip())
             return
         # Find the active word inside the segment. Non-dict entries are
         # skipped for the same reason as in _segment_min_probability: a
@@ -3462,6 +3459,13 @@ class TranscriptViewer(tk.Toplevel):
         if active_w_idx == self._active_word_idx:
             return
         self._active_word_idx = active_w_idx
+        if aligned is not None:
+            active_word = words[active_w_idx] if active_w_idx is not None else None
+            self._words_lbl.configure(text="".join(
+                f"{sep}[{token}]" if word is active_word else sep + token
+                for word, token, sep in aligned
+            ))
+            return
         # Build the karaoke string. Active word wrapped in […].
         parts: list[str] = []
         for w_idx, w in enumerate(words):

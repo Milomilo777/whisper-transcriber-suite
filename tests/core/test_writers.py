@@ -30,6 +30,7 @@ from core.writers.base import (
     fmt_lrc_time,
     fmt_srt_time,
     fmt_vtt_time,
+    karaoke_tokens,
     normalize_subtitle_text,
     normalize_text,
     sanitize_for_xml,
@@ -752,11 +753,19 @@ def test_normalize_subtitle_text_rules():
     assert normalize_subtitle_text("   \r\n  \n  ") == ""
 
 
+def test_alignment_for_other_consumers_keeps_historical_whitespace_matching():
+    word = {"word": "first second", "start": 1.0, "end": 2.0}
+    assert karaoke_tokens({"text": "first\nsecond", "words": [word]}) == [
+        (word, "first second", False)
+    ]
+
+
 @pytest.mark.parametrize(("lang", "line1", "line2"), [
     ("en", "The quick brown fox jumps", "over the lazy dog"),
+    ("es", "El zorro marrón salta", "sobre el perro perezoso"),
     ("zh", "今天天气非常好", "我们一起去公园散步吧"),
     ("ja", "今日はとても良い天気なので", "公園を散歩しましょう"),
-    ("fa", "سلام دوستان عزیز امروز می‌خواهیم", "درباره یک موضوع مهم صحبت کنیم"),
+    ("fa", "سلام دوستان عزیز امروز می‌خواهیم", "درباره Whisper صحبت کنیم"),
 ])
 def test_srt_and_vtt_keep_line_breaks_across_scripts(lang, line1, line2):
     segs = [{"start": 1.25, "end": 4.75, "text": f"{line1}\n{line2}"}]

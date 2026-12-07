@@ -33,6 +33,7 @@ from urllib.request import url2pathname
 from xml.sax.saxutils import unescape as xml_unescape
 
 from app.i18n import _
+from core.writers.base import normalize_text
 
 logger = logging.getLogger(__name__)
 
@@ -289,6 +290,18 @@ class _CannotCheck(Exception):
     """A writer failed while rebuilding a file to compare it."""
 
 
+def _legacy_subtitle_segments(segments: list[dict[str, Any]]) -> list[dict[str, Any]] | None:
+    """Recreate the flat cue text used in older SRT, VTT and ASS exports."""
+    flattened = None
+    for index, segment in enumerate(segments):
+        text = segment.get("text")
+        if isinstance(text, str) and ("\n" in text or "\r" in text):
+            if flattened is None:
+                flattened = segments.copy()
+            flattened[index] = {**segment, "text": normalize_text(text)}
+    return flattened
+
+
 def _matching_audio_path(
     fmt: str, raw: bytes, segments: list[dict[str, Any]], media_path: str | None,
 ) -> str | None:
@@ -299,11 +312,19 @@ def _matching_audio_path(
     for audio_path in audio_path_candidates(fmt, raw, media_path):
         try:
             rendered = render_bytes(fmt, segments, audio_path)
+            if signature(fmt, rendered) == wanted:
+                return audio_path
+            if fmt in ("srt", "vtt", "ass"):
+                # A saved transcript can predate multiline exports. Require
+                # the same full-file match before adopting a legacy sibling.
+                legacy = _legacy_subtitle_segments(segments)
+                if legacy is not None:
+                    rendered = render_bytes(fmt, legacy, audio_path)
+                    if signature(fmt, rendered) == wanted:
+                        return audio_path
         except Exception as e:  # noqa: BLE001 - a writer bug must not block the viewer
             logger.warning("Could not render %s: %s", fmt, e, exc_info=True)
             raise _CannotCheck(fmt) from e
-        if signature(fmt, rendered) == wanted:
-            return audio_path
     return None
 
 

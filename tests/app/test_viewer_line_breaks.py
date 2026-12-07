@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from types import SimpleNamespace
 from typing import Any
 
 from app.dialogs import transcript_viewer as tv
@@ -23,7 +24,7 @@ def _make_viewer(
     viewer._find_dialog = None
     limits = subtitle_qc.limits_for_language(language)
     viewer._qc_issues = subtitle_qc.check_segments(segments, limits=limits)
-    viewer._populate_listbox = lambda: None  # type: ignore[method-assign]
+    viewer._populate_listbox = lambda: None
     return viewer
 
 
@@ -71,8 +72,9 @@ def test_apply_line_break_and_undo_redo_preserves_words_and_times():
 
 
 def test_apply_line_break_cjk_keeps_words_intact():
-    # A CJK word token spanning the break must NOT be discarded when applying a line break.
-    words = [{"start": 0.0, "end": 4.0, "word": "今天天气非常好我们一起去公园散步吧", "probability": 0.95}]
+    parts = ["今天天气非常好", "我们一起去", "公园散步吧"]
+    words = [{"start": i, "end": i + 1, "word": word, "probability": 0.95}
+             for i, word in enumerate(parts)]
     segments = [{
         "start": 0.0,
         "end": 4.0,
@@ -84,8 +86,7 @@ def test_apply_line_break_cjk_keeps_words_intact():
     assert suggestion is not None
 
     assert viewer._apply_cue_line_break(0, suggestion) is True
-    assert viewer.segments[0]["text"].count("\n") == 1
-    assert viewer.segments[0]["text"].replace("\n", "") == "今天天气非常好我们一起去公园散步吧"
+    assert viewer.segments[0]["text"] == parts[0] + "\n" + "".join(parts[1:])
     assert viewer.segments[0]["words"] == words
 
 
@@ -125,3 +126,44 @@ def test_apply_line_break_guards_when_closing_or_out_of_range():
     viewer._closing = True
     assert viewer._apply_cue_line_break(0, suggestion) is False
     assert viewer.segments[0]["text"].count("\n") == 0
+
+
+def test_context_menu_callback_cannot_wrap_a_replacement_cue(monkeypatch):
+    text = "The quick brown fox jumps over the lazy dog and runs away"
+    viewer = _make_viewer([{"start": 0.0, "end": 5.0, "text": text}])
+    viewer.tree = SimpleNamespace(
+        identify_row=lambda _y: "0", selection_set=lambda _row: None, exists=lambda _row: False,
+    )
+    commands = {}
+    menu = SimpleNamespace(
+        add_command=lambda label, command, **_kw: commands.update({label: command}),
+        tk_popup=lambda *_a: None, grab_release=lambda: None,
+        after=lambda *_a: None, destroy=lambda: None,
+    )
+    monkeypatch.setattr(tv.tk, "Menu", lambda *_a, **_kw: menu)
+    prompts = []
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **_kw: prompts.append(a) or True)
+
+    viewer._on_segment_right_click(SimpleNamespace(y=0, x_root=0, y_root=0))
+    replacement = [{"start": 8.0, "end": 13.0, "text": text}]
+    viewer.segments = replacement
+    next(command for label, command in commands.items() if label.startswith("Apply line break"))()
+
+    assert prompts == []
+    assert viewer.segments == replacement
+
+
+def test_karaoke_caption_keeps_break_when_highlighting_a_word():
+    viewer = _make_viewer([{
+        "start": 0.0, "end": 2.0, "text": "Hello\nworld",
+        "words": [{"word": "Hello", "start": 0.0, "end": 1.0},
+                  {"word": "world", "start": 1.0, "end": 2.0}],
+    }])
+    viewer._active_segment_idx = 0
+    viewer._active_word_idx = None
+    captions = []
+    viewer._words_lbl = SimpleNamespace(configure=lambda *, text: captions.append(text))
+
+    viewer._update_karaoke(1.5)
+
+    assert captions == ["Hello\n[world]"]

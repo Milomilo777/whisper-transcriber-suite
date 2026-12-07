@@ -97,9 +97,8 @@ def normalize_subtitle_text(text: object) -> str:
     never contains a blank line. Input without ``\\r`` or ``\\n`` returns
     the exact same string as :func:`normalize_text`.
     """
-    cleaned = replace_lone_surrogates("" if text is None else str(text))
-    cleaned = cleaned.translate(_CONTROL_STRIP).replace("\r\n", "\n").replace("\r", "\n")
-    lines = [" ".join(part.split()) for part in cleaned.split("\n")]
+    raw = "" if text is None else str(text)
+    lines = map(normalize_text, raw.replace("\r\n", "\n").replace("\r", "\n").split("\n"))
     return "\n".join(line for line in lines if line)
 
 
@@ -194,7 +193,7 @@ def karaoke_tokens(seg: dict) -> list[tuple[dict, str, bool]] | None:
     words usable: the writer takes its spaces from ``text``, which also
     keeps CJK text (words without spaces) unspaced.
     """
-    tokens = karaoke_tokens_with_breaks(seg)
+    tokens = _align_karaoke_tokens(seg, preserve_breaks=False)
     if tokens is None:
         return None
     return [(w, token, bool(sep)) for w, token, sep in tokens]
@@ -207,10 +206,15 @@ def karaoke_tokens_with_breaks(seg: dict) -> list[tuple[dict, str, str]] | None:
     ``" "`` or ``"\\n"`` (always ``""`` for the first token), or ``None``
     when the words do not spell the text.
     """
+    return _align_karaoke_tokens(seg, preserve_breaks=True)
+
+
+def _align_karaoke_tokens(seg: dict, *, preserve_breaks: bool) -> list[tuple[dict, str, str]] | None:
     words = seg.get("words") if isinstance(seg, dict) else None
     if not isinstance(words, list) or not words:
         return None
-    text = normalize_subtitle_text(seg.get("text"))
+    normalize = normalize_subtitle_text if preserve_breaks else normalize_text
+    text = normalize(seg.get("text"))
     pos = 0
     out: list[tuple[dict, str, str]] = []
     for w in words:
