@@ -140,6 +140,8 @@ class TranscriptionTask:
         # Why a failed attempt failed, in the UI language, for the Queue's
         # line under the selected row; cleared at every dispatch too.
         self.error_reason: str = ""
+        # Model name/slug the worker was running when this attempt failed.
+        self.failed_model: str = ""
         # Closed, best-effort usage-statistics clue for this attempt only.
         self.failure_clue: dict[str, str] | None = None
         # Class, allow-listed frames and message SHAPE of the failure (core.diagnostic); only offered, never auto-sent.

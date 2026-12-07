@@ -3018,6 +3018,20 @@ class App(tk.Tk):
     def _build_tabs(self) -> None:
         # The language button sits in the top-right corner above the tabs, in every language.
         ui_language.build_button(self, self)
+        self.low_memory_banner = ttk.Frame(self)
+        self.low_memory_banner_var = tk.StringVar(master=self, value="")
+        ttk.Label(
+            self.low_memory_banner,
+            textvariable=self.low_memory_banner_var,
+            foreground=tokens.themed(tokens.DANGER_TEXT),
+            wraplength=px(760),
+            justify="left",
+        ).pack(side="left", fill="x", expand=True)
+        ttk.Button(
+            self.low_memory_banner,
+            text=_("Dismiss"),
+            command=self._dismiss_low_memory_warning,
+        ).pack(side="right", padx=(8, 0))
         self.nb = ttk.Notebook(self)
         self.nb.pack(fill="both", expand=True)
         self.t1 = ttk.Frame(self.nb)
@@ -3067,6 +3081,7 @@ class App(tk.Tk):
         # Widgets packed later use rtl_layout.pack_kw at their call site. (Plain function
         # calls: a test runs _build_tabs on a bare Tk host.)
         rtl_layout.keep_ltr(self.t8)
+        rtl_layout.mirror_tree(self.low_memory_banner)
         for tab in (self.t1, self.t2, self.t3, self.t5, self.t6, self.t7, self.t8):
             rtl_layout.mirror_tree(tab)
         rtl_layout.mirror_notebook(self.nb)
@@ -4439,6 +4454,44 @@ class App(tk.Tk):
 
         bind_tooltip(widget, lambda: self.device_badge_tip, wraplength=320)
 
+    def show_low_memory_warning(self, warning: Any) -> None:
+        """Show a short, dismissible advisory warning when free RAM looks low."""
+        if getattr(self, "_closing", False):
+            return
+        model_label = short_model_name(self.app_config, warning.model)
+        smaller_label = short_model_name(self.app_config, warning.suggested_model)
+        text = _(
+            "Low memory: {model} may need about {need} GB ({free} GB free). "
+            "Consider {smaller} in Advanced settings.",
+            model=model_label,
+            need=f"{warning.estimated_mb / 1024:.1f}",
+            free=f"{warning.available_mb / 1024:.1f}",
+            smaller=smaller_label,
+        )
+        self.log(text)
+        banner = _inst_attr(self, "low_memory_banner")
+        var = _inst_attr(self, "low_memory_banner_var")
+        nb = _inst_attr(self, "nb")
+        if banner is None or var is None:
+            return
+        try:
+            var.set(display(text))
+            if not banner.winfo_manager():
+                if nb is not None:
+                    banner.pack(fill="x", padx=10, pady=(4, 0), before=nb)
+                else:
+                    banner.pack(fill="x", padx=10, pady=(4, 0))
+        except tk.TclError:
+            pass
+
+    def _dismiss_low_memory_warning(self) -> None:
+        banner = _inst_attr(self, "low_memory_banner")
+        if banner is not None:
+            try:
+                banner.pack_forget()
+            except tk.TclError:
+                pass
+
     def warn_cpu_once(self, downgraded: bool) -> None:
         """One-time modal + log warning that transcription is on CPU (slower).
 
@@ -5530,6 +5583,14 @@ class App(tk.Tk):
                 m.add_separator()
             if states["resume"]:
                 m.add_command(label=_("Resume"), command=lambda: self.resume_task(task))
+            if task.status == "error":
+                from app.services.transcription_service import plan_smaller_model_retry
+
+                if plan_smaller_model_retry(task, self.app_config) is not None:
+                    m.add_command(
+                        label=_("Retry with a smaller model"),
+                        command=lambda: self._retry_with_smaller_model(task),
+                    )
             if states["rerun"]:
                 m.add_command(label=_("Re-run"), command=lambda: self._rerun_task(task))
             if states["remove"]:
@@ -6402,6 +6463,100 @@ class App(tk.Tk):
                     repair.pack(anchor="w", padx=10, pady=(0, 6), after=label)
             elif repair.winfo_manager():
                 repair.pack_forget()
+        smaller_btn = _inst_attr(self, "queue_smaller_model_button")
+        if smaller_btn is not None:
+            from app.services.transcription_service import plan_smaller_model_retry
+
+            tasks = self._selected_tasks()
+            can_retry_smaller = (
+                bool(line)
+                and len(tasks) == 1
+                and plan_smaller_model_retry(tasks[0], self.app_config) is not None
+            )
+            if can_retry_smaller:
+                if not smaller_btn.winfo_manager():
+                    anchor = repair if (repair is not None and repair.winfo_manager()) else label
+                    smaller_btn.pack(anchor="w", padx=10, pady=(0, 6), after=anchor)
+            elif smaller_btn.winfo_manager():
+                smaller_btn.pack_forget()
+
+    def _retry_with_smaller_model_selected(self) -> None:
+        tasks = self._selected_tasks()
+        if len(tasks) == 1:
+            self._retry_with_smaller_model(tasks[0])
+
+    def _retry_with_smaller_model(self, failed: TranscriptionTask) -> None:
+        """Confirm with the user, quarantine the old checkpoint, switch to a
+        smaller model, and queue a new task with its own output name."""
+        if getattr(self, "_closing", False):
+            return
+        if failed.status != "error" or self._active_dup_in_queue(failed.file_path):
+            return
+        if not os.path.isfile(failed.file_path):
+            show_error(
+                self,
+                _("File missing"),
+                _("That file is no longer at:\n{path}", path=failed.file_path),
+            )
+            return
+        from app.services.transcription_service import (
+            plan_smaller_model_retry,
+            prepare_smaller_model_retry_task,
+        )
+        from core._checkpoint import CheckpointInUseError, CheckpointNotKeptError
+        from core.hardware import available_ram_mb, configured_device_hint
+
+        plan = plan_smaller_model_retry(
+            failed,
+            self.app_config,
+            device=configured_device_hint(self.app_config),
+            available_mb=available_ram_mb(),
+        )
+        if plan is None:
+            return
+        smaller_label = short_model_name(self.app_config, plan.smaller_model)
+        confirmed = messagebox.askyesno(
+            _("Retry with a smaller model"),
+            _(
+                "Switch to {model} and start a new transcription?\n\n"
+                "Any saved partial text will be kept untouched.",
+                model=smaller_label,
+            ),
+            parent=self,
+        )
+        if not confirmed or getattr(self, "_closing", False):
+            return
+        if self._active_dup_in_queue(failed.file_path):
+            self.log(
+                f"Retry skipped: {os.path.basename(failed.file_path)} is already in the queue."
+            )
+            return
+        if not self._switch_transcribe_model(plan.smaller_model):
+            return
+        if not self._ensure_transcribe_ready():
+            self.log("Retry cancelled: the smaller model is not ready.")
+            return
+        if getattr(self, "_closing", False) or self._active_dup_in_queue(failed.file_path):
+            return
+        try:
+            new_task, _kept = prepare_smaller_model_retry_task(
+                failed, plan, self.app_config,
+            )
+        except (CheckpointInUseError, CheckpointNotKeptError, OSError) as exc:
+            logger.warning("Could not quarantine checkpoint before smaller-model retry: %s", exc)
+            show_error(
+                self,
+                _("Retry with a smaller model"),
+                _("Could not safely set aside the saved progress; the retry was not started."),
+                detail=str(exc),
+            )
+            return
+        self.queue.append(new_task)
+        self.log(
+            f"Retrying {os.path.basename(failed.file_path)} with {plan.smaller_model} "
+            f"(new output name)."
+        )
+        self.refresh()
 
     def _repair_selected_task(self) -> None:
         from app.dialogs.media_audio import offer_repaired_audio

@@ -1546,6 +1546,252 @@ def fit_model_to_ram(slug: str, ram_gb: float) -> str:
     return slug  # unreachable: "small" has no minimum
 
 
+# Approximate peak host RAM (MB) per Whisper model size for the advisory
+# low-memory check before a worker loads the model. CPU runs int8 (batch size
+# does not change CPU memory). On CUDA, model weights live in GPU VRAM, so
+# host RAM covers staging, audio decoding, and runtime overhead.
+MODEL_PEAK_RAM_MB_CPU: dict[str, int] = {
+    "tiny": 400,
+    "base": 550,
+    "distil-small": 950,
+    "small": 1100,
+    "distil-medium": 1500,
+    "medium": 2300,
+    "distil-large-v2": 2300,
+    "distil-large-v3": 2300,
+    "distil-large-v3.5": 2300,
+    "large-v3-turbo": 2500,
+    "large-v1": 4200,
+    "large-v2": 4200,
+    "large-v3": 4200,
+}
+
+MODEL_PEAK_RAM_MB_CUDA: dict[str, int] = {
+    "tiny": 300,
+    "base": 350,
+    "distil-small": 500,
+    "small": 550,
+    "distil-medium": 700,
+    "medium": 1000,
+    "distil-large-v2": 1000,
+    "distil-large-v3": 1000,
+    "distil-large-v3.5": 1000,
+    "large-v3-turbo": 1100,
+    "large-v1": 1800,
+    "large-v2": 1800,
+    "large-v3": 1800,
+}
+
+LOW_MEMORY_MARGIN_MB: int = 256
+
+_SMALLER_LADDER_MULTI: tuple[str, ...] = (
+    "large-v3-turbo",
+    "medium",
+    "small",
+    "base",
+    "tiny",
+)
+_SMALLER_LADDER_EN: tuple[str, ...] = (
+    "medium.en",
+    "small.en",
+    "base.en",
+    "tiny.en",
+)
+_LOCAL_WHISPER_BACKENDS = frozenset({"faster_whisper", "mlx_whisper"})
+
+
+@dataclass(frozen=True)
+class LowMemoryWarning:
+    """Advisory low-memory warning before a worker loads a Whisper model."""
+
+    model: str
+    device: str
+    estimated_mb: int
+    available_mb: int
+    suggested_model: str
+
+
+def available_ram_mb() -> int | None:
+    """Available host RAM in MB from psutil, or None when unreadable."""
+    try:
+        import psutil  # noqa: PLC0415
+
+        avail = int(psutil.virtual_memory().available // (1024 * 1024))
+        return avail if avail > 0 else None
+    except Exception:  # noqa: BLE001
+        logger.debug("Could not read available memory", exc_info=True)
+        return None
+
+
+def _normalise_ram_device(device: str) -> str:
+    dev = str(device or "cpu").strip().lower()
+    if dev == "cuda" or dev.startswith("cuda:"):
+        return "cuda"
+    return "cpu"
+
+
+def _canonical_ram_model_key(model: str) -> str | None:
+    """Map a catalog slug, config model name, or HF repo id to a RAM-table key."""
+    if not isinstance(model, str):
+        return None
+    raw = model.strip().lower()
+    if not raw:
+        return None
+    if "/" in raw:
+        raw = raw.rsplit("/", 1)[-1]
+    for prefix, repl in (
+        ("faster-distil-whisper-", "distil-"),
+        ("faster-whisper-", ""),
+        ("whisper-", ""),
+    ):
+        if raw.startswith(prefix):
+            raw = repl + raw[len(prefix):]
+            break
+    for suffix in ("-ct2", "-faster", "-deepdml"):
+        if raw.endswith(suffix):
+            raw = raw[: -len(suffix)]
+    if raw.endswith(".en"):
+        raw = raw[: -len(".en")]
+    if raw in MODEL_PEAK_RAM_MB_CPU:
+        return raw
+    if raw in ("large",):
+        return "large-v3"
+    if raw in ("turbo", "deepdml-large-v3-turbo"):
+        return "large-v3-turbo"
+    if raw.startswith("kotoba"):
+        return "distil-large-v3"
+    if "large-v3-turbo" in raw or "turbo" in raw:
+        return "large-v3-turbo"
+    if "distil-large-v3.5" in raw:
+        return "distil-large-v3.5"
+    if "distil-large-v3" in raw:
+        return "distil-large-v3"
+    if "distil-large-v2" in raw:
+        return "distil-large-v2"
+    if "distil-medium" in raw:
+        return "distil-medium"
+    if "distil-small" in raw:
+        return "distil-small"
+    if "large-v3" in raw or "large-sv" in raw:
+        return "large-v3"
+    if "large-v2" in raw:
+        return "large-v2"
+    if "large-v1" in raw:
+        return "large-v1"
+    return None
+
+
+def estimate_model_ram_mb(model: str, device: str = "cpu") -> int | None:
+    """Approximate peak host RAM (MB) for ``model`` on ``device``; None if unknown.
+
+    CPU runs int8 (batch size does not change CPU memory). CUDA keeps model
+    weights in GPU VRAM, so host RAM needs are lower.
+    """
+    key = _canonical_ram_model_key(model)
+    if key is None:
+        return None
+    table = MODEL_PEAK_RAM_MB_CUDA if _normalise_ram_device(device) == "cuda" else MODEL_PEAK_RAM_MB_CPU
+    return table.get(key)
+
+
+def smaller_model_for(
+    slug: str,
+    *,
+    available_mb: int | None = None,
+    device: str = "cpu",
+    translate: bool = False,
+) -> str | None:
+    """Return a strictly smaller catalog slug, or None when already smallest/unknown.
+
+    When ``available_mb`` is given, prefers the largest smaller model that fits
+    within ``available_mb`` (falling back to the smallest catalog model if none
+    fits strictly). When ``available_mb`` is None, returns the next meaningful
+    step down in memory.
+    """
+    current_mb = estimate_model_ram_mb(slug, device)
+    if current_mb is None:
+        return None
+    norm = slug.strip().lower()
+    ladder = _SMALLER_LADDER_EN if norm.endswith(".en") else _SMALLER_LADDER_MULTI
+    strictly_smaller: list[tuple[str, int]] = []
+    for candidate in ladder:
+        if candidate == norm:
+            continue
+        if translate and "turbo" in candidate:
+            continue
+        cand_mb = estimate_model_ram_mb(candidate, device)
+        if cand_mb is not None and cand_mb < current_mb:
+            strictly_smaller.append((candidate, cand_mb))
+    if not strictly_smaller:
+        return None
+    meaningful = [(c, mb) for c, mb in strictly_smaller if mb <= int(current_mb * 0.75)]
+    pool = meaningful or strictly_smaller
+    if available_mb is not None:
+        for candidate, cand_mb in pool:
+            if cand_mb <= available_mb:
+                return candidate
+        return pool[-1][0]
+    return pool[0][0]
+
+
+def low_memory_warning(
+    model: str,
+    *,
+    available_mb: int | None,
+    device: str = "cpu",
+    backend: str = "faster_whisper",
+    translate: bool = False,
+    already_warned: bool = False,
+) -> LowMemoryWarning | None:
+    """Decide whether to show a low-memory advisory warning before model load.
+
+    Returns None when already warned for this batch, when the backend does not
+    load a local Whisper model, when available memory is unknown, when memory
+    is sufficient, or when no smaller model exists.
+    """
+    if already_warned:
+        return None
+    if str(backend or "faster_whisper").strip().lower() not in _LOCAL_WHISPER_BACKENDS:
+        return None
+    if available_mb is None or isinstance(available_mb, bool) or available_mb <= 0:
+        return None
+    norm_device = _normalise_ram_device(device)
+    estimated = estimate_model_ram_mb(model, norm_device)
+    if estimated is None:
+        return None
+    if available_mb >= estimated + LOW_MEMORY_MARGIN_MB:
+        return None
+    budget = max(0, int(available_mb) - LOW_MEMORY_MARGIN_MB)
+    suggested = smaller_model_for(
+        model, available_mb=budget, device=norm_device, translate=translate,
+    )
+    if suggested is None:
+        return None
+    return LowMemoryWarning(
+        model=model,
+        device=norm_device,
+        estimated_mb=estimated,
+        available_mb=int(available_mb),
+        suggested_model=suggested,
+    )
+
+
+def configured_device_hint(config: dict[str, Any]) -> str:
+    """Cheap, CTranslate2-free device hint (``'cuda'`` or ``'cpu'``) for pre-load checks."""
+    dev = str(config.get("device") or "auto").strip().lower()
+    if dev == "cuda" or dev.startswith("cuda:"):
+        return "cuda"
+    if dev != "auto":
+        return "cpu"
+    try:
+        data = load_hardware_choice()
+        if isinstance(data, dict) and str(data.get("device") or "").strip().lower() == "cuda":
+            return "cuda"
+    except Exception:  # noqa: BLE001
+        logger.debug("Could not read hardware.json for device hint", exc_info=True)
+    return "cpu"
+
+
 def recommend_models(
     status: CudaStatus | None = None,
     *,

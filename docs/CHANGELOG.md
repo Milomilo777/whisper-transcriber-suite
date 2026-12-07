@@ -4,6 +4,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+
+- Show a one-time dismissible low-memory warning naming a smaller model before loading a Whisper model on tight RAM, and offer a confirmed "Retry with a smaller model" action after memory failures that preserves partial outputs and quarantines the old checkpoint.
+
 ### Changed
 
 - Expand the website comparison and add a guide to offline Whisper transcription on Windows.
