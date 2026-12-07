@@ -1,7 +1,7 @@
 # Roadmap
 
-What has shipped, what is still open, and what the project deliberately does not do. Checked against the code
-of v2.1.0 on 2026-10-19. See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the current shape of the code and
+What has shipped through v2.5.0, what is open, and what the project deliberately does not do.
+See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the current shape of the code and
 [`CHANGELOG.md`](CHANGELOG.md) for what each version added.
 
 The original phase-by-phase plan (May 2026, with per-item design notes and a competitor matrix) is kept in git
@@ -18,19 +18,29 @@ Effort labels: **XS** under an hour · **S** half a day · **M** one to three da
 |---|---|---|---|
 | 0 — correctness baseline | **Done** | Non-blocking yt-dlp updates (ask / auto / never, once a day), bundled ffprobe, atomic `config.json` writes with a backup, no bare `except` | — |
 | 1 — foundation | **Done** | sv-ttk Light/Dark/System theme; per-user paths (`%LOCALAPPDATA%\WhisperTranscriberSuite` on Windows); rotating logs; `gui.py` split into the `app/` package; hermetic test suite in CI; pyright (basic) on `app/` and `core/`; opt-in Sentry crash reports | 1.7 strict typing on `core/` |
-| 2 — Whisper as a serious transcription tool | **Mostly done** | VAD, word timestamps, language detection, 14 output formats, batched GPU inference, CTranslate2 device detection, model picker with downloads, prompt and hotwords (Advanced dialog), translate to English, drag and drop, folder watcher | 2.10 named presets, 2.11 automatic subtitle line splitting, a custom Hugging Face model ID |
+| 2 — Whisper as a serious transcription tool | **Mostly done** | VAD, word timestamps, language detection, 14 output formats, batched GPU inference, CTranslate2 device detection, model picker with downloads, prompt and hotwords (Advanced dialog), translate to English, drag and drop, folder watcher, 2.10 named presets | 2.11 automatic subtitle line splitting, a custom Hugging Face model ID |
 | 2-oTranscribe — format compatibility | **Done** | `.otr` import and export, ELAN, InqScribe, Express Scribe; in-app editor (see Phase 4) | — |
-| 3 — yt-dlp as a serious downloader | **Partly done** | JSON progress, SQLite history with crash resume, SponsorBlock categories, cookies from the browser, auto-transcribe after download, own yt-dlp updater | 3.4 extra yt-dlp arguments, 3.7 parallel downloads, 3.8 rate limit and scheduler, 3.9 simple mode |
-| 4 — editor and viewer | **Mostly done** | Transcript viewer with click-to-seek, edit-back with timestamps, speaker rename, filler-word removal per language, word-confidence colours | 4.3 gap/silence panel, 4.6 subtitle linter in the editor |
+| 3 — yt-dlp as a serious downloader | **Partly done** | JSON progress, SQLite history with crash resume, SponsorBlock categories, cookies from the browser, auto-transcribe after download, own yt-dlp updater, 3.8 per-task speed limit | 3.4 extra yt-dlp arguments, 3.7 parallel downloads, 3.8 scheduler, 3.9 simple mode |
+| 4 — editor and viewer | **Mostly done** | Transcript viewer with click-to-seek, edit-back with timestamps, speaker rename, filler-word removal per language, word-confidence colours, 4.6 subtitle quality panel | 4.3 gap/silence panel |
 | 5 — power features | **Done** except 5.1b | Speaker diarization (sherpa-onnx), vocal separation, Live tab (microphone and system audio), local HTTP API (stdlib `core/server/`, OpenAI-compatible routes, MCP), CLI (`gui.py transcribe` / `serve`), Windows installer and Portable ZIP, macOS DMG, update check (notify only, by design), pluggable backends, text to speech (Kokoro, OmniVoice voice cloning) | 5.1b system-wide dictation hotkey |
 | 6 — CJK polish | **Partly done** | Backends incl. NVIDIA Parakeet and whisper.cpp; hallucination flags and a repetition-loop guard; stable-ts alignment (opt-in) | 6.2 Chinese punctuation, 6.3 width-aware CJK line splitting in the writers, 6.4 Simplified/Traditional, 6.5 CJK numerals, 6.8 sound-event tags, SenseVoice backend |
-| 7 — hardening and operations | **Ongoing** | 42 interface languages (2.1.0); design decisions in [`DECISIONS.md`](DECISIONS.md) | 7.6 language-specialised models |
+| 7 — hardening and operations | **Ongoing** | 42 interface languages (2.1.0), 7.6 language-specialised models; design decisions in [`DECISIONS.md`](DECISIONS.md) | 7.6 additional models and desktop per-file routing |
 
 ---
 
-## Open items
+## Recent shipped items
 
-### Prepared for 2.4.0 (not published)
+### Language-specialised models (7.6)
+
+- **Desktop:** a table of one model per language (`core/language_models.py`, ADR 0015): Persian
+  (`mehdi-hf/nemotron-asr-streaming-farsi`, OpenMDW-1.1, on the local transformers engine), Chinese (Belle
+  Large v3 Turbo), Japanese (Kotoba-Whisper v2.0), German (primeline Large v3 Turbo), Thai (Thonburian
+  Large v3), Swedish (KB-Whisper Large) and Hebrew (ivrit.ai Large v3 Turbo), suggested on the Transcribe tab when that language is picked. The gains are each publisher's
+  own figures; the suggestion says so.
+- **Web and phone:** a job sent from the web page or a phone runs on the installed model of its language
+  (ADR 0016 for Persian, ADR 0018 for all seven rows), and the page can ask the PC to download a missing one.
+
+### Shipped in 2.4.0
 
 - **2.10 Named presets:** a local manager saves and applies allowlisted
   transcription options, language and catalog Whisper model choices. Output
@@ -43,13 +53,12 @@ Effort labels: **XS** under an hour · **S** half a day · **M** one to three da
   Download tab. Scheduling remains open. See
   [the bandwidth guide](FEATURE_240_DOWNLOAD_RATE.md).
 
-The live acceptance and remaining release checks are on [BOARD.md](BOARD.md).
+For work after 2.5.0, see [BOARD.md](BOARD.md).
+
+## Open items
 
 ### Transcription (Phase 2)
 
-- **2.10 Named presets** (M). Implemented in the unpublished 2.4.0 candidate:
-  save and apply model, VAD, prompt, hotwords and output-format choices.
-  Output folders remain separate from presets. See the prepared section above.
 - **2.11 Automatic subtitle line splitting** (M). Raw segments are often too long for screen subtitles. A
   post-processor that uses word timestamps to emit blocks within common limits (about 42 characters a line,
   2 lines, 17 characters a second, at least 0.83 s on screen). `core/subtitle_qc.py` already measures these
@@ -61,12 +70,11 @@ The live acceptance and remaining release checks are on [BOARD.md](BOARD.md).
 
 ### Downloads (Phase 3)
 
-- **3.4 Extra yt-dlp arguments** (S). A box for flags the UI does not expose (for example `--limit-rate 1M`),
+- **3.4 Extra yt-dlp arguments** (S). A box for flags the UI does not expose,
   with a preview of the full command.
 - **3.7 Parallel downloads** (S). Downloads run one at a time; a `parallel_downloads` setting (default 1) would
   allow 2-3 for users with the bandwidth. (`parallel_workers` already covers transcription.)
-- **3.8 Rate limit and scheduler** (S + M). Rate limiting is implemented in the
-  unpublished 2.4.0 candidate; "start the queue at HH:MM" remains open.
+- **3.8 Download scheduler** (M). Start the download queue at a specified time.
 - **3.9 Simple mode** (S). URL plus one quality choice (Best / 720p / 480p / Audio only) for new users.
 - **3.6 Basic-auth fields** (XS). Cookies from the browser ship; user name and password fields for the rare site
   that needs them do not.
@@ -75,9 +83,6 @@ The live acceptance and remaining release checks are on [BOARD.md](BOARD.md).
 
 - **4.3 Gap and silence panel** (M). A sortable list of silences longer than N seconds; click to jump, and a
   "remove dead air" command that shifts later timestamps. Useful for podcasts and lectures.
-- **4.6 Subtitle linter in the editor** (S). Implemented in the unpublished
-  2.4.0 candidate: the Subtitle Quality panel exposes reading speed, line length,
-  gaps, duration and timing findings, with selectable CJK profiles.
 
 ### Power features (Phase 5)
 
@@ -100,15 +105,8 @@ The live acceptance and remaining release checks are on [BOARD.md](BOARD.md).
 - **SenseVoice backend** (L). Reported to beat Whisper on Chinese, Cantonese, Japanese and Korean; the backend
   interface in `core/backends/` is ready for it.
 
-### Language-specialised models (7.6, first version on `master`)
+### Language-specialised models (7.6, expansion)
 
-- **Done:** a table of one model per language (`core/language_models.py`, ADR 0015): Persian
-  (`mehdi-hf/nemotron-asr-streaming-farsi`, OpenMDW-1.1, on the local transformers engine), Chinese (Belle
-  Large v3 Turbo), Japanese (Kotoba-Whisper v2.0), German (primeline Large v3 Turbo), Thai (Thonburian
-  Large v3), Swedish (KB-Whisper Large) and Hebrew (ivrit.ai Large v3 Turbo), suggested on the Transcribe tab when that language is picked. The gains are each publisher's
-  own figures; the suggestion says so.
-- **Done (web / phone):** a job sent from the web page or a phone runs on the installed model of its language
-  (ADR 0016 for Persian, ADR 0018 for all seven rows), and the page can ask the PC to download a missing one.
 - **Keep current:** a scheduled check every four weeks looks for new versions of these repositories and for
   new work by the Persian model's author, whose other Persian projects (a G2P model, Persian TTS) may be
   useful too. A newer version replaces the row after a load test.
