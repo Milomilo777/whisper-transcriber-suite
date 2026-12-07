@@ -695,6 +695,14 @@ def test_line_break_cannot_separate_kana_from_combining_dakuten():
     assert subtitle_qc.suggest_line_break("あか\u3099AB", 2) is None
 
 
+@pytest.mark.parametrize(("text", "limit"), [
+    ("a" * 30 + " " + "\u00a0" * 15, 42),
+    ("\u00a0 " + "a" * 32, 32),
+])
+def test_break_suggestion_cannot_make_a_whitespace_only_line(text, limit):
+    assert subtitle_qc.suggest_line_break(text, limit) is None
+
+
 def test_cjk_without_aligned_words_only_wraps_at_safe_separators():
     seg = {"start": 0.0, "end": 4.0, "text": "今天天气非常好我们一起去公园散步吧"}
 

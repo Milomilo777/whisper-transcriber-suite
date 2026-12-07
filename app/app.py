@@ -14,7 +14,7 @@ from datetime import date
 from pathlib import Path
 from queue import Empty, Full, Queue
 from tkinter import filedialog, messagebox, ttk
-from typing import TYPE_CHECKING, Any, Callable, Mapping, TypeVar
+from typing import TYPE_CHECKING, Any, Callable, Literal, Mapping, TypeVar
 
 import sv_ttk
 
@@ -116,6 +116,7 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 _CheckResult = TypeVar("_CheckResult")
+_LocateIssue = Literal["restored", "original_unreadable", "changed", "unreadable", "missing_track"]
 
 # Menu labels the update notice decorates with a dot (_refresh_update_signs).
 # English msgids (N_): translate() them where they are shown. The menus remember the index of
@@ -2415,11 +2416,16 @@ class App(tk.Tk):
                 return None
             return bar.check
 
+        def _server_webhook_enabled() -> bool:
+            handle = _inst_attr(self, "_server_handle")
+            return bool(handle is not None and handle.is_running() and handle.webhook_url)
+
         win = NetworkLogWindow(
             parent if parent is not None else self,
             get_check=_current_check,
             post_to_main=self.post_to_main,
             get_config=lambda: self.app_config,
+            get_server_webhook_enabled=_server_webhook_enabled,
         )
         rtl_layout.mirror_tree(win)
         if parent is not None:
@@ -3454,6 +3460,7 @@ class App(tk.Tk):
                 self._refresh_engine_picker_labels()
                 return
             self.app_config["transcribe_backend"] = value
+            App._dismiss_low_memory_warning(self)
             from core.backends import mlx_whisper_be
 
             if mlx_whisper_be.is_apple_silicon():
@@ -3779,6 +3786,7 @@ class App(tk.Tk):
         self.app_config["whisper_model"] = new_slug
         self.app_config["model"] = entry
         self.app_config["model_path"] = ""
+        App._dismiss_low_memory_warning(self)
         try:
             save_config(self.app_config)
         except Exception as e:  # noqa: BLE001
@@ -4852,14 +4860,18 @@ class App(tk.Tk):
             return
         if not self._confirm_english_only_model():
             return
-        if not self._ensure_transcribe_ready():
-            return
         # Per-task language override + optional clip range. The cleaned path,
         # never the raw field: quotes or a leading space would reach the worker.
         task = TranscriptionTask(text)
         if self._apply_task_options(task) is False:
             return
+        self._check_task_destinations([task], lambda: self._enqueue_checked_file(task))
+
+    def _enqueue_checked_file(self, task: TranscriptionTask) -> None:
         from app.dialogs.media_audio import choose_queued_audio
+
+        if not self._ensure_transcribe_ready() or self._closing:
+            return
         if not choose_queued_audio(self, task):
             return
         # The picker's wait_window can span the app teardown (the exit runs
@@ -4871,12 +4883,12 @@ class App(tk.Tk):
             # (screenshot reviews, 2026-10-21): show the one that is there. Another part of
             # the same file (a different time range) is a new job and still goes in.
             self.nb.select(self.t2)
-            self.log(f"Already in the queue: {os.path.basename(text)}")
+            self.log(f"Already in the queue: {os.path.basename(task.file_path)}")
             return
         self.queue.append(task)
         self.pb["value"] = 0
         self.nb.select(self.t2)
-        self.log(f"Queued: {os.path.basename(text)}")
+        self.log(f"Queued: {os.path.basename(task.file_path)}")
         self.refresh()
 
     def comparison_audio_track(self, media_path: str, source_json: str) -> int | None:
@@ -5457,7 +5469,7 @@ class App(tk.Tk):
             if not ok:
                 show_error(
                     self, _("Output folder not writable"),
-                    _("Cannot write to {folder}. Choose another folder or check permissions.",
+                    _("Cannot write to {folder}. Move or copy the file to a writable folder, or check folder permissions.",
                       folder=folder),
                     detail=detail,
                 )
@@ -6024,17 +6036,21 @@ class App(tk.Tk):
         old_path = task.file_path
         candidate = Path(chosen)
 
-        def probe() -> tuple[tuple[int, int, int] | None, float | None]:
+        def probe() -> tuple[tuple[int, int, int] | _LocateIssue, float | None]:
             try:
-                if path_key(chosen) == path_key(old_path) or not missing_input_file(old_path):
-                    return None, None
+                if not missing_input_file(old_path):
+                    return ("restored" if os.path.isfile(old_path) else "original_unreadable"), None
+                if path_key(chosen) == path_key(old_path):
+                    return "changed", None
                 identity = repair_identity(candidate)
-                usable, duration = probe_replacement_audio(chosen, fresh.audio_track)
-                if usable and repair_identity(candidate) == identity:
-                    return identity, duration
+                status, duration = probe_replacement_audio(chosen, fresh.audio_track)
+                if status != "ok":
+                    return status, None
+                if repair_identity(candidate) != identity:
+                    return "changed", None
+                return identity, duration
             except OSError:
-                pass
-            return None, None
+                return "unreadable", None
 
         self._run_input_check(
             probe,
@@ -6043,28 +6059,41 @@ class App(tk.Tk):
 
     def _confirm_and_start_relocated_task(
         self, task: TranscriptionTask, fresh: TranscriptionTask,
-        identity: tuple[int, int, int] | None, duration: float | None,
+        identity: tuple[int, int, int] | _LocateIssue, duration: float | None,
     ) -> None:
         from app.widgets.tabs import format_locate_confirmation
 
         if task not in self.queue or task.status != "error":
             return
-        if identity is None:
-            show_error(
-                self, _("Cannot transcribe this file"),
-                _("Cannot open the selected audio track in {name}.",
-                  name=os.path.basename(fresh.file_path)),
-            )
+        name = os.path.basename(fresh.file_path)
+        if isinstance(identity, str):
+            if identity == "restored":
+                message = _("The original file is available again. Retry it from the queue.")
+            elif identity == "changed":
+                message = _("The selected file changed. Choose it again.")
+            elif identity == "missing_track":
+                message = _("Cannot open the selected audio track in {name}.", name=name)
+            else:
+                unreadable = os.path.basename(task.file_path) if identity == "original_unreadable" else name
+                message = _("Cannot read audio in {name}.", name=unreadable)
+            show_error(self, _("Cannot transcribe this file"), message)
+            return
+
+        def current() -> bool:
+            if self._closing or task.status != "error" or task not in self.queue:
+                return False
+            if self._same_job_active(fresh):
+                show_error(self, _("Locate file…"), _("Already in the queue: {name}", name=name))
+                return False
+            return True
+
+        if not current():
             return
         if not messagebox.askyesno(
             _("Locate file…"), format_locate_confirmation(fresh.file_path, duration),
             parent=self,
         ) or self._closing:
             return
-
-        def current() -> bool:
-            return (not self._closing and task.status == "error" and task in self.queue
-                    and not self._same_job_active(fresh))
 
         def enqueue_if_unchanged(valid: bool) -> None:
             if not current():

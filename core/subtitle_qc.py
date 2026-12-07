@@ -104,6 +104,10 @@ def suggest_line_break(
     full_len = visible_length(text)
     if full_len <= max_line_chars:
         return None
+    # Both lines must have content, including when the cue ends with Unicode
+    # whitespace that counts toward its visible length.
+    first_content = len(text) - len(text.lstrip())
+    content_end = len(text.rstrip())
 
     # Early exit: a break drops one run of spaces between two lines of at most max_line_chars, so
     # no break can exist when the text is longer than both lines plus its longest space run.
@@ -113,6 +117,8 @@ def suggest_line_break(
 
     splits = []
     for i in range(1, len(text)):
+        if not first_content < i < content_end:
+            continue
         if text[i] in " \t" and text[i - 1] not in " \t":
             splits.append((i, True))
         elif _is_cjk(text[i]) and not unicodedata.category(text[i]).startswith("M"):

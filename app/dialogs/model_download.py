@@ -161,7 +161,7 @@ def model_download_next_step(error_kind: str) -> str:
     if error_kind == ERROR_KIND_DISK_FULL:
         return _("Free up disk space or choose another Model folder in Advanced settings.")
     if error_kind == ERROR_KIND_NOT_WRITABLE:
-        return _("Choose a model folder you can write to.")
+        return _("Choose a writable Model folder in Advanced settings.")
     return _("Wait a moment, then try the model download again.")
 
 
@@ -383,7 +383,7 @@ class ModelDownloadDialog(tk.Toplevel):
         else:
             title = _("Model folder not writable")
             body = _(
-                "Choose a model folder you can write to.\n\n{folder}\n\nPick a different folder now?",
+                "Could not write to:\n{folder}\n\nPick a different folder now?",
                 folder=directory,
             )
         retry = messagebox.askyesno(title, body, parent=self)

@@ -117,13 +117,41 @@ def test_cancel_does_not_queue(fake):
     assert any("English only" in line for line in fake.logged)
 
 
-def test_add_and_bulk_enqueue_check_before_queueing():
-    import inspect
+@pytest.mark.parametrize("bulk", [False, True])
+@pytest.mark.parametrize("accept", [False, True])
+def test_add_and_bulk_enqueue_check_before_queueing(fake, monkeypatch, tmp_path, run_batch_checks_inline, bulk, accept):
+    media = [tmp_path / "first.mp3", tmp_path / "second.mp3"]
+    for path in media:
+        path.touch()
+    app = run_batch_checks_inline(fake)
+    app.fv = _Var(str(media[0]))
+    app.queue = []
+    app._apply_task_options = lambda task: True
+    steps = []
 
-    src = inspect.getsource(App.add)
-    assert src.index("_confirm_english_only_model") < src.index("_ensure_transcribe_ready")
-    src = inspect.getsource(App._prepare_batch)
-    assert src.index("_confirm_english_only_model") < src.index("_enqueue_checked_batch")
+    def ask(_parent, _prompt):
+        steps.append("confirm")
+        return dlg.CHOICE_KEEP if accept else dlg.CHOICE_CANCEL
+
+    def check(folders):
+        assert folders == [str(tmp_path)]
+        steps.append("destination")
+        return True, "", ""
+
+    def ready():
+        steps.append("worker")
+        return False
+
+    monkeypatch.setattr(dlg, "ask_english_only", ask)
+    monkeypatch.setattr(app_module, "check_output_folders_writable", check)
+    app._ensure_transcribe_ready = ready
+    if bulk:
+        App._bulk_enqueue(app, [str(path) for path in media])
+    else:
+        App.add(app)
+
+    assert steps == (["confirm", "destination", "worker"] if accept else ["confirm"])
+    assert app.queue == []
 
 
 def test_declined_switch_is_logged(fake):

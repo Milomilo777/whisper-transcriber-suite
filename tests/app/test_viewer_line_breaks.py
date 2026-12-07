@@ -128,6 +128,18 @@ def test_apply_line_break_guards_when_closing_or_out_of_range():
     assert viewer.segments[0]["text"].count("\n") == 0
 
 
+def test_break_confirmation_asks_before_changing_the_cue(monkeypatch):
+    cue = {"start": 0.0, "end": 5.0, "text": "The quick brown fox jumps over the lazy dog and runs away"}
+    viewer = _make_viewer([cue])
+    suggestion = viewer._qc_suggestion_for_cue(0)
+    assert suggestion is not None
+    prompts = []
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda title, body, **kw: prompts.append(body) or False)
+    viewer._confirm_apply_line_break(0, cue, suggestion)
+    assert prompts == ["Apply this line break?\n\n" + "\n".join(suggestion)]
+    assert viewer.segments[0] is cue
+
+
 def test_context_menu_callback_cannot_wrap_a_replacement_cue(monkeypatch):
     text = "The quick brown fox jumps over the lazy dog and runs away"
     viewer = _make_viewer([{"start": 0.0, "end": 5.0, "text": text}])

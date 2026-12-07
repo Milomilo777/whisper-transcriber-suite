@@ -10,6 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 from queue import Queue
+from threading import Timer
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -108,6 +109,20 @@ def test_history_onboarding_check_fails_fast_under_an_external_lock(tmp_path: Pa
                 writer.rollback()
 
 
+def test_history_onboarding_waits_for_a_brief_external_lock(tmp_path: Path) -> None:
+    path = tmp_path / "history.db"
+    with HistoryDB(path) as db:
+        db._conn.execute("PRAGMA journal_mode=DELETE").fetchone()
+        with closing(sqlite3.connect(path, check_same_thread=False)) as writer:
+            writer.execute("BEGIN EXCLUSIVE")
+            unlock = Timer(0.04, writer.rollback)
+            unlock.start()
+            try:
+                assert db.has_finished_transcription() is False
+            finally:
+                unlock.join()
+
+
 # ---------- model download error -> next step mapping ----------------------
 
 
@@ -137,6 +152,19 @@ def test_known_error_kinds_produce_distinct_next_steps() -> None:
     ]
     sentences = [model_download_next_step(kind) for kind in known]
     assert len(set(sentences)) == len(known)
+
+
+def test_model_permission_error_explains_where_to_change_folder():
+    assert model_download_next_step(ERROR_KIND_NOT_WRITABLE) == "Choose a writable Model folder in Advanced settings."
+
+
+def test_model_folder_prompt_labels_the_failed_folder(monkeypatch):
+    from app.dialogs import model_download
+
+    shown = []
+    monkeypatch.setattr(model_download.messagebox, "askyesno", lambda title, msg, **kw: shown.append(msg) or False)
+    assert not model_download.ModelDownloadDialog._handle_not_writable(SimpleNamespace(), "X:/test folder")
+    assert shown == ["Could not write to:\n{folder}\n\nPick a different folder now?".format(folder="X:/test folder")]
 
 
 @pytest.mark.parametrize("kind", ["", "something_else", "HTTP_999"])

@@ -24,6 +24,13 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
+- Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
+- Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.
+- Show the memory warning even when no smaller model fits the estimate, and clear it when the model or engine changes.
+- Give model folder errors a clear next step and label the folder that could not be written.
+- Let first-file guidance wait briefly for a busy History database.
+- Show enabled network features in the privacy check. Mark stale connection checks and explain when live checks are available.
 - Model downloads no longer fail on every retry with "The saved partial changed while it was detached": the app
   starts a fresh private download instead, then removes the old partial and any abandoned download files (#22).
 - Installing an optional package a second time (for example the voice model software) no longer fails with

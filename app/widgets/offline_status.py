@@ -18,6 +18,7 @@ The text builders are pure functions, tested without a window.
 """
 from __future__ import annotations
 
+import os
 import threading
 import time
 import tkinter as tk
@@ -29,9 +30,10 @@ from urllib.parse import urlsplit
 from app import rtl_shaping
 from app.i18n import N_, _, ngettext, pgettext, plain, translate
 from app.theme import tokens
-from core import offline
+from core import offline, updates, yt_dlp_update
 from core.backends.availability import normalise_engine
 from core.config import DEFAULT_CONFIG, effective_stats_url
+from core.finish_hooks import webhook_url_allowed
 
 #: How often the open connections are listed while the bar is shown.
 POLL_MS = 10_000
@@ -84,7 +86,7 @@ def bar_state(check: offline.ConnectionCheck | None, now: float) -> str:
     """``"warning"``, ``"clean"`` or ``"unknown"`` for the last look at the connections."""
     if check is not None and check.ok and check.outside:
         return "warning"
-    if check is None or not check.ok or now - check.when > FRESH_SECONDS:
+    if check is None or not check.ok or not 0 <= now - check.when <= FRESH_SECONDS:
         return "unknown"
     return "clean"
 
@@ -133,8 +135,16 @@ _KIND_WORDS = {
 }
 
 
-def network_use_lines(config: dict[str, Any]) -> list[str]:
-    """Describe possible model, stats and cloud requests for the current settings."""
+def _has_web_endpoint(value: object) -> bool:
+    try:
+        url = urlsplit(str(value or "").strip())
+        return url.scheme in ("http", "https") and bool(url.hostname)
+    except ValueError:
+        return False
+
+
+def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = False) -> list[str]:
+    """Describe network use allowed by the current settings when online."""
     cloud_label = _CLOUD_BACKENDS.get(normalise_engine(config.get("transcribe_backend")))
     lines: list[str] = []
     if cloud_label is None:
@@ -142,16 +152,33 @@ def network_use_lines(config: dict[str, Any]) -> list[str]:
     else:
         lines.append(_("- Optional cloud engine ({engine}): sends audio to that service.",
                        engine=translate(cloud_label)))
+    if _has_web_endpoint(config.get("config_url", DEFAULT_CONFIG["config_url"])):
+        lines.append(_("- App configuration: fetched automatically."))
+    if updates.automatic_check_enabled(config):
+        lines.append(_("- Update check: contacts GitHub automatically."))
+    if yt_dlp_update.update_mode(config) == "auto":
+        lines.append(_("- The video downloader may update before downloads."))
     consent = config.get("telemetry_opt_in", DEFAULT_CONFIG["telemetry_opt_in"])
     if offline.coerce_flag(consent, False):
-        try:
-            url = urlsplit(str(effective_stats_url(config) or "").strip())
-        except ValueError:
-            pass  # A damaged endpoint is unusable.
+        if _has_web_endpoint(effective_stats_url(config)):
+            lines.append(_("- Optional usage statistics: sends run details and an install ID, "
+                           "without file names or audio."))
+        if _has_web_endpoint(os.environ.get("WHISPER_TELEMETRY_URL")):
+            lines.append(_("- Launch ping: sends app and system details."))
+        if os.environ.get("SENTRY_DSN", "").strip():
+            lines.append(_("- Crash reports: may be sent automatically."))
+    if (config.get("ai_enabled") and str(config.get("llm_provider") or "").strip().lower() == "remote"
+            and _has_web_endpoint(config.get("llm_remote_base_url"))
+            and str(config.get("llm_remote_model") or "").strip()):
+        lines.append(_("- Remote AI: sends transcript text when used."))
+    if webhook_url_allowed(str(config.get("finish_webhook_url") or "")):
+        if config.get("finish_webhook_include_text"):
+            lines.append(_("- Finish webhook: sends job details and transcript text on completion."))
         else:
-            if url.scheme in ("http", "https") and url.hostname:
-                lines.append(_("- Optional usage statistics: sends run details and an install ID, "
-                               "without file names or audio."))
+            lines.append(_("- Finish webhook: sends job details on completion."))
+    if server_webhook_enabled:
+        lines.append(_("- Web access webhook: sends a job summary from the server."))
+    lines.append(_("- Link lookups and downloads go online. See docs/CONFIG.md for other uses."))
     return lines
 
 
@@ -163,16 +190,14 @@ def log_text(
     *,
     config: dict[str, Any] | None = None,
     offline_on: bool = True,
+    now: float | None = None,
+    server_webhook_enabled: bool = False,
 ) -> str:
     """The Network log as plain, copyable text."""
     lines: list[str] = []
-    if not offline_on:
-        lines += [
-            _("Work offline is off. Turn on File > Work offline to run Verify offline now."),
-            "",
-        ]
     if config is not None:
-        lines += [_("What may use the network"), *network_use_lines(config), ""]
+        lines += [_("What may use the network"),
+                  *network_use_lines(config, server_webhook_enabled=server_webhook_enabled), ""]
     lines += [
         _("Work offline: Network log of this window since {time}", time=_clock(act.since)),
         _("Refused: {refused}    Automatic requests not sent: {skipped}    Connections allowed "
@@ -181,8 +206,12 @@ def log_text(
           local=act.counts.get(offline.LOCAL, 0), test=act.counts.get(offline.TEST, 0)),
         "",
     ]
-    if check is None:
+    if not offline_on:
+        lines.append(_("Open connections are checked only while Work offline is on."))
+    elif check is None:
         lines.append(_("Open connections to other computers: not checked yet"))
+    elif not 0 <= (time.time() if now is None else now) - check.when <= FRESH_SECONDS:
+        lines.append(_("Open connections to other computers: last check is too old"))
     elif not check.ok:
         lines.append(_("Open connections to other computers: could not check ({error})",
                        error=check.error))
@@ -235,6 +264,7 @@ class NetworkLogWindow(tk.Toplevel):
         get_check: Callable[[], offline.ConnectionCheck | None],
         post_to_main: Callable[[Callable[[], None]], None],
         get_config: Callable[[], dict[str, Any]] | None = None,
+        get_server_webhook_enabled: Callable[[], bool] | None = None,
     ) -> None:
         super().__init__(master)
         self.title(_("Network log (Work offline)"))
@@ -242,6 +272,7 @@ class NetworkLogWindow(tk.Toplevel):
         self._get_check = get_check
         self._post = post_to_main
         self._get_config = get_config
+        self._get_server_webhook_enabled = get_server_webhook_enabled
         self._probes: list[offline.ProbeResult] = []
         self._probes_when: float | None = None
         self._probes_since: float | None = None
@@ -276,6 +307,8 @@ class NetworkLogWindow(tk.Toplevel):
             self._probes_when if show_probes else None,
             config=cfg,
             offline_on=offline_on,
+            server_webhook_enabled=(self._get_server_webhook_enabled()
+                                    if self._get_server_webhook_enabled is not None else False),
         )
 
     def refresh(self) -> None:
@@ -338,6 +371,7 @@ class OfflineStatusBar(ttk.Frame):
         self._after_id: str | None = None
         self._closed = False
         self._polling = False
+        self._poll_generation = 0
         self.check: offline.ConnectionCheck | None = None
         self._log_window: NetworkLogWindow | None = None
         ttk.Separator(self, orient="horizontal").pack(fill="x", pady=(0, 4))
@@ -377,6 +411,9 @@ class OfflineStatusBar(ttk.Frame):
 
     def hide(self) -> None:
         self._cancel_tick()
+        self._poll_generation += 1
+        self.check = None
+        self.text_var.set("")
         if self.visible:
             self.pack_forget()
 
@@ -400,6 +437,8 @@ class OfflineStatusBar(ttk.Frame):
             self.render()
             return
 
+        generation = self._poll_generation
+
         def work() -> None:
             try:
                 result = self._poll()
@@ -407,7 +446,7 @@ class OfflineStatusBar(ttk.Frame):
                 result = offline.ConnectionCheck(
                     time.time(), False, error=f"{type(e).__name__}: {e}"
                 )
-            self._post(lambda: self._land(result))
+            self._post(lambda: self._land(result, generation))
 
         self._polling = True
         threading.Thread(target=work, name="offline-bar-poll", daemon=True).start()
@@ -417,16 +456,17 @@ class OfflineStatusBar(ttk.Frame):
         if self.check is not None:
             self.render()
 
-    def _land(self, result: offline.ConnectionCheck) -> None:
+    def _land(self, result: offline.ConnectionCheck, generation: int) -> None:
         """Take a finished poll back on the Tk thread and schedule the next."""
         self._polling = False
-        if self._closed:
+        if self._closed or not self.visible:
+            return
+        if generation != self._poll_generation:
+            self.tick()
             return
         self.check = result
-        # A bar hidden while its poll was in the air must not start polling
-        # again (hide() cancelled the timer, but this landing would re-arm it).
-        if self.visible:
-            self._after_id = self.after(POLL_MS, self.tick)
+        self._cancel_tick()
+        self._after_id = self.after(POLL_MS, self.tick)
         self.render()
 
     def render(self) -> None:

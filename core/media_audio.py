@@ -12,6 +12,7 @@ import tempfile
 import wave
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import Literal
 
 from .paths import bundled_binary
 
@@ -67,21 +68,25 @@ def probe_audio_tracks(source: str, *, timeout: float = 5) -> list[AudioTrack]:
     ]
 
 
-def probe_replacement_audio(source: str, ordinal: int | None) -> tuple[bool, float | None]:
+def probe_replacement_audio(
+    source: str, ordinal: int | None,
+) -> tuple[Literal["ok", "unreadable", "missing_track"], float | None]:
     """Check that the replacement opens and contains the requested audio stream."""
     if not os.path.isfile(source):
-        return False, None
+        return "unreadable", None
     try:
         media = _probe(source, 5)
         streams = media.get("streams", [])
         index = ordinal if ordinal is not None else 0
+        if not streams:
+            return "unreadable", None
         if not 0 <= index < len(streams):
-            return False, None
-        return True, _number(media.get("format", {}).get("duration")) or _number(
+            return "missing_track", None
+        return "ok", _number(media.get("format", {}).get("duration")) or _number(
             streams[index].get("duration")
         )
     except (OSError, ValueError, subprocess.SubprocessError):
-        return False, None
+        return "unreadable", None
 
 
 def default_audio_track(tracks: list[AudioTrack]) -> int:

@@ -64,17 +64,17 @@ def media(tmp_path) -> str:
 @pytest.mark.parametrize("shape", [
     "{p}", '"{p}"', " {p}", "{p}  ", ' "{p}" ', "'{p}'", "{p}\n",
 ])
-def test_add_queues_the_clean_path(media: str, shape: str) -> None:
-    fake = _fake_app()
+def test_add_queues_the_clean_path(media: str, shape: str, run_batch_checks_inline) -> None:
+    fake = run_batch_checks_inline(_fake_app())
     fake.fv.set(shape.format(p=media))
     App.add(fake)  # type: ignore[arg-type]
     assert [t.file_path for t in fake.queue] == [media]
 
 
-def test_add_accepts_a_file_uri(media: str) -> None:
+def test_add_accepts_a_file_uri(media: str, run_batch_checks_inline) -> None:
     from pathlib import Path
 
-    fake = _fake_app()
+    fake = run_batch_checks_inline(_fake_app())
     fake.fv.set(Path(media).as_uri())
     App.add(fake)  # type: ignore[arg-type]
     assert [t.file_path for t in fake.queue] == [media]
@@ -111,10 +111,10 @@ def test_add_refuses_a_file_that_is_not_media(tmp_path, no_probe: list[str]) -> 
     assert "README.md is not an audio or video file" in fake.logs[-1]
 
 
-def test_add_takes_audio_with_an_unlisted_extension(tmp_path, no_probe: list[str]) -> None:
+def test_add_takes_audio_with_an_unlisted_extension(tmp_path, no_probe: list[str], run_batch_checks_inline) -> None:
     call = tmp_path / "call.amr"
     call.write_bytes(b"#!AMR\n")
-    fake = _fake_app()
+    fake = run_batch_checks_inline(_fake_app())
     fake.fv.set(str(call))
     App.add(fake)  # type: ignore[arg-type]
     assert [t.file_path for t in fake.queue] == [str(call)] and no_probe == []

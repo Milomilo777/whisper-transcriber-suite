@@ -26,7 +26,7 @@ def _closing_during_pick(monkeypatch, fake: SimpleNamespace) -> None:
     monkeypatch.setattr(media_audio, "choose_queued_audio", _pick)
 
 
-def test_add_queues_nothing_after_the_teardown(monkeypatch, tmp_path) -> None:
+def test_add_queues_nothing_after_the_teardown(monkeypatch, tmp_path, run_batch_checks_inline) -> None:
     media = tmp_path / "clip.mp3"
     media.write_bytes(b"x")
     selected: list[object] = []
@@ -46,6 +46,7 @@ def test_add_queues_nothing_after_the_teardown(monkeypatch, tmp_path) -> None:
     fake._same_job_active = lambda _task: False
     _closing_during_pick(monkeypatch, fake)
 
+    run_batch_checks_inline(fake)
     App.add(fake)  # type: ignore[arg-type]
 
     assert fake.queue == [], "nothing may be queued once the app is closing"

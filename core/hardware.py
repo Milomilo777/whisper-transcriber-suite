@@ -1717,8 +1717,8 @@ def low_memory_warning(
 ) -> LowMemoryWarning | None:
     """Decide whether to show a low-memory advisory warning before model load.
 
-    The warning requires a known local model, a readable RAM estimate and
-    a smaller model within the available budget.
+    Prefer a smaller model within the RAM budget. If none fits, suggest a
+    smaller model as a fallback without implying it will fit.
     """
     if str(backend or "faster_whisper").strip().lower() not in _LOCAL_WHISPER_BACKENDS:
         return None
@@ -1733,7 +1733,7 @@ def low_memory_warning(
     budget = max(0, int(available_mb) - LOW_MEMORY_MARGIN_MB)
     suggested = smaller_model_for(
         model, available_mb=budget, device=norm_device, translate=translate,
-    )
+    ) or smaller_model_for(model, device=norm_device, translate=translate)
     if suggested is None:
         return None
     return LowMemoryWarning(

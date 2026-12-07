@@ -482,13 +482,14 @@ def test_app_start_falls_back_to_the_old_path_when_the_window_fails(monkeypatch)
     assert fake._quick_start_open is False
 
 
-def test_app_start_skips_the_window_for_an_existing_user(monkeypatch):
+def test_app_start_skips_the_window_for_an_existing_user(monkeypatch, isolated_config):
     import app.app as app_mod
 
+    isolated_config.write_text(json.dumps({"theme": "dark"}), encoding="utf-8")
     opened = MagicMock()
     monkeypatch.setattr(app_mod, "QuickStartDialog", opened)
     fake = SimpleNamespace(
-        app_config={"quick_start_enabled": True, "quick_start_done": True},
+        app_config=_load(),
         _ensure_hub_folder=MagicMock(), _quick_start_open=False,
     )
     app_mod.App._on_start(fake)  # type: ignore[arg-type]

@@ -9,6 +9,7 @@ import subprocess
 import threading
 from pathlib import Path
 from queue import Queue
+from types import SimpleNamespace
 
 import pytest
 
@@ -181,6 +182,80 @@ def test_bulk_enqueue_blocks_when_output_folder_unwritable(
     assert app.queue == []
     assert len(errors) == 1
     assert str(tmp_path) in errors[0][1]
+
+
+def test_single_enqueue_checks_output_before_worker(tmp_path, monkeypatch, run_batch_checks_inline):
+    media = tmp_path / "episode.mp3"
+    media.touch()
+    app = run_batch_checks_inline(App.__new__(App))
+    app.fv = SimpleNamespace(get=lambda: str(media))
+    app.queue = []
+    app._confirm_english_only_model = lambda: True
+    app._apply_task_options = lambda task: True
+    app._ensure_transcribe_ready = lambda: pytest.fail("worker started before the destination passed")
+    monkeypatch.setattr("app.app.check_output_folders_writable", lambda folders: (False, folders[0], "Denied"))
+    errors = []
+    monkeypatch.setattr("app.app.show_error", lambda p, title, body, **kw: errors.append((title, body)))
+
+    app.add()
+
+    assert app.queue == []
+    assert errors == [("Output folder not writable", f"Cannot write to {tmp_path}. Move or copy the file to a writable folder, or check folder permissions.")]
+
+
+@pytest.mark.parametrize("problem", ["restored", "original path is a folder", "no audio", "missing track"])
+def test_locate_explains_why_a_file_cannot_replace_the_original(tmp_path, monkeypatch, run_batch_checks_inline, problem):
+    original = TranscriptionTask(str(tmp_path / "original.wav"))
+    original.status = "error"
+    replacement = tmp_path / "replacement.wav"
+    replacement.touch()
+    app = run_batch_checks_inline(App.__new__(App))
+    app.queue = [original]
+    if problem == "restored":
+        Path(original.file_path).touch()
+    if problem == "original path is a folder":
+        Path(original.file_path).mkdir()
+    if problem == "missing track":
+        original.audio_track = 1
+    monkeypatch.setattr("app.app.filedialog.askopenfilename", lambda **kw: str(replacement))
+    monkeypatch.setattr(media_audio, "_probe", lambda *a: {"streams": [{}] if problem == "missing track" else []})
+    monkeypatch.setattr("app.app.messagebox.askyesno", lambda *a, **kw: pytest.fail("Invalid replacement confirmed"))
+    errors = []
+    monkeypatch.setattr("app.app.show_error", lambda p, title, body, **kw: errors.append(body))
+
+    app._locate_task_file(original)
+
+    expected = {
+        "restored": "The original file is available again. Retry it from the queue.",
+        "original path is a folder": "Cannot read audio in original.wav.",
+        "no audio": "Cannot read audio in replacement.wav.",
+        "missing track": "Cannot open the selected audio track in replacement.wav.",
+    }
+    assert errors == [expected[problem]]
+    assert app.queue == [original]
+
+
+def test_locate_reports_a_duplicate_added_during_confirmation(tmp_path, monkeypatch, run_batch_checks_inline):
+    original = TranscriptionTask(str(tmp_path / "original.wav"))
+    original.status = "error"
+    replacement = tmp_path / "already queued.wav"
+    replacement.touch()
+    app = run_batch_checks_inline(App.__new__(App))
+    app.queue = [original]
+    duplicate = TranscriptionTask(str(replacement))
+    errors = []
+    monkeypatch.setattr("app.app.filedialog.askopenfilename", lambda **kw: str(replacement))
+    monkeypatch.setattr(media_audio, "_probe", lambda *a: {"streams": [{}]})
+    monkeypatch.setattr("app.app.show_error", lambda p, title, body, **kw: errors.append(body))
+
+    def confirm(*args, **kwargs):
+        app.queue.append(duplicate)
+        return True
+
+    monkeypatch.setattr("app.app.messagebox.askyesno", confirm)
+    app._locate_task_file(original)
+    assert app.queue == [original, duplicate]
+    assert errors == ["Already in the queue: already queued.wav"]
 
 
 # --- Locate file & relocate_task --------------------------------------------

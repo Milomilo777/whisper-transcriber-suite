@@ -272,13 +272,13 @@
    "askyesno | Model folder not available | The model folder is not available:\n\nX:\\«models»\n\nIts drive may be unplugged or disconnected. Reconnect it and try again, or choose a different folder.\n\nPick a different folder now?"
   ],
   "download_not_writable_permission": [
-   "askyesno | Model folder not writable | Choose a model folder you can write to.\n\nX:\\«models»\n\nPick a different folder now?"
+   "askyesno | Model folder not writable | Could not write to:\nX:\\«models»\n\nPick a different folder now?"
   ],
   "download_failed": [
    "showerror | Model setup failed | Free up disk space or choose another Model folder in Advanced settings."
   ],
   "download_picker_failed": [
-   "askyesno | Model folder not writable | Choose a model folder you can write to.\n\nX:\\«models»\n\nPick a different folder now?",
+   "askyesno | Model folder not writable | Could not write to:\nX:\\«models»\n\nPick a different folder now?",
    "showerror | Model setup failed | Could not open the folder picker: <import error>"
   ],
   "download_retrying": [

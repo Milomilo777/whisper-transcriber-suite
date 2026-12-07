@@ -36,7 +36,7 @@ from tests import tk_init_retry as _tk_init_retry
 
 @pytest.fixture
 def run_batch_checks_inline():
-    """Run the batch callbacks on a windowless stand-in with real path checks."""
+    """Run input callbacks on a windowless stand-in with real path checks."""
     from app.app import App
 
     def bind(app):
@@ -44,7 +44,8 @@ def run_batch_checks_inline():
         if "app_config" not in vars(app):
             app.app_config = {}
         app._run_input_check = lambda work, done: done(work())
-        for method in (App._prepare_batch, App._check_task_destinations, App._enqueue_checked_batch):
+        for method in (App._prepare_batch, App._check_task_destinations,
+                       App._enqueue_checked_batch, App._enqueue_checked_file):
             setattr(app, method.__name__, method.__get__(app))
         return app
 

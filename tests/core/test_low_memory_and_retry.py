@@ -265,8 +265,14 @@ def test_prepare_smaller_model_retry_keeps_partial_and_quarantines_checkpoint(
     assert sidecars
     assert "Saved checkpoint segment" in sidecars[0].read_text(encoding="utf-8")
 
-def test_warning_requires_a_smaller_model_within_the_ram_budget() -> None:
-    assert hw.low_memory_warning("large-v3", available_mb=300) is None
+@pytest.mark.parametrize(("device", "translate", "expected"), [
+    ("cpu", False, "large-v3-turbo"),
+    ("cuda", True, "medium"),
+])
+def test_warning_remains_visible_when_no_smaller_model_fits(device, translate, expected) -> None:
+    warning = hw.low_memory_warning("large-v3", available_mb=300, device=device, translate=translate)
+    assert warning is not None
+    assert warning.suggested_model == expected
 
 
 def test_retry_requires_the_failed_worker_to_use_whisper() -> None:

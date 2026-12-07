@@ -129,9 +129,9 @@ def capture_pure(mp: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, Any]:
     probes = [offline.ProbeResult("Host-name lookup", True, "refused as expected"),
               offline.ProbeResult("TCP connect", False, "it connected")]
     out["offline.log.unchecked"] = ost.log_text(act, None)
-    out["offline.log.failed"] = ost.log_text(act, failed)
-    out["offline.log.clean_one"] = ost.log_text(act, clean1, probes, 5_000.0)
-    out["offline.log.warn_many"] = ost.log_text(act_none, warn2, probes, None)
+    out["offline.log.failed"] = ost.log_text(act, failed, now=now)
+    out["offline.log.clean_one"] = ost.log_text(act, clean1, probes, 5_000.0, now=now)
+    out["offline.log.warn_many"] = ost.log_text(act_none, warn2, probes, None, now=now)
 
     # Tray: the reasons shown in Advanced settings and the tray menu
     mp.setattr(tray, "_try_load_pystray", lambda: (None, None))

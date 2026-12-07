@@ -1442,7 +1442,7 @@ class TranscriptViewer(tk.Toplevel):
             return
         if not messagebox.askyesno(
             _("Apply line break"),
-            _("Suggested break:\n{preview}", preview="\n".join(suggestion)),
+            _("Apply this line break?\n\n{preview}", preview="\n".join(suggestion)),
             parent=self,
         ):
             return

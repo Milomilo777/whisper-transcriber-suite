@@ -114,7 +114,7 @@ def test_offline_log_text_copy(monkeypatch: pytest.MonkeyPatch, code: str) -> No
               offline.ProbeResult("TCP connect", False, "it connected")]
 
     def build() -> str:
-        return ost.log_text(act, check, probes, 5_000.0)
+        return ost.log_text(act, check, probes, 5_000.0, now=check.when)
 
     logical_text, shown = canonical_and_linux(monkeypatch, code, build)
     assert i18n.plain(shown) == logical_text
