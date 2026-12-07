@@ -14,6 +14,13 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Start a fresh model worker when the previous one is shutting down.
+- Close the model loading dialog if its worker is stopped after another worker fails to load.
+- Recover only the new exports when a fast re-run is interrupted.
+- Leave an interrupted export available to resume when the app closes before all requested formats are saved.
+- Keep queued commands from reaching a replacement model worker.
+- Stop sending new jobs to a worker whose command pipe has failed.
+- Include the model name in completion webhooks and Obsidian notes even for jobs without speed measurements.
 - Model downloads no longer fail on every retry with "The saved partial changed while it was detached": the app
   starts a fresh private download and clears old partials and abandoned files when it can verify they belong to the download (#22).
 - Keep a partial model download that another program replaces during recovery or publication, even when the size and timestamp match.
