@@ -1175,7 +1175,8 @@ def test_result_card_with_nothing_to_select_says_open_folder_in_finder(
 def test_queue_and_download_menus_pick_their_wording_from_the_helper() -> None:
     import inspect
 
-    queue_src = inspect.getsource(App.menu_row)
+    assert "self._post_task_menu(" in inspect.getsource(App.menu_row)
+    queue_src = inspect.getsource(App._post_task_menu)
     download_src = inspect.getsource(App.download_menu_row)
     assert re.search(r'folder_action_label\(\s*_\("Open output folder"\)', queue_src)
     assert re.search(r'folder_action_label\(\s*_\("Open download folder"\)', download_src)
