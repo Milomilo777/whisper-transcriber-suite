@@ -21,6 +21,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Wait for an unresponsive voice worker to exit before starting another.
 - Keep transcript search results cleared when an earlier query finishes late.
 - Ignore transcript search and indexing results after the search window is destroyed.
+- Release the Windows job handle when attaching the offline AI engine fails.
 
 - Model downloads no longer fail on every retry with "The saved partial changed while it was detached": the app
   starts a fresh private download and clears old partials and abandoned files when it can verify they belong to the download (#22).
