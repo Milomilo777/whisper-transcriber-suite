@@ -8,6 +8,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - Translate download-file and Live recovery notices in all interface languages.
 - Correct outdated statements in the documentation.
+- Bundle yt-dlp 2026.12.06 with updated YouTube player handling.
 - Expand the website comparison and add a guide to offline Whisper transcription on Windows.
 - Update the website's release highlights and download details to 2.5.0 in all 42 languages.
 - Publish download badges from the main branch.
