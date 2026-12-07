@@ -30,10 +30,14 @@ def test_settings_never_expose_secrets(monkeypatch):
     assert "mcp_allowed_folders" not in json.dumps(response)
 
 
-@pytest.mark.parametrize("peer", ["192.168.1.2", "::1", "", "127.0.0.1.evil"])
+@pytest.mark.parametrize("peer", ["192.168.1.2", "::ffff:192.168.1.2", "2001:db8::2",
+                                  "", "127.0.0.1.evil", "localhost"])
 def test_file_refused_for_nonlocal_peer(peer):
-    response = call("transcribe_file", {"path": "/file.wav"}, peer)
+    manager = Mock()
+    response = call("transcribe_file", {"path": "/file.wav"}, peer, manager=manager)
     assert response["result"]["isError"] is True
+    assert "local files require stdio or a" in response["result"]["content"][0]["text"]
+    manager.submit_local.assert_not_called()
 
 
 def test_stdio_round_trip():
@@ -70,6 +74,22 @@ def test_file_allowlist_and_staging(monkeypatch, tmp_path):
     except OSError:
         pytest.skip("symlink creation unavailable")
     assert call("transcribe_file", {"path": str(link)})["result"]["isError"] is True
+
+
+@pytest.mark.parametrize("peer", ["127.0.0.1", "::1", "::ffff:127.0.0.1"])
+def test_file_submission_from_loopback_preserves_folder_grant(monkeypatch, tmp_path, peer):
+    from core import config
+    media = tmp_path / "sample.wav"
+    media.write_bytes(b"media")
+    cfg = {**config.DEFAULT_CONFIG, "mcp_allowed_folders": []}
+    monkeypatch.setattr(config, "load_config", lambda: cfg)
+    manager = Mock()
+    manager.submit_local.return_value = "job"
+    assert call("transcribe_file", {"path": str(media)}, peer, manager)["result"]["isError"]
+    manager.submit_local.assert_not_called()
+    cfg["mcp_allowed_folders"] = [str(tmp_path)]
+    assert not call("transcribe_file", {"path": str(media)}, peer, manager)["result"]["isError"]
+    manager.submit_local.assert_called_once()
 
 
 @pytest.mark.parametrize("values", [{"server_token": "secret"}, {"model_path": "/tmp"},

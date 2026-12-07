@@ -351,7 +351,7 @@ returned by `get_result`; it names the `/api/jobs/<id>/result?fmt=` route to
 download them from. Results are JSON in `structuredContent` with the same
 JSON as text in `content`.
 
-`transcribe_file` requires stdio or an actual HTTP peer of `127.0.0.1` and
+`transcribe_file` requires stdio or an actual HTTP loopback peer and
 an explicit `mcp_allowed_folders` configuration grant. LAN peers are refused,
 including when they send a forwarded loopback address. Links to this computer
 itself remain refused (see [Security caveats](#security-caveats)).
