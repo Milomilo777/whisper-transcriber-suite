@@ -582,7 +582,7 @@ class _StreamedUpload(NamedTuple):
     fields: dict[str, str]
 
 
-def scan_multipart_file(data: bytes, boundary: str) -> _UploadParts:
+def scan_multipart_file(data: bytes, boundary: str, *, partial: bool = False) -> _UploadParts:
     """Locate the ``file`` part's byte RANGE + text fields without copying it.
 
     A streaming-friendly companion to :func:`extract_upload`: instead of
@@ -592,6 +592,8 @@ def scan_multipart_file(data: bytes, boundary: str) -> _UploadParts:
     fixed-size chunks. Text fields (small) are still decoded eagerly. Pure (no
     I/O) so it is unit-testable; the live path feeds it only the leading window
     of the temp file (large file payloads are never materialised in RAM).
+    When that window ends before the request body does, ``partial`` omits any text
+    field whose closing delimiter has not been read yet.
     """
     if not boundary:
         return _UploadParts("", -1, -1, {})
@@ -648,7 +650,7 @@ def scan_multipart_file(data: bytes, boundary: str) -> _UploadParts:
             filename = fname
             file_start = body_start
             file_end = body_end
-        elif name:
+        elif name and (nxt != -1 or not partial):
             fields[name] = data[body_start:body_end].decode("utf-8", "replace")
 
     return _UploadParts(filename, file_start, file_end, fields)
@@ -2503,7 +2505,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         delim_base = b"--" + boundary.encode("latin-1")
         with open(tmp_path, "rb") as f:
             head = f.read(min(size, _MULTIPART_HEADER_WINDOW))
-            parts = scan_multipart_file(head, boundary)
+            parts = scan_multipart_file(head, boundary, partial=len(head) < size)
             file_start = parts.file_start
             file_end = parts.file_end
             fields = dict(parts.fields)

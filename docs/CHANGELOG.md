@@ -18,6 +18,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Reload the Faster-Whisper model for MCP stdio jobs when the catalog selection changes at the same model path.
 - Accept MCP file submissions over IPv6 loopback when the file is in an allowed folder.
 - Preserve media extensions and usable filenames when shortening long LAN download names.
+- Preserve multipart upload options that cross the server's initial read boundary.
 - Model downloads no longer fail on every retry with "The saved partial changed while it was detached": the app
   starts a fresh private download and clears old partials and abandoned files when it can verify they belong to the download (#22).
 - Keep a partial model download that another program replaces during recovery or publication, even when the size and timestamp match.
