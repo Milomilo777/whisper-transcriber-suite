@@ -21,8 +21,9 @@ from __future__ import annotations
 import threading
 import time
 import tkinter as tk
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from tkinter import ttk
+from typing import Any
 
 from app import rtl_shaping
 from app.i18n import N_, _, ngettext, pgettext, plain, translate
@@ -54,6 +55,12 @@ LIMITS = (
     N_("- Bytes are not measured. To watch all traffic yourself, see "
        "docs/WORK_OFFLINE.md (Resource Monitor, Get-NetTCPConnection, Wireshark)."),
 )
+
+#: Cloud transcription backends (core.config ``transcribe_backend``) -> display label.
+_CLOUD_BACKENDS: dict[str, str] = {
+    "cloud_stt": N_("Google Gemini API"),
+    "google_cloud_stt": N_("Google Cloud Speech-to-Text"),
+}
 
 
 def _clock(when: float) -> str:
@@ -123,14 +130,65 @@ _KIND_WORDS = {
 }
 
 
+def network_use_lines(config: Mapping[str, Any] | None) -> list[str]:
+    """Separate lines for what may use the network under ``config``."""
+    cfg: Mapping[str, Any] = config if config is not None else {}
+    backend = str(cfg.get("transcribe_backend") or "").strip().lower() or "faster_whisper"
+    cloud_label = _CLOUD_BACKENDS.get(backend)
+    telemetry_on = offline.coerce_flag(cfg.get("telemetry_opt_in", True), False)
+    stats_url_ok = ("stats_url" not in cfg) or bool(str(cfg.get("stats_url") or "").strip())
+
+    lines: list[str] = []
+    if cloud_label is None:
+        lines.append(
+            _("- One-time model download: the speech model downloads once on first "
+              "transcription, then runs on this computer.")
+        )
+    if telemetry_on and stats_url_ok:
+        lines.append(
+            _("- Optional anonymous usage statistics: on (Help > Usage statistics; "
+              "no file names or audio are sent).")
+        )
+    if cloud_label is not None:
+        lines.append(
+            _("- Optional cloud engine ({engine}): audio is sent to that service "
+              "for transcription (Settings > Advanced > Engine).",
+              engine=translate(cloud_label))
+        )
+    return lines
+
+
 def log_text(
     act: offline.Activity,
     check: offline.ConnectionCheck | None,
     probes: Sequence[offline.ProbeResult] = (),
     probes_when: float | None = None,
+    *,
+    config: Mapping[str, Any] | None = None,
+    offline_on: bool | None = None,
 ) -> str:
     """The Network log as plain, copyable text."""
-    lines = [
+    is_off = (
+        offline_on
+        if offline_on is not None
+        else (offline.flag_from(config) if config is not None else True)
+    )
+    lines: list[str] = []
+    if not is_off:
+        lines += [
+            _("Work offline is off. Turn on File > Work offline to block network "
+              "connections and run Verify offline now."),
+            "",
+        ]
+    uses = network_use_lines(config)
+    if uses:
+        heading = (
+            _("What may use the network when Work offline is off (blocked while it is on):")
+            if is_off
+            else _("What may use the network with your current settings:")
+        )
+        lines += [heading, *uses, ""]
+    lines += [
         _("Work offline: Network log of this window since {time}", time=_clock(act.since)),
         _("Refused: {refused}    Automatic requests not sent: {skipped}    Connections allowed "
           "on this computer: {local}    Verify offline now refusals (not in the counts): {test}",
@@ -191,14 +249,17 @@ class NetworkLogWindow(tk.Toplevel):
         *,
         get_check: Callable[[], offline.ConnectionCheck | None],
         post_to_main: Callable[[Callable[[], None]], None],
+        get_config: Callable[[], Mapping[str, Any]] | None = None,
     ) -> None:
         super().__init__(master)
         self.title(_("Network log (Work offline)"))
         self.bind("<Escape>", lambda _e: self.destroy())  # as the close button
         self._get_check = get_check
         self._post = post_to_main
+        self._get_config = get_config
         self._probes: list[offline.ProbeResult] = []
         self._probes_when: float | None = None
+        self._verifying = False
         body = ttk.Frame(self, padding=10)
         body.pack(fill="both", expand=True)
         buttons = ttk.Frame(body)
@@ -218,13 +279,28 @@ class NetworkLogWindow(tk.Toplevel):
         self.refresh()
 
     def content(self) -> str:
-        return log_text(offline.activity(), self._get_check(), self._probes, self._probes_when)
+        cfg = self._get_config() if self._get_config is not None else None
+        return log_text(
+            offline.activity(),
+            self._get_check(),
+            self._probes,
+            self._probes_when,
+            config=cfg,
+            offline_on=offline.is_offline(),
+        )
 
     def refresh(self) -> None:
+        try:
+            if not self.winfo_exists():
+                return
+        except tk.TclError:
+            return
         self.text.configure(state="normal")
         self.text.delete("1.0", "end")
         self.text.insert("1.0", self.content())
         self.text.configure(state="disabled")
+        can_verify = offline.is_offline() and not self._verifying
+        self.verify_button.configure(state="normal" if can_verify else "disabled")
 
     def copy_all(self) -> None:
         self.clipboard_clear()
@@ -232,6 +308,7 @@ class NetworkLogWindow(tk.Toplevel):
 
     def verify(self) -> None:
         """Run :func:`core.offline.self_test` off the Tk thread, then show the result."""
+        self._verifying = True
         self.verify_button.configure(state="disabled")
 
         def work() -> None:
@@ -244,11 +321,14 @@ class NetworkLogWindow(tk.Toplevel):
         threading.Thread(target=work, name="offline-verify", daemon=True).start()
 
     def _show_probes(self, probes: list[offline.ProbeResult]) -> None:
-        if not self.winfo_exists():
+        self._verifying = False
+        try:
+            if not self.winfo_exists():
+                return
+        except tk.TclError:
             return
         self._probes = probes
         self._probes_when = time.time()
-        self.verify_button.configure(state="normal")
         self.refresh()
 
 
@@ -261,10 +341,14 @@ class OfflineStatusBar(ttk.Frame):
         *,
         post_to_main: Callable[[Callable[[], None]], None],
         poll: Callable[[], offline.ConnectionCheck] = offline.poll_connections,
+        get_config: Callable[[], Mapping[str, Any]] | None = None,
+        on_open_log: Callable[[], Any] | None = None,
     ) -> None:
         super().__init__(master, padding=(10, 0, 10, 4))
         self._post = post_to_main
         self._poll = poll
+        self._get_config = get_config
+        self._on_open_log = on_open_log
         self._after_id: str | None = None
         self._closed = False
         self._polling = False
@@ -366,11 +450,17 @@ class OfflineStatusBar(ttk.Frame):
         self.label.configure(foreground=tokens.themed(tokens.DANGER_TEXT) if warning else "")
 
     def open_log(self) -> None:
+        if self._on_open_log is not None:
+            self._on_open_log()
+            return
         win = self._log_window
         if win is not None and win.winfo_exists():
             win.lift()
             win.refresh()
             return
         self._log_window = NetworkLogWindow(
-            self.winfo_toplevel(), get_check=lambda: self.check, post_to_main=self._post,
+            self.winfo_toplevel(),
+            get_check=lambda: self.check,
+            post_to_main=self._post,
+            get_config=self._get_config,
         )

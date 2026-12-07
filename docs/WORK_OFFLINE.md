@@ -67,6 +67,21 @@ browser's developer tools (**F12** → **Network**), transcribe a file and look 
 speech library and model files being downloaded (GET), but no upload carrying your audio (no POST of about
 your file's size).
 
+## Test it yourself
+
+Once a speech model is downloaded, you can check offline transcription in a minute:
+
+1. **Turn the network off**: switch on Airplane mode, turn Wi-Fi off, or unplug the network cable
+   (you can also turn on **File → Work offline** in the app).
+2. **Transcribe the sample**: transcribe the bundled sample clip (from Quick start or **Transcribe**)
+   or any short local audio file. It finishes without an internet connection because the model runs
+   on your computer.
+3. **Open the Network log**: click **Help → Check privacy…** (or **Network log** on the bottom bar
+   when Work offline is on). It shows what may use the network under your current settings, the
+   refused or skipped requests, open TCP connections, and the limits of what the check can see.
+4. **Turn the network back on**: switch Airplane mode off, turn Wi-Fi back on, or reconnect the
+   cable (and untick **File → Work offline** if you turned it on).
+
 ## Check it yourself (Windows)
 
 Turn Work offline on, then use the app as usual: paste a link, start a transcription, open

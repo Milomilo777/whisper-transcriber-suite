@@ -1706,6 +1706,7 @@ class App(tk.Tk):
                 QuickStartDialog(
                     self, self.app_config, on_done=self._on_quick_start_done,
                     on_try_sample=_try_sample_soon if bundled_clip_path() else None,
+                    on_check_privacy=getattr(self, "open_network_log", None),
                 )
                 return
             except Exception as e:  # noqa: BLE001
@@ -1945,6 +1946,7 @@ class App(tk.Tk):
         # menu instead ("About <App>", wired to tkAboutDialog by
         # mac_native.install), so Help does not repeat it.
         h.add_separator()
+        h.add_command(label=_("Check privacy…"), command=self.open_network_log)
         h.add_command(label=_("Report a problem…"),
                       command=lambda: self._open_problem_report(self))
         if not aqua:
@@ -2271,6 +2273,7 @@ class App(tk.Tk):
             self.log(f"Could not save preference: {e}")
             return
         self.log("Usage statistics: on." if on else "Usage statistics: off (nothing is sent).")
+        self._refresh_network_log_window()
 
     def _sync_telemetry_menu(self) -> None:
         """Make the Help menu item show the current config (after the Advanced dialog)."""
@@ -2360,13 +2363,52 @@ class App(tk.Tk):
         if not offline.is_offline():
             if bar is not None:
                 bar.hide()
+            self._refresh_network_log_window()
             return
         if bar is None:
             from app.widgets.offline_status import OfflineStatusBar
-            bar = OfflineStatusBar(self, post_to_main=self.post_to_main)
+            bar = OfflineStatusBar(
+                self,
+                post_to_main=self.post_to_main,
+                get_config=lambda: self.app_config,
+                on_open_log=self.open_network_log,
+            )
             rtl_layout.mirror_tree(bar)
             self._offline_bar = bar
         bar.show(before=nb)
+        self._refresh_network_log_window()
+
+    def _refresh_network_log_window(self) -> None:
+        """Refresh an open Network log window after a privacy setting changes."""
+        win = _inst_attr(self, "_network_log_window")
+        if win is not None and win.winfo_exists():
+            win.refresh()
+
+    def open_network_log(self, parent: tk.Misc | None = None) -> Any:
+        """Open (or lift and refresh) the Network log window."""
+        from app.widgets.offline_status import NetworkLogWindow
+
+        win = _inst_attr(self, "_network_log_window")
+        if win is not None and win.winfo_exists():
+            win.lift()
+            win.refresh()
+            return win
+
+        def _current_check() -> offline.ConnectionCheck | None:
+            bar = _inst_attr(self, "_offline_bar")
+            if bar is None or not offline.is_offline():
+                return None
+            return bar.check
+
+        win = NetworkLogWindow(
+            parent if parent is not None else self,
+            get_check=_current_check,
+            post_to_main=self.post_to_main,
+            get_config=lambda: self.app_config,
+        )
+        rtl_layout.mirror_tree(win)
+        self._network_log_window = win
+        return win
 
     def ensure_online(self, what: str) -> bool:
         """True when ``what`` may use the network; asks to turn Work offline off first.
