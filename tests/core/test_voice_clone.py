@@ -128,6 +128,30 @@ def test_generate_raises_on_empty_text():
         voice_clone.generate(object(), "   ", ["/x.wav"], "/out.wav", consent_accepted=True)
 
 
+@pytest.mark.parametrize("failure", ["write", "tag"])
+def test_generate_keeps_previous_output_until_tagged_audio_is_ready(
+    tmp_path, monkeypatch, failure,
+):
+    output = tmp_path / "generated.wav"
+    output.write_bytes(b"previous audio")
+    model = types.SimpleNamespace(generate=lambda **kwargs: [[0]])
+
+    def write(path, audio, rate):
+        type(output)(path).write_bytes(b"new audio")
+        if failure == "write":
+            raise OSError("write failed")
+
+    def tag(path):
+        raise OSError("tag failed")
+
+    monkeypatch.setitem(sys.modules, "soundfile", types.SimpleNamespace(write=write))
+    monkeypatch.setattr(voice_clone.synthetic_audio, "tag_wav", tag)
+    with pytest.raises(OSError, match=f"{failure} failed"):
+        voice_clone.generate(model, "hello", [], str(output), consent_accepted=False)
+    assert output.read_bytes() == b"previous audio"
+    assert list(tmp_path.iterdir()) == [output]
+
+
 def test_generate_raises_on_text_too_long():
     """One call is one pass: the pass limit, not the (longer) job limit."""
     assert voice_clone.MAX_PASS_CHARS < voice_clone.MAX_TEXT_CHARS
