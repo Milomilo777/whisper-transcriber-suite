@@ -86,6 +86,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep finished subtitle video encodes when the app closes during the final save.
 - Retry cleanup of locked subtitle video placeholders and remove any remainder on a later startup.
 - Keep the Chinese font when burned subtitles use Japanese punctuation, and the Persian font when Arabic-script letters dominate.
+- Use a plain chapter title when there is no text to summarize.
 
 ## [2.5.0] - 2026-11-26
 

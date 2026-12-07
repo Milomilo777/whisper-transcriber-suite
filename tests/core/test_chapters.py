@@ -134,6 +134,20 @@ def test_title_chapters_falls_back_when_runner_raises():
     assert titles == ["fallback content here"]
 
 
+def test_llm_titles_skip_a_whitespace_only_chapter():
+    segments = [{"text": " \t\n"}, {"text": "Something to summarize"}]
+    boundaries = [ch.ChapterBoundary(i, i + 1, i, i) for i in range(2)]
+    requests = []
+
+    class Runner:
+        def ask(self, text, question):
+            requests.append(text)
+            return "Generated title"
+
+    assert ch.title_chapters_with_llm(segments, boundaries, runner=Runner()) == ["Chapter", "Generated title"]
+    assert requests == ["Something to summarize"]
+
+
 def test_title_chapters_rejects_oversize_llm_response():
     """An LLM that returns a wall of text instead of a headline must
     fall back to the heuristic rather than embed the wall of text
