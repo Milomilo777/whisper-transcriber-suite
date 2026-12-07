@@ -138,13 +138,13 @@ Prefer to see it first? [Watch the step-by-step video tour](https://www.youtube.
 <img src="docs/img/promo-features.svg" alt="Speaker labels, local engines faster-whisper, whisper.cpp and Parakeet, 14 transcript formats, no cloud and no cost." width="80%">
 </div>
 
-- **Local engines:** [faster-whisper](https://github.com/SYSTRAN/faster-whisper)
-  (default), whisper.cpp and NVIDIA Parakeet, for the many languages Whisper
-  recognises. Uses an NVIDIA GPU through CUDA when it can, otherwise the CPU.
+- **Local engines:** [faster-whisper](https://github.com/SYSTRAN/faster-whisper),
+  MLX Whisper, whisper.cpp and NVIDIA Parakeet support many languages.
+  Transcription uses CUDA, MLX on Apple silicon, or the CPU.
 - **The app in your language:** menus, buttons and messages in 42 languages
   (machine-translated; corrections welcome). It follows your
-  system language, or you pick one in Advanced settings. Persian, Arabic and
-  Hebrew are offered on Windows for now.
+  system language, or you pick one in Advanced settings. Windows and macOS offer Persian, Arabic
+  and Hebrew.
 - **14 output formats:** SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX and
   PDF, plus the oTranscribe, ELAN, InqScribe and Express Scribe formats. DOCX
   and PDF draw most scripts with the system's fonts, and Persian, Arabic and Urdu read right to left
@@ -226,12 +226,12 @@ desktop app.
 
 ### Engines
 
-Pick an engine in **Advanced settings → Model & engine**. Three run on your computer; two optional cloud
-engines exist for people who want them and stay off unless you choose them.
+Pick an engine in **Advanced settings → Model & engine**. Four local engines include MLX on Apple silicon, and both cloud
+engines are opt-in.
 
 | Engine | Where it runs | Notes |
 |---|---|---|
-| **faster-whisper** (default) | your computer | Whisper models in [CTranslate2](https://github.com/OpenNMT/CTranslate2) form. CPU (int8) by default, NVIDIA CUDA when usable. The only engine with live speed and time left, and full resume from a checkpoint. |
+| **faster-whisper** | your computer | Whisper models in [CTranslate2](https://github.com/OpenNMT/CTranslate2) form. CPU (int8) by default, NVIDIA CUDA when usable. The only engine with live speed and time left, and full resume from a checkpoint. |
 | **whisper.cpp** | your computer | For low-end CPUs. One model, `ggml-large-v3-q5_0.bin` (about 1.1 GB), fetched with a button in Advanced settings. |
 | **NVIDIA Parakeet TDT v3** | your computer | `nvidia/parakeet-tdt-0.6b-v3` by default; any Hugging Face transformers speech model id or local folder also works. Its packages (a few GB) install on first use. |
 | **Gemini API** (opt-in) | Google's servers | Uploads the audio with your own free Gemini API key. No word timestamps. [docs/CLOUD_STT.md](docs/CLOUD_STT.md) |
@@ -308,7 +308,7 @@ the computer and the app runs its default Whisper engine.
   original if it removed speech. It uses the bundled ffmpeg only ([docs/DENOISE.md](docs/DENOISE.md)).
 - **Word-timing refinement** (optional, stable-ts, about 700 MB on first use) tightens word timestamps to
   about ±50 ms at 10–30% more time.
-- A recording with no speech writes no empty files; the history, the queue and the result card say why.
+- A no-speech run saves the selected empty outputs and notes why in history, queue and result card.
 
 ## Accuracy and speed
 
@@ -377,8 +377,8 @@ Slovenščina, Lietuvių, 简体中文, 繁體中文, 日本語, 한국어, Ti�
 - Hindi was reviewed by a native speaker; the other 40 translations are machine-made.
   Corrections are welcome: [docs/TRANSLATING.md](docs/TRANSLATING.md).
 - The app follows your system's display language, or you pick one in **Advanced settings → App behaviour**.
-- Persian, Arabic and Hebrew are offered on Windows, where the whole window mirrors right to left: tabs, lists,
-  scroll bars, dialogs, tick boxes and the viewer's panes. Paths, links, times and numbers stay left to right.
+- Persian, Arabic and Hebrew mirror tabs, lists, scroll bars, dialogs, tick boxes and viewer panes where offered.
+  Paths, links, times and numbers stay left to right.
 - The website is published in the same 42 languages, and this README in 41 translations (links at the top).
 
 ## Output formats
@@ -681,7 +681,7 @@ python gui.py serve --lan --token SECRET  REM the whole local network, with a to
 | `GET /api/jobs/<id>/result?fmt=srt` | Download a result |
 | `POST /api/jobs/<id>/cancel`, `/pause`, `/resume` | Job control |
 | `GET /v1/models`, `POST /v1/audio/transcriptions` | OpenAI-compatible |
-| `POST /mcp` | Model Context Protocol (tools: `transcribe_url`, `job_status`, `get_result`, `list_jobs`, `cancel_job`) |
+| `POST /mcp` | Model Context Protocol ([tools](docs/SERVER.md#mcp-for-ai-assistants)) |
 
 Examples:
 
@@ -852,7 +852,7 @@ cards are supported.
   **Open** → **Open**. On macOS 15 and newer, open **System Settings → Privacy & Security** and click
   **Open Anyway**.
 - The website has a one-line Terminal installer that picks the right `.dmg` for your Mac.
-- The Mac app runs on the CPU (CUDA does not exist on macOS). It is built without whisper.cpp and the optional
+- The Mac app uses CPU on Intel and can use MLX on arm64. It is built without whisper.cpp and the optional
   word-timing refinement, and cannot install extra Python packages, so features that install one on first use
   (Parakeet, voice cloning) need Windows or a source install.
 
@@ -924,7 +924,7 @@ and what was not checked are in [docs/COMPARISON.md](docs/COMPARISON.md)):
 | Windows | installer and portable ZIP | installer and ZIP | installer | yes | installers | Microsoft Store |
 | macOS | Apple silicon and Intel, not notarized | notarized | Apple silicon and Intel | Apple silicon | Apple silicon | |
 | Linux | from source with a script | Flatpak, tar.gz | .deb, .rpm | Flatpak, Snap, AppImage | tar.gz or source | Flathub |
-| GPU | NVIDIA CUDA | CUDA, Vulkan | NVIDIA, AMD, Intel, CoreML | CUDA, Apple silicon, Vulkan | CUDA | CUDA |
+| GPU | CUDA, MLX | CUDA, Vulkan | NVIDIA, AMD, Intel, CoreML | CUDA, Apple silicon, Vulkan | CUDA | CUDA |
 
 **Pick this app** for one tool that combines file transcription, a live microphone (and system audio on
 Windows), video downloads, a watched folder, 14 output formats and a local-network mode with an
@@ -963,7 +963,7 @@ app off the network and shows whether any connection is open.
 
 ### Does it upload my audio or video anywhere?
 
-No, not by default. faster-whisper, whisper.cpp and NVIDIA Parakeet all run on your computer. Audio leaves only
+No, not by default. faster-whisper, MLX Whisper, whisper.cpp and Parakeet all run locally. Audio leaves only
 if you pick one of the two optional cloud engines (Gemini API or Google Cloud Speech-to-Text), and transcript
 text only if you connect a remote AI provider yourself.
 
@@ -1019,7 +1019,7 @@ languages a model trained for that language is suggested.
 ### Which languages is the app itself in?
 
 42 interface languages. Hindi was reviewed by a native speaker; the other translations are machine-made.
-Persian, Arabic and Hebrew are offered on Windows, where the window mirrors right to left.
+Windows/macOS mirror Persian, Arabic and Hebrew, and Linux can mirror Persian and Arabic.
 
 ### Can it transcribe YouTube videos?
 
@@ -1078,7 +1078,7 @@ library and Open WebUI) and an MCP endpoint for AI assistants, all served from y
 ### Does it work on a Mac?
 
 Yes. There are `.dmg` files for Apple silicon (macOS 14 or newer) and for Intel Macs (macOS 12 or newer). The
-app is not notarized, so you approve it once on first launch. It runs on the CPU.
+app is not notarized, so you approve it once on first launch. MLX works on arm64.
 
 ### Does it work on Linux?
 

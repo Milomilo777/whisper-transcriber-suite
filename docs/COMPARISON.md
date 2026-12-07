@@ -15,8 +15,8 @@ Vibe, Buzz, noScribe and aTrain.
 - Facts about the other apps come from each project's own README, docs,
   website and GitHub API, all read on the date above. Every fact has a source
   link in [Sources for the other apps](#sources-for-the-other-apps).
-- Facts about WTS describe release v2.1.0 and were checked against this
-  repository's code and docs on the same date; the file behind each one is in
+- Facts about WTS describe release v2.5.0 and were checked against this
+  repository's code and docs; the file behind each one is in
   [Where the WTS facts come from](#where-the-wts-facts-come-from).
 - "Not stated" means the cited source was read and says nothing on the point.
   It is not proof that the app lacks the feature.
@@ -34,7 +34,7 @@ Vibe, Buzz, noScribe and aTrain.
   and an OpenAI-compatible transcription route. Some of these exist elsewhere
   too: Buzz, for example, has a live microphone and a watch folder. WTS also
   fits if you need a Windows portable ZIP, or a macOS build for Intel Macs
-  running macOS 10.15 or newer.
+  running macOS 12 or newer.
 - **Choose Subtitle Edit if** you want to pick from many speech engines in one
   app: its speech-to-text page lists several Whisper builds plus Parakeet,
   Canary, Qwen3-ASR, Voxtral and others, local and online. It also offers a
@@ -60,14 +60,12 @@ Vibe, Buzz, noScribe and aTrain.
   neither, so Windows SmartScreen and macOS Gatekeeper warn on first launch.
   Vibe documents a signed Windows installer; Subtitle Edit signs and
   notarizes its macOS build, and noScribe signs its Apple Silicon build.
-- **Your GPU is from AMD or Intel, or you want GPU speed on a Mac.** WTS
-  accelerates on NVIDIA GPUs (CUDA, for faster-whisper and Parakeet); its
-  default engine, faster-whisper, runs on the CPU everywhere else. Vibe,
-  Subtitle Edit and Buzz state Vulkan support, and Buzz states Apple silicon
-  support.
+- **You want GPU acceleration on AMD or Intel graphics.** WTS supports
+  NVIDIA CUDA for faster-whisper and Parakeet, and MLX on Apple silicon.
+  Vibe, Subtitle Edit and Buzz state Vulkan support.
 - **You want the interface in a language other than English, checked by people.**
-  WTS 2.1 ships 42 interface languages, but every one except English is a
-  machine translation that no person has reviewed yet. Subtitle Edit, Vibe,
+  WTS ships 42 interface languages. The translations are largely machine-made,
+  with some native-speaker edits, including in Hindi. Subtitle Edit, Vibe,
   Buzz and noScribe have 35, 22, 16 and 9 interface language files or folders
   (English included).
 - **You want a Linux package.** WTS runs on Linux from source, set up by an
@@ -82,18 +80,18 @@ Vibe, Buzz, noScribe and aTrain.
 
 | | Whisper Transcriber Suite | Subtitle Edit | Vibe | Buzz | noScribe | aTrain |
 |---|---|---|---|---|---|---|
-| Latest stable version | v2.3.1 (October 2026) | v5.2.0 (2026-09-10) | v3.2.2 (2026-09-05) | v1.4.5 (2026-08-23) | v0.7.2 (2026-06-02) | v1.4.1 (2026-01-28); v1.5.0 release candidates since 2026-08-19 |
+| Latest stable version | v2.5.0 (2026-11-26) | v5.2.0 (2026-09-10) | v3.2.2 (2026-09-05) | v1.4.5 (2026-08-23) | v0.7.2 (2026-06-02) | v1.4.1 (2026-01-28); v1.5.0 release candidates since 2026-08-19 |
 | Source version | v2.5.0 (2026-11-26) | — | — | — | — | — |
 | Licence | BSD-3-Clause | MIT | MIT | MIT | GPL-3.0 | AGPL-3.0 |
 | Price | Free, no paid tier | Free; donations | Free; support link, no paid tier stated | Free, no paid tier stated | Free; donations | Free; Microsoft Store price not checked |
 | Windows | 10 or 11, 64-bit: installer and portable ZIP | 10 22H2 or newer: x64 installer and zip, ARM64 zip | x64 installer | Yes (README sends Windows users to SourceForge) | Standard and CUDA installers | 10 and 11, from the Microsoft Store |
-| macOS | Apple silicon (macOS 14+) and Intel (macOS 10.15+) | macOS 12 or newer, Apple silicon and Intel | Apple silicon and Intel | Apple silicon; 1.4.5 is the last version for Intel | Apple Silicon (macOS 14+); Intel gets 0.6 | Not in the current README (an older README lists an Apple Silicon beta) |
+| macOS | Apple silicon (macOS 14+) and Intel (macOS 12+) | macOS 12 or newer, Apple silicon and Intel | Apple silicon and Intel | Apple silicon; 1.4.5 is the last version for Intel | Apple Silicon (macOS 14+); Intel gets 0.6 | Not in the current README (an older README lists an Apple Silicon beta) |
 | Linux | From source, with an install script | Flatpak (x64), tar.gz (x64, ARM64) | .deb, .rpm | Flatpak, Snap, AppImage, PyPI | tar.gz (CPU or CUDA) or from source | Flathub |
-| Speech engines | faster-whisper, whisper.cpp, NVIDIA Parakeet TDT v3 (local); Gemini API and Google Cloud Speech-to-Text (opt-in cloud) | Whisper builds (whisper.cpp, Faster-Whisper-XXL, CTranslate2, Const-me, WhisperX, OpenAI), Crisp ASR models (Parakeet, Canary, Voxtral and more), Qwen3-ASR, OpenAI-compatible servers, OpenRouter, Google Cloud | Whisper, Nemotron 3.5, Parakeet TDT v3, custom models; speaker diarization | Several Whisper backends, Hugging Face Whisper-type models; speaker identification | Whisper via faster-whisper; pyannote speaker detection | Whisper via faster-whisper; pyannote.audio speaker detection |
-| GPU acceleration | NVIDIA (CUDA); the default engine uses the CPU otherwise | NVIDIA (CUDA), Vulkan (whisper.cpp) | NVIDIA, AMD, Intel (Vulkan); CoreML | NVIDIA (CUDA), Apple silicon, Vulkan | NVIDIA (CUDA) build, RTX 20xx or newer with 6 GB VRAM | NVIDIA (CUDA) only; otherwise CPU |
+| Speech engines | faster-whisper, MLX Whisper, whisper.cpp, NVIDIA Parakeet TDT v3 (local); Gemini API and Google Cloud Speech-to-Text (opt-in cloud) | Whisper builds (whisper.cpp, Faster-Whisper-XXL, CTranslate2, Const-me, WhisperX, OpenAI), Crisp ASR models (Parakeet, Canary, Voxtral and more), Qwen3-ASR, OpenAI-compatible servers, OpenRouter, Google Cloud | Whisper, Nemotron 3.5, Parakeet TDT v3, custom models; speaker diarization | Several Whisper backends, Hugging Face Whisper-type models; speaker identification | Whisper via faster-whisper; pyannote speaker detection | Whisper via faster-whisper; pyannote.audio speaker detection |
+| GPU acceleration | NVIDIA (CUDA), Apple silicon (MLX) | NVIDIA (CUDA), Vulkan (whisper.cpp) | NVIDIA, AMD, Intel (Vulkan); CoreML | NVIDIA (CUDA), Apple silicon, Vulkan | NVIDIA (CUDA) build, RTX 20xx or newer with 6 GB VRAM | NVIDIA (CUDA) only; otherwise CPU |
 | Windows installer signed | No | Not stated | Yes, per the project's docs | No | No | From v1.5.0 (pre-release so far); Store packages signed by Microsoft |
 | macOS app signed | Ad-hoc only, not notarized | Developer ID, notarized | Not checked | Not stated | Apple Silicon build: Developer ID | Not checked |
-| Interface languages | 42 language files (41 machine-translated) | 35 language files | 22 locale files | 16 locale folders | 9 translation files | Not stated; no translation files found |
+| Interface languages | 42 language files | 35 language files | 22 locale files | 16 locale folders | 9 translation files | Not stated; no translation files found |
 
 ## Where the WTS facts come from
 
@@ -103,17 +101,17 @@ Vibe, Buzz, noScribe and aTrain.
 | BSD-3-Clause licence, free | [`LICENSE`](../LICENSE) |
 | Windows 10 or 11, 64-bit; not code-signed (SmartScreen warning) | [INSTALL.md](INSTALL.md) |
 | Windows installer and portable ZIP | [BUILD.md](BUILD.md) |
-| macOS builds for Apple silicon (macOS 14+) and Intel (macOS 10.15+), ad-hoc signed, not notarized | [MACOS_BUILD_NOTES.md](MACOS_BUILD_NOTES.md) |
+| macOS builds for Apple silicon (macOS 14+) and Intel (macOS 12+), ad-hoc signed, not notarized | [MACOS_BUILD_NOTES.md](MACOS_BUILD_NOTES.md) |
 | Linux from source with an install script | [`platform/linux/README.md`](../platform/linux/README.md) |
-| Speech engines: faster-whisper (default), whisper.cpp, NVIDIA Parakeet TDT v3 (any Hugging Face transformers speech model can replace it), Gemini API, Google Cloud Speech-to-Text | [`core/backends/availability.py`](../core/backends/availability.py), [`core/backends/nvidia_asr.py`](../core/backends/nvidia_asr.py) |
-| NVIDIA CUDA for faster-whisper and Parakeet; faster-whisper on the CPU otherwise (OpenVINO, DirectML and Snapdragon NPU tiers are only listed, as "backend not bundled") | [`core/hardware.py`](../core/hardware.py), [`core/backends/faster_whisper_be.py`](../core/backends/faster_whisper_be.py), [`core/backends/nvidia_asr.py`](../core/backends/nvidia_asr.py) |
+| Speech engines: faster-whisper, MLX Whisper on Apple silicon, whisper.cpp, NVIDIA Parakeet TDT v3 (any Hugging Face transformers speech model can replace it), Gemini API, Google Cloud Speech-to-Text | [`core/backends/availability.py`](../core/backends/availability.py), [`core/backends/nvidia_asr.py`](../core/backends/nvidia_asr.py) |
+| NVIDIA CUDA for faster-whisper and Parakeet, and Apple-silicon acceleration for MLX Whisper | [`core/hardware.py`](../core/hardware.py), [`core/backends/faster_whisper_be.py`](../core/backends/faster_whisper_be.py), [`core/backends/nvidia_asr.py`](../core/backends/nvidia_asr.py), [`core/backends/mlx_whisper_be.py`](../core/backends/mlx_whisper_be.py) |
 | 14 output formats (the registry also holds a 15th entry, a project-specific layout of the DOCX output) | [`core/writers/__init__.py`](../core/writers/__init__.py) |
 | Live microphone; system audio on Windows (WASAPI loopback) | [`core/recorder.py`](../core/recorder.py), [LIVE.md](LIVE.md) |
 | Online video downloads with yt-dlp | [`app/services/download_service.py`](../app/services/download_service.py) |
 | Watched folder | [`core/watcher.py`](../core/watcher.py) |
 | Local-network mode: browser page, JSON job API, OpenAI-compatible `/v1/audio/transcriptions`, optional HTTPS | [SERVER.md](SERVER.md), [`core/server/httpd.py`](../core/server/httpd.py), [`core/server/tls.py`](../core/server/tls.py) |
-| Interface in 42 languages (41 machine-translated), picker in Advanced settings | [`app/locales/`](../app/locales/), [`app/i18n.py`](../app/i18n.py), [TRANSLATING.md](TRANSLATING.md) |
-| README in 8 more languages | [`docs/i18n/`](i18n/) |
+| Interface in 42 languages, picker in Advanced settings | [`app/locales/`](../app/locales/), [`app/i18n.py`](../app/i18n.py), [TRANSLATING.md](TRANSLATING.md) |
+| README in 41 more languages | [`docs/i18n/`](i18n/) |
 | Usage statistics on by default, no file name | [CONFIG.md](CONFIG.md#usage-statistics-p4-4), [`core/stats.py`](../core/stats.py), [`core/config.py`](../core/config.py) |
 
 ## Sources for the other apps

@@ -1,13 +1,13 @@
 # Cloud Speech-to-Text (optional) — Google Gemini API
 
-The Whisper Transcriber Suite is **offline by default**: every default backend runs
-on your own machine and nothing is uploaded. This optional backend is the
-one exception. When you select it, your audio is **uploaded to Google**
+Transcription **runs locally by default**. Gemini and [Google Cloud
+Speech-to-Text](CLOUD_STT_GOOGLE.md) are optional cloud backends. When you
+select Gemini, your audio is **uploaded to Google**
 for transcription. It exists for users who want a fast, no-local-model
 option and accept that trade-off. **Do not use it for content you cannot
 send to a cloud service.**
 
-## Why the Gemini API and not Google Cloud Speech-to-Text
+## Gemini and Google Cloud credentials
 
 Google has two different speech products, and only one of them works with
 a simple pasted key:
@@ -15,8 +15,7 @@ a simple pasted key:
 - **Google Cloud Speech-to-Text** (`speech.googleapis.com`, the v2
   service) does **not** authenticate with a pasted API key. It requires a
   Google Cloud project plus a service-account or OAuth JSON credential.
-  That defeats the "paste a key and go" goal, so this project does **not**
-  target it.
+  Use the separate [Google Cloud backend](CLOUD_STT_GOOGLE.md) for this service.
 - **The Gemini API** (`generativelanguage.googleapis.com`) **does** accept
   a bare API key via `?key=<API_KEY>`. The key you copy from
   https://aistudio.google.com/apikey works directly. This backend targets
