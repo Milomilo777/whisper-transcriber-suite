@@ -9,8 +9,8 @@ Covered:
   (a) Re-run / Resume dedup — a finished row re-run twice (or re-run while a
       prior re-run of the same file is still pending) must NOT enqueue a second
       concurrent transcription of the same file.
-  (c) _start_server_async clamps an out-of-range typed port (0 / >65535) to the
-      default before binding, mirroring _save_server_prefs.
+  (c) _start_server_async uses the saved port or default when the edit is
+      invalid, mirroring _save_server_prefs.
   (g) _on_server_started gives a DISTINCT status when LAN sharing was requested
       but the network address couldn't be detected (no misleading
       "Running on this computer.").
@@ -150,6 +150,9 @@ def _make_fake_core_server(recorder):
             # Mimic auto_port: an in-range port binds verbatim.
             self.port = port
 
+        def is_running(self):
+            return self.port > 0
+
         def urls(self):
             if recorder["host"] == "0.0.0.0":
                 # Simulate the share-LAN case with LAN-IP detection available.
@@ -222,6 +225,24 @@ def test_start_server_keeps_valid_port(App, monkeypatch):
     a = _server_app(App, typed_port=8080)
     _run_start_sync(App, monkeypatch, a)
     assert rec["port"] == 8080
+
+
+@pytest.mark.parametrize("typed,expected", [("", 8000), (0, 8000), (65536, 8000), (9000, 9000)])
+def test_server_toggle_keeps_the_saved_port_during_an_invalid_edit(App, monkeypatch, typed, expected):
+    rec = {}
+    monkeypatch.setitem(sys.modules, "core.server", _make_fake_core_server(rec))
+    saved = []
+    monkeypatch.setattr("app.app.save_config", lambda cfg: saved.append(cfg["server_port"]))
+    a = _server_app(App, typed_port=typed)
+    a.app_config["server_port"] = 8000
+    a._server_is_running = lambda: False
+    a._server_model_agreed = lambda: True
+    monkeypatch.setattr(a, "_start_server_async", lambda: _run_start_sync(App, monkeypatch, a))
+
+    App.toggle_server(a)
+
+    assert saved == [expected]
+    assert rec["port"] == expected
 
 
 @pytest.mark.parametrize("typed,expected", [

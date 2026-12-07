@@ -97,6 +97,25 @@ def test_incomplete_port_edit_leaves_the_saved_port_in_place(server_port):
     assert not saved
 
 
+@pytest.mark.parametrize("edit", ["9000.5", "9_000"])
+def test_port_editor_preserves_invalid_text_until_it_is_valid(widgets, monkeypatch, edit):
+    from functools import partial
+    import tkinter as tk
+
+    interp = tk.Tcl()
+    monkeypatch.setattr(tabs.tk, "IntVar", partial(tk.IntVar, interp))
+    monkeypatch.setattr(tabs.tk, "StringVar", partial(tk.StringVar, interp))
+    monkeypatch.setattr("app.app.save_config", Mock())
+    app = _AppStub()
+    app.app_config = {"server_port": 8000}
+    tabs.build_server_tab(app, Mock())
+    app.server_port_var.set(edit)
+
+    App._save_server_port(app)
+
+    assert app.app_config["server_port"] == 8000
+
+
 def test_exit_saves_typed_port_even_without_a_focus_change(server_port):
     app, _bindings, saved = server_port
     app.geometry = lambda: "900x700+0+0"

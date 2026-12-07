@@ -2469,7 +2469,7 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         saved_port = 8765
     if not 1 <= saved_port <= 65535:
         saved_port = 8765
-    app.server_port_var = tk.IntVar(value=saved_port)
+    app.server_port_var = tk.StringVar(value=str(saved_port))
     port_spinbox = ttk.Spinbox(
         port_row, from_=1, to=65535, width=8,
         textvariable=app.server_port_var,

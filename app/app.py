@@ -1147,7 +1147,7 @@ class App(tk.Tk):
     transcribe_start_time_var: tk.StringVar
     transcribe_end_time_var: tk.StringVar
     # Web / LAN access tab (created by tabs.build_server_tab).
-    server_port_var: tk.IntVar
+    server_port_var: tk.StringVar
     server_share_lan_var: tk.BooleanVar
     server_token_var: tk.StringVar
     server_https_enabled_var: tk.BooleanVar
@@ -6484,12 +6484,23 @@ class App(tk.Tk):
 
     # Web / LAN access server -------------------------------------------------
     @staticmethod
-    def _read_server_port(port_var: tk.IntVar) -> int | None:
+    def _read_server_port(port_var: tk.StringVar) -> int | None:
         try:
-            port = int(port_var.get())
+            text = str(port_var.get()).strip()
+            port = int(text) if text.isdecimal() else 0
         except (tk.TclError, ValueError, OverflowError):
             return None
         return port if 1 <= port <= 65535 else None
+
+    def _selected_server_port(self) -> int:
+        port = App._read_server_port(self.server_port_var)
+        if port is not None:
+            return port
+        try:
+            saved_port = int(self.app_config.get("server_port", 8765))
+        except (TypeError, ValueError, OverflowError):
+            return 8765
+        return saved_port if 1 <= saved_port <= 65535 else 8765
 
     def _save_server_port(self) -> None:
         """Commit an edited port when it is valid."""
@@ -6501,7 +6512,11 @@ class App(tk.Tk):
 
     def _save_server_prefs(self) -> None:
         """Persist the port / share-on-LAN / token choices."""
-        self.app_config["server_port"] = App._read_server_port(self.server_port_var) or 8765
+        port = App._read_server_port(self.server_port_var)
+        if port is not None:
+            self.app_config["server_port"] = port
+        else:
+            self.app_config.setdefault("server_port", 8765)
         self.app_config["server_share_lan"] = bool(self.server_share_lan_var.get())
         self.app_config["server_token"] = self.server_token_var.get().strip()
         self.app_config["server_https_enabled"] = bool(
@@ -6574,16 +6589,7 @@ class App(tk.Tk):
     def _start_server_async(self) -> None:
         import threading as _t
 
-        try:
-            port = int(self.server_port_var.get())
-        except (tk.TclError, ValueError, OverflowError):
-            port = int(self.app_config.get("server_port", 8765))
-        # Clamp an out-of-range typed port (0, >65535, negative) to the
-        # default, mirroring _save_server_prefs. _save_server_prefs only
-        # clamps app_config; it does NOT rewrite server_port_var, so without
-        # this the raw typed value would flow into find_available_port, which
-        # rejects it and silently binds a random ephemeral port instead.
-        port = port if 1 <= port <= 65535 else 8765
+        port = App._selected_server_port(self)
         share_lan = bool(self.server_share_lan_var.get())
         token = self.server_token_var.get().strip()
         # The password the server runs with: the phone link must carry this
@@ -6695,13 +6701,14 @@ class App(tk.Tk):
         # status is stuck "Starting...". So catch OSError too AND persist
         # only after the UI is restored.
         try:
-            if int(self.server_port_var.get()) != port:
-                self.server_port_var.set(port)
-                self.app_config["server_port"] = port
-                try:
-                    save_config(self.app_config)
-                except OSError:
-                    logger.exception("Failed to persist auto-bound server port")
+            if App._read_server_port(self.server_port_var) != port:
+                self.server_port_var.set(str(port))
+                if self.app_config.get("server_port") != port:
+                    self.app_config["server_port"] = port
+                    try:
+                        save_config(self.app_config)
+                    except OSError:
+                        logger.exception("Failed to persist auto-bound server port")
         except (tk.TclError, ValueError):
             pass
         self.server_toggle_btn.config(
@@ -6817,13 +6824,7 @@ class App(tk.Tk):
             port = int(handle.port or 0)
             scheme = "https" if handle.https else "http"
         else:
-            try:
-                port = int(self.server_port_var.get())
-            except (tk.TclError, ValueError):
-                try:
-                    port = int(self.app_config.get("server_port", 8765))
-                except (TypeError, ValueError, OverflowError):
-                    port = 8765  # junk in the config file: use the default port
+            port = App._selected_server_port(self)
             scheme = "https" if bool(self.server_https_enabled_var.get()) else "http"
         port = port if 1 <= port <= 65535 else 8765
         command = (

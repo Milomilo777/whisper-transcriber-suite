@@ -17,6 +17,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 ### Fixed
 
 - Start a replacement model worker for automatic transcription while the previous worker is shutting down.
+- Keep the saved Web / LAN port when a new entry is incomplete or invalid.
 - Show a warning when the model hub folder cannot be resolved, and keep the dialog open.
 - Start a fresh verified download when a saved partial reports inconsistent file identities.
 - Retry briefly when a scanner holds the saved partial of a verified download.
