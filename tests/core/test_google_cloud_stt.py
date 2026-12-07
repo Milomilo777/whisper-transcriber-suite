@@ -993,6 +993,69 @@ def test_auto_language_preserves_detected_word_spacing(monkeypatch, tmp_path, ba
         assert info.language == ""
 
 
+@pytest.mark.parametrize("cancel_at", ["encode", "upload", None])
+def test_batch_stage_liveness_and_cancel(monkeypatch, tmp_path, cancel_at):
+    from contextlib import contextmanager
+
+    backend = g.GoogleCloudSttBackend(config={})
+    backend._ready = True
+    backend._batch_mode = True
+    backend._bucket = "test-bucket"
+    stages = []
+    cleanup = []
+    active_ticks = []
+    flac = tmp_path / "audio.flac"
+    uri = "gs://test-bucket/audio.flac"
+
+    @contextmanager
+    def tick(_log, label):
+        active_ticks.append(label)
+        try:
+            yield
+        finally:
+            active_ticks.pop()
+
+    def encode(*args):
+        stages.append(("encode", bool(active_ticks)))
+        flac.write_bytes(b"audio")
+        return str(flac)
+
+    def upload(path, _log):
+        stages.append(("upload", bool(active_ticks)))
+        assert path == str(flac) and flac.exists()
+        return uri, "audio.flac"
+
+    def submit(**kwargs):
+        stages.append(("submit", bool(active_ticks)))
+        response = types.SimpleNamespace(results={uri: types.SimpleNamespace()})
+        return types.SimpleNamespace(result=lambda **opts: response)
+
+    monkeypatch.setattr(g, "liveness_tick", tick)
+    monkeypatch.setattr(g, "storage_available", lambda: True)
+    monkeypatch.setattr(g, "_encode_chunk_flac", encode)
+    monkeypatch.setattr(backend, "_cloud_speech_types", lambda: _FakeCloudSpeech)
+    monkeypatch.setattr(backend, "_build_client", lambda: types.SimpleNamespace(batch_recognize=submit))
+    monkeypatch.setattr(backend, "_upload_to_gcs", upload)
+    monkeypatch.setattr(
+        backend, "_delete_gcs_blob", lambda name, _log: cleanup.append((name, bool(active_ticks))),
+    )
+
+    segments, _ = backend.transcribe_to_segments(
+        "audio.wav", duration=1.2,
+        cancelled=lambda: any(stage == cancel_at for stage, _ in stages),
+    )
+    expected = ["encode", "upload", "submit"]
+    if cancel_at:
+        expected = expected[:expected.index(cancel_at) + 1]
+    assert [stage for stage, _ in stages] == expected
+    assert all(covered for _, covered in stages)
+    assert segments == []
+    assert cleanup == ([("audio.flac", True)] if "upload" in expected else [])
+    assert not flac.exists()
+    assert backend._last_billable_seconds == (0.0 if cancel_at else 1.2)
+    assert backend._last_was_cancelled is bool(cancel_at)
+
+
 def test_parse_batch_response_inline_by_uri():
     backend = g.GoogleCloudSttBackend(config={})
     uri = "gs://bucket/whisper-project/123-audio.flac"

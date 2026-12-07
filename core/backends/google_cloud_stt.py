@@ -1613,24 +1613,39 @@ class GoogleCloudSttBackend(Backend):
             max_speakers=self._diar_max(),
         )
 
-        # Decode the WHOLE file once (batch accepts up to 8 h; no chunking).
-        flac_path = _encode_chunk_flac(audio_path, 0.0, 0.0)
-        gcs_uri = ""
-        blob_name = ""
-        try:
-            if log_cb:
-                log_cb("Batch submitted (cheaper, may take a while)...")
-            gcs_uri, blob_name = self._upload_to_gcs(flac_path, log_cb)
-        finally:
-            try:
-                os.unlink(flac_path)
-            except OSError:
-                pass
+        def cancel_before_submit() -> bool:
+            if cancelled and cancelled():
+                self._last_was_cancelled = True
+                if log_cb:
+                    log_cb("Task cancelled")
+                return True
+            return False
 
+        if cancel_before_submit():
+            return []
+
+        blob_name = ""
         response: Any = None
         operation: Any = None
         was_cancelled = False
         try:
+            with liveness_tick(log_cb, "Google Cloud STT batch preparation"):
+                # Batch accepts the whole file, without chunking.
+                flac_path = _encode_chunk_flac(audio_path, 0.0, 0.0)
+                try:
+                    if log_cb:
+                        log_cb("Uploading audio for Google Cloud batch transcription...")
+                    if cancel_before_submit():
+                        return []
+                    gcs_uri, blob_name = self._upload_to_gcs(flac_path, log_cb)
+                finally:
+                    try:
+                        os.unlink(flac_path)
+                    except OSError:
+                        pass
+
+            if cancel_before_submit():
+                return []
             request = cloud_speech.BatchRecognizeRequest(
                 recognizer=recognizer,
                 config=config,
@@ -1645,6 +1660,8 @@ class GoogleCloudSttBackend(Backend):
             )
             try:
                 with liveness_tick(log_cb, "Google Cloud STT batch"):
+                    if cancel_before_submit():
+                        return []
                     # Bound the SUBMIT RPC too — a network blackhole at submit
                     # time would otherwise hang the worker indefinitely.
                     operation = client.batch_recognize(
@@ -1657,7 +1674,9 @@ class GoogleCloudSttBackend(Backend):
                 raise RuntimeError(classify_google_error(e)) from e
         finally:
             # Always delete the uploaded blob, success or failure.
-            self._delete_gcs_blob(blob_name, log_cb)
+            if blob_name:
+                with liveness_tick(log_cb, "Google Cloud STT batch cleanup"):
+                    self._delete_gcs_blob(blob_name, log_cb)
 
         if was_cancelled:
             # User pressed Stop mid-batch. The standard path returns its
