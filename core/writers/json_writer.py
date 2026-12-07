@@ -34,6 +34,8 @@ def _safe_float(value: object, default: float = 0.0) -> float:
 def write(segments: list[dict], audio_path: str = "", *, preserve_metadata: bool = False) -> str:
     out: list[dict] = []
     for seg in segments:
+        if not isinstance(seg, dict):
+            continue
         # A hand-edited / externally produced JSON can put a non-string
         # (e.g. a number) in "text"; ``(value or "").strip()`` raised
         # AttributeError on it and dropped the whole sidecar.
@@ -69,7 +71,7 @@ def write(segments: list[dict], audio_path: str = "", *, preserve_metadata: bool
             item["suspect_reason"] = str(reason)
         if preserve_metadata:
             standard = {"start", "end", "text", "speaker", "language", "suspect",
-                        "suspect_reason", "words"}
+                        "suspect_reason", "words", "audio_track", "audio_repaired"}
             item.update((key, value) for key, value in seg.items() if key not in standard)
         words = seg.get("words")
         if isinstance(words, list):

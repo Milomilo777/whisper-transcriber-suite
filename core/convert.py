@@ -281,6 +281,13 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
     skipped = 0
     i, n = 0, len(lines)
     while i < n:
+        if vtt:
+            line = lines[i].lstrip()
+            if line == "NOTE" or line.startswith(("NOTE ", "NOTE\t")):
+                i += 1
+                while i < n and lines[i].strip():
+                    i += 1
+                continue
         m = _timing(lines[i])
         if not m:
             if "-->" in lines[i]:
@@ -600,8 +607,8 @@ def _parse_ass(text: str, path: str) -> list[dict]:
 
     Comment lines are skipped — they are editor notes, not subtitles.
     """
-    fields = ["Layer", "Start", "End", "Style", "Name",
-              "MarginL", "MarginR", "MarginV", "Effect", "Text"]
+    fields = ["layer", "start", "end", "style", "name",
+              "marginl", "marginr", "marginv", "effect", "text"]
     segments: list[dict] = []
     in_events = False
     for raw in (text or "").splitlines():
@@ -617,7 +624,7 @@ def _parse_ass(text: str, path: str) -> list[dict]:
             # Drop empty entries: a trailing comma on the Format line (a
             # common hand-edit typo) made the declared list one field too
             # long, so every Dialogue row fell short in the comma split.
-            declared = [p.strip() for p in line.split(":", 1)[1].split(",") if p.strip()]
+            declared = [p.strip().lower() for p in line.split(":", 1)[1].split(",") if p.strip()]
             if declared:
                 fields = declared
             continue
@@ -630,17 +637,17 @@ def _parse_ass(text: str, path: str) -> list[dict]:
         if len(parts) < len(fields):
             continue
         row = dict(zip(fields, parts))
-        start = _ass_time_to_seconds(row.get("Start", ""))
-        end = _ass_time_to_seconds(row.get("End", ""))
+        start = _ass_time_to_seconds(row.get("start", ""))
+        end = _ass_time_to_seconds(row.get("end", ""))
         if start is None:
             continue
         if end is None or end < start:
             end = start
-        body = _strip_ass_markup(row.get("Text", ""))
+        body = _strip_ass_markup(row.get("text", ""))
         if not body:
             continue
         seg: dict[str, Any] = {"start": start, "end": end, "text": body}
-        speaker = (row.get("Name") or "").strip()
+        speaker = row.get("name", "").strip()
         if speaker:
             seg["speaker"] = speaker
         segments.append(seg)
@@ -681,6 +688,8 @@ def _detect_format(path: str, text: str | None) -> str:
         raise ConvertError(f"{path}: empty or unreadable input.")
     if _looks_like_ass(sniff):
         return "ass"
+    if _INQSCRIBE_TS.match(sniff):
+        return "inqscribe"
     if sniff[0] in "[{":
         return "json"
     if sniff.startswith("<?xml") or sniff.lstrip("<").startswith("ANNOTATION_DOCUMENT"):

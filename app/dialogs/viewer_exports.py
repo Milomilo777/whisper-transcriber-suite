@@ -28,7 +28,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterator
-from urllib.parse import urlsplit
+from urllib.parse import unquote_to_bytes, urlsplit
 from urllib.request import url2pathname
 from xml.sax.saxutils import unescape as xml_unescape
 
@@ -172,7 +172,15 @@ def title_in_export(fmt: str, raw: bytes) -> str | None:
             if found is None:
                 return None
             # The writer saved Path.resolve().as_uri(): undo the file:// URI.
-            return url2pathname(urlsplit(xml_unescape(found.group(1))).path)
+            uri = urlsplit(xml_unescape(found.group(1)))
+            if uri.scheme != "file":
+                return None
+            if os.name == "nt" and uri.netloc:
+                # The writer emits an authority for a UNC share, including
+                # shares on localhost. Keep the server in the Windows path.
+                unc = os.fsdecode(unquote_to_bytes(f"//{uri.netloc}{uri.path}"))
+                return unc.replace("/", "\\")
+            return url2pathname(uri.path)
     except _UNREADABLE + (AttributeError,):
         return None
     return None
@@ -182,11 +190,12 @@ def audio_path_candidates(fmt: str, raw: bytes, media_path: str | None) -> list[
     """The ``audio_path`` values to try when rebuilding ``fmt``, best guess first."""
     if fmt not in WRITERS_USING_AUDIO_PATH:
         return [""]
-    # The file says what it was made with; rebuilding once with that is enough (a Word
-    # build of a long transcript takes seconds). Without a readable title: the media file
-    # next to the JSON, then none.
+    # Prefer the stored title. ELAN may need the actual media path if its URI
+    # cannot be reversed on this system.
     title = title_in_export(fmt, raw)
     if title is not None:
+        if fmt == "elan" and media_path and media_path != title:
+            return [title, media_path]
         return [title]
     return [media_path, ""] if media_path else [""]
 
@@ -296,14 +305,18 @@ def _matching_audio_path(
     wanted = signature(fmt, raw)
     if wanted is None:
         raise _CannotCheck(fmt)  # unreadable: not the same as "differs"
+    render_error: Exception | None = None
     for audio_path in audio_path_candidates(fmt, raw, media_path):
         try:
             rendered = render_bytes(fmt, segments, audio_path)
         except Exception as e:  # noqa: BLE001 - a writer bug must not block the viewer
-            logger.warning("Could not render %s: %s", fmt, e, exc_info=True)
-            raise _CannotCheck(fmt) from e
+            render_error = e
+            continue
         if signature(fmt, rendered) == wanted:
             return audio_path
+    if render_error is not None:
+        logger.warning("Could not render %s: %s", fmt, render_error, exc_info=render_error)
+        raise _CannotCheck(fmt) from render_error
     return None
 
 

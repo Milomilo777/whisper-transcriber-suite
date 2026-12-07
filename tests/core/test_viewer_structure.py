@@ -79,7 +79,7 @@ def test_split_cannot_cut_a_timed_word_or_erase_a_pair():
         segment_ops.split_viewer_cue(cue, 5)
 
 
-def test_joined_partial_word_times_keep_the_full_playback_caption(tmp_path):
+def test_joined_cue_keeps_the_full_playback_caption(tmp_path):
     from types import SimpleNamespace
 
     words = [{"start": 0, "end": 1, "word": "Hello"}]
@@ -91,5 +91,5 @@ def test_joined_partial_word_times_keep_the_full_playback_caption(tmp_path):
     captions = []
     viewer._words_lbl = SimpleNamespace(configure=lambda *, text: captions.append(text))
     viewer._update_karaoke(0.5)
-    assert viewer.segments[0]["words"] == words
+    assert "words" not in viewer.segments[0]
     assert captions == ["Hello world"]
