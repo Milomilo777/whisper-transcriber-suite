@@ -12,6 +12,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Publish download badges from the main branch.
 - Expand the English homepage with eight 2.5 highlights and four 2.4 release cards.
 - Add two plain privacy checks to the Work offline guide: transcribe with no network at all, and watch the browser page's network requests.
+- Add 2.5.1 release notes covering fixes to model downloads, add-on installs, and transcription.
 
 ### Fixed
 

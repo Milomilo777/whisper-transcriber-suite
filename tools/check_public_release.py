@@ -9,7 +9,8 @@ from pathlib import Path
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
-DRAFT_NOTES = Path("docs/releases/2.5.0.md")
+DRAFT_NOTES = (Path("docs/releases/2.5.0.md"), Path("docs/releases/2.5.1.md"))
+DOWNLOAD_BASE = "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/"
 DRAFT_FIELDS = (
     "RELEASE_DATE", "SIZE_INSTALLER", "SIZE_PORTABLE", "SIZE_ARM64", "SIZE_X64",
     "BUG_COUNT", "TOP_FIXES",
@@ -52,14 +53,14 @@ def check_release_assets(assets: list[str]) -> None:
         assert ASSET.fullmatch(name), f"unsupported public release asset: {name}"
 
 
-def check_public_surfaces(root: Path) -> tuple[str, ...]:
-    draft_fields: tuple[str, ...] = ()
+def check_public_surfaces(root: Path) -> dict[str, tuple[str, ...]]:
+    draft_fields = {}
     for path in (root / "docs/releases").glob("*.md"):
         notes = path.read_text(encoding="utf-8")
-        is_draft = path == root / DRAFT_NOTES
+        is_draft = path.relative_to(root) in DRAFT_NOTES
         check_release_notes(notes, allow_draft=is_draft)
-        if is_draft:
-            draft_fields = release_placeholders(notes)
+        if is_draft and (fields := release_placeholders(notes)):
+            draft_fields[path.stem] = fields
     facts_text = (root / "site/facts.json").read_text(encoding="utf-8")
     facts = json.loads(facts_text)
     assert not DIGEST.search(facts_text) and not SOURCE_ID.search(facts_text), "hash in public facts"
@@ -87,17 +88,24 @@ def main() -> int:
     parser.add_argument("--assets", nargs="+", help="exact paths intended for release upload")
     args = parser.parse_args()
     draft_fields = check_public_surfaces(args.root)
+    proposed_notes = None
     if args.notes:
-        is_draft = args.assets is None and args.notes.resolve() == (args.root / DRAFT_NOTES).resolve()
-        check_release_notes(args.notes.read_text(encoding="utf-8"), allow_draft=is_draft)
+        is_draft = args.assets is None and args.notes.resolve() in {
+            (args.root / path).resolve() for path in DRAFT_NOTES
+        }
+        proposed_notes = args.notes.read_text(encoding="utf-8")
+        check_release_notes(proposed_notes, allow_draft=is_draft)
     if args.assets is not None:
         check_release_assets(args.assets)
-        if args.notes is None and draft_fields:
-            draft_version = rf"-v{re.escape(DRAFT_NOTES.stem)}[.-]"
-            assert not any(re.search(draft_version, Path(asset.replace("\\", "/")).name)
-                           for asset in args.assets), "unfilled release placeholders: provide completed --notes"
-    if draft_fields:
-        print(f"Draft {DRAFT_NOTES.stem} has unfilled release placeholders: {', '.join(draft_fields)}")
+        for version in draft_fields:
+            draft_version = rf"-v{re.escape(version)}[.-]"
+            if any(re.search(draft_version, Path(asset.replace("\\", "/")).name) for asset in args.assets):
+                download_link = f"]({DOWNLOAD_BASE}v{version}/WhisperTranscriberSuite-"
+                assert proposed_notes and download_link in proposed_notes, (
+                    f"unfilled release placeholders: provide completed --notes for {version}"
+                )
+    for version, fields in sorted(draft_fields.items()):
+        print(f"Draft {version} has unfilled release placeholders: {', '.join(fields)}")
     print("PASS: public release policy")
     return 0
 
