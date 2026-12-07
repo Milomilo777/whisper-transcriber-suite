@@ -451,6 +451,42 @@ def test_decode_window_timeout_is_a_clear_error(monkeypatch):
         na._decode_window("clip.wav", 0.0, 30.0)
 
 
+@pytest.mark.parametrize("start", [0.0, 30.0])
+def test_decode_window_reports_ffmpeg_errors_without_audio(monkeypatch, start):
+    pytest.importorskip("numpy")
+    _fake_ffmpeg(monkeypatch, lambda *a, **k: na.subprocess.CompletedProcess(
+        [], 1, stdout=b"", stderr=b"Invalid data found when processing input",
+    ))
+    with pytest.raises(RuntimeError, match="Invalid data found"):
+        na._decode_window("clip.wav", start, start + 30.0)
+
+
+def test_decode_window_tolerates_silent_nonzero_exit_past_eof(monkeypatch):
+    pytest.importorskip("numpy")
+    _fake_ffmpeg(monkeypatch, lambda *a, **k: na.subprocess.CompletedProcess(
+        [], 1, stdout=b"", stderr=b"",
+    ))
+    assert na._decode_window("clip.wav", 30.0, 60.0).size == 0
+
+
+@pytest.mark.parametrize("device, index", [("cuda:bad", 0), ("cuda:-1", 0), ("cuda:2", 2)])
+def test_temperature_monitor_uses_the_same_cuda_index_as_the_model(monkeypatch, device, index):
+    import numpy as np
+    from core import gpu_temperature
+
+    be = na.NvidiaAsrBackend()
+    be._ready = True
+    be._device = device
+    be._pipe = lambda *a, **k: {"text": "hello"}
+    observed = []
+    monkeypatch.setattr(gpu_temperature, "for_model", lambda m, *a, **k: observed.append(m.device_index))
+    monkeypatch.setattr(na, "_decode_window", lambda *a: np.zeros(na.TARGET_SR))
+
+    segments, _ = be.transcribe_to_segments("clip.wav", duration=1.0)
+    assert segments[0]["text"] == "hello"
+    assert observed == [index] == [na.device_index(device)]
+
+
 # ------------------------------------------------- unknown-duration planning
 
 def test_unknown_duration_plan_covers_long_files():
