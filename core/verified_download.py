@@ -598,8 +598,10 @@ def open_part(path: Path, offset: int, *,
         opened = os.fstat(stream.fileno())
         current = part_stat(path)
         opened_identity = _part_identity(opened)
-        if opened.st_nlink != 1 or current is None or (identity is not None and opened_identity != identity):
+        if opened.st_nlink != 1 or current is None:
             raise DownloadError("The saved partial changed before it could be written.")
+        if identity is not None and opened_identity != identity:
+            raise PartIdentityError("The prepared partial reports a different file identity.")
         if opened_identity != _part_identity(current):
             raise PartIdentityError("The partial file handle and path report different identities.")
         stream.seek(offset)
@@ -615,13 +617,17 @@ def replace_with_retry(src: Path, dst: Path, attempts: int = 10, delay: float = 
     program has open, and scanners open every new DLL and archive for a
     moment. Other errors, and the last refusal, are raised.
     """
-    import time
+    _move_with_retry(os.replace, src, dst, attempts, delay, check_cancel=check_cancel)
 
+
+def _move_with_retry(move: Callable[[Path, Path], None], src: Path, dst: Path,
+                     attempts: int = 10, delay: float = 0.5, *,
+                     check_cancel: Callable[[], None] | None = None) -> None:
     for attempt in range(attempts):
         if check_cancel is not None:
             check_cancel()
         try:
-            os.replace(src, dst)
+            move(src, dst)
             return
         except PermissionError:
             if attempt == attempts - 1:
@@ -879,8 +885,13 @@ def download_verified(
                 f"The file for {what} does not match its pinned checksum; it was deleted, "
                 "not installed. Try again later."
             )
+        def rename(src: Path, dst: Path) -> None:
+            _move_with_retry(os.rename, src, dst, check_cancel=check_cancel)
+
+        retirement = (retire_part(shared_part, saved, rename=rename)
+                      if part != shared_part else contextlib.nullcontext())
         try:
-            with retire_part(shared_part, saved) if part != shared_part else contextlib.nullcontext():
+            with retirement:
                 replace_with_retry(part, dest, check_cancel=check_cancel)
         except OSError as e:
             raise DownloadError(f"Could not save the file for {what}: {e}") from e
