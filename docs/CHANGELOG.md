@@ -25,6 +25,13 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Show paused subtitles as paused when a download is put on hold.
 - Reject a download time range whose end is at or before its start.
 - Avoid reporting a history error when a download is refused before its history record is opened.
+- Start a fresh model worker when the previous one is shutting down.
+- Close the model loading dialog if its worker is stopped after another worker fails to load.
+- Recover only the new exports when a fast re-run is interrupted.
+- Leave an interrupted export available to resume when the app closes before all requested formats are saved.
+- Keep queued commands from reaching a replacement model worker.
+- Stop sending new jobs to a worker whose command pipe has failed.
+- Include the model name in completion webhooks and Obsidian notes even for jobs without speed measurements.
 - Model downloads no longer fail on every retry with "The saved partial changed while it was detached": the app
   starts a fresh private download and clears old partials and abandoned files when it can verify they belong to the download (#22).
 - Keep a partial model download that another program replaces during recovery or publication, even when the size and timestamp match.
@@ -39,6 +46,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Preserve a fixed-name export published by another job while a failed transcription is resuming.
 - Keep resumed loop-guard language audit times on the original recording timeline.
 - Let users cancel transcription while the model is still loading.
+- Let users cancel a resumed transcription while its model is still loading.
+- Keep separate audio slices when the decoder retries the same recording.
+- Preserve decoded text for timing recovery when the decoder reports an invalid timestamp.
+- Show progress for the remaining audio when a time range has only a start time.
+- Keep saved cue timings when a resumed audio slice ends early.
 - Keep live recordings from being marked incomplete when a worker takes a chunk immediately.
 - Preserve silence filtering when faster-whisper resumes decoding after CUDA runs out of memory.
 - Keep finished Gemini chunks when preparing a later chunk fails.

@@ -312,6 +312,7 @@ def _existing_output_indices(paths: list[str], source: str | None) -> tuple[list
 
 def _newest_output_set(
     paths: list[str], source: str | None = None, *, not_before: float | None = None,
+    previous_outputs: tuple[str, ...] = (),
 ) -> list[str]:
     """Identify a recoverable output set from the expected filename plan.
 
@@ -327,9 +328,10 @@ def _newest_output_set(
     wrong transcript. The legacy fallback returns *paths* unchanged when none
     of the plain names exists.
     With a run timestamp, all recognised indices are considered, including gaps.
-    Exactly one set may have recent activity. A partial or ambiguous fresh set
-    must not fall back to a different run's complete files. Without a timestamp,
-    the legacy contiguous-index fallback is retained.
+    Files seen before dispatch cannot identify a fresh set. Exactly one remaining
+    set may have recent activity. A partial or ambiguous fresh set must not fall
+    back to a different run's complete files. Without a timestamp, the legacy
+    contiguous-index fallback is retained.
     """
     if not_before is not None and (
         not math.isfinite(not_before)
@@ -354,6 +356,9 @@ def _newest_output_set(
             fresh: tuple[int, list[str]] | None = None
             for index in indices:
                 candidate = [_indexed_path(p, index) for p in spelled]
+                if any(path == old or _same_file(path, old)
+                       for path in candidate for old in previous_outputs):
+                    continue
                 active = False
                 for path in candidate:
                     try:
@@ -874,7 +879,11 @@ class TranscriptionService:
         # RAM, and the extra worker was never retired. Such an adopted
         # worker belongs to whoever started it, so a cancel or timeout
         # here leaves it running.
-        loading = [w for w in self.active_workers() if not w["ready"]]
+        loading = [
+            w for w in self.active_workers()
+            if not w["ready"] and w.get("shutdown_process") is not w["process"]
+            and not w.get("transport_failed")
+        ]
         if loading:
             new_id = loading[0]["id"]
             spawned = False
@@ -1037,16 +1046,6 @@ class TranscriptionService:
                 # the worker emits. If it lags by > LIVENESS_TIMEOUT_S
                 # the worker is declared wedged and restarted.
                 "last_event_at": 0.0,
-                # Serialises stdin writes: a transcribe dispatch, a
-                # cooperative cancel/pause/resume, and a shutdown can be
-                # written from three different daemon threads — the lock
-                # keeps their JSON lines from interleaving on the pipe.
-                "stdin_lock": threading.Lock(),
-                # Keeps those writes in the order they were requested:
-                # _take_send_ticket / _ordered_stdin_write.
-                "send_cv": threading.Condition(),
-                "send_seq": 0,
-                "send_next": 0,
             }
             app.next_worker_id += 1
             app.workers.append(worker)
@@ -1066,6 +1065,12 @@ class TranscriptionService:
         worker.pop("stop_target", None)
         worker.pop("restart_after_exit", None)
         worker.pop("restart_ticket", None)
+        worker.pop("pending_cancel_send", None)
+        worker.pop("transport_failed", None)
+        self._close_send_target(worker)
+        worker.pop("send_target", None)
+        # Dispatch, control and shutdown share this lock for one process only.
+        worker["stdin_lock"] = threading.Lock()
         # What this process is about to load, for labels: the config can change
         # while the worker lives on.
         worker.update(self._engine_snapshot())
@@ -1381,6 +1386,7 @@ class TranscriptionService:
 
     def _stop_target(self, worker: dict[str, Any], process: Any) -> dict[str, Any]:
         """Capture one process on the Tk thread before permitting a helper to stop it."""
+        self._close_send_target(worker)
         target = {
             "id": worker.get("id", "?"),
             "process": process,
@@ -1527,29 +1533,19 @@ class TranscriptionService:
         if written is not None and not written and getattr(task, "no_speech", False):
             return True  # compatibility with older workers that skipped empty exports
         derived = not written
+        start_time = getattr(task, "start_time", 0.0)
+        previous = getattr(task, "_pre_dispatch_outputs", None)
+        not_before = start_time or None
+        if not_before is not None and (previous is not None or not derived):
+            not_before -= 2.0  # Allow coarse or skewed filesystem clocks with ownership evidence.
         if written:
             paths = list(written)
         else:
-            file_path = getattr(task, "file_path", None)
-            if not file_path:
+            paths = self._default_output_paths(task)
+            if not paths:
                 return False
-            settings = getattr(task, "task_settings", None)
-            if isinstance(settings, dict) and (
-                settings.get("output_filename_template") or "{base}.{ext}"
-            ) != "{base}.{ext}":
-                return False  # Custom names require the worker's authoritative paths.
-            base = os.path.splitext(file_path)[0]
-            if getattr(task, "whisper_task", "") == "translate":
-                base += TRANSLATED_SUFFIX
-            formats = getattr(task, "output_formats", None)
-            if formats is None:
-                formats = self.app.app_config.get("output_formats") or ["srt", "json"]
-            # The on-disk extension, not the format key ("elan" writes ".eaf").
-            from core.writers import extension_for
-            paths = [f"{base}.{extension_for(str(fmt))}" for fmt in formats]
-            run_start = getattr(task, "start_time", 0.0)
             paths = _newest_output_set(
-                paths, file_path, not_before=run_start - 2.0 if run_start else None,
+                paths, task.file_path, not_before=not_before, previous_outputs=previous or (),
             )
 
         no_speech = bool(getattr(task, "no_speech", False))
@@ -1557,12 +1553,11 @@ class TranscriptionService:
             return False
 
         try:
-            start_time = getattr(task, "start_time", 0.0)
             for p in paths:
                 try:
                     if not (os.path.getsize(p) > 0 or no_speech):
                         return False
-                    if start_time and os.path.getmtime(p) < start_time - 2.0:
+                    if not_before is not None and os.path.getmtime(p) < not_before:
                         return False
                 except OSError:
                     return False  # a missing file: the set is not complete
@@ -1574,12 +1569,50 @@ class TranscriptionService:
         except OSError:
             return False
 
+    def _default_output_paths(self, task: Any) -> list[str]:
+        file_path = getattr(task, "file_path", None)
+        settings = getattr(task, "task_settings", None)
+        if not file_path or (isinstance(settings, dict) and (
+            settings.get("output_filename_template") or "{base}.{ext}"
+        ) != "{base}.{ext}"):
+            return []  # Custom names require the worker's authoritative paths.
+        base = os.path.splitext(file_path)[0]
+        if getattr(task, "whisper_task", "") == "translate":
+            base += TRANSLATED_SUFFIX
+        formats = getattr(task, "output_formats", None)
+        if formats is None:
+            formats = self.app.app_config.get("output_formats") or ["srt", "json"]
+        from core.writers import extension_for
+
+        return [f"{base}.{extension_for(str(fmt))}" for fmt in formats]
+
+    def _snapshot_previous_outputs(self, task: Any) -> tuple[str, ...] | None:
+        """Capture names we must exclude from mtime-based crash recovery."""
+        paths = self._default_output_paths(task)
+        if not paths:
+            return None
+        folder, name = os.path.split(paths[0])
+        stem = unicodedata.normalize("NFC", os.path.splitext(name)[0])
+        extensions = "|".join(sorted({re.escape(os.path.splitext(path)[1]) for path in paths}))
+        pattern = re.compile(rf"{re.escape(stem)}(?: \([1-9][0-9]{{0,4}}\))?(?:{extensions})", re.IGNORECASE)
+        try:
+            with os.scandir(folder or ".") as entries:
+                return tuple(os.path.join(folder, entry.name) for entry in entries
+                             if pattern.fullmatch(unicodedata.normalize("NFC", entry.name)))
+        except (OSError, ValueError):
+            # Keep dispatch usable when listing this directory is denied.
+            return None
+
     def _settle_one_done(self, history: Any, task: Any, event: dict[str, Any]) -> bool:
         outputs = event.get("outputs")
         no_speech = bool(event.get("no_speech"))
         if not isinstance(outputs, list) or (not outputs and not no_speech):
             return False  # cancelled by the exit (or no files): the checkpoint is the record
         paths = [str(p) for p in outputs]
+        if not no_speech and (
+            getattr(task, "output_formats", None) is not None or event.get("cancelled") is True
+        ) and not self._written_outputs_cover_formats(task, paths):
+            return False
         # No-speech exports may be zero bytes. Older workers also sent an
         # empty list; every listed file must still exist either way.
         try:
@@ -1707,6 +1740,7 @@ class TranscriptionService:
     def retire_worker(self, worker: dict[str, Any]) -> None:
         worker.pop("restart_after_exit", None)
         worker.pop("restart_ticket", None)
+        self._release_pending_load(worker, success=False)
         live = worker.get("task")
         process = worker.get("process")
         if live is not None and process is not None and getattr(live, "status", None) not in (
@@ -2071,7 +2105,8 @@ class TranscriptionService:
                 if event_type == "log":
                     app.model_status(event.get("message", ""))
                 elif event_type == "ready":
-                    if worker.get("shutdown_process") is worker.get("process") is not None:
+                    if (worker.get("shutdown_process") is worker.get("process") is not None
+                            or worker.get("transport_failed")):
                         continue
                     worker["ready"] = True
                     # R3: the worker's ready event additively carries the device
@@ -2229,6 +2264,12 @@ class TranscriptionService:
                     else:
                         self.finish_task(worker)
                 elif event_type == "error":
+                    dispatch_failed = event.get("dispatch_failed") is True
+                    if dispatch_failed:
+                        # The pipe belongs to this worker generation even if
+                        # the failing write's task already sent its result.
+                        worker["transport_failed"] = True
+                        worker["ready"] = False
                     if worker["task"]:
                         if self._is_stale_task_event(worker, event):
                             logger.warning(
@@ -2297,6 +2338,8 @@ class TranscriptionService:
                                 self.finish_task(worker, keep_status=True)
                     else:
                         app.log(event.get("message", "Worker error"))
+                    if dispatch_failed and worker in app.workers and worker["task"] is None:
+                        self.retire_worker(worker)
                 elif event_type == "control_applied":
                     # An id-bearing control was honoured. Delayed means the worker
                     # parked it briefly because it arrived before its transcribe
@@ -2728,6 +2771,28 @@ class TranscriptionService:
             stdin.flush()
 
     @staticmethod
+    def _send_target(worker: dict[str, Any]) -> dict[str, Any]:
+        """Capture the process and its shared send order on the caller's thread."""
+        target = worker.get("send_target")
+        if target is None:
+            target = worker["send_target"] = {
+                "id": worker.get("id", "?"),
+                "process": worker.get("process"),
+                "token": worker.get("token"),
+                "stdin_lock": worker.get("stdin_lock"),
+                "send_cv": threading.Condition(),
+            }
+        return target
+
+    @staticmethod
+    def _close_send_target(worker: dict[str, Any]) -> None:
+        target = worker.get("send_target")
+        if target is not None:
+            with target["send_cv"]:
+                target["closed"] = True
+                target["send_cv"].notify_all()
+
+    @staticmethod
     def _take_send_ticket(worker: dict[str, Any]) -> int:
         """Reserve the next place in the worker's write order (Tk thread).
 
@@ -2755,8 +2820,9 @@ class TranscriptionService:
             self._locked_stdin_write(worker, msg)
             return
         with cv:
-            while int(worker.get("send_next", 0)) != ticket:
-                cv.wait()
+            cv.wait_for(lambda: worker.get("closed") or int(worker.get("send_next", 0)) == ticket)
+            if worker.get("closed"):
+                return
         try:
             self._locked_stdin_write(worker, msg)
         finally:
@@ -2798,11 +2864,18 @@ class TranscriptionService:
         app = self.app
         msg = json.dumps(command) + "\n"
         worker_id = worker.get("id", "?")
-        ticket = self._take_send_ticket(worker)
+        target = self._send_target(worker)
+        ticket = self._take_send_ticket(target)
+        task_id = command.get("task_id") or task_correlation_id(task)
+        process = target["process"]
 
         def _worker_dispatch() -> None:
             try:
-                self._ordered_stdin_write(worker, ticket, msg)
+                if command.get("output_formats"):
+                    # The directory may be on a slow share. Snapshot before
+                    # sending the command, without blocking the Tk thread.
+                    task._pre_dispatch_outputs = self._snapshot_previous_outputs(task)
+                self._ordered_stdin_write(target, ticket, msg)
             except Exception as e:
                 logger.exception(
                     "Failed to dispatch task to worker %s: %s",
@@ -2815,9 +2888,11 @@ class TranscriptionService:
                     app.worker_events.put({
                         "event": "error",
                         "message": f"Failed to dispatch task: {e}",
-                        "task_id": task_correlation_id(task),
-                        "_pid": worker["process"].pid if worker.get("process") else 0,
+                        "task_id": task_id,
+                        "dispatch_failed": True,
+                        "_pid": process.pid if process is not None else 0,
                         "_worker_id": worker_id,
+                        "_token": target["token"],
                     })
                 except Exception:
                     logger.exception(
@@ -2831,7 +2906,7 @@ class TranscriptionService:
                 daemon=True,
             ).start()
         except BaseException:
-            self._pass_send_turn(worker, ticket)
+            self._pass_send_turn(target, ticket)
             raise
 
     def _send_command_async(
@@ -2849,7 +2924,8 @@ class TranscriptionService:
         worker_id = worker.get("id", "?")
         # Taken here, on the caller's thread, so two controls sent in a row
         # reach the worker in that order whatever the writer threads do.
-        ticket = self._take_send_ticket(worker)
+        target = self._send_target(worker)
+        ticket = self._take_send_ticket(target)
         pending = None
         if command.get("action") == "cancel":
             import time as _time
@@ -2864,7 +2940,7 @@ class TranscriptionService:
 
         def _send() -> None:
             try:
-                self._ordered_stdin_write(worker, ticket, msg)
+                self._ordered_stdin_write(target, ticket, msg)
             except Exception as e:  # noqa: BLE001
                 logger.warning(
                     "control %r to worker %s failed: %s",
@@ -2881,7 +2957,7 @@ class TranscriptionService:
                 daemon=True,
             ).start()
         except BaseException:
-            self._pass_send_turn(worker, ticket)
+            self._pass_send_turn(target, ticket)
             raise
 
     def send_control(self, task: Any, action: str) -> bool:
@@ -3084,7 +3160,7 @@ class TranscriptionService:
                     logger.exception("Could not open the sample clip result")
             else:
                 # Saved and reported: now the optional Obsidian note / webhook.
-                self._run_finish_hooks(task, audio_duration)
+                self._run_finish_hooks(task, audio_duration, worker)
         # P4-4 — usage stats POST (best-effort, daemon thread, swallows all
         # errors). post_stats_async checks telemetry_opt_in + stats_url.
         # A finished run posts its real counts. A run that ends in a terminal
@@ -3148,6 +3224,7 @@ class TranscriptionService:
                 app.refresh_download_queue()
             except Exception:  # noqa: BLE001
                 pass
+        task._pre_dispatch_outputs = None
         worker["task"] = None
         if getattr(task, "repair_name", None):
             app._dismiss_repaired_audio(task)
@@ -3160,8 +3237,10 @@ class TranscriptionService:
                 logger.exception("Could not count the finished job")
         desktop_alert.job_ended(app, task)
         app.update_overall_progress()
-        if (worker.get("temporary") and worker.get("restart_after_exit") is None
-                and not any(t.status == "waiting" for t in app.queue)):
+        if worker.get("transport_failed") or (
+            worker.get("temporary") and worker.get("restart_after_exit") is None
+            and not any(t.status == "waiting" for t in app.queue)
+        ):
             self.retire_worker(worker)
 
     def _note_failure_for_offer(self, task: Any) -> None:
@@ -3173,7 +3252,9 @@ class TranscriptionService:
         except Exception:  # noqa: BLE001
             logger.debug("Diagnostic offer failed", exc_info=True)
 
-    def _run_finish_hooks(self, task: Any, audio_duration: float) -> None:
+    def _run_finish_hooks(
+        self, task: Any, audio_duration: float, worker: dict[str, Any] | None = None,
+    ) -> None:
         """Hand a finished, saved job to the optional Obsidian note / webhook.
 
         Runs on a daemon thread inside ``core.finish_hooks``; nothing here may
@@ -3186,13 +3267,20 @@ class TranscriptionService:
             import time as _time
             from core import finish_hooks
             link = str(getattr(getattr(task, "source_download", None), "url", "") or "")
+            model = getattr(task, "speed_model", "")
+            if not model:
+                snapshot = self._engine_snapshot()
+                worker_info = worker or {}
+                engine = worker_info.get("spawn_backend", snapshot["spawn_backend"])
+                model = (worker_info.get("model_name", snapshot["model_name"])
+                         if engine == "faster_whisper" else engine)
             job = finish_hooks.FinishedJob(
                 job_id=task_correlation_id(task),
                 title=os.path.splitext(os.path.basename(task.file_path))[0],
                 source=link or str(task.file_path),
                 status="finished",
                 language=_reported_language(task),
-                model=str(getattr(task, "speed_model", "") or cfg.get("model_name") or ""),
+                model=str(model or ""),
                 duration=float(audio_duration or 0.0),
                 output_paths=[str(p) for p in (getattr(task, "output_paths", None) or [])],
                 finished_at=_time.time(),
@@ -3201,11 +3289,13 @@ class TranscriptionService:
         except Exception:  # noqa: BLE001 - the transcript is saved already
             logger.exception("Could not start the finish hand-offs")
 
-    def _written_outputs_cover_formats(self, task: Any) -> bool:
+    def _written_outputs_cover_formats(self, task: Any, paths: list[str] | None = None) -> bool:
         """True when the worker-reported output files exist, are non-empty and
         cover every requested output format, including formats sharing an extension."""
         try:
-            written = [str(p) for p in (getattr(task, "output_paths", None) or [])]
+            written = paths if paths is not None else [
+                str(p) for p in (getattr(task, "output_paths", None) or [])
+            ]
             if not written:
                 return False
             formats = getattr(task, "output_formats", None)
@@ -3254,9 +3344,9 @@ class TranscriptionService:
             paths = list(getattr(task, "output_paths", None) or [])
             # The transcript JSON, never the auto-chapters sidecar.
             json_path = task_transcript_json(task, must_exist=True) or ""
-            if not json_path and getattr(task, "file_path", ""):
-                # Same stem the worker wrote: a translate run's outputs
-                # carry ".en-translated" (core.transcriber._task_output_base).
+            if not paths and not json_path and getattr(task, "file_path", ""):
+                # Only legacy jobs without known paths need the default name.
+                # A different attempt can own it when this job has its own files.
                 cand_base = os.path.splitext(task.file_path)[0]
                 if (
                     _translate.normalise_task(getattr(task, "whisper_task", None))
