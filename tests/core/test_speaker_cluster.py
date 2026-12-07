@@ -234,6 +234,15 @@ def test_explicit_count_keeps_the_exact_native_path(worker, monkeypatch):
     assert worker.native_configs[0].clustering.threshold == 0.42
 
 
+def test_custom_threshold_preserves_native_auto_count_labels(worker):
+    seen = []
+    result = diar._diarize_impl("in-memory.wav", cluster_threshold=0.73, progress_cb=seen.append)
+    assert worker.native_configs[0].clustering.threshold == 0.73
+    assert worker.extractors == 0
+    assert result == today(worker)
+    assert seen[-1] == 1.0
+
+
 @pytest.mark.parametrize("failure", [RuntimeError, MemoryError])
 def test_extractor_raising_at_window_n_keeps_todays_complete_labels(worker, caplog, failure):
     worker.fail_at, worker.failure = 2, failure

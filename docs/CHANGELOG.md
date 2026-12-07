@@ -76,6 +76,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Avoid starting the same sample transcription twice.
 - Record download history before reporting completion.
 - Skip an identical transcription already queued for a completed download.
+- Enroll a voice from a selected clip using its exact time range.
+- Treat a voiceprint runtime that fails to load as unavailable.
+- Check speaker detection availability without loading its native library in the app or transcription worker.
+- Honor custom automatic speaker clustering thresholds.
 
 ## [2.5.0] - 2026-11-26
 

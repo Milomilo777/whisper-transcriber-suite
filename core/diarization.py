@@ -29,9 +29,9 @@ import os
 import subprocess
 import tempfile
 from dataclasses import dataclass
+from importlib import util
 from typing import Any, Callable
 
-from ._gc_import_guard import gc_disabled_import
 from .paths import bin_dir, bundled_binary
 
 logger = logging.getLogger(__name__)
@@ -51,6 +51,7 @@ def _log_relabel_failure(stage: str, error: Exception) -> None:
 SEGMENTATION_MODEL = "segmentation.onnx"
 EMBEDDING_MODEL = "embedding.onnx"
 DIARIZATION_SUBDIR = "diarization"
+DEFAULT_CLUSTER_THRESHOLD = 0.5
 
 
 class DiarizationUnavailable(RuntimeError):
@@ -62,38 +63,25 @@ def _model_path(filename: str) -> str:
     return os.path.join(bin_dir(), DIARIZATION_SUBDIR, filename)
 
 
-def _sherpa_onnx_importable() -> bool:
-    """sherpa-onnx wraps native ONNX-runtime bindings, a heavy C-extension
-    package -- see core/_gc_import_guard.py for why the import runs under
-    a shared, process-wide GC-disable guard. Shared by is_available() and
-    availability_reason() (the latter needs its own import too, to tell a
-    missing-package reason apart from a missing-model-file reason)."""
-    with gc_disabled_import():
-        try:
-            import sherpa_onnx  # type: ignore[import-untyped] # noqa: F401
-        except Exception:  # noqa: BLE001 — wrong-arch / missing native DLL
-            # can raise OSError/RuntimeError, not ImportError (VLC bug class).
-            return False
-        else:
-            return True
+def _sherpa_onnx_installed() -> bool:
+    """Discover the package without loading native bindings in the caller."""
+    try:
+        return util.find_spec("sherpa_onnx") is not None
+    except (ImportError, ValueError):
+        return False
 
 
 def is_available() -> bool:
     """True iff sherpa-onnx + both ONNX files are present.
 
-    Cheap to call; doesn't actually load the models. Used by the UI
-    to decide whether to enable the Diarization checkbox.
+    The isolated worker checks whether the native runtime can load.
     """
-    if not _sherpa_onnx_importable():
-        return False
-    return all(
-        os.path.isfile(_model_path(f)) for f in (SEGMENTATION_MODEL, EMBEDDING_MODEL)
-    )
+    return not availability_reason()
 
 
 def availability_reason() -> str:
     """Human-readable reason diarization isn't available, or ``""`` if it is."""
-    if not _sherpa_onnx_importable():
+    if not _sherpa_onnx_installed():
         return "sherpa-onnx Python package not installed"
     for f in (SEGMENTATION_MODEL, EMBEDDING_MODEL):
         if not os.path.isfile(_model_path(f)):
@@ -216,7 +204,7 @@ def diarize(
     audio_path: str,
     *,
     num_speakers: int = -1,
-    cluster_threshold: float = 0.5,
+    cluster_threshold: float = DEFAULT_CLUSTER_THRESHOLD,
     progress_cb: Callable[[float], None] | None = None,
     cancelled: Callable[[], bool] | None = None,
 ) -> list[DiarSegment]:
@@ -225,10 +213,9 @@ def diarize(
     Parameters:
         audio_path: any file ffmpeg can read.
         num_speakers: pass a positive int to force a known speaker
-            count; ``-1`` lets the clusterer decide based on
-            ``cluster_threshold``.
-        cluster_threshold: lower = more clusters (more speakers).
-            Default 0.5 is sherpa-onnx's recommended starting value.
+            count, or ``-1`` for automatic counting.
+        cluster_threshold: a custom threshold uses native automatic clustering.
+            The default 0.5 uses spectral clustering when available.
         progress_cb: optional callback receiving 0.0–1.0 fractions.
         cancelled: polled while the worker runs; when it returns True the
             worker is stopped and ``[]`` is returned.
@@ -452,7 +439,7 @@ def _diarize_impl(
     audio_path: str,
     *,
     num_speakers: int = -1,
-    cluster_threshold: float = 0.5,
+    cluster_threshold: float = DEFAULT_CLUSTER_THRESHOLD,
     progress_cb: Callable[[float], None] | None = None,
     cancelled: Callable[[], bool] | None = None,
     fallback_cb: Callable[[list[DiarSegment]], None] | None = None,
@@ -465,10 +452,9 @@ def _diarize_impl(
     Parameters:
         audio_path: any file ffmpeg can read.
         num_speakers: pass a positive int to force a known speaker
-            count; ``-1`` lets the clusterer decide based on
-            ``cluster_threshold``.
-        cluster_threshold: lower = more clusters (more speakers).
-            Default 0.5 is sherpa-onnx's recommended starting value.
+            count, or ``-1`` for automatic counting.
+        cluster_threshold: a custom threshold uses native automatic clustering.
+            The default 0.5 uses spectral clustering when available.
         progress_cb: optional callback receiving 0.0–1.0 fractions.
         cancelled: optional cooperative check, including between voice windows.
             The public caller also polls cancellation and stops this process.
@@ -538,12 +524,12 @@ def _diarize_impl(
     sd = sherpa_onnx.OfflineSpeakerDiarization(config)
 
     samples, _sr = _prepare_audio_16k_mono(audio_path)
+    use_spectral = num_speakers <= 0 and cluster_threshold == DEFAULT_CLUSTER_THRESHOLD
 
     def _on_progress(processed: int, total: int) -> int:
         if total > 0:
-            # Explicit counts keep the native clustering path. Unknown counts
-            # reserve the final quarter for window embeddings and clustering.
-            _report((1.0 if num_speakers > 0 else 0.75) * processed / total)
+            # Reserve time for window embeddings only when they will run.
+            _report((0.75 if use_spectral else 1.0) * processed / total)
         return int(cancelled is not None and cancelled())
 
     try:
@@ -560,7 +546,7 @@ def _diarize_impl(
         ]
         # Release the first model/extractor before creating the window extractor.
         del result, sd, config
-        if num_speakers > 0 or not segments:
+        if not use_spectral or not segments:
             return merge_small_speakers(segments, num_speakers=num_speakers)
 
         # Keep the full legacy result ready before doing any optional work.
