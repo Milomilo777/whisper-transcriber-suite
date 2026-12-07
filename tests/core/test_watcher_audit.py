@@ -1,3 +1,5 @@
+import pytest
+
 import core.watcher as watcher
 
 def test_watch_skip_reason_returns_empty_string_for_new_file():
@@ -23,6 +25,18 @@ def test_is_inside_handles_nfd_nfc_mismatch():
     folder_nfc = unicodedata.normalize('NFC', folder)
     path_nfd = unicodedata.normalize('NFD', path)
     assert watcher._is_inside(folder_nfc, path_nfd)
+
+
+def test_is_inside_keeps_distinct_unicode_siblings_separate(tmp_path):
+    watched = tmp_path / "Caf\u00e9"
+    sibling = tmp_path / "Cafe\u0301"
+    watched.mkdir()
+    sibling.mkdir(exist_ok=True)
+    if watched.samefile(sibling):
+        pytest.skip("This volume treats the Unicode spellings as one directory")
+
+    assert watcher._is_inside(str(watched), str(watched / "clip.mp4"))
+    assert not watcher._is_inside(str(watched), str(sibling / "clip.mp4"))
 
 
 def test_is_inside_accepts_native_events_from_a_watched_folder_alias(tmp_path, monkeypatch):
