@@ -9,9 +9,10 @@ fallback for tasks without one (older history rows).
 from __future__ import annotations
 
 import os
+import tempfile
 import unicodedata
+from collections.abc import Sequence
 from typing import Any
-
 
 def task_output_with_ext(task: Any, ext: str) -> str | None:
     """The first existing output of *task* ending in *ext* (e.g. ``".srt"``)."""
@@ -103,3 +104,96 @@ def pick_openable_transcript(paths: Any) -> str | None:
             if p.lower().endswith(ext):
                 return p
     return next((p for p in found if not p.lower().endswith(".json")), None)
+
+
+def output_folders_for_paths(
+    paths: Sequence[str], template: str = "{base}.{ext}", *,
+    formats: Sequence[str] = ("srt", "json"), translated: bool = False,
+    language: str | None = None, chapters: bool = False,
+) -> list[str]:
+    """Resolve distinct destinations using the same template as the writer."""
+    from core.language_prior import normalize_whisper_language
+    from core.paths import render_filename_template
+    from core.translate_task import translated_base
+    from core.writers import extension_for, supported_formats
+
+    known = supported_formats()
+    extensions = [extension_for(fmt) for fmt in formats if fmt in known and fmt != "smtv_docx"]
+    if chapters:
+        extensions.append("chapters.json")
+    fixed_language = "en" if translated else normalize_whisper_language(language)
+    folders: dict[str, str] = {}
+    for path in paths:
+        if not path:
+            continue
+        base = os.path.splitext(path)[0]
+        if translated:
+            base = translated_base(base)
+        source_folder = os.path.dirname(os.path.abspath(base))
+        if "smtv_docx" in formats or not extensions:
+            folders.setdefault(os.path.normcase(source_folder), source_folder)
+        for ext in extensions:
+            # The final language and speaker count may only be known at export.
+            # If they affect a directory, probe its known parent without creating
+            # a guessed directory. The writer still checks the final destination.
+            candidates = [
+                os.path.dirname(os.path.abspath(render_filename_template(
+                    template, base=base, ext=ext, lang=fixed_language or lang,
+                    speaker_count=count,
+                )))
+                for lang, count in (("", 0), ("zh", 123))
+            ]
+            folder = os.path.commonpath(candidates)
+            folders.setdefault(os.path.normcase(folder), folder)
+    return list(folders.values())
+
+
+def check_output_folder_writable(folder: str | os.PathLike[str]) -> tuple[bool, str]:
+    """Create a directory if needed and verify an exclusive temp write and removal."""
+    try:
+        path = os.fspath(folder)
+        if not path.strip() or "\x00" in path:
+            return False, "Invalid output folder path."
+        os.makedirs(path, exist_ok=True)
+        fd, probe_path = tempfile.mkstemp(prefix=".wts-write-check-", suffix=".tmp", dir=path)
+        try:
+            try:
+                if os.write(fd, b"ok") != 2:
+                    raise OSError("Incomplete output probe write")
+            finally:
+                os.close(fd)
+        finally:
+            os.unlink(probe_path)
+    except (OSError, ValueError, TypeError) as exc:
+        return False, str(exc)
+    return True, ""
+
+
+def check_output_folders_writable(
+    folders: Sequence[str | os.PathLike[str]],
+) -> tuple[bool, str, str]:
+    """Return the first failed destination and its OS error, if any."""
+    seen: set[str] = set()
+    for folder in folders:
+        raw = os.fspath(folder)
+        key = os.path.normcase(os.path.abspath(raw))
+        if key in seen:
+            continue
+        seen.add(key)
+        ok, detail = check_output_folder_writable(raw)
+        if not ok:
+            return False, raw, detail
+    return True, "", ""
+
+
+def missing_input_file(path: str) -> bool:
+    """A missing path, distinct from an existing file we cannot access."""
+    if not path:
+        return False
+    try:
+        os.stat(path)
+    except (FileNotFoundError, NotADirectoryError):
+        return True
+    except (OSError, ValueError):
+        pass
+    return False

@@ -109,8 +109,7 @@ _MAX_HISTORY_INSERT_ATTEMPTS = 60
 def output_formats_for(task: Any, configured: Any) -> list[str]:
     """The formats *task* writes: the current selection, plus ``srt`` when
     a "Make subtitled video" download waits to burn this run's SRT."""
-    comparison_formats = getattr(task, "output_formats", None) if getattr(task, "comparison_source", None) else None
-    formats = list(comparison_formats or configured or ["srt", "json"])
+    formats = list(getattr(task, "output_formats", None) or configured or ["srt", "json"])
     if (
         getattr(getattr(task, "source_download", None), "make_subbed_video", False)
         and "srt" not in formats
@@ -481,6 +480,7 @@ def transcribe_command(t: Any) -> dict[str, Any]:
         # Resume-from-cancellation flag (App.resume_task / crash-resume).
         "resume": bool(getattr(t, "resume", False)),
         **({"resume_from_checkpoint": checkpoint} if (checkpoint := getattr(t, "resume_from_checkpoint", "")) else {}),
+        **({"preserve_existing_run": True} if getattr(t, "preserve_existing_run", False) else {}),
         # Time-slice (Transcribe-tab range); the worker has its own task
         # object, so the bounds must cross the process boundary.
         "clip_start": getattr(t, "clip_start", None),

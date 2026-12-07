@@ -120,9 +120,10 @@ def test_cancel_does_not_queue(fake):
 def test_add_and_bulk_enqueue_check_before_queueing():
     import inspect
 
-    for method in (App.add, App._bulk_enqueue):
-        src = inspect.getsource(method)
-        assert src.index("_confirm_english_only_model") < src.index("_ensure_transcribe_ready")
+    src = inspect.getsource(App.add)
+    assert src.index("_confirm_english_only_model") < src.index("_ensure_transcribe_ready")
+    src = inspect.getsource(App._prepare_batch)
+    assert src.index("_confirm_english_only_model") < src.index("_enqueue_checked_batch")
 
 
 def test_declined_switch_is_logged(fake):

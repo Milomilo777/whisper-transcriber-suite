@@ -67,6 +67,23 @@ def probe_audio_tracks(source: str, *, timeout: float = 5) -> list[AudioTrack]:
     ]
 
 
+def probe_replacement_audio(source: str, ordinal: int | None) -> tuple[bool, float | None]:
+    """Check that the replacement opens and contains the requested audio stream."""
+    if not os.path.isfile(source):
+        return False, None
+    try:
+        media = _probe(source, 5)
+        streams = media.get("streams", [])
+        index = ordinal if ordinal is not None else 0
+        if not 0 <= index < len(streams):
+            return False, None
+        return True, _number(media.get("format", {}).get("duration")) or _number(
+            streams[index].get("duration")
+        )
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False, None
+
+
 def default_audio_track(tracks: list[AudioTrack]) -> int:
     return next((track.ordinal for track in tracks if track.default), tracks[0].ordinal)
 

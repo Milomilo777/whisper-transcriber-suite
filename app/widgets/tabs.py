@@ -552,6 +552,27 @@ def button_states_for_status(
     return states
 
 
+def should_offer_locate(status: str, input_exists: bool) -> bool:
+    """True when a failed task's input file is missing, so 'Locate file…' is offered. No Tk."""
+    return status == "error" and not input_exists
+
+
+def format_locate_confirmation(file_path: str, duration: float | None) -> str:
+    """Confirmation text for 'Locate file…', naming the file and its duration. No Tk."""
+    import math
+    import os
+
+    name = os.path.basename(file_path) or file_path
+    if (
+        isinstance(duration, (int, float))
+        and not isinstance(duration, bool)
+        and math.isfinite(duration)
+        and duration > 0
+    ):
+        return _("Start a new transcription for {name} ({length})?", name=name, length=clock_length(duration))
+    return _("Start a new transcription for {name} (duration unknown)?", name=name)
+
+
 # Download action keys for the per-row Download action bar.
 DOWNLOAD_ACTION_KEYS = ("pause", "resume", "cancel", "rerun", "remove", "open", "transcript")
 

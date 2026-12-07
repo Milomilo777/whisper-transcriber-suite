@@ -49,7 +49,7 @@ def test_valid_committed_range_treats_zero_as_unset(start, end, expected):
 
 
 @pytest.mark.parametrize("bulk", [False, True])
-def test_invalid_range_never_reaches_queue(monkeypatch, tmp_path, bulk):
+def test_invalid_range_never_reaches_queue(monkeypatch, tmp_path, bulk, run_batch_checks_inline):
     path = tmp_path / "recording.wav"
     path.write_bytes(b"audio")
     notices = []
@@ -63,7 +63,7 @@ def test_invalid_range_never_reaches_queue(monkeypatch, tmp_path, bulk):
     # Any later queue/UI action is a failure, including duplicate detection.
     app._same_job_active = lambda task: pytest.fail("invalid range passed validation")
     if bulk:
-        assert App._bulk_enqueue(app, [str(path)]) == 0
+        App._bulk_enqueue(run_batch_checks_inline(app), [str(path)])
     else:
         App.add(app)
     assert app.queue == [] and len(notices) == 1

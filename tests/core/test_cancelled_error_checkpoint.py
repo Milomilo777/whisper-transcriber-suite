@@ -265,18 +265,27 @@ def test_worker_rejects_stale_selected_checkpoint_without_starting_fresh(
     assert sentinel.read_bytes() == b"previous completed output"
 
 
-def test_selected_resume_keeps_existing_fixed_name_exports(endpoint_case, monkeypatch):
+@pytest.mark.parametrize("relocated", [False, True])
+def test_selected_resume_keeps_existing_fixed_name_exports(endpoint_case, monkeypatch, relocated):
     from pathlib import Path
+    from core.task import relocate_task
     from core.writers import smtv_docx_writer
 
     task, prior, _ = prepare(endpoint_case, monkeypatch, resume=True)
     tr._write_periodic_checkpoint(task, prior, 1.0, "en", 0.9, None, transcription_completed=True)
     task.resume_from_checkpoint = task.resume_checkpoint_id
     task.output_formats = ["smtv_docx"]
-    fixed = Path(tr._smtv_output_path(str(endpoint_case.audio.with_suffix("")), "en"))
+    base = str(endpoint_case.audio.with_suffix(""))
+    fixed = Path(tr._smtv_output_path(base, "en"))
     fixed.write_bytes(b"newer export")
     monkeypatch.setattr(smtv_docx_writer, "write_bytes", lambda *args, **kwargs: b"resumed export")
-    assert tr.resume_transcription(task)
+    if relocated:
+        task = relocate_task(task, str(endpoint_case.audio))
+        task.output_paths = tr._write_task_outputs(
+            task, base, prior, task.file_path, task.output_formats, lang="en",
+        )
+    else:
+        assert tr.resume_transcription(task)
     assert fixed.read_bytes() == b"newer export"
     assert Path(task.output_paths[0]).read_bytes() == b"resumed export"
 
@@ -297,6 +306,19 @@ def test_selected_resume_uses_the_exact_fixed_name_when_it_is_free(endpoint_case
     assert tr.resume_transcription(task)
     assert [Path(p) for p in task.output_paths] == [fixed]
     assert fixed.read_bytes() == b"resumed export"
+
+
+def test_relocated_run_keeps_the_replacement_paths_earlier_checkpoint(endpoint_case, monkeypatch):
+    from core.task import TranscriptionTask, relocate_task
+
+    task, _, _ = prepare(endpoint_case, monkeypatch, resume=True)
+    saved = cp.checkpoint_path(task.file_path)
+    before = saved.read_bytes()
+    old = TranscriptionTask(str(endpoint_case.audio.with_name("missing.wav")))
+    fresh = relocate_task(old, task.file_path)
+    tr._protect_existing_checkpoint(fresh, None)
+    assert not saved.exists()
+    assert any(p.read_bytes() == before for p in saved.parent.glob(f"{saved.name}.unverified-*"))
 
 
 def test_selected_resume_keeps_checkpoint_published_during_decode(endpoint_case, monkeypatch):

@@ -11,9 +11,10 @@ import threading
 import time
 import tkinter as tk
 from datetime import date
+from pathlib import Path
 from queue import Empty, Full, Queue
 from tkinter import filedialog, messagebox, ttk
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Mapping, TypeVar
 
 import sv_ttk
 
@@ -35,6 +36,9 @@ from app.dialogs.transcript_viewer import confirm_unsaved_before_exit as confirm
 from app.dialogs.transcript_viewer import dirty_viewers as _dirty_viewers_now
 from app.dialogs.transcript_viewer import open_viewer as _open_transcript_viewer
 from app.domain.task_outputs import (
+    check_output_folders_writable,
+    missing_input_file,
+    output_folders_for_paths,
     pick_transcript_json,
     task_output_file,
     task_output_folder,
@@ -49,6 +53,7 @@ from app.services.integrations_service import IntegrationsService
 from app.services.transcription_service import (
     HEADLESS_LOAD_CAP_S,
     TranscriptionService,
+    output_formats_for,
 )
 from app.dialogs.statistics import show_statistics as _show_stats
 from app.dpi import place_over, px, remember_scale, scaled_size, work_area
@@ -94,7 +99,7 @@ from core.config import (
 )
 from core.history import EXIT_REASON, HistoryDB
 from core.stats import forget_install_id
-from core.task import apply_run_options, task_repair_path, task_run_options
+from core.task import apply_run_options, relocate_task, task_repair_path, task_run_options
 from core.hub import voice_clone_tab_enabled
 from core.logging_setup import get_ui_logger, open_log_folder, setup_logging
 from core.paths import bin_dir as _resource_bin_dir
@@ -104,6 +109,7 @@ from app.domain.speed_text import speed_cell_text, task_summary_text
 from core.watcher import FolderWatcher
 
 logger = logging.getLogger(__name__)
+_CheckResult = TypeVar("_CheckResult")
 
 # Menu labels the update notice decorates with a dot (_refresh_update_signs).
 # English msgids (N_): translate() them where they are shown. The menus remember the index of
@@ -4120,9 +4126,7 @@ class App(tk.Tk):
             parent=self,
         ):
             return
-        count = self._bulk_enqueue(list(chosen))
-        if count:
-            self.log(f"Enqueued {count} files via Browse...")
+        self._bulk_enqueue(list(chosen))
 
     def browse_download_folder(self) -> None:
         folder = filedialog.askdirectory()
@@ -5036,8 +5040,8 @@ class App(tk.Tk):
         second = next((c for n, c in SUBTITLE_LANGUAGES if n == name), "")
         # Whisper's own codes: "zh-Hans,zh-CN" and "zh-Hant,zh-TW" are one spoken
         # language to it, and some picker languages (Irish, Zulu, ...) it does not know.
-        from core.transcriber import _normalize_language
-        w_first, w_second = _normalize_language(first), _normalize_language(second)
+        from core.language_prior import normalize_whisper_language
+        w_first, w_second = normalize_whisper_language(first), normalize_whisper_language(second)
         if not w_first or not w_second:
             return None, _("Mixed-language audio supports only languages Whisper knows; "
                            "{language} is not one of them.",
@@ -5215,64 +5219,135 @@ class App(tk.Tk):
                 task.whisper_task = "translate"
         return True
 
-    def _bulk_enqueue(self, paths: "list[str]") -> int:
-        """Enqueue many files as transcription tasks in one shot.
+    def _run_input_check(
+        self, work: Callable[[], _CheckResult], done: Callable[[_CheckResult], None],
+    ) -> None:
+        """Run a filesystem or media check without entering a nested Tk loop."""
+        def report_failure() -> None:
+            if not self._closing:
+                show_error(self, _("Error"), _("Could not check the files or folders."))
 
-        Multi-file Browse and multi-file drag-and-drop both call this instead
-        of looping add() per path: add() re-pops the ~3 GB model-download
-        modal and re-runs the tab-switch + full-tree refresh() PER FILE, which
-        is jarring for a 20-file drop. Here the model/worker gate runs ONCE up
-        front, every existing file is enqueued with the same language/clip
-        options, and refresh() runs ONCE at the end. Returns the count
-        enqueued (0 if the gate was declined or no path existed).
-        """
+        def work_then_post() -> None:
+            try:
+                result = work()
+            except Exception:
+                self.post_to_main(report_failure)
+                return
+            self.post_to_main(lambda: done(result) if not self._closing else None)
+
+        if self._closing:
+            return
+        try:
+            threading.Thread(target=work_then_post, name="input-check", daemon=True).start()
+        except RuntimeError:
+            report_failure()
+
+    def _bulk_enqueue(self, paths: list[str]) -> None:
+        """Validate and prepare the Browse or drop batch before starting a worker."""
         from core.watcher import is_transcribable
-        from app.dialogs.media_audio import choose_queued_audio
 
-        files = [p for p in paths if p and os.path.isfile(p)]
-        # Files that are not audio or video would only become failed jobs.
-        skipped = [p for p in files if not is_transcribable(p)]
+        def collect() -> tuple[list[str], list[str]]:
+            files, skipped = [], []
+            for path in paths:
+                if path and os.path.isfile(path):
+                    (files if is_transcribable(path) else skipped).append(path)
+            return files, skipped
+
+        self._run_input_check(collect, lambda result: self._prepare_batch(*result))
+
+    def _prepare_batch(self, files: list[str], skipped: list[str]) -> None:
         if skipped:
-            files = [p for p in files if p not in skipped]
             names = ", ".join(os.path.basename(p) for p in skipped[:5])
             more = f" (+{len(skipped) - 5} more)" if len(skipped) > 5 else ""
             self.log(f"Not queued, not audio or video: {names}{more}")
-        if not files:
-            if skipped:
+            if not files:
                 show_error(
                     self, _("Cannot transcribe these files"),
                     _("None of the chosen files is audio or video."),
                     detail="\n".join(os.path.basename(p) for p in skipped),
                 )
-            return 0
-        if not self._confirm_english_only_model():
-            return 0
-        if not self._ensure_transcribe_ready():
-            return 0
-        count = 0
+        if not files or not self._confirm_english_only_model() or self._closing:
+            return
+        tasks = []
         for path in files:
             task = TranscriptionTask(path)
             if self._apply_task_options(task) is False:
-                return count
+                return
+            tasks.append(task)
+        self._check_task_destinations(tasks, lambda: self._enqueue_checked_batch(tasks))
+
+    def _check_task_destinations(
+        self, tasks: list[TranscriptionTask], on_success: Callable[[], None],
+        *, validate_source: Callable[[], bool] | None = None,
+    ) -> None:
+        cfg = dict(self.app_config)
+
+        def check() -> tuple[bool, str, str] | None:
+            if validate_source is not None and not validate_source():
+                return None
+            # A checked template and format list must still apply at dispatch,
+            # even if the user changes the selection while this batch waits.
+            first = tasks[0]
+            settings = first.task_settings or {}
+            if "output_filename_template" in settings:
+                template = str(settings["output_filename_template"] or "{base}.{ext}")
+            else:
+                template = task_settings.output_template_for_preflight(cfg)
+            formats = output_formats_for(first, cfg.get("output_formats"))
+            for task in tasks:
+                task.checked_output_template = template
+                task.output_formats = list(formats)
+            folders = output_folders_for_paths(
+                [task.file_path for task in tasks], template, formats=formats,
+                translated=first.whisper_task == "translate",
+                language=None if first.languages else first.language,
+                chapters=bool(settings.get("auto_chapters_enabled", cfg.get("auto_chapters_enabled", True))),
+            )
+            result = check_output_folders_writable(folders)
+            if result[0] and validate_source is not None and not validate_source():
+                return None
+            return result
+
+        def checked(result: tuple[bool, str, str] | None) -> None:
+            if result is None:
+                show_error(self, _("Cannot transcribe this file"),
+                           _("The selected file changed. Choose it again."))
+                return
+            ok, folder, detail = result
+            if not ok:
+                show_error(
+                    self, _("Output folder not writable"),
+                    _("Cannot write to {folder}. Choose another folder or check permissions.",
+                      folder=folder),
+                    detail=detail,
+                )
+                return
+            on_success()
+
+        self._run_input_check(check, checked)
+
+    def _enqueue_checked_batch(self, tasks: list[TranscriptionTask]) -> None:
+        from app.dialogs.media_audio import choose_queued_audio
+
+        if not self._ensure_transcribe_ready() or self._closing:
+            return
+        count = 0
+        for task in tasks:
             accepted = choose_queued_audio(self, task)
-            if getattr(self, "_closing", False):
+            if self._closing:
                 break
             if not accepted:
                 continue
             if self._same_job_active(task):
-                # Same rule as add(): a job already waiting, running or paused for this
-                # file (and time range) is not queued a second time.
-                self.log(f"Already in the queue: {os.path.basename(path)}")
+                self.log(f"Already in the queue: {os.path.basename(task.file_path)}")
                 continue
             self.queue.append(task)
             count += 1
-        # The audio picker's wait_window can span the app teardown; the
-        # post-teardown tab select / tree rebuild must not run then.
-        if count and not getattr(self, "_closing", False):
+        if count and not self._closing:
             self.pb["value"] = 0
             self.nb.select(self.t2)
+            self.log(f"Enqueued {count} files")
             self.refresh()
-        return count
 
     def _model_bytes_present(self) -> bool:
         """True when the Whisper model files are already on disk.
@@ -5474,6 +5549,8 @@ class App(tk.Tk):
 
     # Right-click context menus -----------------------------------------------
     def menu_row(self, e: tk.Event) -> None:
+        request = object()
+        self._task_menu_request = request
         item = self.tree.identify_row(e.y)
         if not item:
             return
@@ -5489,10 +5566,24 @@ class App(tk.Tk):
         task = self.row_map.get(item)
         if not task:
             return
+        x, y = e.x_root, e.y_root
+        if task.status == "error":
+            path = task.file_path
+
+            def checked(missing: bool) -> None:
+                if (self._task_menu_request is request and self.row_map.get(item) is task
+                        and self.tree.selection() == (item,)):
+                    self._post_task_menu(task, x, y, missing and task.file_path == path)
+
+            self._run_input_check(lambda: missing_input_file(path), checked)
+        else:
+            self._post_task_menu(task, x, y, False)
+
+    def _post_task_menu(self, task: TranscriptionTask, x: int, y: int, missing: bool) -> None:
         # Drive the menu entries from the SAME pure helper the always-visible
         # action bar uses (button_states_for_status), so the two can never
         # disagree about which actions a status offers.
-        from app.widgets.tabs import button_states_for_status
+        from app.widgets.tabs import button_states_for_status, should_offer_locate
         states = button_states_for_status(task.status, self._task_has_checkpoint(task))
         m = tk.Menu(self, tearoff=0)
         if states["pause"]:
@@ -5530,11 +5621,13 @@ class App(tk.Tk):
                 m.add_separator()
             if states["resume"]:
                 m.add_command(label=_("Resume"), command=lambda: self.resume_task(task))
+            if should_offer_locate(task.status, not missing):
+                m.add_command(label=_("Locate file…"), command=lambda: self._locate_task_file(task))
             if states["rerun"]:
                 m.add_command(label=_("Re-run"), command=lambda: self._rerun_task(task))
             if states["remove"]:
                 m.add_command(label=_("Remove"), command=lambda: self.remove_task(task))
-        m.tk_popup(e.x_root, e.y_root)
+        m.tk_popup(x, y)
 
     def _task_has_checkpoint(self, task: TranscriptionTask) -> bool:
         """Use the worker's checkpoint report on each Queue refresh."""
@@ -5754,6 +5847,95 @@ class App(tk.Tk):
         new_task.whisper_task = getattr(task, "whisper_task", "transcribe")
         self.queue.append(new_task)
         self.refresh()
+
+    def _locate_task_file(self, task: TranscriptionTask) -> None:
+        """Let the user pick a replacement for a failed task's missing input."""
+        from core.media_audio import probe_replacement_audio, repair_identity
+        from core.paths import path_key
+        from core.media_types import MEDIA_EXTENSIONS
+
+        if self._closing or task.status != "error":
+            return
+        chosen = filedialog.askopenfilename(
+            parent=self,
+            title=_("Locate file…"),
+            filetypes=[
+                (_("Audio and video"), " ".join("*" + ext for ext in MEDIA_EXTENSIONS)),
+                (_("All files"), "*.*"),
+            ],
+        )
+        if not chosen or self._closing or task not in self.queue:
+            return
+        fresh = relocate_task(task, chosen)
+        old_path = task.file_path
+        candidate = Path(chosen)
+
+        def probe() -> tuple[tuple[int, int, int] | None, float | None]:
+            try:
+                if path_key(chosen) == path_key(old_path) or not missing_input_file(old_path):
+                    return None, None
+                identity = repair_identity(candidate)
+                usable, duration = probe_replacement_audio(chosen, fresh.audio_track)
+                if usable and repair_identity(candidate) == identity:
+                    return identity, duration
+            except OSError:
+                pass
+            return None, None
+
+        self._run_input_check(
+            probe,
+            lambda result: self._confirm_and_start_relocated_task(task, fresh, *result),
+        )
+
+    def _confirm_and_start_relocated_task(
+        self, task: TranscriptionTask, fresh: TranscriptionTask,
+        identity: tuple[int, int, int] | None, duration: float | None,
+    ) -> None:
+        from app.widgets.tabs import format_locate_confirmation
+
+        if task not in self.queue or task.status != "error":
+            return
+        if identity is None:
+            show_error(
+                self, _("Cannot transcribe this file"),
+                _("Cannot open the selected audio track in {name}.",
+                  name=os.path.basename(fresh.file_path)),
+            )
+            return
+        if not messagebox.askyesno(
+            _("Locate file…"), format_locate_confirmation(fresh.file_path, duration),
+            parent=self,
+        ) or self._closing:
+            return
+
+        def current() -> bool:
+            return (not self._closing and task.status == "error" and task in self.queue
+                    and not self._same_job_active(fresh))
+
+        def enqueue_if_unchanged(valid: bool) -> None:
+            if not current():
+                return
+            if valid:
+                self.queue.append(fresh)
+                self.refresh()
+            else:
+                show_error(self, _("Cannot transcribe this file"),
+                           _("The selected file changed. Choose it again."))
+
+        def unchanged() -> bool:
+            from core.media_audio import repair_identity
+
+            try:
+                return repair_identity(Path(fresh.file_path)) == identity
+            except OSError:
+                return False
+
+        def enqueue() -> None:
+            if current() and self._ensure_transcribe_ready() and current():
+                self._run_input_check(unchanged, enqueue_if_unchanged)
+
+        if current():
+            self._check_task_destinations([fresh], enqueue, validate_source=unchanged)
 
     def resume_task(self, task: TranscriptionTask) -> None:
         """Re-enqueue a terminal task to resume from its checkpoint.
@@ -8648,9 +8830,7 @@ class App(tk.Tk):
                 _show_file_in_box(self, paths[0])
                 self.log(f"Picked: {os.path.basename(paths[0])} (drag-and-drop)")
             else:
-                count = self._bulk_enqueue(paths)
-                if count:
-                    self.log(f"Enqueued {count} files via drag-and-drop")
+                self._bulk_enqueue(paths)
         if unsupported:
             self.log(
                 f"Ignored {len(unsupported)} dropped item(s) that aren't "

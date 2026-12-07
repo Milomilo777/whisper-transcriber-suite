@@ -68,6 +68,8 @@ class TranscriptionTask:
         # A failed attempt offers only the checkpoint generation it can resume.
         self.resume_checkpoint_id: str = ""
         self.resume_from_checkpoint: str = ""
+        self.preserve_existing_run: bool = False
+        self.checked_output_template: str | None = None
         # Consecutive failed checkpoint writes in this run (reset by a
         # success). Once it reaches core.transcriber's limit the periodic
         # writer stops retrying for the rest of the run.
@@ -169,6 +171,8 @@ def task_run_options(task: TranscriptionTask) -> dict[str, Any]:
     Only options specific to this file. Empty for a plain run.
     """
     out: dict[str, Any] = {}
+    if getattr(task, "preserve_existing_run", False):
+        out["preserve_existing_run"] = True
     ordinal = getattr(task, "audio_track", None)
     if ordinal is not None:
         out["audio_track"] = ordinal
@@ -204,6 +208,7 @@ def apply_run_options(task: TranscriptionTask, options: Any) -> None:
     from .media_audio import audio_ordinal
 
     task.audio_track = audio_ordinal(options.get("audio_track"))
+    task.preserve_existing_run = options.get("preserve_existing_run") is True
     repair_name = options.get("repair_name")
     if isinstance(repair_name, str) and repair_name:
         task.repair_name = repair_name
@@ -249,3 +254,28 @@ def task_repair_path(task: TranscriptionTask) -> str | None:
 
     path = repair_input(partials_dir(), name)
     return str(path) if path else None
+
+
+def relocate_task(old_task: TranscriptionTask, new_path: str) -> TranscriptionTask:
+    """Create a fresh task for ``new_path`` with ``old_task``'s transcription settings.
+
+    The returned task has a new identity and never reuses ``old_task``'s
+    checkpoint, history row, or repaired audio copy; ``old_task`` is left
+    untouched.
+    """
+    if not new_path.strip() or "\x00" in new_path:
+        raise ValueError("new_path must be a non-empty path")
+    from . import task_settings
+
+    fresh = TranscriptionTask(new_path)
+    fresh.audio_track = old_task.audio_track
+    fresh.language = old_task.language
+    fresh.languages = old_task.languages
+    fresh.clip_start = old_task.clip_start
+    fresh.clip_end = old_task.clip_end
+    fresh.whisper_task = old_task.whisper_task
+    if old_task.output_formats is not None:
+        fresh.output_formats = list(old_task.output_formats)
+    task_settings.inherit(fresh, old_task)
+    fresh.preserve_existing_run = True
+    return fresh
