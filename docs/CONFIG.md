@@ -2,7 +2,7 @@
 
 `configuration.json` at the repo root is the **master copy of the online
 app config** — the maintainer uploads it to `config_url`
-(`https://smch.ir/whisper/app_config.json`). It contains only the
+(`https://whisper-transcriber-suite.com/app_config.json`). It contains only the
 `ONLINE_ALLOWED_KEYS` keys (`model_catalog`, `stats_url`, `latest_version`)
 and is fetched/merged as described below. It is NOT
 read by the app directly from the repo — it must be uploaded to `config_url`
@@ -63,7 +63,7 @@ reading and saving are built to never lose a setting (`core.config`):
   (the saved choice was lost), and the next save writes all three explicitly. Work offline then
   shows in the window title and the File menu, so it can be turned off again.
 
-## Named presets and download bandwidth (2.4.0 candidate)
+## Named presets and download bandwidth
 
 **Transcribe → Presets…** stores named, allowlisted transcription options in
 `presets.json` beside `config.json`. Applying one saves the selected options
@@ -210,7 +210,7 @@ Two keys above are deliberately config-only: `batch_size` and `output_filename_t
 
 The selectable model list shown in **Advanced > Whisper model** comes from the **merged catalog**: the built-in `core.model_manager.MODEL_REGISTRY` overlaid with the `model_catalog` key from the merged config (so the online config can add or re-point models without an app update). Read it via `core.model_manager.catalog_models(config)`, `catalog_resolve_entry(config, slug)`, and `catalog_entry_info(config, slug)` (label/description/size for the "?" info button).
 
-`large-v3` is the **default** (best accuracy, slower). Built-in entries — the full Systran `faster-whisper` family plus the Large v3 Turbo variants:
+`large-v3-turbo` is the fresh-install default. Older configurations keep their model choice and fall back to `large-v3` when they have none. Built-in entries — the full Systran `faster-whisper` family plus the Large v3 Turbo variants:
 
 | Slug | `model.name` | HF repo | Notes |
 |---|---|---|---|
@@ -218,17 +218,17 @@ The selectable model list shown in **Advanced > Whisper model** comes from the *
 | `base.en` / `base` | `faster-whisper-base[.en]` | `Systran/faster-whisper-base[.en]` | Very fast, low accuracy, ~0.145 GB. |
 | `small.en` / `small` | `faster-whisper-small[.en]` | `Systran/faster-whisper-small[.en]` | Fast, moderate accuracy, ~0.5 GB. |
 | `medium.en` / `medium` | `faster-whisper-medium[.en]` | `Systran/faster-whisper-medium[.en]` | Slower, good accuracy, ~1.5 GB. |
-| `large-v1` / `large-v2` / `large-v3` | `faster-whisper-large-v1/v2/v3` | `Systran/faster-whisper-large-v1/v2/v3` | ~3 GB. `large-v3` is the **default**. |
+| `large-v1` / `large-v2` / `large-v3` | `faster-whisper-large-v1/v2/v3` | `Systran/faster-whisper-large-v1/v2/v3` | ~3 GB. |
 | `distil-small.en` | `faster-distil-whisper-small.en` | `Systran/faster-distil-whisper-small.en` | Fast, English-only, ~0.4 GB. |
 | `distil-medium.en` | `faster-distil-whisper-medium.en` | `Systran/faster-distil-whisper-medium.en` | Fast, English-only, ~0.8 GB. |
 | `distil-large-v2` / `distil-large-v3` | `faster-distil-whisper-large-v2/v3` | `Systran/faster-distil-whisper-large-v2/v3` | Fast, English-only, ~1.5 GB. |
 | `distil-large-v3.5` | `faster-distil-whisper-large-v3.5` | `distil-whisper/distil-large-v3.5-ct2` | Fastest English-only, ~1.5 GB. |
-| `large-v3-turbo` | `faster-whisper-large-v3-turbo` | `mobiuslabsgmbh/faster-whisper-large-v3-turbo` | ~5× faster, similar accuracy, ~1.6 GB. |
+| `large-v3-turbo` | `faster-whisper-large-v3-turbo` | `mobiuslabsgmbh/faster-whisper-large-v3-turbo` | ~5× faster, similar accuracy, ~1.6 GB. Fresh-install default. |
 | `deepdml-large-v3-turbo` | `faster-whisper-large-v3-turbo-deepdml` | `deepdml/faster-whisper-large-v3-turbo-ct2` | Community CT2 conversion of Large v3 Turbo, multilingual, ~1.6 GB. |
 
 Every entry downloads from its `hf_repo` on the Hugging Face Hub (`ensure_model` → `_download_via_huggingface`), which resumes a cut-off download and checks each file against the Hub. The zip mirror older versions used is retired: `url`/`md5` keys in a catalog entry, including a hand-edited `model_catalog` pin in `config.json`, are dropped and never contacted.
 
-A bigger/denser model is slower — `large-v3` stays the default; the combo just lets the user pick. Switching the model triggers `ensure_model` for the new slug on the next load. The "?" button next to the picker shows the selected model's description and approximate size (`catalog_entry_info`).
+Choose a larger model when you can trade speed for accuracy. Switching the model triggers `ensure_model` for the new slug on the next load. The "?" button next to the picker shows the selected model's description and approximate size (`catalog_entry_info`).
 
 ### Hugging Face repo resolution (`hf_repo`)
 

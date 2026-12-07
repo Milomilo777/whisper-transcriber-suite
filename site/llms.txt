@@ -79,9 +79,9 @@ The website, including the three guides and the in-browser page, is also publish
 ## Key facts
 - Free and open source: no subscription, no per-minute cost.
 - License: BSD-3-Clause for the project's own source; bundled ffmpeg, ffprobe, yt-dlp and the Whisper model keep their own upstream licenses (see THIRD_PARTY_NOTICES.md in the repository).
-- Offline by default: faster-whisper, whisper.cpp and NVIDIA Parakeet all transcribe locally; cloud backends are opt-in only.
+- Offline by default: faster-whisper, MLX Whisper, whisper.cpp and NVIDIA Parakeet all transcribe locally; cloud backends are opt-in only.
 - Cross-platform: Windows and macOS installers published; Linux builds from source.
-- Local engines: faster-whisper (default), whisper.cpp, NVIDIA Parakeet. Transcription works without an internet connection after a one-time Whisper model download (about 1-3 GB); no account or API key for local use.
+- Local engines: faster-whisper, MLX Whisper (Apple silicon), whisper.cpp, NVIDIA Parakeet. Transcription works without an internet connection after a one-time Whisper model download (about 1-3 GB); no account or API key for local use.
 - Output formats: srt, vtt, ass, tsv, txt, json, lrc, md, docx, pdf, plus oTranscribe, ELAN, InqScribe and Express Scribe.
 - Also: speaker diarisation, live microphone/system-audio transcription, a batch queue, yt-dlp downloads, and a local-network server mode.
 - New in 2.0: the queue shows each transcription's speed and time left; Make subtitled video turns a link into an MP4 with burned-in subtitles; a finished transcript can be saved as one offline web page; Work offline shows whether anything is connected; speech can be translated straight to English; native Mac menus, Dark mode and notifications; Windows taskbar progress and dark title bars; a quick start window with a sample clip. The Video Tiling tab was removed.

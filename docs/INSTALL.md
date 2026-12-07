@@ -172,7 +172,7 @@ If **Transcribe after download** on this tab is ticked, the downloaded file is t
   button appears next to the status line: one click downloads it (~42 MB,
   checksum-verified, no admin rights) into the app's cache.
 - **Instagram / Facebook / private or age-restricted videos**: pick the
-  browser you are logged in with under **Log-in cookies** (next to the URL).
+  browser you are logged in with under **More options → Log-in cookies**.
   On Windows, close that browser completely if reading its cookies fails.
 
 ### oTranscribe round-trip (text editing)
