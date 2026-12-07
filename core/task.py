@@ -249,3 +249,41 @@ def task_repair_path(task: TranscriptionTask) -> str | None:
 
     path = repair_input(partials_dir(), name)
     return str(path) if path else None
+
+
+def relocate_task(old_task: TranscriptionTask, new_path: str) -> TranscriptionTask:
+    """Create a fresh task for ``new_path`` with ``old_task``'s transcription settings.
+
+    The returned task has a new identity and never reuses ``old_task``'s
+    checkpoint, history row, or repaired audio copy; ``old_task`` is left
+    untouched.
+    """
+    if not isinstance(new_path, str) or not new_path.strip():
+        raise ValueError("new_path must be a non-empty path")
+    from . import task_settings
+
+    fresh = TranscriptionTask(new_path)
+    fresh.audio_track = getattr(old_task, "audio_track", None)
+    fresh.language = getattr(old_task, "language", None)
+    languages = getattr(old_task, "languages", None)
+    if isinstance(languages, tuple) and len(languages) == 2:
+        fresh.languages = (str(languages[0]), str(languages[1]))
+    fresh.clip_start = getattr(old_task, "clip_start", None)
+    fresh.clip_end = getattr(old_task, "clip_end", None)
+    fresh.whisper_task = getattr(old_task, "whisper_task", "transcribe")
+    formats = getattr(old_task, "output_formats", None)
+    if isinstance(formats, list):
+        fresh.output_formats = [str(fmt) for fmt in formats]
+    task_settings.inherit(fresh, old_task)
+    # Never carry over identity, history, audio repair, or resume checkpoint state.
+    fresh.resume = False
+    fresh.resume_checkpoint_id = ""
+    fresh.resume_from_checkpoint = ""
+    fresh.history_id = 0
+    fresh.task_id = ""
+    fresh.repair_name = None
+    fresh.repair_identity = None
+    old_run_id = getattr(old_task, "run_id", "")
+    if fresh.run_id and fresh.run_id == old_run_id:
+        fresh.run_id = uuid.uuid4().hex[:16]
+    return fresh

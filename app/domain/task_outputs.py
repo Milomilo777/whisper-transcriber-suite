@@ -8,9 +8,15 @@ fallback for tasks without one (older history rows).
 """
 from __future__ import annotations
 
+import datetime as _dt
+import logging
 import os
+import tempfile
 import unicodedata
+from collections.abc import Sequence
 from typing import Any
+
+logger = logging.getLogger(__name__)
 
 
 def task_output_with_ext(task: Any, ext: str) -> str | None:
@@ -103,3 +109,121 @@ def pick_openable_transcript(paths: Any) -> str | None:
             if p.lower().endswith(ext):
                 return p
     return next((p for p in found if not p.lower().endswith(".json")), None)
+
+
+def _output_folder_for_file(file_path: str, template: str = "{base}.{ext}") -> str:
+    """Resolve the destination folder for ``file_path`` under ``template``.
+
+    Mirrors ``core.transcriber._render_filename_template``'s path-traversal
+    guard without importing ``core.transcriber`` (which pulls in ASR backends).
+    """
+    abs_file = os.path.abspath(file_path)
+    base = os.path.splitext(abs_file)[0]
+    base_dir = os.path.dirname(abs_file) or os.path.abspath(".")
+    if not template or template == "{base}.{ext}":
+        return base_dir
+
+    class _Fmt(dict[str, str]):
+        def __missing__(self, key: str) -> str:
+            return "{" + key + "}"
+
+    fields = {
+        "base": base,
+        "ext": "txt",
+        "lang": "en",
+        "speaker_count": "1",
+        "date": _dt.date.today().isoformat(),
+    }
+    try:
+        rendered = template.format_map(_Fmt(fields))
+    except (IndexError, KeyError, ValueError, TypeError, AttributeError):
+        return base_dir
+    try:
+        rendered_abs = os.path.abspath(rendered)
+        common = os.path.commonpath([base_dir, rendered_abs])
+        if os.path.normcase(common) != os.path.normcase(base_dir):
+            return base_dir
+    except (OSError, ValueError):
+        return base_dir
+    return os.path.dirname(rendered_abs) or base_dir
+
+
+def output_folders_for_paths(
+    paths: Sequence[str], template: str = "{base}.{ext}",
+) -> list[str]:
+    """Distinct output folders for ``paths``, preserving first-seen order."""
+    folders: list[str] = []
+    seen: set[str] = set()
+    for path in paths:
+        if not path:
+            continue
+        folder = _output_folder_for_file(path, template)
+        key = os.path.normcase(os.path.abspath(folder))
+        if key not in seen:
+            seen.add(key)
+            folders.append(folder)
+    return folders
+
+
+def check_output_folder_writable(folder: str | os.PathLike[str]) -> tuple[bool, str]:
+    """Verify ``folder`` exists (creating it if needed) and accepts a temp file.
+
+    Returns ``(True, "")`` when writable, or ``(False, detail)`` with the OS
+    error message when the folder cannot be created or written to. Pure Python,
+    no Tk.
+    """
+    try:
+        raw = os.fspath(folder)
+    except TypeError as exc:
+        return False, str(exc)
+    if not isinstance(raw, str) or not raw.strip() or "\x00" in raw:
+        return False, "Invalid output folder path."
+    path = os.path.abspath(raw)
+    try:
+        if not os.path.isdir(path):
+            os.makedirs(path, exist_ok=True)
+    except (OSError, ValueError) as exc:
+        return False, str(exc)
+    probe_path: str | None = None
+    try:
+        fd, probe_path = tempfile.mkstemp(
+            prefix=".wts-write-check-", suffix=".tmp", dir=path,
+        )
+        try:
+            os.write(fd, b"ok")
+        finally:
+            os.close(fd)
+    except (OSError, ValueError) as exc:
+        return False, str(exc)
+    finally:
+        if probe_path is not None:
+            try:
+                os.unlink(probe_path)
+            except OSError:
+                logger.debug("Could not remove write-check probe %s", probe_path, exc_info=True)
+    return True, ""
+
+
+def check_output_folders_writable(
+    folders: Sequence[str | os.PathLike[str]],
+) -> tuple[bool, str, str]:
+    """Check each distinct folder in ``folders`` in order.
+
+    Returns ``(True, "", "")`` if all are writable, or
+    ``(False, failing_folder, detail)`` for the first unwritable folder.
+    """
+    seen: set[str] = set()
+    for folder in folders:
+        raw = os.fspath(folder)
+        if not isinstance(raw, str):
+            return False, str(raw), "Invalid output folder path."
+        if not raw.strip() or "\x00" in raw:
+            return False, raw, "Invalid output folder path."
+        key = os.path.normcase(os.path.abspath(raw))
+        if key in seen:
+            continue
+        seen.add(key)
+        ok, detail = check_output_folder_writable(raw)
+        if not ok:
+            return False, raw, detail
+    return True, "", ""

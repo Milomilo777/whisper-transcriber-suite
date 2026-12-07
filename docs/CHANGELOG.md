@@ -4,6 +4,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+### Added
+
+- Add a "Locate file…" action for failed tasks whose source file moved or vanished, starting a fresh transcription after confirming the file's name and duration, and check that batch output folders are writable off the UI thread before starting a batch.
+
 ### Changed
 
 - Expand the website comparison and add a guide to offline Whisper transcription on Windows.

@@ -35,6 +35,8 @@ from app.dialogs.transcript_viewer import confirm_unsaved_before_exit as confirm
 from app.dialogs.transcript_viewer import dirty_viewers as _dirty_viewers_now
 from app.dialogs.transcript_viewer import open_viewer as _open_transcript_viewer
 from app.domain.task_outputs import (
+    check_output_folders_writable,
+    output_folders_for_paths,
     pick_transcript_json,
     task_output_file,
     task_output_folder,
@@ -94,7 +96,7 @@ from core.config import (
 )
 from core.history import EXIT_REASON, HistoryDB
 from core.stats import forget_install_id
-from core.task import apply_run_options, task_repair_path, task_run_options
+from core.task import apply_run_options, relocate_task, task_repair_path, task_run_options
 from core.hub import voice_clone_tab_enabled
 from core.logging_setup import get_ui_logger, open_log_folder, setup_logging
 from core.paths import bin_dir as _resource_bin_dir
@@ -1138,6 +1140,7 @@ class App(tk.Tk):
     js_runtime_button: "ttk.Button"
     format_status_label: "ttk.Label"
     _js_runtime_installing: bool = False
+    _output_check_busy: bool = False
     # v1.0.3 — optional time-range slice on the Download tab. Both
     # vars are created by tabs.build_download_tab and are per-job
     # (DownloadService clears them after enqueue, no config save).
@@ -5245,6 +5248,8 @@ class App(tk.Tk):
                     detail="\n".join(os.path.basename(p) for p in skipped),
                 )
             return 0
+        if not self._ensure_output_folders_writable(files):
+            return 0
         if not self._confirm_english_only_model():
             return 0
         if not self._ensure_transcribe_ready():
@@ -5273,6 +5278,112 @@ class App(tk.Tk):
             self.nb.select(self.t2)
             self.refresh()
         return count
+
+    def _ensure_output_folders_writable(
+        self, paths: list[str], *, timeout_s: float = 5.0,
+    ) -> bool:
+        """Verify each destination folder for ``paths`` exists (or can be created) and is writable.
+
+        Runs off the Tk UI thread with a short timeout so a slow network share
+        never freezes the window. Shows one short error naming the folder and
+        returns False if any folder is not writable.
+        """
+        if getattr(self, "_closing", False):
+            return False
+        cfg = getattr(self, "app_config", None) or {}
+        template = str(cfg.get("output_filename_template") or "{base}.{ext}")
+        folders = output_folders_for_paths(paths, template)
+        if not folders:
+            return True
+
+        if _inst_attr(self, "tk") is not None:
+            if _inst_attr(self, "_output_check_busy", False):
+                return False
+            self._output_check_busy = True
+            try:
+                lifetime = tk.Toplevel(self)
+                lifetime.withdraw()
+                result_q: Queue[tuple[bool, str, str]] = Queue(maxsize=1)
+                outcome: list[tuple[bool, str, str]] = []
+                deadline = time.monotonic() + max(0.1, float(timeout_s))
+
+                def _work() -> None:
+                    try:
+                        res = check_output_folders_writable(folders)
+                    except Exception as exc:  # noqa: BLE001
+                        res = (False, folders[0], str(exc))
+                    try:
+                        result_q.put_nowait(res)
+                    except Full:
+                        pass
+
+                def _poll() -> None:
+                    if getattr(self, "_closing", False):
+                        try:
+                            lifetime.destroy()
+                        except tk.TclError:
+                            pass
+                        return
+                    try:
+                        outcome.append(result_q.get_nowait())
+                    except Empty:
+                        if time.monotonic() >= deadline:
+                            outcome.append((
+                                False,
+                                folders[0],
+                                _("The folder did not respond in time."),
+                            ))
+                            try:
+                                lifetime.destroy()
+                            except tk.TclError:
+                                pass
+                        else:
+                            try:
+                                lifetime.after(30, _poll)
+                            except tk.TclError:
+                                pass
+                    else:
+                        try:
+                            lifetime.destroy()
+                        except tk.TclError:
+                            pass
+
+                try:
+                    threading.Thread(
+                        target=_work, name="output-folder-check", daemon=True,
+                    ).start()
+                except RuntimeError:
+                    try:
+                        lifetime.destroy()
+                    except tk.TclError:
+                        pass
+                    ok, bad_folder, detail = check_output_folders_writable(folders)
+                else:
+                    lifetime.after(0, _poll)
+                    self.wait_window(lifetime)
+                    if getattr(self, "_closing", False) or not outcome:
+                        return False
+                    ok, bad_folder, detail = outcome[0]
+            except tk.TclError:
+                return False
+            finally:
+                self._output_check_busy = False
+        else:
+            ok, bad_folder, detail = check_output_folders_writable(folders)
+
+        if getattr(self, "_closing", False):
+            return False
+        if not ok:
+            show_error(
+                self,
+                _("Output folder not writable"),
+                _("Cannot write to {folder}. Choose another folder or check permissions.",
+                  folder=bad_folder),
+                detail=detail or None,
+            )
+            self.log(f"Batch not started: output folder is not writable ({bad_folder}): {detail}")
+            return False
+        return True
 
     def _model_bytes_present(self) -> bool:
         """True when the Whisper model files are already on disk.
@@ -5492,7 +5603,7 @@ class App(tk.Tk):
         # Drive the menu entries from the SAME pure helper the always-visible
         # action bar uses (button_states_for_status), so the two can never
         # disagree about which actions a status offers.
-        from app.widgets.tabs import button_states_for_status
+        from app.widgets.tabs import button_states_for_status, should_offer_locate
         states = button_states_for_status(task.status, self._task_has_checkpoint(task))
         m = tk.Menu(self, tearoff=0)
         if states["pause"]:
@@ -5530,6 +5641,9 @@ class App(tk.Tk):
                 m.add_separator()
             if states["resume"]:
                 m.add_command(label=_("Resume"), command=lambda: self.resume_task(task))
+            input_path = getattr(task, "file_path", "") or ""
+            if should_offer_locate(task.status, bool(input_path) and os.path.isfile(input_path)):
+                m.add_command(label=_("Locate file…"), command=lambda: self._locate_task_file(task))
             if states["rerun"]:
                 m.add_command(label=_("Re-run"), command=lambda: self._rerun_task(task))
             if states["remove"]:
@@ -5753,6 +5867,110 @@ class App(tk.Tk):
         new_task.clip_end = getattr(task, "clip_end", None)
         new_task.whisper_task = getattr(task, "whisper_task", "transcribe")
         self.queue.append(new_task)
+        self.refresh()
+
+    def _locate_task_file(self, task: TranscriptionTask) -> None:
+        """Let the user pick the moved file for a failed task and start a fresh run."""
+        if getattr(self, "_closing", False) or getattr(task, "status", "") != "error":
+            return
+        from core.media_types import MEDIA_EXTENSIONS
+        from core.watcher import (
+            UNKNOWN_DURATION,
+            cached_media_duration,
+            is_transcribable,
+            media_duration,
+        )
+
+        chosen = filedialog.askopenfilename(
+            parent=self,
+            title=_("Locate file"),
+            filetypes=[
+                (_("Audio and video"), " ".join("*" + ext for ext in MEDIA_EXTENSIONS)),
+                (_("All files"), "*.*"),
+            ],
+        )
+        if not chosen or getattr(self, "_closing", False):
+            return
+        if not os.path.isfile(chosen):
+            show_error(
+                self, _("File missing"),
+                _("That file is no longer at:\n{path}", path=chosen),
+            )
+            return
+        if not is_transcribable(chosen):
+            name = os.path.basename(chosen)
+            show_error(
+                self, _("Cannot transcribe this file"),
+                _("{name} is not an audio or video file. Choose an audio or video file, "
+                  "or paste a video link.", name=name),
+            )
+            return
+        known = cached_media_duration(chosen)
+        if known is not UNKNOWN_DURATION:
+            self._confirm_and_start_relocated_task(
+                task, chosen, known if isinstance(known, float) else None,
+            )
+            return
+        if _inst_attr(self, "tk") is None:
+            self._confirm_and_start_relocated_task(task, chosen, media_duration(chosen))
+            return
+
+        def _probe() -> None:
+            try:
+                dur = media_duration(chosen)
+            except Exception:  # noqa: BLE001
+                dur = None
+            self.post_to_main(
+                lambda: self._confirm_and_start_relocated_task(task, chosen, dur)
+            )
+
+        try:
+            threading.Thread(
+                target=_probe, name="locate-file-duration", daemon=True,
+            ).start()
+        except RuntimeError:
+            self._confirm_and_start_relocated_task(task, chosen, None)
+
+    def _confirm_and_start_relocated_task(
+        self, task: TranscriptionTask, new_path: str, duration: float | None,
+    ) -> None:
+        """Confirm the picked file and enqueue a fresh task with ``task``'s settings."""
+        if getattr(self, "_closing", False):
+            return
+        if not os.path.isfile(new_path):
+            show_error(
+                self, _("File missing"),
+                _("That file is no longer at:\n{path}", path=new_path),
+            )
+            return
+        from app.widgets.tabs import format_locate_confirmation
+
+        if not messagebox.askyesno(
+            _("Locate file"),
+            format_locate_confirmation(new_path, duration),
+            parent=self,
+        ):
+            return
+        if getattr(self, "_closing", False) or not os.path.isfile(new_path):
+            return
+        if self._active_dup_in_queue(new_path):
+            self.log(
+                f"Locate file skipped: {os.path.basename(new_path)} is already in the queue."
+            )
+            return
+        if not self._ensure_output_folders_writable([new_path]):
+            return
+        if not self._ensure_transcribe_ready():
+            return
+        if (
+            getattr(self, "_closing", False)
+            or not os.path.isfile(new_path)
+            or self._active_dup_in_queue(new_path)
+        ):
+            return
+        fresh = relocate_task(task, new_path)
+        self.queue.append(fresh)
+        self.log(f"Located file: queued {os.path.basename(new_path)}")
         self.refresh()
 
     def resume_task(self, task: TranscriptionTask) -> None:
