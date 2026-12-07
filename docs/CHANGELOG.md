@@ -23,6 +23,13 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep usable transcript cues when a stray entry appears in JSON export input.
 - Detect InqScribe transcripts that start with a timestamp and have no recognized extension.
 - Validate audio track and repair metadata when saving edited transcripts.
+- Keep the transcript viewer's cue menu open until dismissed on Linux.
+- Allow splitting a joined cue when one of its source cues had incomplete word timings.
+- Keep word timings aligned when a cue's timestamps are edited.
+- Allow joining cues flagged for different reasons.
+- Apply CJK subtitle checks when the transcript uses a full language name.
+- Translate numeric cue text and report bilingual subtitle save results.
+- Wait for embedded playback to be ready before a chapter double-click starts it.
 - Installing an optional package a second time (for example the voice model software) no longer fails with
   "Invalid package path in install recovery record"; package metadata and data folders are replaced whole, and
   shared NVIDIA library folders keep the files of earlier installs (#23).

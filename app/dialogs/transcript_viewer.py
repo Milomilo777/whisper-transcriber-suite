@@ -104,6 +104,7 @@ _LANGUAGE_NAMES = {
     "english": "en", "german": "de", "dutch": "nl", "french": "fr", "spanish": "es",
     "italian": "it", "portuguese": "pt", "swedish": "sv", "danish": "da",
     "norwegian": "no", "polish": "pl",
+    "chinese": "zh", "japanese": "ja", "korean": "ko", "cantonese": "yue",
 }
 
 
@@ -850,6 +851,7 @@ class TranscriptViewer(tk.Toplevel):
         # crashes on the next button click).
         self._find_dialog: "FindReplaceDialog | None" = None
         self._cue_drafts: set[EditCueDialog | EditTimestampDialog] = set()
+        self._row_menu: tk.Menu | None = None
 
         self.vlc_mod, self.vlc_unavailable_reason = _try_load_vlc()
         self.vlc_instance: Any = None
@@ -1546,6 +1548,8 @@ class TranscriptViewer(tk.Toplevel):
 
     def _on_chapter_double_click(self, event: tk.Event) -> None:
         self._on_chapter_select(event)
+        if self._vlc_bind_pending:
+            return
         if self.vlc_player is not None and not self.vlc_player.is_playing():
             play_transcript_audio(self)
             self.play_btn.configure(text=_("⏸ Pause"))
@@ -2024,6 +2028,8 @@ class TranscriptViewer(tk.Toplevel):
         ):
             return
         segments_snap = copy.deepcopy(self.segments)
+        for seg in segments_snap:
+            seg["text"] = _seg_text(seg)
         source_json = self.json_path
         media_path = self.media_path or ""
         base, _ext = os.path.splitext(source_json)
@@ -2150,7 +2156,7 @@ class TranscriptViewer(tk.Toplevel):
         # refusing after its retries) are gaps, not empty cues.
         missing = sum(
             1 for seg, t in zip(segments, translations)
-            if (seg.get("text") or "").strip() and not t)
+            if _seg_text(seg).strip() and not t)
         summary = ngettext(
             "Wrote {done}/{n} translated segment(s) → {name}",
             "Wrote {done}/{n} translated segment(s) → {name}",
@@ -2365,12 +2371,7 @@ class TranscriptViewer(tk.Toplevel):
             self.play_btn.configure(text=_("⏸ Pause"))
 
     def _on_segment_right_click(self, event: tk.Event) -> None:
-        """Pop the segment context menu.
-
-        Currently exposes:
-          - Rename speaker (when the row carries one)
-          - Copy text
-        """
+        """Post the cue editing menu for the row under the pointer."""
         item = self.tree.identify_row(event.y)
         if not item:
             return
@@ -2382,7 +2383,11 @@ class TranscriptViewer(tk.Toplevel):
         self.tree.selection_set(item)
         seg = self.segments[idx]
         speaker = _seg_text(seg, "speaker").strip()
-        menu = tk.Menu(self, tearoff=0)
+        menu = self._row_menu
+        if menu is None:
+            menu = self._row_menu = tk.Menu(self, tearoff=0)
+        else:
+            menu.delete(0, "end")
         if speaker:
             menu.add_command(
                 label=_("Rename '{speaker}' (everywhere)...", speaker=speaker),
@@ -2401,23 +2406,9 @@ class TranscriptViewer(tk.Toplevel):
                 _seg_text(seg).strip()
             )
         )
-        try:
-            menu.tk_popup(event.x_root, event.y_root)
-        finally:
-            # tk_popup grabs the pointer for the duration of the popup; a
-            # release is supposed to happen automatically on dismiss, but a
-            # missed one is a known Tk fragility (stuck grabs / unresponsive
-            # UI afterward). grab_release() is a safe no-op if there is
-            # nothing left to release.
-            menu.grab_release()
-            # A fresh Menu is built per right-click; Tk keeps every child
-            # widget alive until destroyed, so without this each right-click
-            # leaked one more dead Menu for the viewer's lifetime. Destroy it
-            # a moment later, not here: on Windows the chosen entry's command
-            # runs from the event queue after tk_popup returns, and an
-            # immediate destroy dropped it (Rename, Edit timestamp and Copy
-            # text did nothing).
-            menu.after(200, menu.destroy)
+        # X11 returns while the menu is still posted. Tk keeps the grab
+        # until dismissal, and the same widget can serve the next row.
+        menu.tk_popup(event.x_root, event.y_root)
 
     def _open_json_folder(self) -> None:
         folder = os.path.dirname(self.json_path) or "."
@@ -3515,6 +3506,11 @@ class TranscriptViewer(tk.Toplevel):
 
     def destroy(self) -> None:
         # Also reached when the main window goes away with the viewer open.
+        menu = self._row_menu
+        if (menu is not None and menu.winfo_exists()
+                and str(menu.tk.call("grab", "current", str(menu))) == str(menu)):
+            # Use Tk's dismissal path to restore the previous X11 focus and grab.
+            menu.tk.call("::tk::MenuUnpost", str(menu))
         for attr in ("_export_poll_id", "_scan_start_id", "_vlc_bind_id"):
             poll_id = getattr(self, attr, None)
             if poll_id is not None:
@@ -3857,7 +3853,7 @@ class EditTimestampDialog(tk.Toplevel):
         if self.seg_idx >= len(segments) or segments[self.seg_idx] is not self.original_cue:
             self.error_var.set(_("This cue changed. Reopen the timestamp editor."))
             return
-        segments[self.seg_idx] = {**self.original_cue, "start": start, "end": end}
+        segments[self.seg_idx] = segment_ops.retime_viewer_cue(self.original_cue, start, end)
         self.viewer._apply_edit(segments, _("Edit timestamp"))
         self.destroy()
 
