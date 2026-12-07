@@ -207,6 +207,52 @@ def test_run_search_increments_sequence_per_call(monkeypatch):
         root.destroy()
 
 
+def test_empty_submission_clears_pending_search(monkeypatch):
+    from app.dialogs.search_dialog import SearchDialog
+    from core.search import SearchHit
+
+    monkeypatch.setattr("core._threads.safe_thread", lambda target, name=None: None)
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        dialog = SearchDialog(root)
+        dialog.withdraw()
+        dialog.query_var.set("old query")
+        dialog._run_search()
+        pending = dialog._search_seq
+        dialog.query_var.set(" ")
+        dialog._run_search()
+        hit = SearchHit("old.json", 0, "stale", 1.0, 0.0)
+        dialog._finish_search([hit], None, pending)
+        assert dialog.tree.get_children() == ()
+        assert dialog.status_var.get() == ""
+    finally:
+        root.destroy()
+
+
+@pytest.mark.parametrize("callback", ["search", "reindex"])
+def test_completion_after_parent_destruction_is_ignored(monkeypatch, callback):
+    from app.dialogs.search_dialog import SearchDialog
+    from core.search import SearchHit
+
+    monkeypatch.setattr("core._threads.safe_thread", lambda target, name=None: None)
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        parent = tk.Toplevel(root)
+        parent.withdraw()
+        dialog = SearchDialog(parent)
+        dialog.withdraw()
+        parent.destroy()
+        if callback == "search":
+            hit = SearchHit("old.json", 0, "stale", 1.0, 0.0)
+            dialog._finish_search([hit], None, dialog._search_seq)
+        else:
+            dialog._finish_reindex("indexed")
+    finally:
+        root.destroy()
+
+
 def test_escape_routes_through_the_real_on_close(monkeypatch):
     """Escape used to call self.destroy() directly, bypassing the
     _closing flag _on_close sets -- a background reindex/search

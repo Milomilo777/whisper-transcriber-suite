@@ -12,11 +12,15 @@ the user hits a broken uninstall.
 """
 from __future__ import annotations
 
+import json
 import re
 from pathlib import Path
 
 from core.config import save_config
 from tests.core.test_legacy_app_migration import dirs
+
+_HUB_READER = Path("platform/windows/installer_hub_path.iss")
+_HUB_INCLUDE = r'#include "platform\windows\installer_hub_path.iss"'
 
 
 # --- Python mirror of the Pascal Script ---------------------------------------
@@ -25,31 +29,31 @@ from tests.core.test_legacy_app_migration import dirs
 def _parse_hub_folder_from_config_file(config_path: Path) -> str:
     """Mirror of ExtractHubFolder() in installer.iss [Code].
 
-    Walks the file line-by-line, finds the first line starting with
-    ``"hub_folder"``, extracts the quoted value, un-escapes the JSON
-    backslash pairs. Returns '' when the key is absent.
+    Find the first line starting with ``"hub_folder"``, then decode
+    the quoted JSON path. An absent or malformed value gives no path.
     """
     if not config_path.exists():
         return ""
     try:
-        lines = config_path.read_text(encoding="utf-8").splitlines()
+        lines = config_path.read_text(encoding="utf-8-sig").split("\n")
     except (OSError, UnicodeDecodeError):
         return ""
     for raw in lines:
         line = raw.strip()
         if not line.startswith('"hub_folder"'):
             continue
-        colon = line.find(":")
-        if colon < 0:
-            continue
-        value = line[colon + 1:].strip()
-        start_q = value.find('"')
-        if start_q < 0:
-            continue
-        end_q = value.find('"', start_q + 1)
-        if end_q < 0:
-            continue
-        return value[start_q + 1:end_q].replace("\\\\", "\\")
+        field = line[len('"hub_folder"'):].lstrip()
+        if not field.startswith(":"):
+            return ""
+        value = field[1:].lstrip()
+        try:
+            path, end = json.JSONDecoder().raw_decode(value)
+        except ValueError:
+            return ""
+        if (not isinstance(path, str) or value[end:].strip() not in ("", ",")
+                or any(ch < " " or ch == '"' for ch in path)):
+            return ""
+        return path
     return ""
 
 
@@ -113,6 +117,13 @@ def test_parser_handles_unicode_path(tmp_path, monkeypatch):
     assert out == custom
 
 
+def test_parser_handles_json_escaped_unicode_path(tmp_path):
+    hub = "C:\\Users\\Jos\u00e9-\U00010437\\models"
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps({"hub_folder": hub}, ensure_ascii=True, indent=2), encoding="ascii")
+    assert _parse_hub_folder_from_config_file(config) == hub
+
+
 # --- is_path_inside parity ----------------------------------------------------
 
 
@@ -155,6 +166,8 @@ def test_both_iss_files_contain_uninstall_code_section():
         assert "CurUninstallStepChanged" in text, (
             f"{name} missing uninstall hook"
         )
+        assert _HUB_INCLUDE in text, f"{name} doesn't include the hub path reader"
+        text += (repo_root / _HUB_READER).read_text(encoding="utf-8")
         assert "hub_folder" in text, f"{name} doesn't reference hub_folder"
         assert "localappdata" in text, (
             f"{name} reads from wrong AppData root"
@@ -273,8 +286,5 @@ def test_both_iss_files_config_json_path_uses_new_app_name():
     both point at the NEW app's own config, not the old one -- that old
     data is only ever read by MigrateOldAppData, never by these."""
     repo_root = Path(__file__).resolve().parents[2]
-    for name in ("installer.iss", "installer_embed.iss"):
-        text = (repo_root / name).read_text(encoding="utf-8")
-        assert (
-            "{localappdata}\\WhisperTranscriberSuite\\config.json" in text
-        ), f"{name} doesn't read/write config.json under the new app-data folder"
+    reader = (repo_root / _HUB_READER).read_text(encoding="utf-8")
+    assert "{localappdata}\\WhisperTranscriberSuite\\config.json" in reader

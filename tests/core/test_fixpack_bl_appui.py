@@ -9,8 +9,8 @@ Covered:
   (a) Re-run / Resume dedup — a finished row re-run twice (or re-run while a
       prior re-run of the same file is still pending) must NOT enqueue a second
       concurrent transcription of the same file.
-  (c) _start_server_async clamps an out-of-range typed port (0 / >65535) to the
-      default before binding, mirroring _save_server_prefs.
+  (c) _start_server_async uses the saved port or default when the edit is
+      invalid, mirroring _save_server_prefs.
   (g) _on_server_started gives a DISTINCT status when LAN sharing was requested
       but the network address couldn't be detected (no misleading
       "Running on this computer.").
@@ -146,8 +146,12 @@ def _make_fake_core_server(recorder):
             recorder["port"] = port
             recorder["https"] = https
             recorder["webhook_url"] = webhook_url
+            recorder["webhook_secret"] = webhook_secret
             # Mimic auto_port: an in-range port binds verbatim.
             self.port = port
+
+        def is_running(self):
+            return self.port > 0
 
         def urls(self):
             if recorder["host"] == "0.0.0.0":
@@ -221,6 +225,46 @@ def test_start_server_keeps_valid_port(App, monkeypatch):
     a = _server_app(App, typed_port=8080)
     _run_start_sync(App, monkeypatch, a)
     assert rec["port"] == 8080
+
+
+@pytest.mark.parametrize("typed,expected", [("", 8000), (0, 8000), (65536, 8000), (9000, 9000)])
+def test_server_toggle_keeps_the_saved_port_during_an_invalid_edit(App, monkeypatch, typed, expected):
+    rec = {}
+    monkeypatch.setitem(sys.modules, "core.server", _make_fake_core_server(rec))
+    saved = []
+    monkeypatch.setattr("app.app.save_config", lambda cfg: saved.append(cfg["server_port"]))
+    a = _server_app(App, typed_port=typed)
+    a.app_config["server_port"] = 8000
+    a._server_is_running = lambda: False
+    a._server_model_agreed = lambda: True
+    monkeypatch.setattr(a, "_start_server_async", lambda: _run_start_sync(App, monkeypatch, a))
+
+    App.toggle_server(a)
+
+    assert saved == [expected]
+    assert rec["port"] == expected
+
+
+@pytest.mark.parametrize("typed,expected", [
+    ("bad\tvalue", "previous-value"),
+    (" new-value ", "new-value"),
+    ("", ""),
+])
+def test_server_toggle_starts_with_the_accepted_webhook_setting(
+    App, monkeypatch, typed, expected,
+):
+    rec = {}
+    monkeypatch.setitem(sys.modules, "core.server", _make_fake_core_server(rec))
+    monkeypatch.setattr("app.app.save_config", lambda _cfg: None)
+    a = _server_app(App, typed_port=8080)
+    a.app_config["server_webhook_secret"] = "previous-value"
+    a.server_webhook_secret_var.set(typed)
+    a.log = lambda _message: None
+    a._server_is_running = lambda: False
+    a._server_model_agreed = lambda: True
+    monkeypatch.setattr(a, "_start_server_async", lambda: _run_start_sync(App, monkeypatch, a))
+    App.toggle_server(a)
+    assert a.app_config["server_webhook_secret"] == rec["webhook_secret"] == expected
 
 
 # --- (g) LAN-detection-failed status ----------------------------------------
@@ -591,3 +635,17 @@ def test_save_transcribe_prefs_does_not_touch_vad_enabled(App, monkeypatch):
     a.vad_enabled_var = _Var(True)  # stale startup-time value
     App._save_transcribe_prefs(a)
     assert a.app_config["vad_enabled"] is False
+
+
+def test_transcribe_tab_preserves_advanced_hardware_settings(App, monkeypatch):
+    saved = {}
+    monkeypatch.setattr("app.app.save_config", lambda cfg: saved.update(cfg))
+    a = _transcribe_prefs_app(App, hotwords_var_value="", cfg_hotwords="")
+    a.app_config.update(device="cuda", compute_type="float16")
+    a.device_var = _Var("cpu")
+    a.compute_type_var = _Var("int8")
+    a.word_timestamps_var.set(True)
+    App._save_transcribe_prefs(a)
+    assert (saved["device"], saved["compute_type"], saved["word_timestamps"]) == (
+        "cuda", "float16", True,
+    )

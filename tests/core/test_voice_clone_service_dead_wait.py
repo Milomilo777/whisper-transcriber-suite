@@ -9,6 +9,31 @@ from app.services import voice_clone_service as vcs
 from app.services.voice_clone_service import VoiceCloneWorker, VoiceCloneWorkerError
 
 
+def test_abandoned_worker_blocks_replacement_until_exit(monkeypatch):
+    from subprocess import TimeoutExpired
+
+    worker = VoiceCloneWorker("gui.py")
+    exits = False
+    waits = []
+    signals = []
+
+    def wait(timeout):
+        waits.append(timeout)
+        if not exits:
+            raise TimeoutExpired("voiceworker", timeout)
+        return 0
+
+    worker._process = SimpleNamespace(pid=77, wait=wait, poll=lambda: 0 if exits else None)
+    monkeypatch.setattr(vcs, "kill_process_tree", lambda proc, *, force: signals.append(force))
+    worker._abandon_worker("timed out")
+    assert not worker.is_running()
+    assert not worker.wait_for_exit(timeout=0)
+    assert waits[:2] == [2.0, 2.0]
+    assert signals == [False, True, False, True]
+    exits = True
+    assert worker.wait_for_exit(timeout=0)
+
+
 class _ParkedStdout:
     """A stdout that never reaches EOF, so the reader thread stays parked and
     cannot answer (or re-fail) the request asynchronously during the test."""

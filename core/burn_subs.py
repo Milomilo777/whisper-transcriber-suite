@@ -88,7 +88,7 @@ _ARABIC_RANGES = (
     (0xFE70, 0xFEFF),
 )
 _HAN_RANGES = ((0x3400, 0x4DBF), (0x4E00, 0x9FFF), (0xF900, 0xFAFF))
-_KANA_RANGES = ((0x3040, 0x30FF), (0x31F0, 0x31FF))
+_KANA_RANGES = ((0x3040, 0x30FF), (0x31F0, 0x31FF), (0xFF66, 0xFF9D))
 
 # Windows font per script for the burned subtitles. libass falls back to
 # Arial, which on Windows 10 draws a missing-glyph box inside common Persian
@@ -141,18 +141,20 @@ def _dominant_script(text: str) -> str:
     """``"arabic"``, ``"han"`` or ``""`` for the script most letters use."""
     arabic = han = kana = 0
     for ch in text:
+        if not ch.isalpha():
+            continue
         if _in_ranges(ch, _ARABIC_RANGES):
             arabic += 1
         elif _in_ranges(ch, _HAN_RANGES):
             han += 1
-        elif _in_ranges(ch, _KANA_RANGES):
+        elif _in_ranges(ch, _KANA_RANGES) and ch not in ("\u30fc", "\uff70"):
             kana += 1
+    if arabic and arabic >= max(han, kana):
+        return "arabic"
     # Japanese mixes Han with kana; it rendered well with the default font,
     # and a Chinese font would draw its Han in Chinese glyph shapes.
     if kana:
         return ""
-    if arabic and arabic >= han:
-        return "arabic"
     if han:
         return "han"
     return ""
@@ -357,7 +359,9 @@ class _ActiveBurn:
         self.placeholder = placeholder
         self.proc: Any = None
         self.abandoned = threading.Event()
+        self.publication: threading.Event | None = None
         self.journal = ""
+        self.pid_started = 0.0
 
 
 _active: list[_ActiveBurn] = []
@@ -424,43 +428,55 @@ def _own_start_time() -> float:
         return 0.0
 
 
-def _journal_write(entry: _ActiveBurn) -> None:
+def _journal_write(entry: _ActiveBurn) -> bool:
     """Record the burn's files; best effort (a burn never fails over this)."""
     try:
         if not entry.journal:
             folder = _journal_dir()
             os.makedirs(folder, exist_ok=True)
             entry.journal = os.path.join(folder, f"{os.getpid()}-{uuid.uuid4().hex}.json")
+            entry.pid_started = _own_start_time()
         record = {
-            "pid": os.getpid(), "pid_started": _own_start_time(),
+            "pid": os.getpid(), "pid_started": entry.pid_started,
             "tmp_dir": entry.tmp_dir, "tmp_out": entry.tmp_out,
             "placeholder": entry.placeholder,
+            "publishing": entry.publication is not None,
         }
         part = entry.journal + ".tmp"
         with open(part, "w", encoding="utf-8") as f:
             json.dump(record, f)
         os.replace(part, entry.journal)
+        return True
     except Exception:  # noqa: BLE001 - logged; the burn itself must go on
         logger.warning("Could not write the burn journal", exc_info=True)
+        return False
 
 
 def _journal_remove(entry: _ActiveBurn) -> None:
     if not entry.journal:
         return
-    try:
-        os.unlink(entry.journal)
-    except FileNotFoundError:
-        pass
-    except OSError:
-        logger.warning("Could not remove the burn journal %s", entry.journal)
+    _unlink_journal_files(entry.journal)
     entry.journal = ""
 
 
+def _unlink_journal_files(path: str) -> None:
+    # A staged update can protect an older journal. Clear the older file first.
+    for name in (path, path + ".tmp"):
+        try:
+            os.unlink(name)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            logger.warning("Could not remove the burn journal %s", name)
+            return
+
+
 def _entry_clean(entry: _ActiveBurn) -> bool:
-    """True when the burn's partial file and work folder are gone."""
+    """True when no burn leftovers still need cleanup."""
     return not (
         (entry.tmp_out and os.path.lexists(entry.tmp_out))
         or (entry.tmp_dir and os.path.lexists(entry.tmp_dir))
+        or _is_empty_reserved_name(entry.placeholder)
     )
 
 
@@ -564,8 +580,13 @@ def _remove_leftovers(
         if not os.path.exists(tmp_dir):
             removed.append(tmp_dir)
     if _is_empty_reserved_name(placeholder):
-        release_reserved_path(placeholder)
-        if not os.path.exists(placeholder):
+        def _release_placeholder() -> bool:
+            if _is_empty_reserved_name(placeholder):
+                release_reserved_path(placeholder)
+            return not _is_empty_reserved_name(placeholder)
+
+        _retry_for(patience, _release_placeholder)
+        if not os.path.lexists(placeholder):
             removed.append(placeholder)
     return removed
 
@@ -593,11 +614,13 @@ def abandon_active_burns(patience: float = 5.0) -> int:
     output is never touched. A burn's journal stays while anything it names
     still exists, or while its ffmpeg had not started yet (that burn's own
     thread then stops and cleans up; if the process ends first, the next
-    start sweeps it). Returns how many burns were stopped.
+    start sweeps it). Burns already publishing are allowed to finish within
+    the shutdown wait. Returns how many burns were stopped.
     """
-    _closing.set()
     with _active_lock:
-        entries = list(_active)
+        _closing.set()
+        entries = [entry for entry in _active if entry.publication is None]
+        publishing = [entry.publication for entry in _active if entry.publication is not None]
     for entry in entries:
         entry.abandoned.set()
         if entry.proc is not None:
@@ -617,6 +640,8 @@ def abandon_active_burns(patience: float = 5.0) -> int:
         )
         if proc is not None:
             _journal_remove_if_clean(entry)
+    for publication in publishing:
+        publication.wait(timeout=max(0.0, deadline - time.monotonic()))
     return len(entries)
 
 
@@ -670,11 +695,7 @@ def sweep_stale_burns() -> list[str]:
             continue
         record: dict[str, Any] = {}
         try:
-            with open(path, "r", encoding="utf-8") as f:
-                loaded = json.load(f)
-            if not isinstance(loaded, dict):
-                raise ValueError("not a record")
-            record = loaded
+            record = _read_journal_record(path)
         except (OSError, ValueError):
             logger.warning("Dropping the unreadable burn journal %s", path)
         else:
@@ -685,19 +706,42 @@ def sweep_stale_burns() -> list[str]:
             value = record.get(key)
             return value if isinstance(value, str) else ""
 
-        paths = (_text("tmp_dir"), _text("tmp_out"), _text("placeholder"))
+        completed = _text("tmp_out") if _completed_encode_recorded(path, record) else ""
+        paths = (_text("tmp_dir"), "" if completed else _text("tmp_out"), _text("placeholder"))
         removed += _remove_leftovers(*paths)
+        if completed and os.path.lexists(completed):
+            logger.warning("Keeping a completed subtitle video from an interrupted save: %s", completed)
+            continue
         if _vetted_leftovers(*paths):
             # Held open, or no permission: the record stays so the next start retries.
             logger.warning("Burn leftovers of %s could not all be removed; keeping the journal", path)
             continue
-        try:
-            os.unlink(path)
-        except OSError:
-            logger.warning("Could not remove the burn journal %s", path)
+        _unlink_journal_files(path)
     if removed:
         logger.info("Removed %d leftover file(s) of an interrupted subtitle burn.", len(removed))
     return removed
+
+
+def _read_journal_record(path: str) -> dict[str, Any]:
+    with open(path, "r", encoding="utf-8") as f:
+        record = json.load(f)
+    if not isinstance(record, dict):
+        raise ValueError("not a record")
+    return record
+
+
+def _completed_encode_recorded(path: str, record: dict[str, Any]) -> bool:
+    if record.get("publishing") is True:
+        return True
+    if record.get("publishing") is not False:
+        return False
+    # The earlier journal can be locked even though writing its successor
+    # succeeded. Accept only a finished update of this exact burn record.
+    try:
+        staged = _read_journal_record(path + ".tmp")
+    except (OSError, ValueError):
+        return False
+    return staged.get("publishing") is True and staged == {**record, "publishing": True}
 
 
 def parse_progress_seconds(line: str) -> float | None:
@@ -1115,10 +1159,19 @@ def burn(
                 if _closing_now():
                     raise BurnCancelled("Subtitle burn cancelled") from e
                 raise
-        # (Only the app closing stops here: a Cancel that lands after the
-        # encode finished keeps the finished file, as the chain row expects.)
-        if _closing_now():
-            raise BurnCancelled("Subtitle burn cancelled")
+        # Claim publication atomically with shutdown's cleanup snapshot. Close
+        # can wait for this rename and its retries without deleting the encode.
+        with _active_lock:
+            if _closing_now():
+                raise BurnCancelled("Subtitle burn cancelled")
+            entry.publication = threading.Event()
+        # A slow destination may outlast the shutdown wait. Record that the
+        # encode is complete before a rename can block on that filesystem.
+        if not _journal_write(entry) and entry.journal:
+            # If the update could not be saved, retire the older record so it
+            # cannot later delete a finished video. A lock on the old record
+            # leaves the staged update available to the startup sweep instead.
+            _unlink_journal_files(entry.journal)
         # Known as the app's own output BEFORE it appears: the watched
         # folder's event for this rename must not outrun the record.
         key = _output_key(out_path)
@@ -1170,13 +1223,18 @@ def burn(
         with _active_lock:
             if entry in _active:
                 _active.remove(entry)
+            if entry.publication is not None:
+                entry.publication.set()
         shutil.rmtree(tmp_dir, ignore_errors=True)
-        if tmp_out:
+        keep_finished = entry.publication is not None and _closing.is_set()
+        if tmp_out and not keep_finished:
             try:
                 os.unlink(tmp_out)
             except FileNotFoundError:
                 pass
             except OSError:
                 logger.warning("Could not remove the burn partial %s", tmp_out)
+        elif tmp_out and os.path.lexists(tmp_out):
+            logger.warning("Could not publish the completed subtitle video, keeping it at %s", tmp_out)
         # A partial that could not be removed stays in the journal for the next start.
         _journal_remove_if_clean(entry)

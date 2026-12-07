@@ -760,7 +760,7 @@ def clock_length(seconds: float) -> str:
     return f"{h}:{m:02d}:{sec:02d}" if h else f"{m}:{sec:02d}"
 
 
-def file_ready_state(text: str, duration: float | None = None) -> tuple[str, str]:
+def file_ready_state(text: str, duration: float | None = None, *, probe: bool = True) -> tuple[str, str]:
     """What the File or video link box holds, for the line next to the Transcribe button.
 
     ``("empty" | "link" | "file" | "missing" | "not_media", line)``: an audio or video file
@@ -768,12 +768,13 @@ def file_ready_state(text: str, duration: float | None = None) -> tuple[str, str
     not a file, or a file that is not audio or video (a README picked by mistake) keeps it
     plain, so the user can see whether the app has something to transcribe. ``duration``
     (seconds, from ffprobe) adds the recording's length to a file's line, so the user knows
-    which recording it is and roughly how long the job takes. No Tk.
+    which recording it is and roughly how long the job takes. With ``probe=False``,
+    uncached files that need ffprobe return ``("checking", "")``. No Tk.
     """
     import os
 
     from app.app import _clean_pasted_path
-    from core.watcher import is_transcribable
+    from core.watcher import cached_transcribable, is_transcribable
 
     path = _clean_pasted_path(text or "")
     if not path:
@@ -782,7 +783,10 @@ def file_ready_state(text: str, duration: float | None = None) -> tuple[str, str
         return "link", _("Link: it downloads first, then transcribes.")
     if not os.path.isfile(path):
         return "missing", _("File not found: check the path, or click Browse files...")
-    if not is_transcribable(path):
+    transcribable = is_transcribable(path) if probe else cached_transcribable(path)
+    if transcribable is None:
+        return "checking", ""
+    if not transcribable:
         return "not_media", _("{name} is not an audio or video file.", name=elide_middle(os.path.basename(path)))
     try:
         size = _fmt_bytes(os.path.getsize(path))
@@ -979,10 +983,6 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     # Mixed-language audio (experimental): off on every launch, like the language.
     app.mixed_lang_var = tk.BooleanVar(value=False)
     app.transcribe_lang2_var = tk.StringVar(value="English")
-    app.device_var = tk.StringVar(value=str(app.app_config.get("device", "auto")))
-    app.compute_type_var = tk.StringVar(
-        value=str(app.app_config.get("compute_type", "int8"))
-    )
     app.hotwords_var = tk.StringVar(value=str(app.app_config.get("hotwords", "")))
 
     # ── Row 0: hero drop zone ─────────────────────────────────────────
@@ -1504,27 +1504,29 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     ready_label = ttk.Label(cta_row, textvariable=app.transcribe_ready_var)
     ready_label.pack(side="left", padx=(12, 0))
 
-    probing: set[str] = set()
+    pending_probe: threading.Thread | None = None
 
-    def _probe_length(path: str) -> None:
-        """Find the file's length off the UI thread (ffprobe may take seconds), then redraw."""
-        if path in probing:
+    def _probe_ready(path: str, *, check_audio: bool) -> None:
+        """Run one ffprobe at a time and redraw the current selection on completion."""
+        nonlocal pending_probe
+        if pending_probe is not None:
             return
-        probing.add(path)
-
-        def _done() -> None:
-            probing.discard(path)
-            _sync_ready()
 
         def _work() -> None:
-            from core.watcher import media_duration
+            from core.watcher import is_transcribable, media_duration
 
-            try:
+            if check_audio:
+                is_transcribable(path)
+            else:
                 media_duration(path)
-            finally:
-                app.post_to_main(_done)
 
-        threading.Thread(target=_work, name="ready-line-length", daemon=True).start()
+        thread = threading.Thread(target=_work, name="ready-line-probe", daemon=True)
+        try:
+            thread.start()
+        except RuntimeError:
+            logger.warning("Could not start the file readiness probe", exc_info=True)
+        else:
+            pending_probe = thread
 
     # While a job this tab started runs, the line names it instead (running_job_line) and this
     # button opens its Queue row; App.refresh() calls _tick every 500 ms to keep the
@@ -1542,7 +1544,11 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
             widget.configure(**changed)
 
     def _sync_ready(*_args: object) -> None:
-        job, running_line = running_job_line(app.fv.get(), getattr(app, "queue", []))
+        from app.app import _clean_pasted_path
+        from core.watcher import UNKNOWN_DURATION, cached_media_duration
+
+        box_text = app.fv.get()
+        job, running_line = running_job_line(box_text, getattr(app, "queue", []))
         shown = bool(app.transcribe_show_in_queue_btn.winfo_manager())
         if job is not None:
             if app.transcribe_ready_var.get() != running_line:
@@ -1556,17 +1562,16 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
             return
         if shown:
             app.transcribe_show_in_queue_btn.pack_forget()
-        kind, line = file_ready_state(app.fv.get())
-        if kind == "file":
-            from app.app import _clean_pasted_path
-            from core.watcher import UNKNOWN_DURATION, cached_media_duration
-
-            path = _clean_pasted_path(app.fv.get())
+        kind, line = file_ready_state(box_text, probe=False)
+        path = _clean_pasted_path(box_text)
+        if kind == "checking":
+            _probe_ready(path, check_audio=True)
+        elif kind == "file":
             known = cached_media_duration(path)
             if known is UNKNOWN_DURATION:
-                _probe_length(path)
+                _probe_ready(path, check_audio=False)
             elif isinstance(known, float):
-                line = file_ready_state(app.fv.get(), duration=known)[1]
+                line = file_ready_state(box_text, duration=known, probe=False)[1]
         if app.transcribe_ready_var.get() != line:
             app.transcribe_ready_var.set(line)
         _set_style(transcribe_btn, style="Accent.TButton" if kind in ("file", "link") else "TButton")
@@ -1579,9 +1584,12 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         _set_style(ready_label, foreground=colour)
 
     def _tick() -> None:
-        """App.refresh's 500 ms call: redraw only while a job line shows or one should. The
-        Ready line itself stats the box file, which on a sleeping network share would stall
-        the window every tick; the box's trace redraws it when the text changes."""
+        """Redraw running jobs and finished probes without repeatedly statting an idle file."""
+        nonlocal pending_probe
+        if pending_probe is not None and not pending_probe.is_alive():
+            pending_probe = None
+            _sync_ready()
+            return
         if (running_job_line(app.fv.get(), getattr(app, "queue", []))[0] is None
                 and not app.transcribe_show_in_queue_btn.winfo_manager()):
             return
@@ -1764,7 +1772,7 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
         ),
         "rerun": ttk.Button(
             action_bar, text=_("Re-run"),
-            command=lambda: app._action_bar_apply(app._rerun_task, active_only=False),
+            command=app._action_bar_rerun,
         ),
         "remove": ttk.Button(
             action_bar, text=_("Remove"),
@@ -2461,12 +2469,15 @@ def build_server_tab(app: "App", parent: ttk.Frame) -> None:
         saved_port = 8765
     if not 1 <= saved_port <= 65535:
         saved_port = 8765
-    app.server_port_var = tk.IntVar(value=saved_port)
-    ttk.Spinbox(
+    app.server_port_var = tk.StringVar(value=str(saved_port))
+    port_spinbox = ttk.Spinbox(
         port_row, from_=1, to=65535, width=8,
         textvariable=app.server_port_var,
-        command=app._save_server_prefs,
-    ).pack(side="left", padx=(8, 0))
+        command=app._save_server_port,
+    )
+    port_spinbox.pack(side="left", padx=(8, 0))
+    port_spinbox.bind("<FocusOut>", lambda _e: app._save_server_port())
+    port_spinbox.bind("<Return>", lambda _e: app._save_server_port())
     ttk.Label(
         port_row,
         text=_("(the number after the address; leave the default if unsure)"),

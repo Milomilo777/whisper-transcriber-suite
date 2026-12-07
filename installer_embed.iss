@@ -12,7 +12,7 @@
 ; Single version knob — drives AppVersion, the output filename, and the
 ; (version-stamped) shortcut name so the user can see which build is
 ; installed. Bump alongside core/__init__.py + pyproject.toml.
-#define MyAppVersion "2.5.0"
+#define MyAppVersion "2.5.1"
 
 [Setup]
 ; Stable AppId — keeps a single, upgradable Add/Remove Programs entry
@@ -169,8 +169,6 @@ function PredecessorClosePath(Handle: THandle): BOOL;
   external 'CloseHandle@kernel32.dll stdcall';
 function PredecessorPathAttributes(Name: String): Cardinal;
   external 'GetFileAttributesW@kernel32.dll stdcall';
-function PredecessorLastError(): Cardinal;
-  external 'GetLastError@kernel32.dll stdcall';
 
 function CanonicalPredecessorFolder(Folder: String; var Canonical: String): Boolean;
 var
@@ -204,12 +202,12 @@ begin
         PredecessorClosePath(Handle);
       end;
     end;
-    Error := PredecessorLastError();
+    Error := DLLGetLastError();
     if (Error <> 2) and (Error <> 3) then Exit;
     // A broken/denied reparse route is not a nonexistent ordinary component.
     Attributes := PredecessorPathAttributes(Current);
     if Attributes <> $FFFFFFFF then Exit;
-    Error := PredecessorLastError();
+    Error := DLLGetLastError();
     if (Error <> 2) and (Error <> 3) then Exit;
     Leaf := ExtractFileName(Current);
     Parent := RemoveBackslashUnlessRoot(ExtractFileDir(Current));
@@ -439,41 +437,7 @@ begin
   end;
 end;
 
-function ExtractHubFolder(): string;
-var
-  ConfigPath: string;
-  Lines: TArrayOfString;
-  i, ColonPos, StartQ, EndQ: Integer;
-  Line, Value: string;
-begin
-  Result := '';
-  // platformdirs.user_config_dir on Windows resolves to %LOCALAPPDATA%
-  // with appauthor=False; see installer.iss for the full rationale.
-  ConfigPath := ExpandConstant('{localappdata}\WhisperTranscriberSuite\config.json');
-  if not FileExists(ConfigPath) then
-    Exit;
-  if not LoadStringsFromFile(ConfigPath, Lines) then
-    Exit;
-  for i := 0 to GetArrayLength(Lines) - 1 do begin
-    Line := Trim(Lines[i]);
-    if Pos('"hub_folder"', Line) <> 1 then
-      Continue;
-    ColonPos := Pos(':', Line);
-    if ColonPos = 0 then
-      Continue;
-    Value := Trim(Copy(Line, ColonPos + 1, Length(Line) - ColonPos));
-    StartQ := Pos('"', Value);
-    if StartQ = 0 then
-      Continue;
-    EndQ := Pos('"', Copy(Value, StartQ + 1, Length(Value) - StartQ));
-    if EndQ = 0 then
-      Continue;
-    Value := Copy(Value, StartQ + 1, EndQ - 1);
-    StringChangeEx(Value, '\\', '\', True);
-    Result := Value;
-    Exit;
-  end;
-end;
+#include "platform\windows\installer_hub_path.iss"
 
 function IsPathInside(Child, Parent: string): Boolean;
 var

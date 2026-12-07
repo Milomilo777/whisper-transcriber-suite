@@ -12,10 +12,12 @@ Hermetic: a plain namespace stands in for the App, no worker is started.
 from __future__ import annotations
 
 import queue
+import threading
 from types import SimpleNamespace
 
 import pytest
 
+import app.services.transcription_service as service_module
 from app.services.transcription_service import TranscriptionService
 
 
@@ -129,6 +131,142 @@ def test_a_start_up_error_opens_the_mandatory_download():
 
 def test_a_start_up_error_does_not_stack_a_second_download():
     assert _start_up_error_poll(model_setup_running=True) == []
+
+
+def test_ensure_ready_does_not_adopt_a_worker_that_is_stopping(monkeypatch):
+    retiring = dict(_idle_worker(), ready=False)
+    retiring["shutdown_process"] = retiring["process"]
+    app = _app(workers=[retiring])
+    svc = TranscriptionService(app)
+
+    def start_replacement(**kwargs):
+        app.workers.append(dict(_idle_worker(), id=2))
+
+    monkeypatch.setattr(svc, "start_worker", start_replacement)
+    monkeypatch.setattr(service_module, "HEADLESS_READY_TIMEOUT_S", 0.25)
+    assert svc.ensure_worker_ready(app, headless=True)
+    assert [worker["id"] for worker in svc.ready_workers()] == [2]
+
+
+def test_startup_error_releases_a_sibling_loading_dialog(monkeypatch):
+    failed = dict(_idle_worker(), ready=False, token="failed")
+    sibling = dict(_idle_worker(), id=2, ready=False)
+    app = _app(workers=[failed, sibling], model_setup_running=True,
+               post_to_main=lambda fn: fn())
+    svc = TranscriptionService(app)
+    waiter = threading.Event()
+    closed = []
+    dialog = SimpleNamespace(mark_success_and_close=lambda: closed.append(True),
+                             cancel=lambda: closed.append(False))
+    svc._add_load_waiter(2, waiter, dialog)
+    monkeypatch.setattr(svc, "_stop_in_background", lambda *args, **kwargs: None)
+    app.worker_events.put({"event": "startup_error", "_token": "failed"})
+
+    svc._poll_once()
+
+    assert sibling not in app.workers
+    assert waiter.is_set() and closed == [False]
+
+
+@pytest.mark.parametrize("new_output_written", [False, True])
+def test_rapid_rerun_only_salvages_its_own_output(monkeypatch, tmp_path, new_output_written):
+    import io
+    import os
+    import time
+    from app.app import App
+    from core.task import TranscriptionTask
+
+    original = TranscriptionTask(str(tmp_path / "clip.wav"))
+    original.status = "finished"
+    output = tmp_path / "clip.srt"
+    output.write_text("previous result", encoding="utf-8")
+    previous_json = tmp_path / "clip.json"
+    previous_json.write_text('[{"start":0,"end":15,"text":"old count here"}]', encoding="utf-8")
+    started = time.time()
+    os.utime(output, (started - 0.5, started - 0.5))
+    original.output_paths = [str(output), str(previous_json)]
+    worker = _idle_worker()
+    worker["process"].stdin = io.StringIO()
+    app = _app(queue=[original], workers=[worker], refresh=lambda: None,
+               _active_dup_in_queue=lambda _: False)
+    app.app_config["output_formats"] = ["srt"]
+    svc = app.transcription_service = TranscriptionService(app)
+    monkeypatch.setattr(service_module.threading, "Thread", lambda **kw:
+                        SimpleNamespace(start=kw["target"]))
+
+    App._rerun_task(app, original)
+    svc.dispatch_waiting()
+
+    rerun = app.queue[-1]
+    assert rerun is not original and rerun.status == "running"
+    if new_output_written:
+        new_output = tmp_path / "clip (1).srt"
+        new_output.write_text("1\n00:00:00,000 --> 00:00:02,000\nnew\n", encoding="utf-8")
+        stamp = rerun.start_time - 0.75  # rounded or skewed filesystem timestamp
+        os.utime(new_output, (stamp, stamp))
+        assert svc._are_outputs_complete(rerun)
+        assert rerun.output_paths == [str(new_output)]
+        assert svc._derive_transcript_stats(rerun) == (1, 2.0)
+    else:
+        assert not svc._are_outputs_complete(rerun)
+    assert output.read_text(encoding="utf-8") == "previous result"
+
+
+@pytest.mark.parametrize("already_done", [False, True])
+def test_failed_dispatch_retires_worker_before_the_next_job(monkeypatch, already_done):
+    from core.task import TranscriptionTask
+
+    failed = TranscriptionTask("first.wav")
+    failed.status, failed.task_id = "running", "h1"
+    waiting = TranscriptionTask("second.wav")
+    waiting.status = "waiting"
+    worker = dict(_idle_worker(), task=failed, token="broken")
+    app = _app(queue=[failed, waiting], workers=[worker])
+    svc = TranscriptionService(app)
+    sent = []
+    def finish(w, keep_status=False):
+        if not keep_status:
+            w["task"].status = "finished"
+        w["task"] = None
+
+    monkeypatch.setattr(svc, "finish_task", finish)
+    monkeypatch.setattr(svc, "_stop_in_background", lambda *args, **kwargs: None)
+    monkeypatch.setattr(svc, "start_worker", lambda **kwargs: None)
+    monkeypatch.setattr(svc, "_dispatch_command_async", lambda *args: sent.append(args))
+    dispatch = TranscriptionService._dispatch_command_async
+    writer = []
+    monkeypatch.setattr(service_module.threading, "Thread", lambda **kw:
+                        SimpleNamespace(start=lambda: writer.append(kw["target"])))
+    dispatch(svc, worker, failed, {"action": "transcribe", "task_id": "h1"})
+    if already_done:
+        app.worker_events.put({"event": "done", "_token": "broken", "task_id": "h1"})
+    writer[0]()
+
+    svc._poll_once()
+    svc.dispatch_waiting()
+
+    assert failed.status == ("finished" if already_done else "error")
+    assert waiting.status == "waiting"
+    assert not sent and not svc.ready_workers()
+
+
+@pytest.mark.parametrize(("config", "worker", "expected"), [
+    ({"model": {"name": "small"}}, None, "small"),
+    ({"whisper_model": "small"}, None, "small"),
+    ({"model": {"name": "small"}}, {"spawn_backend": "nvidia_asr", "model_name": "small"}, "nvidia_asr"),
+    ({"model": {"name": "new"}}, {"spawn_backend": "faster_whisper", "model_name": "old"}, "old"),
+])
+def test_finish_hook_names_model_when_worker_sent_no_speed(monkeypatch, config, worker, expected):
+    from core import finish_hooks
+    from core.task import TranscriptionTask
+
+    app = _app(app_config={**config, "obsidian_vault_dir": "unused"})
+    sent = []
+    monkeypatch.setattr(finish_hooks, "deliver_async", lambda cfg, job: sent.append(job))
+
+    TranscriptionService(app)._run_finish_hooks(TranscriptionTask("clip.wav"), 1.0, worker)
+
+    assert [job.model for job in sent] == [expected]
 
 
 def test_a_done_event_of_an_older_attempt_does_not_finish_the_task():

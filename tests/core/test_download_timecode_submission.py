@@ -90,6 +90,15 @@ def test_a_mistyped_bound_refuses_the_submission(warnings, start, end):
     assert app.download_queue == []
 
 
+@pytest.mark.parametrize("end", ["1:00", "2:00"])
+def test_reversed_or_empty_range_is_refused_before_duration_clamping(warnings, end):
+    app, _ = _enqueue_app("2:00", end)
+    app._download_duration = 90.0
+    _submit(app)
+    assert warnings == ["Invalid time range"]
+    assert app.download_queue == []
+
+
 def test_blank_and_zero_bounds_still_mean_the_whole_video(warnings):
     app, _ = _enqueue_app("0:00:00", "0:00:00")
     _submit(app)

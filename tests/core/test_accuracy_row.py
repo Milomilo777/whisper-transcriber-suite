@@ -242,6 +242,28 @@ def test_a_declined_switch_puts_the_row_back(App, monkeypatch):
     assert a.transcription_service.stops == 0
 
 
+@pytest.mark.parametrize("previously_picked", [False, True])
+def test_declined_accuracy_level_is_not_used_for_the_next_language(
+    App, monkeypatch, previously_picked,
+):
+    a = _bare_app(App, monkeypatch, whisper_model="large-v3-turbo", language="Arabic")
+    App._refresh_accuracy_row(a)
+    if previously_picked:
+        a.transcribe_accuracy_var.set("Best")  # same Turbo model in Arabic
+        App._on_accuracy_selected(a)
+    a.transcribe_lang_var.set("Auto")
+    App._refresh_accuracy_row(a)  # model stays Turbo until a language change applies a pick
+    with monkeypatch.context() as active:
+        active.setattr(App, "_confirm_backend_switch", lambda self, **_kw: False)
+        a.transcribe_accuracy_var.set("Fast")
+        App._on_accuracy_selected(a)
+    a.transcribe_lang_var.set("Persian")
+    App._refresh_accuracy_row(a, language_changed=True)
+    assert a.app_config["whisper_model"] == (
+        "large-v3" if previously_picked else "large-v3-turbo"
+    )
+
+
 def test_re_picking_custom_changes_nothing(App, monkeypatch):
     a = _bare_app(App, monkeypatch, whisper_model="medium")
     App._refresh_accuracy_row(a)

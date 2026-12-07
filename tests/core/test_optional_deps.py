@@ -425,6 +425,30 @@ def test_a_partial_install_does_not_need_the_whole_feature_size(monkeypatch, tmp
     assert not (final / "torch").exists()
 
 
+@pytest.mark.parametrize("explicit", [False, True])
+def test_importable_stale_optional_package_is_replaced(monkeypatch, tmp_path, explicit):
+    final = tmp_path / "pylibs"
+    spec = "transformers>=5.18,<=5.20.2"
+    monkeypatch.setattr(optional_deps, "extras_dir", lambda: str(final))
+    monkeypatch.setattr(optional_deps, "activate", lambda: None)
+    monkeypatch.setattr(optional_deps, "can_install", lambda: True)
+    monkeypatch.setattr(optional_deps, "is_available", lambda feature: True)
+    monkeypatch.setattr(optional_deps.offline, "is_offline", lambda: False)
+    monkeypatch.setattr(optional_deps, "packages_for", lambda feature: [spec, "torch"])
+    monkeypatch.setattr(optional_deps.importlib.metadata, "distribution", lambda name:
+                        SimpleNamespace(version="5.15.0", locate_file=lambda _: final))
+    monkeypatch.setattr(optional_deps.shutil, "disk_usage", lambda path: _usage(500))
+    starts = []
+
+    def fake_pip(cmd, **kwargs):
+        starts.append(cmd[cmd.index("--upgrade") + 1:])
+        return _FinishedProc(cmd[cmd.index("--target") + 1])
+
+    monkeypatch.setattr(optional_deps.subprocess, "Popen", fake_pip)
+    assert optional_deps.install("nvidia_asr", packages=[spec] if explicit else None)
+    assert starts == [[spec]]
+
+
 # --- C2.51b M6 / M7: installs from two processes; a package in use ----------
 
 

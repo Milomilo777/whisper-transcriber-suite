@@ -91,8 +91,7 @@ use a new, dedicated test directory because pytest clears its base directory.
     dismissal.
   - `tests\core\test_enqueue_after_download_async.py` — the non-blocking
     "transcribe after download" worker scheduling.
-  - `tests\core\test_smtv_stream.py` — truncated-download handling of the
-    site-specific download integration.
+  - Site-specific stream tests cover truncated-download handling.
 
 - **`tests\smoke\`** — *real-resource* tests. They need the Whisper
   model, a test video, and (for some) a live network, so they are

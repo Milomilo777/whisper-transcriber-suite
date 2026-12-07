@@ -890,11 +890,22 @@ class HistoryDB:
 
         The resume offer must not miss an interrupted job just because 200
         newer rows were added since (``list_transcriptions`` pages by recency).
+        Include whether a later run finished with matching recorded options
+        so the caller can check for any remaining checkpoint before offering it.
         """
         with self._write_lock:
             cur = self._conn.execute(
-                "SELECT * FROM transcriptions WHERE status='interrupted' "
-                "ORDER BY id DESC LIMIT ?", (limit,)
+                "SELECT original.*, EXISTS ("
+                " SELECT 1 FROM transcriptions AS finished"
+                " WHERE finished.status='finished' AND finished.id > original.id"
+                " AND finished.file_path = original.file_path"
+                " AND COALESCE(finished.task, 'transcribe') = COALESCE(original.task, 'transcribe')"
+                " AND COALESCE(finished.run_options, '') = COALESCE(original.run_options, '')"
+                " AND (COALESCE(original.language, '') = '' OR finished.language = original.language)"
+                " AND (COALESCE(original.model, '') = '' OR finished.model = original.model)"
+                ") AS has_matching_finished_run"
+                " FROM transcriptions AS original WHERE original.status='interrupted'"
+                " ORDER BY original.id DESC LIMIT ?", (limit,)
             )
             return [_row_to_dict(r, ("output_paths", "run_options")) for r in cur.fetchall()]
 

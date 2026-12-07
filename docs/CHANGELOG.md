@@ -2,28 +2,115 @@
 
 All notable changes to this project. Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.5.1] - 2026-12-07
 
 ### Changed
 
+- Translate download-file and Live recovery notices in all interface languages.
+- Correct outdated statements in the documentation.
+- Bundle yt-dlp 2026.12.06 with updated YouTube player handling.
 - Expand the website comparison and add a guide to offline Whisper transcription on Windows.
 - Update the website's release highlights and download details to 2.5.0 in all 42 languages.
 - Publish download badges from the main branch.
 - Expand the English homepage with eight 2.5 highlights and four 2.4 release cards.
 - Add two plain privacy checks to the Work offline guide: transcribe with no network at all, and watch the browser page's network requests.
+- Add 2.5.1 release notes covering fixes to model downloads, add-on installs, and transcription.
 
 ### Fixed
 
+- Start a replacement model worker for automatic transcription while the previous worker is shutting down.
+- Keep the saved Web / LAN port when a new entry is incomplete or invalid.
+- Keep watched folders distinct from neighboring folders with equivalent Unicode spellings.
+- Show a warning when the model hub folder cannot be resolved, and keep the dialog open.
+- Start a fresh verified download when a saved partial reports inconsistent file identities.
+- Retry briefly when a scanner holds the saved partial of a verified download.
+- Report a missing download file as an error and stop automatic transcription for that download.
+- Keep the local write time on downloads even when yt-dlp is configured to use server dates, so filename recovery can find the new file.
+- Honor Pause and Cancel during download startup, and prevent an older run from starting again after Resume.
+- Remove the download's own partial files when a YouTube fallback is cancelled.
+- Retry a YouTube fallback once without cookies when the browser's cookies cannot be read.
+- Show paused subtitles as paused when a download is put on hold.
+- Reject a download time range whose end is at or before its start.
+- Avoid reporting a history error when a download is refused before its history record is opened.
+- Start a fresh model worker when the previous one is shutting down.
+- Close the model loading dialog if its worker is stopped after another worker fails to load.
+- Recover only the new exports when a fast re-run is interrupted.
+- Leave an interrupted export available to resume when the app closes before all requested formats are saved.
+- Keep queued commands from reaching a replacement model worker.
+- Stop sending new jobs to a worker whose command pipe has failed.
+- Include the model name in completion webhooks and Obsidian notes even for jobs without speed measurements.
+- Let users sign in with percent-encoded access passwords as soon as a retry delay expires.
+- Reload the Faster-Whisper model for MCP stdio jobs when the catalog selection changes at the same model path.
+- Accept MCP file submissions over IPv6 loopback when the file is in an allowed folder.
+- Preserve media extensions and usable filenames when shortening long LAN download names.
+- Preserve multipart upload options that cross the server's initial read boundary.
+- Show the last words from Windows system audio when playback pauses and no more audio arrives.
+- Keep the recovery journal and audio for unsaved live text cleared during a recording.
+- Shut down Live cleanly if the app closes while the speech model is still loading.
+- Refresh the Live model picker after Start downloads a missing model.
+- Use the local model cache when the configured model drive is disconnected.
+- Start fresh in safe mode even when earlier configuration recovery files exist.
+- Use the cached online settings when a configured URL is malformed.
+- Keep Advanced Settings usable when saved SponsorBlock choices include invalid entries.
+- Read usage-statistics preferences from settings files saved with a UTF-8 BOM or Windows ANSI encoding.
+- Apply usage-statistics opt-out and erase the saved identity after the settings change is saved.
+- Keep natural word spacing and report the detected language in Google Cloud Auto transcription.
+- Show Parakeet audio decoding errors, including when the file cannot be read at the start.
+- Check Google Cloud credentials and batch bucket settings before downloading libraries, and flag builds that cannot install the client.
+- Set up the missing Google Cloud Storage library when switching to batch transcription.
+- Recover for the next Parakeet job if building the CPU model after a GPU memory error fails.
+- Keep Google Cloud batch preparation alive and honor cancellation before audio upload or paid submission.
+- Use the same CUDA device index for Parakeet recognition and GPU temperature monitoring.
+- Retry publishing completed whisper.cpp downloads when a scanner briefly locks the model file.
+- Prevent a second alignment install from starting and stop transcription setup when the app closes during a download.
+- Preserve the processing device and precision chosen in Advanced settings when Transcribe options change.
+- Keep a declined Accuracy change from switching models later when the language changes.
+- Start Web / LAN with the saved webhook secret when a newly typed secret is invalid.
+- Skip files already in the queue when startup recovery finishes loading the model.
+- Ask to load the model only once when re-running multiple selected Queue jobs.
+- Save a Web / LAN port typed into the port field, including when closing the app directly.
+- Apply the audio and video file check to file links opened from Finder.
+- Let the Windows installer use a new folder when the previous product is still installed elsewhere.
+- Recognize JSON-escaped model cache paths when offering cleanup during Windows uninstall.
+- Upgrade outdated optional packages even when their current versions still import.
+- Save generated voice audio only after the complete WAV has been tagged.
+- Wait for an unresponsive voice worker to exit before starting another.
+- Keep transcript search results cleared when an earlier query finishes late.
+- Ignore transcript search and indexing results after the search window is destroyed.
+- Release the Windows job handle when attaching the offline AI engine fails.
+
 - Model downloads no longer fail on every retry with "The saved partial changed while it was detached": the app
-  starts a fresh private download instead, then removes the old partial and any abandoned download files (#22).
+  starts a fresh private download and clears old partials and abandoned files when it can verify they belong to the download (#22).
+- Keep a partial model download that another program replaces during recovery or publication, even when the size and timestamp match.
+- Refresh ELAN exports when the source media is on a Windows network share.
+- Import ASS and SSA subtitles with mixed-case format headers.
+- Keep WebVTT comments out of converted subtitles.
+- Keep usable transcript cues when a stray entry appears in JSON export input.
+- Detect InqScribe transcripts that start with a timestamp and have no recognized extension.
+- Validate audio track and repair metadata when saving edited transcripts.
+- Keep the transcript viewer's cue menu open until dismissed on Linux.
+- Allow splitting a joined cue when one of its source cues had incomplete word timings.
+- Keep word timings aligned when a cue's timestamps are edited.
+- Allow joining cues flagged for different reasons.
+- Apply CJK subtitle checks when the transcript uses a full language name.
+- Translate numeric cue text and report bilingual subtitle save results.
+- Wait for embedded playback to be ready before a chapter double-click starts it.
 - Installing an optional package a second time (for example the voice model software) no longer fails with
   "Invalid package path in install recovery record"; package metadata and data folders are replaced whole, and
   shared NVIDIA library folders keep the files of earlier installs (#23).
 - Record app-initiated transcription stops as cancellations and improve diagnostics for unexpected worker exits.
 - Explain transcription memory failures in plain language.
 - Offer Resume when a failed transcription can safely continue from its own saved progress.
+- Verify the source throughout transcription recovery, including when a replacement has the same size and timestamp.
+- Use the failed job's saved progress when History also has an older interrupted run for the same file.
+- Preserve a fixed-name export published by another job while a failed transcription is resuming.
 - Keep resumed loop-guard language audit times on the original recording timeline.
 - Let users cancel transcription while the model is still loading.
+- Let users cancel a resumed transcription while its model is still loading.
+- Keep separate audio slices when the decoder retries the same recording.
+- Preserve decoded text for timing recovery when the decoder reports an invalid timestamp.
+- Show progress for the remaining audio when a time range has only a start time.
+- Keep saved cue timings when a resumed audio slice ends early.
 - Keep live recordings from being marked incomplete when a worker takes a chunk immediately.
 - Preserve silence filtering when faster-whisper resumes decoding after CUDA runs out of memory.
 - Keep finished Gemini chunks when preparing a later chunk fails.
@@ -72,6 +159,17 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Avoid starting the same sample transcription twice.
 - Record download history before reporting completion.
 - Skip an identical transcription already queued for a completed download.
+- Enroll a voice from a selected clip using its exact time range.
+- Treat a voiceprint runtime that fails to load as unavailable.
+- Check speaker detection availability without loading its native library in the app or transcription worker.
+- Honor custom automatic speaker clustering thresholds.
+- Keep the Transcribe file field responsive while checking unfamiliar media formats.
+- Detect files moved into a watched folder reached through a symbolic link or directory junction.
+- Ignore videos moved into subfolders of a watched folder.
+- Keep finished subtitle video encodes when the app closes during the final save.
+- Retry cleanup of locked subtitle video placeholders and remove any remainder on a later startup.
+- Keep the Chinese font when burned subtitles use Japanese punctuation, and the Persian font when Arabic-script letters dominate.
+- Use a plain chapter title when there is no text to summarize.
 
 ## [2.5.0] - 2026-11-26
 

@@ -218,6 +218,9 @@ def _title_chapters_with_llm(
             titles.append(heuristic_title(segments, boundary))
             continue
         text = _slice_text(segments, boundary)
+        if not text:
+            titles.append("Chapter")
+            continue
         try:
             raw = runner.ask(
                 text,

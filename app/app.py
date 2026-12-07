@@ -1147,7 +1147,7 @@ class App(tk.Tk):
     transcribe_start_time_var: tk.StringVar
     transcribe_end_time_var: tk.StringVar
     # Web / LAN access tab (created by tabs.build_server_tab).
-    server_port_var: tk.IntVar
+    server_port_var: tk.StringVar
     server_share_lan_var: tk.BooleanVar
     server_token_var: tk.StringVar
     server_https_enabled_var: tk.BooleanVar
@@ -1211,8 +1211,6 @@ class App(tk.Tk):
     mixed_lang_var: tk.BooleanVar
     transcribe_lang2_var: tk.StringVar
     transcribe_lang2_frame: "ttk.Frame"
-    device_var: tk.StringVar
-    compute_type_var: tk.StringVar
     # Engine picker row on the Transcribe tab (built in tabs.py).
     transcribe_engine_var: tk.StringVar
     transcribe_engine_combo: "ttk.Combobox"
@@ -3240,10 +3238,6 @@ class App(tk.Tk):
         # resets to "Auto" every launch (user request). The choice still
         # lives in transcribe_lang_var for the rest of the session.
         self._refresh_language_model_hint()
-        if getattr(self, "device_var", None) is not None:
-            self.app_config["device"] = self.device_var.get()
-        if getattr(self, "compute_type_var", None) is not None:
-            self.app_config["compute_type"] = self.compute_type_var.get()
         # hotwords is intentionally NOT written here. hotwords_var has no
         # matching widget on this tab (see build_transcribe_tab's "vars
         # without a matching widget are simply not packed" note) — it is
@@ -3811,10 +3805,14 @@ class App(tk.Tk):
             wanted = _acc.model_for_level(self._selected_transcribe_language(), level, ram_gb)
             # Remembered before the switch, so the redraw keeps this level when two
             # levels share a model (a small computer where every level is Small).
+            previous_choice = self.__dict__.get("_accuracy_choice")
+            previous_pick = self.__dict__.get("_accuracy_picked_level")
             self._accuracy_choice = level
             self._accuracy_picked_level = level
-            if wanted != str(self.app_config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip():
-                self._switch_transcribe_model(wanted)
+            current = str(self.app_config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
+            if wanted != current and not self._switch_transcribe_model(wanted):
+                self._accuracy_choice = previous_choice
+                self._accuracy_picked_level = previous_pick
         self._refresh_accuracy_row()
 
     def _transcribing_now(self) -> bool:
@@ -4542,13 +4540,16 @@ class App(tk.Tk):
             return False
         # ``friendly`` is an English msgid (N_ at the call); the log lines keep it English.
         name = translate(friendly)
-        if not messagebox.askyesno(
+        agreed = messagebox.askyesno(
             _("{feature} needs a download", feature=name),
             _("{feature} needs a one-time download of about {size} "
               "(PyTorch + support files).\n\nDownload and install it now?\n"
               "Choose No to continue this time without it.", feature=name, size=size_hint),
             parent=self,
-        ):
+        )
+        if _inst_attr(self, "_closing", False):
+            return False
+        if not agreed:
             self.log(f"{friendly}: skipped the optional download — continuing without it.")
             return False
         win = tk.Toplevel(self)
@@ -4583,6 +4584,9 @@ class App(tk.Tk):
         cancel_btn.pack(pady=(0, 14))
         win.protocol("WM_DELETE_WINDOW", _request_cancel)
         place_over(win, self)
+        from app.widgets.grab import take_grab_over
+
+        take_grab_over(self, win)
 
         def _work() -> None:
             # self.log writes the Tk text widget directly; this runs off
@@ -4945,19 +4949,24 @@ class App(tk.Tk):
              deferring it here saves ~1.5 GB of idle RAM in sessions where the
              user never clicks Transcribe.
         """
-        # The gates above can hold blocking dialogs (model download, optional
-        # install) whose loops run the exit path; once the app is closing, no
-        # new worker may be spawned (stop_all has already run).
-        if getattr(self, "_closing", False):
+        # The dialogs below pump the Tk loop. A shortcut can re-enter while
+        # the optional install is pending, and shutdown may finish in a dialog.
+        if _inst_attr(self, "_closing", False) or _inst_attr(self, "_alignment_offer_active", False):
             return False
         if not self._model_bytes_present():
             if self.model_setup_running:
                 self.log("Model download already in progress — please wait.")
                 return False
-            if not self._ask_model_download():
+            agreed = self._ask_model_download()
+            if _inst_attr(self, "_closing", False):
+                return False
+            if not agreed:
                 self.log("Transcription cancelled: the Whisper model is required.")
                 return False
-            if not self.ensure_model_with_modal():
+            downloaded = self.ensure_model_with_modal()
+            if _inst_attr(self, "_closing", False):
+                return False
+            if not downloaded:
                 self.log("Transcription cancelled: the Whisper model is not ready.")
                 return False
         # Slim build: if word-alignment is enabled but its (large, optional)
@@ -4965,8 +4974,17 @@ class App(tk.Tk):
         # worker spawns so the worker activates with it present. Declining
         # is fine — the worker skips alignment gracefully.
         if self.app_config.get("alignment") == "stable_ts":
-            self._offer_optional_install("alignment", N_("Word-timestamp alignment"), "700 MB")
-        if not self.transcription_service.ensure_worker_ready(self):
+            self._alignment_offer_active = True
+            try:
+                self._offer_optional_install("alignment", N_("Word-timestamp alignment"), "700 MB")
+            finally:
+                self._alignment_offer_active = False
+        if _inst_attr(self, "_closing", False):
+            return False
+        ready = self.transcription_service.ensure_worker_ready(self)
+        if _inst_attr(self, "_closing", False):
+            return False
+        if not ready:
             self.log("Transcription cancelled: model load was cancelled")
             return False
         return True
@@ -5427,7 +5445,7 @@ class App(tk.Tk):
         ``ensure_worker_ready(headless=True)``, which blocks on a
         ``threading.Event.wait`` for up to the model-load timeout. Those
         handlers run on the Tk main thread, so a cold model load froze
-        the whole UI. This spawns a worker if none is alive and polls
+        the whole UI. This starts a worker when no model load is pending and polls
         for readiness with ``after()`` instead; ``on_timeout`` (if
         given) runs when the load doesn't finish within the timeout.
         """
@@ -5435,9 +5453,8 @@ class App(tk.Tk):
         if svc.ready_workers():
             on_ready()
             return
-        # Spawn a worker if none is alive yet — but don't spawn a second
-        # if one is already loading (a parallel path may have started it).
-        if not svc.active_workers():
+        # Reuse a healthy load or a replacement that is already scheduled.
+        if not svc.model_load_pending():
             svc.start_worker(temporary=False)
             if loading_label:
                 self.log(f"Loading Whisper model — {loading_label}")
@@ -5449,11 +5466,9 @@ class App(tk.Tk):
                 on_ready()
                 return
             now = time.monotonic()
-            # A worker that is still alive is still loading (a large model on
-            # a CPU takes minutes): keep waiting for it up to a long safety
-            # cap. Give up at once when no worker is left (the load failed
-            # or the process died), whatever the time.
-            if not svc.active_workers():
+            # A healthy load or a scheduled restart can still become ready.
+            # Give up once the remaining processes are only shutting down.
+            if not svc.model_load_pending():
                 # Say what happened: "timed out" here sent people looking for a slow disk.
                 self.log("The transcription engine stopped while loading the Whisper model.")
                 if on_timeout is not None:
@@ -6277,7 +6292,7 @@ class App(tk.Tk):
         """Run a per-task handler over the current Queue selection.
 
         ``active_only`` restricts Pause/Cancel to waiting/running/paused
-        rows; Re-run/Remove (active_only=False) apply to terminal rows, and
+        rows; Remove (active_only=False) applies to terminal rows, and
         Remove (``also_waiting``) to not-yet-started rows too.
         Shared by the action-bar buttons; mirrors the bulk context menu.
         """
@@ -6300,6 +6315,13 @@ class App(tk.Tk):
                 self.resume(t)
         if resumable := self._resumable_tasks(tasks):
             self._bulk_resume(resumable)
+        self._update_queue_action_bar()
+
+    def _action_bar_rerun(self) -> None:
+        tasks = [t for t in self._selected_tasks()
+                 if t.status in ("finished", "cancelled", "error")]
+        if tasks:
+            self._bulk_rerun(tasks)
         self._update_queue_action_bar()
 
     def _update_queue_action_bar(self) -> None:
@@ -6461,14 +6483,40 @@ class App(tk.Tk):
         self.refresh_download_queue()
 
     # Web / LAN access server -------------------------------------------------
+    @staticmethod
+    def _read_server_port(port_var: tk.StringVar) -> int | None:
+        try:
+            text = str(port_var.get()).strip()
+            port = int(text) if text.isdecimal() else 0
+        except (tk.TclError, ValueError, OverflowError):
+            return None
+        return port if 1 <= port <= 65535 else None
+
+    def _selected_server_port(self) -> int:
+        port = App._read_server_port(self.server_port_var)
+        if port is not None:
+            return port
+        try:
+            saved_port = int(self.app_config.get("server_port", 8765))
+        except (TypeError, ValueError, OverflowError):
+            return 8765
+        return saved_port if 1 <= saved_port <= 65535 else 8765
+
+    def _save_server_port(self) -> None:
+        """Commit an edited port when it is valid."""
+        port = App._read_server_port(self.server_port_var)
+        if port is None or port == self.app_config.get("server_port"):
+            return
+        self.app_config["server_port"] = port
+        App._write_server_prefs(self)
+
     def _save_server_prefs(self) -> None:
         """Persist the port / share-on-LAN / token choices."""
-        try:
-            port = int(self.server_port_var.get())
-        except (tk.TclError, ValueError):
-            port = 8765
-        port = port if 1 <= port <= 65535 else 8765
-        self.app_config["server_port"] = port
+        port = App._read_server_port(self.server_port_var)
+        if port is not None:
+            self.app_config["server_port"] = port
+        else:
+            self.app_config.setdefault("server_port", 8765)
         self.app_config["server_share_lan"] = bool(self.server_share_lan_var.get())
         self.app_config["server_token"] = self.server_token_var.get().strip()
         self.app_config["server_https_enabled"] = bool(
@@ -6487,6 +6535,9 @@ class App(tk.Tk):
                 "The webhook secret was not saved: it has a character that "
                 "cannot be used in an HTTP header (a line break, a tab or a "
                 "character outside Latin-1).")
+        App._write_server_prefs(self)
+
+    def _write_server_prefs(self) -> None:
         try:
             save_config(self.app_config)
         except Exception as e:  # noqa: BLE001
@@ -6538,16 +6589,7 @@ class App(tk.Tk):
     def _start_server_async(self) -> None:
         import threading as _t
 
-        try:
-            port = int(self.server_port_var.get())
-        except (tk.TclError, ValueError):
-            port = int(self.app_config.get("server_port", 8765))
-        # Clamp an out-of-range typed port (0, >65535, negative) to the
-        # default, mirroring _save_server_prefs. _save_server_prefs only
-        # clamps app_config; it does NOT rewrite server_port_var, so without
-        # this the raw typed value would flow into find_available_port, which
-        # rejects it and silently binds a random ephemeral port instead.
-        port = port if 1 <= port <= 65535 else 8765
+        port = App._selected_server_port(self)
         share_lan = bool(self.server_share_lan_var.get())
         token = self.server_token_var.get().strip()
         # The password the server runs with: the phone link must carry this
@@ -6555,8 +6597,7 @@ class App(tk.Tk):
         self._server_token_in_use = token
         https = bool(self.server_https_enabled_var.get())
         webhook_url = self.server_webhook_url_var.get().strip()
-        webhook_secret = webhook_secret_from_input(
-            self.server_webhook_secret_var.get())
+        webhook_secret = str(self.app_config.get("server_webhook_secret") or "")
         webhook_header = str(
             self.app_config.get("server_webhook_header_name", "") or "")
         max_upload_mb = int(self.app_config.get("server_max_upload_mb", 512))
@@ -6660,13 +6701,14 @@ class App(tk.Tk):
         # status is stuck "Starting...". So catch OSError too AND persist
         # only after the UI is restored.
         try:
-            if int(self.server_port_var.get()) != port:
-                self.server_port_var.set(port)
-                self.app_config["server_port"] = port
-                try:
-                    save_config(self.app_config)
-                except OSError:
-                    logger.exception("Failed to persist auto-bound server port")
+            if App._read_server_port(self.server_port_var) != port:
+                self.server_port_var.set(str(port))
+                if self.app_config.get("server_port") != port:
+                    self.app_config["server_port"] = port
+                    try:
+                        save_config(self.app_config)
+                    except OSError:
+                        logger.exception("Failed to persist auto-bound server port")
         except (tk.TclError, ValueError):
             pass
         self.server_toggle_btn.config(
@@ -6782,13 +6824,7 @@ class App(tk.Tk):
             port = int(handle.port or 0)
             scheme = "https" if handle.https else "http"
         else:
-            try:
-                port = int(self.server_port_var.get())
-            except (tk.TclError, ValueError):
-                try:
-                    port = int(self.app_config.get("server_port", 8765))
-                except (TypeError, ValueError, OverflowError):
-                    port = 8765  # junk in the config file: use the default port
+            port = App._selected_server_port(self)
             scheme = "https" if bool(self.server_https_enabled_var.get()) else "http"
         port = port if 1 <= port <= 65535 else 8765
         command = (
@@ -8189,13 +8225,25 @@ class App(tk.Tk):
             and r.get("file_path")
             and os.path.isfile(r["file_path"])
         ]
-        candidates = interrupted + [r for r in failed if os.path.isfile(r["file_path"])]
+        try:
+            from core import _checkpoint
+
+            interrupted = [
+                r for r in interrupted
+                if not r.get("has_matching_finished_run")
+                or _checkpoint.has_checkpoint(r["file_path"])
+            ]
+        except Exception:
+            logger.debug("Could not check for remaining interrupted work", exc_info=True)
+        # The failed row identifies the saved generation. An older interrupted
+        # row for that file must not claim or quarantine the same checkpoint.
+        candidates = [r for r in failed if os.path.isfile(r["file_path"])] + interrupted
         if not candidates:
             return
         seen: set[str] = set()
         unique: list[dict[str, Any]] = []
         for r in candidates:
-            p = r["file_path"]
+            p = os.path.normcase(os.path.abspath(r["file_path"]))
             if p not in seen:
                 seen.add(p)
                 unique.append(r)
@@ -8266,8 +8314,11 @@ class App(tk.Tk):
         # wait (which froze the app while the model loaded). On timeout
         # the rows stay flagged interrupted for a later attempt.
         def _do_resume() -> None:
+            enqueued_paths: set[str] = set()
             resumed = 0
             for r in unique:
+                if App._active_dup_in_queue(self, r["file_path"]):
+                    continue
                 # A failed job was offered specifically because it had
                 # saved work. The checkpoint may have gone while we waited
                 # for model readiness.
@@ -8281,9 +8332,7 @@ class App(tk.Tk):
                 except Exception:
                     has_checkpoint = False
                     selected = ""
-                if r["status"] == "error" and (
-                    not has_checkpoint or self._active_dup_in_queue(r["file_path"])
-                ):
+                if r["status"] == "error" and not has_checkpoint:
                     continue
                 task = TranscriptionTask(r["file_path"])
                 lang = r.get("language") or ""
@@ -8305,23 +8354,25 @@ class App(tk.Tk):
                     task.resume = True
                     resumed += 1
                 self.queue.append(task)
-            # The re-run gets its own history row; retire the offered ones
-            # (duplicates of the same file too) so the next launch does not
-            # offer the same job again.
+                enqueued_paths.add(os.path.normcase(os.path.abspath(r["file_path"])))
+            # A re-enqueued job gets its own history row. Leave the original
+            # offer in place when an active duplicate kept us from resuming.
             try:
                 history.dismiss_interrupted_transcriptions(
-                    [r["id"] for r in interrupted]
+                    [r["id"] for r in interrupted
+                     if os.path.normcase(os.path.abspath(r["file_path"])) in enqueued_paths]
                 )
             except Exception:  # noqa: BLE001
                 logger.warning("Failed to dismiss resumed interrupted rows", exc_info=True)
             self.refresh()
+            enqueued = len(enqueued_paths)
             if resumed:
                 self.log(
-                    f"Re-enqueued {n} interrupted transcription(s) "
+                    f"Re-enqueued {enqueued} interrupted transcription(s) "
                     f"({resumed} will resume from checkpoint)"
                 )
             else:
-                self.log(f"Re-enqueued {n} interrupted transcription(s)")
+                self.log(f"Re-enqueued {enqueued} interrupted transcription(s)")
 
         self._when_worker_ready(
             _do_resume,
@@ -8591,25 +8642,15 @@ class App(tk.Tk):
                 continue
             if s.startswith(("http://", "https://")):
                 urls.append(s)
-            elif s.startswith("file://"):
-                # A file:// URI (some apps / file managers hand these to a
-                # drop target) points at a local file. Convert it to a real
-                # path and treat it like any other local file rather than
-                # silently swallowing it.
-                local = _file_uri_to_path(s)
-                if local and os.path.isfile(local):
+                continue
+            local = _file_uri_to_path(s) if s.startswith("file://") else s
+            if local and os.path.isfile(local):
+                if require_media and not is_transcribable(local):
+                    unsupported.append(s)
+                else:
                     paths.append(local)
-                elif local and os.path.isdir(local):
-                    folders.append(local)
-                else:
-                    unsupported.append(s)
-            elif os.path.isfile(s):
-                if require_media and not is_transcribable(s):
-                    unsupported.append(s)
-                else:
-                    paths.append(s)
-            elif os.path.isdir(s):
-                folders.append(s)
+            elif local and os.path.isdir(local):
+                folders.append(local)
             else:
                 # An unsupported scheme (ftp:, magnet:, smb:, …), a path
                 # that no longer exists, or plain text. Don't pretend it
@@ -8720,7 +8761,7 @@ class App(tk.Tk):
             self.geometry("960x640")
 
     def _save_window_geometry(self) -> None:
-        """Persist the window's current size + position in config.json."""
+        """Persist the window geometry and any valid port still in the spinbox."""
         try:
             geom = self.geometry()
         except Exception:  # noqa: BLE001
@@ -8729,6 +8770,10 @@ class App(tk.Tk):
             return
         try:
             self.app_config["window_geometry"] = geom
+            # Closing the window does not always deliver FocusOut to the spinbox.
+            port_var = _inst_attr(self, "server_port_var")
+            if port_var is not None and (port := App._read_server_port(port_var)) is not None:
+                self.app_config["server_port"] = port
             save_config(self.app_config)
         except Exception:  # noqa: BLE001
             pass

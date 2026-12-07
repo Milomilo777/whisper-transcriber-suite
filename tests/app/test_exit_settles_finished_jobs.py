@@ -158,6 +158,21 @@ def test_a_cancelled_run_stays_interrupted_for_the_resume_offer(tmp_path: Path) 
     assert row["status"] == "interrupted" and row["error"] == EXIT_REASON
 
 
+@pytest.mark.parametrize("complete", [False, True])
+def test_cancel_during_exit_only_settles_a_complete_export(tmp_path: Path, complete: bool) -> None:
+    svc, app, db, rid, task = _setup(tmp_path)
+    task.output_formats = ["srt", "json"]
+    paths = [_write(tmp_path / "talk.srt")]
+    if complete:
+        paths.append(_write(tmp_path / "talk.json", "[]"))
+    app.worker_events.put(_done(task, paths, cancelled=True))
+    app.worker_events.put(_exit())
+
+    assert svc.settle_done_on_exit(wait_s=2.0) == int(complete)
+    assert _row(db, rid)["status"] == ("finished" if complete else "interrupted")
+    assert all(Path(path).is_file() for path in paths)
+
+
 @pytest.mark.parametrize("kind", ["missing", "empty"])
 def test_outputs_that_are_not_really_on_disk_do_not_count(tmp_path: Path, kind: str) -> None:
     svc, app, db, rid, task = _setup(tmp_path)

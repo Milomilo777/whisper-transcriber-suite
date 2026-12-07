@@ -272,7 +272,7 @@ def test_bad_audio_duration_cannot_reach_hooks_or_stats(completion, monkeypatch,
     app, service, _history, shown, new_job = completion
     task, worker, event, _, _ = new_job()
     observed = []
-    monkeypatch.setattr(service, "_run_finish_hooks", lambda task, seconds: observed.append(seconds))
+    monkeypatch.setattr(service, "_run_finish_hooks", lambda task, seconds, worker: observed.append(seconds))
     monkeypatch.setattr(service, "_post_usage_stats", lambda task, count, seconds, worker: observed.append(seconds))
     event["audio_duration"] = duration
     app.worker_events.put(event)

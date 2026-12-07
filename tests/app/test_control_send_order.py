@@ -13,12 +13,14 @@ from __future__ import annotations
 
 import io
 import json
+from queue import Queue
 import threading
 import time
 import types
 
 import pytest
 
+import app.services.transcription_service as service_module
 from app.services.transcription_service import TranscriptionService
 from core import worker as core_worker
 from core.task import TranscriptionTask
@@ -121,6 +123,55 @@ def test_a_writer_thread_that_never_starts_does_not_block_the_next_command(monke
         service._send_command_async(worker, {"action": "pause", "task_id": "h7"})
     service._send_command_async(worker, {"action": "cancel", "task_id": "h7"})
     assert [line["action"] for line in _lines(buf, 1)] == ["cancel"]
+
+
+def test_delayed_sends_cannot_write_to_a_restarted_worker(monkeypatch):
+    service, worker, old_stdin, task = _service_with_fake_stdin()
+    old_process = worker["process"]
+    worker["token"] = "old-token"
+    service.app.worker_events = Queue()
+    service.app.status_var = types.SimpleNamespace(set=lambda _: None)
+    service.app.app_config = {}
+    service.app.entry_file = __file__
+    service.app.after = lambda *_: None
+    scheduled = []
+    real_thread = threading.Thread
+    new_stdin = io.StringIO()
+    new_process = types.SimpleNamespace(stdin=new_stdin, pid=old_process.pid, poll=lambda: None)
+
+    def defer(*, target, name, daemon):
+        return types.SimpleNamespace(start=lambda: scheduled.append(target))
+
+    monkeypatch.setattr(service_module.threading, "Thread", defer)
+    monkeypatch.setattr(service_module.subprocess, "Popen", lambda *a, **kw: new_process)
+    monkeypatch.setattr("core._threads.safe_thread", lambda *a, **kw: None)
+    service._dispatch_command_async(worker, task, {"action": "transcribe", "task_id": "h7"})
+    service._send_command_async(worker, {"action": "pause", "task_id": "h7"})
+    assert len(scheduled) == 2
+    worker["task"] = None
+    old_process.poll = lambda: 1
+    old_stdin.close()
+    service.start_worker(worker)
+    task.task_id = "h8"
+    service._send_command_async(worker, {"action": "resume", "task_id": "h8"})
+
+    new_writer = real_thread(target=scheduled[2], daemon=True)
+    new_writer.start()
+    try:
+        new_writer.join(timeout=1)
+        assert not new_writer.is_alive(), "replacement waited for a ticket on the old pipe"
+    finally:
+        for send in scheduled[:2]:
+            send()
+        new_writer.join(timeout=1)
+
+    assert [json.loads(line) for line in new_stdin.getvalue().splitlines()] == [
+        {"action": "resume", "task_id": "h8"},
+    ]
+    while not service.app.worker_events.empty():
+        event = service.app.worker_events.get_nowait()
+        assert event["task_id"] == "h7" and event["_token"] == "old-token"
+        assert service.worker_for_event(event) is None
 
 
 if __name__ == "__main__":  # pragma: no cover

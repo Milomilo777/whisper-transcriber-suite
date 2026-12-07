@@ -36,6 +36,7 @@ from core.server import dlproxy, netguard
 from core.server.jobs import (
     DownloadCancelled,
     DownloadLimits,
+    _MAX_UPLOAD_EXT,
     _WIN_RESERVED_NAMES,
     strip_url_secrets,
 )
@@ -46,6 +47,9 @@ _MAX_REDIRECTS = 5
 PORT_REFUSED = "only ports 80 and 443 are allowed for links"
 _READ_TIMEOUT_S = 30.0
 _CHUNK = 64 * 1024
+_MAX_NAME_CHARS = 80
+# Leave room for the reserved-name prefix and the temporary .part suffix.
+_MAX_NAME_BYTES = 240
 _UNSAFE_NAME_RE = re.compile(r"[^\w.\- ()]+")
 
 
@@ -181,13 +185,18 @@ def _raise_if_stopped(dog: _Watchdog, limits: DownloadLimits | None) -> None:
 
 def _file_name(url: str, content_type: str) -> str:
     path = urllib.parse.unquote(urllib.parse.urlsplit(url).path)
-    name = _UNSAFE_NAME_RE.sub("_", path.rsplit("/", 1)[-1]).strip(" .")[:80]
-    if not name:
-        name = "download"
-    if not os.path.splitext(name)[1]:
-        ext = mimetypes.guess_extension(content_type.split(";", 1)[0].strip())
-        if ext:
-            name += ext
+    name = _UNSAFE_NAME_RE.sub("_", path.rsplit("/", 1)[-1]).strip(" .")
+    stem, ext = os.path.splitext(name)
+    overlong = len(name) > _MAX_NAME_CHARS or len(name.encode("utf-8")) > _MAX_NAME_BYTES
+    if overlong and (len(ext) > _MAX_UPLOAD_EXT or " " in ext):
+        stem, ext = name, ""
+    if not ext:
+        ext = mimetypes.guess_extension(content_type.split(";", 1)[0].strip()) or ""
+    name_bytes = stem[:_MAX_NAME_CHARS - len(ext)].encode("utf-8")
+    short_stem = name_bytes[:_MAX_NAME_BYTES - len(ext.encode("utf-8"))].decode("utf-8", "ignore")
+    if short_stem != stem:
+        stem = short_stem.rstrip(" .")
+    name = (stem or "download") + ext
     # A Windows reserved DEVICE stem ("CON.mp3", "NUL", "COM1.wav") names a
     # device, not a file: the final os.replace of the download would fail and
     # a fully transferred file would be thrown away. Same guard as

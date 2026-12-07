@@ -25,6 +25,7 @@ import threading
 import time
 import tkinter as tk
 import uuid
+from dataclasses import dataclass, field
 from tkinter import filedialog, ttk
 from typing import Any, Callable
 
@@ -911,6 +912,12 @@ def _start_session(app: Any, mode: str) -> None:
     keep = _keep_recording(app)
     viz = getattr(app, "live_visualizer", None)
     _report_leftover_sessions(app)
+    startup = app._live_startup = _LiveStartup()
+
+    def complete(callback: Callable[[], None]) -> None:
+        if app._live_startup is startup:
+            app._live_startup = None
+            callback()
 
     def _meter(pcm: bytes, rate: int) -> None:
         # Runs on the recorder's capture thread: push_frames is
@@ -934,7 +941,14 @@ def _start_session(app: Any, mode: str) -> None:
                 app.entry_file, language=language, log=worker_log,
                 model_slug=model_slug,
             )
-            transcriber.start()
+            # Serialize spawning with exit. Model loading stays outside the
+            # lock so teardown can stop the worker even while it is loading.
+            with startup.lock:
+                if app._live_startup is not startup:
+                    return
+                startup.transcriber = transcriber
+                transcriber.start(wait_ready=False)
+            transcriber.wait_ready()
             session = _live.LiveSession(
                 transcribe_chunk=transcriber.transcribe_chunk,
                 work_dir=work_dir,
@@ -944,16 +958,39 @@ def _start_session(app: Any, mode: str) -> None:
                 keep_recording=keep,
                 on_meter=_meter,
             )
+            with startup.lock:
+                if app._live_startup is not startup:
+                    return
+            # A native device probe can stall. Exit must still be able to
+            # claim and stop the speech worker while capture is being set up.
             session.start()
+            with startup.lock:
+                claimed_by_exit = app._live_startup is not startup
+                if not claimed_by_exit:
+                    startup.session = session
+            if claimed_by_exit:
+                try:
+                    session.stop()
+                except Exception:  # noqa: BLE001
+                    logger.exception("Stopping live capture opened during exit failed")
+                _finish_recording(session, keep)
+                return
         except Exception as e:  # noqa: BLE001
+            with startup.lock:
+                closing = app._live_startup is not startup
+                if not closing and transcriber is not None:
+                    # Keep exit behind the teardown until the child is gone.
+                    try:
+                        transcriber.stop()
+                    except Exception:  # noqa: BLE001
+                        logger.exception("Stopping the failed live worker failed")
+                startup.transcriber = None
+                startup.session = None
+            if closing and session is None:
+                return
             logger.exception("Live session failed to start: %s", e)
             if session is not None:
                 _finish_recording(session, False)  # the empty session folder
-            if transcriber is not None:
-                try:
-                    transcriber.stop()
-                except Exception:  # noqa: BLE001
-                    pass
             # Capture now, not `e` itself: Python deletes the `except ...
             # as e` name when this block exits (PEP 3110), which happens
             # before post_to_main's queued lambda ever runs on the Tk
@@ -963,12 +1000,21 @@ def _start_session(app: Any, mode: str) -> None:
             # error and _set_running never reset to False (same bug class
             # fixed in app/widgets/voice_clone_tab.py, 2026-09-14).
             failure = e
-            app.post_to_main(lambda: _start_failed(app, failure))
+            app.post_to_main(lambda: complete(lambda: _start_failed(app, failure)))
             return
-        app.post_to_main(lambda: _started(app, transcriber, session))
+        app.post_to_main(lambda: complete(lambda: _started(app, transcriber, session)))
 
     app.post_to_main  # touch attr early so a missing bridge fails loudly
     threading.Thread(target=worker, name="live-start", daemon=True).start()
+
+
+@dataclass
+class _LiveStartup:
+    """Own the live worker and capture until the window can take over."""
+
+    lock: threading.Lock = field(default_factory=threading.Lock)
+    transcriber: Any = None
+    session: Any = None
 
 
 def _check_main_fallback(
@@ -1049,14 +1095,20 @@ def _prepare_live_model(app: Any, language: str | None) -> str | None:
             msg = f"Live: could not download '{slug}' ({e}); using the Transcribe tab's model."
             app.post_to_main(lambda: app.log(msg))
             return None
-        loading = _("Loading the speech model…")
-        app.post_to_main(lambda: app.live_status_var.set(loading))
+        def downloaded() -> None:
+            if not getattr(app, "_closing", False):
+                app.live_status_var.set(_("Loading the speech model…"))
+                _rebuild_model_menu(app)
+                _refresh_model_status(app)
+
+        app.post_to_main(downloaded)
     app.post_to_main(lambda: app.log(f"Live: using the '{slug}' model."))
     return slug
 
 
 def _started(app: Any, transcriber: Any, session: Any) -> None:
-    if getattr(app, "_live_cancel_pending", False):
+    app._live_session_start_line = len(app.live_lines)
+    if getattr(app, "_live_cancel_pending", False) or _exit_in_progress(app):
         # The user hit Stop while the model was still loading (see
         # _stop). Tear this session down immediately instead of
         # activating it — it must never become a running-but-unreachable
@@ -1258,6 +1310,9 @@ def _hold_session(app: Any, session: Any) -> None:
         held = app._live_held = []
     held.append((session, len(getattr(app, "live_lines", []) or [])))
     where = str(getattr(session, "work_dir", ""))
+    if getattr(session, "cleared_unsaved_text", False):
+        app.log(_("You can recover the cleared live text and session audio here.\n{folder}", folder=where))
+        return
     logger.info("Live session files kept until the transcript is saved: %s", where)
     app.log(f"Live: the session text and audio stay in {where} until the transcript is saved")
     _release_saved(app)
@@ -1280,6 +1335,8 @@ def _protect_saved(app: Any, session: Any) -> None:
 
 
 def _release_one(app: Any, session: Any, *, discard: bool = False) -> bool:
+    if getattr(session, "cleared_unsaved_text", False):
+        return False
     if not discard and getattr(session, "unreported_text_events", 0):
         app.log(f"Live: text that could not reach the window remains in {session.work_dir} (live-journal.txt; the session audio is next to it)")
         return False
@@ -1352,6 +1409,12 @@ def stop_live_session(app: Any) -> None:
     app._live_language_check = None
     session = getattr(app, "live_session", None)
     transcriber = getattr(app, "live_transcriber", None)
+    startup = getattr(app, "_live_startup", None)
+    if startup is not None:
+        with startup.lock:
+            app._live_startup = None
+            transcriber = startup.transcriber
+            session = app.live_session = startup.session
     settled = True  # no more text can still arrive for this session
     if session is not None:
         try:
@@ -1396,7 +1459,7 @@ def stop_live_session(app: Any) -> None:
         _protect_saved(app, session)
         # Still transcribing (a backlog at exit): a later sentence is in the
         # journal but not in the file just saved, so nothing may be released.
-        session.transcript_saved = text_safe and (
+        session.transcript_saved = not getattr(session, "cleared_unsaved_text", False) and text_safe and (
             settled or discard) and (
                 discard or not getattr(session, "unreported_text_events", 0))
         if not discard and getattr(session, "unreported_text_events", 0):
@@ -1676,7 +1739,8 @@ def _save(app: Any) -> bool:
     body = _transcript_text(app)
     # Counted with the body, before the dialog: a running session can add
     # lines while it is open, and those must stay "unsaved".
-    count = len(getattr(app, "live_lines", []) or [])
+    lines = getattr(app, "live_lines", None)
+    count = len(lines or [])
     if not body:
         show_error(app, _("Nothing to save"),
                    _("The live transcript is empty."))
@@ -1701,7 +1765,8 @@ def _save(app: Any) -> bool:
         return False
     for session, artifact in aliases:
         session.protect_path(artifact)
-    app._live_saved_count = count
+    if getattr(app, "live_lines", None) is lines:
+        app._live_saved_count = max(getattr(app, "_live_saved_count", 0), count)
     _note_saved_path(app, path)
     app.log(f"Live transcript saved to {path}")
     _release_saved(app)
@@ -1803,8 +1868,15 @@ def _copy(app: Any) -> None:
 
 
 def _clear(app: Any) -> None:
-    # Clearing is not saving: the journal and audio of stopped sessions stay on
-    # disk (an unsaved run is reported again at the next start).
+    # Clearing only changes the visible transcript. Keep the journal for
+    # unsaved lines removed here, even if a later save covers newer lines.
+    session = getattr(app, "live_session", None)
+    if session is not None:
+        visible_start = getattr(app, "_live_session_start_line", 0)
+        saved_count = getattr(app, "_live_saved_count", 0)
+        if len(app.live_lines) > max(visible_start, saved_count):
+            session.cleared_unsaved_text = True
+        app._live_session_start_line = 0
     for session, _mark in getattr(app, "_live_held", None) or []:
         try:
             app.log(f"Live: cleared; the unsaved text of an earlier session stays in {session.work_dir}")

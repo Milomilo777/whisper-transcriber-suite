@@ -95,16 +95,20 @@ class VoiceCloneWorker:
         )
         self._reader.start()
 
+    def _begin_stop(self) -> subprocess.Popen[str] | None:
+        with self._lock:
+            proc = self._process
+            if proc is not None:
+                # Keep the handle until a replacement can confirm that it exited.
+                self._stopping = proc
+                self._process = None
+                self._dead.set()
+            return proc
+
     def stop(self) -> None:
-        proc = self._process
+        proc = self._begin_stop()
         if proc is None:
             return
-        # Remember the dying process: is_running() turns False at once (the
-        # tab re-enables Generate), and wait_for_exit() lets the next start
-        # wait until this ~3 GB process is really gone.
-        self._stopping = proc
-        self._process = None
-        self._dead.set()
         self._fail_all_pending("Voice-clone session stopped.")
         try:
             if proc.stdin and not proc.stdin.closed:
@@ -149,6 +153,10 @@ class VoiceCloneWorker:
             proc.wait(timeout=2.0)
         except subprocess.TimeoutExpired:
             kill_process_tree(proc, force=True)
+            try:
+                proc.wait(timeout=2.0)
+            except subprocess.TimeoutExpired:
+                pass  # wait_for_exit still has the handle and can retry the kill
 
     def _abandon_worker(self, reason: str, *, log_reason: str = "") -> None:
         """Make the session terminal after a request is given up on.
@@ -161,15 +169,13 @@ class VoiceCloneWorker:
         the tree here exactly as the user-cancel path does, and mark the
         session dead so a retry fails fast instead of appearing to hang.
         """
-        proc = self._process
+        proc = self._begin_stop()
         self._dead.set()
         self._fail_all_pending(reason)
         if proc is None:
             return
         logger.info("Voice-clone worker abandoned (%s); terminating tree", log_reason or reason)
         self._kill_process_tree(proc)
-        if self._process is proc:
-            self._process = None
 
     def is_running(self) -> bool:
         proc = self._process

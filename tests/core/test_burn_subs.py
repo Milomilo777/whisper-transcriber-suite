@@ -374,6 +374,15 @@ def test_subtitle_font_for_each_script(text, font):
     assert burn_subs.subtitle_font_for(text, platform="posix") == ""
 
 
+@pytest.mark.parametrize(("text", "font"), [
+    ("中文人名・例子", "Microsoft YaHei"),
+    ("زیرنویس فارسی ツ", "Tahoma"),
+    ("日本語の字幕・テスト", ""),
+])
+def test_subtitle_font_uses_letters_instead_of_kana_punctuation(text, font):
+    assert burn_subs.subtitle_font_for(text, platform="nt") == font
+
+
 def test_wrap_rtl_lines_known_cases():
     w = burn_subs.wrap_rtl_lines
     assert w("سلام.") == _wrapped("سلام.")

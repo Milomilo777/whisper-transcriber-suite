@@ -684,6 +684,7 @@ class NvidiaAsrBackend(Backend):
                 message = "CUDA ran out of memory; retrying the same audio in shorter pieces."
             else:
                 rnnt = self._runner is not None
+                self._ready = False
                 self._runner = self._pipe = None
                 gc.collect()
                 torch, pipeline = _import_torch_and_transformers()
@@ -697,6 +698,7 @@ class NvidiaAsrBackend(Backend):
                     self._runner = _build_rnnt(self._model_id, "cpu", dtype, self._recipe or {})
                 else:
                     self._pipe = _build_pipeline(pipeline, self._model_id, -1, dtype)
+                self._ready = True
                 message = "CUDA ran out of memory; retrying the same audio on CPU."
             if log_cb:
                 log_cb(message)
@@ -800,11 +802,12 @@ class NvidiaAsrBackend(Backend):
         from types import SimpleNamespace
         from .. import gpu_temperature
 
-        kind, _, ordinal = self._device.partition(":")
+        kind = self._device.split(":", 1)[0]
         self._temperature_controller = gpu_temperature.for_model(
-            SimpleNamespace(device=kind, device_index=int(ordinal or 0)), self._cfg(),
+            SimpleNamespace(device=kind, device_index=max(0, device_index(self._device))), self._cfg(),
             log=log_cb or logger.info, cancelled=cancelled, paused=paused)
         writes = str((self._recipe or {}).get("writes") or "")
+        detected = writes or language or ""
         from ..language_models import normalize
         if writes and log_cb and normalize(language) != writes:
             log_cb(
@@ -863,7 +866,7 @@ class NvidiaAsrBackend(Backend):
                 if all_segments:
                     raise PartialResultError(
                         f"NVIDIA Parakeet transcription failed: {e}",
-                        all_segments,
+                        all_segments, detected,
                     ) from e
                 raise
             # Unknown-length: a slice past EOF decodes to ~nothing -> stop.
@@ -882,6 +885,7 @@ class NvidiaAsrBackend(Backend):
                 except PartialResultError as partial:
                     raise PartialResultError(
                         str(partial), all_segments + offset_segments(partial.segments, chunk_start),
+                        detected,
                     ) from partial
                 all_segments.extend(offset_segments(seg, chunk_start))
                 if cancelled and cancelled():
@@ -906,6 +910,7 @@ class NvidiaAsrBackend(Backend):
             except Exception as e:  # noqa: BLE001
                 raise PartialResultError(
                     f"NVIDIA Parakeet transcription failed: {e}", all_segments + seg,
+                    detected,
                 ) from e
 
             all_segments.extend(seg)
@@ -928,7 +933,6 @@ class NvidiaAsrBackend(Backend):
         # given, else leave it blank (handled gracefully downstream).
         # A one-language recipe model writes its own language whatever was picked: say so,
         # so the writers handle that script (right-to-left for Persian).
-        detected = writes or language or ""
         return all_segments, LanguageInfo(
             language=detected, probability=1.0 if detected else 0.0
         )
@@ -1071,12 +1075,12 @@ def _decode_window(audio_path: str, start_seconds: float, end_seconds: float) ->
         ) from e
 
     pcm = proc.stdout or b""
-    if proc.returncode != 0 and not pcm:
-        # A slice that starts past EOF often returns non-zero with no output —
-        # treat that as an empty window rather than an error.
-        return np.frombuffer(b"", dtype=np.int16).astype(np.float32)
     if proc.returncode != 0:
         detail = (proc.stderr or b"").decode("utf-8", "replace").strip()[-400:]
+        # A later slice may end silently past EOF. A reported decoder
+        # error still needs to reach the caller so it can save earlier text.
+        if start_seconds > 0 and not pcm and not detail:
+            return np.empty(0, dtype=np.float32)
         raise RuntimeError(
             "ffmpeg could not prepare this file for the NVIDIA Parakeet "
             f"backend (it may be corrupt or an unsupported format): "

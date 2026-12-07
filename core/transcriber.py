@@ -26,6 +26,7 @@ import time
 import dataclasses
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass
+from itertools import count
 from pathlib import Path
 from typing import Any, Callable, Iterator
 
@@ -1001,6 +1002,12 @@ def _positive_duration(value: Any) -> float | None:
     return duration if math.isfinite(duration) and duration > 0 else None
 
 
+def _decode_percent(position: float, span: float, *, ceiling: int = 100) -> int:
+    if not math.isfinite(position) or not span > 0:
+        return 0
+    return int(min(ceiling, max(0.0, position / span * 100)))
+
+
 def _pcm_duration(path: str) -> float | None:
     """Verify the final PCM frame, without decoding another whole input."""
     import wave
@@ -1204,8 +1211,9 @@ def _enforce_audio_end(
     task: TranscriptionTask, segments: list[dict[str, Any]],
     *, recovery: Callable[[], list[dict[str, Any]]] | None = None,
     log_cb: Callable[[str], None] | None = None,
+    audio_end: float | None = None,
 ) -> None:
-    end = _positive_duration(getattr(task, "_audio_end", None))
+    end = _positive_duration(audio_end if audio_end is not None else getattr(task, "_audio_end", None))
     if end is None:
         return
     try:
@@ -1297,11 +1305,12 @@ def _enforce_decoded_audio_end(
     convert: Callable[[Any], dict[str, Any]],
     runner: Any = None,
     log_cb: Callable[[str], None] | None = None,
+    audio_end: float | None = None,
 ) -> None:
     try:
         # This writes the initial raw record BEFORE advancing the lazy decoder.
         original_count = len(bounded)
-        _enforce_audio_end(task, bounded, recovery=recovery, log_cb=log_cb)
+        _enforce_audio_end(task, bounded, recovery=recovery, log_cb=log_cb, audio_end=audio_end)
         if len(bounded) < original_count and runner is not None:
             # Preserve subsequent raw tail cues without a loop-guard restart.
             runner._timing_tail_seen = True
@@ -1589,15 +1598,15 @@ def _current_backend_and_model() -> tuple[str, str]:
     return backend, model_name
 
 
-def _note_run_identity(task: "TranscriptionTask") -> None:
-    """Record the media this run starts on (size and date) for its checkpoints.
+def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | None = None) -> None:
+    """Record the identity of the media this run starts on for its checkpoints.
 
     Every route that can write a checkpoint calls this at run start (fresh
     run, resume, language-model/alt-backend run). The identity cache is keyed
     by path and lives as long as the worker, so a run that skipped this would
     stamp its text with an EARLIER run's media identity.
     """
-    _checkpoint.note_source_identity(task.file_path)
+    _checkpoint.note_source_identity(task.file_path, observed=observed)
     try:
         task.identity_noted = True
     except AttributeError:
@@ -2390,9 +2399,21 @@ def _write_outputs_impl(
                         format_segments = [dict(segment, audio_track=audio_track, audio_repaired=audio_repaired)
                                            for segment in format_segments]
                     payload = get_writer(fmt_name)(format_segments, audio_path).encode("utf-8")
-                from .convert import _stage_output
+                from .convert import _install_new_output, _publish_new_output, _remove_staging, _stage_output
                 part_path = _stage_output(path, payload)
-                os.replace(part_path, path)
+                if fmt_name == "smtv_docx" and preserve_existing and not smtv_moved:
+                    # The name may have been taken while the writer rendered.
+                    # Only an exclusive publication can preserve that export.
+                    try:
+                        moved = _install_new_output(part_path, path)
+                    except FileExistsError:
+                        root, extension = os.path.splitext(path)
+                        path = _publish_new_output(f"{root}.resumed{extension}", payload)
+                        moved = False
+                    if not moved:
+                        _remove_staging(part_path)
+                else:
+                    os.replace(part_path, path)
                 claimed.discard(path)
             except Exception as e:  # noqa: BLE001
                 if part_path is not None:
@@ -4068,7 +4089,7 @@ def transcribe(
         progress_span = (
             float(_clip_end_v) - _clip_start_s
             if (_clip_end_v and float(_clip_end_v) > _clip_start_s)
-            else duration
+            else max(0.0, duration - _clip_start_s)
         )
 
         # Time range: pre-slice the [clip_start, clip_end] span with a fast
@@ -4262,10 +4283,7 @@ def transcribe(
                 if _handle_cancelled():
                     return
 
-                percent = (
-                    min(100, max(0, int(((seg.end - _clip_start_s) / progress_span) * 100)))
-                    if progress_span else 0
-                )
+                percent = _decode_percent(float(seg.end) - _clip_start_s, progress_span)
                 # The decoded media length is authoritative for speed readouts.
                 pos = float(seg.end)
                 meter.update(min(pos, audio_end) if audio_end is not None else pos)
@@ -4781,6 +4799,9 @@ def _close_iterator_quietly(iterator: Any) -> None:
         pass
 
 
+_SLICE_SEQUENCE = count()
+
+
 def _slice_audio_from(
     source_path: str,
     start_seconds: float,
@@ -4810,9 +4831,8 @@ def _slice_audio_from(
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     sha = _checkpoint.source_key(source_path)
-    # Include pid + thread so two concurrent resume attempts on the
-    # same file don't clobber each other's slice.
-    slice_path = out_dir / f"{sha}.{os.getpid()}-{threading.get_ident()}.slice.wav"
+    # A retry can run while its previous decoder still owns the old slice.
+    slice_path = out_dir / f"{sha}.{os.getpid()}-{next(_SLICE_SEQUENCE)}.slice.wav"
 
     ffmpeg = bundled_binary("ffmpeg")
     cmd = [
@@ -5024,7 +5044,10 @@ def resume_transcription(
             return False
 
         data = _checkpoint.load_checkpoint(task.file_path)
-        if selected and (data is None or data.get("resume_id") != selected):
+        if selected and (
+            data is None or data.get("resume_id") != selected
+            or _checkpoint.matching_resume_source(data, task.file_path) is None
+        ):
             return False
         if data is None:
             # None also means unreadable. Preserve that first failed read
@@ -5106,6 +5129,24 @@ def resume_transcription(
             return False
         if not _prepare_task_input(task, media):
             return True
+
+        saved_input = data
+        stamped = "source_file_stamp" in saved_input
+        observed_source = None
+
+        def input_changed() -> bool:
+            nonlocal observed_source
+            problem = _checkpoint_track_problem(task, saved_input)
+            if stamped:
+                observed_source = _checkpoint.matching_resume_source(saved_input, task.file_path)
+                if observed_source is None:
+                    problem = "the source file changed during preparation or processing"
+            if problem:
+                log(f"Resume: {problem}.", log_cb)
+            return bool(problem)
+
+        if input_changed():
+            return False
         source_end = _pcm_duration(_audio_input(task))
         saved_end = data.get("audio_end")
         if saved_end is not None and (
@@ -5115,7 +5156,8 @@ def resume_transcription(
         ):
             _keep_checkpoint_aside(task, "the saved audio extent is invalid", log_cb)
             return False
-        task._audio_end = _positive_duration(saved_end) or source_end
+        saved_audio_end = _positive_duration(saved_end)
+        task._audio_end = saved_audio_end or source_end
         data, timing_recovered = _recover_checkpoint_timing(task, data, log_cb)
         if timing_recovered:
             # Dropping an unplaced suffix makes this a partial transcript.
@@ -5130,7 +5172,10 @@ def resume_transcription(
                     or (backend and backend != "faster_whisper")):
                 _keep_checkpoint_aside(task, reason or "the saved timing has no supported tail to resume", log_cb)
                 return False
-        _note_run_identity(task)
+        if observed_source is None:
+            _note_run_identity(task)
+        else:
+            _note_run_identity(task, observed=observed_source)
         if data["segments"]:
             task.resume_checkpoint_id = _checkpoint.resume_checkpoint_id(data.get("resume_id"))
         # A legacy missing key meant False even if this profile was created
@@ -5187,6 +5232,8 @@ def resume_transcription(
                 # The completed checkpoint stays as it is.
                 log("Task cancelled during resume.", log_cb)
                 return True
+            if input_changed():
+                return False
             _write_resumed_outputs(task, done_segments, done_language, speaker_count, log_cb, progress.finish)
             return True
 
@@ -5234,6 +5281,9 @@ def resume_transcription(
         while not MODEL_READY:
             if MODEL_ERROR:
                 raise RuntimeError(MODEL_ERROR)
+            if task.cancelled:
+                log("Task cancelled during resume.", log_cb)
+                return True
             time.sleep(0.5)
 
         # Same per-file lazy-load as transcribe(): the worker may have
@@ -5260,6 +5310,9 @@ def resume_transcription(
             # Don't delete the checkpoint — the slicer is the failure
             # mode, not the checkpoint, and the fresh transcribe will
             # overwrite the partial as it progresses anyway.
+            return False
+        if input_changed():
+            _remove_quietly(slice_path)
             return False
 
         # Demucs vocal separation must match the first half: checkpointed
@@ -5358,6 +5411,11 @@ def resume_transcription(
                 )
             _remember_audio_end(task, transcribe_slice, info, offset=last_end_time)
             audio_end = task._audio_end
+            if saved_audio_end is not None:
+                # A short seek can limit newly decoded cues, but it cannot
+                # shorten the verified source timeline of the saved prefix.
+                task._audio_end = saved_audio_end
+                audio_end = min(audio_end, saved_audio_end) if audio_end is not None else saved_audio_end
             if audio_end is not None:
                 meter.end_pos = audio_end
             _enforce_audio_end(task, prior_segments, log_cb=log_cb)
@@ -5446,9 +5504,7 @@ def resume_transcription(
                     # A dropped loop copy: cancel, pause and progress only.
                     if progress_cb:
                         if total_dur > 0.0:
-                            progress_cb(
-                                min(99, int((seg.end + last_end_time) / total_dur * 100))
-                            )
+                            progress_cb(_decode_percent(pos, total_dur, ceiling=99))
                         else:
                             progress_cb(99)
                     continue
@@ -5458,7 +5514,7 @@ def resume_transcription(
                 _enforce_decoded_audio_end(
                     task, bounded, recovery=lambda: prior_segments + new_segments_data + [d],
                     remaining=new_segments_iter, convert=_resume_segment,
-                    runner=runner, log_cb=log_cb,
+                    runner=runner, log_cb=log_cb, audio_end=audio_end,
                 )
                 if not bounded:
                     continue
@@ -5471,7 +5527,7 @@ def resume_transcription(
                     # resumed tail. Fall back to a flat 99 only if duration
                     # is unknown (ffprobe failed).
                     if total_dur > 0.0:
-                        progress_cb(min(99, int(d["end"] / total_dur * 100)))
+                        progress_cb(_decode_percent(float(bounded[0]["end"]), total_dur, ceiling=99))
                     else:
                         progress_cb(99)
 
@@ -5548,6 +5604,8 @@ def resume_transcription(
         # Post-pipeline must see the full ORIGINAL audio (diarisation,
         # alignment, chapters all need the whole file). Reuse the
         # existing helper unchanged.
+        if input_changed():
+            return False
         _clue_phase(task, "worker.postprocess")
         speaker_count = _run_post_pipeline(
             task, final_segments, detected_lang, log_cb, progress.diarization
@@ -5555,6 +5613,8 @@ def resume_transcription(
 
         if _handle_resume_cancelled():
             return True
+        if input_changed():
+            return False
 
         _write_resumed_outputs(task, final_segments, detected_lang, speaker_count, log_cb, progress.finish)
         elapsed = time.time() - start

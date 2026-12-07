@@ -12,11 +12,14 @@ import os
 import threading
 import time
 import types
+import wave
+from pathlib import Path
 
 import pytest
 
 from app.widgets import live_tab
 from core import live
+from core.recorder import Recorder
 
 RATE = 16_000
 
@@ -177,6 +180,234 @@ def _run_stop(app):
     for fn in list(app.posted):
         fn()
     app.posted.clear()
+
+
+def test_loopback_without_packets_transcribes_before_stop(tmp_path, monkeypatch):
+    import sys
+
+    pcm = _pcm(1.0, 0.5)
+    blocks = iter(_blocks(pcm))
+    current = b""
+
+    def available():
+        nonlocal current
+        current = next(blocks, b"")
+        return len(current) // 2
+
+    stream = types.SimpleNamespace(get_read_available=available,
+                                   read=lambda *a, **k: current,
+                                   stop_stream=lambda: None, close=lambda: None)
+
+    class Driver:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def get_default_wasapi_loopback(self):
+            return {"index": 0, "defaultSampleRate": RATE, "maxInputChannels": 1}
+
+        def open(self, **kwargs):
+            return stream
+
+    monkeypatch.setitem(sys.modules, "pyaudiowpatch", types.SimpleNamespace(PyAudio=Driver, paInt16=8))
+    monkeypatch.setattr(live._rec, "Recorder", Recorder)
+    monkeypatch.setattr(live._rec, "loopback_available", lambda: True)
+    t = FakeTranscriber()
+    session = live.LiveSession(transcribe_chunk=t.transcribe_chunk, mode="loopback",
+                               work_dir=str(tmp_path))
+    session.start()
+    try:
+        assert _wait(lambda: session.unsaved_text, timeout=2)
+    finally:
+        session.stop()
+    assert t.calls == 1
+    with wave.open(session.recording_path, "rb") as recording:
+        assert recording.readframes(recording.getnframes()) == pcm
+
+
+@pytest.mark.parametrize("finish", ["stop", "exit", "save_new"])
+def test_clear_while_listening_keeps_unsaved_session_artifacts(tmp_path, finish):
+    session, transcriber = _spoken_session(tmp_path)
+    app = _make_app(session, transcriber, tmp_path)
+    try:
+        def text_visible():
+            live_tab._poll_once(app)
+            return app.live_lines == ["sentence-1"]
+
+        assert _wait(text_visible)
+        live_tab._clear(app)
+        if finish == "exit":
+            live_tab.stop_live_session(app)
+        else:
+            if finish == "save_new":
+                for pcm in _blocks(_pcm(2.0, 0.5) + _pcm(0.6, 0.0)):
+                    session._on_frames(pcm, RATE)
+            _run_stop(app)
+        expected = "sentence-1\n"
+        if finish == "save_new":
+            saved = live_tab.autosave_unsaved_transcript(app)
+            assert Path(saved).read_text(encoding="utf-8") == "sentence-2\n"
+            expected += "sentence-2\n"
+        assert Path(session.journal_path).read_text(encoding="utf-8") == expected
+        assert Path(session.recording_path).is_file()
+    finally:
+        session.stop()
+
+
+def test_live_clear_recovery_notice_uses_the_ui_language(tmp_path):
+    from app import i18n
+    from tests.app.i18n_walk import is_pseudo_marked
+
+    logs = []
+    app = types.SimpleNamespace(log=logs.append)
+    session = types.SimpleNamespace(unsaved_text=True, cleared_unsaved_text=True, work_dir=tmp_path)
+    language = i18n.current_language()
+    try:
+        i18n.set_language(i18n.PSEUDO_LOCALE)
+        live_tab._hold_session(app, session)
+    finally:
+        i18n.set_language(language)
+    assert len(logs) == 1
+    assert is_pseudo_marked(logs[0])
+    assert f"\n{tmp_path}" in logs[0]
+
+
+def test_save_before_clear_does_not_mark_new_text_saved(tmp_path, monkeypatch):
+    app = _make_app(None, None, tmp_path)
+    app.live_lines.append("before clear")
+    target = tmp_path / "saved.txt"
+
+    def choose_path(**kwargs):
+        live_tab._clear(app)
+        app.live_lines.append("after clear")
+        return str(target)
+
+    monkeypatch.setattr(live_tab.filedialog, "asksaveasfilename", choose_path)
+    assert live_tab._save(app)
+    assert target.read_text(encoding="utf-8") == "before clear\n"
+    assert live_tab.has_unsaved_transcript(app)
+
+
+@pytest.mark.parametrize("stage", ["loading", "opening_capture", "capture_ready", "load_failed"])
+def test_exit_tears_down_unpublished_live_start(tmp_path, monkeypatch, stage):
+    from app.services import live_service
+
+    loading = threading.Event()
+    ready = threading.Event()
+    stopped = threading.Event()
+    failure_cleanup = threading.Event()
+    allow_cleanup = threading.Event()
+    opening_capture = threading.Event()
+    allow_capture = threading.Event()
+    capture_closed = threading.Event()
+    exited = threading.Event()
+
+    class StartingTranscriber:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def start(self, *, wait_ready=True):
+            loading.set()
+            if wait_ready:
+                self.wait_ready()
+
+        def wait_ready(self):
+            assert ready.wait(5)
+            if stage == "load_failed":
+                raise RuntimeError("model load failed")
+
+        def stop(self):
+            if stage == "load_failed":
+                failure_cleanup.set()
+                assert allow_cleanup.wait(5)
+            stopped.set()
+            ready.set()
+
+        def transcribe_chunk(self, path):
+            raise AssertionError("no audio was fed")
+
+    pending = tmp_path / "pending"
+    app = _make_app(None, None, tmp_path)
+    app.entry_file = "gui.py"
+    start_capture = live.LiveSession.start
+    stop_capture = live.LiveSession.stop
+
+    def open_capture(session):
+        opening_capture.set()
+        assert allow_capture.wait(5)
+        start_capture(session)
+
+    def close_capture(session, **kwargs):
+        stop_capture(session, **kwargs)
+        capture_closed.set()
+
+    def exit_app():
+        live_tab.stop_live_session(app)
+        exited.set()
+
+    if stage == "opening_capture":
+        monkeypatch.setattr(live.LiveSession, "start", open_capture)
+        monkeypatch.setattr(live.LiveSession, "stop", close_capture)
+    monkeypatch.setattr(live_service, "LiveTranscriber", StartingTranscriber)
+    monkeypatch.setattr(live, "session_work_dir", lambda: str(pending))
+    monkeypatch.setattr(live_tab, "_prepare_live_model", lambda *a: None)
+    monkeypatch.setattr(live_tab, "_report_leftover_sessions", lambda *a: None)
+    monkeypatch.setattr(live_tab, "_selected_device_index", lambda *a: None)
+    monkeypatch.setattr(live_tab, "_schedule_poll", lambda *a: pytest.fail("started while closing"))
+    live_tab._start_session(app, "mic")
+    close_thread = threading.Thread(target=exit_app, daemon=True)
+    try:
+        assert loading.wait(2)
+        if stage != "loading":
+            ready.set()
+        if stage == "capture_ready":
+            assert _wait(lambda: app.posted, timeout=2)
+        elif stage == "opening_capture":
+            assert opening_capture.wait(2)
+        elif stage == "load_failed":
+            assert failure_cleanup.wait(2)
+        app._closing = True
+        close_thread.start()
+        if stage == "load_failed":
+            assert not exited.wait(0.25), "exit abandoned the worker during teardown"
+            allow_cleanup.set()
+        assert exited.wait(2), "exit waited for the native capture startup"
+        assert stopped.is_set()
+        if stage == "opening_capture":
+            allow_capture.set()
+            assert capture_closed.wait(2)
+            assert _wait(lambda: not (pending / "live-session.wav").exists())
+        for callback in app.posted:
+            callback()
+        assert app.live_session is None
+        assert not (pending / "live-session.wav").exists()
+    finally:
+        ready.set()
+        allow_cleanup.set()
+        allow_capture.set()
+        if close_thread.ident is not None:
+            close_thread.join(2)
+
+
+def test_prepare_live_model_refreshes_picker_after_download(tmp_path, monkeypatch):
+    from core import hardware, live_model, model_manager
+
+    app = _make_app(None, None, tmp_path)
+    refreshed = []
+    monkeypatch.setattr(hardware, "detect_device_for", lambda cfg: ("cpu", "int8"))
+    monkeypatch.setattr(live_model, "resolve_live_slug", lambda *a: "tiny")
+    monkeypatch.setattr(live_model, "live_model_config", lambda *a: {})
+    monkeypatch.setattr(live_model, "is_downloaded", lambda *a: False)
+    monkeypatch.setattr(model_manager, "ensure_model", lambda *a, **k: None)
+    monkeypatch.setattr(live_tab, "_rebuild_model_menu", lambda *a: refreshed.append("menu"))
+    monkeypatch.setattr(live_tab, "_refresh_model_status", lambda *a: refreshed.append("status"))
+    assert live_tab._prepare_live_model(app, "en") == "tiny"
+    assert not refreshed
+    for callback in app.posted:
+        callback()
+    assert refreshed == ["menu", "status"]
 
 
 # ------------------------------------------------------------ the journal

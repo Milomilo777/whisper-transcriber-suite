@@ -8,6 +8,9 @@ JSON. Hermetic: a throw-away index database under ``tmp_path``.
 from __future__ import annotations
 
 import json
+import shutil
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -134,6 +137,37 @@ def test_a_corrupt_index_database_is_rebuilt_not_fatal(tmp_path):
         assert len(sm.search("recoverable", conn=conn)) == 1
     finally:
         conn.close()
+
+
+@pytest.mark.parametrize("journal_mode", ["delete", "wal"])
+def test_rebuild_ignores_sidecars_from_a_previous_index(tmp_path, journal_mode):
+    source = tmp_path / "previous.db"
+    db = tmp_path / "search.db"
+    with closing(sqlite3.connect(source)) as previous:
+        assert previous.execute(f"PRAGMA journal_mode={journal_mode}").fetchone()[0] == journal_mode
+        previous.execute("PRAGMA synchronous=FULL")
+        previous.execute("PRAGMA cache_size=8")
+        previous.execute("CREATE TABLE old_index (text BLOB)")
+        previous.executemany("INSERT INTO old_index VALUES (zeroblob(4000))", [()] * 32)
+        previous.commit()
+        previous.execute("UPDATE old_index SET text = randomblob(4000)")
+        if journal_mode == "wal":
+            previous.commit()
+            suffixes = ("-wal", "-shm")
+        else:
+            # Dirty pages spilled before commit, leaving a hot rollback journal.
+            assert source.with_name(source.name + "-journal").read_bytes()[:8] == bytes.fromhex(
+                "d9d505f920a163d7"
+            )
+            suffixes = ("-journal",)
+        for suffix in suffixes:
+            shutil.copyfile(source.with_name(source.name + suffix), db.with_name(db.name + suffix))
+
+    db.write_bytes(b"damaged search index" * 32)
+    with closing(sm._open_db(db)) as conn:
+        assert conn.execute("PRAGMA quick_check").fetchone()[0] == "ok"
+        _index(conn, tmp_path / "transcript.json", "rebuilt index")
+        assert len(sm.search("rebuilt", conn=conn)) == 1
 
 
 # --- reindexing from history -------------------------------------------------

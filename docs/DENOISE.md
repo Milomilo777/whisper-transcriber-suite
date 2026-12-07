@@ -1,11 +1,11 @@
 # Audio denoise pre-process
 
-Optional, off by default. Turn it on in **Advanced > AI Layer > Reduce
+Optional, off by default. Turn it on in **Advanced > Silence & noise > Reduce
 background noise before transcribing**. Implemented in `core/denoise.py`.
 
 Uses the bundled ffmpeg only — no extra Python package, no model
 download, no network, and nothing that the slim embeddable-Python build
-prunes. It works offline and on CPU like the rest of the app.
+prunes. Denoising runs offline on the CPU.
 
 ## Why it exists
 

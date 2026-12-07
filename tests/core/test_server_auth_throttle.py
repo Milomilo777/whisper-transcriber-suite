@@ -9,6 +9,7 @@ from __future__ import annotations
 import http.client
 import json
 import threading
+from urllib.parse import quote
 
 import pytest
 
@@ -255,6 +256,28 @@ def test_wrong_passwords_lock_out_then_the_lockout_ends(tmp_path):
         assert _get(srv, "/api/health", "s3cret")[0] == 200
         # A good login cleared the count: wrong passwords are free again.
         assert _get(srv, "/api/health", "bad")[0] == 401
+
+
+@pytest.mark.parametrize("password", ["رمز", "50%41"])
+def test_correct_encoded_password_works_as_soon_as_lockout_expires(tmp_path, password):
+    clock = _Clock()
+    with _RunningServer(tmp_path, token=password) as srv:
+        srv.server.auth_throttle = _throttle(clock, free_attempts=2)
+        for _ in range(3):
+            assert _get(srv, "/api/health", "wrong")[0] == 401
+        encoded = quote(password, safe="")
+        assert _get(srv, "/api/health", encoded)[0] == 429
+        clock.now += 11
+        assert _get(srv, "/api/health", encoded)[0] == 200
+        assert srv.server.auth_throttle.peek("127.0.0.1") == 0
+
+
+def test_an_encoded_typo_consumes_one_header_attempt(tmp_path):
+    clock = _Clock()
+    with _RunningServer(tmp_path, token="رمز") as srv:
+        srv.server.auth_throttle = _throttle(clock, free_attempts=2)
+        typo = quote("رزم", safe="")
+        assert [_get(srv, "/api/health", typo)[0] for _ in range(4)] == [401, 401, 401, 429]
 
 
 def test_post_is_throttled_too_and_a_missing_password_is_not_counted(tmp_path):

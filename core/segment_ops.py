@@ -9,7 +9,7 @@ import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from core.writers.base import coerce_seconds, normalize_text
+from core.writers.base import coerce_seconds, normalize_text, words_match_text
 
 class SegmentOpError(ValueError):
     """Raised when a segment operation is rejected."""
@@ -337,6 +337,38 @@ def _cue_clocks(cue: dict) -> tuple[float, float]:
     return start, end
 
 
+def retime_viewer_cue(cue: dict, start: float, end: float) -> dict:
+    """Move valid word clocks with the cue, clearing timings that cannot be mapped."""
+    updated = {**cue, "start": start, "end": end}
+    if "words" not in cue:
+        return updated
+    try:
+        old_start, old_end = _cue_clocks(cue)
+        if (start, end) == (old_start, old_end):
+            return updated
+        words = cue["words"]
+        if not isinstance(words, list):
+            raise SegmentOpError("Invalid word records.")
+        mapped = []
+        old_duration, new_duration = old_end - old_start, end - start
+        for word in words:
+            if not isinstance(word, dict):
+                raise SegmentOpError("Invalid word record.")
+            first, last = float(word["start"]), float(word["end"])
+            if not old_start <= first <= last <= old_end:
+                raise SegmentOpError("Word timing is outside its cue.")
+            mapped.append({
+                **word,
+                "start": min(end, start + ((first - old_start) / old_duration) * new_duration),
+                "end": min(end, start + ((last - old_start) / old_duration) * new_duration),
+            })
+    except (KeyError, TypeError, ValueError, OverflowError):
+        del updated["words"]
+    else:
+        updated["words"] = mapped
+    return updated
+
+
 def _split_text(text: str, offset: int) -> tuple[str, str]:
     if not 0 < offset < len(text):
         raise SegmentOpError("Choose a boundary inside the text.")
@@ -401,7 +433,7 @@ def split_viewer_cue(cue: dict, offset: int, translation_offset: int | None = No
 
 def join_viewer_cues(left: dict, right: dict) -> dict:
     """Join a pair if a single cue can represent their metadata."""
-    changing = {"start", "end", "text", "words", "translation", "suspect"}
+    changing = {"start", "end", "text", "words", "translation", "suspect", "suspect_reason"}
     for field in {"speaker", "language"} | ((left.keys() & right.keys()) - changing):
         if left.get(field) != right.get(field):
             raise SegmentOpError("Cue metadata differs.")
@@ -418,6 +450,8 @@ def join_viewer_cues(left: dict, right: dict) -> dict:
             normalized.pop("words", None)
         pair.append(normalized)
     joined = merge_with_next(pair, 0)[0]
+    if "words" in joined and not words_match_text(joined):
+        del joined["words"]
     if "translation" in left or "translation" in right:
         translations = [{"start": 0, "end": 1, "text": cue.get("translation", "")}
                         for cue in pair]

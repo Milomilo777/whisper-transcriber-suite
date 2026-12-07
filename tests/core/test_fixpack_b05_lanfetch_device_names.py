@@ -13,6 +13,10 @@ pre-fix code the reserved-name assertions see ``CON.mp3`` and FAIL.
 """
 from __future__ import annotations
 
+from urllib.parse import quote
+
+import pytest
+
 from core.server.lanfetch import _file_name
 
 
@@ -55,3 +59,27 @@ def test_the_guard_applies_to_the_sanitised_name():
     # "CON:x" sanitises to "CON_x"; the stem before the first dot is no longer
     # a device name, so it stays as is.
     assert _file_name("http://nas/share/CON%3Ax.mp3", "audio/mpeg") == "CON_x.mp3"
+
+
+def test_long_lan_name_retains_its_media_extension():
+    stem = "گ" * 120
+    assert _file_name("http://nas/share/" + quote(stem + ".m4a"),
+                      "application/octet-stream") == stem[:76] + ".m4a"
+
+
+@pytest.mark.parametrize("url_name", ["𠀀" * 120 + ".wav", "x." + "𠀀" * 78],
+                         ids=["long-title", "oversized-extension"])
+def test_long_multibyte_lan_name_fits_on_disk(tmp_path, url_name):
+    name = _file_name("http://nas/share/" + quote(url_name), "audio/wav")
+    assert name.endswith(".wav")
+    assert len((name + ".part").encode("utf-8")) <= 255
+    part = tmp_path / (name + ".part")
+    part.write_bytes(b"media")
+    assert part.replace(tmp_path / name).read_bytes() == b"media"
+
+
+@pytest.mark.parametrize("separator", [".", " "])
+def test_long_lan_name_has_no_trailing_dots_or_spaces(separator):
+    stem = "a" * 79
+    name = quote(stem + separator + "b" * 40)
+    assert _file_name("http://nas/share/" + name, "") == stem

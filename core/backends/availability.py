@@ -349,6 +349,16 @@ def _google_cloud_stt_status(cfg: Mapping[str, Any]) -> EngineStatus:
 
 def google_cloud_runtime_status(have_key: bool) -> EngineStatus:
     """Check the client import using only the parent's credential-presence result."""
+    if not have_key:
+        return EngineStatus(
+            "google_cloud_stt",
+            False,
+            "add a service-account JSON in Advanced settings",
+            blocked=True,
+        )
+
+    from .. import optional_deps
+
     try:
         from . import google_cloud_stt as gcs
 
@@ -356,17 +366,14 @@ def google_cloud_runtime_status(have_key: bool) -> EngineStatus:
     except Exception:  # noqa: BLE001
         runtime = False
     if not runtime:
+        if not optional_deps.can_install():
+            return EngineStatus(
+                "google_cloud_stt", False, optional_deps.FROZEN_INSTALL_MESSAGE, blocked=True,
+            )
         return EngineStatus(
             "google_cloud_stt",
             False,
             "Google Cloud client not installed (installs on first use)",
-        )
-    if not have_key:
-        return EngineStatus(
-            "google_cloud_stt",
-            False,
-            "add a service-account JSON in Advanced settings",
-            blocked=True,
         )
     return EngineStatus("google_cloud_stt", True, "")
 

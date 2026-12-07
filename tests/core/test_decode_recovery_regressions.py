@@ -358,6 +358,51 @@ def test_nvidia_cpu_fallback_drops_gpu_piece_cap(monkeypatch):
     assert backend._cuda_max_samples == 0
 
 
+@pytest.mark.parametrize("rnnt", [False, True])
+def test_nvidia_next_job_reloads_after_cpu_fallback_build_fails(monkeypatch, rnnt):
+    from core.backends import nvidia_asr as na
+    from core.backends.base import PartialResultError
+
+    backend = na.NvidiaAsrBackend()
+    backend._ready = True
+    backend._device = "cuda"
+    recipe = {"kind": "rnnt", "writes": "fa"} if rnnt else None
+    backend._recipe = recipe
+    builds = []
+
+    def gpu_infer(*a, **k):
+        raise RuntimeError(OOM)
+
+    def build(device, runner):
+        builds.append(device)
+        if device in (-1, "cpu"):
+            raise RuntimeError("temporary model load failure")
+        return runner
+
+    if rnnt:
+        backend._runner = gpu_infer
+    else:
+        backend._pipe = gpu_infer
+    monkeypatch.setattr(backend, "prepare_engine", lambda *a: True)
+    monkeypatch.setattr(na, "recipe_for", lambda *a: recipe)
+    monkeypatch.setattr(na, "_import_torch_and_transformers", lambda: (
+        SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: True, empty_cache=lambda: None),
+                        float32="f32", float16="f16"), None))
+    monkeypatch.setattr(na, "_build_pipeline", lambda _p, _m, device, _dtype: build(
+        device, lambda *a, **k: {"text": "recovered"}))
+    monkeypatch.setattr(na, "_build_rnnt", lambda _m, device, _dtype, _r: build(
+        device, lambda audio: "recovered"))
+    monkeypatch.setattr(na, "speech_pieces", lambda audio: [(0, len(audio))])
+    monkeypatch.setattr(na, "_decode_window", lambda *a: np.ones(4 * na.TARGET_SR))
+
+    with pytest.raises(PartialResultError, match="temporary model load failure"):
+        backend.transcribe_to_segments("input.wav", duration=4.0)
+    assert not backend.is_ready()
+    segments, _ = backend.transcribe_to_segments("next.wav", duration=4.0)
+    assert [segment["text"] for segment in segments] == ["recovered"]
+    assert builds == (["cpu", "cuda"] if rnnt else [-1, 0])
+
+
 @pytest.mark.parametrize("unload", [False, True])
 def test_nvidia_lifecycle_clears_recovery_state(monkeypatch, unload):
     from core.backends import nvidia_asr as na

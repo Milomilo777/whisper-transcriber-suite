@@ -28,6 +28,7 @@ import math
 import sqlite3
 import struct
 from dataclasses import dataclass
+from importlib import import_module
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -40,13 +41,17 @@ logger = logging.getLogger(__name__)
 VOICES_DB_NAME = "voices.db"
 DEFAULT_EMBEDDING_MODEL = "pyannote/embedding"
 DEFAULT_MATCH_THRESHOLD = 0.65  # cosine similarity; tune as needed
+_RUNTIME_UNAVAILABLE = (
+    "pyannote.audio could not be loaded. Install or repair it to enable cross-file "
+    "speaker fingerprinting. The diariser still produces per-file SPEAKER_NN labels."
+)
 
 
 # ---------------------------------------------------------------- availability
 
 
 class VoiceprintUnavailable(RuntimeError):
-    """Raised when pyannote.audio isn't installed."""
+    """Raised when pyannote.audio cannot be loaded."""
 
 
 def runtime_available() -> bool:
@@ -59,7 +64,8 @@ def runtime_available() -> bool:
     with gc_disabled_import():
         try:
             import pyannote.audio  # type: ignore[import-not-found] # noqa: F401
-        except ImportError:
+        except Exception:  # optional runtime and its native dependencies
+            logger.debug("Could not load the voiceprint runtime", exc_info=True)
             return False
         else:
             return True
@@ -68,11 +74,7 @@ def runtime_available() -> bool:
 def runtime_availability_reason() -> str:
     if runtime_available():
         return ""
-    return (
-        "pyannote.audio not installed — `pip install pyannote.audio` to "
-        "enable cross-file speaker fingerprinting. The diariser still "
-        "produces per-file SPEAKER_NN labels without it."
-    )
+    return _RUNTIME_UNAVAILABLE
 
 
 # ---------------------------------------------------------------- storage
@@ -202,11 +204,10 @@ def enrol_speaker(
 ) -> int:
     """Embed a clip + store it under ``name``.
 
-    Raises :class:`VoiceprintUnavailable` when pyannote isn't
-    installed; the UI surfaces that as a "feature off" message.
+    Raises :class:`VoiceprintUnavailable` when pyannote cannot be loaded.
     """
     if not runtime_available():
-        raise VoiceprintUnavailable(runtime_availability_reason())
+        raise VoiceprintUnavailable(_RUNTIME_UNAVAILABLE)
     vector = _embed_audio_window(audio_path, start_seconds, end_seconds)
     return enrol_with_vector(name, vector, source=audio_path, conn=conn)
 
@@ -218,7 +219,8 @@ def _embed_audio_window(
     from pyannote.audio import Inference  # type: ignore[import-not-found]
     inference = Inference(DEFAULT_EMBEDDING_MODEL, window="whole")
     if end > start:
-        embedding = inference.crop(audio_path, {"start": start, "end": end})
+        segment = import_module("pyannote.core").Segment(start, end)
+        embedding = inference.crop(audio_path, segment)
     else:
         embedding = inference(audio_path)
     return [float(x) for x in (embedding.flatten().tolist()

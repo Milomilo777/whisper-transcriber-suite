@@ -39,11 +39,12 @@ def fake_worker(monkeypatch, tmp_path):
         started.append(p)
         return p
 
-    monkeypatch.setattr(diarization, "availability_reason", lambda: "")
     monkeypatch.setattr("core.transcriber.get_duration", lambda p: 10.0)
     monkeypatch.setattr(diarization.subprocess, "Popen", spy_popen)
 
-    def use(body: str) -> list[Any]:
+    def use(body: str, *, check_availability: bool = False) -> list[Any]:
+        if not check_availability:
+            monkeypatch.setattr(diarization, "availability_reason", lambda: "")
         script = tmp_path / "worker_stub.py"
         script.write_text(
             "import json, os, sys, time\n"
@@ -84,6 +85,34 @@ def test_worker_result_and_progress_reach_the_caller(fake_worker):
     assert [(s.start, s.end, s.speaker) for s in segs] == [
         (0.0, 1.5, "Speaker 00"), (1.5, 3.0, "گوینده 01 / 話者")]
     assert seen == [0.5, 1.0]
+
+
+def test_parent_discovers_sherpa_without_importing_it(fake_worker, monkeypatch, tmp_path):
+    from importlib.abc import Loader, MetaPathFinder
+    from importlib.machinery import ModuleSpec
+
+    started = fake_worker('emit({"event": "done", "segments": []})', check_availability=True)
+    monkeypatch.setattr(diarization, "_model_path", lambda _name: str(tmp_path / "worker_stub.py"))
+
+    class NativeLoader(Loader):
+        def create_module(self, spec):
+            return None
+
+        def exec_module(self, module):
+            pytest.fail("native sherpa import reached the parent")
+
+    class Finder(MetaPathFinder):
+        def find_spec(self, fullname, path=None, target=None):
+            if fullname == "sherpa_onnx":
+                return ModuleSpec(fullname, NativeLoader())
+            return None
+
+    monkeypatch.delitem(sys.modules, "sherpa_onnx", raising=False)
+    monkeypatch.setattr(sys, "meta_path", [Finder(), *sys.meta_path])
+    assert diarization.is_available()
+    assert diarization.diarize("talk.wav") == []
+    assert "sherpa_onnx" not in sys.modules
+    assert len(started) == 1
 
 
 def test_request_reaches_the_worker(fake_worker, tmp_path):

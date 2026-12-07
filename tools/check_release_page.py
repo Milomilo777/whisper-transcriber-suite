@@ -52,6 +52,14 @@ def check_release_artifacts(notes: str, *, allow_draft: bool = False) -> None:
 
 
 def check_release_page_250(notes: str) -> tuple[str, ...]:
+    return _check_release_page(notes, version="2.5.0", highlights_version="2.5", max_bullets=7)
+
+
+def check_release_page_251(notes: str) -> tuple[str, ...]:
+    return _check_release_page(notes, version="2.5.1", highlights_version="2.5.1", max_bullets=5)
+
+
+def _check_release_page(notes: str, *, version: str, highlights_version: str, max_bullets: int) -> tuple[str, ...]:
     notes = notes.replace("\r\n", "\n").replace("\r", "\n")
     check_release_artifacts(notes, allow_draft=True)
     assert len(notes) <= 5300, "release body exceeds 5,300 characters"
@@ -59,19 +67,22 @@ def check_release_page_250(notes: str) -> tuple[str, ...]:
 
     headline = notes.splitlines()[0].replace("**", "")
     assert release_headline(notes) == headline and 0 < len(headline) <= 160, "headline changes in the update bar"
-    section = re.search(r"^## What's new in 2\.5\n(.*?)(?=^## |\Z)", notes, re.M | re.S)
-    assert section, "missing 2.5 highlights"
+    section = re.search(rf"^## What's new in {re.escape(highlights_version)}\n(.*?)(?=^## |\Z)", notes, re.M | re.S)
+    assert section, f"missing {highlights_version} highlights"
     bullets = re.findall(r"^(?:[-+*]|\d+[.)]) .+$", section[1], re.M)
-    assert 3 <= len(bullets) <= 7 and all(re.match(r"- \*\*[^*]+\*\* .+", bullet) for bullet in bullets), "invalid highlight bullets"
+    assert 3 <= len(bullets) <= max_bullets and all(
+        re.match(r"- \*\*[^*]+\*\* .+", bullet) for bullet in bullets
+    ), "invalid highlight bullets"
     assert release_highlights(notes) == tuple(bullet[2:].replace("**", "") for bullet in bullets[:3]), "highlights change in the update bar"
 
+    tag = f"v{version}"
     for alt, filename, target in (("downloads", "total.svg", RELEASE.rstrip("/")),
-                                  ("v2.5.0 downloads", "v2.5.0-this-version.svg", RELEASE + "tag/v2.5.0")):
+                                  (f"{tag} downloads", f"{tag}-this-version.svg", RELEASE + f"tag/{tag}")):
         assert f"[![{alt}]({BADGES}{filename})]({target})" in notes, f"missing badge: {filename}"
-    files = ("Installer-Windows-v2.5.0.exe", "Portable-Windows-v2.5.0.zip",
-             "v2.5.0-macOS-arm64.dmg", "v2.5.0-macOS-x64.dmg")
+    files = (f"Installer-Windows-{tag}.exe", f"Portable-Windows-{tag}.zip",
+             f"{tag}-macOS-arm64.dmg", f"{tag}-macOS-x64.dmg")
     for row, filename in zip((line for line in notes.splitlines() if line.startswith("| [")), files):
-        assert f"]({RELEASE}download/v2.5.0/WhisperTranscriberSuite-{filename})" in row, f"invalid download: {filename}"
+        assert f"]({RELEASE}download/{tag}/WhisperTranscriberSuite-{filename})" in row, f"invalid download: {filename}"
     return release_placeholders(notes)
 
 
@@ -277,9 +288,10 @@ def main() -> int:
     args = parser.parse_args()
     root = args.root
     check_release_artifacts((root / "docs/releases/2.4.0.md").read_text(encoding="utf-8"))
-    placeholders = check_release_page_250((root / "docs/releases/2.5.0.md").read_text(encoding="utf-8"))
-    if placeholders:
-        print(f"Draft 2.5.0 has unfilled release placeholders: {', '.join(placeholders)}")
+    for version, check in (("2.5.0", check_release_page_250), ("2.5.1", check_release_page_251)):
+        placeholders = check((root / f"docs/releases/{version}.md").read_text(encoding="utf-8"))
+        if placeholders:
+            print(f"Draft {version} has unfilled release placeholders: {', '.join(placeholders)}")
     if args.baseline_svg:
         old_svg = args.baseline_svg.read_text(encoding="utf-8")
         ET.fromstring(old_svg)

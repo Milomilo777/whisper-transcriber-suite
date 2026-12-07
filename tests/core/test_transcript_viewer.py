@@ -1364,10 +1364,8 @@ def test_vlc_bind_gives_up_after_bounded_tries(tmp_path, monkeypatch):
 # ---------- right-click menu lifecycle ----------------------------------------
 
 
-def test_right_click_menu_destroyed_after_popup(sample_json, monkeypatch):
-    """Each right-click builds a fresh Menu child of the viewer; it must
-    be destroyed once dismissed, or every click leaks another dead Tk
-    widget for the rest of the session."""
+def test_right_click_menu_reused_and_destroyed_with_viewer(sample_json, monkeypatch):
+    """Keep one live menu across clicks, with only the current row's entries."""
     import types
 
     from app.dialogs import transcript_viewer as tv_mod
@@ -1385,17 +1383,19 @@ def test_right_click_menu_destroyed_after_popup(sample_json, monkeypatch):
                 viewer._on_segment_right_click(
                     types.SimpleNamespace(y=10, x_root=0, y_root=0)
                 )
-            # The menu is destroyed a moment after the popup closes (see the
-            # next test); let that scheduled destroy run before counting.
+            # Let the old timer run if the popup regresses to timed teardown.
             root.after(400, root.quit)
             root.mainloop()
             leftover = [
                 child for child in viewer.winfo_children()
                 if isinstance(child, tk.Menu)
             ]
-            assert leftover == []
+            assert leftover == [viewer._row_menu]
+            menu = leftover[0]
+            assert menu.index("end") == 5
         finally:
             viewer._on_close()
+        assert not menu.winfo_exists()
     finally:
         root.destroy()
 
@@ -1420,7 +1420,7 @@ def test_right_click_menu_entry_runs_after_popup_returns(sample_json, monkeypatc
 
             def popup_then_choose_last(self, x, y):
                 # like the Windows menu loop: the choice arrives as a queued event
-                self.after(0, lambda: self.invoke("last"))
+                self.after(250, lambda: self.invoke("last"))
 
             monkeypatch.setattr(tv_mod.tk.Menu, "tk_popup", popup_then_choose_last)
             monkeypatch.setattr(viewer.tree, "identify_row", lambda _y: "0")

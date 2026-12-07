@@ -47,10 +47,10 @@ def test_blocked_body_cancel_has_bounded_recovery_without_waiting_on_ui(tmp_path
         assert checkpoint.read_text(encoding="utf-8") == "saved prefix"
     finally:
         release.set()
-        cv = worker.get("send_cv")
-        if cv is not None:
-            with cv:
-                assert cv.wait_for(lambda: worker.get("send_next") == 2, timeout=2)
+        target = worker["send_target"]
+        cv = target["send_cv"]
+        with cv:
+            assert cv.wait_for(lambda: target.get("send_next") == 2, timeout=2)
 
 
 def test_stale_or_completed_cancel_cannot_retire_a_reused_worker(monkeypatch):
@@ -112,9 +112,10 @@ def test_failed_cancel_write_retains_bounded_retirement(monkeypatch):
     retired = []
     monkeypatch.setattr(service, "retire_worker", lambda w: retired.append(w))
     assert service.send_control(task, "cancel")
-    cv = worker["send_cv"]
+    target = worker["send_target"]
+    cv = target["send_cv"]
     with cv:
-        assert cv.wait_for(lambda: worker.get("send_next") == 1, timeout=1)
+        assert cv.wait_for(lambda: target.get("send_next") == 1, timeout=1)
     pending = worker["pending_cancel_send"]
     assert not pending["sent"].is_set()
     service._expire_blocked_cancels(pending["started"] + service.CANCEL_SEND_TIMEOUT_S + 1)

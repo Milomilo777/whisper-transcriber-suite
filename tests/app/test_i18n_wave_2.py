@@ -273,7 +273,9 @@ def capture_states(h: _Harness) -> dict[str, list[list[str]]]:
     h.mp.setattr(gcs, "bundled_credentials_path", lambda: "")
     dlg._gcloud_credentials.set("")
     dlg._test_gcloud_connection()
-    dlg._gcloud_credentials.set("key.json")
+    fake_key = h.tmp_path / "key.json"
+    fake_key.write_text('{"project_id": "test-project"}', encoding="utf-8")
+    dlg._gcloud_credentials.set(str(fake_key))
     h.mp.setattr(gcs, "runtime_available", lambda: False)
     h.mp.setattr(optional_deps, "install", lambda *a, **k: False)
     h.mp.setattr(offline, "is_offline", lambda *a, **k: False)
@@ -286,7 +288,7 @@ def capture_states(h: _Harness) -> dict[str, list[list[str]]]:
         def __init__(self, config: Any) -> None:
             pass
 
-        def load(self) -> bool:
+        def load(self, **_callbacks: Any) -> bool:
             return self.load_ok
 
         def get_error(self) -> str:

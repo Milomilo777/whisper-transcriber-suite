@@ -23,6 +23,7 @@ on:
       - build_embed_installer.bat
       - installer_embed.iss
       - installer.iss
+      - platform/windows/installer_hub_path.iss
       - whisper_project_onedir.spec
       - requirements.txt
       - platform/windows/build-deps.json

@@ -23,6 +23,8 @@ from __future__ import annotations
 import os
 import tempfile
 
+import pytest
+
 from core.server.httpd import (
     _MULTIPART_HEADER_WINDOW,
     JobRequestHandler,
@@ -98,6 +100,19 @@ def test_text_fields_after_large_file_are_recovered():
     assert filename == "clip.mp4"
     assert fields.get("formats") == "srt,txt"
     assert fields.get("language") == "en"
+
+
+@pytest.mark.parametrize("field,fragment", [(b"formats", b"srt,"), (b"language", b"e")])
+def test_complete_field_is_used_when_head_window_cuts_its_value(field, fragment):
+    empty_body = _build_body(b"", fields_after_file=True)
+    value_start = empty_body.index(b'name="' + field + b'"\r\n\r\n') + len(field) + 11
+    payload = b"P" * (_MULTIPART_HEADER_WINDOW - value_start - len(fragment))
+    body = _build_body(payload, fields_after_file=True)
+    assert body[:_MULTIPART_HEADER_WINDOW].endswith(fragment)
+    filename, _start, _end, fields, media = _scan(body)
+    assert filename == "clip.mp4"
+    assert media == payload
+    assert fields == {"formats": "srt,txt", "language": "en"}
 
 
 def test_large_file_with_trailing_fields_is_byte_exact():
