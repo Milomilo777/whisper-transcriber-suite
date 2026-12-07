@@ -10,6 +10,9 @@ from __future__ import annotations
 import queue
 import types
 
+import pytest
+
+from app.services import download_service as ds
 from app.services.download_service import DownloadService
 from core.integrations import smtv as smtv_mod
 
@@ -45,7 +48,7 @@ def _svc(tmp_path, *, rc: int = 0, fail_official: bool = True):
             raise RuntimeError("SMTV CDN download truncated: received 10 of 99 bytes")
         events.put(("done_full", task, {"status": "finished", "saved_path": "cdn"}))
 
-    def media(task, command):
+    def media(task, command, _generation):
         commands.append(command)
         if rc == 0:
             saved.write_bytes(b"audio")
@@ -113,6 +116,71 @@ def test_a_cancelled_task_does_not_fall_back(tmp_path) -> None:
     task.cancelled = True
     svc._run_smtv_with_fallback(task, 1, object())  # type: ignore[arg-type]
     assert commands == []
+
+
+def test_cancelled_fallback_cleans_its_partial_and_preserves_other_files(tmp_path, monkeypatch):
+    svc, events, _commands, saved = _svc(tmp_path)
+    task = _task(tmp_path)
+    partial = saved.with_suffix(".mp3.part")
+    other = tmp_path / "Other.mp3.part"
+    other.write_bytes(b"keep")
+    monkeypatch.setattr(ds, "_claims_path", lambda: tmp_path / "claims.json")
+
+    def media(task, command, *args, **kwargs):
+        partial.write_bytes(b"incomplete")
+        task.partial_paths = [str(saved)]
+        task.created_paths = [str(partial)]
+        task.cancelled = True
+        return 1, "", "", None, False
+
+    svc._run_media_process = media
+    svc._run_smtv_with_fallback(task, 1, object())
+    assert not partial.exists()
+    assert other.read_bytes() == b"keep"
+    assert [kind for kind, _, _ in _drain(events) if kind != "log"] == ["done"]
+
+
+def test_fallback_retries_once_without_unreadable_cookies(tmp_path):
+    svc, events, _commands, saved = _svc(tmp_path)
+    svc.app.app_config["cookies_from_browser"] = "chrome"
+    commands = []
+
+    def media(task, command, *args, **kwargs):
+        commands.append(command)
+        if len(commands) == 1:
+            return 1, "ERROR: Could not copy Chrome cookie database", "", None, False
+        saved.write_bytes(b"audio")
+        return 0, "", "", str(saved), True
+
+    svc._run_media_process = media
+    svc._run_smtv_with_fallback(_task(tmp_path), 1, object())
+    assert len(commands) == 2
+    assert "--cookies-from-browser" in commands[0] and "--cookies-from-browser" not in commands[1]
+    assert _drain(events)[-1][0] == "done_full"
+
+
+@pytest.mark.parametrize("stop", ["cancel", "supersede"])
+def test_fallback_cookie_error_does_not_retry_a_stopped_run(tmp_path, monkeypatch, stop):
+    svc, events, _commands, _saved = _svc(tmp_path)
+    svc.app.app_config["cookies_from_browser"] = "chrome"
+    task = _task(tmp_path)
+    if stop == "cancel":
+        monkeypatch.setattr(ds, "_claims_path", lambda: tmp_path / "claims.json")
+    calls = []
+
+    def media(task, command, generation):
+        calls.append(generation)
+        if stop == "cancel":
+            task.cancelled = True
+        else:
+            task._run_generation += 1
+        return 1, "ERROR: Could not copy Chrome cookie database", "", None, False
+
+    svc._run_media_process = media
+    svc._run_smtv_with_fallback(task, 1, object())
+    assert calls == [1]
+    terminal = [kind for kind, _, _ in _drain(events) if kind != "log"]
+    assert terminal == (["done"] if stop == "cancel" else [])
 
 
 def test_a_working_site_download_never_touches_youtube(tmp_path) -> None:

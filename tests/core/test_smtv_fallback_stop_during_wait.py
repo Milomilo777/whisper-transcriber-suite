@@ -41,7 +41,7 @@ def _svc():
     def official(task, *, run_generation=None):
         raise RuntimeError("SMTV CDN download truncated: received 10 of 99 bytes")
 
-    def media(task, command):
+    def media(task, command, _generation):
         commands.append(command)
         return 0, "", "", "x.mp3", True
 

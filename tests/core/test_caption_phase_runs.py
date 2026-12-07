@@ -97,6 +97,26 @@ def test_r1_cancelled_run_never_starts_download(monkeypatch, tmp_path):
     assert not started, "Cancelled run started a caption download"
 
 
+def test_pause_during_caption_fetch_reports_pause_and_keeps_files(monkeypatch, tmp_path):
+    app = build_app(tmp_path)
+    svc = DownloadService(app)
+    task = VideoDownloadTask("url", str(tmp_path), "format", {}, subtitle_lang="en")
+    partial = tmp_path / "captions.vtt.part"
+    monkeypatch.setattr(svc, "_reserve_name", lambda *_: None)
+
+    def fetch(*_):
+        task.paused = True
+        partial.write_bytes(b"partial captions")
+        return [], False, 1
+
+    monkeypatch.setattr(svc, "_fetch_subtitles", fetch)
+    assert svc._subtitle_phase(task) is False
+    events = list(app.download_events.queue)
+    assert [payload for kind, _, payload in events if kind == "subtitle_status"][-1] == "paused"
+    assert not any("continuing with media" in str(event[2]) for event in events)
+    assert partial.read_bytes() == b"partial captions"
+
+
 def test_r1_never_deletes_newer_file(monkeypatch, tmp_path):
     app = build_app(tmp_path)
     svc = DownloadService.__new__(DownloadService)

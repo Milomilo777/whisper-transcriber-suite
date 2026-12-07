@@ -91,7 +91,7 @@ def test_stale_terminal_event_does_not_end_the_resumed_run(tmp_path, monkeypatch
     second_run_started = threading.Event()
     release_second_run = threading.Event()
 
-    def _process(t, _command):
+    def _process(t, _command, _generation):
         if t._run_generation == 1:
             if ending == "error":
                 raise RuntimeError("run 1 failed")
@@ -134,7 +134,7 @@ def test_a_current_terminal_event_still_ends_the_run(tmp_path, monkeypatch, endi
     svc = app.download_service
     threads = _hermetic(monkeypatch, svc)
 
-    def _process(_t, _command):
+    def _process(_t, _command, _generation):
         if ending == "error":
             raise RuntimeError("boom")
         return 0, "", "", str(saved), True
