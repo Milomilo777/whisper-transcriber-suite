@@ -177,8 +177,9 @@ def _has_checkpoint_owner(path: Path, run_id: str) -> bool:
     except FileNotFoundError:
         return False
     # The receipt stays first for legacy readers. The owner immediately follows.
+    # A volume without file IDs (st_ino 0) gets no receipt, so the owner leads.
     return bool(re.match(
-        rb'\{"resume_id": "[0-9a-f]{32}", "owner_run_id": "' + run_id.encode("ascii") + rb'"', header,
+        rb'\{(?:"resume_id": "[0-9a-f]{32}", )?"owner_run_id": "' + run_id.encode("ascii") + rb'"', header,
     ))
 
 
