@@ -174,7 +174,16 @@ def probe_folder_writable(path: str, prefix: str = ".wts-write-check-") -> None:
             finally:
                 os.close(fd)
         finally:
-            os.unlink(probe_path)
+            try:
+                os.unlink(probe_path)
+            except OSError:
+                # A scanner can hold the new file for a moment: try once more so
+                # no probe is left in the user's folder, then report the failure.
+                try:
+                    os.unlink(probe_path)
+                except OSError:
+                    pass
+                raise
         return
     raise OSError(f"Could not create a test file in {path}")
 
