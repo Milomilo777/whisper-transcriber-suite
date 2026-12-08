@@ -36,6 +36,15 @@ in the app first. `list_models` reports availability; no model-download tool is
 provided. The temperature limit paces transcription on supported NVIDIA GPUs
 when the app can read their temperature.
 
+## Watching a job
+
+`job_status` returns the job's status, progress, error and outputs. If the GPU could not be
+used and the job runs on the CPU, it also returns a `warnings` list saying so and why (for
+example a missing NVIDIA cuBLAS library), as soon as the run reports progress. Treat it as a sign
+that the job will be much slower than a GPU run and tell the user, who can fix the GPU setup
+in the app (Advanced > Re-detect hardware) or set `device` to `cpu` on purpose. The list is
+absent when there is nothing to report. See [the server guide](SERVER.md#running-on-the-cpu).
+
 ## Claude Desktop
 
 In Settings → Developer → Edit Config, merge into `claude_desktop_config.json`:

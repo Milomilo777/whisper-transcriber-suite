@@ -333,7 +333,7 @@ Tools:
 | Tool | Arguments | Returns |
 |------|-----------|---------|
 | `transcribe_url` | `url` (required), `language`, `formats`, `clip_start`, `clip_end` | `{"job_id": ...}` |
-| `job_status` | `job_id` | status, progress, error and outputs, as `GET /api/jobs/<id>` |
+| `job_status` | `job_id` | status, progress, error, outputs and `warnings` (see [Running on the CPU](#running-on-the-cpu)), as `GET /api/jobs/<id>` |
 | `get_result` | `job_id`, `format` (default `txt`) | the text of that output |
 | `list_jobs` | none | `{"jobs": [...]}`, as `GET /api/jobs` |
 | `cancel_job` | `job_id` | `{"cancelled": <job_id>}` |
@@ -387,7 +387,7 @@ set, except `GET /` (the page itself).
 | GET  | `/api/options` | `{formats, languages, diarization_available, mixed_language_available, language_models, backend_switchable}` |
 | GET  | `/api/jobs` | `{jobs: [{job_id, status, progress, paused, source, formats, created_at}]}` |
 | POST | `/api/jobs` | create a job: multipart upload OR JSON (below); replies `202 {job_id}` |
-| GET  | `/api/jobs/<id>` | `{job_id, status, progress, error, paused, outputs: [{fmt, name}]}` (+ `warning`, `language_model` when set) |
+| GET  | `/api/jobs/<id>` | `{job_id, status, progress, error, paused, outputs: [{fmt, name}]}` (+ `warning`, `warnings`, `language_model` when set) |
 | GET  | `/api/jobs/<id>/outputs` | `{job_id, outputs: [{fmt, name}]}` |
 | GET  | `/api/jobs/<id>/result?fmt=srt` | download one written output |
 | POST | `/api/jobs/<id>/cancel` | flag the job for cancellation |
@@ -483,6 +483,27 @@ the same password as every other request when one is set.
 
 Uploads are **streamed to disk** as they arrive (not buffered in RAM), so a
 large file does not balloon the host's memory. A JSON body is capped at 1 MB.
+
+### Running on the CPU
+
+When the server asked for a GPU but the engine could not use it (for example the NVIDIA
+cuBLAS library is missing), it falls back to the CPU and the job is much slower: a long file
+can take hours. A job that runs this way carries a `warnings` list in `GET /api/jobs/<id>`
+and in the MCP `job_status` tool, as soon as the run reports its first progress, so a script or an AI
+assistant can see it while the job is still running:
+
+```
+{"job_id": "...", "status": "running", "progress": 12, ...,
+ "warnings": ["The GPU could not be used, so transcription is running on the CPU and will be
+ much slower than on a GPU; a long file can take hours. Reason: Library cublas64_12.dll is
+ not found or cannot be loaded ..."]}
+```
+
+`warnings` is a list of plain-English strings and is absent when there is nothing to say
+(a GPU run, or a run that asked for the CPU, has none). The web page shows each entry in red
+under the job's status. The same fallback is also reported to a program that drives the
+transcription worker directly: see the `warning` event (`code` `gpu_fallback_cpu`) in
+`core/worker.py` and [ARCHITECTURE.md](ARCHITECTURE.md#worker-stdio-protocol).
 
 ## Authentication
 
