@@ -1632,6 +1632,32 @@ class TranscriptionService:
         self.finish_task(worker, keep_status=False)
         return True
 
+    @staticmethod
+    def _adopt_owned_checkpoint(task: Any) -> None:
+        """Offer Resume for a job whose worker died without reporting its checkpoint.
+
+        Only the worker's error event names the receipt of its last periodic checkpoint;
+        after a hard kill there is no event. The run id the app sent is written into every
+        checkpoint of that run, so a resumable checkpoint carrying it is this job's own.
+        The receipt then travels like a worker-reported one: the row's Resume uses it and
+        the failed history row keeps it for the launch offer. Another run's checkpoint is
+        never taken, and nothing on disk is changed. Reads the file once on the calling
+        thread. Never raises: a lookup failure leaves the row as an ordinary error with Re-run.
+        """
+        try:
+            from core._checkpoint import load_owned_checkpoint, resume_checkpoint_id
+
+            data = load_owned_checkpoint(task.file_path, getattr(task, "run_id", ""))
+            if data is None:
+                return
+            task.resume_checkpoint_id = resume_checkpoint_id(data.get("resume_id"))
+            # The worker may have picked the default track itself; the resume must ask for the same one.
+            track = audio_ordinal(data.get("audio_track"))
+            if track is not None:
+                task.audio_track = track
+        except Exception:  # noqa: BLE001 - the checkpoint stays on disk for the next-launch offer
+            logger.warning("Could not look up the checkpoint of a dead worker", exc_info=True)
+
     def _are_outputs_complete(self, task: Any) -> bool:
         """Returns True if the output files expected for this task exist on disk.
 
@@ -2551,6 +2577,9 @@ class TranscriptionService:
                                     if is_memory_failure(worker["task"]):
                                         worker["task"].error_reason = OUT_OF_MEMORY_NOTE
                                     worker["task"].recovery_note = f"Transcription worker exited with code {code}"
+                                    if own_exit:
+                                        # The process that wrote the checkpoints is gone, so no write can follow.
+                                        self._adopt_owned_checkpoint(worker["task"])
                                     app.log(f"Transcription worker exited with code {code}")
                                 self.finish_task(worker, keep_status=True)
                         else:
