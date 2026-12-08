@@ -13,6 +13,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Show a one-time "Transcribe your first file" bar after Quick start for new users, and offer "Open result" when their first transcription finishes. Also show a plain one-sentence next step when a model download fails.
 - Open the Network log from **Help → Check privacy…** or Quick start. See which settings may use the network
   and follow the sample transcription steps in `docs/WORK_OFFLINE.md` to try the offline check.
+- Say it when a GPU job falls back to the CPU: the worker sends a `warning` event (`gpu_fallback_cpu`) and server jobs
+  and the MCP `job_status` tool list it under `warnings`. The device badge also turns amber when a running worker moves to the CPU.
 
 ### Fixed
 
