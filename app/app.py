@@ -8574,9 +8574,19 @@ class App(tk.Tk):
         :meth:`post_to_main`; this method dequeues and runs each on
         the Tk thread. Bounded to 64 calls per tick so a flood from
         a misbehaving thread can't stall the Tk loop.
+
+        The next tick is scheduled BEFORE the callables run: one of them may
+        enter a nested Tk loop (a modal dialog, or a Transcribe continued
+        after an input check that then waits for the model to load). Scheduled
+        afterwards, the queue stayed frozen for the whole nested loop, so the
+        loading dialog's own close call, posted here, never ran.
         """
         if self._closing:
             return
+        try:
+            self.after(50, self._drain_main_calls)
+        except Exception:  # noqa: BLE001
+            pass
         drained = 0
         while drained < 64:  # bound to keep the Tk loop responsive
             try:
@@ -8588,11 +8598,6 @@ class App(tk.Tk):
             except Exception:  # noqa: BLE001
                 logger.exception("Main-thread call raised")
             drained += 1
-        if not self._closing:
-            try:
-                self.after(50, self._drain_main_calls)
-            except Exception:  # noqa: BLE001
-                pass
 
     def post_to_main(self, fn: Callable[[], None]) -> None:
         """Schedule ``fn`` on the Tk main thread from any thread.
