@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from core import config
+from core.server.jobs import QueueFull, public_error_text
 from core.server.mcp import _ToolError, _check_keys, _schema, _tool_result
 
 SAFE_KEYS = frozenset({"whisper_model", "language", "device", "compute_type",
@@ -21,10 +22,24 @@ NAMES = frozenset({"transcribe_file", "get_settings", "set_settings",
 
 def definitions() -> list[dict[str, Any]]:
     return [
-        {"name": "transcribe_file", "description": "Transcribe local media in an explicitly allowed folder. Local connections only.",
-         "inputSchema": _schema({"path": {"type": "string"},
-                                  "language": {"type": ["string", "null"]},
-                                  "formats": {"type": "array", "items": {"type": "string"}}}, ["path"])},
+        {"name": "transcribe_file",
+         "description": ("Transcribe local media in an explicitly allowed folder. Local connections only. "
+                         "Optional: one language, or two languages for a file that mixes them, and a clip window."),
+         "inputSchema": _schema({
+             "path": {"type": "string", "description": "Absolute path of an audio or video file inside an allowed folder."},
+             "language": {"type": ["string", "null"],
+                          "description": ("Spoken language as an ISO 639-1 code (for example 'en', 'fa'); omit, null or '' "
+                                          "to use the saved default. Not together with languages.")},
+             "languages": {"type": ["array", "null"], "minItems": 2, "maxItems": 2,
+                           "items": {"type": "string"},
+                           "description": ("Two different ISO 639-1 codes for a file that mixes two languages, "
+                                           "for example ['en', 'fa']. Not together with a non-empty language.")},
+             "formats": {"type": "array", "items": {"type": "string"},
+                         "description": "Output formats to write."},
+             "clip_start": {"type": "number", "minimum": 0,
+                            "description": "Start of the part to transcribe, in seconds."},
+             "clip_end": {"type": "number", "exclusiveMinimum": 0,
+                          "description": "End of the part to transcribe, in seconds."}}, ["path"])},
         {"name": "get_settings", "description": "Read safe transcription settings only.", "inputSchema": _schema({})},
         {"name": "set_settings", "description": "Save safe transcription settings for subsequent jobs. Restart an already running HTTP server to load a changed model.",
          "inputSchema": _schema({"settings": {"type": "object"}}, ["settings"])},
@@ -182,15 +197,33 @@ def call(name: str, args: dict[str, Any], manager: Any, peer: str) -> dict[str, 
     if name == "transcribe_file":
         if not _local_peer(peer):
             raise _ToolError("local files require stdio or a loopback connection")
-        _check_keys(args, ("path", "language", "formats"))
+        _check_keys(args, ("path", "language", "languages", "formats", "clip_start", "clip_end"))
         cfg = config.load_config()
         path, root = allowed_file(args.get("path"), cfg)
-        from core.server.mcp import validate_transcribe_args
-        _url, formats, language, _start, _end = validate_transcribe_args({
-            "url": "https://example.com/media", "language": args.get("language", cfg.get("mcp_language", "")),
-            "formats": args.get("formats", cfg.get("output_formats", ["txt"]))})
+        from core.server.mcp import validate_language_pair, validate_transcribe_args
+        pair = args.get("languages")
+        if pair is None:
+            raw_language = args.get("language", cfg.get("mcp_language", ""))
+        else:
+            # The saved default language never competes with an explicit pair.
+            raw_language = args.get("language")
+            if raw_language is not None and (not isinstance(raw_language, str) or raw_language.strip()):
+                raise _ToolError("language and languages cannot be used together: "
+                                 "send one language in language, or two in languages")
+        checked = {"url": "https://example.com/media", "language": None if pair is not None else raw_language,
+                   "formats": args.get("formats", cfg.get("output_formats", ["txt"]))}
+        checked.update({k: args[k] for k in ("clip_start", "clip_end") if k in args})
+        _url, formats, language, clip_start, clip_end = validate_transcribe_args(checked)
+        language2 = ""
+        if pair is not None:
+            language, language2 = validate_language_pair(pair)
         options = {k: v for k, v in safe_settings(cfg).items() if k in config.PROJECT_ALLOWED_KEYS}
-        return _tool_result({"job_id": manager.submit_local(str(path), str(root), formats, language, options=options)})
+        try:
+            job_id = manager.submit_local(str(path), str(root), formats, language, options=options,
+                                          clip_start=clip_start, clip_end=clip_end, language2=language2)
+        except (ValueError, QueueFull) as exc:
+            raise _ToolError(public_error_text(exc)) from None
+        return _tool_result({"job_id": job_id})
     _check_keys(args, ("settings",) if name == "set_settings" else ())
     cfg = config.load_config()
     if name == "get_settings":
