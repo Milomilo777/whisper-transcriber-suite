@@ -121,6 +121,8 @@ def test_on_model_selected_persists_and_restarts_once(App, monkeypatch):
     )
     saved: list[dict] = []
     monkeypatch.setattr("app.app.save_config", lambda _cfg: saved.append(_cfg))
+    dismissed = []
+    a.low_memory_banner = types.SimpleNamespace(pack_forget=lambda: dismissed.append(True))
 
     App._on_model_selected(a)
 
@@ -129,6 +131,7 @@ def test_on_model_selected_persists_and_restarts_once(App, monkeypatch):
     assert a.app_config["model_path"] == ""
     assert a.transcription_service.stop_all_calls == 1
     assert len(saved) == 1
+    assert dismissed == [True]
 
 
 def test_on_model_selected_noop_on_repeat_selection(App, monkeypatch):

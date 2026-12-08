@@ -48,7 +48,7 @@ def test_the_same_file_and_range_counts_as_the_same_job(tmp_path):
         assert fake._same_job_active(_task(path.upper(), "waiting"))
 
 
-def test_a_second_transcribe_click_does_not_queue_it_again(tmp_path, monkeypatch):
+def test_a_second_transcribe_click_does_not_queue_it_again(tmp_path, run_batch_checks_inline):
     media = tmp_path / "talk.mp3"
     media.write_bytes(b"x")
     selected: list = []
@@ -61,6 +61,7 @@ def test_a_second_transcribe_click_does_not_queue_it_again(tmp_path, monkeypatch
         _apply_task_options=lambda t: None, refresh=lambda: None,
     )
     fake._same_job_active = App._same_job_active.__get__(fake)
+    run_batch_checks_inline(fake)
     App.add(fake)  # type: ignore[arg-type]
     assert fake.queue == [running]
     assert selected == ["t2"] and logs[-1].startswith("Already in the queue")

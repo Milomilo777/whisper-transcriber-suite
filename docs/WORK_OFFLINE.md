@@ -25,13 +25,15 @@ check, usage statistics, the online config; crash reports and the launch ping on
 configured). A link lookup is refused each time the link field changes, so one pasted link can
 count more than once.
 
-**Network log** opens a window with the refused actions and connections (time, feature, host),
+**Help → Check privacy…**, the matching button in **Quick start**, and **Network log** on the
+bottom bar open the same log. It shows the refused actions and connections (time, feature, host),
 the automatic requests that were not sent, the connections allowed because they stay on this
 computer (a local AI server on `127.0.0.1`, for example), the open connections, and the limits
 below. It keeps the last 500 refused or not-sent events and the last 500 allowed ones; the counts
 at the top are not capped. **Copy all** copies it as plain text, made of host and feature names.
 
-**Verify offline now** (in the Network log) tries three things that must be refused: a TCP
+With **File → Work offline** on, **Verify offline now** in the Network log tries three things
+that must be refused: a TCP
 connection to `203.0.113.1`, a lookup of `work-offline-check.invalid` and a UDP datagram to
 `203.0.113.1`. The address (RFC 5737, TEST-NET-3, not routed on the internet) and the name
 (RFC 6761) are reserved for documentation and tests. Each line says `OK` (refused) or `FAILED`
@@ -46,8 +48,8 @@ connection to `203.0.113.1`, a lookup of `work-offline-check.invalid` and a UDP 
   the TCP connections of the processes the app started are part of the 10-second check.
 - The check sees what is open at that moment. A connection that opens and closes between two
   checks is not seen, and a process whose parent has already ended is not followed. UDP sockets
-  are not listed: Windows does not report where a UDP socket is connected. The tools below see
-  everything.
+  are not listed: Windows does not report where a UDP socket is connected. The tools below
+  give you an independent check.
 - The guard refuses outgoing TCP connections (also through asyncio), host-name lookups
   (`getaddrinfo`, `gethostbyname`, `gethostbyaddr`, `getnameinfo`) and UDP datagrams sent with an
   address (`sendto`, `sendmsg`). Not covered: a UDP socket connected to another computer and then
@@ -56,11 +58,16 @@ connection to `203.0.113.1`, a lookup of `work-offline-check.invalid` and a UDP 
   the app.
 - Bytes are not measured: no reliable per-app byte count exists without administrator rights.
 
-## The simplest check: no network at all
+## Test it yourself
 
-Download a model once, then turn Wi-Fi off or unplug the cable (or block the app in the firewall)
-and transcribe a short file. It still finishes: the model runs on your computer. Features that need
-the network (link downloads, model downloads, cloud engines, the update check) say so instead.
+1. Select a local engine such as Faster-Whisper. While connected, transcribe the bundled sample
+   once using **Transcribe → Try it now (sample clip)** to finish downloading the model.
+2. Turn Wi-Fi off and unplug any Ethernet cable. Turn on **File → Work offline** to collect the
+   app's log while testing.
+3. Transcribe the sample again with the same engine and model. Read the transcript, then open
+   **Help → Check privacy…** and choose **Verify offline now**. The probe results and the log's
+   limits are shown in the same window.
+4. Reconnect Wi-Fi or Ethernet. Restore **File → Work offline** to its previous setting.
 
 The browser page ([/try/](https://whisper-transcriber-suite.com/try/)) can be checked the same way: open the
 browser's developer tools (**F12** → **Network**), transcribe a file and look at the requests. You see the

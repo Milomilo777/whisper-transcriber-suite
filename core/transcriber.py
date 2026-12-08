@@ -34,6 +34,7 @@ from .backends.faster_whisper_be import BatchedInferencePipeline, WhisperModel, 
 
 from . import _checkpoint
 from . import language_prior as _language_prior
+from .language_prior import normalize_whisper_language as _normalize_language
 from .failure_clue import phase as _clue_phase
 from .job_progress import JobProgress
 from . import loop_guard as _loop_guard
@@ -47,8 +48,8 @@ from . import vad_window as _vad_window
 from ._proc import new_session_kwargs
 from .config import effective_word_timestamps, load_config
 from .model_manager import DownloadCancelled, ensure_model
-from .paths import bundled_binary
-from .task import TranscriptionTask
+from .paths import bundled_binary, render_filename_template as _render_filename_template
+from .task import TranscriptionTask, task_output_stem
 from .writers import (
     FORMAT_EXTENSIONS,
     get_binary_writer,
@@ -74,69 +75,6 @@ _CHECKPOINT_EVERY_N_SECONDS = 20.0
 # After this many consecutive failed checkpoint writes the periodic writer
 # stops for the rest of the run (final outputs and history still save).
 _CHECKPOINT_MAX_CONSECUTIVE_FAILURES = 3
-
-# faster-whisper accepts ISO-639-1 (+ a few special) codes only — never a
-# BCP-47 region tag like "en-US" / "pt-BR". Passing one makes transcribe()
-# raise, which silently produced NO output when an auto-transcribe carried
-# a download's "en-US" subtitle language (seen on a YouTube Short).
-_WHISPER_LANGS = frozenset({
-    "af", "am", "ar", "as", "az", "ba", "be", "bg", "bn", "bo", "br", "bs",
-    "ca", "cs", "cy", "da", "de", "el", "en", "es", "et", "eu", "fa", "fi",
-    "fo", "fr", "gl", "gu", "ha", "haw", "he", "hi", "hr", "ht", "hu", "hy",
-    "id", "is", "it", "ja", "jw", "ka", "kk", "km", "kn", "ko", "la", "lb",
-    "ln", "lo", "lt", "lv", "mg", "mi", "mk", "ml", "mn", "mr", "ms", "mt",
-    "my", "ne", "nl", "nn", "no", "oc", "pa", "pl", "ps", "pt", "ro", "ru",
-    "sa", "sd", "si", "sk", "sl", "sn", "so", "sq", "sr", "su", "sv", "sw",
-    "ta", "te", "tg", "th", "tk", "tl", "tr", "tt", "uk", "ur", "uz", "vi",
-    "yi", "yo", "zh", "yue",
-})
-
-
-# Codes some sources/UI tables still emit that Whisper only accepts under
-# their modern / alternate spelling. The app's own language picker table
-# (app/domain/languages.py) ships "iw" for Hebrew and "jv" for Javanese;
-# yt-dlp subtitle metadata can carry "in"/"ji"/"nb"/"cmn". Without this map
-# those hints were dropped to auto-detect, silently ignoring an explicit
-# user choice (and for a downloaded file, its own language metadata).
-_LANG_ALIASES: dict[str, str] = {
-    "iw": "he",   # deprecated ISO 639-1 Hebrew
-    "in": "id",   # deprecated ISO 639-1 Indonesian
-    "ji": "yi",   # deprecated ISO 639-1 Yiddish
-    "jv": "jw",   # ISO 639-1 Javanese; Whisper uses the older "jw"
-    "nb": "no",   # Norwegian Bokmål -> Whisper's "no"
-    "cmn": "zh",  # Mandarin -> Whisper's "zh"
-}
-
-
-def _normalize_language(code: str | None) -> str | None:
-    """Coerce a UI/download language hint into a Whisper-accepted code.
-
-    Returns a valid code, or None for auto-detect. Strips a BCP-47
-    region/script suffix ("en-US" -> "en", "zh-Hans" -> "zh") and drops
-    anything Whisper doesn't recognise rather than letting transcribe()
-    raise (which produced a silent no-output failure).
-    """
-    if not code:
-        return None
-    # Comma/space separated values (a yt-dlp multi-value code like
-    # "zh-Hans,zh-CN" or "pt,pt-BR,pt-PT") are in the source's own
-    # preference order; each value is one BCP-47 tag whose ONLY language
-    # subtag is its first "-" component ("en" of "en-US", "zh" of
-    # "zh-Hans"). Later components are regions/scripts — treating them as
-    # languages would turn a rejected "xx-BR" into Breton. Return the
-    # first tag Whisper accepts, aliases included; an unrecognised leading
-    # tag (a legacy "iw,he" pair, an experimental "xx,en") must not
-    # shadow a valid later alternative.
-    normalized = code.strip().lower().replace("_", "-").replace(" ", ",")
-    for value in normalized.split(","):
-        language = value.split("-", 1)[0]
-        if not language:
-            continue
-        candidate = _LANG_ALIASES.get(language, language)
-        if candidate in _WHISPER_LANGS:
-            return candidate
-    return None
-
 
 logger = logging.getLogger(__name__)
 
@@ -1629,9 +1567,13 @@ def _protect_existing_checkpoint(
     the checkpoint and are skipped. A failure to keep it aside propagates and
     stops the task.
     """
-    if _clip_timestamps_arg(task) is not None:
+    if _clip_timestamps_arg(task) is not None or getattr(task, "retry_output_id", ""):
         return
     if not _checkpoint.has_checkpoint(task.file_path):
+        return
+    if getattr(task, "preserve_existing_run", False):
+        kept = _keep_checkpoint_aside(task, "starting a separate run", log_cb)
+        log(f"Kept the earlier checkpoint aside ({kept}) before starting fresh.", log_cb)
         return
     data = _checkpoint.load_checkpoint(task.file_path)
     if data is None:
@@ -1646,6 +1588,20 @@ def _protect_existing_checkpoint(
         f"it is kept aside ({kept}) and the run starts fresh.",
         log_cb,
     )
+
+
+def _preserves_earlier_run(task: TranscriptionTask) -> bool:
+    return bool(getattr(task, "preserve_existing_run", False) or getattr(task, "retry_output_id", ""))
+
+
+def _clear_finished_checkpoint(task: TranscriptionTask) -> None:
+    if _preserves_earlier_run(task):
+        if receipt := getattr(task, "resume_checkpoint_id", ""):
+            _checkpoint.delete_checkpoint(task.file_path, expected_resume_id=receipt)
+        elif owner := getattr(task, "run_id", ""):
+            _checkpoint.delete_checkpoint(task.file_path, expected_owner=owner)
+    else:
+        _checkpoint.delete_checkpoint(task.file_path)
 
 
 def _checkpoint_track_problem(task: TranscriptionTask, data: dict[str, Any]) -> str:
@@ -1758,6 +1714,8 @@ def _write_periodic_checkpoint(
             repair_name=getattr(task, "repair_name", None),
             repair_identity=getattr(task, "repair_identity", None),
             resume_id=resume_id,
+            owner_run_id=getattr(task, "run_id", ""),
+            protect_foreign=_preserves_earlier_run(task),
             requested_language=getattr(task, "language", None) or "",
             expected_resume_id=(getattr(task, "resume_checkpoint_id", "") or selected) if selected else "",
         )
@@ -1788,9 +1746,15 @@ def _save_partial_subtitles(
     Never raises: a failed write is logged and the original error still
     reaches the caller.
     """
-    path = os.path.splitext(task.file_path)[0] + ".partial.srt"
     part: str | None = None
     try:
+        retry_id = getattr(task, "retry_output_id", "")
+        stem = task_output_stem(task.file_path, retry_id)
+        if not retry_id and getattr(task, "preserve_existing_run", False):
+            from uuid import uuid4
+
+            stem += f".relocated-{task.run_id or uuid4().hex[:16]}"
+        path = stem + ".partial.srt"
         _enforce_audio_end(task, segments, log_cb=log_cb)
         try:
             bounded = _segments_for_writer(segments, getattr(task, "_audio_end", None), "srt", source=task.file_path)
@@ -1824,87 +1788,6 @@ def has_resumable_checkpoint(source_path: str) -> bool:
     decide whether to surface a "Resume" right-click entry.
     """
     return _checkpoint.has_checkpoint(source_path)
-
-
-def _render_filename_template(
-    template: str,
-    *,
-    base: str,
-    ext: str,
-    lang: str = "",
-    speaker_count: int = 0,
-    date: str | None = None,
-) -> str:
-    """Expand the ``output_filename_template`` config string.
-
-    Tokens supported: ``{base}``, ``{ext}``, ``{lang}``, ``{date}``,
-    ``{speaker_count}``. Missing tokens silently render as empty. Any
-    other ``{name}`` token is preserved verbatim so a typo doesn't
-    yield a confusing FileNotFound at write time.
-
-    Safety:
-      * Positional ``{0}`` (or any IndexError-raising shape) falls
-        back to the legacy ``"{base}.{ext}"`` layout.
-      * Malformed templates (unbalanced braces, attribute access)
-        fall back to the legacy layout — a corrupt config never
-        blocks a write.
-      * Path-traversal is rejected after render: the resolved
-        absolute path must stay under the directory of ``base``.
-        ``../etc/passwd.srt`` and similar escapes fall back to the
-        legacy layout.
-
-    ``base`` is the input-file stem *with* its directory prefix. That
-    keeps writes next to the source media by default; the user can
-    still pull files into a sibling folder by prefixing with e.g.
-    ``"transcripts/{base}.{ext}"`` — split paths are honoured by the
-    later ``os.makedirs(dirname, exist_ok=True)``.
-    """
-    import datetime as _dt
-
-    fields: dict[str, str] = {
-        "base": base,
-        "ext": ext,
-        "lang": (lang or "").strip(),
-        "speaker_count": str(int(speaker_count)) if speaker_count else "",
-        "date": date if date is not None else _dt.date.today().isoformat(),
-    }
-
-    class _Fmt(dict):
-        def __missing__(self, key: str) -> str:
-            # Preserve unknown tokens verbatim so the user can see the
-            # typo rather than getting a silent ENOENT.
-            return "{" + key + "}"
-
-    legacy = f"{base}.{ext}"
-    try:
-        rendered = template.format_map(_Fmt(fields))
-    except (IndexError, KeyError, ValueError, TypeError, AttributeError):
-        # Malformed template (unbalanced braces, positional `{0}`,
-        # attribute access in a token, etc.). Fall back to the safe
-        # legacy layout so a corrupt config never blocks a write.
-        return legacy
-
-    # Path-traversal guard. ``base`` always has a directory prefix
-    # (the source media's folder); a rendered path that resolves
-    # outside that root means the template tried to escape via
-    # ``../`` segments. Reject and fall back rather than write into
-    # an unintended location.
-    try:
-        base_dir = os.path.dirname(os.path.abspath(base)) or os.path.abspath(".")
-        rendered_abs = os.path.abspath(rendered)
-        # On Windows os.path.commonpath rejects mixed-drive args; in
-        # that case the template is clearly escaping (different drive
-        # letter than base) — fall back.
-        try:
-            common = os.path.commonpath([base_dir, rendered_abs])
-        except ValueError:
-            return legacy
-        if os.path.normcase(common) != os.path.normcase(base_dir):
-            return legacy
-    except (OSError, ValueError):
-        return legacy
-
-    return rendered
 
 
 def _indexed_path(path: str, index: int) -> str:
@@ -1986,7 +1869,7 @@ def _retry_output_destination(
         folder = tempfile.mkdtemp(prefix="exports-", dir=Path(recovery_path).parent)
         retry = _write_outputs_impl(
             os.path.join(folder, "transcript"), segments_data, audio_path, formats,
-            **writer_options, template="{base}.{ext}",
+            **{**writer_options, "template": "{base}.{ext}"},
         )
     except Exception as retry_error:
         logger.warning("Could not export in the recovery folder: %s", retry_error)
@@ -2012,8 +1895,11 @@ def _write_task_outputs(
         kwargs["audio_track"] = ordinal
     if getattr(task, "repair_name", None):
         kwargs["audio_repaired"] = True
-    if getattr(task, "resume_from_checkpoint", ""):
+    if getattr(task, "resume_from_checkpoint", "") or _preserves_earlier_run(task):
         kwargs["preserve_existing"] = True
+    if getattr(task, "retry_output_id", ""):
+        # A custom template can omit the source stem entirely.
+        kwargs["template"] = "{base}.{ext}"
     try:
         written = _write_outputs(base, segments_data, audio_path, formats, **kwargs)
     except _OutputRecoveryError as error:
@@ -2075,6 +1961,7 @@ def _write_outputs(
     audio_track: int | None = None,
     audio_repaired: bool = False,
     preserve_existing: bool = False,
+    template: str | None = None,
 ) -> list[str]:
     """Keep the completed transcript if normal output publication fails.
 
@@ -2088,7 +1975,7 @@ def _write_outputs(
             base, segments_data, audio_path, formats, lang=lang,
             speaker_count=speaker_count, chapters=chapters, audio_end=audio_end,
             audio_track=audio_track, audio_repaired=audio_repaired,
-            preserve_existing=preserve_existing,
+            preserve_existing=preserve_existing, template=template,
         )
     except Exception as error:
         # Per-format failures can wrap the backend's OOM in RuntimeError.
@@ -2210,7 +2097,7 @@ def _write_outputs_impl(
     # previous output: name.srt + name.json become name (1).srt +
     # name (1).json together (a consistent set, not mismatched indices).
     planned: list[tuple[str, str]] = []
-    smtv_moved = False
+    smtv_moved = preserve_existing
     for fmt_name in requested_known:
         if fmt_name not in available:
             continue
@@ -3395,7 +3282,7 @@ def _checked_whisper_task(task: "TranscriptionTask", backend_name: str) -> str:
 
 def _task_output_base(task: "TranscriptionTask") -> str:
     """Output path stem next to the source; a translate run gets ``.en-translated``."""
-    base = os.path.splitext(task.file_path)[0]
+    base = task_output_stem(task.file_path, getattr(task, "retry_output_id", ""))
     if _translate.normalise_task(getattr(task, "whisper_task", None)) == _translate.TASK_TRANSLATE:
         return _translate.translated_base(base)
     return base
@@ -4427,7 +4314,7 @@ def transcribe(
         # to the whole file with no clip marker), so deleting here would
         # wipe an unrelated partial from a cancelled whole-file job.
         if clip is None:
-            _checkpoint.delete_checkpoint(task.file_path)
+            _clear_finished_checkpoint(task)
 
         progress.finish()
 
@@ -4639,7 +4526,7 @@ def _transcribe_via_alt_backend(
             transcription_completed=True,
         )
 
-    base = os.path.splitext(task.file_path)[0]
+    base = _task_output_base(task) if getattr(task, "retry_output_id", "") else os.path.splitext(task.file_path)[0]
     # Defensive str cast: backends may emit None for language when
     # they couldn't detect. The faster_whisper path already
     # normalises via str(getattr(info, "language", "") or "")
@@ -4686,7 +4573,7 @@ def _transcribe_via_alt_backend(
     # run never writes a checkpoint, so deleting would wipe an unrelated
     # whole-file partial (same key, no clip marker).
     if not is_clipped:
-        _checkpoint.delete_checkpoint(task.file_path)
+        _clear_finished_checkpoint(task)
     # Cloud backend only: accumulate the transcribed minutes locally so
     # the Advanced dialog can show usage. The dollar free-credit balance
     # is NOT readable from an API key, so this local minute counter is

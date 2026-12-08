@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import socket
 import time
+from tkinter import ttk
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -305,6 +306,42 @@ def _all_widgets(widget):
         yield from _all_widgets(child)
 
 
+@pytest.mark.parametrize("from_help", [False, True])
+def test_check_privacy_returns_the_grab_only_to_its_previous_owner(tk_root, from_help):
+    from app.app import App
+
+    tk_root.deiconify()
+    tk_root.app_config = {}
+    tk_root.post_to_main = lambda fn: tk_root.after(0, fn)
+    dialog = qs.QuickStartDialog(
+        tk_root, {}, on_done=lambda _choice: None, probe=lambda: (_CPU, 4),
+        on_check_privacy=lambda owner: App.open_network_log(tk_root, owner),
+    )
+    privacy = next(
+        w for w in _all_widgets(dialog)
+        if isinstance(w, ttk.Button) and w.cget("text") == "Check privacy…"
+    )
+    tk_root.update()
+    dialog.grab_set()
+    if from_help:
+        # The Aqua menu can invoke Help while Quick start still holds the grab.
+        App.open_network_log(tk_root)
+    else:
+        privacy.invoke()
+    win = tk_root._network_log_window
+    _pump(tk_root, lambda: dialog.grab_current() is win, timeout=2)
+    assert App.open_network_log(tk_root) is win
+    win.destroy()
+    assert dialog.grab_current() is dialog
+
+    dialog.grab_release()
+    privacy.invoke()
+    win = tk_root._network_log_window
+    _pump(tk_root, lambda: dialog.grab_current() is win, timeout=2)
+    win.destroy()
+    assert dialog.grab_current() is None
+
+
 def test_finish_returns_the_choice_and_creates_the_folder(tk_root, tmp_path):
     out = tmp_path / "new" / "folder"
     dialog, results = _open(tk_root, {"download_folder": str(out)})
@@ -445,13 +482,14 @@ def test_app_start_falls_back_to_the_old_path_when_the_window_fails(monkeypatch)
     assert fake._quick_start_open is False
 
 
-def test_app_start_skips_the_window_for_an_existing_user(monkeypatch):
+def test_app_start_skips_the_window_for_an_existing_user(monkeypatch, isolated_config):
     import app.app as app_mod
 
+    isolated_config.write_text(json.dumps({"theme": "dark"}), encoding="utf-8")
     opened = MagicMock()
     monkeypatch.setattr(app_mod, "QuickStartDialog", opened)
     fake = SimpleNamespace(
-        app_config={"quick_start_enabled": True, "quick_start_done": True},
+        app_config=_load(),
         _ensure_hub_folder=MagicMock(), _quick_start_open=False,
     )
     app_mod.App._on_start(fake)  # type: ignore[arg-type]
@@ -496,6 +534,64 @@ def test_app_finish_saves_before_updating_the_widgets(monkeypatch, tmp_path):
     assert saved[-1]["whisper_model"] == "small" and saved[-1]["quick_start_done"] is True
     fake.download_folder_var.set.assert_called_once_with(str(tmp_path))
     fake._ensure_hub_folder.assert_not_called()
+
+
+def test_first_file_bar_opens_the_saved_result_once(tk_root, monkeypatch, tmp_path):
+    from tkinter import ttk
+
+    app_mod, fake, saved = _fake_app(monkeypatch, tmp_path)
+    app_type = app_mod.App
+    fake.nb = ttk.Notebook(tk_root)
+    fake.t1 = ttk.Frame(fake.nb)
+    fake.nb.add(fake.t1, text="Transcribe")
+    fake.nb.pack()
+    fake._closing = False
+    fake.queue = []
+    fake._has_finished_transcript = lambda: False
+    fake._check_first_file_history = lambda: app_type._check_first_file_history(fake)
+    fake._show_first_file_guidance = lambda has_history: app_type._show_first_file_guidance(fake, has_history)
+    checks, ui_calls = [], []
+    monkeypatch.setattr("core._threads.safe_thread", lambda target, **kwargs: checks.append(target))
+    fake.post_to_main = ui_calls.append
+    fake._hide_first_file_bar = lambda: app_type._hide_first_file_bar(fake)
+    fake._open_file = MagicMock()
+    fake._task_json_output = app_type._task_json_output
+    fake.open_sample_result = lambda task: app_type.open_sample_result(fake, task)
+    fake.browse = MagicMock()
+    bar = app_mod.FirstFileBar(
+        tk_root, on_pick=lambda: app_type._first_file_pick(fake),
+        on_open_result=lambda: app_type._first_file_open_result(fake),
+        on_dismiss=lambda: app_type._first_file_dismiss(fake),
+    )
+    fake._ensure_first_file_bar = lambda: bar
+    fake._first_file_bar = None
+    fake._first_file_result_task = None
+    choice = qs.QuickStartChoice("fa", "fast", str(tmp_path))
+
+    assert app_type._on_quick_start_done(fake, choice)
+    assert len(saved) == 1 and saved[0]["first_file_guidance_done"] is True
+    fake._first_file_bar = bar
+    assert not bar.visible
+    checks.pop()()
+    assert not bar.visible
+    ui_calls.pop()()
+    assert bar.visible
+    assert bar.action_button.cget("text") == "Transcribe your first file"
+    bar.action_button.invoke()
+    fake.browse.assert_called_once_with(start_transcription=True)
+
+    transcript = tmp_path / "گفتار (1).srt"
+    transcript.write_text("1\n00:00:00,000 --> 00:00:01,000\nسلام\n", encoding="utf-8")
+    task = app_mod.TranscriptionTask(str(tmp_path / "گفتار.wav"))
+    task.output_paths = [str(transcript)]
+    app_type.offer_first_file_result(fake, task)
+    assert bar.action_button.cget("text") == "Open result"
+    bar.action_button.invoke()
+    fake._open_file.assert_called_once_with(str(transcript))
+    assert not bar.visible
+    assert app_type._on_quick_start_done(fake, choice)
+    assert not checks
+    assert not bar.visible
 
 
 def test_app_finish_refreshes_the_engine_status_line(monkeypatch, tmp_path):

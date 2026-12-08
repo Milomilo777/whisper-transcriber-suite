@@ -28,7 +28,12 @@ class _Var:
 
 def _stub(var_value: bool, cfg: dict) -> SimpleNamespace:
     logs: list[str] = []
-    return SimpleNamespace(app_config=cfg, telemetry_opt_in_var=_Var(var_value), log=logs.append, logs=logs)
+    refreshed: list[bool] = []
+    return SimpleNamespace(
+        app_config=cfg, telemetry_opt_in_var=_Var(var_value), log=logs.append, logs=logs,
+        _refresh_network_log_window=lambda: refreshed.append(cfg["telemetry_opt_in"]),
+        refreshed=refreshed,
+    )
 
 
 def test_help_menu_has_the_stats_check_item_bound_to_the_config_key():
@@ -56,6 +61,7 @@ def test_menu_toggle_saves_the_choice(monkeypatch, on):
     assert stub.app_config["telemetry_opt_in"] is on
     assert saved == [{"telemetry_opt_in": on, "other": 1}]
     assert stub.logs and ("off" in stub.logs[-1]) is (not on)
+    assert stub.refreshed == [on]
 
 
 def test_menu_toggle_reports_a_failed_save(monkeypatch):
@@ -66,6 +72,7 @@ def test_menu_toggle_reports_a_failed_save(monkeypatch):
     stub = _stub(False, {"telemetry_opt_in": True})
     App._save_telemetry_pref(stub)  # type: ignore[arg-type]
     assert stub.logs == ["Could not save preference: disk full"]
+    assert stub.refreshed == [False]
 
 
 def test_failed_opt_in_keeps_telemetry_disabled(monkeypatch):

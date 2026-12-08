@@ -2,6 +2,28 @@
 
 All notable changes to this project. Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Preview, apply, and undo subtitle line breaks in the transcript viewer. SRT, WebVTT, and ASS exports
+  keep the breaks and preserve timing.
+- Locate a missing source file from a failed task and confirm its name and duration before starting a fresh run. Batch transcription checks that its output folders are writable before it starts.
+- Warn when a smaller Whisper model may fit available memory. After a memory failure, offer a confirmed retry that keeps the earlier saved progress and writes to a new output name.
+- Show a one-time "Transcribe your first file" bar after Quick start for new users, and offer "Open result" when their first transcription finishes. Also show a plain one-sentence next step when a model download fails.
+- Open the Network log from **Help → Check privacy…** or Quick start. See which settings may use the network
+  and follow the sample transcription steps in `docs/WORK_OFFLINE.md` to try the offline check.
+
+### Fixed
+
+- Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
+- Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
+- Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.
+- Show the memory warning even when no smaller model fits the estimate, and clear it when the model or engine changes.
+- Give model folder errors a clear next step and label the folder that could not be written.
+- Let first-file guidance wait briefly for a busy History database.
+- Show enabled network features in the privacy check. Mark stale connection checks and explain when live checks are available.
+
 ## [2.5.1] - 2026-12-07
 
 ### Changed

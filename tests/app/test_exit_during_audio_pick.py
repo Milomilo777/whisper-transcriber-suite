@@ -26,7 +26,7 @@ def _closing_during_pick(monkeypatch, fake: SimpleNamespace) -> None:
     monkeypatch.setattr(media_audio, "choose_queued_audio", _pick)
 
 
-def test_add_queues_nothing_after_the_teardown(monkeypatch, tmp_path) -> None:
+def test_add_queues_nothing_after_the_teardown(monkeypatch, tmp_path, run_batch_checks_inline) -> None:
     media = tmp_path / "clip.mp3"
     media.write_bytes(b"x")
     selected: list[object] = []
@@ -46,13 +46,14 @@ def test_add_queues_nothing_after_the_teardown(monkeypatch, tmp_path) -> None:
     fake._same_job_active = lambda _task: False
     _closing_during_pick(monkeypatch, fake)
 
+    run_batch_checks_inline(fake)
     App.add(fake)  # type: ignore[arg-type]
 
     assert fake.queue == [], "nothing may be queued once the app is closing"
     assert selected == []
 
 
-def test_bulk_enqueue_skips_the_post_teardown_refresh(monkeypatch, tmp_path) -> None:
+def test_bulk_enqueue_skips_the_post_teardown_refresh(monkeypatch, tmp_path, run_batch_checks_inline) -> None:
     media = tmp_path / "clip.mp3"
     media.write_bytes(b"x")
     refreshed: list[bool] = []
@@ -71,8 +72,6 @@ def test_bulk_enqueue_skips_the_post_teardown_refresh(monkeypatch, tmp_path) -> 
     fake._same_job_active = lambda _task: False
     _closing_during_pick(monkeypatch, fake)
 
-    count = App._bulk_enqueue(fake, [str(media)])  # type: ignore[arg-type]
-
-    assert count == 0
+    App._bulk_enqueue(run_batch_checks_inline(fake), [str(media)])  # type: ignore[arg-type]
     assert fake.queue == []
     assert refreshed == [], "no tree rebuild (or other Tk work) after the teardown"

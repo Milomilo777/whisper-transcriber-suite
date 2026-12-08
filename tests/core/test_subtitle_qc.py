@@ -559,3 +559,169 @@ def test_repeated_casefold_nfc():
 ])
 def test_line_break_handles_runs_of_spaces(text, limit, expected):
     assert subtitle_qc.suggest_line_break(text, limit, 2) == expected
+
+
+# --- applying line-break suggestions ----------------------------------------
+
+
+_BIDI_CONTROLS = frozenset({
+    "\u200e", "\u200f", "\u202a", "\u202b", "\u202c", "\u202d", "\u202e",
+    "\u2066", "\u2067", "\u2068", "\u2069",
+})
+
+
+@pytest.mark.parametrize(("language", "text", "spaced"), [
+    ("en", "The quick brown fox jumps over the lazy dog and runs away", True),
+    ("zh", "今天天气非常好我们一起去公园散步吧", False),
+    ("ja", "今日はとても良い天気なので公園を散歩しましょう", False),
+    ("fa", "سلام دوستان عزیز امروز می‌خواهیم درباره ابزار Whisper صحبت کنیم", True),
+])
+def test_check_segments_attaches_suggestion_and_apply_preserves_content(language, text, spaced):
+    split_at = {"zh": 7, "ja": 14}.get(language)
+    tokens = [text[:split_at], text[split_at:]] if split_at is not None else text.split()
+    words = [{"start": float(i), "end": float(i + 1), "word": token, "probability": 0.9}
+             for i, token in enumerate(tokens)]
+    segments = [{
+        "start": 1.0,
+        "end": 6.0,
+        "text": text,
+        "speaker": "Speaker 1",
+        "words": deepcopy(words),
+    }]
+    original = deepcopy(segments)
+    limits = subtitle_qc.limits_for_language(language)
+
+    issues = subtitle_qc.check_segments(segments, limits=limits)
+    long_issues = [i for i in issues if i.code == "line_too_long"]
+    assert len(long_issues) == 1
+    issue = long_issues[0]
+    assert issue.suggestion is not None
+    assert len(issue.suggestion) == 2
+
+    updated = subtitle_qc.apply_line_break(segments, issue.index, issue.suggestion)
+
+    # Original segments are never mutated.
+    assert segments == original
+
+    # Timings, words and metadata are unchanged.
+    assert updated[0]["start"] == 1.0
+    assert updated[0]["end"] == 6.0
+    assert updated[0]["speaker"] == "Speaker 1"
+    assert updated[0]["words"] == words
+
+    new_text = updated[0]["text"]
+    assert new_text.count("\n") == 1
+    assert "\n\n" not in new_text
+    assert not any(ch in _BIDI_CONTROLS for ch in new_text)
+
+    # No word/character lost, duplicated or reordered.
+    if spaced:
+        assert " ".join(new_text.split()) == " ".join(text.split())
+    else:
+        assert new_text.replace("\n", "") == text
+
+    # Applying the break resolves the line_too_long issue.
+    after_issues = subtitle_qc.check_segments(updated, limits=limits)
+    assert not any(i.code == "line_too_long" for i in after_issues)
+
+
+def test_apply_line_breaks_batch_and_errors():
+    segments = [
+        {"start": 0.0, "end": 5.0, "text": "The quick brown fox jumps over the lazy dog and runs away"},
+        {"start": 5.5, "end": 7.0, "text": "Short cue"},
+        {"start": 7.5, "end": 12.0, "text": "a" * 50},  # unbreakable single word
+        {"start": 12.5, "end": 17.0, "text": "Another long subtitle line that fits cleanly on two lines"},
+    ]
+    original = deepcopy(segments)
+    issues = subtitle_qc.check_segments(segments)
+
+    updated, count = subtitle_qc.apply_line_breaks(segments, issues)
+    assert segments == original
+    assert count == 2
+    assert updated[0]["text"].count("\n") == 1
+    assert updated[1]["text"] == "Short cue"
+    assert updated[2]["text"] == "a" * 50
+    assert updated[3]["text"].count("\n") == 1
+
+    with pytest.raises(IndexError):
+        subtitle_qc.apply_line_break(segments, 99, ("a", "b"))
+    with pytest.raises(ValueError):
+        subtitle_qc.apply_line_break(segments, 0, ("only one line",))
+
+
+def test_line_break_respects_aligned_cjk_word_boundaries():
+    tokens = ["今天天气非常好", "我们一起去", "公园散步吧"]
+    seg = {"start": 1.0, "end": 5.0, "text": "".join(tokens),
+           "words": [{"word": token} for token in tokens]}
+    issue = next(i for i in subtitle_qc.check_segments([seg], language="zh")
+                 if i.code == "line_too_long")
+    assert issue.suggestion == (tokens[0], "".join(tokens[1:]))
+
+    seg["words"] = [{"word": seg["text"]}]
+    issue = next(i for i in subtitle_qc.check_segments([seg], language="zh")
+                 if i.code == "line_too_long")
+    assert issue.suggestion is None
+
+
+@pytest.mark.parametrize("parts, separator", [(('甲乙丙丁，', '戊己庚辛'), ''), (('hello', 'world'), ' ')])
+def test_line_break_never_splits_an_aligned_timed_token(parts, separator):
+    left, right = parts
+    text = separator.join(parts)
+    seg = {"start": 0.0, "end": 2.0, "text": text,
+           "words": [{"word": text, "start": 0.0, "end": 2.0}]}
+
+    def suggestion():
+        return next(i.suggestion for i in subtitle_qc.check_segments([seg], QcLimits(max_line_chars=5))
+                    if i.code == "line_too_long")
+
+    assert suggestion() is None
+    seg["words"] = [{"word": left, "start": 0.0, "end": 1.0},
+                    {"word": right, "start": 1.0, "end": 2.0}]
+    assert suggestion() == parts
+
+
+@pytest.mark.parametrize("newline", ["\r", "\r\n", "\n"])
+def test_qc_counts_explicit_lines_like_subtitle_writers(newline):
+    seg = {"start": 0.0, "end": 4.0, "text": newline.join(["alpha", "bravo", "delta"])}
+    issues = subtitle_qc.check_segments([seg], limits=QcLimits(max_line_chars=5))
+    assert [i.code for i in issues] == ["too_many_lines"]
+
+
+def test_line_break_accepts_tabs_between_words():
+    assert subtitle_qc.suggest_line_break("hello\tworld", 5) == ["hello", "world"]
+
+
+def test_line_break_cannot_separate_kana_from_combining_dakuten():
+    assert subtitle_qc.suggest_line_break("あか\u3099AB", 2) is None
+
+
+@pytest.mark.parametrize(("text", "limit"), [
+    ("a" * 30 + " " + "\u00a0" * 15, 42),
+    ("\u00a0 " + "a" * 32, 32),
+])
+def test_break_suggestion_cannot_make_a_whitespace_only_line(text, limit):
+    assert subtitle_qc.suggest_line_break(text, limit) is None
+
+
+def test_cjk_without_aligned_words_only_wraps_at_safe_separators():
+    seg = {"start": 0.0, "end": 4.0, "text": "今天天气非常好我们一起去公园散步吧"}
+
+    def suggestion():
+        return next(i.suggestion for i in subtitle_qc.check_segments([seg], language="zh")
+                    if i.code == "line_too_long")
+
+    assert suggestion() is None
+    seg["text"] = "今天天气非常好，我们一起去公园散步吧"
+    assert suggestion() == ("今天天气非常好，", "我们一起去公园散步吧")
+
+
+def test_single_and_batch_breaks_refuse_stale_suggestion():
+    original = "The quick brown fox jumps over the lazy dog and runs away"
+    seg = {"start": 0.0, "end": 5.0, "text": original}
+    issues = subtitle_qc.check_segments([seg])
+    suggestion = next(i.suggestion for i in issues if i.code == "line_too_long")
+    assert suggestion is not None
+    revised = [{**seg, "text": original.replace("fox", "cat")}]
+    with pytest.raises(ValueError):
+        subtitle_qc.apply_line_break(revised, 0, suggestion)
+    assert subtitle_qc.apply_line_breaks(revised, issues) == (revised, 0)

@@ -22,7 +22,13 @@ Writing targets ASS (``ScriptType: v4.00+``) only. The parser in
 """
 from __future__ import annotations
 
-from .base import coerce_seconds, karaoke_tokens, normalize_text, replace_lone_surrogates, time_ticks
+from .base import (
+    coerce_seconds,
+    karaoke_tokens_with_breaks,
+    normalize_subtitle_text,
+    normalize_text,
+    time_ticks,
+)
 
 #: Playback resolution the default style is designed against. Players
 #: scale relative to this, so stating it keeps the subtitle the same
@@ -124,11 +130,11 @@ def _karaoke_payload(seg: dict, *, fill_end: bool = False) -> str:
     """
     # Only a word list that still spells the (possibly edited) text is
     # usable: a segment whose text was edited after transcription keeps its
-    # old words, so the text is written instead. karaoke_tokens also skips
-    # non-dict entries and blank tokens from hand-edited JSON.
-    tokens = karaoke_tokens(seg)
+    # old words, so the text is written instead. karaoke_tokens_with_breaks also
+    # skips non-dict entries and blank tokens from hand-edited JSON.
+    tokens = karaoke_tokens_with_breaks(seg)
     if tokens is None:
-        return escape_ass_text(normalize_text(seg.get("text", "")))
+        return escape_ass_text(normalize_subtitle_text(seg.get("text", "")))
 
     seg_start = coerce_seconds(seg.get("start"))
     seg_end = max(seg_start, coerce_seconds(seg.get("end"), seg_start))
@@ -137,7 +143,7 @@ def _karaoke_payload(seg: dict, *, fill_end: bool = False) -> str:
 
     parts: list[str] = []
     emitted = False
-    for index, (w, token, space_before) in enumerate(tokens):
+    for index, (w, token, sep_before) in enumerate(tokens):
         start = coerce_seconds(w.get("start"), cursor_cs / 100)
         end = coerce_seconds(w.get("end"), start)
         if end < start:
@@ -148,16 +154,21 @@ def _karaoke_payload(seg: dict, *, fill_end: bool = False) -> str:
         if fill_end and index == len(tokens) - 1:
             next_cs = end_cs
         dur_cs = next_cs - cursor_cs
-        # Separate words with a real space BEFORE the tag, so the
-        # highlight boundary lands between words rather than inside one;
-        # only where the text has a space (CJK words carry none).
-        sep = " " if emitted and space_before else ""
+        # Separate words with a real space (or ASS hard break \N) BEFORE the
+        # tag, so the highlight boundary lands between words rather than inside
+        # one; only where the text has a separator (CJK words carry none).
+        if not emitted or not sep_before:
+            sep = ""
+        elif sep_before == "\n":
+            sep = "\\N"
+        else:
+            sep = " "
         parts.append(f"{sep}{{\\k{dur_cs}}}{escape_ass_text(token)}")
         cursor_cs = next_cs
         emitted = True
 
     if not emitted:
-        return escape_ass_text(normalize_text(seg.get("text", "")))
+        return escape_ass_text(normalize_subtitle_text(seg.get("text", "")))
     return "".join(parts)
 
 

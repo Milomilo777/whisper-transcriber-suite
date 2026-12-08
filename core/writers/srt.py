@@ -10,7 +10,7 @@ from __future__ import annotations
 from .base import (
     escape_cue_separator,
     fmt_srt_time,
-    normalize_text,
+    normalize_subtitle_text,
     prepare_cues,
     speaker_prefix,
 )
@@ -21,7 +21,7 @@ def write(segments: list[dict], audio_path: str = "") -> str:
         # escape_cue_separator: literal "-->" in the payload would
         # collide with SRT's own time-code separator and confuse
         # downstream parsers.
-        text = escape_cue_separator(normalize_text(seg.get("text", "")))
+        text = escape_cue_separator(normalize_subtitle_text(seg.get("text", "")))
         if not text:
             # An empty payload line ends the cue early in strict parsers
             # and shows nothing; ASS and ELAN skip blank segments too.

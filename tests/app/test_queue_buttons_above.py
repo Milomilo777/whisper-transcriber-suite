@@ -59,3 +59,44 @@ def test_the_failure_line_sits_under_the_buttons(app) -> None:
     order = _packed(app)
     assert app.queue_failure_label in order
     assert order.index(app.queue_failure_label) == order.index(app.queue_action_bar) + 1
+
+
+def test_smaller_model_retry_is_visible_and_requires_confirmation(app, monkeypatch) -> None:
+    job = TranscriptionTask("talk.mp3")
+    job.status = "error"
+    job.error_reason = "Ran out of memory"
+    job.failed_backend = "faster_whisper"
+    job.failed_model = "large-v3"
+    job.failure_clue = {"exception_family": "MemoryError"}
+    app.app_config["transcribe_backend"] = "faster_whisper"
+    app.queue.append(job)
+    app.refresh()
+    app.tree.selection_set(app.tree.get_children()[0])
+    app._update_queue_action_bar()
+    assert app.queue_smaller_model_button in _packed(app)
+
+    def switch(slug: str) -> bool:
+        app.app_config["whisper_model"] = slug
+        return True
+
+    monkeypatch.setattr(app, "_switch_transcribe_model", switch)
+    monkeypatch.setattr(app, "_ensure_transcribe_ready", lambda: True)
+    monkeypatch.setattr("app.app.messagebox.askyesno", lambda *args, **kwargs: False)
+    app.queue_smaller_model_button.invoke()
+    assert app.queue == [job]
+
+    monkeypatch.setattr("app.app.messagebox.askyesno", lambda *args, **kwargs: True)
+    app.queue_smaller_model_button.invoke()
+    assert len(app.queue) == 2
+    retry = app.queue[1]
+    assert retry.retry_model == ("faster_whisper", "faster-whisper-large-v3-turbo")
+    assert retry.retry_output_id and not retry.resume
+
+
+def test_low_memory_banner_can_be_dismissed(app) -> None:
+    assert not app.low_memory_banner.winfo_manager()
+    app.show_low_memory_warning("large-v3", "small")
+    assert app.low_memory_banner.winfo_manager() == "pack"
+    assert "small" in app.low_memory_banner_var.get().lower()
+    app._dismiss_low_memory_warning()
+    assert not app.low_memory_banner.winfo_manager()

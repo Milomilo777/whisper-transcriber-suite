@@ -290,6 +290,7 @@
    "Copy MCP setup",
    "Check for updates...",
    "Usage statistics",
+   "Check privacy…",
    "Report a problem…",
    "About"
   ],
@@ -309,6 +310,7 @@
    "Remove"
   ],
   "queue_menu_error": [
+   "Locate file…",
    "Re-run",
    "Remove"
   ],

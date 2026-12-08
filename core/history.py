@@ -885,6 +885,17 @@ class HistoryDB:
             ).fetchall()
             return [str(row[0] or "") for row in rows]
 
+    def has_finished_transcription(self, *, before: int | None = None) -> bool:
+        """Read committed history without borrowing the shared write connection."""
+        uri = _read_only_uri(str(self.path.absolute()))
+        with closing(sqlite3.connect(uri, uri=True, timeout=0.2)) as conn:
+            row = conn.execute(
+                "SELECT 1 FROM transcriptions WHERE status='finished' "
+                "AND (? IS NULL OR finished_at IS NULL OR finished_at < ?) LIMIT 1",
+                (before, before),
+            ).fetchone()
+            return row is not None
+
     def list_interrupted_transcriptions(self, limit: int = 1000) -> list[dict[str, Any]]:
         """Every ``interrupted`` row, newest first, however old.
 

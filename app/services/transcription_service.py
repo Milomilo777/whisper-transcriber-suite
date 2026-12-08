@@ -17,6 +17,8 @@ import threading
 import time
 import unicodedata
 from collections import Counter, deque
+from collections.abc import Mapping
+from dataclasses import dataclass
 from queue import Empty
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -27,7 +29,7 @@ from core._errors import OUT_OF_MEMORY_NOTE
 from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs
 from core._proc import stop_transcription_tree as kill_process_tree
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
-from core.task import task_run_options
+from core.task import TranscriptionTask, apply_run_options, task_output_stem, task_run_options
 from core.media_audio import audio_ordinal
 from core.translate_task import TRANSLATED_SUFFIX
 
@@ -109,8 +111,7 @@ _MAX_HISTORY_INSERT_ATTEMPTS = 60
 def output_formats_for(task: Any, configured: Any) -> list[str]:
     """The formats *task* writes: the current selection, plus ``srt`` when
     a "Make subtitled video" download waits to burn this run's SRT."""
-    comparison_formats = getattr(task, "output_formats", None) if getattr(task, "comparison_source", None) else None
-    formats = list(comparison_formats or configured or ["srt", "json"])
+    formats = list(getattr(task, "output_formats", None) or configured or ["srt", "json"])
     if (
         getattr(getattr(task, "source_download", None), "make_subbed_video", False)
         and "srt" not in formats
@@ -151,11 +152,95 @@ def failure_reason(file_path: str, message: object) -> str:
     if name and not is_media_file(file_path):
         return _("{name} could not be read as audio or video.", name=name)
     text = _short_message(message)
+    if text == "The smaller model changed. Choose Retry with a smaller model again.":
+        return _("The smaller model changed. Choose Retry with a smaller model again.")
+    if text == "Saved progress belongs to a different or unknown run.":
+        return _("Saved progress belongs to a different or unknown run.")
     return _("Transcription failed: {message}", message=text) if text else ""
 
 
 # Engines that send the audio to a web service (core.backends): they report no device.
 CLOUD_BACKENDS = frozenset({"cloud_stt", "google_cloud_stt", "nvidia_asr"})
+
+# Closed failure codes indicating the worker ran out of RAM or GPU VRAM.
+MEMORY_FAILURE_CODES = frozenset({
+    "worker_os_memory_exhausted",
+    "ct2_bad_alloc",
+    "ct2_cpu_oom",
+    "numpy_alloc_failed",
+    "cuda_out_of_memory",
+})
+
+
+def is_memory_failure(task: Any) -> bool:
+    """True when ``task`` failed due to running out of memory (RAM or VRAM)."""
+    if getattr(task, "status", "") != "error":
+        return False
+    clue = getattr(task, "failure_clue", None)
+    if isinstance(clue, Mapping) and (
+        clue.get("exception_family") == "MemoryError"
+        or clue.get("observed_code") in MEMORY_FAILURE_CODES
+    ):
+        return True
+    return getattr(task, "error_reason", "") == OUT_OF_MEMORY_NOTE
+
+
+@dataclass(frozen=True)
+class SmallerModelRetryPlan:
+    """Plan for retrying a memory-failed job with a smaller Whisper model."""
+
+    backend: str
+    smaller_model: str
+    model_name: str
+
+
+def plan_smaller_model_retry(
+    task: TranscriptionTask, config: dict[str, Any],
+) -> SmallerModelRetryPlan | None:
+    """Choose a smaller model using the engine and model that actually failed."""
+    from core.backends.availability import normalise_engine
+    from core.hardware import smaller_model_for
+    from core.model_manager import catalog_resolve_entry
+
+    backend = normalise_engine(config.get("transcribe_backend"))
+    if (
+        not is_memory_failure(task)
+        or backend not in ("faster_whisper", "mlx_whisper")
+        or backend != getattr(task, "failed_backend", "")
+    ):
+        return None
+    # Use the size of the model rather than free host RAM: a CUDA failure
+    # may have exhausted VRAM while plenty of host RAM is still available.
+    smaller = smaller_model_for(
+        getattr(task, "failed_model", ""),
+        translate=getattr(task, "whisper_task", "") == "translate",
+    )
+    entry = catalog_resolve_entry(config, smaller) if smaller else None
+    if smaller is None or entry is None:
+        return None
+    return SmallerModelRetryPlan(backend, smaller, entry["name"])
+
+
+def prepare_smaller_model_retry_task(
+    failed_task: TranscriptionTask, plan: SmallerModelRetryPlan,
+) -> TranscriptionTask:
+    """Build a fresh task with its own output stem and a worker-side checkpoint guard."""
+    from uuid import uuid4
+
+    new_task = TranscriptionTask(failed_task.file_path)
+    apply_run_options(new_task, task_run_options(failed_task))
+    new_task.language = failed_task.language
+    new_task.whisper_task = failed_task.whisper_task
+    new_task.open_when_done = failed_task.open_when_done
+    new_task.output_formats = list(failed_task.output_formats) if failed_task.output_formats else None
+    new_task.retry_output_id = uuid4().hex[:12]
+    new_task.retry_model = (plan.backend, plan.model_name)
+    new_task.retry_checkpoint_id = (
+        failed_task.resume_checkpoint_id or failed_task.resume_from_checkpoint
+    )
+    new_task.retry_checkpoint_owner = failed_task.run_id
+    task_settings.inherit(new_task, failed_task)
+    return new_task
 
 
 def _user_cancelled(task: Any) -> bool:
@@ -486,6 +571,7 @@ def transcribe_command(t: Any) -> dict[str, Any]:
         # Resume-from-cancellation flag (App.resume_task / crash-resume).
         "resume": bool(getattr(t, "resume", False)),
         **({"resume_from_checkpoint": checkpoint} if (checkpoint := getattr(t, "resume_from_checkpoint", "")) else {}),
+        **({"preserve_existing_run": True} if getattr(t, "preserve_existing_run", False) else {}),
         # Time-slice (Transcribe-tab range); the worker has its own task
         # object, so the bounds must cross the process boundary.
         "clip_start": getattr(t, "clip_start", None),
@@ -506,6 +592,12 @@ def transcribe_command(t: Any) -> dict[str, Any]:
         # against it. Optional for old workers — they ignore the extra key.
         "task_id": task_correlation_id(t),
         "run_id": getattr(t, "run_id", ""),
+        **({"retry_output_id": retry_id} if (retry_id := getattr(t, "retry_output_id", "")) else {}),
+        **({
+            "retry_model": list(retry_model),
+            "retry_checkpoint_id": t.retry_checkpoint_id,
+            "retry_checkpoint_owner": t.retry_checkpoint_owner,
+        } if (retry_model := getattr(t, "retry_model", None)) else {}),
     }
 
 
@@ -601,6 +693,8 @@ class TranscriptionService:
         # one is alive: set when a second worker failed to start, so a waiting
         # queue does not respawn a failing worker in a tight loop.
         self._spawn_hold_until: float = 0.0
+        # Show at most one pre-load advisory per batch, even with multiple workers.
+        self._low_memory_warned_batch: bool = False
 
     def _ensure_poll_scheduled(self) -> None:
         """Schedule poll() at most once; coalesces all callers."""
@@ -818,6 +912,19 @@ class TranscriptionService:
                 self._show_cpu_warning(False)
 
         app.after(250, _poll)
+
+    def _show_low_memory_warning(self, worker: dict[str, Any], event: dict[str, Any]) -> None:
+        app = self.app
+        if (self._low_memory_warned_batch or getattr(app, "_closing", False)
+                or worker.get("stale") or worker.get("shutdown_process")):
+            return
+        model, smaller = event.get("model"), event.get("smaller")
+        if not isinstance(model, str) or not isinstance(smaller, str) or not model or not smaller:
+            return
+        show = getattr(app, "show_low_memory_warning", None)
+        if callable(show):
+            show(model, smaller)
+            self._low_memory_warned_batch = True
 
     def _show_cpu_warning(self, downgraded: bool) -> None:
         app = self.app
@@ -1288,6 +1395,7 @@ class TranscriptionService:
         handed over) and a fresh worker loads the saved model. Returns how many
         workers were marked.
         """
+        self._low_memory_warned_batch = False
         marked = 0
         for worker in self.active_workers():
             worker["stale"] = True
@@ -1308,6 +1416,7 @@ class TranscriptionService:
         Ask a busy worker to checkpoint by cancelling before shutdown.
         App exit (cancel_running=True) gives that checkpoint more time.
         """
+        self._low_memory_warned_batch = False
         for worker in list(self.app.workers):
             worker.pop("restart_after_exit", None)
             if worker.pop("restart_ticket", None) is not None and worker.get("process") is None:
@@ -1555,6 +1664,10 @@ class TranscriptionService:
             paths = self._default_output_paths(task)
             if not paths:
                 return False
+            if getattr(task, "preserve_existing_run", False) and not getattr(task, "retry_output_id", ""):
+                # A relocated run shares the replacement's stem. A recent
+                # export at that stem can belong to the earlier run.
+                return False
             paths = _newest_output_set(
                 paths, task.file_path, not_before=not_before, previous_outputs=previous or (),
             )
@@ -1583,11 +1696,12 @@ class TranscriptionService:
     def _default_output_paths(self, task: Any) -> list[str]:
         file_path = getattr(task, "file_path", None)
         settings = getattr(task, "task_settings", None)
-        if not file_path or (isinstance(settings, dict) and (
+        retry_id = getattr(task, "retry_output_id", "")
+        if not file_path or (not retry_id and isinstance(settings, dict) and (
             settings.get("output_filename_template") or "{base}.{ext}"
         ) != "{base}.{ext}"):
             return []  # Custom names require the worker's authoritative paths.
-        base = os.path.splitext(file_path)[0]
+        base = task_output_stem(file_path, retry_id)
         if getattr(task, "whisper_task", "") == "translate":
             base += TRANSLATED_SUFFIX
         formats = getattr(task, "output_formats", None)
@@ -2115,6 +2229,8 @@ class TranscriptionService:
             try:
                 if event_type == "log":
                     app.model_status(event.get("message", ""))
+                elif event_type == "low_memory":
+                    self._show_low_memory_warning(worker, event)
                 elif event_type == "ready":
                     if (worker.get("shutdown_process") is worker.get("process") is not None
                             or worker.get("transport_failed")):
@@ -2337,12 +2453,17 @@ class TranscriptionService:
                                     )
                                 )
                                 _remember_failure_clue(failed, worker, event=event)
+                                failed.failed_model = str(worker.get("model_name") or "")
+                                failed.failed_backend = str(worker.get("spawn_backend") or "")
                                 # Kept for the Queue row and the history row; both
                                 # said only "error" before.
-                                failed.error_reason = (
-                                    _("The audio could not be decoded.")
-                                    if failed.can_repair_audio else failure_reason(failed.file_path, message)
-                                )
+                                if is_memory_failure(failed):
+                                    failed.error_reason = OUT_OF_MEMORY_NOTE
+                                else:
+                                    failed.error_reason = (
+                                        _("The audio could not be decoded.")
+                                        if failed.can_repair_audio else failure_reason(failed.file_path, message)
+                                    )
                                 if not getattr(failed, "recovery_note", ""):
                                     failed.recovery_note = _short_message(message)
                                 app.log(message)
@@ -2419,17 +2540,15 @@ class TranscriptionService:
                                     _mark_stopped_by_app(worker["task"])
                                 else:
                                     worker["task"].status = "error"
+                                    worker["task"].failed_model = str(worker.get("model_name") or "")
+                                    worker["task"].failed_backend = str(worker.get("spawn_backend") or "")
                                     _remember_failure_clue(worker["task"], worker,
                                                            event=event, site="parent.worker_exit", exit_code=code)
                                     worker["task"].error_reason = _(
                                         "The transcription stopped unexpectedly (exit code {code}); "
                                         "try the file again.", code=code,
                                     )
-                                    clue = getattr(worker["task"], "failure_clue", None) or {}
-                                    if clue.get("exception_family") == "MemoryError" or clue.get("observed_code") in {
-                                        "worker_os_memory_exhausted", "ct2_bad_alloc", "ct2_cpu_oom",
-                                        "numpy_alloc_failed", "cuda_out_of_memory",
-                                    }:
+                                    if is_memory_failure(worker["task"]):
                                         worker["task"].error_reason = OUT_OF_MEMORY_NOTE
                                     worker["task"].recovery_note = f"Transcription worker exited with code {code}"
                                     app.log(f"Transcription worker exited with code {code}")
@@ -2727,6 +2846,8 @@ class TranscriptionService:
             # this attempt with the previous attempt's failure.
             t.recovery_note = ""
             t.error_reason = ""
+            t.failed_model = ""
+            t.failed_backend = ""
             try:
                 t.failure_clue = None
                 t.resume_checkpoint_id = ""
@@ -3073,7 +3194,7 @@ class TranscriptionService:
                     # file) doesn't derive base='C:\my' and record bogus
                     # 'C:\my.srt' paths. Matches the base used everywhere
                     # the actual outputs are written (transcriber.py).
-                    base = os.path.splitext(task.file_path)[0]
+                    base = task_output_stem(task.file_path, getattr(task, "retry_output_id", ""))
                     if getattr(task, "whisper_task", "") == "translate":
                         base += TRANSLATED_SUFFIX
                     # What THIS run was dispatched to write (the snapshot
@@ -3089,7 +3210,8 @@ class TranscriptionService:
                     paths = [f"{base}.{extension_for(str(fmt))}" for fmt in formats]
                     paths = _newest_output_set(paths, task.file_path)
                 run_options = None
-                if getattr(task, "audio_track", None) is not None or getattr(task, "repair_name", None):
+                if (getattr(task, "audio_track", None) is not None or getattr(task, "repair_name", None)
+                        or getattr(task, "retry_output_id", "")):
                     run_options = task_run_options(task)
                 if terminal_status == "error" and getattr(task, "resume_checkpoint_id", ""):
                     run_options = {
@@ -3242,12 +3364,22 @@ class TranscriptionService:
         # The gentle star invitation counts real jobs only (not the sample clip)
         # and shows its bar when nothing else is running.
         if newly_finished and not getattr(task, "open_when_done", False):
+            if persisted and not getattr(task, "no_speech", False):
+                try:
+                    app.offer_first_file_result(task)
+                except Exception:  # noqa: BLE001 - the transcript is saved already
+                    logger.exception("Could not offer the first-file result")
             try:
                 app.note_job_success()
             except Exception:  # noqa: BLE001
                 logger.exception("Could not count the finished job")
         desktop_alert.job_ended(app, task)
         app.update_overall_progress()
+        if not any(
+            getattr(t, "status", "") in ("waiting", "running", "paused")
+            for t in (getattr(app, "queue", None) or ())
+        ):
+            self._low_memory_warned_batch = False
         if worker.get("transport_failed") or (
             worker.get("temporary") and worker.get("restart_after_exit") is None
             and not any(t.status == "waiting" for t in app.queue)
@@ -3358,7 +3490,8 @@ class TranscriptionService:
             if not paths and not json_path and getattr(task, "file_path", ""):
                 # Only legacy jobs without known paths need the default name.
                 # A different attempt can own it when this job has its own files.
-                cand_base = os.path.splitext(task.file_path)[0]
+                # Same stem the worker wrote, including a retry's isolated name.
+                cand_base = task_output_stem(task.file_path, getattr(task, "retry_output_id", ""))
                 if (
                     _translate.normalise_task(getattr(task, "whisper_task", None))
                     == _translate.TASK_TRANSLATE

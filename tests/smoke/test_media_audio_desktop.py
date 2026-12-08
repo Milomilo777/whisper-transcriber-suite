@@ -193,6 +193,7 @@ def test_desktop_transcribes_selected_and_repaired_audio(tmp_path, monkeypatch, 
             app.fv.set(str(path))
             _when_dialog_is_open(app, "Choose audio track", choose_track)
             app.add()
+            _pump_until(app, lambda: bool(app.queue) and app.queue[-1].file_path == str(path))
             task = app.queue[-1]
             _pump_until(app, lambda: task.status in ("finished", "error"))
             return task

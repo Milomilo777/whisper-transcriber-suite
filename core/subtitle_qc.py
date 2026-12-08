@@ -7,9 +7,11 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
+from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Any
 
-from core.writers.base import coerce_seconds
+from core.writers.base import coerce_seconds, karaoke_tokens, normalize_text
 
 
 @dataclass(frozen=True)
@@ -45,6 +47,8 @@ _INVISIBLE_CHARS = frozenset({
     '\u202A', '\u202B', '\u202C', '\u202D', '\u202E',
     '\u2066', '\u2067', '\u2068', '\u2069', '\uFEFF'
 })
+
+_CJK_BREAK_PUNCTUATION = frozenset("、。，！？；")
 
 
 def _is_cjk(ch: str) -> bool:
@@ -86,36 +90,53 @@ class QcIssue:
     message: str
     value: float | None
     limit: float | None
+    suggestion: tuple[str, ...] | None = None
 
 
-def suggest_line_break(text: str, max_line_chars: int, max_lines: int = 2) -> list[str] | None:
+def suggest_line_break(
+    text: str, max_line_chars: int, max_lines: int = 2,
+    *, word_boundaries: set[int] | None = None,
+) -> list[str] | None:
     """Suggests breaking a single line into two lines."""
-    if max_lines < 2:
+    if max_lines < 2 or "\n" in text or "\r" in text:
         return None
 
     full_len = visible_length(text)
     if full_len <= max_line_chars:
         return None
+    # Both lines must have content, including when the cue ends with Unicode
+    # whitespace that counts toward its visible length.
+    first_content = len(text) - len(text.lstrip())
+    content_end = len(text.rstrip())
 
     # Early exit: a break drops one run of spaces between two lines of at most max_line_chars, so
     # no break can exist when the text is longer than both lines plus its longest space run.
-    longest_space_run = max((len(m) for m in re.findall(" +", text)), default=0)
+    longest_space_run = max((len(m) for m in re.findall(r"[ \t]+", text)), default=0)
     if full_len > max_line_chars * 2 + longest_space_run:
         return None
 
     splits = []
     for i in range(1, len(text)):
-        if text[i] == ' ' and text[i-1] != ' ':
+        if not first_content < i < content_end:
+            continue
+        if text[i] in " \t" and text[i - 1] not in " \t":
             splits.append((i, True))
-        elif unicodedata.combining(text[i]) == 0:
-            # split before a CJK base char whose previous base char (skipping combining marks) is also CJK
+        elif _is_cjk(text[i]) and not unicodedata.category(text[i]).startswith("M"):
+            # Keep combining marks and variation selectors on the preceding base.
             prev_base = i - 1
-            while prev_base >= 0 and unicodedata.combining(text[prev_base]) != 0:
+            while prev_base >= 0 and unicodedata.category(text[prev_base]).startswith("M"):
                 prev_base -= 1
 
-            if prev_base >= 0 and _is_cjk(text[prev_base]) and _is_cjk(text[i]):
+            if prev_base >= 0 and (
+                text[prev_base] in _CJK_BREAK_PUNCTUATION
+                or (_is_cjk(text[prev_base]) and (word_boundaries is None or word_boundaries))
+            ):
                 splits.append((i, False))
 
+    # Separators can be inside an aligned timed token too.
+    if word_boundaries:
+        splits = [(i, is_space) for i, is_space in splits
+                  if len(normalize_text(text[:i])) in word_boundaries]
     if not splits:
         return None
 
@@ -130,7 +151,7 @@ def suggest_line_break(text: str, max_line_chars: int, max_lines: int = 2) -> li
 
         if is_space:
             end_space = i
-            while end_space < len(text) and text[end_space] == ' ':
+            while end_space < len(text) and text[end_space] in " \t":
                 end_space += 1
             end_spaces.append(end_space)
             prev = end_space
@@ -144,14 +165,14 @@ def suggest_line_break(text: str, max_line_chars: int, max_lines: int = 2) -> li
     min_diff = float('inf')
 
     len_l = 0
-    for idx, (i, is_space) in enumerate(splits):
+    for idx, (i, _) in enumerate(splits):
         len_l += chunk_lens[idx]
 
         skipped_len = end_spaces[idx] - i
         len_r = full_len - len_l - skipped_len
 
         # end_spaces[idx] == len(text): only trailing spaces follow, the second line would be empty
-        if len_l <= max_line_chars and len_r <= max_line_chars and end_spaces[idx] < len(text):
+        if 0 < len_l <= max_line_chars and 0 < len_r <= max_line_chars:
             diff = abs(len_l - len_r)
             if diff < min_diff or (diff == min_diff and len_l < best_len_l):
                 min_diff = diff
@@ -163,6 +184,17 @@ def suggest_line_break(text: str, max_line_chars: int, max_lines: int = 2) -> li
         len_l += skipped_len
 
     return best_break
+
+
+def _timed_word_boundaries(segment: dict) -> set[int]:
+    """Word ends in normalized text when the timestamps still align."""
+    tokens = karaoke_tokens(segment)
+    boundaries: set[int] = set()
+    end = 0
+    for _word, token, space_before in tokens or ():
+        end += len(token) + int(space_before)
+        boundaries.add(end)
+    return boundaries
 
 
 def _normalize_text_for_repeated(text: str) -> str:
@@ -268,7 +300,7 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
                 value=None, limit=None
             ))
         else:
-            lines = text.split('\n')
+            lines = text.replace('\r\n', '\n').replace('\r', '\n').split('\n')
             non_empty_lines = [line for line in lines if line.strip()]
             if len(non_empty_lines) > limits.max_lines:
                 issues.append(QcIssue(
@@ -280,15 +312,23 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
             longest_line = max((visible_length(line) for line in lines), default=0)
             if longest_line > limits.max_line_chars:
                 msg = f'Line is too long: {longest_line} characters (limit {limits.max_line_chars}).'
-                if len(lines) == 1:
-                    suggested = suggest_line_break(text, limits.max_line_chars, limits.max_lines)
+                suggestion: tuple[str, ...] | None = None
+                if len(lines) == 1 and isinstance(seg.get("text"), str):
+                    # Without usable word data, offer CJK breaks at punctuation
+                    # or spaces rather than guessing a break inside a word.
+                    suggested = suggest_line_break(
+                        text, limits.max_line_chars, limits.max_lines,
+                        word_boundaries=_timed_word_boundaries(seg),
+                    )
                     if suggested is not None:
                         msg += ' (a 2-line break fits)'
+                        suggestion = tuple(suggested)
 
                 issues.append(QcIssue(
                     index=i, code='line_too_long', severity='warning',
                     message=msg,
-                    value=longest_line, limit=limits.max_line_chars
+                    value=longest_line, limit=limits.max_line_chars,
+                    suggestion=suggestion,
                 ))
 
             norm_text = _normalize_text_for_repeated(text)
@@ -313,3 +353,69 @@ def summarize(issues: list[QcIssue]) -> dict[str, int]:
 
     # Sort keys
     return {k: counts[k] for k in sorted(counts.keys())}
+
+
+def _line_break_text(source: object, suggestion: Sequence[str]) -> str | None:
+    """Validate that the preview still only replaces a separator in this cue."""
+    if not isinstance(source, str) or "\r" in source or "\n" in source or len(suggestion) != 2:
+        return None
+    left, right = suggestion
+    if (not left.strip() or not right.strip() or len(left) + len(right) > len(source)
+            or not source.startswith(left) or not source.endswith(right)):
+        return None
+    separator = source[len(left):len(source) - len(right)]
+    if separator.strip(" \t"):
+        return None
+    return "\n".join(suggestion)
+
+
+def apply_line_break(
+    segments: Sequence[dict[str, Any]],
+    index: int,
+    suggestion: Sequence[str],
+) -> list[dict[str, Any]]:
+    """Return a new segment list with ``suggestion`` applied to ``segments[index]``.
+
+    Joins non-empty lines with a single ``"\\n"``. Input segments are never
+    mutated; ``start``, ``end``, ``words``, and all other metadata on the
+    segment are preserved unchanged.
+    """
+    if not 0 <= index < len(segments):
+        raise IndexError(f"Segment index {index} out of range.")
+    new_text = _line_break_text(segments[index].get("text"), suggestion)
+    if new_text is None:
+        raise ValueError("Line-break suggestion does not match the cue text.")
+    result = list(segments)
+    updated = dict(segments[index])
+    updated["text"] = new_text
+    result[index] = updated
+    return result
+
+
+def apply_line_breaks(
+    segments: Sequence[dict[str, Any]],
+    issues: Sequence[QcIssue],
+) -> tuple[list[dict[str, Any]], int]:
+    """Apply all line-break suggestions from ``issues`` in one pass.
+
+    Returns ``(new_segments, applied_count)``. Input segments are never
+    mutated; timings and ``words`` are preserved unchanged.
+    """
+    result = list(segments)
+    applied = 0
+    seen: set[int] = set()
+    for issue in issues:
+        if issue.code != "line_too_long" or not issue.suggestion:
+            continue
+        idx = issue.index
+        if idx in seen or not 0 <= idx < len(result):
+            continue
+        new_text = _line_break_text(result[idx].get("text"), issue.suggestion)
+        if new_text is None:
+            continue
+        updated = dict(result[idx])
+        updated["text"] = new_text
+        result[idx] = updated
+        seen.add(idx)
+        applied += 1
+    return result, applied

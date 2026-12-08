@@ -274,3 +274,46 @@ class DiagnosticBar(_QuietBar):
             button = ttk.Button(self._button_row, text=translate(text), command=commands[key])
             button.pack(side="left", padx=(6, 0))
             self.buttons[key] = button
+
+
+class FirstFileBar(_QuietBar):
+    """One-time first-file guidance bar after Quick start.
+
+    Starts with a "Transcribe your first file" action; once the user's first
+    real job finishes, switches to an "Open result" action.
+    """
+
+    def __init__(
+        self,
+        master: tk.Misc,
+        *,
+        on_pick: Callable[[], None],
+        on_open_result: Callable[[], None],
+        on_dismiss: Callable[[], None],
+    ) -> None:
+        super().__init__(master)
+        self._on_pick = on_pick
+        self._on_open_result = on_open_result
+        self.action_button = ttk.Button(
+            self._button_row,
+            text=_("Transcribe your first file"),
+            command=on_pick,
+            style="Accent.TButton",
+        )
+        self.action_button.pack(side="left", padx=(6, 0))
+        self.dismiss_button = ttk.Button(
+            self._button_row,
+            text=_("Dismiss"),
+            command=on_dismiss,
+        )
+        self.dismiss_button.pack(side="left", padx=(6, 0))
+
+    def show_pick(self, text: str, *, before: tk.Misc) -> None:
+        self.action_button.configure(text=_("Transcribe your first file"), command=self._on_pick)
+        self.dismiss_button.configure(text=_("Dismiss"))
+        self.show(text, before=before)
+
+    def show_result(self, text: str, *, before: tk.Misc) -> None:
+        self.action_button.configure(text=_("Open result"), command=self._on_open_result)
+        self.dismiss_button.configure(text=_("Close"))
+        self.show(text, before=before)

@@ -11,6 +11,7 @@ from __future__ import annotations
 import threading
 import time
 import tkinter as tk
+from types import SimpleNamespace
 from typing import Callable
 
 import pytest
@@ -110,14 +111,69 @@ def test_a_bar_hidden_during_a_poll_does_not_start_polling_again(root):
     try:
         bar.tick()
         assert started.wait(timeout=2.0), "the poll never started"
+        bar.check = offline.ConnectionCheck(time.time(), True)
         bar.hide()  # unpacks and cancels the timer while the poll is in the air
+        assert bar.check is None
         release.set()
         deadline = time.monotonic() + 2.0
-        while time.monotonic() < deadline and bar.check is None:
+        while time.monotonic() < deadline and bar._polling:
             root.update()
             bridge.drain()
             time.sleep(0.02)
-        assert bar.check is not None
+        assert not bar._polling
+        assert bar.check is None
         assert bar._after_id is None, "a hidden bar re-armed its poll timer"
     finally:
         bar.destroy()
+
+
+def test_reopening_a_bar_discards_the_previous_sessions_poll(root):
+    posted = _Bridge()
+    release = threading.Event()
+    calls = []
+
+    def poll():
+        calls.append(len(calls) + 1)
+        if len(calls) == 1:
+            assert release.wait(timeout=5)
+        return offline.ConnectionCheck(time.time(), True, processes=len(calls))
+
+    bar = osm.OfflineStatusBar(root, post_to_main=posted, poll=poll)
+    anchor = tk.Frame(root)
+    anchor.pack()
+    try:
+        bar.show(before=anchor)
+        bar.hide()
+        bar.show(before=anchor)
+        release.set()
+        deadline = time.monotonic() + 2
+        while not posted.queue and time.monotonic() < deadline:
+            time.sleep(0.01)
+        posted.queue.pop(0)()
+        assert bar.check is None
+        while bar.check is None and time.monotonic() < deadline:
+            posted.drain()
+            time.sleep(0.01)
+        assert bar.check is not None and bar.check.processes == 2
+    finally:
+        release.set()
+        bar.destroy()
+        anchor.destroy()
+
+
+def test_privacy_log_follows_the_running_server_webhook(root, monkeypatch):
+    from app.app import App
+
+    monkeypatch.setattr(root, "app_config", {"server_webhook_url": "https://example.test/saved"}, raising=False)
+    monkeypatch.setattr(root, "post_to_main", lambda fn: root.after_idle(fn), raising=False)
+    handle = SimpleNamespace(is_running=lambda: True, webhook_url="https://example.test/live")
+    monkeypatch.setattr(root, "_server_handle", handle, raising=False)
+    win = App.open_network_log(root)
+    try:
+        assert "Web access webhook:" in win.content()
+        assert "example.test" not in win.content()
+        handle.is_running = lambda: False
+        win.refresh()
+        assert "Web access webhook:" not in win.text.get("1.0", "end")
+    finally:
+        win.destroy()

@@ -295,6 +295,7 @@ def test_explicit_teardown_preserves_terminal_evidence(monkeypatch, tmp_path, op
             )
             app._refresh_engine_status = lambda: None
             app._sync_model_picker_for_engine = lambda: None
+            app._refresh_network_log_window = lambda: None
             app_module.App._on_engine_selected(app)
         else:
             app.app_config["whisper_model"] = "large-v3"

@@ -1,6 +1,9 @@
 import io
 import zipfile
 
+import pytest
+
+from app.dialogs import viewer_exports
 from app.dialogs.viewer_exports import signature
 
 
@@ -32,3 +35,32 @@ def test_signature_docx():
 
     assert signature("docx", docx1) == signature("docx", docx2)
     assert signature("docx", docx1) != signature("docx", docx_changed)
+
+
+@pytest.mark.parametrize("fmt", ["srt", "vtt", "ass"])
+def test_scan_adopts_only_an_exact_legacy_subtitle_export(tmp_path, fmt):
+    path = tmp_path / "transcript.json"
+    subtitle = path.with_suffix(f".{fmt}")
+    segments = [{
+        "start": 0.0, "end": 3.0, "text": "  First\r\n  second ",
+        "words": [{"word": "First", "start": 0.0, "end": 1.0},
+                  {"word": "second", "start": 1.0, "end": 2.0}],
+    }]
+    legacy = viewer_exports.render_bytes(fmt, [{**segments[0], "text": "First second"}], "")
+    edited = legacy.replace(b"First", b"Edited")
+    assert legacy != edited
+    subtitle.write_bytes(edited)
+    scan = viewer_exports.scan_exports(str(path), segments, "")
+    assert str(subtitle) not in scan.synced
+    report = viewer_exports.update_exports(str(path), segments, scan)
+    assert report.stale == [str(subtitle)]
+    assert subtitle.read_bytes() == edited
+
+    subtitle.write_bytes(legacy)
+    scan = viewer_exports.scan_exports(str(path), segments, "")
+    assert str(subtitle) in scan.synced
+    report = viewer_exports.update_exports(str(path), segments, scan)
+    assert report.updated == [str(subtitle)]
+    wrapped = viewer_exports.render_bytes(fmt, segments, "")
+    assert wrapped != legacy
+    assert subtitle.read_bytes() == wrapped

@@ -332,7 +332,7 @@ def test_permission_reason_is_the_default():
 
 @pytest.mark.parametrize("reason, title, phrase", [
     ("missing", "Model folder not available", "unplugged or disconnected"),
-    ("permission", "Model folder not writable", "administrator rights"),
+    ("permission", "Model folder not writable", "Could not write to:"),
 ])
 def test_download_dialog_names_the_reason(monkeypatch, reason, title, phrase):
     import queue

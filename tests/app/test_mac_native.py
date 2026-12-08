@@ -155,7 +155,7 @@ def test_aqua_help_menu_drops_the_about_item_the_app_menu_now_carries(
         labels = _labels(root._help_menu)
         assert "About" not in labels
         assert labels[-1] != "-"  # no dangling separator where About was
-        assert labels[-1] == "Report a problem…" and labels[-3] == "Usage statistics"
+        assert labels[-4:] == ["Usage statistics", "-", "Check privacy…", "Report a problem…"]
     finally:
         root.destroy()
 
@@ -191,7 +191,7 @@ def test_aqua_file_menu_has_close_window_with_the_command_w_accelerator(
         root.destroy()
 
 
-def test_other_windowing_systems_build_the_menu_bar_exactly_as_before(
+def test_other_windowing_systems_build_the_standard_menu_bar(
     not_aqua: str, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     root = _built(False, monkeypatch)
@@ -199,8 +199,9 @@ def test_other_windowing_systems_build_the_menu_bar_exactly_as_before(
         assert _labels(root._menubar) == ["File", "View", "Help"]
         assert str(_cascade(root._menubar, "Help")).rsplit(".", 1)[-1] != "help"
         help_labels = _labels(root._help_menu)
-        assert help_labels[-1] == "About" and help_labels[-2] == "Report a problem…"
-        assert help_labels[-3] == "-"
+        assert help_labels[-5:] == [
+            "Usage statistics", "-", "Check privacy…", "Report a problem…", "About",
+        ]
         assert "Close Window" not in _labels(_cascade(root._menubar, "File"))
         assert root._menubar.entrycget(root._help_cascade_index, "label") == "Help"
     finally:
@@ -1174,7 +1175,8 @@ def test_result_card_with_nothing_to_select_says_open_folder_in_finder(
 def test_queue_and_download_menus_pick_their_wording_from_the_helper() -> None:
     import inspect
 
-    queue_src = inspect.getsource(App.menu_row)
+    assert "self._post_task_menu(" in inspect.getsource(App.menu_row)
+    queue_src = inspect.getsource(App._post_task_menu)
     download_src = inspect.getsource(App.download_menu_row)
     assert re.search(r'folder_action_label\(\s*_\("Open output folder"\)', queue_src)
     assert re.search(r'folder_action_label\(\s*_\("Open download folder"\)', download_src)

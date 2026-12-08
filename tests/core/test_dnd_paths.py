@@ -212,12 +212,13 @@ def test_on_drop_nonexistent_path_is_reported_not_silent():
 # --- BUG I: bulk enqueue gates the model/worker readiness ONCE -------------
 
 
-def test_bulk_enqueue_gates_once_and_refreshes_once(monkeypatch):
+def test_bulk_enqueue_gates_once_and_refreshes_once(tmp_path, run_batch_checks_inline):
     """Multi-file enqueue must gate model/worker readiness ONCE up front, then
     enqueue a task per existing path and refresh() ONCE — not re-pop the
     ~3 GB modal + tab-switch + refresh per file like the old add() loop."""
-    files = {r"C:\a.mp4", r"C:\b.mp4", r"C:\c.mp4"}
-    monkeypatch.setattr("app.app.os.path.isfile", lambda s: s in files)
+    files = [tmp_path / f"{stem}.mp4" for stem in ("a", "b", "c")]
+    for file in files:
+        file.touch()
 
     calls = {"ready": 0, "refresh": 0, "opts": 0}
 
@@ -234,9 +235,7 @@ def test_bulk_enqueue_gates_once_and_refreshes_once(monkeypatch):
     )
     app._same_job_active = App._same_job_active.__get__(app)
 
-    count = App._bulk_enqueue(app, list(files))  # type: ignore[arg-type]
-
-    assert count == 3
+    App._bulk_enqueue(run_batch_checks_inline(app), [str(file) for file in files])
     assert len(app.queue) == 3            # one task per existing path
     assert calls["ready"] == 1            # the gate ran exactly ONCE
     assert calls["refresh"] == 1          # one refresh for the whole batch
@@ -245,8 +244,9 @@ def test_bulk_enqueue_gates_once_and_refreshes_once(monkeypatch):
     assert app.pb["value"] == 0
 
 
-def test_bulk_enqueue_declined_gate_enqueues_nothing(monkeypatch):
-    monkeypatch.setattr("app.app.os.path.isfile", lambda s: True)
+def test_bulk_enqueue_declined_gate_enqueues_nothing(tmp_path, run_batch_checks_inline):
+    media = tmp_path / "a.mp4"
+    media.touch()
     calls = {"refresh": 0}
     app = types.SimpleNamespace(
         queue=[],
@@ -258,15 +258,15 @@ def test_bulk_enqueue_declined_gate_enqueues_nothing(monkeypatch):
         _apply_task_options=lambda _t: None,
         refresh=lambda: calls.__setitem__("refresh", calls["refresh"] + 1),
     )
-    count = App._bulk_enqueue(app, [r"C:\a.mp4", r"C:\b.mp4"])  # type: ignore[arg-type]
-    assert count == 0
+    App._bulk_enqueue(run_batch_checks_inline(app), [str(media)])
     assert app.queue == []
     assert calls["refresh"] == 0
 
 
-def test_bulk_enqueue_skips_missing_files(monkeypatch):
+def test_bulk_enqueue_skips_missing_files(tmp_path, run_batch_checks_inline):
     # Only files that still exist on disk are enqueued.
-    monkeypatch.setattr("app.app.os.path.isfile", lambda s: s == r"C:\real.mp4")
+    real = tmp_path / "real.mp4"
+    real.touch()
     app = types.SimpleNamespace(
         queue=[],
         nb=_FakeNotebook(),
@@ -279,6 +279,5 @@ def test_bulk_enqueue_skips_missing_files(monkeypatch):
         log=lambda _m: None,
     )
     app._same_job_active = App._same_job_active.__get__(app)
-    count = App._bulk_enqueue(app, [r"C:\real.mp4", r"C:\ghost.mp4"])  # type: ignore[arg-type]
-    assert count == 1
-    assert len(app.queue) == 1
+    App._bulk_enqueue(run_batch_checks_inline(app), [str(real), str(tmp_path / "ghost.mp4")])
+    assert [task.file_path for task in app.queue] == [str(real)]

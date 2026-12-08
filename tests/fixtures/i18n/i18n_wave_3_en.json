@@ -315,6 +315,14 @@
    "Select a finding to show its cue and seek media."
   ],
   [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame2.!button",
+   "Apply line break"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame2.!button2",
+   "Apply all line breaks"
+  ],
+  [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!treeview:heading:time",
    "Time"
   ],
@@ -913,6 +921,14 @@
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!label5",
    "Select a finding to show its cue and seek media."
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame2.!button",
+   "Apply line break"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame4.!frame2.!button2",
+   "Apply all line breaks"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!treeview:heading:time",

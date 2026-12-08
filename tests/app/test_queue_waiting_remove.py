@@ -46,7 +46,8 @@ def test_the_remove_button_passes_also_waiting() -> None:
 def test_the_menu_offers_remove_for_a_waiting_row() -> None:
     import inspect
 
-    src = inspect.getsource(App.menu_row)
+    assert "self._post_task_menu(" in inspect.getsource(App.menu_row)
+    src = inspect.getsource(App._post_task_menu)
     assert 'if task.status == "waiting" and states["remove"]:' in src
 
 

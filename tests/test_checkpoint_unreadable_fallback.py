@@ -44,7 +44,7 @@ def route(tmp_path, monkeypatch):
         cp.delete_checkpoint(str(source))
 
     config = {'transcribe_backend': 'test_offline'}
-    namespace = {'_checkpoint': cp, 'config': config, 'logger': logging.getLogger(__name__),
+    namespace = {'_checkpoint': cp, 'command': {}, 'config': config, 'logger': logging.getLogger(__name__),
         '_remember_task_device': lambda *a, **k: None, '_clue_phase': lambda *a: None,
         '_with_task_prefix': lambda callback, task: callback,
         '_runtime_overrides_scope': lambda task: nullcontext(config),
@@ -65,9 +65,8 @@ def route(tmp_path, monkeypatch):
                 and any(isinstance(item.context_expr, ast.Call)
                         and getattr(item.context_expr.func, 'id', None) == 'keep_awake'
                         for item in node.items)
-                and any(isinstance(child, ast.Assign) and any(
-                    isinstance(target, ast.Name) and target.id == 'did_resume' for target in child.targets)
-                    for child in node.body)]
+                and any(isinstance(child, ast.Call) and isinstance(child.func, ast.Name)
+                        and child.func.id == 'resume_transcription' for child in ast.walk(node))]
     assert len(branches) == 1
     dispatch = ast.parse('def dispatch(task, progress_cb=None, log_cb=None, language_cb=None):\n    pass\n').body[0]
     dispatch.body = [branches[0]]

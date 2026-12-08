@@ -1,22 +1,168 @@
 """ModelDownloadDialog — modal Toplevel that drives ``ensure_model``."""
 from __future__ import annotations
 
+import errno
+import socket
+import ssl
 import sys
 import threading
 import time
 import tkinter as tk
+import urllib.error
 from queue import Empty, Queue
 from tkinter import messagebox, ttk
-from typing import Any
+from typing import Any, Iterator
 
 from app.dpi import place_over, px
 from app.i18n import _
+from core import offline
+from core import model_manager as mm
 from core.config import load_config, save_config
+from core.logging_setup import redact_urls
 from core.model_manager import (
     DownloadCancelled,
+    InsufficientDiskSpace,
     ModelDestinationNotWritable,
     ensure_model,
 )
+
+ERROR_KIND_TLS = "tls"
+ERROR_KIND_NETWORK = "network"
+ERROR_KIND_DISK_FULL = "disk_full"
+ERROR_KIND_NOT_WRITABLE = "not_writable"
+ERROR_KIND_UNKNOWN = "unknown"
+
+_TLS_CUES = (
+    "certificate_verify_failed",
+    "certificate verify failed",
+    "unable to get local issuer certificate",
+    "self-signed certificate",
+    "self signed certificate",
+    "certificate has expired",
+    "hostname mismatch",
+    "ssl:",
+    "sslerror",
+    "ssl error",
+    "tls handshake",
+)
+_DISK_FULL_CUES = (
+    "not enough free disk space",
+    "no space left on device",
+    "disk full",
+    "insufficient disk space",
+    "enospc",
+)
+_NOT_WRITABLE_CUES = (
+    "not writable",
+    "cannot write to the model folder",
+    "permission denied",
+    "access is denied",
+    "read-only file system",
+    "model folder is not available",
+)
+_NETWORK_CUES = (
+    "work offline",
+    "could not reach",
+    "unreachable",
+    "no download host is available",
+    "connection refused",
+    "connection reset",
+    "connection aborted",
+    "timed out",
+    "connection timeout",
+    "name or service not known",
+    "getaddrinfo failed",
+    "temporary failure in name resolution",
+    "proxy error",
+    "proxy authentication required",
+    "blocked on this network",
+    "http 403. tried:",
+    "http 407. tried:",
+    "[winerror 10013]",
+    "repeated download stalls",
+    "stopped early",
+    "network is unreachable",
+    "host is unreachable",
+)
+
+
+def _iter_causes(exc: BaseException) -> Iterator[BaseException]:
+    seen: set[int] = set()
+    stack: list[BaseException] = [exc]
+    while stack:
+        cur = stack.pop()
+        if id(cur) in seen:
+            continue
+        seen.add(id(cur))
+        yield cur
+        if cur.__cause__ is not None:
+            stack.append(cur.__cause__)
+        elif cur.__context__ is not None and not cur.__suppress_context__:
+            stack.append(cur.__context__)
+        if isinstance(cur, urllib.error.URLError) and isinstance(cur.reason, BaseException):
+            stack.append(cur.reason)
+
+
+def classify_model_download_error(exc_or_text: BaseException | str | None) -> str:
+    """Classify a model download error into one of the ``ERROR_KIND_*`` strings.
+
+    Pure (no Tk). Checks the exception cause chain first, then falls back to
+    the error text (because ``ensure_model`` wraps some failures into a plain
+    ``RuntimeError``).
+    """
+    if exc_or_text is None:
+        return ERROR_KIND_UNKNOWN
+    chain = list(_iter_causes(exc_or_text)) if isinstance(exc_or_text, BaseException) else []
+    network_error = False
+    for error in chain:
+        if isinstance(error, InsufficientDiskSpace) or mm._is_disk_full(error):
+            return ERROR_KIND_DISK_FULL
+        if getattr(error, "winerror", None) in mm._FILE_IN_USE_WINERRORS:
+            return ERROR_KIND_UNKNOWN
+        if getattr(error, "winerror", None) == 10013:  # WSAEACCES
+            return ERROR_KIND_NETWORK
+        names = mm._class_names(error)
+        if isinstance(error, ssl.SSLError) or "SSLError" in names:
+            return ERROR_KIND_TLS
+        if isinstance(error, ModelDestinationNotWritable) or (
+            isinstance(error, OSError) and (mm._is_permission_error(error) or error.errno == errno.EROFS)
+        ):
+            # A connect error can wrap a POSIX socket-level EACCES.
+            return ERROR_KIND_NETWORK if network_error else ERROR_KIND_NOT_WRITABLE
+        if isinstance(error, urllib.error.HTTPError):
+            network_error |= error.code in (407, 408)
+        elif isinstance(error, (offline.OfflineModeError, socket.gaierror, urllib.error.URLError)):
+            network_error = True
+        else:
+            network_error |= bool(names & mm._NETWORK_ERROR_NAMES)
+
+    lower = (" ".join(str(error) for error in chain) if chain else str(exc_or_text)).lower()
+    if "a file in the model folder is in use" in lower:
+        return ERROR_KIND_UNKNOWN
+    if any(cue in lower for cue in _TLS_CUES):
+        return ERROR_KIND_TLS
+    if any(cue in lower for cue in _DISK_FULL_CUES):
+        return ERROR_KIND_DISK_FULL
+    if "permission denied. tried:" in lower:
+        return ERROR_KIND_NETWORK
+    if any(cue in lower for cue in _NOT_WRITABLE_CUES):
+        return ERROR_KIND_NOT_WRITABLE
+    if network_error or any(cue in lower for cue in _NETWORK_CUES):
+        return ERROR_KIND_NETWORK
+    return ERROR_KIND_UNKNOWN
+
+
+def model_download_next_step(error_kind: str) -> str:
+    """One short plain-English sentence saying what to do for ``error_kind``. Pure (no Tk)."""
+    if error_kind == ERROR_KIND_TLS:
+        return _("Check your computer's clock or ask your network administrator about certificate errors.")
+    if error_kind == ERROR_KIND_NETWORK:
+        return _("Turn off Work offline if enabled, then check your connection or try another network.")
+    if error_kind == ERROR_KIND_DISK_FULL:
+        return _("Free up disk space or choose another Model folder in Advanced settings.")
+    if error_kind == ERROR_KIND_NOT_WRITABLE:
+        return _("Choose a writable Model folder in Advanced settings.")
+    return _("Wait a moment, then try the model download again.")
 
 
 def fmt_bytes(value: float | int | None) -> str:
@@ -58,6 +204,7 @@ class ModelDownloadDialog(tk.Toplevel):
         self.done = False
         self.success = False
         self.error: str | None = None
+        self.error_kind: str = ERROR_KIND_UNKNOWN
         # Set when the model destination is not writable (e.g. a hub
         # under Program Files for a non-admin user). Carries the
         # offending directory so the poll handler can offer a re-pick.
@@ -122,6 +269,7 @@ class ModelDownloadDialog(tk.Toplevel):
         self.done = False
         self.success = False
         self.error = None
+        self.error_kind = ERROR_KIND_UNKNOWN
         self.not_writable_dir = None
         self.not_writable_reason = "permission"
         # The elapsed time shown counts this attempt, not the time spent
@@ -158,18 +306,15 @@ class ModelDownloadDialog(tk.Toplevel):
             self.not_writable_dir = e.directory
             self.not_writable_reason = getattr(e, "reason", "permission")
             self.success = False
-        except PermissionError as e:
-            # Bare permission error from anywhere in the download path
-            # that wasn't wrapped — treat it like a not-writable dest so
-            # the user gets the actionable re-pick prompt, not the raw
-            # OS string.
-            self.not_writable_dir = getattr(e, "filename", None) or str(e)
-            self.success = False
         except Exception as e:  # noqa: BLE001
             # str(e) can be "" for an exception raised with no message
             # (e.g. raise ValueError()) -- fall back so `if self.error:`
             # below still shows a dialog instead of closing silently.
-            self.error = str(e) or repr(e) or "Unknown error"
+            self.error_kind = classify_model_download_error(e)
+            if self.error_kind == ERROR_KIND_NOT_WRITABLE and isinstance(e, OSError) and e.filename:
+                self.not_writable_dir = str(e.filename)
+            else:
+                self.error = redact_urls(str(e) or repr(e))
             self.success = False
         finally:
             self.done = True
@@ -206,7 +351,13 @@ class ModelDownloadDialog(tk.Toplevel):
                     self.destroy()
                     return
                 if self.error:
-                    messagebox.showerror(_("Model setup failed"), self.error, parent=self)
+                    next_step = model_download_next_step(self.error_kind)
+                    messagebox.showerror(
+                        _("Model setup failed"),
+                        next_step,
+                        detail=self.error,
+                        parent=self,
+                    )
                 self.destroy()
                 return
 
@@ -232,10 +383,8 @@ class ModelDownloadDialog(tk.Toplevel):
         else:
             title = _("Model folder not writable")
             body = _(
-                "Whisper could not write to:\n\n{folder}\n\n"
-                "It may need administrator rights, or you can choose a "
-                "different folder under your user profile.\n\n"
-                "Pick a different folder now?", folder=directory,
+                "Could not write to:\n{folder}\n\nPick a different folder now?",
+                folder=directory,
             )
         retry = messagebox.askyesno(title, body, parent=self)
         if not retry:

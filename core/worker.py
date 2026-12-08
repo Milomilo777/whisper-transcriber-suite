@@ -91,7 +91,7 @@ try:
     from .config import load_config
     from .keep_awake import keep_awake
     from .logging_setup import setup_logging, worker_log_filename
-    from .task import TranscriptionTask
+    from .task import TranscriptionTask, valid_retry_output_id
     from .media_audio import audio_ordinal
     from .translate_task import normalise_task
     from .transcriber import (
@@ -1011,6 +1011,50 @@ def _install_log_filters() -> None:
         target.addFilter(_OnceFilter(_ENGLISH_ONLY_WARNING))
 
 
+def _report_low_memory() -> None:
+    """Sample the worker's actual configuration before loading its model."""
+    from .backends.availability import normalise_engine
+    from .hardware import available_ram_mb, low_memory_warning
+    from .transcriber import _current_backend_and_model, config, device
+
+    backend, model = _current_backend_and_model()
+    backend = normalise_engine(backend)
+    if backend not in ("faster_whisper", "mlx_whisper"):
+        return
+    warning = low_memory_warning(
+        model, available_mb=available_ram_mb(),
+        device="cpu" if backend == "mlx_whisper" else device,
+        backend=backend, translate=bool(config.get("translate_to_english")),
+    )
+    if warning is not None:
+        emit("low_memory", model=warning.model, smaller=warning.suggested_model)
+
+
+def _guard_smaller_model_retry(task: TranscriptionTask, command: dict[str, Any]) -> None:
+    """Check the worker selection and preserve the previous run before decoding."""
+    from ._checkpoint import quarantine_checkpoint, resume_checkpoint_id
+    from .backends.availability import normalise_engine
+    from .transcriber import _current_backend_and_model
+
+    backend, model = _current_backend_and_model()
+    if (
+        not task.retry_output_id or task.resume or task.resume_from_checkpoint
+        or normalise_engine(backend) not in ("faster_whisper", "mlx_whisper")
+        or command.get("retry_model") != [normalise_engine(backend), model]
+    ):
+        raise RuntimeError("The smaller model changed. Choose Retry with a smaller model again.")
+    if not os.path.isfile(task.file_path):
+        raise FileNotFoundError(task.file_path)
+    if task.clip_start or task.clip_end:
+        return  # A clipped run cannot own a whole-file checkpoint.
+    quarantine_checkpoint(
+        task.file_path, "Retry with a smaller model after memory failure",
+        expected_resume_id=resume_checkpoint_id(command.get("retry_checkpoint_id")),
+        require_match=True,
+        expected_owner=command.get("retry_checkpoint_owner", ""),
+    )
+
+
 def main() -> int:
     previous_hook = threading.excepthook
 
@@ -1149,6 +1193,7 @@ def _main() -> int:
     threading.Thread(target=_heartbeat, name="worker-heartbeat",
                      daemon=True).start()
 
+    live_slug = None
     try:
         # Live tab worker only: load the (usually smaller) live model the
         # tab picked instead of the main one -- see core/live_model.py.
@@ -1160,6 +1205,11 @@ def _main() -> int:
             logger.info("Live worker using model %s", live_slug)
     except Exception:  # noqa: BLE001
         logger.exception("Live model override failed; loading the main model")
+    if _SESSION_TOKEN and not live_slug:
+        try:
+            _report_low_memory()
+        except Exception:  # The advisory must never prevent model loading.
+            logger.debug("Could not check available memory", exc_info=True)
     try:
         model_loaded = load_existing_model(log_cb)
     except BaseException as e:  # model libraries can raise SystemExit too
@@ -1392,6 +1442,8 @@ def _main() -> int:
             task.whisper_task = normalise_task(command.get("whisper_task"))
             # Per-task output formats (worker's config snapshot is stale).
             task.output_formats = command.get("output_formats")
+            task.preserve_existing_run = command.get("preserve_existing_run") is True
+            task.retry_output_id = valid_retry_output_id(command.get("retry_output_id"))
             # Per-task options the user may have changed since this worker
             # started (speaker labels, VAD, ...). Applied for this task only
             # by transcriber._runtime_overrides_scope; None = older parent.
@@ -1423,12 +1475,14 @@ def _main() -> int:
             try:
                 # No idle sleep mid-job: see core/keep_awake.py.
                 with keep_awake():
-                    did_resume = False
-                    if task.resume:
-                        did_resume = resume_transcription(
-                            task, progress_cb, log_cb, language_cb=language_cb
-                        )
-                    if not did_resume:
+                    if "retry_model" in command:
+                        if not task.cancelled:
+                            _guard_smaller_model_retry(task, command)
+                        if not task.cancelled:
+                            transcribe(task, progress_cb, log_cb, language_cb=language_cb)
+                    elif not task.resume or not resume_transcription(
+                        task, progress_cb, log_cb, language_cb=language_cb,
+                    ):
                         if task.resume_from_checkpoint:
                             raise RuntimeError(
                                 "The saved checkpoint could not be resumed with these settings. "

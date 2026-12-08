@@ -34,6 +34,7 @@ def _menu_host() -> _MenuHost:
         "browse", "convert_transcript", "show_statistics", "_force_exit", "apply_theme",
         "_save_chime_pref", "_open_transcript_viewer_picker", "_open_search_dialog",
         "open_log_folder", "copy_mcp_setup", "_check_for_updates_manual", "_save_telemetry_pref",
+        "open_network_log",
         "open_ui_language_chooser",
         "_show_about", "_populate_recent_menu", "_toggle_work_offline",
     ):
@@ -68,6 +69,12 @@ def _labels(menu: tk.Menu) -> list[str]:
 
 def test_menubar_has_only_the_three_menus_and_no_direct_about(menu_host):
     assert _labels(menu_host._menubar) == ["File", "View", "Help"]
+
+
+def test_help_menu_opens_the_network_log(menu_host):
+    help_menu = menu_host._help_menu
+    help_menu.invoke(_labels(help_menu).index("Check privacy…"))
+    menu_host.open_network_log.assert_called_once_with()
 
 
 def test_about_is_the_last_help_item_and_opens_the_dialog(menu_host):

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import sys
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -113,7 +114,7 @@ def test_offline_log_text_copy(monkeypatch: pytest.MonkeyPatch, code: str) -> No
               offline.ProbeResult("TCP connect", False, "it connected")]
 
     def build() -> str:
-        return ost.log_text(act, check, probes, 5_000.0)
+        return ost.log_text(act, check, probes, 5_000.0, now=check.when)
 
     logical_text, shown = canonical_and_linux(monkeypatch, code, build)
     assert i18n.plain(shown) == logical_text
@@ -123,6 +124,25 @@ def test_offline_log_text_copy(monkeypatch: pytest.MonkeyPatch, code: str) -> No
     bad = [a for a, b in zip(back, logical_text.split("\n")) if a != b]
     assert len(back) == len(logical_text.split("\n"))
     assert len(bad) <= len(act.events) if code == "he" else bad == []
+
+
+@pytest.mark.parametrize(
+    ("code", "translation"),
+    [("fa", "صدا به سرویس {engine} فرستاده می‌شود."), ("ja", "音声は{engine}に送信されます。")],
+)
+def test_privacy_disclosure_copies_the_localized_cloud_line(monkeypatch, code, translation):
+    from app.widgets import offline_status as ost
+    from core import offline
+
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert i18n.set_language(code) == code
+    fmt = "- Optional cloud engine ({engine}): sends audio to that service."
+    messages = {**i18n._STATE.messages, fmt: translation}
+    monkeypatch.setattr(i18n, "_STATE", replace(i18n._STATE, messages=messages))
+    act = offline.Activity(since=0.0, counts={}, events=())
+    shown = ost.log_text(act, None, config={"transcribe_backend": "cloud_stt"}, offline_on=False)
+    engine = i18n.plain(i18n.translate("Google Gemini API"))
+    assert translation.format(engine=engine) in i18n.plain(shown).splitlines()
 
 
 def test_help_menu_label_with_the_update_dot_is_shaped_as_one_line(monkeypatch: pytest.MonkeyPatch) -> None:

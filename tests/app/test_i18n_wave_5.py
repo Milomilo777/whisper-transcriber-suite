@@ -129,9 +129,9 @@ def capture_pure(mp: pytest.MonkeyPatch, tmp_path: Path) -> dict[str, Any]:
     probes = [offline.ProbeResult("Host-name lookup", True, "refused as expected"),
               offline.ProbeResult("TCP connect", False, "it connected")]
     out["offline.log.unchecked"] = ost.log_text(act, None)
-    out["offline.log.failed"] = ost.log_text(act, failed)
-    out["offline.log.clean_one"] = ost.log_text(act, clean1, probes, 5_000.0)
-    out["offline.log.warn_many"] = ost.log_text(act_none, warn2, probes, None)
+    out["offline.log.failed"] = ost.log_text(act, failed, now=now)
+    out["offline.log.clean_one"] = ost.log_text(act, clean1, probes, 5_000.0, now=now)
+    out["offline.log.warn_many"] = ost.log_text(act_none, warn2, probes, None, now=now)
 
     # Tray: the reasons shown in Advanced settings and the tray menu
     mp.setattr(tray, "_try_load_pystray", lambda: (None, None))
@@ -496,6 +496,7 @@ def capture_tk(mp: pytest.MonkeyPatch) -> dict[str, Any]:
         mp.setattr(ost, "_clock", _gm_clock)
         act = offline.Activity(since=3_600.0, counts={offline.REFUSED: 1}, events=())
         mp.setattr(offline, "activity", lambda: act)
+        mp.setattr(offline, "is_offline", lambda: True)
         check = offline.ConnectionCheck(time.time(), True, (), processes=1)
         posted: list[Callable[[], None]] = []
         win = ost.NetworkLogWindow(root, get_check=lambda: check, post_to_main=posted.append)
@@ -510,11 +511,13 @@ def capture_tk(mp: pytest.MonkeyPatch) -> dict[str, Any]:
         deadline = time.time() + 10
         while not posted and time.time() < deadline:
             time.sleep(0.02)
+        assert posted, "verification did not post its result"
         for fn in posted:
             fn()
         out["offline.window.verify_failed"] = [
             line for line in win.content().split("\n") if "self-test" in line]
         win.destroy()
+        posted.clear()
         frame = ttk.Frame(root)
         frame.pack()
         unknown = offline.ConnectionCheck(time.time(), False, error="no psutil")

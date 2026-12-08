@@ -552,6 +552,27 @@ def button_states_for_status(
     return states
 
 
+def should_offer_locate(status: str, input_exists: bool) -> bool:
+    """True when a failed task's input file is missing, so 'Locate file…' is offered. No Tk."""
+    return status == "error" and not input_exists
+
+
+def format_locate_confirmation(file_path: str, duration: float | None) -> str:
+    """Confirmation text for 'Locate file…', naming the file and its duration. No Tk."""
+    import math
+    import os
+
+    name = os.path.basename(file_path) or file_path
+    if (
+        isinstance(duration, (int, float))
+        and not isinstance(duration, bool)
+        and math.isfinite(duration)
+        and duration > 0
+    ):
+        return _("Start a new transcription for {name} ({length})?", name=name, length=clock_length(duration))
+    return _("Start a new transcription for {name} (duration unknown)?", name=name)
+
+
 # Download action keys for the per-row Download action bar.
 DOWNLOAD_ACTION_KEYS = ("pause", "resume", "cancel", "rerun", "remove", "open", "transcript")
 
@@ -1810,6 +1831,10 @@ def build_queue_tab(app: "App", parent: ttk.Frame) -> None:
     app.queue_repair_button = ttk.Button(
         parent, text=_("Make a repaired audio copy and try again"),
         command=app._repair_selected_task,
+    )
+    app.queue_smaller_model_button = ttk.Button(
+        parent, text=_("Retry with a smaller model"),
+        command=app._retry_with_smaller_model_selected,
     )
     # No click-to-pause on the Status cell: a user picking a row to read it paused the job
     # without noticing (deep review, 2026-10-21). Pause and Resume are on the buttons and menu.

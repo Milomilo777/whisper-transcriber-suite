@@ -39,11 +39,13 @@ HARMLESS = {
     ("app/app.py", "'Check for updates'"),
     ("app/app.py", "'Model for {language}'"),                  # Yes = use a one-language model; Switch back undoes it
     ("app/app.py", "'Add files'"),                             # Yes = queue the files picked with Browse
+    ("app/app.py", "'Locate file…'"),                          # Yes = queue a separate run
     ("app/dialogs/model_download.py", "title"),
     ("app/dialogs/transcript_viewer.py", "'Unsaved transcript edits'"),   # Yes = save
     ("app/dialogs/transcript_viewer.py", "'Bilingual subtitle'"),
     ("app/dialogs/transcript_viewer.py", "'Unsaved edits'"),              # Yes = save
     ("app/dialogs/transcript_viewer.py", "'Remove fillers'"),             # an edit, not saved yet
+    ("app/dialogs/transcript_viewer.py", "'Apply line break'"),           # edit the draft with undo available
     ("app/widgets/hardware_wizard.py", "'Install GPU support'"),
     ("app/widgets/live_tab.py", "'Unsaved live transcript'"),             # Yes = save
     ("app/widgets/subtitle_edit.py", "'Subtitle Edit not found'"),

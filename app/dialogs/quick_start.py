@@ -20,6 +20,7 @@ import logging
 import os
 import threading
 import tkinter as tk
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
@@ -80,6 +81,18 @@ def should_show(config: dict[str, Any]) -> bool:
     return bool(config.get("quick_start_enabled", True)) and not bool(
         config.get("quick_start_done", True)
     )
+
+
+def should_show_first_file_guidance(
+    config: Mapping[str, Any],
+    *,
+    has_finished_history: bool,
+    already_shown: bool = False,
+) -> bool:
+    """True only for a new user with no finished transcript who has not seen this guidance yet."""
+    if already_shown or has_finished_history:
+        return False
+    return not bool(config.get("first_file_guidance_done", False))
 
 
 def default_output_folder(config: dict[str, Any]) -> str:
@@ -185,9 +198,11 @@ class QuickStartDialog(tk.Toplevel):
         on_done: Callable[[QuickStartResult], bool | None],
         probe: Probe | None = None,
         on_try_sample: Callable[[], None] | None = None,
+        on_check_privacy: Callable[[tk.Toplevel], object] | None = None,
     ) -> None:
         super().__init__(master)
         self._on_try_sample = on_try_sample
+        self._on_check_privacy = on_check_privacy
         try:
             self._open_window(master, config, on_done, probe)
         except Exception:
@@ -301,6 +316,12 @@ class QuickStartDialog(tk.Toplevel):
             ),
             foreground=tokens.themed(tokens.TEXT_MUTED), wraplength=px(500), justify="left",
         ).pack(anchor="w", pady=(0, 12))
+
+        check_privacy = self._on_check_privacy
+        if check_privacy is not None:
+            ttk.Button(
+                body, text=_("Check privacy…"), command=lambda: check_privacy(self),
+            ).pack(anchor="w", pady=(0, 12))
 
         actions = ttk.Frame(body)
         actions.pack(fill="x")
