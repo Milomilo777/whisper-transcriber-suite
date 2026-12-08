@@ -10,6 +10,16 @@ Events emitted:
     The device fields are additive (R3) — they report which device the model
     actually loaded onto and whether a requested CUDA load self-healed onto
     CPU. Older parents that don't read them keep working unchanged.
+  - ``warning``  (code, message[, reason, requested_device, device, compute_type])
+                                       : a condition the caller should know about
+    that does not stop the work. Additive: a parent that does not know the
+    event or a ``code`` ignores it. ``code`` ``gpu_fallback_cpu`` means a
+    requested GPU could not be used and the model runs on the CPU, so the job
+    will be much slower; ``reason`` is the engine's explanation, ``message`` a
+    plain-English sentence for a person or an AI assistant. It is sent once per
+    fallback: right after ``ready`` when the load fell back, or while a task
+    runs when a CUDA decode failure moved the model to the CPU later. A normal
+    GPU run and a run that asked for the CPU never send it.
   - ``startup_error``                  : model failed to load; exiting
   - ``log``       (message)             : free-text log line
   - ``progress``  (percent[, speed_x, eta_s])
@@ -98,6 +108,7 @@ try:
         get_effective_device,
         get_model_error,
         get_model_failure_clue,
+        gpu_fallback_warning,
         load_existing_model,
         resume_transcription,
         transcribe,
@@ -209,6 +220,7 @@ def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str) -> None:
                                   "run_id": getattr(task, "run_id", ""), "classifier_version": "2"}, status="finished")
     except Exception:  # noqa: BLE001 - output delivery must not depend on telemetry
         recovery = {}
+    _report_gpu_fallback()  # a task too short for a progress tick still tells the caller
     emit(
         "done",
         file_path=file_path,
@@ -385,7 +397,8 @@ def _begin_session() -> None:
 def _end_session() -> None:
     """Disarm the backstop and clear the flags (main() entry and exit)."""
     global _parent_lost_timer, _session_active, _output_pipe_reported
-    global _background_failure, _background_failure_reported
+    global _background_failure, _background_failure_reported, _gpu_fallback_reported
+    _gpu_fallback_reported = None
     with _state_lock:
         timer = _parent_lost_timer
         _parent_lost_timer = None
@@ -669,6 +682,35 @@ def emit(event: str, **payload: Any) -> None:
         if not _is_output_pipe_closed(e):
             raise
         _note_output_pipe_closed()
+
+
+# What the last ``warning`` (gpu_fallback_cpu) event reported: (device, requested device, reason).
+# None while the model is not on the CPU after a GPU request. Only the thread that runs the task
+# (and main() before it) touches it; reset with the session in _end_session().
+_gpu_fallback_reported: "tuple[str, str, str] | None" = None
+
+
+def _report_gpu_fallback(effective: Any = None) -> None:
+    """Send the ``warning`` event once per GPU->CPU fallback (see the module docstring).
+
+    Called right after ``ready`` and again while a task runs, because a CUDA decode failure moves
+    the model to the CPU long after ``ready`` went out. The same fallback is not repeated; a GPU that
+    came back and failed again, or a different reason, is a new fallback. Never raises: telling
+    the caller must not cost the task.
+    """
+    global _gpu_fallback_reported
+    try:
+        found = gpu_fallback_warning(effective if effective is not None else get_effective_device())
+        if found is None:
+            _gpu_fallback_reported = None
+            return
+        key = (found["device"], found["requested_device"], found["reason"])
+        if key == _gpu_fallback_reported:
+            return
+        _gpu_fallback_reported = key  # first: a write that keeps failing must not retry per progress tick
+        emit("warning", **found)
+    except Exception:  # noqa: BLE001 - a diagnostic must never fail the task
+        logger.debug("Could not report the GPU fallback", exc_info=True)
 
 
 # Chunk size for the bounded stdin reader. Small enough that an overlong,
@@ -1118,6 +1160,8 @@ def _main() -> int:
         emit("log", message=message)
 
     def progress_cb(percent: float) -> None:
+        # A CUDA decode failure moves the model to the CPU after ``ready`` went out.
+        _report_gpu_fallback()
         # Additive fields: the decode's smoothed speed (x real time) and
         # time left in seconds, present only once the meter has enough data.
         extra: dict[str, Any] = {}
@@ -1258,6 +1302,8 @@ def _main() -> int:
             downgraded=eff.downgraded,
             **({"fallback_reason": fallback_reason} if fallback_reason else {}),
         )
+        # The headless caller (no badge, no dialog) gets the downgrade as an explicit event.
+        _report_gpu_fallback(eff)
     except Exception:  # noqa: BLE001
         logger.exception("Could not read effective device; emitting bare ready")
         emit("ready")

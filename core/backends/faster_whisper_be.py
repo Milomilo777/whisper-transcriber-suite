@@ -707,6 +707,9 @@ class FasterWhisperBackend(Backend):
             self._pipeline = self._wrap_for_batched()
             self._ready = True
             self._downgraded = True
+            if target == "cpu":  # the headless warning says why the GPU is gone
+                self._fallback_reason = (
+                    "CUDA ran out of memory while transcribing" if oom else "CUDA failed while transcribing")
             message = f"CUDA decode failed; retrying the remaining audio on {target}/{compute}."
         if log_cb:
             log_cb(message)

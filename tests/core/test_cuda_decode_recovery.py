@@ -188,6 +188,53 @@ def test_faster_whisper_backend_recovers_segment_iteration(decode, monkeypatch):
     assert [c[1]["batch_size"] for c in engine.calls] == [16, 8]
 
 
+@pytest.mark.parametrize("error,reason", [
+    (OOM, "CUDA ran out of memory while transcribing"),
+    ("CUDA failed with error unspecified launch failure", "CUDA failed while transcribing"),
+])
+def test_a_decode_failure_that_moves_the_model_to_the_cpu_says_why(decode, monkeypatch, error, reason):
+    """Headless callers get a ``warning`` for a fall to the CPU after ``ready``: it needs a reason."""
+    audio, _, _ = decode
+    gpu = Engine([[segment(0, 5, "first"), RuntimeError(error)]], compute="int8")
+    cpu = Engine([[segment(0, 3, "second")]], "cpu", "int8")
+    monkeypatch.setattr(tr, "MODEL", gpu)
+    monkeypatch.setattr(tr, "compute_type", "int8")  # already quantized: the only way out is the CPU
+    monkeypatch.setattr(tr, "WhisperModel", lambda *a, **k: cpu)
+    monkeypatch.setattr(tr, "_wrap_for_batched", lambda model: None)
+    tr.transcribe(TranscriptionTask(audio))
+    effective = tr.get_effective_device()
+    assert (effective.device, effective.downgraded, effective.requested_device) == ("cpu", True, "cuda")
+    assert effective.fallback_reason == reason
+    warning = tr.gpu_fallback_warning(effective)
+    assert warning is not None and warning["reason"] == reason and reason in warning["message"]
+
+
+def test_a_batch_reduction_alone_is_not_a_cpu_fallback(decode, monkeypatch):
+    audio, _, _ = decode
+    engine = Engine([[segment(0, 5, "first"), RuntimeError(OOM)], [segment(0, 4, "tail")]])
+    monkeypatch.setattr(tr, "MODEL", engine)
+    monkeypatch.setattr(tr, "PIPELINE", engine)
+    tr.transcribe(TranscriptionTask(audio))
+    assert tr.gpu_fallback_warning(tr.get_effective_device()) is None
+
+
+def test_the_backend_says_why_when_a_decode_failure_moves_it_to_the_cpu(decode, monkeypatch):
+    from core.backends.faster_whisper_be import FasterWhisperBackend
+
+    audio, _, _ = decode
+    gpu = Engine([[segment(0, 2, "first"), RuntimeError("CUDA failed with error unspecified launch failure")]],
+                 compute="int8")
+    cpu = Engine([[segment(0, 1, "tail")]], "cpu", "int8")
+    backend = FasterWhisperBackend()
+    backend._model = backend._pipeline = gpu
+    backend._ready = True
+    backend._device, backend._compute_type, backend._requested_device = "cuda", "int8", "cuda"
+    monkeypatch.setattr("core.backends.faster_whisper_be.WhisperModel", lambda *a, **k: cpu)
+    backend.transcribe_to_segments(audio)
+    assert backend.downgraded and backend.device == "cpu"
+    assert backend.fallback_reason == "CUDA failed while transcribing"
+
+
 def test_checkpoint_is_saved_before_reloading_weights(decode, monkeypatch):
     from core import _checkpoint as cp
 

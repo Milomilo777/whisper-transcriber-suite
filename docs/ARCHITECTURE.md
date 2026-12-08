@@ -198,6 +198,7 @@ Parent → worker actions:
 
 Worker → parent events:
 - `{"event": "ready"}`: model loaded, accepting jobs (additive fields report the device the model landed on)
+- `{"event": "warning", "code": "gpu_fallback_cpu", "reason": "...", "requested_device": "cuda", "device": "cpu", "message": "..."}`: a requested GPU could not be used and the model runs on the CPU, so the job will be much slower. Additive and sent once per fallback (after `ready`, or mid-task when a CUDA decode failure moved the model); a parent that does not know the event ignores it. The desktop app turns its device badge amber without opening a dialog; the HTTP/MCP server puts the same message in a job's `warnings` list
 - `{"event": "startup_error", "message": "..."}`: model load failed before becoming ready
 - `{"event": "started", "file_path": "..."}`: beginning a job
 - `{"event": "progress", "percent": N}`: emitted per segment; additive `speed_x` / `eta_s` once the speed meter has enough data ([SPEED_METER.md](SPEED_METER.md))

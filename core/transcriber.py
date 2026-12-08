@@ -256,6 +256,42 @@ def get_effective_device(backend_name: str | None = None) -> EffectiveDevice:
     )
 
 
+#: ``code`` of the headless warning for a GPU request that ended on the CPU.
+GPU_FALLBACK_WARNING_CODE = "gpu_fallback_cpu"
+_GPU_FALLBACK_REASON_MAX_CHARS = 500
+
+
+def gpu_fallback_warning(effective: EffectiveDevice) -> dict[str, str] | None:
+    """The explicit warning for a run that asked for a GPU but is on the CPU, else None.
+
+    ``downgraded`` alone is not enough: a CUDA retry (``cuda`` -> ``cuda`` with another compute
+    type) keeps the GPU, and a run that asked for the CPU was never downgraded. Only a request for
+    anything but the CPU that now runs on the CPU is reported. One builder for every headless
+    surface: the worker's ``warning`` event and the server job's ``warnings`` list.
+    """
+    if not effective.downgraded:
+        return None
+    device = str(effective.device or "").strip().lower()
+    requested = str(effective.requested_device or "").strip().lower()
+    if device != "cpu" or requested == "cpu":
+        return None
+    reason = " ".join(str(effective.fallback_reason or "").split())
+    if len(reason) > _GPU_FALLBACK_REASON_MAX_CHARS:
+        reason = reason[:_GPU_FALLBACK_REASON_MAX_CHARS - 3].rstrip() + "..."
+    message = ("The GPU could not be used, so transcription is running on the CPU and will be much "
+               "slower than on a GPU; a long file can take hours.")
+    if reason:
+        message += f" Reason: {reason}"
+    return {
+        "code": GPU_FALLBACK_WARNING_CODE,
+        "reason": reason,
+        "requested_device": str(effective.requested_device or ""),
+        "device": device,
+        "compute_type": str(effective.compute_type or ""),
+        "message": message,
+    }
+
+
 def _remember_task_device(task: Any, backend: Any = None, *, whisper: bool = False) -> None:
     """Keep the running job's device after its configuration scope ends."""
     try:
@@ -465,7 +501,7 @@ def _whisper_runner(
         return runner
 
     def recover(options: dict[str, Any], oom: bool) -> None:
-        global MODEL, PIPELINE, device, compute_type, _DEVICE_DOWNGRADED, _CUDA_BATCH_SIZE
+        global MODEL, PIPELINE, device, compute_type, _DEVICE_DOWNGRADED, _CUDA_BATCH_SIZE, _DEVICE_FALLBACK_REASON
         if oom and int(options.get("batch_size", 1)) > 1:
             _CUDA_BATCH_SIZE = options["batch_size"] = max(1, int(options["batch_size"]) // 2)
             task._telemetry_recovery = "cuda_batch_reduced"
@@ -492,8 +528,11 @@ def _whisper_runner(
             device, compute_type = target, compute
         if model is None:
             model = WhisperModel(path, device=target, compute_type=compute)
-        _capture_effective_device(model, target, compute)
+        _capture_effective_device(model, target, compute)  # also clears the fallback reason
         _DEVICE_DOWNGRADED = True
+        if target == "cpu":  # the headless warning says why the GPU is gone
+            _DEVICE_FALLBACK_REASON = (
+                "CUDA ran out of memory while transcribing" if oom else "CUDA failed while transcribing")
         if slot is not None:
             slot.model, slot.pipeline = model, _wrap_for_batched(model)
         else:
