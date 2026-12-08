@@ -31,6 +31,7 @@ from core.writers import srt, vtt
 from core.writers.base import (
     _CONTROL_STRIP,
     escape_cue_separator,
+    normalize_subtitle_text,
     normalize_text,
 )
 
@@ -824,7 +825,9 @@ def test_srt_write_block_structure_round_trips_any_cue_text(
 ) -> None:
     # Even when cue text contains literal HTML styling tags or "-->", the
     # emitted SRT block structure itself must stay well-formed and preserve
-    # every cue's times and escaped normalised text.
+    # every cue's times and escaped normalised text. Explicit line breaks in
+    # a cue are kept (2.6 subtitle line breaks); blank lines never appear
+    # inside a cue.
     body = srt.write(segments)
     body.encode("utf-8")
 
@@ -832,10 +835,10 @@ def test_srt_write_block_structure_round_trips_any_cue_text(
         (
             round(seg["start"] * 1000),
             round(seg["end"] * 1000),
-            escape_cue_separator(normalize_text(seg["text"])),
+            escape_cue_separator(normalize_subtitle_text(seg["text"])),
         )
         for seg in segments
-        if normalize_text(seg["text"])
+        if normalize_subtitle_text(seg["text"])
     ]
 
     if not expected:
@@ -843,16 +846,19 @@ def test_srt_write_block_structure_round_trips_any_cue_text(
         return
 
     lines = body.split("\n")
-    # Each cue is 4 lines: index, timing, payload, blank separator.
-    assert len(lines) == len(expected) * 4
+    # Each cue: index, timing, one line per payload line, blank separator.
+    assert len(lines) == sum(3 + len(text.split("\n")) for _s, _e, text in expected)
+    base = 0
     for idx, (exp_start_ms, exp_end_ms, exp_text) in enumerate(expected):
-        base = idx * 4
+        payload = exp_text.split("\n")
         assert lines[base] == str(idx + 1)
         m = _SRT_TIME_LINE.match(lines[base + 1])
         assert m is not None
         g = m.groups()
         assert _hms_ms(g[0], g[1], g[2], g[3]) == exp_start_ms
         assert _hms_ms(g[4], g[5], g[6], g[7]) == exp_end_ms
-        assert "-->" not in lines[base + 2]
-        assert lines[base + 2] == exp_text
-        assert lines[base + 3] == ""
+        got = lines[base + 2:base + 2 + len(payload)]
+        assert all("-->" not in line and line for line in got)
+        assert got == payload
+        assert lines[base + 2 + len(payload)] == ""
+        base += 3 + len(payload)
