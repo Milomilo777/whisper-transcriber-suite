@@ -902,6 +902,19 @@ _RUNTIME_LIBS_REASON = (
 )
 
 
+def cuda_fallback_reason(exc_text: object, reason: str) -> str:
+    """The error text and its explanation as two sentences.
+
+    CTranslate2 errors usually end without a full stop ("Library
+    cublas64_12.dll is not found or cannot be loaded"), so a plain join ran the
+    two sentences together in the ready event and in warnings.
+    """
+    error = str(exc_text).strip()
+    if error and error[-1] not in ".!?":
+        error += "."
+    return f"{error} {reason}".strip()
+
+
 def cuda_load_failure_reason(exc_text: str) -> str:
     """Human-readable explanation sentence for a failed CUDA load, picked via
     :func:`classify_cuda_load_failure`. Shared by both self-healing call

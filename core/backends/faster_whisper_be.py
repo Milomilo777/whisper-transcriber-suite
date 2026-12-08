@@ -577,7 +577,8 @@ class FasterWhisperBackend(Backend):
         )
         self._downgraded = True
         self._capture_effective_device("cpu", "int8")
-        self._fallback_reason = f"{error} {reason}"
+        from ..hardware import cuda_fallback_reason
+        self._fallback_reason = cuda_fallback_reason(error, reason)
 
     def load_existing(self, status_cb: Callable[[str], None] | None = None) -> bool:
         config = load_config(fetch_online=False)  # worker path: local keys only

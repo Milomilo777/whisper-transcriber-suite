@@ -410,7 +410,8 @@ def _load_whisper_model_self_healing(
     compute_type = cpu_compute
     _DEVICE_DOWNGRADED = True
     _capture_effective_device(model, cpu_device, cpu_compute)
-    _DEVICE_FALLBACK_REASON = f"{error} {reason}"
+    from .hardware import cuda_fallback_reason
+    _DEVICE_FALLBACK_REASON = cuda_fallback_reason(error, reason)
     return model
 
 
