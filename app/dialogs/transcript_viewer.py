@@ -1285,13 +1285,18 @@ class TranscriptViewer(tk.Toplevel):
         horizontal = ttk.Scrollbar(frame, orient="horizontal", command=self._qc_tree.xview)
         horizontal.grid(row=1, column=0, sticky="ew")
         self._qc_tree.configure(yscrollcommand=scroll.set, xscrollcommand=horizontal.set)
+        # The rows under the findings list are packed from the bottom BEFORE the
+        # list's frame, so a short window shrinks the list instead of pushing the
+        # break preview and its Apply buttons out of view.
         self._qc_detail_var = tk.StringVar(value=_("Select a finding to show its cue and seek media."))
-        ttk.Label(parent, textvariable=self._qc_detail_var, wraplength=px(340)).pack(fill="x")
+        detail = ttk.Label(parent, textvariable=self._qc_detail_var, wraplength=px(340))
+        detail.pack(fill="x", side="bottom", before=frame)
         self._qc_preview_var = tk.StringVar(value="")
-        ttk.Label(parent, textvariable=self._qc_preview_var, wraplength=px(340),
-                  justify="left").pack(fill="x", pady=(4, 0))
+        preview = ttk.Label(parent, textvariable=self._qc_preview_var, wraplength=px(340),
+                            justify="left")
+        preview.pack(fill="x", pady=(4, 0), side="bottom", before=detail)
         qc_actions = ttk.Frame(parent)
-        qc_actions.pack(fill="x", pady=(6, 0))
+        qc_actions.pack(fill="x", pady=(6, 0), side="bottom", before=preview)
         self._qc_apply_break_btn = ttk.Button(
             qc_actions, text=_("Apply line break"),
             command=lambda: self._apply_selected_line_break(), state="disabled",
