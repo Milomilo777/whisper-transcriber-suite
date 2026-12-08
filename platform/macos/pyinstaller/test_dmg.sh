@@ -167,6 +167,10 @@ PY
   fi
   if ! stop_copied_gui; then
     echo "FAIL copied GUI cleanup unresolved" >&2
+    # What the app was doing when it ignored the stop request (the app log holds
+    # no arguments or environment values).
+    echo "-- last app.log lines --" >&2
+    tail -40 "$LOG_DIR/app.log" >&2 2>/dev/null || true
     GUI_STOP_FAILED=1; fail=1
   fi
   sleep 2
