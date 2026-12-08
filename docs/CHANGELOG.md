@@ -29,6 +29,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Show enabled network features in the privacy check. Mark stale connection checks and explain when live checks are available.
 - Keep Resume available when the transcription process is killed without a final message, as long as its own saved progress is still on disk and can be resumed.
 - End the GPU error with a full stop before its explanation in the CPU fallback message and log.
+- Close the model loading window before the one-time "Running on CPU" warning opens, so it no longer keeps spinning.
+- Answer at once when a chosen output or model folder does not allow writing (for example inside Program Files);
+  the folder check could hang before.
 
 ## [2.5.1] - 2026-12-07
 

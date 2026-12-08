@@ -9,7 +9,7 @@ fallback for tasks without one (older history rows).
 from __future__ import annotations
 
 import os
-import tempfile
+import secrets
 import unicodedata
 from collections.abc import Sequence
 from typing import Any
@@ -148,14 +148,25 @@ def output_folders_for_paths(
     return list(folders.values())
 
 
-def check_output_folder_writable(folder: str | os.PathLike[str]) -> tuple[bool, str]:
-    """Create a directory if needed and verify an exclusive temp write and removal."""
-    try:
-        path = os.fspath(folder)
-        if not path.strip() or "\x00" in path:
-            return False, "Invalid output folder path."
-        os.makedirs(path, exist_ok=True)
-        fd, probe_path = tempfile.mkstemp(prefix=".wts-write-check-", suffix=".tmp", dir=path)
+_PROBE_ATTEMPTS = 8
+
+
+def probe_folder_writable(path: str, prefix: str = ".wts-write-check-") -> None:
+    """Create, write and remove one new file in the existing folder ``path``.
+
+    Raises ``OSError`` when the folder refuses it. Not ``tempfile.mkstemp``: on
+    Windows it treats PermissionError in a folder whose read-only attribute is
+    clear as a name collision and retries up to ``TMP_MAX`` (2**31 - 1) times, so
+    a folder that denies writing through its permissions (Program Files for a
+    standard user, a share without write access) hung the check for good.
+    """
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    for _attempt in range(_PROBE_ATTEMPTS):
+        probe_path = os.path.join(path, f"{prefix}{secrets.token_hex(8)}.tmp")
+        try:
+            fd = os.open(probe_path, flags, 0o600)
+        except FileExistsError:
+            continue  # a real name collision: try another name
         try:
             try:
                 if os.write(fd, b"ok") != 2:
@@ -164,6 +175,18 @@ def check_output_folder_writable(folder: str | os.PathLike[str]) -> tuple[bool, 
                 os.close(fd)
         finally:
             os.unlink(probe_path)
+        return
+    raise OSError(f"Could not create a test file in {path}")
+
+
+def check_output_folder_writable(folder: str | os.PathLike[str]) -> tuple[bool, str]:
+    """Create a directory if needed and verify an exclusive temp write and removal."""
+    try:
+        path = os.fspath(folder)
+        if not path.strip() or "\x00" in path:
+            return False, "Invalid output folder path."
+        os.makedirs(path, exist_ok=True)
+        probe_folder_writable(path)
     except (OSError, ValueError, TypeError) as exc:
         return False, str(exc)
     return True, ""

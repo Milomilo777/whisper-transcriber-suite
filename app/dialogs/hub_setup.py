@@ -37,7 +37,6 @@ from __future__ import annotations
 
 import logging
 import os
-import tempfile
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from typing import Callable, Optional
@@ -220,27 +219,20 @@ class HubSetupDialog(tk.Toplevel):
         user picking a non-writable location) BEFORE the model download
         fails 3 GB in.
         """
-        probe: Optional[str] = None
         try:
             os.makedirs(path, exist_ok=True)
-            fd, probe = tempfile.mkstemp(prefix=".whisper-write-test-", dir=path)
-            os.close(fd)
-            os.unlink(probe)
-            probe = None
+            # Not tempfile.mkstemp: it loops "forever" on Windows in a folder
+            # that denies writing through its permissions (the Program Files
+            # trap this check exists for), freezing the dialog. The probe
+            # removes its own file.
+            from app.domain.task_outputs import probe_folder_writable
+            probe_folder_writable(path, prefix=".whisper-write-test-")
             return True
         except (OSError, ValueError) as e:
             # ValueError: a path the OS cannot even name (a pasted NUL
             # byte) is not an OSError, but the user needs the same
             # actionable warning, not a crash in the OK handler.
             logger.warning("Hub folder %r is not writable: %s", path, e)
-            if probe is not None:
-                # Either the close or the unlink above failed after
-                # mkstemp succeeded — best-effort remove the probe so a
-                # failed check doesn't litter the user's hub folder.
-                try:
-                    os.unlink(probe)
-                except OSError:
-                    pass
             self._warn_unwritable(path)
             return False
 
