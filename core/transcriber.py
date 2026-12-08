@@ -2097,7 +2097,9 @@ def _write_outputs_impl(
     # previous output: name.srt + name.json become name (1).srt +
     # name (1).json together (a consistent set, not mismatched indices).
     planned: list[tuple[str, str]] = []
-    smtv_moved = preserve_existing
+    # The fixed name is kept when free and published exclusively below; an
+    # existing export moves the new one to a claimed ".resumed" name.
+    smtv_moved = False
     for fmt_name in requested_known:
         if fmt_name not in available:
             continue
