@@ -22,6 +22,7 @@ def _make_viewer(
     viewer._closing = False
     viewer._active_segment_idx = None
     viewer._find_dialog = None
+    viewer._row_menu = None  # __init__ sets it; the row menu is created on first use
     limits = subtitle_qc.limits_for_language(language)
     viewer._qc_issues = subtitle_qc.check_segments(segments, limits=limits)
     viewer._populate_listbox = lambda: None
