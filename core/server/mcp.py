@@ -186,6 +186,50 @@ def _clip_value(args: dict[str, Any], key: str) -> float | None:
     return number
 
 
+def _checked_language(raw_language: Any) -> str:
+    """One language hint as the normaliser of POST /api/jobs sees it ("" =
+    auto-detect); a value it would drop or replace is refused instead."""
+    from core.server import httpd  # httpd imports this module
+
+    if raw_language is None:
+        raw_language = ""
+    if not isinstance(raw_language, str):
+        raise _ToolError("language must be a string such as 'en', or null")
+    language = httpd.normalize_language(raw_language)
+    if raw_language.strip() and not language:
+        raise _ToolError(
+            f"unsupported language {raw_language!r}; use one of: "
+            f"{', '.join(c for c in httpd.WEB_LANGUAGE_CODES if c)}, "
+            "or omit it to auto-detect")
+    problem = httpd.english_only_problem(language)
+    if problem:
+        raise _ToolError(problem)
+    return language
+
+
+def validate_language_pair(raw: Any) -> tuple[str, str]:
+    """``(language, language2)`` of a mixed-language file, or a ``_ToolError``.
+
+    Exactly two different language codes, each checked like ``language``; the
+    pair rules (two different codes, the faster-whisper engine, the
+    English-only guard for the second code) are those of the ``language2``
+    field of POST /api/jobs, whose validator this calls.
+    """
+    from core.server import httpd
+
+    if (not isinstance(raw, list) or len(raw) != 2
+            or not all(isinstance(code, str) and code.strip() for code in raw)):
+        raise _ToolError(
+            "languages must be exactly two language codes, for example "
+            "[\"en\", \"fa\"]; use language for one language or to auto-detect")
+    language = _checked_language(raw[0])
+    second = _checked_language(raw[1])
+    language2, problem = httpd.parse_second_language(second, language)
+    if problem:
+        raise _ToolError(problem)
+    return language, language2
+
+
 def validate_transcribe_args(
         args: dict[str, Any]) -> tuple[str, list[str], str,
                                        float | None, float | None]:
@@ -216,20 +260,7 @@ def validate_transcribe_args(
             f"{', '.join(sorted(known))}")
     formats = httpd.normalize_formats(raw_formats)
 
-    raw_language = args.get("language")
-    if raw_language is None:
-        raw_language = ""
-    if not isinstance(raw_language, str):
-        raise _ToolError("language must be a string such as 'en', or null")
-    language = httpd.normalize_language(raw_language)
-    if raw_language.strip() and not language:
-        raise _ToolError(
-            f"unsupported language {raw_language!r}; use one of: "
-            f"{', '.join(c for c in httpd.WEB_LANGUAGE_CODES if c)}, "
-            "or omit it to auto-detect")
-    problem = httpd.english_only_problem(language)
-    if problem:
-        raise _ToolError(problem)
+    language = _checked_language(args.get("language"))
 
     raw_start = _clip_value(args, "clip_start")
     raw_end = _clip_value(args, "clip_end")

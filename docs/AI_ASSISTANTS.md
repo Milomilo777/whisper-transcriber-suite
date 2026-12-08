@@ -20,7 +20,24 @@ are accepted only over stdio or HTTP from `127.0.0.1`, never a LAN peer.
 Inputs are staged and results are saved beside the source with a job id and
 format index in the name, preserving existing files. The server retains a
 copy for `get_result`; failed local exports report an error and retain results.
-Files must fit the server's bounded input size (512 MiB by default).
+There is no fixed size limit for these files: the copy is refused only when the
+drive that holds the server's job folder lacks the free space for it (plus
+about 256 MiB of working room), and the refusal names the space needed. If that
+happens, free some space or convert the file to a smaller format such as FLAC
+or MP3. The file must not change while it is being copied.
+
+`transcribe_file` takes an absolute `path` (required) and these optional
+arguments:
+
+- `language`: one ISO 639-1 code such as `en` or `fa`; omitted, the saved
+  `language` setting applies, and an empty value auto-detects.
+- `languages`: exactly two different ISO 639-1 codes, such as `["en","fa"]`,
+  for a file that mixes two languages (the faster-whisper engine only). It
+  replaces `language` and is refused together with a non-empty `language`.
+- `formats`: output formats; the saved `output_formats` setting by default.
+- `clip_start`, `clip_end`: seconds. Only that part of the file is
+  transcribed. `clip_start` is at least 0 and `clip_end` is greater than 0 and
+  than `clip_start`; anything else is refused and no job is queued.
 
 `get_settings` and `set_settings` expose only `whisper_model` (catalogue id),
 `language` (API language code or empty for automatic), `device` (`auto`, `cpu`,

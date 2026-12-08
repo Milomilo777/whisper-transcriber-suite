@@ -50,7 +50,7 @@ import urllib.request
 import uuid
 import weakref
 from dataclasses import dataclass, field
-from typing import Any, Callable, Protocol
+from typing import Any, BinaryIO, Callable, Protocol
 
 from core import __version__, distribution, offline
 from core._checkpoint import _strict_sync
@@ -199,6 +199,46 @@ def _accepts_limits(fn: Callable[..., Any]) -> bool:
 # held by a stalled transfer for ever.
 _DEFAULT_MAX_DOWNLOAD_BYTES = 4 * 1024 * 1024 * 1024
 _DEFAULT_DOWNLOAD_TIMEOUT_S = 2 * 60 * 60.0
+
+# Local media from a folder the owner granted is copied into the job folder.
+# It is not a network transfer, so the download cap above does not apply; the
+# free space of the job folder's drive is the limit. The headroom is kept for
+# the engine's temporary audio and the result files.
+_MIB = 1024 * 1024
+_LOCAL_STAGING_HEADROOM_BYTES = 256 * _MIB
+
+
+def require_staging_space(directory: str, size: int) -> None:
+    """Refuse (``ValueError``, no path in the text) when ``size`` bytes plus
+    working room do not fit on the drive that holds ``directory``."""
+    free = shutil.disk_usage(directory).free
+    needed = size + _LOCAL_STAGING_HEADROOM_BYTES
+    if free >= needed:
+        return
+    raise ValueError(
+        "not enough free disk space to stage this file: the copy needs about "
+        f"{-(-needed // _MIB)} MiB (the file is {-(-size // _MIB)} MiB, plus "
+        f"working room) but the drive that holds the server's job folder has "
+        f"{free // _MIB} MiB free. Free some space, or convert the file to a "
+        "smaller format such as FLAC or MP3, then try again.")
+
+
+def copy_local_media(src: BinaryIO, dest: BinaryIO, size: int) -> None:
+    """Copy ``src`` to ``dest``: exactly ``size`` bytes (its length when it was
+    opened), never more than ``size + 1`` read. A source that holds more or
+    less by now is still being written or was cut: refuse, instead of staging
+    half a recording or filling the disk."""
+    copied = 0
+    while copied <= size:
+        chunk = src.read(min(_MIB, size + 1 - copied))
+        if not chunk:
+            break
+        dest.write(chunk)
+        copied += len(chunk)
+    if copied != size:
+        raise ValueError("local media changed while it was being copied; wait "
+                         "until it is complete and try again")
+
 
 # A job directory left by an earlier run (the job table is in memory only)
 # is deleted at start-up once it is this old.
@@ -927,28 +967,32 @@ class JobManager:
             self._discard_dir(job.work_dir, job)
 
     def submit_local(self, path: str, root: str, formats: list[str],
-                     language: str = "", *, options: dict[str, Any] | None = None) -> str:
-        """Stage authorized local media without ever owning the original."""
+                     language: str = "", *, options: dict[str, Any] | None = None,
+                     clip_start: float | None = None,
+                     clip_end: float | None = None,
+                     language2: str = "") -> str:
+        """Stage authorized local media without ever owning the original.
+
+        There is no size cap: the file comes from a folder the owner granted,
+        so only the free space of the job folder's drive limits it
+        (:func:`require_staging_space`). ``language2`` (with ``language``) is
+        the mixed-language pair, ``clip_start``/``clip_end`` the clip window,
+        both carried exactly as for an upload or a link job.
+        """
         from core.server.mcp_control import allowed_file
         from core.server.mcp_files import confined_open
         physical, grant = allowed_file(path, {"mcp_allowed_folders": [root]})
         with self._lock:
-            job = self._new_job("upload", formats, language, physical.name, options=options)
+            job = self._new_job("upload", formats, language, physical.name, options=options,
+                                clip_start=clip_start, clip_end=clip_end, language2=language2)
             job.local_source, job.local_root = str(physical), str(grant)
             job.media_path = os.path.join(job.work_dir, _safe_filename(physical.name))
         try:
-            with confined_open(physical.parent, grant, physical.name, "rb") as src, open(job.media_path, "xb") as dest:
-                if os.fstat(src.fileno()).st_size > self._max_download_bytes:
-                    raise ValueError("local media exceeds the server size limit")
-                remaining = self._max_download_bytes + 1
-                while remaining:
-                    chunk = src.read(min(1024 * 1024, remaining))
-                    if not chunk:
-                        break
-                    dest.write(chunk)
-                    remaining -= len(chunk)
-                if remaining == 0:
-                    raise ValueError("local media exceeds the server size limit")
+            with confined_open(physical.parent, grant, physical.name, "rb") as src:
+                size = os.fstat(src.fileno()).st_size
+                require_staging_space(job.work_dir, size)
+                with open(job.media_path, "xb") as dest:
+                    copy_local_media(src, dest, size)
         except BaseException:
             self.discard(job.job_id)
             raise

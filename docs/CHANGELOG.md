@@ -13,6 +13,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Show a one-time "Transcribe your first file" bar after Quick start for new users, and offer "Open result" when their first transcription finishes. Also show a plain one-sentence next step when a model download fails.
 - Open the Network log from **Help → Check privacy…** or Quick start. See which settings may use the network
   and follow the sample transcription steps in `docs/WORK_OFFLINE.md` to try the offline check.
+- Let the assistant tool `transcribe_file` take a language pair (`languages`) and a clip window (`clip_start`,
+  `clip_end`). A local file has no size cap any more; it is refused only when the disk has no room to stage a copy.
 
 ### Fixed
 

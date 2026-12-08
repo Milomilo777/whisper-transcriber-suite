@@ -337,7 +337,7 @@ Tools:
 | `get_result` | `job_id`, `format` (default `txt`) | the text of that output |
 | `list_jobs` | none | `{"jobs": [...]}`, as `GET /api/jobs` |
 | `cancel_job` | `job_id` | `{"cancelled": <job_id>}` |
-| `transcribe_file` | absolute `path`, optional `language`, `formats` | job id; local connections and allowed folders only |
+| `transcribe_file` | absolute `path` (required), `language`, `languages` (two codes), `formats`, `clip_start`, `clip_end` | job id; local connections and allowed folders only |
 | `get_settings` | none | safe transcription settings |
 | `set_settings` | `settings` object | validated, saved settings |
 | `system_status` | none | device, GPU VRAM in MiB, temperature when readable, models, versions |
@@ -355,6 +355,11 @@ JSON as text in `content`.
 an explicit `mcp_allowed_folders` configuration grant. LAN peers are refused,
 including when they send a forwarded loopback address. Links to this computer
 itself remain refused (see [Security caveats](#security-caveats)).
+It validates `language`, `formats`, `clip_start` and `clip_end` exactly like
+`transcribe_url`, and `languages` (two different codes, for audio that mixes
+two languages) like the `language2` field of `POST /api/jobs`; `languages` and
+a non-empty `language` together are refused. A local file has no size cap, only
+a free-disk-space check.
 See [desktop assistant setup](AI_ASSISTANTS.md) for stdio and client examples.
 
 Checked with the official MCP Python SDK (`mcp` 2.3.0) against a local

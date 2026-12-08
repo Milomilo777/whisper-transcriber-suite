@@ -875,3 +875,277 @@ def test_invalid_temperature_settings_are_atomic(monkeypatch, values):
     assert response["result"]["isError"] is True
     save.assert_not_called()
     assert cfg == original
+
+
+# --- transcribe_file: language pair, clip window, local staging size --------------
+
+@pytest.fixture
+def local_cfg(monkeypatch, tmp_path):
+    """The app configuration with tmp_path granted; the engine checks are neutral."""
+    from core import config
+    from core.server import httpd
+    cfg = {**config.DEFAULT_CONFIG, "mcp_allowed_folders": [str(tmp_path)]}
+    monkeypatch.setattr(config, "load_config", lambda: cfg)
+    monkeypatch.setattr(httpd, "_server_engine_is_faster_whisper", lambda: True)
+    monkeypatch.setattr(httpd, "english_only_problem", lambda _language: None)
+    return cfg
+
+
+@pytest.fixture
+def local_media(local_cfg, tmp_path):
+    media = tmp_path / "talk.wav"
+    media.write_bytes(b"media")
+    return media
+
+
+def _file_call(media, **arguments):
+    manager = Mock()
+    manager.submit_local.return_value = "job"
+    response = call("transcribe_file", {"path": str(media), **arguments}, manager=manager)
+    return response["result"], manager
+
+
+def _error_text(result):
+    assert result["isError"] is True
+    return result["content"][0]["text"]
+
+
+def test_file_language_pair_reaches_the_job(local_media):
+    result, manager = _file_call(local_media, languages=["FA-ir", "en"])
+    assert result["isError"] is False
+    (path, _root, _formats, language), kwargs = manager.submit_local.call_args
+    assert (language, kwargs["language2"]) == ("fa", "en")
+    assert kwargs["clip_start"] is None and kwargs["clip_end"] is None
+
+
+def test_file_without_a_pair_sends_no_second_language(local_media):
+    result, manager = _file_call(local_media, language="en")
+    assert result["isError"] is False
+    assert manager.submit_local.call_args.args[3] == "en"
+    assert manager.submit_local.call_args.kwargs["language2"] == ""
+
+
+def test_file_pair_ignores_the_saved_default_language(local_media, local_cfg):
+    local_cfg["mcp_language"] = "de"
+    for extra in ({}, {"language": None}, {"language": ""}, {"language": "  "}):
+        result, manager = _file_call(local_media, languages=["fa", "en"], **extra)
+        assert result["isError"] is False, extra
+        assert manager.submit_local.call_args.args[3] == "fa"
+
+
+@pytest.mark.parametrize("pair", [
+    [], ["en"], ["en", "fa", "de"], ["en", "en"], ["en", "EN-us"], ["en", ""], ["", "en"],
+    ["en", None], ["en", 3], [["en"], "fa"], "en,fa", "en", {"0": "en", "1": "fa"}, 7, True,
+    ["en", "xx"], ["xx", "en"],
+])
+def test_file_refuses_a_bad_pair(local_media, pair):
+    result, manager = _file_call(local_media, languages=pair)
+    assert "language" in _error_text(result)
+    manager.submit_local.assert_not_called()
+
+
+def test_file_refuses_language_together_with_a_pair(local_media):
+    result, manager = _file_call(local_media, language="en", languages=["en", "fa"])
+    text = _error_text(result)
+    assert "language" in text and "languages" in text
+    manager.submit_local.assert_not_called()
+
+
+def test_file_null_pair_is_no_pair(local_media):
+    result, manager = _file_call(local_media, language="fa", languages=None)
+    assert result["isError"] is False
+    assert manager.submit_local.call_args.args[3] == "fa"
+    assert manager.submit_local.call_args.kwargs["language2"] == ""
+
+
+def test_file_pair_needs_the_whisper_engine(local_media, monkeypatch):
+    from core.server import httpd
+    monkeypatch.setattr(httpd, "_server_engine_is_faster_whisper", lambda: False)
+    result, manager = _file_call(local_media, languages=["en", "fa"])
+    assert "faster-whisper" in _error_text(result)
+    manager.submit_local.assert_not_called()
+
+
+@pytest.mark.parametrize("pair", [["en", "fa"], ["fa", "en"]])
+def test_file_pair_applies_the_english_only_guard_to_both_codes(local_media, monkeypatch, pair):
+    from core.server import httpd
+    monkeypatch.setattr(httpd, "english_only_problem",
+                        lambda language: None if language == "en" else "english only")
+    result, manager = _file_call(local_media, languages=pair)
+    assert _error_text(result) == "english only"
+    manager.submit_local.assert_not_called()
+
+
+def test_file_clip_window_reaches_the_job(local_media):
+    result, manager = _file_call(local_media, clip_start=10, clip_end=20.5)
+    assert result["isError"] is False
+    kwargs = manager.submit_local.call_args.kwargs
+    assert (kwargs["clip_start"], kwargs["clip_end"]) == (10.0, 20.5)
+    _result, manager = _file_call(local_media, clip_end=30)
+    assert manager.submit_local.call_args.kwargs["clip_start"] is None
+    assert manager.submit_local.call_args.kwargs["clip_end"] == 30.0
+    # The URL tool treats a start of 0 as "from the beginning"; so does this one.
+    _result, manager = _file_call(local_media, clip_start=0, clip_end=5)
+    assert manager.submit_local.call_args.kwargs["clip_start"] is None
+
+
+@pytest.mark.parametrize("clip,needle", [
+    ({"clip_start": 30, "clip_end": 10}, "clip_end"),
+    ({"clip_start": 30, "clip_end": 30}, "clip_end"),
+    ({"clip_start": -1}, "clip_start"),
+    ({"clip_end": -5}, "clip_end"),
+    ({"clip_end": 0}, "clip_end"),
+    ({"clip_start": True}, "clip_start"),
+    ({"clip_end": "9"}, "clip_end"),
+    ({"clip_start": float("nan")}, "clip_start"),
+    ({"clip_end": float("inf")}, "clip_end"),
+])
+def test_file_refuses_a_bad_clip_window(local_media, clip, needle):
+    result, manager = _file_call(local_media, **clip)
+    assert needle in _error_text(result)
+    manager.submit_local.assert_not_called()
+
+
+def test_file_clip_and_pair_together(local_media):
+    result, manager = _file_call(local_media, languages=["en", "fa"], clip_start=1, clip_end=2)
+    assert result["isError"] is False
+    kwargs = manager.submit_local.call_args.kwargs
+    assert (kwargs["language2"], kwargs["clip_start"], kwargs["clip_end"]) == ("fa", 1.0, 2.0)
+
+
+def test_file_still_refuses_unknown_arguments(local_media):
+    result, manager = _file_call(local_media, url="https://example.com/a")
+    assert "url" in _error_text(result)
+    manager.submit_local.assert_not_called()
+
+
+def test_file_schema_lists_pair_and_clip():
+    tool = next(t for t in mcp.tool_definitions() if t["name"] == "transcribe_file")
+    schema = tool["inputSchema"]
+    assert schema["additionalProperties"] is False and schema["required"] == ["path"]
+    pair = schema["properties"]["languages"]
+    assert pair["type"] in ("array", ["array", "null"])
+    assert pair["minItems"] == 2 and pair["maxItems"] == 2 and pair["items"]["type"] == "string"
+    assert schema["properties"]["clip_start"]["minimum"] == 0
+    assert schema["properties"]["clip_end"]["exclusiveMinimum"] == 0
+    assert "language" in schema["properties"] and "formats" in schema["properties"]
+    for key in ("languages", "clip_start", "clip_end"):
+        assert schema["properties"][key]["description"]
+    assert "languages" in tool["description"] or "languages" in pair["description"]
+
+
+def test_file_refusal_from_the_manager_is_a_plain_tool_error(local_media):
+    manager = Mock()
+    manager.submit_local.side_effect = ValueError("not enough free disk space to stage this file")
+    response = call("transcribe_file", {"path": str(local_media)}, manager=manager)
+    assert _error_text(response["result"]) == "not enough free disk space to stage this file"
+
+
+def _manager(tmp_path, **kwargs):
+    from core.server.jobs import JobManager
+    return JobManager(Mock(), jobs_root=str(tmp_path / "jobs"), record_history=False, **kwargs)
+
+
+def test_local_job_carries_pair_and_clip(tmp_path):
+    from core.server.jobs import _ServerTask
+    source = tmp_path / "media.wav"
+    source.write_bytes(b"audio")
+    manager = _manager(tmp_path)
+    job_id = manager.submit_local(str(source), str(tmp_path), ["txt"], "fa", language2="en",
+                                  clip_start=5.0, clip_end=9.5)
+    task = _ServerTask(manager.get(job_id))
+    assert task.languages == ("fa", "en") and task.language == "fa"
+    assert (task.clip_start, task.clip_end) == (5.0, 9.5)
+    from core.transcriber import mixed_language_pair
+    assert mixed_language_pair(task) == ("fa", "en")  # what the engine reads
+    manager.stop()
+
+
+def test_local_job_without_a_pair_has_no_languages(tmp_path):
+    from core.server.jobs import _ServerTask
+    source = tmp_path / "media.wav"
+    source.write_bytes(b"audio")
+    manager = _manager(tmp_path)
+    task = _ServerTask(manager.get(manager.submit_local(str(source), str(tmp_path), ["txt"], "fa")))
+    assert task.languages is None and (task.clip_start, task.clip_end) == (None, None)
+    manager.stop()
+
+
+def test_local_media_is_not_held_to_the_download_cap(tmp_path):
+    # The download cap bounds a transfer from the network; a file the owner
+    # granted is limited by free disk space only.
+    source = tmp_path / "long.wav"
+    source.write_bytes(b"x" * 4096)
+    manager = _manager(tmp_path, max_download_bytes=16)
+    job = manager.get(manager.submit_local(str(source), str(tmp_path), ["txt"]))
+    assert os.path.getsize(job.media_path) == 4096
+    manager.stop()
+
+
+def test_local_media_refused_when_the_disk_is_short(tmp_path, monkeypatch):
+    from core.server import jobs
+    source = tmp_path / "long.wav"
+    source.write_bytes(b"x" * 4096)
+    manager = _manager(tmp_path)
+    monkeypatch.setattr(jobs.shutil, "disk_usage",
+                        lambda _path: SimpleNamespace(total=10**9, used=10**9 - 1000, free=1000))
+    with pytest.raises(ValueError, match="free disk space") as caught:
+        manager.submit_local(str(source), str(tmp_path), ["txt"])
+    assert "FLAC" in str(caught.value) and str(tmp_path) not in str(caught.value)
+    assert manager.list() == []
+    assert not any((tmp_path / "jobs").iterdir())
+    manager.stop()
+
+
+@pytest.mark.parametrize("free_mib,fits", [(2048, True), (400, False)])
+def test_staging_space_for_a_527_mib_wav(monkeypatch, free_mib, fits):
+    # 104 minutes of 44.1 kHz 16-bit mono: sized by arithmetic, never written.
+    from core.server import jobs
+    size = 527 * 1024 * 1024
+    monkeypatch.setattr(jobs.shutil, "disk_usage",
+                        lambda _path: SimpleNamespace(total=10**12, used=0, free=free_mib * 1024 * 1024))
+    if fits:
+        jobs.require_staging_space("anywhere", size)
+        return
+    with pytest.raises(ValueError, match="free disk space") as caught:
+        jobs.require_staging_space("anywhere", size)
+    assert "527 MiB" in str(caught.value) and "400 MiB" in str(caught.value)
+
+
+def test_copy_refuses_a_source_that_grew_or_shrank():
+    import io
+    from core.server import jobs
+    dest = io.BytesIO()
+    jobs.copy_local_media(io.BytesIO(b"abcd"), dest, 4)
+    assert dest.getvalue() == b"abcd"
+    grown = io.BytesIO()
+    with pytest.raises(ValueError, match="changed while"):
+        jobs.copy_local_media(io.BytesIO(b"abcdef"), grown, 4)
+    assert len(grown.getvalue()) <= 5
+    with pytest.raises(ValueError, match="changed while"):
+        jobs.copy_local_media(io.BytesIO(b"ab"), io.BytesIO(), 4)
+    empty = io.BytesIO()
+    jobs.copy_local_media(io.BytesIO(b""), empty, 0)
+    assert empty.getvalue() == b""
+
+
+def test_assistant_docs_list_every_transcribe_file_argument_and_no_stale_cap():
+    from pathlib import Path
+    doc = (Path(__file__).resolve().parents[2] / "docs" / "AI_ASSISTANTS.md").read_text(encoding="utf-8")
+    tool = next(t for t in mcp.tool_definitions() if t["name"] == "transcribe_file")
+    for key in tool["inputSchema"]["properties"]:
+        assert f"`{key}`" in doc, key
+    assert "512 MiB" not in doc
+
+
+def test_tool_reports_the_disk_refusal_with_its_advice(local_media, tmp_path, monkeypatch):
+    from core.server import jobs
+    manager = _manager(tmp_path)
+    monkeypatch.setattr(jobs.shutil, "disk_usage",
+                        lambda _path: SimpleNamespace(total=10**9, used=10**9, free=0))
+    response = call("transcribe_file", {"path": str(local_media)}, manager=manager)
+    text = _error_text(response["result"])
+    assert "free disk space" in text and "FLAC" in text and "MiB" in text
+    assert str(tmp_path) not in text and "failed" not in text
+    assert manager.list() == []
+    manager.stop()
