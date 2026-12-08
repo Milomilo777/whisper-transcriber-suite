@@ -212,3 +212,12 @@ def test_the_web_page_shows_the_warnings_list():
 
     page = (Path(httpd._STATIC_DIR) / "index.html").read_text(encoding="utf-8")
     assert "j.warnings" in page
+
+
+def test_a_long_warning_repeated_on_every_tick_is_kept_once():
+    job = _job()
+    long_text = "GPU unavailable " + "x" * (jobs_mod.MAX_JOB_WARNING_CHARS + 50)
+    for _ in range(3):
+        job.add_warning(long_text)
+    assert len(job.warnings) == 1
+    assert len(job.warnings[0]) <= jobs_mod.MAX_JOB_WARNING_CHARS

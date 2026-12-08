@@ -360,10 +360,11 @@ class Job:
         replaced, never mutated in place, so a reader sees the old or the new list whole.
         """
         text = " ".join(str(text or "").split())
-        if not text or text in self.warnings or len(self.warnings) >= MAX_JOB_WARNINGS:
-            return
         if len(text) > MAX_JOB_WARNING_CHARS:
             text = text[:MAX_JOB_WARNING_CHARS - 3].rstrip() + "..."
+        # Compare the stored form: a long note repeated on every tick is still one note.
+        if not text or text in self.warnings or len(self.warnings) >= MAX_JOB_WARNINGS:
+            return
         self.warnings = [*self.warnings, text]
 
     def public_dict(self) -> dict[str, Any]:
