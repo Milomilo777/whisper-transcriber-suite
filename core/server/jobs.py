@@ -273,6 +273,10 @@ _UNSAVED_WARNING = (
     "disk full?). Download them now; the server keeps this job's folder "
     "until they are copied.")
 
+# Bounds of Job.warnings: a client reads them on every poll.
+MAX_JOB_WARNINGS = 8
+MAX_JOB_WARNING_CHARS = 1000
+
 # What a cloud engine that died part-way leaves beside the media
 # (core.transcriber._save_partial_subtitles): paid text, never deleted.
 _PARTIAL_SUFFIX = ".partial.srt"
@@ -341,10 +345,26 @@ class Job:
     settling: bool = False
     # A visible problem that does not fail the job (outputs not archived).
     warning: str = ""
+    # Notes for the client that do not fail the job, in the order they arose (for example "running
+    # on the CPU because the GPU could not be used"). Added while the job runs; see add_warning().
+    warnings: list[str] = field(default_factory=list)
     # Local MCP inputs are staged; exports go beside the original under this grant.
     local_source: str = ""
     local_root: str = ""
     no_speech: bool = False
+
+    def add_warning(self, text: str) -> None:
+        """Add one note for the client; blank and repeated notes are ignored.
+
+        Called from the job thread while handler threads read ``public_dict()``: the list is
+        replaced, never mutated in place, so a reader sees the old or the new list whole.
+        """
+        text = " ".join(str(text or "").split())
+        if not text or text in self.warnings or len(self.warnings) >= MAX_JOB_WARNINGS:
+            return
+        if len(text) > MAX_JOB_WARNING_CHARS:
+            text = text[:MAX_JOB_WARNING_CHARS - 3].rstrip() + "..."
+        self.warnings = [*self.warnings, text]
 
     def public_dict(self) -> dict[str, Any]:
         """The JSON shape returned by ``GET /api/jobs/<id>``."""
@@ -361,6 +381,9 @@ class Job:
             # Some warnings carry an engine's OSError text (a language model that
             # did not load): clients see file names, never the host's folders.
             data["warning"] = redact_paths(self.warning)
+        notes = self.warnings  # one read: add_warning() swaps the list
+        if notes:
+            data["warnings"] = [redact_paths(note) for note in notes]
         if self.language_model_name:
             data["language_model"] = self.language_model_name
         if self.status == STATUS_FINISHED and self.no_speech:
@@ -439,6 +462,10 @@ class _ServerTask:
         # Read and updated by the engine's periodic checkpoint writer.
         self.checkpoint_failures: int = 0
         self._job = job
+
+    def add_warning(self, text: str) -> None:
+        """Tell the client something about this run without failing it (see ``Job.warnings``)."""
+        self._job.add_warning(text)
 
     @property
     def cancelled(self) -> bool:

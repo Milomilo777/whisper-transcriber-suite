@@ -4589,11 +4589,13 @@ class App(tk.Tk):
             except tk.TclError:
                 pass
 
-    def warn_cpu_once(self, downgraded: bool) -> None:
+    def warn_cpu_once(self, downgraded: bool, *, dialog: bool = True) -> None:
         """One-time modal + log warning that transcription is on CPU (slower).
 
         Only invoked by TranscriptionService when the situation is actionable
         (a CUDA->CPU downgrade, or a GPU detected-but-unusable). Kept short.
+        ``dialog=False`` only logs: a worker that fell back to the CPU in the middle of a batch
+        must not open a window nobody may be there to close.
         """
         if downgraded:
             msg = _(
@@ -4611,6 +4613,8 @@ class App(tk.Tk):
                 "and can install the missing NVIDIA library."
             )
         self.log(msg.replace("\n\n", " "))
+        if not dialog:
+            return
         try:
             messagebox.showwarning(_("Running on CPU (slower)"), msg, parent=self)
         except Exception:  # noqa: BLE001

@@ -90,7 +90,33 @@ def _real_transcribe(
                 f"The model trained for this language could not load ({e}); the general model "
                 "transcribed this file instead.")
     _trans.release_language_model()
-    _trans.transcribe(task, progress_cb, log_cb, language_cb)
+
+    def watched(percent: int) -> None:
+        # The model may load, or fall back to the CPU, only after the job started.
+        _note_gpu_fallback(task, _trans)
+        if progress_cb is not None:
+            progress_cb(percent)
+
+    _trans.transcribe(task, watched, log_cb, language_cb)
+    _note_gpu_fallback(task, _trans)
+
+
+def _note_gpu_fallback(task: Any, trans: Any) -> None:
+    """Put "running on the CPU because the GPU could not be used" on the job, once.
+
+    The server's clients (a script, an AI assistant over MCP) have no badge or dialog: without
+    this, a job whose CUDA load failed just runs for hours at a fraction of real time. Never
+    raises; a task object without ``add_warning`` (a test stand-in) is left alone.
+    """
+    add = getattr(task, "add_warning", None)
+    if not callable(add):
+        return
+    try:
+        found = trans.gpu_fallback_warning(trans.get_effective_device())
+        if found is not None:
+            add(found["message"])
+    except Exception:  # noqa: BLE001 - a diagnostic must never fail a job
+        logger.debug("server: could not read the device for the job warning", exc_info=True)
 
 
 # yt-dlp's unfinished files END in one of these: "x.f137.mp4.part",

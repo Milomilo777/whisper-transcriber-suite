@@ -811,14 +811,16 @@ class TranscriptionService:
             )
         self._refresh_device_badge()
 
-    def _refresh_device_badge(self) -> None:
+    def _refresh_device_badge(self, *, warn: bool = True) -> None:
         """Drive the GPU/CPU device badge + one-time CPU warning (R3).
 
         Reads the effective device of the ready workers (newest wins) and
         sets ``app.device_badge_var`` / ``device_badge_kind`` so the UI shows
         a green GPU badge, an amber CPU badge, or an amber downgrade badge.
         Defers the actual Tk text/colour update to the App (which owns the
-        widgets) via ``app.apply_device_badge`` when present.
+        widgets) via ``app.apply_device_badge`` when present. ``warn=False``
+        updates the badge only, never the one-time dialog (see
+        ``_handle_worker_warning``).
         """
         app = self.app
         ready = self.ready_workers()
@@ -864,8 +866,38 @@ class TranscriptionService:
         # One-time CPU warning: only when on CPU AND either a real downgrade
         # happened OR a GPU tier was detected-but-unusable. Never nag on a
         # genuine CPU-only box (nothing the user can act on).
-        if device != "cuda":
+        if device != "cuda" and warn:
             self._maybe_warn_cpu(downgraded, chosen)
+
+    def _handle_worker_warning(self, worker: dict[str, Any], event: dict[str, Any]) -> None:
+        """Handle the worker's additive ``warning`` event (see ``core/worker.py``).
+
+        ``gpu_fallback_cpu`` repeats what ``ready`` said about a load that fell back to the CPU,
+        and is the only signal when a CUDA decode failure moves a running worker to the CPU
+        later. Either way the badge must say CPU, so the worker's device fields follow the event
+        (idempotent) and the badge is refreshed WITHOUT the one-time dialog: a dialog in the
+        middle of an unattended batch has nobody to answer it. A fallback that is new to this
+        window also gets the existing explanation, with its next step, in the log. Any other
+        ``code`` (a newer worker) is only logged.
+        """
+        code = str(event.get("code") or "")
+        if code != "gpu_fallback_cpu":
+            logger.info("Worker %s warning %r: %s", worker.get("id"), code, event.get("message", ""))
+            return
+        already_shown = (str(worker.get("device") or "").lower() == "cpu"
+                         and bool(worker.get("downgraded")))
+        worker["device"] = str(event.get("device") or "cpu")
+        worker["compute_type"] = str(event.get("compute_type") or worker.get("compute_type") or "")
+        worker["requested_device"] = str(
+            event.get("requested_device") or worker.get("requested_device") or "")
+        worker["downgraded"] = True
+        logger.warning("Worker %s runs on the CPU although %s was requested: %s",
+                       worker.get("id"), worker["requested_device"] or "a GPU", event.get("reason", ""))
+        if not already_shown:
+            warn = getattr(self.app, "warn_cpu_once", None)
+            if callable(warn):
+                warn(True, dialog=False)
+        self._refresh_device_badge(warn=False)
 
     def _maybe_warn_cpu(self, downgraded: bool, worker: dict[str, Any]) -> None:
         """Show the one-time CPU warning the first time it's warranted.
@@ -2337,6 +2369,8 @@ class TranscriptionService:
                             app.after(0, lambda: app.ensure_model_with_modal(mandatory=True))
                 elif event_type == "started":
                     pass
+                elif event_type == "warning":
+                    self._handle_worker_warning(worker, event)
                 elif event_type == "progress":
                     if worker["task"]:
                         if self._is_stale_task_event(worker, event):
