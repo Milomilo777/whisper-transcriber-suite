@@ -23,6 +23,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Give model folder errors a clear next step and label the folder that could not be written.
 - Let first-file guidance wait briefly for a busy History database.
 - Show enabled network features in the privacy check. Mark stale connection checks and explain when live checks are available.
+- Keep Resume available when the transcription process is killed without a final message, as long as its own saved progress is still on disk and can be resumed.
 
 ## [2.5.1] - 2026-12-07
 
