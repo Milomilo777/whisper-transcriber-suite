@@ -2303,10 +2303,13 @@ class TranscriptionService:
                         event.get("requested_device", "") or ""
                     )
                     worker["downgraded"] = bool(event.get("downgraded", False))
-                    self.update_model_state()
                     # If this is the worker an ensure_worker_ready() call is
-                    # awaiting, unblock it (headless Event) and close its modal.
+                    # awaiting, unblock it (headless Event) and close its modal
+                    # FIRST: the badge refresh below can open the one-time CPU
+                    # warning, and a modal opened while the loading dialog is
+                    # still up left that dialog spinning until it was answered.
                     self._release_pending_load(worker, success=True)
+                    self.update_model_state()
                 elif event_type == "startup_error":
                     worker["ready"] = False
                     if worker.get("task") is not None:

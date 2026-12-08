@@ -227,3 +227,23 @@ def test_stop_all_waits_once_for_all_workers_not_once_per_worker(monkeypatch: An
     # Sequential stopping took 3 x (0.3 + 0.2) = 1.5 s; one shared deadline about 0.5 s.
     assert elapsed < 1.2, f"stop_all took {elapsed:.2f} s"
     assert sorted(killed) == [(0, False), (0, True), (1, False), (1, True), (2, False), (2, True)]
+
+
+def test_ready_closes_the_loading_dialog_before_any_cpu_warning(monkeypatch: Any) -> None:
+    """A CPU warning modal opened from the ready event must not keep the loading dialog open."""
+    app = _fake_app()
+    svc = TranscriptionService(app)  # type: ignore[arg-type]
+    worker = {"id": 1, "process": SimpleNamespace(poll=lambda: None, pid=7), "ready": False,
+              "task": None, "token": "tok", "last_event_at": time.time(), "temporary": False}
+    app.workers.append(worker)
+    order: list[str] = []
+    monkeypatch.setattr(svc, "worker_for_event", lambda _e: worker)
+    monkeypatch.setattr(svc, "update_model_state", lambda: order.append("badge+warning"))
+    monkeypatch.setattr(svc, "_release_pending_load",
+                        lambda _w, *, success: order.append(f"release:{success}"))
+    app.worker_events.put({"event": "ready", "_worker_id": 1, "device": "cpu",
+                           "requested_device": "cuda", "downgraded": True})
+
+    svc.poll()
+
+    assert order == ["release:True", "badge+warning"]
