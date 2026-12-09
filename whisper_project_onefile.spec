@@ -1,7 +1,7 @@
-# whisper_project.spec — PyInstaller spec for the desktop app
+# whisper_project_onefile.spec — PyInstaller spec for the desktop app
 #
 # Run:
-#     pyinstaller --noconfirm --clean whisper_project.spec
+#     pyinstaller --noconfirm --clean whisper_project_onefile.spec
 #
 # Output: dist/WhisperTranscriberSuite.exe — a single self-contained file.
 #

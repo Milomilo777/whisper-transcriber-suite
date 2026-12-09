@@ -5,7 +5,7 @@
 #
 # Output: dist_onedir/WhisperTranscriberSuite/WhisperTranscriberSuite.exe + sibling files.
 #
-# This spec exists alongside whisper_project.spec (onefile) so the
+# This spec exists alongside whisper_project_onefile.spec (onefile) so the
 # installer (Inno Setup) can package the directory layout without the
 # bootloader extraction cost of onefile. Method A ships the onefile
 # exe; Method B ships an installer built on top of this onedir tree.
@@ -43,7 +43,7 @@ from PyInstaller.utils.hooks import (
     collect_dynamic_libs,
 )
 
-# Same Silero VAD packaging note as whisper_project.spec: faster_whisper
+# Same Silero VAD packaging note as whisper_project_onefile.spec: faster_whisper
 # loads silero_vad_v6.onnx by file path at runtime, so PyInstaller's
 # module collection alone is not enough.
 faster_whisper_datas = collect_data_files('faster_whisper')
