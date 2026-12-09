@@ -247,3 +247,26 @@ def test_ready_closes_the_loading_dialog_before_any_cpu_warning(monkeypatch: Any
     svc.poll()
 
     assert order == ["release:True", "badge+warning"]
+
+
+def test_resource_tracker_warning_stays_out_of_the_window(monkeypatch: Any, caplog: Any) -> None:
+    """After a worker is killed, Python's resource tracker prints a leaked-semaphore
+    warning on the worker's pipe; the user sees nothing they can act on."""
+    app = _fake_app()
+    shown: list[str] = []
+    app.model_status = shown.append
+    svc = TranscriptionService(app)  # type: ignore[arg-type]
+    worker = {"id": 1, "process": SimpleNamespace(poll=lambda: None, pid=7), "ready": True,
+              "task": None, "token": "tok", "last_event_at": time.time(), "temporary": False}
+    app.workers.append(worker)
+    monkeypatch.setattr(svc, "worker_for_event", lambda _e: worker)
+    noise = ("multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear "
+             "to be 1 leaked semaphore objects to clean up at shutdown")
+    app.worker_events.put({"event": "log", "_worker_id": 1, "message": noise})
+    app.worker_events.put({"event": "log", "_worker_id": 1, "message": "Model loaded"})
+
+    with caplog.at_level(logging.INFO, logger=ts_mod.logger.name):
+        svc.poll()
+
+    assert shown == ["Model loaded"]
+    assert "leaked semaphore" in caplog.text

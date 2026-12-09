@@ -34,6 +34,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
   the folder check could hang before.
 - Fail at once instead of hanging when a temporary file cannot be created in a folder that does not allow writing
   (for example voice output, audio extraction or a model download there).
+- Keep the harmless "leaked semaphore" notice of a stopped transcription process out of the window; it stays in the
+  app log.
 
 ## [2.5.1] - 2026-12-07
 

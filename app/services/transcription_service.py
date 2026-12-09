@@ -131,6 +131,19 @@ HUNG_WORKER_NOTE = "Stopped because the transcription stopped responding; try th
 _REASON_MAX_CHARS = 300
 _WORKER_LINE_MAX_CHARS = 1 << 20
 
+# Python's multiprocessing resource tracker (a child of the worker) prints this
+# when the worker was killed before it could release a semaphore. It says
+# nothing the user can act on, so it goes to the app log, not the window.
+_BENIGN_WORKER_NOISE = (
+    "resource_tracker: There appear to be",
+    "warnings.warn('resource_tracker:",
+)
+
+
+def is_benign_worker_noise(message: object) -> bool:
+    text = str(message or "")
+    return any(marker in text for marker in _BENIGN_WORKER_NOISE)
+
 
 def _short_message(message: object) -> str:
     """``message`` on one line, cut to ``_REASON_MAX_CHARS``."""
@@ -2294,7 +2307,10 @@ class TranscriptionService:
 
             try:
                 if event_type == "log":
-                    app.model_status(event.get("message", ""))
+                    if is_benign_worker_noise(event.get("message")):
+                        logger.info("Worker %s: %s", worker.get("id"), event.get("message"))
+                    else:
+                        app.model_status(event.get("message", ""))
                 elif event_type == "low_memory":
                     self._show_low_memory_warning(worker, event)
                 elif event_type == "ready":
