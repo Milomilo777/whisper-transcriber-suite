@@ -1077,11 +1077,35 @@ def _hf_download_unfinished(model_path: Path, hf_repo: str | None = None) -> boo
             return not model_download.model_complete(model_path, entry)
     download_dir = model_path / ".cache" / "huggingface" / "download"
     try:
-        if any(model_path.glob("*.part")) or any(download_dir.rglob("*.incomplete")):
+        if any(model_path.glob("*.part")):
             return True
+        return any(
+            not _is_leftover_partial(model_path, download_dir, partial)
+            for partial in download_dir.rglob("*.incomplete")
+        )
     except OSError:
         pass
     return False
+
+
+def _is_leftover_partial(model_path: Path, download_dir: Path, partial: Path) -> bool:
+    """True for a ``<file>.<etag>.incomplete`` that a later, finished download of ``<file>`` left behind.
+
+    A file that changed between two attempts leaves the first attempt's partial (another etag)
+    next to the finished file. It is a leftover only when ``<file>`` exists and was finished
+    after the partial was last written: a newer partial is an interrupted update, and a partial
+    of a file that is not there is an unfinished download. The folder alone decides, no Hub
+    lookup, so an unreachable Hub never makes an incomplete model look finished.
+    """
+    try:
+        relative = partial.relative_to(download_dir)
+        name, dot, etag = relative.name[: -len(".incomplete")].rpartition(".")
+        if not (dot and name and etag):
+            return False
+        finished = model_path / relative.parent / name
+        return finished.is_file() and finished.stat().st_mtime > partial.stat().st_mtime
+    except (OSError, ValueError):
+        return False
 
 
 def _huggingface_failure(

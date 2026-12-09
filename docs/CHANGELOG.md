@@ -48,6 +48,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Remove a download's private temporary folder on drives that report no file IDs (some FAT, exFAT and network
   drives); it was left behind with its partial file.
 - Never replace an existing file when a direct site download finishes: a name that is already taken, even one taken while the file was downloading, makes the new file save as `name (1).ext`, as other downloads do.
+- Stop a finished download of a custom model from being reported as cut off, or the model as not installed, because an older attempt left a partial file of a file that has since been downloaded.
 
 ## [2.5.1] - 2026-12-07
 
