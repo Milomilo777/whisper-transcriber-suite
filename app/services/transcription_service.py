@@ -134,10 +134,8 @@ _WORKER_LINE_MAX_CHARS = 1 << 20
 # Python's multiprocessing resource tracker (a child of the worker) prints this
 # when the worker was killed before it could release a semaphore. It says
 # nothing the user can act on, so it goes to the app log, not the window.
-_BENIGN_WORKER_NOISE = (
-    "resource_tracker: There appear to be",
-    "warnings.warn('resource_tracker:",
-)
+# Matches both lines of the warning (the message and the quoted source line).
+_BENIGN_WORKER_NOISE = ("resource_tracker: There appear to be",)
 
 
 def is_benign_worker_noise(message: object) -> bool:

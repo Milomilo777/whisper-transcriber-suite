@@ -263,6 +263,9 @@ def test_resource_tracker_warning_stays_out_of_the_window(monkeypatch: Any, capl
     noise = ("multiprocessing/resource_tracker.py:279: UserWarning: resource_tracker: There appear "
              "to be 1 leaked semaphore objects to clean up at shutdown")
     app.worker_events.put({"event": "log", "_worker_id": 1, "message": noise})
+    # CPython prints the warning's source line after it when the source is available.
+    app.worker_events.put({"event": "log", "_worker_id": 1,
+                           "message": "warnings.warn('resource_tracker: There appear to be %d '"})
     app.worker_events.put({"event": "log", "_worker_id": 1, "message": "Model loaded"})
 
     with caplog.at_level(logging.INFO, logger=ts_mod.logger.name):
