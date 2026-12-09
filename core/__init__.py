@@ -14,7 +14,8 @@ __version__ = "2.6.0"
 # true, which only reads the read-only attribute: in a folder whose ACL denies
 # writing they retry TMP_MAX (2**31 - 1) times and the caller seems to hang.
 # 100 random names are plenty (36**8 candidates); afterwards tempfile raises
-# FileExistsError ("No usable temporary file name found"), an OSError. Other
+# FileExistsError ("No usable temporary file name found"; 3.14+ re-raises the
+# PermissionError), an OSError either way. Other
 # systems raise the PermissionError at once, so they are left alone.
 import os as _os
 import tempfile as _tempfile

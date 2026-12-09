@@ -42,7 +42,8 @@ def test_permission_denied_stops_after_the_bound(tmp_path, monkeypatch, make):
 
     monkeypatch.setattr(os, "open", guard(os.open))  # tempfile._os is os
     monkeypatch.setattr(os, "mkdir", guard(os.mkdir))
-    with pytest.raises(FileExistsError):
+    # 3.11-3.13 raise FileExistsError after the last name, 3.14+ re-raise the PermissionError.
+    with pytest.raises((FileExistsError, PermissionError)):
         make(str(tmp_path))
     assert len(calls) == tempfile.TMP_MAX
 
