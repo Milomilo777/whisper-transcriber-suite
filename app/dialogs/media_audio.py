@@ -87,8 +87,9 @@ def choose_queued_audio(master: tk.Tk, task: TranscriptionTask) -> bool:
 
 
 def _probe_without_blocking_tk(master: tk.Tk, source: str) -> list[AudioTrack] | None:
-    if getattr(master, "_audio_probe_busy", False):
-        return None
+    # Every call owns its hidden window, queue and thread, so an Add that arrives inside
+    # another probe's nested Tk loop is probed too. ``None`` still means only "the app is
+    # closing": answering it for a busy probe silently dropped the second file.
     lifetime = tk.Toplevel(master)
     lifetime.withdraw()
     result: SimpleQueue[list[AudioTrack]] = SimpleQueue()
@@ -109,7 +110,6 @@ def _probe_without_blocking_tk(master: tk.Tk, source: str) -> list[AudioTrack] |
         else:
             lifetime.destroy()
 
-    setattr(master, "_audio_probe_busy", True)
     try:
         Thread(target=work, daemon=True, name="audio-track-probe").start()
         lifetime.after(0, poll)
@@ -117,8 +117,6 @@ def _probe_without_blocking_tk(master: tk.Tk, source: str) -> list[AudioTrack] |
         return tracks
     except tk.TclError:
         return None
-    finally:
-        setattr(master, "_audio_probe_busy", False)
 
 
 def choose_audio_track(master: tk.Tk, name: str, tracks: list[AudioTrack]) -> int | None:
