@@ -1988,18 +1988,43 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _read_job_output(self, job: Job, fmt: str) -> tuple[str, bytes]:
+        """``(path, bytes)`` of the job's ``fmt`` output, from the first copy that reads.
+
+        The job object is the one the caller already holds, never looked up again:
+        the table may evict it at any moment, which moves its files to the archive
+        and deletes its folder, so the live path is tried first and the archived
+        copy second. Raises ``FileNotFoundError`` when no copy exists and the last
+        ``OSError`` when copies exist but none can be read.
+        """
+        failure: OSError | None = None
+        for path in self._srv.manager.output_candidates(job, fmt):
+            if not os.path.isfile(path):
+                continue
+            try:
+                with open(path, "rb") as f:
+                    return path, f.read()
+            except FileNotFoundError:
+                continue  # evicted between the check and the read
+            except OSError as e:
+                failure = e
+        if failure is not None:
+            raise failure
+        raise FileNotFoundError(fmt)
+
     def _serve_result(self, route: Route) -> None:
         fmt = route.query.get("fmt", "")
         if not fmt:
             self._send_error_json(HTTPStatus.BAD_REQUEST, "fmt required")
             return
-        path = self._srv.manager.output_path(route.job_id, fmt)
-        if not path or not os.path.isfile(path):
+        job = self._srv.manager.get(route.job_id)
+        try:
+            if job is None:
+                raise FileNotFoundError(fmt)
+            path, body = self._read_job_output(job, fmt)
+        except FileNotFoundError:
             self._send_error_json(HTTPStatus.NOT_FOUND, "no such output")
             return
-        try:
-            with open(path, "rb") as f:
-                body = f.read()
         except OSError:
             self._send_error_json(HTTPStatus.NOT_FOUND, "output unreadable")
             return
@@ -2891,17 +2916,25 @@ class JobRequestHandler(BaseHTTPRequestHandler):
 
     def _openai_send_result(self, job: Job, response_format: str) -> None:
         """Read the job's JSON sidecar and render the requested format."""
-        path = self._srv.manager.output_path(job.job_id, "json")
-        if not path or not os.path.isfile(path):
+        try:
+            _path, raw = self._read_job_output(job, "json")
+        except FileNotFoundError:
             self._send_openai_error(
                 HTTPStatus.INTERNAL_SERVER_ERROR,
                 "transcription produced no JSON output",
                 err_type="server_error")
             return
+        except OSError as e:
+            logger.warning("server: could not read the transcript of job %s: %s",
+                           job.job_id, e)
+            self._send_openai_error(
+                HTTPStatus.INTERNAL_SERVER_ERROR,
+                "could not read the transcript",
+                err_type="server_error")
+            return
         try:
-            with open(path, "r", encoding="utf-8") as f:
-                segments = json.load(f)
-        except (OSError, ValueError) as e:
+            segments = json.loads(raw.decode("utf-8"))
+        except ValueError as e:
             logger.warning("server: could not read the transcript of job %s: %s",
                            job.job_id, e)
             self._send_openai_error(

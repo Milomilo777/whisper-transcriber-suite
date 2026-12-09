@@ -109,6 +109,56 @@ def _relative_output_path(directory: str, path: str, *, resolve_links: bool = Tr
         return None
 
 
+def _every_file_passes(directory: str, accepts: Callable[[str], bool]) -> bool:
+    """True when ``accepts`` takes every file under ``directory``.
+
+    Any link or reparse point, any entry that is neither a folder nor a regular
+    file, and any read error make it False: the caller is proving a folder holds
+    nothing it did not account for, so doubt means "no".
+    """
+    pending = [directory]
+    try:
+        root = os.lstat(directory)
+        if (os.path.islink(directory) or getattr(root, "st_file_attributes", 0)
+                & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)):
+            return False
+        while pending:
+            with os.scandir(pending.pop()) as entries:
+                for entry in entries:
+                    attributes = entry.stat(follow_symlinks=False)
+                    if (entry.is_symlink() or getattr(attributes, "st_file_attributes", 0)
+                            & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)):
+                        return False
+                    if entry.is_dir(follow_symlinks=False):
+                        pending.append(entry.path)
+                    elif not entry.is_file(follow_symlinks=False) or not accepts(entry.path):
+                        return False
+    except OSError:
+        return False
+    return True
+
+
+def _pick_output(outputs: list[tuple[str, str]], fmt: str) -> str | None:
+    """The path of the ``fmt`` entry of a job's outputs, or None.
+
+    Matches first on the stored format KEY (e.g. ``smtv_docx``), then falls
+    back to the on-disk EXTENSION so a plain ``?fmt=docx`` also finds an output
+    stored under a registry key like ``smtv_docx``. A failed job's partial
+    subtitles are only offered under their own key, never as the complete
+    ``srt``.
+    """
+    want = fmt.lower()
+    for f, p in outputs:
+        if f.lower() == want:
+            return p
+    for f, p in outputs:
+        if f == PARTIAL_OUTPUT_KEY:
+            continue
+        if os.path.splitext(p)[1].lstrip(".").lower() == want:
+            return p
+    return None
+
+
 def _copy_output_atomic(source: str, destination: str) -> None:
     fd, staging = tempfile.mkstemp(prefix=".server-output-", suffix=".tmp",
                                    dir=os.path.dirname(destination))
@@ -246,9 +296,12 @@ _STALE_JOB_DIR_AGE_S = 6 * 60 * 60.0
 _JOB_DIR_NAME_RE = re.compile(r"^[0-9a-f]{32}$")
 # Written into every job folder this version creates. Folders without it come
 # from an older version, whose history rows may still point at their outputs,
-# so the purge never touches them. The file names its owner (a JSON object
-# with the server's process id, that process's start time and an instance id)
-# so one server never purges a folder another server still uses.
+# so the purge touches them only when every file in them is a byte-identical
+# copy already in outputs_root (see ``_holds_only_archived_copies``). A delete
+# that cannot finish writes the marker back (``_discard_dir``). The file names
+# its owner (a JSON object with the server's process id, that process's start
+# time and an instance id) so one server never purges a folder another server
+# still uses.
 _JOB_DIR_MARKER = ".wts-job"
 # A marker with no readable owner (written by an older build) is purged only
 # after this much longer idle time.
@@ -619,13 +672,21 @@ class JobManager:
             path = os.path.join(self._jobs_root, name)
             marker = os.path.join(path, _JOB_DIR_MARKER)
             try:
-                if not os.path.isdir(path) or not os.path.isfile(marker):
+                if not os.path.isdir(path):
                     continue
-                state = _marker_owner_state(_read_text(marker))
-                if state == "live":
+                if os.path.isfile(marker):
+                    state = _marker_owner_state(_read_text(marker))
+                    if state == "live":
+                        continue
+                    limit = (_STALE_JOB_DIR_AGE_S if state == "gone"
+                             else _LEGACY_JOB_DIR_AGE_S)
+                elif self._holds_only_archived_copies(path):
+                    # What an older build left when a delete could not finish (on
+                    # Windows a file a handler still had open) and the marker went
+                    # with the rest: nothing in it is the only copy of anything.
+                    limit = _STALE_JOB_DIR_AGE_S
+                else:
                     continue
-                limit = (_STALE_JOB_DIR_AGE_S if state == "gone"
-                         else _LEGACY_JOB_DIR_AGE_S)
                 if os.path.getmtime(path) > now - limit:
                     continue
             except OSError:
@@ -645,6 +706,40 @@ class JobManager:
             "started": _process_start_time(os.getpid()),
             "instance": self._instance_id,
         })
+
+    def _write_marker(self, work_dir: str) -> None:
+        """Mark ``work_dir`` as this server's job folder, unless it already is."""
+        try:
+            with open(os.path.join(work_dir, _JOB_DIR_MARKER), "x",
+                      encoding="utf-8") as f:
+                f.write(self._marker_text())
+        except OSError:
+            pass  # already marked, or the folder is simply never purged
+
+    def _holds_only_archived_copies(self, directory: str) -> bool:
+        """True when ``directory`` holds files and every one is a byte-identical
+        copy of a file already in its ``outputs_root`` archive folder.
+
+        That is the proof the purge needs for a folder without a marker: such a
+        folder is either from an older build, whose history rows may still point
+        at its files (those have no archived copy, so this says False), or the
+        rest of a job folder this server could not finish deleting.
+        """
+        archive = os.path.join(self._outputs_root, os.path.basename(directory)[:12])
+        checked = 0
+
+        def archived(path: str) -> bool:
+            nonlocal checked
+            relative = _relative_output_path(directory, path)
+            if relative is None:
+                return False
+            copy = os.path.join(archive, *relative.split("/"))
+            if _relative_output_path(self._outputs_root, copy) is None or not os.path.isfile(copy):
+                return False
+            checked += 1
+            return _same_output_contents(path, copy)
+
+        return _every_file_passes(directory, archived) and checked > 0
 
     def _discard_dir(self, work_dir: str, job: Job | None = None) -> bool:
         """Delete a job folder, unless it holds results not saved elsewhere.
@@ -667,6 +762,12 @@ class JobManager:
                 self._drop_input_media(job)
             return False
         _rmtree_quiet(work_dir)
+        if os.path.isdir(work_dir):
+            # Something would not go (on Windows a file a handler is still
+            # reading): the delete took the marker with the rest, and a folder
+            # without one is never judged by the start-up purge again. Mark it
+            # so a later start reclaims what is left.
+            self._write_marker(work_dir)
         return True
 
     def _protected_files(self, work_dir: str, job: Job | None) -> list[str]:
@@ -784,27 +885,8 @@ class JobManager:
         # (never a result), so it must not keep the folder retained for ever.
         accounted.update(os.path.normcase(os.path.join(os.path.abspath(directory), name))
                          for name in (_KEEP_FILE, _JOB_DIR_MARKER, PROJECT_FILE_NAME))
-        pending = [directory]
-        try:
-            root = os.lstat(directory)
-            if (os.path.islink(directory) or getattr(root, "st_file_attributes", 0)
-                    & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)):
-                return False
-            while pending:
-                with os.scandir(pending.pop()) as entries:
-                    for entry in entries:
-                        attributes = entry.stat(follow_symlinks=False)
-                        if (entry.is_symlink() or getattr(attributes, "st_file_attributes", 0)
-                                & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)):
-                            return False
-                        if entry.is_dir(follow_symlinks=False):
-                            pending.append(entry.path)
-                        elif (not entry.is_file(follow_symlinks=False)
-                              or os.path.normcase(os.path.abspath(entry.path)) not in accounted):
-                            return False
-        except OSError:
-            return False
-        return True
+        return _every_file_passes(
+            directory, lambda path: os.path.normcase(os.path.abspath(path)) in accounted)
 
     def _write_keep_file(self, job: Job, paths: list[str], *, uncertain: bool = False) -> None:
         """Record which files of the job folder still lack a durable copy.
@@ -905,12 +987,7 @@ class JobManager:
         job_id = uuid.uuid4().hex
         work_dir = os.path.join(self._jobs_root, job_id)
         os.makedirs(work_dir, exist_ok=True)
-        try:
-            with open(os.path.join(work_dir, _JOB_DIR_MARKER), "w",
-                      encoding="utf-8") as f:
-                f.write(self._marker_text())
-        except OSError:
-            pass  # without the marker the folder is simply never purged
+        self._write_marker(work_dir)
         job = Job(
             job_id=job_id, kind=kind, formats=list(formats),
             language=language, language2=language2 if language else "",
@@ -1090,19 +1167,27 @@ class JobManager:
             job = self._jobs.get(job_id)
             if job is None:
                 return None
-            want = fmt.lower()
-            for f, p in job.outputs:
-                if f.lower() == want:
-                    return p
-            # Extension fallback: ?fmt=docx -> the smtv_docx file on disk.
-            # A failed job's partial subtitles are only offered under their
-            # own key, never as the complete ?fmt=srt.
-            for f, p in job.outputs:
-                if f == PARTIAL_OUTPUT_KEY:
-                    continue
-                if os.path.splitext(p)[1].lstrip(".").lower() == want:
-                    return p
-        return None
+            return _pick_output(job.outputs, fmt)
+
+    def output_candidates(self, job: Job, fmt: str) -> list[str]:
+        """Where to read ``job``'s ``fmt`` output, best first; empty if it has none.
+
+        For a handler that already holds the Job: eviction from the table moves a
+        finished job's files into ``outputs_root`` and deletes its folder, so the
+        job's own path can vanish between a check and the read. The archived copy
+        (same relative path under ``outputs_root/<id>``) is the second choice.
+        """
+        with self._lock:
+            path = _pick_output(job.outputs, fmt)
+            work_dir = job.work_dir
+        if not path:
+            return []
+        found = [path]
+        relative = _relative_output_path(work_dir, path) or os.path.basename(path)
+        copy = os.path.join(self._outputs_root, job.job_id[:12], *relative.split("/"))
+        if _relative_output_path(self._outputs_root, copy) is not None:
+            found.append(copy)
+        return found
 
     def list(self) -> list[dict[str, Any]]:
         """Snapshot of every job for ``GET /api/jobs``, newest first.

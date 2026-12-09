@@ -52,6 +52,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Queue a second file added while the first file's audio tracks are still being read; it was dropped without a word.
 - Make `build.bat` run the onedir spec that exists; it named a spec file that is not in the repository, so the build
   failed at its first step.
+- Serve a finished job's result from its saved copy when the server drops the job meanwhile; a download got a 404 and
+  an OpenAI-style request a 500 with the result on disk. A job folder Windows could not delete (a file still being
+  read) is now cleared at a later start instead of staying for ever.
 
 ## [2.5.1] - 2026-12-07
 
