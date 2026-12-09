@@ -28,6 +28,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Let first-file guidance wait briefly for a busy History database.
 - Show enabled network features in the privacy check. Mark stale connection checks and explain when live checks are available.
 - Keep Resume available when the transcription process is killed without a final message, as long as its own saved progress is still on disk and can be resumed.
+- Recognise three more low-memory failures (speech detection, the decoder's CPU libraries and the numeric libraries) so they show the memory advice and offer the smaller-model retry.
 - End the GPU error with a full stop before its explanation in the CPU fallback message and log.
 - Answer at once when a chosen output or model folder does not allow writing (for example inside Program Files);
   the folder check could hang before.

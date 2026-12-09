@@ -64,8 +64,9 @@ def test_closed_shapes_ignore_template_parameters_and_reject_extra_text():
 
 @pytest.mark.parametrize("code,messages", [
     ("ct2_bad_alloc", ["std::bad_alloc", "bad allocation"]),
-    ("ct2_cpu_oom", ["out of memory", "mkl_malloc: failed to allocate memory"]),
-    ("ct2_onednn_error", ["could not create a memory object", "could not execute a primitive"]),
+    ("ct2_cpu_oom", ["out of memory", "mkl_malloc: failed to allocate memory",
+                     "could not create a memory object"]),
+    ("ct2_onednn_error", ["could not execute a primitive"]),
     ("ct2_mkl_error", ["Intel oneMKL ERROR: Parameter 5 was incorrect on entry to GEMM."]),
     ("cuda_out_of_memory", ["CUDA failed with error out of memory"]),
     ("cublas_missing", ["Library cublas64_12.dll is not found or cannot be loaded",
@@ -87,6 +88,7 @@ def test_closed_shapes_hash_only_the_template_id(code, messages):
     ("ct2_bad_alloc", "bad allocation"),
     ("ct2_cpu_oom", "out of memory"),
     ("ct2_cpu_oom", "mkl_malloc: failed to allocate memory"),
+    ("ct2_cpu_oom", "could not create a memory object"),
     ("ct2_onednn_error", "could not execute a primitive"),
     ("ct2_mkl_error", "Intel oneMKL ERROR: Parameter 5 was incorrect on entry to GEMM."),
 ])

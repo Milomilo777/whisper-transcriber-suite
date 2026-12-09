@@ -98,7 +98,9 @@ def _library_frame(tb: TracebackType | None, code: str) -> bool:
     # NumPy's native concatenate can raise without a Python numpy frame.
     if code == "numpy_alloc_failed" and _has_frame(tb, "core.speech_collect", "gather_speech"):
         return True
-    prefixes = ("numpy", "core.mel_blocks") if code == "numpy_alloc_failed" else ("ctranslate2", "faster_whisper")
+    # faster-whisper decodes and resamples the audio with NumPy calls that raise without a numpy frame of their own.
+    prefixes = (("numpy", "core.mel_blocks", "faster_whisper") if code == "numpy_alloc_failed"
+                else ("ctranslate2", "faster_whisper"))
     while tb is not None:
         name = tb.tb_frame.f_globals.get("__name__", "")
         if any(name == p or name.startswith(p + ".") for p in prefixes):
@@ -132,8 +134,9 @@ def os_error(exc: BaseException) -> int:
 _PATTERNS = (
     ("numpy_alloc_failed", re.compile(r"Unable to allocate [0-9.]+ (?:bytes|KiB|MiB|GiB|TiB) for an array with shape \([0-9, ]*\) and data type [A-Za-z0-9_<>|]+")),
     ("ct2_bad_alloc", re.compile(r"(?:std::bad_alloc|bad allocation)")),
-    ("ct2_cpu_oom", re.compile(r"(?:[Oo]ut of memory|mkl_malloc: failed to allocate memory)")),
-    ("ct2_onednn_error", re.compile(r"could not (?:create a memory object|execute a primitive)")),
+    ("ct2_cpu_oom", re.compile(
+        r"(?:[Oo]ut of memory|mkl_malloc: failed to allocate memory|could not create a memory object)")),
+    ("ct2_onednn_error", re.compile(r"could not execute a primitive")),
     ("ct2_mkl_error", re.compile(r"Intel oneMKL ERROR: Parameter [1-9][0-9]{0,2} was incorrect on entry to [A-Za-z0-9_]{1,60}\.")),
     ("cuda_out_of_memory", re.compile(r"CUDA failed with error out of memory")),
     ("cublas_missing", re.compile(r"Library (?:cublas(?:Lt)?64_[0-9]+\.dll|(?:lib)?cublas(?:Lt)?\.so(?:\.[0-9]+)*) is not found or cannot be loaded")),
@@ -142,9 +145,25 @@ _PATTERNS = (
         r"|(?:lib)?cudnn(?:_(?:(?:ops|cnn|adv)(?:_infer|_train)?|graph|heuristic|engines_precompiled|engines_runtime_compiled))?\.so(?:\.[0-9]+)*) is not found or cannot be loaded"
     )),
 )
+# ONNX Runtime (the speech detector) raises its own exception classes, which derive from Exception, not RuntimeError.
+# A failed allocation reads like this, with or without the failing node in front of the status message.
+_ORT_BAD_ALLOC = re.compile(
+    r"\[ONNXRuntimeError\] : [0-9]{1,3} : [A-Z_]{3,32} : "
+    r"(?:Non-zero status code returned while running [A-Za-z0-9_]{1,48} node\. Name:'[^'\r\n]{0,256}' Status Message: )?"
+    r"bad allocation"
+)
+# OpenBLAS ends the whole process with exit code 1 after this line; no Python exception exists.
+_OPENBLAS_ALLOC = re.compile(r"(?:Open)?BLAS error: Memory allocation still failed after [0-9]{1,3} retries, giving up\.")
 _TOKENIZER_PATTERN = re.compile(
     r"(?:Error while loading tokenizer|Unable to load tokenizer|Tokenizer vocabulary is invalid)"
 )
+
+
+def is_ort_bad_alloc(exc: BaseException) -> bool:
+    """True for ONNX Runtime's own exception carrying its failed-allocation status message."""
+    module = type(exc).__module__
+    return ((module == "onnxruntime" or module.startswith("onnxruntime."))
+            and _ORT_BAD_ALLOC.fullmatch(_safe_message(exc)) is not None)
 
 
 def observed_code(exc: BaseException) -> str:
@@ -187,6 +206,8 @@ def observed_code(exc: BaseException) -> str:
     if (isinstance(exc, RuntimeError) and isinstance(exc.__cause__, subprocess.TimeoutExpired)
             and _has_frame(exc.__traceback__, "core.transcriber", "get_duration")):
         return "probe_timeout"
+    if is_ort_bad_alloc(exc):
+        return "ort_bad_alloc"
     if isinstance(exc, (RuntimeError, MemoryError)):
         message = _safe_message(exc)
         for code, pattern in _PATTERNS:
@@ -653,6 +674,9 @@ def stderr_clue(lines: list[str]) -> dict[str, str]:
           tail[-2].strip() == "terminate called after throwing an instance of 'std::bad_alloc'" and
           terminal == "what():  std::bad_alloc"):
         result.update(exception_family="RuntimeError", observed_code="ct2_bad_alloc")
+    if result.get("observed_code") is None and any(_OPENBLAS_ALLOC.fullmatch(line) for line in tail[-8:]):
+        # Every thread that fails prints the line, so it need not be the last one.
+        result.update(exception_family="MemoryError", observed_code="blas_alloc_failed")
     if result.get("observed_code") is None:
         for header, blank, thread, frame in zip(tail, tail[1:], tail[2:], tail[3:]):
             if (header == "Fatal Python error: Aborted" and not blank

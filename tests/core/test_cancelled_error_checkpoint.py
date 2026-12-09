@@ -118,9 +118,10 @@ def test_failed_error_checkpoint_is_reported_without_replacing_old_work(endpoint
     assert not task.output_paths and endpoint_case.writes == []
 
 
+@pytest.mark.parametrize("message", ["bad allocation", "could not create a memory object"])
 @pytest.mark.parametrize("resume", [False, True])
 @pytest.mark.parametrize("batched", [False, True])
-def test_cpu_allocation_failure_can_resume_accepted_segments(endpoint_case, monkeypatch, resume, batched):
+def test_cpu_allocation_failure_can_resume_accepted_segments(endpoint_case, monkeypatch, resume, batched, message):
     from app.app import App
     from app.services import transcription_service as ts
     from app.widgets.tabs import button_states_for_status
@@ -132,7 +133,7 @@ def test_cpu_allocation_failure_can_resume_accepted_segments(endpoint_case, monk
 
     def decoded():
         yield Segment(1.1 - offset, 1.5 - offset, "valid", [])
-        raise RuntimeError("bad allocation")
+        raise RuntimeError(message)
 
     install_model(monkeypatch, decoded(), duration=endpoint_case.duration - offset)
     model = tr.MODEL
@@ -145,7 +146,7 @@ def test_cpu_allocation_failure_can_resume_accepted_segments(endpoint_case, monk
 
     events = []
     monkeypatch.setattr(worker, "emit", lambda name, **event: events.append({"event": name, **event}))
-    with pytest.raises(RuntimeError, match="bad allocation") as failure:
+    with pytest.raises(RuntimeError, match=message) as failure:
         (tr.resume_transcription if resume else tr.transcribe)(task)
     assert_prefix(endpoint_case, task, prior, sentinel)
     worker._report_error(failure.value, task)

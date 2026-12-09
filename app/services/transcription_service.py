@@ -178,6 +178,8 @@ MEMORY_FAILURE_CODES = frozenset({
     "worker_os_memory_exhausted",
     "ct2_bad_alloc",
     "ct2_cpu_oom",
+    "blas_alloc_failed",
+    "ort_bad_alloc",
     "numpy_alloc_failed",
     "cuda_out_of_memory",
 })

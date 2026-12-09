@@ -602,7 +602,7 @@ requires a module in the [generated registry list](../core/telemetry_registry.js
 |---|---|
 | `failure_site` | `worker.decode`, `worker.vad`, `worker.features`, `worker.language`, `worker.segments`, `worker.postprocess`, `worker.output`, `worker.prepare`, `worker.model`, `parent.watchdog`, `parent.worker_exit`, `other` |
 | `exception_family` | `MemoryError`, `RuntimeError`, `OSError`, `PermissionError`, `FileNotFoundError`, `TimeoutError`, `ValueError`, `TypeError`, `KeyError`, `IndexError`, `UnicodeError`, `AssertionError`, `subprocess.TimeoutExpired`, `subprocess.CalledProcessError`, `av.InvalidDataError`, `other` |
-| `observed_code` | `numpy_alloc_failed`, `ct2_bad_alloc`, `cuda_out_of_memory`, `cublas_missing`, `cudnn_missing`, `av_invalid_data`, `no_audio_stream`, `probe_timeout`, `disk_full`, `access_denied`, `file_not_found`, `none`, `native_access_violation`, `dll_not_found`, `illegal_instruction`, `stack_overflow`, `killed_by_signal`, `worker_exit_unclassified`, `model_load_failed`, `tokenizer_error`, `network_reset`, `ffmpeg_missing`, `codec_unsupported`, `corrupt_media`, `worker_import_failed`, `ct2_cpu_oom`, `ct2_onednn_error`, `ct2_mkl_error`, `worker_os_terminated`, `worker_os_memory_exhausted`, `worker_system_exit`, `worker_python_error`, `worker_native_abort`, `worker_exit_without_report` |
+| `observed_code` | `numpy_alloc_failed`, `ct2_bad_alloc`, `cuda_out_of_memory`, `cublas_missing`, `cudnn_missing`, `av_invalid_data`, `no_audio_stream`, `probe_timeout`, `disk_full`, `access_denied`, `file_not_found`, `none`, `native_access_violation`, `dll_not_found`, `illegal_instruction`, `stack_overflow`, `killed_by_signal`, `worker_exit_unclassified`, `model_load_failed`, `tokenizer_error`, `network_reset`, `ffmpeg_missing`, `codec_unsupported`, `corrupt_media`, `worker_import_failed`, `ct2_cpu_oom`, `ct2_onednn_error`, `ct2_mkl_error`, `worker_os_terminated`, `worker_os_memory_exhausted`, `worker_system_exit`, `worker_python_error`, `worker_native_abort`, `worker_exit_without_report`, `blas_alloc_failed`, `ort_bad_alloc` |
 | `classifier_version` | `1`, `2` |
 | `os_error` | integer `0` to `4294967295`, step `1` |
 | `exit_code` | integer `-2147483648` to `4294967295`, step `1` |
@@ -653,8 +653,8 @@ requires a module in the [generated registry list](../core/telemetry_registry.js
 |---|---|
 | numpy_alloc_failed | Anchored NumPy allocation failure with a library/speech-collection frame. |
 | ct2_bad_alloc | Anchored allocation message with a library frame, or the known native termination pair. |
-| ct2_cpu_oom | An exact CPU allocation message with a CTranslate2 or Faster-Whisper frame. |
-| ct2_onednn_error | A recognized oneDNN memory-object or primitive error with a library frame. |
+| ct2_cpu_oom | An exact CPU allocation message, or oneDNN failing to create a memory object, with a CTranslate2 or Faster-Whisper frame. |
+| ct2_onednn_error | A recognized oneDNN primitive-execution error with a library frame. |
 | ct2_mkl_error | A recognized oneMKL invalid-argument message with a library frame. |
 | cuda_out_of_memory | Anchored CUDA out-of-memory message with a library frame. |
 | cublas_missing | Recognized cuBLAS library-load message. |
@@ -673,6 +673,8 @@ requires a module in the [generated registry list](../core/telemetry_registry.js
 | killed_by_signal | Another negative POSIX exit, including SIGKILL. |
 | worker_exit_unclassified | Worker exit with no recognized native or stderr cause. |
 | worker_exit_without_report | A worker left a phase breadcrumb before it exited without a failure report. |
+| blas_alloc_failed | OpenBLAS printed its exact failed-allocation line on stderr before the worker exited. |
+| ort_bad_alloc | ONNX Runtime's own exception carried its exact failed-allocation status message. |
 | worker_os_terminated | Windows debug termination status 0x40010004. |
 | worker_os_memory_exhausted | Windows virtual-memory status 0xC0000017 or 0xC000012D. |
 | worker_system_exit | Python raised an explicit nonzero SystemExit. |

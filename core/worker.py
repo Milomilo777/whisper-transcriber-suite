@@ -886,10 +886,18 @@ def _memory_failure(exc: BaseException) -> bool:
     for _ in range(16):
         if isinstance(current, MemoryError):
             return True
+        try:
+            from .failure_clue import is_ort_bad_alloc
+
+            if is_ort_bad_alloc(current):
+                return True
+        except Exception:  # noqa: BLE001 - a failed import must not hide the checks below
+            pass
         if isinstance(current, RuntimeError):
             text = str(current).lower()
             if text in {"std::bad_alloc", "bad allocation", "out of memory",
-                        "mkl_malloc: failed to allocate memory"} or text.startswith((
+                        "mkl_malloc: failed to allocate memory",
+                        "could not create a memory object"} or text.startswith((
                 "cuda failed with error out of memory", "cuda out of memory",
                 "defaultcpuallocator: can't allocate memory",
             )):
