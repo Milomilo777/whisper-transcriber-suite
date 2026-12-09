@@ -73,3 +73,17 @@ def test_closing_stops_the_drain() -> None:
     fake.post_to_main(lambda: ran.append(1))
     fake._drain_main_calls()
     assert ran == [] and fake.scheduled == []
+
+
+def test_calls_after_one_that_starts_the_shutdown_do_not_run() -> None:
+    fake = _fake_app()
+    ran: list[str] = []
+
+    def start_shutdown() -> None:
+        ran.append("shutdown")
+        fake._closing = True
+
+    fake.post_to_main(start_shutdown)
+    fake.post_to_main(lambda: ran.append("late"))
+    fake._drain_main_calls()
+    assert ran == ["shutdown"]

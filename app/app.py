@@ -8589,6 +8589,10 @@ class App(tk.Tk):
             pass
         drained = 0
         while drained < 64:  # bound to keep the Tk loop responsive
+            if self._closing:
+                # A call began the shutdown: the rest would touch a closing
+                # window, as no later tick runs them either.
+                break
             try:
                 fn = self._main_thread_calls.get_nowait()
             except Empty:
