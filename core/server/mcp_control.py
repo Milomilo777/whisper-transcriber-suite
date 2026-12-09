@@ -218,9 +218,16 @@ def call(name: str, args: dict[str, Any], manager: Any, peer: str) -> dict[str, 
         if pair is not None:
             language, language2 = validate_language_pair(pair)
         options = {k: v for k, v in safe_settings(cfg).items() if k in config.PROJECT_ALLOWED_KEYS}
+        from core.server.httpd import job_language_model
+
+        # As for a link job and the HTTP routes (ADR 0016): the model trained for the language, when
+        # one is installed here. Passed only when chosen, so other managers keep working.
+        chosen = job_language_model(language, language2)
+        extra = {"language_model": chosen} if chosen[0] else {}
         try:
             job_id = manager.submit_local(str(path), str(root), formats, language, options=options,
-                                          clip_start=clip_start, clip_end=clip_end, language2=language2)
+                                          clip_start=clip_start, clip_end=clip_end, language2=language2,
+                                          **extra)
         except (ValueError, QueueFull) as exc:
             raise _ToolError(public_error_text(exc)) from None
         return _tool_result({"job_id": job_id})

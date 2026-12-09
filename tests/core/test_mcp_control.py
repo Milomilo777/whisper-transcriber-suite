@@ -1149,3 +1149,86 @@ def test_tool_reports_the_disk_refusal_with_its_advice(local_media, tmp_path, mo
     assert str(tmp_path) not in text and "failed" not in text
     assert manager.list() == []
     manager.stop()
+
+
+# --- transcribe_file: a language with a model trained for it -------------------------------------
+
+@pytest.fixture
+def persian_model(monkeypatch):
+    """The server runs faster-whisper and the Persian model is installed here (ADR 0016)."""
+    from core import language_models as lm
+    from core import transcriber as tr
+    monkeypatch.setitem(tr.config, "transcribe_backend", "faster_whisper")
+    monkeypatch.setitem(tr.config, "nvidia_asr_model_id", "nvidia/parakeet-tdt-0.6b-v3")
+    monkeypatch.setattr(lm, "installed_here",
+                        lambda row, cfg=None: row.engine == lm.ENGINE_TRANSFORMERS)
+    row = lm.LANGUAGE_MODELS["fa"]
+    return row.model, row.name
+
+
+def test_file_job_runs_on_the_language_model_like_a_link_job(local_media, persian_model):
+    result, manager = _file_call(local_media, language="fa")
+    assert result["isError"] is False
+    assert manager.submit_local.call_args.kwargs["language_model"] == persian_model
+    # The same choice the link tool and the HTTP routes make for the same language.
+    from core.server.httpd import job_language_model
+    assert job_language_model("fa") == persian_model
+
+
+def test_file_job_uses_the_saved_default_language_to_pick_the_model(local_media, local_cfg, persian_model):
+    local_cfg["mcp_language"] = "fa"
+    result, manager = _file_call(local_media)
+    assert result["isError"] is False
+    assert manager.submit_local.call_args.kwargs["language_model"] == persian_model
+
+
+@pytest.mark.parametrize("extra", [{"language": "en"}, {"language": ""}, {"languages": ["fa", "en"]}])
+def test_file_job_without_a_model_for_its_language_sends_none(local_media, persian_model, extra):
+    # English, auto-detect and a mixed-language pair stay on the general model.
+    result, manager = _file_call(local_media, **extra)
+    assert result["isError"] is False
+    assert "language_model" not in manager.submit_local.call_args.kwargs
+
+
+def test_file_job_asks_for_the_model_with_both_languages(local_media, monkeypatch):
+    from core.server import httpd
+    asked = []
+
+    def choose(language, language2=""):
+        asked.append((language, language2))
+        return "some/model", "Some model"
+
+    monkeypatch.setattr(httpd, "job_language_model", choose)
+    _result, manager = _file_call(local_media, languages=["fa", "en"])
+    assert asked == [("fa", "en")]
+    assert manager.submit_local.call_args.kwargs["language_model"] == ("some/model", "Some model")
+
+
+def test_file_job_is_not_queued_when_the_language_is_refused(local_media, persian_model, monkeypatch):
+    from core.server import httpd
+    monkeypatch.setattr(httpd, "job_language_model",
+                        lambda *a: pytest.fail("the choice must follow validation"))
+    result, manager = _file_call(local_media, language="xx")
+    assert "language" in _error_text(result)
+    manager.submit_local.assert_not_called()
+
+
+def test_local_job_carries_the_language_model(tmp_path):
+    from core.server.jobs import _ServerTask
+    source = tmp_path / "media.wav"
+    source.write_bytes(b"audio")
+    manager = _manager(tmp_path)
+    job_id = manager.submit_local(str(source), str(tmp_path), ["txt"], "fa",
+                                  language_model=("some/model", "Some model"))
+    task = _ServerTask(manager.get(job_id))
+    assert task.language_model == "some/model"
+    assert manager.get(job_id).public_dict()["language_model"] == "Some model"
+    plain = manager.get(manager.submit_local(str(source), str(tmp_path), ["txt"], "en"))
+    assert _ServerTask(plain).language_model == "" and "language_model" not in plain.public_dict()
+    manager.stop()
+
+
+def test_assistant_docs_say_a_file_job_uses_the_language_model():
+    from pathlib import Path
+    doc = (Path(__file__).resolve().parents[2] / "docs" / "AI_ASSISTANTS.md").read_text(encoding="utf-8")
+    assert "`language_model`" in doc and "trained for it" in doc

@@ -998,21 +998,24 @@ class JobManager:
                      language: str = "", *, options: dict[str, Any] | None = None,
                      clip_start: float | None = None,
                      clip_end: float | None = None,
-                     language2: str = "") -> str:
+                     language2: str = "",
+                     language_model: tuple[str, str] = ("", "")) -> str:
         """Stage authorized local media without ever owning the original.
 
         There is no size cap: the file comes from a folder the owner granted,
         so only the free space of the job folder's drive limits it
         (:func:`require_staging_space`). ``language2`` (with ``language``) is
         the mixed-language pair, ``clip_start``/``clip_end`` the clip window,
-        both carried exactly as for an upload or a link job.
+        ``language_model`` the language model chosen at submission (ADR 0016),
+        all carried exactly as for an upload or a link job.
         """
         from core.server.mcp_control import allowed_file
         from core.server.mcp_files import confined_open
         physical, grant = allowed_file(path, {"mcp_allowed_folders": [root]})
         with self._lock:
             job = self._new_job("upload", formats, language, physical.name, options=options,
-                                clip_start=clip_start, clip_end=clip_end, language2=language2)
+                                clip_start=clip_start, clip_end=clip_end, language2=language2,
+                                language_model=language_model)
             job.local_source, job.local_root = str(physical), str(grant)
             job.media_path = os.path.join(job.work_dir, _safe_filename(physical.name))
         try:

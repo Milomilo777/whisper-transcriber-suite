@@ -39,6 +39,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
   app log.
 - Keep the play and skip buttons of the transcript viewer's Media tab, and the Copy result button of its AI Tools
   tab, in view in a short window: the video frame and the result box give up the room first.
+- Let the assistant tool `transcribe_file` use the language model installed for its language, as a link job does.
 
 ## [2.5.1] - 2026-12-07
 

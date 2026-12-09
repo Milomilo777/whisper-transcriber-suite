@@ -30,7 +30,10 @@ or MP3. The file must not change while it is being copied.
 arguments:
 
 - `language`: one ISO 639-1 code such as `en` or `fa`; omitted, the saved
-  `language` setting applies, and an empty value auto-detects.
+  `language` setting applies, and an empty value auto-detects. A language that
+  has a model trained for it (Persian, for example) runs on that model when it
+  is already installed and the engine is faster-whisper, as for a link job and
+  the web API; `job_status` then names it in `language_model`.
 - `languages`: exactly two different ISO 639-1 codes, such as `["en","fa"]`,
   for a file that mixes two languages (the faster-whisper engine only). It
   replaces `language` and is refused together with a non-empty `language`.
