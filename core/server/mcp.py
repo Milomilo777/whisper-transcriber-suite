@@ -335,17 +335,35 @@ def _get_result(args: dict[str, Any], manager: Any) -> dict[str, Any]:
     if _is_binary_format(fmt):
         raise _ToolError(f"'{fmt}' is a binary format; download it over "
                          f"HTTP from {route}")
-    path = manager.output_path(job_id, fmt)
-    if not path:
+    # The Job is already held: a table eviction now may move its files to the
+    # archive and delete its folder, so read the live path first and the
+    # archived copy second (same rule as the HTTP result routes).
+    paths: list[str]
+    if hasattr(manager, "output_candidates"):
+        paths = list(manager.output_candidates(job, fmt))
+    else:  # a manager without the archive (tests, older embedders)
+        path = manager.output_path(job_id, fmt)
+        paths = [path] if path else []
+    if not paths:
         raise _ToolError(f"job {job_id} has no '{fmt}' output; ask for one "
                          "of the formats job_status lists")
+    data: bytes | None = None
+    path = paths[0]
     try:
-        with open(path, "rb") as f:
-            data = f.read()
+        for path in paths:
+            try:
+                with open(path, "rb") as f:
+                    data = f.read()
+                break
+            except FileNotFoundError:
+                if path == paths[-1]:
+                    raise
     except OSError as exc:
         logger.warning("mcp: cannot read %s: %s", path, exc)
         raise _ToolError(f"the '{fmt}' output of job {job_id} cannot be "
                          f"read: {exc.strerror or exc}") from None
+    if data is None:  # unreachable: the loop either read a copy or raised
+        raise _ToolError(f"the '{fmt}' output of job {job_id} cannot be read")
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:

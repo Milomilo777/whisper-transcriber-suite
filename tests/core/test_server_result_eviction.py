@@ -276,3 +276,24 @@ def test_the_purge_keeps_every_marker_less_folder_it_cannot_prove_is_a_leftover(
     )
     _start_purge(tmp_path)
     assert os.path.isfile(os.path.join(folder, "clip.json")), f"{case}: a folder with history was deleted"
+
+
+# --- (d) the MCP get_result tool re-looked the output up after holding the job --------
+
+
+def test_mcp_get_result_reads_the_archive_when_the_job_is_evicted_after_lookup(tmp_path, monkeypatch):
+    from core.server import mcp
+
+    with _Server(tmp_path) as srv:
+        job = srv.finished_job()
+        original_get = srv.manager.get
+
+        def get_then_evict(job_id):
+            found = original_get(job_id)
+            monkeypatch.setattr(srv.manager, "get", original_get)  # only the tool's own lookup
+            srv.evict(job)  # the next submission evicts it right after the tool looked it up
+            return found
+
+        monkeypatch.setattr(srv.manager, "get", get_then_evict)
+        result = mcp._get_result({"job_id": job.job_id, "format": "json"}, srv.manager)
+        assert "Hello world" in result["content"][0]["text"]
