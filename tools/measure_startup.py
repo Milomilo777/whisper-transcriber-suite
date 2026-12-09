@@ -17,18 +17,74 @@ import time
 from pathlib import Path
 
 
-WINDOW_TITLE = "Transcription helper"
+#: The app's base window title. The main window is "<base> v<version>" and gains " — ..." while a
+#: job runs or Work offline is on (``app.app.App._base_title`` / ``_refresh_window_title``).
+WINDOW_TITLE = "Whisper Transcriber Suite"
 
 
-def _find_window_with_title(_target_pid: int, expected_title: str) -> int | None:
-    """Find any visible window whose title matches expected_title.
+def _is_app_window_title(title: str, base: str = WINDOW_TITLE) -> bool:
+    """True for the title of the app's main window: ``<base> v<version>`` and what follows it."""
+    return title.startswith(base + " v")
 
-    PID-matching is intentionally absent: the parent UI process spawns
-    a standby worker, and on some PyInstaller builds the windowing
-    thread can register under a slightly different PID than the one
-    Popen handed us. Title is unique enough for this measurement.
+
+def _descendants(root: int, parents: dict[int, int]) -> set[int]:
+    """*root* and every process below it in *parents* (pid -> parent pid)."""
+    tree = {root}
+    grew = True
+    while grew:
+        grew = False
+        for pid, parent in parents.items():
+            if parent in tree and pid not in tree:
+                tree.add(pid)
+                grew = True
+    return tree
+
+
+def _process_parents() -> dict[int, int]:
+    """pid -> parent pid of every running process (Toolhelp snapshot)."""
+
+    class ProcessEntry(ctypes.Structure):
+        _fields_ = [
+            ("dwSize", wt.DWORD), ("cntUsage", wt.DWORD), ("th32ProcessID", wt.DWORD),
+            ("th32DefaultHeapID", ctypes.c_size_t), ("th32ModuleID", wt.DWORD),
+            ("cntThreads", wt.DWORD), ("th32ParentProcessID", wt.DWORD),
+            ("pcPriClassBase", ctypes.c_long), ("dwFlags", wt.DWORD),
+            ("szExeFile", ctypes.c_wchar * 260),
+        ]
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateToolhelp32Snapshot.restype = wt.HANDLE
+    kernel32.CreateToolhelp32Snapshot.argtypes = [wt.DWORD, wt.DWORD]
+    kernel32.Process32FirstW.argtypes = [wt.HANDLE, ctypes.POINTER(ProcessEntry)]
+    kernel32.Process32NextW.argtypes = [wt.HANDLE, ctypes.POINTER(ProcessEntry)]
+    kernel32.CloseHandle.argtypes = [wt.HANDLE]
+    snapshot = kernel32.CreateToolhelp32Snapshot(0x2, 0)  # TH32CS_SNAPPROCESS
+    if snapshot is None or snapshot == ctypes.c_void_p(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    parents: dict[int, int] = {}
+    try:
+        entry = ProcessEntry()
+        entry.dwSize = ctypes.sizeof(ProcessEntry)
+        more = kernel32.Process32FirstW(snapshot, ctypes.byref(entry))
+        while more:
+            parents[entry.th32ProcessID] = entry.th32ParentProcessID
+            more = kernel32.Process32NextW(snapshot, ctypes.byref(entry))
+    finally:
+        kernel32.CloseHandle(snapshot)
+    return parents
+
+
+def _find_window_with_title(target_pid: int, expected_title: str) -> int | None:
+    """Find a visible window of the process *target_pid* started, or of one below it, whose
+    title is the app's main window title (see :func:`_is_app_window_title`).
+
+    The window may belong to a child of the started process (a onefile build's bootloader
+    starts the real app), so every process below it counts. A window of any other process
+    never does, so an app instance that was already open before the measurement cannot end it
+    early.
     """
     user32 = ctypes.windll.user32  # type: ignore
+    tree = _descendants(target_pid, _process_parents())
     found: list[int] = []
 
     @ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)  # type: ignore
@@ -40,7 +96,11 @@ def _find_window_with_title(_target_pid: int, expected_title: str) -> int | None
             return True
         buf = ctypes.create_unicode_buffer(length + 1)
         user32.GetWindowTextW(hwnd, buf, length + 1)
-        if buf.value != expected_title:
+        if not _is_app_window_title(buf.value, expected_title):
+            return True
+        owner = wt.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        if owner.value not in tree:
             return True
         found.append(hwnd)
         return False
