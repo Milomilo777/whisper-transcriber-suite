@@ -32,6 +32,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Close the model loading window before the one-time "Running on CPU" warning opens, so it no longer keeps spinning.
 - Answer at once when a chosen output or model folder does not allow writing (for example inside Program Files);
   the folder check could hang before.
+- Fail at once instead of hanging when a temporary file cannot be created in a folder that does not allow writing
+  (for example voice output, audio extraction or a model download there).
 
 ## [2.5.1] - 2026-12-07
 

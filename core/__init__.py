@@ -8,6 +8,17 @@ from __future__ import annotations
 # and the two .iss files on every release.
 __version__ = "2.6.0"
 
+# Bound tempfile's name retries for every process that imports ``core`` (GUI,
+# worker, server, CLI). On Windows, mkstemp/mkdtemp treat a PermissionError as
+# "a directory with that name exists" and retry while os.access(dir, W_OK) is
+# true, which only reads the read-only attribute: in a folder whose ACL denies
+# writing they retry TMP_MAX (2**31 - 1) times and the caller seems to hang.
+# 100 random names are plenty (36**8 candidates); afterwards tempfile raises
+# FileExistsError ("No usable temporary file name found"), an OSError.
+import tempfile as _tempfile
+
+_tempfile.TMP_MAX = min(_tempfile.TMP_MAX, 100)
+
 # Sent on every HTTP request to an AI provider. Some providers (Groq, behind
 # Cloudflare) answer urllib's default User-Agent with HTTP 403 "error code: 1010".
 APP_USER_AGENT = f"WhisperTranscriberSuite/{__version__}"
