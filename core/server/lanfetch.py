@@ -51,6 +51,21 @@ _MAX_NAME_CHARS = 80
 # Leave room for the reserved-name prefix and the temporary .part suffix.
 _MAX_NAME_BYTES = 240
 _UNSAFE_NAME_RE = re.compile(r"[^\w.\- ()]+")
+# Media types whose extension Python's mimetypes knows only on some systems
+# (Linux and macOS have no "audio/wav"; Windows adds it from the registry).
+# A name without its extension is not recognised as media afterwards.
+_MEDIA_EXTENSIONS = {
+    "audio/wav": ".wav", "audio/wave": ".wav", "audio/x-wav": ".wav", "audio/vnd.wave": ".wav",
+    "audio/mpeg": ".mp3", "audio/mp3": ".mp3", "audio/mp4": ".m4a", "audio/x-m4a": ".m4a",
+    "audio/aac": ".aac", "audio/flac": ".flac", "audio/x-flac": ".flac", "audio/ogg": ".ogg",
+    "audio/opus": ".opus", "audio/webm": ".webm", "video/mp4": ".mp4", "video/webm": ".webm",
+    "video/x-matroska": ".mkv", "video/quicktime": ".mov",
+}
+
+
+def _extension_for(content_type: str) -> str:
+    kind = content_type.split(";", 1)[0].strip().lower()
+    return _MEDIA_EXTENSIONS.get(kind) or mimetypes.guess_extension(kind) or ""
 
 
 def is_lan_direct_url(url: str) -> bool:
@@ -191,7 +206,7 @@ def _file_name(url: str, content_type: str) -> str:
     if overlong and (len(ext) > _MAX_UPLOAD_EXT or " " in ext):
         stem, ext = name, ""
     if not ext:
-        ext = mimetypes.guess_extension(content_type.split(";", 1)[0].strip()) or ""
+        ext = _extension_for(content_type)
     name_bytes = stem[:_MAX_NAME_CHARS - len(ext)].encode("utf-8")
     short_stem = name_bytes[:_MAX_NAME_BYTES - len(ext.encode("utf-8"))].decode("utf-8", "ignore")
     if short_stem != stem:

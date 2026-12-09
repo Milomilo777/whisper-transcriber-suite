@@ -83,3 +83,15 @@ def test_long_lan_name_has_no_trailing_dots_or_spaces(separator):
     stem = "a" * 79
     name = quote(stem + separator + "b" * 40)
     assert _file_name("http://nas/share/" + name, "") == stem
+
+
+def test_media_types_get_their_extension_where_mimetypes_lacks_them(monkeypatch):
+    # Linux and macOS mimetypes have no "audio/wav"; the saved name then had no
+    # extension and was not recognised as media.
+    import mimetypes
+
+    monkeypatch.setattr(mimetypes, "guess_extension", lambda *_a, **_k: None)
+    assert _file_name("http://nas/share/recording", "audio/wav") == "recording.wav"
+    assert _file_name("http://nas/share/recording", "Audio/Wave; codecs=1") == "recording.wav"
+    assert _file_name("http://nas/share/clip", "video/x-matroska") == "clip.mkv"
+    assert _file_name("http://nas/share/notes", "text/plain") == "notes"
