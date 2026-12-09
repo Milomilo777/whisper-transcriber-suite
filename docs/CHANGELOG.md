@@ -47,6 +47,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
   composed or decomposed; two names that differ only in that form are never merged.
 - Remove a download's private temporary folder on drives that report no file IDs (some FAT, exFAT and network
   drives); it was left behind with its partial file.
+- Never replace an existing file when a direct site download finishes: a name that is already taken, even one taken while the file was downloading, makes the new file save as `name (1).ext`, as other downloads do.
 
 ## [2.5.1] - 2026-12-07
 

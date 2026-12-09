@@ -1069,7 +1069,15 @@ def _install_new_output(staged: str, target: str) -> bool:
 
 
 def _publish_new_output(path: str, payload: bytes) -> str:
-    staged = _stage_output(path, payload)
+    return _publish_staged_output(_stage_output(path, payload), path)
+
+
+def _publish_staged_output(staged: str, path: str) -> str:
+    """Publish the complete private file *staged* as *path*, or as the first free ``name (N).ext``.
+
+    Nothing that exists is replaced, not even a name created after it was checked. The staging
+    file is always consumed: moved onto the public name or removed.
+    """
     moved = False
     root, ext = os.path.splitext(path)
     target, number, collisions = path, 0, 0

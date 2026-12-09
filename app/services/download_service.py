@@ -2357,9 +2357,13 @@ class DownloadService:
                     self._post_terminal("done", task, "cancelled", run_generation)
                 return
 
+        from core import convert as _convert
+
         try:
-            os.replace(finished_part, target_path)
-        except OSError as e:
+            # Exclusive: a file that already has this name (an older download, or a name taken
+            # while this one streamed) is never replaced; the new file takes "name (1).ext".
+            target_path = _convert._publish_staged_output(finished_part, target_path)
+        except (OSError, _convert.ConvertError) as e:
             # A fully-downloaded, multi-hundred-MB .part left on disk with
             # no cleanup path is a worse outcome than the streaming-failure
             # branch above already avoids (target is a directory, a
@@ -2393,7 +2397,7 @@ class DownloadService:
             # run that is already cancelled or superseded.
             if task.cancelled or superseded():
                 raise burn_subs.BurnCancelled("Audio extraction cancelled")
-            burn_subs._run_ffmpeg(  # pyright: ignore[reportPrivateUsage]
+            burn_subs._run_ffmpeg(
                 [
                     _smtv_ffmpeg(), "-hide_banner", "-nostdin", "-y", "-loglevel", "error",
                     "-i", source, "-map", "0:a:0", "-vn", "-sn", "-dn", *args, dest,
