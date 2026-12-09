@@ -401,6 +401,15 @@ class NvidiaAsrBackend(Backend):
         self._supports_word_ts: bool | None = None
         self._cuda_max_samples = 0
         self._cpu_fallback = False
+        # What ``core.transcriber.get_effective_device`` reads off an engine to tell the worker and
+        # the server that a GPU run ended on the CPU (``gpu_fallback_warning``). Only the one
+        # fallback this engine observes sets them: a CUDA out-of-memory error that moved the model
+        # to the CPU. It cannot tell "auto picked the CPU because the computer has no GPU" from
+        # "torch cannot use the GPU that is there" (torch only says ``cuda.is_available()`` is
+        # False), so a load that resolved to the CPU is never reported as a fallback.
+        self._requested_device = ""
+        self._downgraded = False
+        self._fallback_reason = ""
 
     # -- lifecycle -----------------------------------------------------------
 
@@ -436,6 +445,7 @@ class NvidiaAsrBackend(Backend):
         self._supports_word_ts = None
         self._cpu_fallback = False
         self._cuda_max_samples = 0
+        self._requested_device, self._downgraded, self._fallback_reason = "", False, ""
         self._read_config()
         self._recipe = recipe_for(self._model_id)
 
@@ -461,6 +471,7 @@ class NvidiaAsrBackend(Backend):
         # robust if a future torch renames a dtype.
         torch_dtype = getattr(torch, dtype_name, None)
         device_arg = device_index(self._device)
+        self._requested_device = self._device
 
         if status_cb:
             status_cb(
@@ -627,6 +638,20 @@ class NvidiaAsrBackend(Backend):
     def device(self) -> str:
         return self._device if self._ready else "unknown"
 
+    @property
+    def requested_device(self) -> str:
+        """The device the model was loaded onto first (``cuda``, ``cuda:1``, ``cpu``)."""
+        return self._requested_device
+
+    @property
+    def downgraded(self) -> bool:
+        """True once a CUDA out-of-memory error moved the running model to the CPU."""
+        return self._downgraded
+
+    @property
+    def fallback_reason(self) -> str:
+        return self._fallback_reason if self._downgraded else ""
+
     def get_error(self) -> str | None:
         return self._error
 
@@ -636,6 +661,7 @@ class NvidiaAsrBackend(Backend):
         self._ready = False
         self._cpu_fallback = False
         self._cuda_max_samples = 0
+        self._requested_device, self._downgraded, self._fallback_reason = "", False, ""
 
     # -- transcription -------------------------------------------------------
 
@@ -684,6 +710,7 @@ class NvidiaAsrBackend(Backend):
                 message = "CUDA ran out of memory; retrying the same audio in shorter pieces."
             else:
                 rnnt = self._runner is not None
+                failed_device = self._device
                 self._ready = False
                 self._runner = self._pipe = None
                 gc.collect()
@@ -699,6 +726,10 @@ class NvidiaAsrBackend(Backend):
                 else:
                     self._pipe = _build_pipeline(pipeline, self._model_id, -1, dtype)
                 self._ready = True
+                # The headless warning (worker event, server job ``warnings``) reads these.
+                self._requested_device = self._requested_device or failed_device
+                self._downgraded = True
+                self._fallback_reason = "CUDA ran out of memory while transcribing"
                 message = "CUDA ran out of memory; retrying the same audio on CPU."
             if log_cb:
                 log_cb(message)

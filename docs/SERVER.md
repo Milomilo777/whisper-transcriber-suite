@@ -506,9 +506,13 @@ assistant can see it while the job is still running:
 
 `warnings` is a list of plain-English strings and is absent when there is nothing to say
 (a GPU run, or a run that asked for the CPU, has none). The web page shows each entry in red
-under the job's status, and the [completion webhook](#completion-webhook) carries the same list. The same fallback is also reported to a program that drives the
-transcription worker directly: see the `warning` event (`code` `gpu_fallback_cpu`) in
-`core/worker.py` and [ARCHITECTURE.md](ARCHITECTURE.md#worker-stdio-protocol).
+under the job's status, and the [completion webhook](#completion-webhook) carries the same list. The same
+fallback is also reported to a program that drives the transcription worker directly: see the `warning` event
+(`code` `gpu_fallback_cpu`) in `core/worker.py` and [ARCHITECTURE.md](ARCHITECTURE.md#worker-stdio-protocol).
+
+With the NVIDIA ASR engine the list names only a GPU run that moved to the CPU after a CUDA out of memory
+error. An `auto` device that found no usable GPU to begin with is not reported: that engine cannot tell it from
+a computer that has no GPU.
 
 ## Authentication
 

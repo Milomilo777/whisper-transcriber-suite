@@ -41,7 +41,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
   tab, in view in a short window: the video frame and the result box give up the room first.
 - Let the assistant tool `transcribe_file` use the language model installed for its language, as a link job does.
 - Let the assistant tool `transcribe_file` use the language model installed for its language, as a link job does,
-  and add the job's `warnings` (for example a fall back to the CPU) to the server's completion webhook.
+  and add the job's `warnings` (for example a fall back to the CPU) to the server's completion webhook. The NVIDIA
+  speech engine now reports a move to the CPU after a GPU memory error the same way.
 
 ## [2.5.1] - 2026-12-07
 
