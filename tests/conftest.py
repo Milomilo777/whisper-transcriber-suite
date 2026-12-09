@@ -340,6 +340,41 @@ def _no_legacy_app_data_migration(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_live_stats_server(monkeypatch):
+    """No test may reach the project's live usage-statistics server.
+
+    Usage stats and problem reports post through ``urlopen_https_only``; a test
+    that builds a real config with telemetry on would otherwise send a real row
+    (one 2.5.1 row dated before the release looked like that). Requests to that
+    host fail like an offline network; every other URL (local test servers,
+    fakes) is untouched, and a test that patches the opener itself still wins.
+    """
+    try:
+        import urllib.error
+        import urllib.parse
+
+        import core.problem_report as _problem_report
+        import core.stats as _stats
+        from core.config import DEFAULT_CONFIG
+    except Exception:  # noqa: BLE001
+        yield
+        return
+    live_host = urllib.parse.urlsplit(str(DEFAULT_CONFIG.get("stats_url") or "")).hostname
+
+    def guard(real):
+        def opener(req, *args, **kwargs):
+            url = getattr(req, "full_url", req)
+            if live_host and urllib.parse.urlsplit(str(url)).hostname == live_host:
+                raise urllib.error.URLError("the live stats server is blocked in tests")
+            return real(req, *args, **kwargs)
+        return opener
+
+    for module in (_stats, _problem_report):
+        monkeypatch.setattr(module, "urlopen_https_only", guard(module.urlopen_https_only))
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _work_offline_off(monkeypatch):
     """Work offline is off in every test unless the test turns it on.
 
