@@ -1467,8 +1467,11 @@ class TranscriptViewer(tk.Toplevel):
         self.video_canvas = tk.Frame(parent, bg="black", height=300)
         self.video_canvas.pack(fill="both", expand=True, pady=(4, 6))
 
+        # Every row under the video frame is packed from the bottom BEFORE the frame
+        # (each one before the previous), so a short window shrinks the expanding video
+        # frame instead of pushing the play and skip buttons out of view.
         controls = ttk.Frame(parent)
-        controls.pack(fill="x")
+        controls.pack(fill="x", side="bottom", before=self.video_canvas)
         self.play_btn = ttk.Button(controls, text=_("▶ Play"), command=self._toggle_play)
         self.play_btn.pack(side="left")
         ttk.Button(controls, text=_("⏮ Restart"), command=self._restart).pack(
@@ -1483,7 +1486,7 @@ class TranscriptViewer(tk.Toplevel):
         # (self._seeking) so the thumb doesn't fight the drag. On release
         # we jump the player to the slider's fraction.
         self._transport = ttk.Frame(parent)
-        self._transport.pack(fill="x", pady=(8, 0))
+        self._transport.pack(fill="x", pady=(8, 0), side="bottom", before=controls)
 
         seek_row = ttk.Frame(self._transport)
         seek_row.pack(fill="x")
@@ -1531,7 +1534,8 @@ class TranscriptViewer(tk.Toplevel):
         self._words_lbl = ttk.Label(
             parent, text="", justify="left", wraplength=px(380), padding=(2, 4),
         )
-        self._words_lbl.pack(anchor="w", fill="x", pady=(8, 0))
+        self._words_lbl.pack(anchor="w", fill="x", pady=(8, 0), side="bottom",
+                             before=self._transport)
 
         if self.vlc_mod is None:
             note = ttk.Label(
@@ -1542,7 +1546,7 @@ class TranscriptViewer(tk.Toplevel):
                 wraplength=px(360),
                 justify="left",
             )
-            note.pack(anchor="w", pady=(8, 0))
+            note.pack(anchor="w", pady=(8, 0), side="bottom", before=self._words_lbl)
         if self.vlc_mod is None or not self.media_path:
             # No embedded player, or no media file was found next to the
             # JSON → the transport bar can't control anything, so grey it
@@ -1830,6 +1834,10 @@ class TranscriptViewer(tk.Toplevel):
         ttk.Label(parent, text=_("Result:")).pack(anchor="w", pady=(8, 2))
         result_frame = ttk.Frame(parent)
         result_frame.pack(fill="both", expand=True)
+        # The Copy button is packed from the bottom BEFORE the expanding result frame, so a
+        # short window shrinks the result box instead of pushing the button out of view.
+        self._ai_copy_btn = ttk.Button(parent, text=_("Copy result"), command=self._copy_ai_result)
+        self._ai_copy_btn.pack(anchor="w", pady=(4, 0), side="bottom", before=result_frame)
         self._ai_result_text = tk.Text(
             result_frame, wrap="word", height=12, state="disabled",
         )
@@ -1840,9 +1848,6 @@ class TranscriptViewer(tk.Toplevel):
         self._ai_result_text.configure(yscrollcommand=ai_vsb.set)
         self._ai_result_text.pack(side="left", fill="both", expand=True)
         ai_vsb.pack(side="left", fill="y")
-        ttk.Button(parent, text=_("Copy result"), command=self._copy_ai_result).pack(
-            anchor="w", pady=(4, 0)
-        )
 
     def _refresh_ai_status(self) -> None:
         cfg = self._app_config()

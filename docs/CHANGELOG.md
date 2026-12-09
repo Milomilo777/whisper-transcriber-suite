@@ -37,6 +37,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
   server sends a media type such as audio/wav; it was saved without one and not recognised as media.
 - Keep the harmless "leaked semaphore" notice of a stopped transcription process out of the window; it stays in the
   app log.
+- Keep the play and skip buttons of the transcript viewer's Media tab, and the Copy result button of its AI Tools
+  tab, in view in a short window: the video frame and the result box give up the room first.
 
 ## [2.5.1] - 2026-12-07
 
