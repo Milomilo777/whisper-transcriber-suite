@@ -429,6 +429,68 @@ def test_resume_path_deletes_checkpoint_on_success(transcriber, monkeypatch, tmp
     assert not _checkpoint.checkpoint_path(audio).exists()
 
 
+# --- 6b. a cancel during the model wait ends the resume ---------------------
+
+
+def test_resume_cancel_during_model_wait_ends_promptly_and_keeps_checkpoint(
+    transcriber, monkeypatch, tmp_path,
+):
+    """The resume's wait for MODEL_READY (a lazy reload can take minutes) honours
+    the task's cancel flag: the resume returns at once, slices nothing and keeps
+    the saved progress for the next resume."""
+    import threading
+
+    from core import _checkpoint
+    from core.task import TranscriptionTask
+
+    audio = _make_audio_file(tmp_path)
+    task = TranscriptionTask(audio)
+    with transcriber._runtime_overrides_scope(task):
+        fp = _checkpoint.config_fingerprint(transcriber.config)
+        model_name = str(transcriber.config.get("model", {}).get("name", "")) \
+            or str(transcriber.config.get("whisper_model", ""))
+    _checkpoint.write_checkpoint(
+        audio,
+        backend="faster_whisper",
+        model_name=model_name,
+        language="en",
+        language_probability=0.9,
+        cfg_fingerprint=fp,
+        last_end_time=50.0,
+        segments=[{"start": 0.0, "end": 50.0, "text": "prior"}],
+        checkpoint_time=time.time(),
+    )
+    # The model never becomes ready on its own (fixture default: MODEL_READY False).
+    monkeypatch.setattr(
+        transcriber, "_slice_audio_from",
+        lambda *a, **kw: pytest.fail("a cancelled resume must not slice the audio"),
+    )
+    logs: list[str] = []
+    outcome: list[bool] = []
+    done = threading.Event()
+
+    def _run() -> None:
+        try:
+            outcome.append(transcriber.resume_transcription(task, log_cb=logs.append))
+        finally:
+            done.set()
+
+    timer = threading.Timer(0.3, lambda: setattr(task, "cancelled", True))
+    timer.start()
+    worker = threading.Thread(target=_run, name="probe-resume", daemon=True)
+    worker.start()
+    try:
+        assert done.wait(5.0), "resume_transcription kept waiting for the model after a cancel"
+    finally:
+        timer.cancel()
+        task.cancelled = True  # frees a still-waiting worker so the test can end
+        worker.join(2.0)
+
+    assert outcome == [True]
+    assert any("cancelled during resume" in line for line in logs)
+    assert _checkpoint.checkpoint_path(audio).exists(), "a cancel must keep the saved progress"
+
+
 # --- 7. has_resumable_checkpoint helper -------------------------------------
 
 
