@@ -107,8 +107,13 @@ def native_window():
         tool_window | no_activate, "STATIC", f"{ms.WINDOW_TITLE} v9.9.9", ws_visible | ws_popup,
         -32000, -32000, 10, 10, None, None, None, None,
     )
+    user32.IsWindowVisible.argtypes = [wt.HWND]
     if not hwnd:
         pytest.skip("this session cannot create a window")
+    if not user32.IsWindowVisible(hwnd):
+        # A non-interactive session (a service, a windowless SSH login) never shows windows.
+        user32.DestroyWindow(hwnd)
+        pytest.skip("this session cannot show a window")
     try:
         yield hwnd
     finally:
