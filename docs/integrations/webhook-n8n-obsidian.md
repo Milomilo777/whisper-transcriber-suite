@@ -19,7 +19,9 @@ nothing in this repository talks to n8n or Obsidian.
   one `POST` with a JSON body: `event` (`job.finished` / `job.error`),
   `delivery_id` (new for every delivery), `job_id`, `status`, `source`,
   `language`, `formats`, `outputs`
-  (`[{"fmt": "srt", "name": "meeting.srt"}]`), `error` and two timestamps.
+  (`[{"fmt": "srt", "name": "meeting.srt"}]`), `error`, `warnings` (a list of
+  notes such as "running on the CPU", empty when there are none) and two
+  timestamps.
   Cancelled jobs send nothing.
 - The webhook target must be `http`/`https` on another machine or a LAN
   address (`10.x`, `172.16-31.x`, `192.168.x`); the app refuses targets on

@@ -367,6 +367,15 @@ class Job:
             return
         self.warnings = [*self.warnings, text]
 
+    def public_warnings(self) -> list[str]:
+        """The client-safe copy of :attr:`warnings`: at most ``MAX_JOB_WARNINGS``, no host paths.
+
+        One reader for every surface that shows them (``GET /api/jobs/<id>``, the MCP ``job_status``
+        tool and the completion webhook), so none of them can drift from the others.
+        """
+        notes = self.warnings  # one read: add_warning() swaps the list
+        return [redact_paths(note) for note in notes]
+
     def public_dict(self) -> dict[str, Any]:
         """The JSON shape returned by ``GET /api/jobs/<id>``."""
         data: dict[str, Any] = {
@@ -382,9 +391,9 @@ class Job:
             # Some warnings carry an engine's OSError text (a language model that
             # did not load): clients see file names, never the host's folders.
             data["warning"] = redact_paths(self.warning)
-        notes = self.warnings  # one read: add_warning() swaps the list
+        notes = self.public_warnings()
         if notes:
-            data["warnings"] = [redact_paths(note) for note in notes]
+            data["warnings"] = notes
         if self.language_model_name:
             data["language_model"] = self.language_model_name
         if self.status == STATUS_FINISHED and self.no_speech:
@@ -2235,8 +2244,10 @@ def webhook_payload(job: Job) -> dict[str, Any]:
 
     Pure: no I/O, so it is unit-testable. Outputs are reported by basename
     only — the webhook consumer does not need (and should not receive) the
-    host's internal file paths. ``delivery_id`` is the one non-deterministic
-    field: a new random id on every call (one call per POST).
+    host's internal file paths. ``warnings`` is the same redacted list
+    ``GET /api/jobs/<id>`` shows (empty when there is nothing to say; like
+    ``error``, the key is always present). ``delivery_id`` is the one
+    non-deterministic field: a new random id on every call (one call per POST).
     """
     return {
         "event": ("job.finished" if job.status == STATUS_FINISHED
@@ -2251,6 +2262,7 @@ def webhook_payload(job: Job) -> dict[str, Any]:
         "outputs": [{"fmt": fmt, "name": os.path.basename(p)}
                     for fmt, p in job.outputs],
         "error": job.error,
+        "warnings": job.public_warnings(),
         "created_at": job.created_at,
         "finished_at": job.finished_at,
     }

@@ -506,7 +506,7 @@ assistant can see it while the job is still running:
 
 `warnings` is a list of plain-English strings and is absent when there is nothing to say
 (a GPU run, or a run that asked for the CPU, has none). The web page shows each entry in red
-under the job's status. The same fallback is also reported to a program that drives the
+under the job's status, and the [completion webhook](#completion-webhook) carries the same list. The same fallback is also reported to a program that drives the
 transcription worker directly: see the `warning` event (`code` `gpu_fallback_cpu`) in
 `core/worker.py` and [ARCHITECTURE.md](ARCHITECTURE.md#worker-stdio-protocol).
 
@@ -660,6 +660,7 @@ When a job ends the server sends one `POST` with a JSON body:
   "formats": ["srt", "txt"],
   "outputs": [{"fmt": "srt", "name": "meeting.srt"}],
   "error": "",
+  "warnings": [],                 // notes that did not fail the job, e.g. it ran on the CPU
   "created_at": 1791137802.37,    // Unix seconds
   "finished_at": 1791137881.02
 }
@@ -685,6 +686,10 @@ Behaviour to know:
   to live on another machine or a LAN address. Ordinary private LAN addresses
   (10.x, 172.16-31.x, 192.168.x) are allowed.
 - Outputs are listed by file name only, never by path.
+- `warnings` is the same list `GET /api/jobs/<id>` shows (see
+  [Running on the CPU](#running-on-the-cpu)): at most 8 plain-English notes, each
+  with folder paths removed. Unlike the job status, the key is always there, as an
+  empty list when there is nothing to say, so a receiver can read it without a check.
 - `delivery_id` is a fresh random id (32 hex characters) for every POST, so a
   receiver can tell a repeated delivery from a new one.
 - **Webhook secret (optional).** With `--webhook-secret SECRET`, the

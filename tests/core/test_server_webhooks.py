@@ -158,6 +158,46 @@ def test_webhook_payload_error_shape():
     assert payload["error"] == "boom"
 
 
+def test_webhook_payload_carries_the_job_warnings():
+    job = Job(job_id="w", kind="upload", formats=["srt"], language="en", source="a.wav",
+              status=STATUS_FINISHED)
+    job.add_warning("The GPU could not be used, so transcription is running on the CPU.")
+    job.add_warning("Second note.")
+    payload = webhook_payload(job)
+    assert payload["warnings"] == ["The GPU could not be used, so transcription is running on the CPU.",
+                                   "Second note."]
+    # The very list GET /api/jobs/<id> and the MCP job_status tool show.
+    assert payload["warnings"] == job.public_dict()["warnings"]
+
+
+def test_webhook_payload_always_has_a_warnings_list():
+    job = Job(job_id="w", kind="upload", formats=["srt"], status=STATUS_FINISHED)
+    assert webhook_payload(job)["warnings"] == []
+    failed = Job(job_id="x", kind="url", formats=["srt"], status=STATUS_ERROR, error="boom")
+    failed.add_warning("Running on the CPU.")
+    assert webhook_payload(failed)["warnings"] == ["Running on the CPU."]
+
+
+def test_webhook_payload_warnings_are_bounded_deduplicated_and_json():
+    job = Job(job_id="w", kind="upload", formats=["srt"], status=STATUS_FINISHED)
+    for n in range(30):
+        job.add_warning(f"note {n % 12}")
+    payload = webhook_payload(job)
+    assert len(payload["warnings"]) == jobs_mod.MAX_JOB_WARNINGS
+    assert len(set(payload["warnings"])) == len(payload["warnings"])
+    assert json.loads(json.dumps(payload))["warnings"] == payload["warnings"]
+
+
+def test_webhook_payload_warnings_show_no_local_paths():
+    job = Job(job_id="w", kind="upload", formats=["srt"], status=STATUS_FINISHED)
+    job.add_warning("The GPU library failed: [Errno 2] No such file: "
+                    "'C:\\Users\\Owner\\AppData\\x\\cublas.dll'")
+    job.add_warning("Could not read /home/someone/models/fa.bin")
+    shown = " ".join(webhook_payload(job)["warnings"])
+    assert "Owner" not in shown and "AppData" not in shown and "someone" not in shown
+    assert "cublas.dll" in shown and "fa.bin" in shown
+
+
 # --- SSRF guard --------------------------------------------------------------
 
 def test_post_webhook_refuses_loopback_target():
@@ -243,6 +283,48 @@ def test_manager_fires_webhook_on_finish(tmp_path):
         assert calls[0][0] == "https://example.com/hook"
         assert calls[0][1]["event"] == "job.finished"
         assert calls[0][1]["job_id"] == jid
+    finally:
+        mgr.stop()
+
+
+def test_manager_webhook_carries_the_warnings_a_job_collected(tmp_path):
+    def warns(task, progress_cb=None, log_cb=None, language_cb=None):
+        task.add_warning("Running on the CPU because the GPU could not be used.")
+        _writing_transcribe(task, progress_cb, log_cb, language_cb)
+
+    calls: list[dict] = []
+    done = threading.Event()
+
+    def sender(url, payload):
+        calls.append(payload)
+        done.set()
+
+    mgr = _make_manager(tmp_path, transcribe=warns, webhook_url="https://example.com/hook",
+                        webhook_sender=sender)
+    try:
+        jid = mgr.submit_upload("clip.mp4", b"d", ["srt"])
+        assert _wait_terminal(mgr, jid) is not None
+        assert done.wait(3.0), "webhook was not delivered"
+        assert calls[0]["warnings"] == ["Running on the CPU because the GPU could not be used."]
+        assert calls[0]["warnings"] == mgr.get(jid).public_dict()["warnings"]
+    finally:
+        mgr.stop()
+
+
+def test_manager_webhook_of_a_quiet_job_has_an_empty_warnings_list(tmp_path):
+    calls: list[dict] = []
+    done = threading.Event()
+
+    def sender(url, payload):
+        calls.append(payload)
+        done.set()
+
+    mgr = _make_manager(tmp_path, webhook_url="https://example.com/hook", webhook_sender=sender)
+    try:
+        jid = mgr.submit_upload("clip.mp4", b"d", ["srt"])
+        assert _wait_terminal(mgr, jid) is not None
+        assert done.wait(3.0)
+        assert calls[0]["warnings"] == []
     finally:
         mgr.stop()
 
