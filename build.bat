@@ -28,7 +28,7 @@ if "%1"=="clean" (
 
 if not "%1"=="verify" (
     echo [build] Running PyInstaller...
-    pyinstaller --noconfirm "%REPO%whisper_project.spec"
+    pyinstaller --noconfirm "%REPO%whisper_project_onedir.spec"
     if errorlevel 1 (
         echo [build] PyInstaller FAILED.
         exit /b 1

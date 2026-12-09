@@ -50,6 +50,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Never replace an existing file when a direct site download finishes: a name that is already taken, even one taken while the file was downloading, makes the new file save as `name (1).ext`, as other downloads do.
 - Stop a finished download of a custom model from being reported as cut off, or the model as not installed, because an older attempt left a partial file of a file that has since been downloaded.
 - Queue a second file added while the first file's audio tracks are still being read; it was dropped without a word.
+- Make `build.bat` run the onedir spec that exists; it named a spec file that is not in the repository, so the build
+  failed at its first step.
 
 ## [2.5.1] - 2026-12-07
 
