@@ -305,3 +305,43 @@ def test_cancel_path_returns_false_and_retires_worker() -> None:
     assert svc._pending_load_worker_id is None
     assert svc._pending_load_dialog is None
     assert svc._pending_load_event is None
+
+
+def test_ready_before_the_dialog_is_attached_closes_it_without_waiting() -> None:
+    """The ready event can release the waiter while the dialog is still being
+    built (the waiter has no dialog yet): ensure_worker_ready must not then
+    wait on a dialog that nothing will ever close."""
+    app = _FakeApp()
+    svc = TranscriptionService(app)  # type: ignore[arg-type]
+
+    def fake_start_worker(worker: Any = None, temporary: bool = False) -> None:
+        proc = MagicMock()
+        proc.poll.return_value = None
+        app.workers.append({
+            "id": app.next_worker_id, "process": proc, "ready": False,
+            "task": None, "temporary": temporary, "token": "x",
+            "last_event_at": 0.0,
+        })
+        app.next_worker_id += 1
+
+    class _DialogReadyDuringBuild:
+        def __init__(self, _parent: Any) -> None:
+            self.success = False
+            worker = app.workers[-1]
+            worker["ready"] = True
+            svc._release_pending_load(worker, success=True)
+
+        def mark_success_and_close(self) -> None:
+            self.success = True
+
+        def cancel(self) -> None:
+            self.success = False
+
+    app.wait_window = MagicMock(side_effect=AssertionError("would wait forever"))  # type: ignore[attr-defined]
+
+    with patch.object(svc, "start_worker", side_effect=fake_start_worker), \
+         patch("app.dialogs.model_loading.ModelLoadingDialog", _DialogReadyDuringBuild):
+        result = svc.ensure_worker_ready(MagicMock())
+
+    assert result is True
+    app.wait_window.assert_not_called()  # type: ignore[attr-defined]

@@ -1135,7 +1135,15 @@ class TranscriptionService:
             waiter["dialog"] = dialog
             if self._pending_load_event is ready_event:
                 self._pending_load_dialog = dialog
-            self.app.wait_window(dialog)
+            if ready_event.is_set():
+                # Released (ready, or the worker died) before the dialog was
+                # attached to the waiter, so nothing would ever close it.
+                if self.ready_workers():
+                    dialog.mark_success_and_close()
+                else:
+                    dialog.cancel()
+            else:
+                self.app.wait_window(dialog)
         finally:
             self._remove_load_waiter(waiter)
 
