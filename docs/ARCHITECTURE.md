@@ -114,7 +114,7 @@ tests/                      hermetic suite; tests/smoke/ needs real resources
 
 ### Transcription
 
-1. `App.add()` (or the batch, watched-folder, crash-resume and download-hand-off paths) creates a `TranscriptionTask` and appends it to `App.queue` (a per-instance list) after the gates in `_ensure_transcribe_ready`.
+1. `App.add()` (or the batch, watched-folder, crash-resume and download-hand-off paths) creates a `TranscriptionTask` and appends it to `App.queue` (a per-instance list) after the gates in `_ensure_transcribe_ready`. For a single file from the Transcribe tab, the file and output-folder checks run first on a background thread (`_run_input_check`), and the rest of the Transcribe continues from `post_to_main`, so the model-loading wait of step 5 under Startup can run inside `_drain_main_calls` (see Threading rules).
 2. `App.loop` runs every 500 ms and calls `TranscriptionService.dispatch_waiting`. It spawns temporary workers while `parallel_workers` allows, inserts the history row, stamps the current output formats and settings onto the task, and writes `transcribe_command(task)` to an idle worker's stdin from a daemon thread.
 3. The worker (`core/worker.py`) calls `core.transcriber.transcribe`, which emits `progress` events and `log` lines, keeps a resume checkpoint, and writes the selected formats through `core/writers/`.
 4. The worker emits `done` with the files it wrote. `TranscriptionService.poll` routes the event to `finish_task`, which writes the history row **before** it reports success to the UI, updates the linked download row, and retires the worker if it was a temporary one and no task is waiting (`retire_worker`). The worker started by `ensure_worker_ready` stays alive for the next job.
@@ -156,9 +156,12 @@ Typing in the URL field debounces 800 ms (`FormatService.schedule_lookup`), then
 - Tkinter is single-threaded. Only code running on the Tk main loop (the service `poll()` methods, `loop`, `_drain_main_calls` and Tk callbacks) touches widgets.
 - Workers and download threads only put events on queues, or hand a callable to `App.post_to_main`. They never call `self.something_var.set(...)` directly.
 - A callable drained by `_drain_main_calls` may enter a nested Tk loop (a modal dialog, or a Transcribe continued after the input check that waits in `ensure_worker_ready`). The drain schedules its next tick before it runs the callables, so calls posted during that nested loop, such as the loading dialog's own close, still run. Keep that order.
-- Temporary files: importing `core` caps `tempfile.TMP_MAX` at 100 on Windows. CPython there treats a `PermissionError` as a name clash and retried up to 2**31 times in a folder whose ACL denies writing; with the cap, `mkstemp`/`mkdtemp` fail fast with an `OSError`. Use `tempfile` normally; catch `OSError`, not only `PermissionError`.
 - Subprocess `stdout` is read on a dedicated daemon thread per process (`core._threads.safe_thread` logs an uncaught exception). The reader pushes JSON events (worker) or raw lines plus parsed progress (yt-dlp) onto the appropriate queue.
 - `App.download_current` and the task lists are plain instance attributes with no lock. They are safe because every state transition happens on the Tk main thread: `process_queue` is called only from `loop` and from queue events handled by `DownloadService.poll`. Download threads mostly read the task flags (`cancelled`, `paused`) and post events; the few fields they write, such as `task.process`, are guarded by a per-run generation counter so a stale run cannot touch a resumed one.
+
+## Temporary files
+
+Importing `core` caps `tempfile.TMP_MAX` at 100 on Windows. There CPython treats a `PermissionError` as a name clash and retries; in a folder whose ACL denies writing, the default limit (2**31 - 1) made `mkstemp`/`mkdtemp` look like a hang. With the cap they fail fast with an `OSError` (`FileExistsError`, or the `PermissionError` itself on Python 3.14). Use `tempfile` normally and catch `OSError`, not only `PermissionError`.
 
 ## Cancellation contract
 
