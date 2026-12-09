@@ -43,6 +43,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Let the assistant tool `transcribe_file` use the language model installed for its language, as a link job does,
   and add the job's `warnings` (for example a fall back to the CPU) to the server's completion webhook. The NVIDIA
   speech engine now reports a move to the CPU after a GPU memory error the same way.
+- Find a transcript comparison, and save which version you prefer, on macOS whether an accented file name arrives
+  composed or decomposed; two names that differ only in that form are never merged.
 
 ## [2.5.1] - 2026-12-07
 

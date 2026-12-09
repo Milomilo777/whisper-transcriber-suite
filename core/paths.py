@@ -16,7 +16,9 @@ from __future__ import annotations
 import functools
 import os
 import sys
+import unicodedata
 from pathlib import Path
+from typing import Iterable
 
 APP_NAME = "WhisperTranscriberSuite"
 APP_AUTHOR = False  # platformdirs: omit author segment on Windows
@@ -59,6 +61,34 @@ def path_key(path: str) -> str:
     """
     key = os.path.normcase(os.path.realpath(path))
     return key.lower() if sys.platform in ("win32", "darwin") else key
+
+
+def names_alias_unicode_forms() -> bool:
+    """True where one file may reach the app under two spellings, composed (NFC) or decomposed (NFD).
+
+    macOS gives the app NFD from the file system and NFC from typed or pasted text, and its volumes
+    treat both as one file. Windows and Linux file systems store them as two different files, so
+    nothing may be merged there.
+    """
+    return sys.platform == "darwin"
+
+
+def is_other_form(a: str, b: str) -> bool:
+    """True when two path keys differ only in Unicode normal form (macOS), never anywhere else."""
+    return (names_alias_unicode_forms() and a != b
+            and unicodedata.normalize("NFC", a) == unicodedata.normalize("NFC", b))
+
+
+def unique_other_form_key(key: str, stored: Iterable[str]) -> str | None:
+    """The one stored key that is *key* spelled in another Unicode normal form, else None.
+
+    For a lookup that already missed on the exact key: stored keys are never rewritten (a global
+    NFC would strand them and could join two names that a normalisation-sensitive volume keeps
+    apart), so the other form is tried on the miss only, and an answer needs exactly one candidate.
+    Two stored names that normalise equal give None.
+    """
+    found = {name for name in stored if is_other_form(key, name)}
+    return next(iter(found)) if len(found) == 1 else None
 
 
 def same_file(a: str, b: str) -> bool:
