@@ -2495,7 +2495,7 @@ class TranscriptionService:
                         else:
                             failed = worker["task"]
                             message = event.get("message", "Worker error")
-                            if (event.get("failure_site") == "worker.prepare"
+                            if (event.get("failure_site") in ("worker.prepare", "worker.decode")
                                     and event.get("observed_code") == "file_not_found"):
                                 message = _("File not found: check the path, or click Browse files...")
                             if _user_cancelled(failed):
