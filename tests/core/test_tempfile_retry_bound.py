@@ -17,6 +17,7 @@ class _Runaway(Exception):
     pass
 
 
+@pytest.mark.skipif(os.name != "nt", reason="the bound is set on Windows only")
 def test_core_bounds_tempfile_retries():
     assert tempfile.TMP_MAX <= 100
 
