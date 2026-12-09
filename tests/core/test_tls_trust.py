@@ -148,6 +148,7 @@ def https_server(tmp_path):
 @contextmanager
 def _serve_https(cert, key):
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
     ctx.load_cert_chain(str(cert), str(key))
     with http.server.HTTPServer(("127.0.0.1", 0), _Hello) as httpd:
         httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)

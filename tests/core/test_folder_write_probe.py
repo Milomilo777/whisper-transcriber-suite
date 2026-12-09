@@ -15,7 +15,7 @@ def test_permission_denied_fails_once_instead_of_looping(tmp_path, monkeypatch):
     calls = []
     real_open = os.open
 
-    def denied(path, flags, mode=0o777):
+    def denied(path, flags, mode=0o600):
         if os.fspath(path).startswith(os.fspath(tmp_path)):
             calls.append(path)
             raise PermissionError(13, "Access is denied", path)
