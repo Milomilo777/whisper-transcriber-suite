@@ -45,6 +45,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
   speech engine now reports a move to the CPU after a GPU memory error the same way.
 - Find a transcript comparison, and save which version you prefer, on macOS whether an accented file name arrives
   composed or decomposed; two names that differ only in that form are never merged.
+- Remove a download's private temporary folder on drives that report no file IDs (some FAT, exFAT and network
+  drives); it was left behind with its partial file.
 
 ## [2.5.1] - 2026-12-07
 

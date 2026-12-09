@@ -10,7 +10,8 @@ models). ``download_verified`` guarantees:
   and the next call resumes it with an HTTP ``Range`` request (a server that
   ignores the range is detected and the download restarts from zero);
 * if a partial's file identity cannot be verified, a fresh transfer uses a
-  separate private file and preserves the saved bytes;
+  separate private file and preserves the saved bytes; its scratch folder is
+  removed afterwards (on a drive without file IDs, by the marker it carries);
 * the destination appears only after the byte count AND the SHA-256 match,
   with one ``os.replace`` -- so a half or forged file is never seen under
   the real name; a mismatching ``.part`` is deleted, never resumed;
@@ -32,6 +33,7 @@ import json
 import logging
 import os
 import re
+import secrets
 import shutil
 import socket
 import stat
@@ -251,23 +253,86 @@ def _same_plain_dir(folder: Path, expected: os.stat_result | None) -> bool:
     return current is not None and os.path.samestat(current, expected)
 
 
-def _clean_fresh_folder(folder: Path, expected: os.stat_result | None) -> None:
+# Some FAT/exFAT and network drives report inode 0 for everything, so a file ID cannot say whether a
+# scratch folder is still the one this app made. On such a volume the app writes this marker into the
+# folder at creation: the folder's own name and a random token (kept in memory while the download
+# runs). Cleanup then needs the same plain folder, an intact marker and nothing else but the payload.
+_SCRATCH_MARKER = "owner.json"
+
+
+def _write_scratch_marker(folder: Path) -> str | None:
+    token = secrets.token_hex(16)
     try:
-        if not _same_plain_dir(folder, expected):
+        with open(folder / _SCRATCH_MARKER, "x", encoding="utf-8") as marker:
+            json.dump({"name": folder.name, "token": token}, marker)
+            marker.flush()
+            os.fsync(marker.fileno())
+    except OSError as exc:
+        logger.debug("Could not mark download scratch %s: %s", folder, exc)
+        return None
+    return token
+
+
+def _scratch_token(folder: Path) -> str | None:
+    """The token in *folder*'s marker, when that is a small plain file written for this very folder."""
+    marker = folder / _SCRATCH_MARKER
+    try:
+        info = marker.lstat()
+        if (not stat.S_ISREG(info.st_mode) or info.st_size > 512
+                or getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)):
+            return None
+        record = json.loads(marker.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    token = record.get("token") if isinstance(record, dict) else None
+    if (isinstance(record, dict) and record.get("name") == folder.name and isinstance(token, str)
+            and re.fullmatch(r"[0-9a-f]{32}", token)):
+        return token
+    return None
+
+
+def _owns_scratch(folder: Path, expected: os.stat_result | None, token: str | None) -> bool:
+    """True while *folder* is still the plain directory this app made."""
+    if expected is None:
+        return False
+    if expected.st_ino:
+        return _same_plain_dir(folder, expected)
+    current = _plain_dir_stat(folder)
+    return (token is not None and current is not None and not current.st_ino
+            and current.st_dev == expected.st_dev and _scratch_token(folder) == token)
+
+
+def _same_scratch_payload(saved: os.stat_result, latest: os.stat_result, *, file_ids: bool) -> bool:
+    if file_ids:
+        return bool(saved.st_ino) and os.path.samestat(latest, saved)
+    # No IDs to compare: a rewritten or replaced file still changes its size or write time.
+    return ((saved.st_dev, saved.st_ino, saved.st_size, saved.st_mtime_ns)
+            == (latest.st_dev, latest.st_ino, latest.st_size, latest.st_mtime_ns))
+
+
+def _clean_fresh_folder(folder: Path, expected: os.stat_result | None, token: str | None = None) -> None:
+    """Remove a scratch folder this app made, and only that; *token* is its marker's on a volume without IDs."""
+    try:
+        file_ids = bool(expected is not None and expected.st_ino)
+        if not _owns_scratch(folder, expected, token):
             return
         names = {child.name for child in folder.iterdir()}
-        if names - {"payload"}:
+        if names - {"payload"} - (set() if file_ids else {_SCRATCH_MARKER}):
             return
         payload = folder / "payload"
-        saved = part_stat(payload) if names else None
-        if not _same_plain_dir(folder, expected):
+        saved = part_stat(payload) if "payload" in names else None
+        if not _owns_scratch(folder, expected, token):
             return
         if saved is not None:
             latest = part_stat(payload)
-            if (not saved.st_ino or latest is None or not os.path.samestat(latest, saved)
-                    or not _same_plain_dir(folder, expected)):
+            if (latest is None or not _same_scratch_payload(saved, latest, file_ids=file_ids)
+                    or not _owns_scratch(folder, expected, token)):
                 return
             payload.unlink()
+        if _SCRATCH_MARKER in names and not file_ids:
+            if not _owns_scratch(folder, expected, token):
+                return
+            (folder / _SCRATCH_MARKER).unlink()
         folder.rmdir()
     except (OSError, DownloadError) as exc:
         logger.debug("Could not clean fresh download scratch %s: %s", folder, exc)
@@ -279,7 +344,10 @@ def sweep_fresh_parts(part: Path, *, lock_name: str = "") -> None:
     for folder in part.parent.glob(prefix + "*"):
         # Match the suffix emitted by mkdtemp as well as the destination key.
         if re.fullmatch(r"[a-z0-9_]{8}", folder.name.removeprefix(prefix)):
-            _clean_fresh_folder(folder, _plain_dir_stat(folder))
+            info = _plain_dir_stat(folder)
+            # A crashed run on a volume without IDs left only its marker to go by.
+            token = _scratch_token(folder) if info is not None and not info.st_ino else None
+            _clean_fresh_folder(folder, info, token)
 
 
 @contextlib.contextmanager
@@ -288,10 +356,11 @@ def fresh_part(part: Path, reason: PartIdentityError, *, lock_name: str = "") ->
     logger.warning("%s Preserving saved bytes and starting a fresh download for %s.", reason, part.name)
     folder = Path(tempfile.mkdtemp(prefix=_fresh_part_prefix(part, lock_name), dir=part.parent))
     created = _plain_dir_stat(folder)
+    token = _write_scratch_marker(folder) if created is not None and not created.st_ino else None
     try:
         yield folder / "payload"
     finally:
-        _clean_fresh_folder(folder, created)
+        _clean_fresh_folder(folder, created, token)
 
 
 def partial_fingerprint(path: Path) -> _PartFingerprint | None:
