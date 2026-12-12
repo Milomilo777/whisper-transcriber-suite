@@ -1646,10 +1646,14 @@ def _check_not_in_update_fn(what: str) -> None:
         raise RuntimeError(f"{what}() called from inside an update_config() function")
 
 
-def _replace_with_retry(src: str, dst: str) -> None:
+def _replace_with_retry(src: str, dst: str, *, expected: _StatKey | None = None) -> None:
     """``os.replace`` that waits out a reader holding ``dst`` (Windows)."""
     deadline = time.monotonic() + _REPLACE_RETRY_SECONDS
     while True:
+        # An editor need not take our lock. Recheck after staging and
+        # after each sharing violation before replacing a damaged primary.
+        if expected is not None and _stat_key(dst) != expected:
+            raise ConfigSaveError(0, "Settings changed during recovery")
         try:
             os.replace(src, dst)
             return
@@ -1766,7 +1770,9 @@ def _write_text_atomic(path: Path, text: str, newline: str | None = None) -> Non
         raise
 
 
-def _write_disk_dict(path: str, data: dict[str, Any]) -> None:
+def _write_disk_dict(
+    path: str, data: dict[str, Any], *, expected: _StatKey | None = None,
+) -> None:
     """Write ``data`` to ``path`` atomically (temp file + fsync + replace).
 
     Raises ConfigSaveError when the file cannot be replaced; the temp file
@@ -1796,7 +1802,7 @@ def _write_disk_dict(path: str, data: dict[str, Any]) -> None:
             f.write("\n")
             f.flush()
             os.fsync(f.fileno())
-        _replace_with_retry(tmp_path, path)
+        _replace_with_retry(tmp_path, path, expected=expected)
     except BaseException:
         try:
             os.unlink(tmp_path)
@@ -1917,7 +1923,10 @@ def _recover_locked(path: str) -> tuple[str, dict[str, Any] | None, bool]:
             return "corrupt", _closed_switches(usable_bak), True
     recovered = _closed_switches(usable_bak)
     try:
-        _write_disk_dict(path, recovered)
+        if key is None:
+            _write_disk_dict(path, recovered)
+        else:
+            _write_disk_dict(path, recovered, expected=key)
     except (OSError, ValueError) as e:
         # ValueError: a hand-edited backup with text that cannot be written
         # back (a lone surrogate escape); a launch must not crash on it.

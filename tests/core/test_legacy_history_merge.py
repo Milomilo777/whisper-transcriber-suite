@@ -264,10 +264,10 @@ def test_settings_save_is_refused_if_missing_intent_still_cannot_be_recorded(dir
     (old["config"] / "config.json").write_text('{"theme":"dark"}', encoding="utf-8")
     replace = cfg._replace_with_retry
 
-    def fail_intent(staged, target):
+    def fail_intent(staged, target, **kwargs):
         if Path(target).name == "legacy-history-migration.json":
             raise OSError(errno.ENOSPC, "synthetic intent publication failure")
-        replace(staged, target)
+        replace(staged, target, **kwargs)
 
     monkeypatch.setattr(cfg, "_replace_with_retry", fail_intent)
     settings = cfg.load_config(fetch_online=False)
