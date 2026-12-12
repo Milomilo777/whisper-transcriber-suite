@@ -51,6 +51,7 @@ with HistoryDB(sys.argv[1]) as history:
     result = subprocess.run(
         [sys.executable, "-B", "-c", script, str(folder / "history.db")],
         cwd=Path(__file__).resolve().parents[2], capture_output=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         text=True, errors="replace", timeout=30,
     )
     assert result.returncode == 0, result.stderr

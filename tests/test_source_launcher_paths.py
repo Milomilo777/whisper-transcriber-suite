@@ -32,11 +32,14 @@ def test_cli_launcher_preserves_checkout_name(tmp_path, installer, checkout):
     def run(path, *args):
         return subprocess.run(
             [_bash(), "--noprofile", "--norc", _shell_path(path), *args],
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             cwd=tmp_path, env=env, capture_output=True, text=True, encoding="utf-8", timeout=10,
         )
 
     generated = run(generator)
     assert generated.returncode == 0, generated.stderr
+    env.pop("REPO_ROOT")
+    env.pop("VENV")
     result = run(bin_local / "whisper-transcribe", "interview 1.wav")
     assert result.returncode == 0, result.stderr
     assert result.stdout.splitlines() == [_shell_path(root / "gui.py"), "transcribe", "interview 1.wav"]
@@ -61,12 +64,14 @@ def test_desktop_launcher_preserves_checkout_and_runtime_path(tmp_path, installe
     env = dict(os.environ, BASH_ENV="", ENV="", REPO_ROOT=_shell_path(root),
                VENV=_shell_path(venv), BIN_LOCAL=_shell_path(launchers), APP=_shell_path(tmp_path))
     command = [_bash(), "--noprofile", "--norc"]
-    subprocess.run([*command, _shell_path(generator)], env=env, check=True, timeout=10)
+    subprocess.run([*command, _shell_path(generator)], env=env, check=True, timeout=10,
+                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     env.pop("REPO_ROOT")
     env.pop("VENV")
     launcher = launchers / "whisper-transcriber-suite"
     args = [] if mac else ["interview $5.wav"]
     result = subprocess.run([*command, _shell_path(launcher), *args], env=env, check=True,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                             capture_output=True, text=True, encoding="utf-8", timeout=10)
     *received, path = result.stdout.splitlines()
     assert received == [_shell_path(root / "gui.py"), *args]
