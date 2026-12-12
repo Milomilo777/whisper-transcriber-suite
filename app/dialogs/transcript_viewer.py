@@ -806,6 +806,7 @@ class TranscriptViewer(tk.Toplevel):
         language: str | None = None,
         *,
         playback_path: str | None = None,
+        allow_media_guess: bool = True,
     ) -> None:
         super().__init__(master)
         self.title(_("Transcript — {name}", name=os.path.basename(json_path)))
@@ -859,8 +860,9 @@ class TranscriptViewer(tk.Toplevel):
         if playback_path:
             self.media_path = _managed_repair_path(playback_path)
         else:
-            self.media_path = (media_path if media_path and os.path.isfile(media_path)
-                               else _find_media_next_to(json_path))
+            self.media_path = media_path if media_path and os.path.isfile(media_path) else None
+            if not self.media_path and allow_media_guess:
+                self.media_path = _find_media_next_to(json_path)
         # Playback can use a neighboring copy. A rerun of a known source must
         # fail if that exact file is missing, even when another file matches.
         self._comparison_media_path = media_path or self.media_path
@@ -4617,6 +4619,7 @@ def open_viewer(
     media_path: str | None = None,
     *,
     playback_path: str | None = None,
+    allow_media_guess: bool = True,
 ) -> "TranscriptViewer | None":
     """Open the viewer, or bring forward the one already showing this JSON.
 
@@ -4626,7 +4629,7 @@ def open_viewer(
     result" action. ``language`` is the transcript's language when the
     caller knows it (``TranscriptViewer.language``). ``media_path`` is the
     task's real source; when it is missing on disk the viewer looks for
-    media next to the JSON instead. The playback path can point to a
+    media next to the JSON if allowed. The playback path can point to a
     repaired copy of the source audio. Returns the viewer, or None when
     nothing was opened.
     """
@@ -4678,4 +4681,5 @@ def open_viewer(
     return TranscriptViewer(
         master, json_path, media_path=media_path,
         initial_seek_seconds=initial_seek_seconds, language=language, playback_path=playback_path,
+        allow_media_guess=allow_media_guess,
     )

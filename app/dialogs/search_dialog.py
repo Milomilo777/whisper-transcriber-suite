@@ -253,9 +253,17 @@ class SearchDialog(tk.Toplevel):
             )
             return
         from app.dialogs.transcript_viewer import open_viewer
+        history = getattr(self._master_window, "history", None)
+        source = None
+        if history is not None:
+            try:
+                source = history.media_for_transcript(hit.json_path)
+            except Exception:
+                logger.warning("Could not look up the recording for a Search result", exc_info=True)
         open_viewer(
             self._master_window, hit.json_path,
             initial_seek_seconds=hit.start_seconds,
+            media_path=source, allow_media_guess=history is None,
         )
 
     def _on_close(self) -> None:

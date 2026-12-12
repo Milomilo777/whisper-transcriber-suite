@@ -25,6 +25,7 @@ def test_search_preserves_the_recorded_source_for_a_numbered_json(tmp_path, monk
         opened = []
 
         def open_without_window(master, json_path, *, media_path=None, **kwargs):
+            assert kwargs.get("allow_media_guess") is False
             opened.append(media_path or transcript_viewer._find_media_next_to(json_path))
 
         monkeypatch.setattr(transcript_viewer, "open_viewer", open_without_window)
@@ -35,3 +36,6 @@ def test_search_preserves_the_recorded_source_for_a_numbered_json(tmp_path, monk
         )
         search_dialog.SearchDialog._open_selected(dialog)
         assert [Path(path) for path in opened] == [source]
+        source.unlink()
+        search_dialog.SearchDialog._open_selected(dialog)
+        assert [Path(path) for path in opened] == [source, source]

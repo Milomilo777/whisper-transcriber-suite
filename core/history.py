@@ -1051,6 +1051,17 @@ class HistoryDB:
             for row in rows:
                 yield _row_to_dict(row, ("output_paths",))
 
+    def media_for_transcript(self, transcript_path: str) -> str | None:
+        """Find the source by the exact output path stored in the search index."""
+        with self._write_lock:
+            row = self._conn.execute(
+                "SELECT file_path FROM transcriptions WHERE EXISTS ("
+                "SELECT 1 FROM json_each(CASE WHEN json_valid(output_paths) THEN output_paths END) "
+                "WHERE type='text' AND value=?) ORDER BY id DESC LIMIT 1",
+                (transcript_path,),
+            ).fetchone()
+            return row[0] if row and isinstance(row[0], str) and row[0] else None
+
     def audio_track_for_transcript(self, media_path: str, transcript_path: str) -> int | None:
         """Look up the track for this output, including JSON with no cues."""
         from .media_audio import audio_ordinal

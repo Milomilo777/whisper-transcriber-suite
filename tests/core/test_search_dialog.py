@@ -109,7 +109,7 @@ def test_open_selected_opens_viewer_at_result_time(monkeypatch, tmp_path):
 
     opened: dict = {}
 
-    def fake_open_viewer(master, path, initial_seek_seconds=None):
+    def fake_open_viewer(master, path, initial_seek_seconds=None, **kwargs):
         opened["master"] = master
         opened["path"] = path
         opened["seek"] = initial_seek_seconds
