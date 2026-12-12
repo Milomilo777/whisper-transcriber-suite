@@ -64,6 +64,12 @@ function model() {
 }
 
 // Phones pause a page whose screen turns off, and the transcription with it: keep the screen on while it runs.
+function screenNote() {
+  awakeNote.textContent = wakeLock
+    ? t('The screen stays on while this runs. Keep this page open until it finishes.')
+    : t('Keep this page open and the screen on until it finishes: a phone pauses pages in the background.');
+}
+
 async function keepAwake() {
   if (!busy || wakeLock || !('wakeLock' in navigator) || document.hidden) return;
   const request = ++wakeRequest;
@@ -73,8 +79,14 @@ async function keepAwake() {
       await lock.release();
       return;
     }
+    if (lock.released) return;
     wakeLock = lock;
-    lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
+    screenNote();
+    lock.addEventListener('release', () => {
+      if (wakeLock !== lock) return;
+      wakeLock = null;
+      screenNote();
+    });
   } catch (e) { /* refused (battery saver): the note still asks to keep the page open */ }
 }
 
@@ -280,9 +292,7 @@ async function run() {
   setError('');
   show(resultBox, false);
   show(progressBox, true);
-  awakeNote.textContent = 'wakeLock' in navigator
-    ? t('The screen stays on while this runs. Keep this page open until it finishes.')
-    : t('Keep this page open and the screen on until it finishes: a phone pauses pages in the background.');
+  screenNote();
   keepAwake();
   bar.removeAttribute('value');
   statusLine.textContent = t('Reading the file…');
