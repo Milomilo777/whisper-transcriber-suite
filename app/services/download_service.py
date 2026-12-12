@@ -2173,15 +2173,17 @@ class DownloadService:
         # still reconciles late stops, missing files and chained jobs.
         if getattr(task, "history_id", 0) and getattr(self.app, "history", None) is not None:
             if kind == "done_full" and payload.get("status") == "finished":
-                saved = payload.get("saved_path")
-                if saved and _changed_download(task, saved):
-                    saved = None
-                elif not saved or not os.path.isfile(saved):
-                    saved = None if task.caption_only else self._recover_saved_path(task, saved)
-                if saved:
+                saved, ambiguous = self._download_result(task, payload.get("saved_path"))
+                if saved or ambiguous:
                     with task._history_lock:
                         if not _stop_requested(task, generation):
-                            self._finish_history(task, "finished", output_paths or [saved])
+                            if saved:
+                                self._finish_history(task, "finished", output_paths or [saved])
+                            else:
+                                self._finish_history(
+                                    task, "error", [],
+                                    error=plain(_("The downloaded file could not be identified in the folder.")),
+                                )
             elif kind == "error" and output_paths:
                 with task._history_lock:
                     if not _stop_requested(task, generation):
@@ -4494,7 +4496,7 @@ class DownloadService:
                 continue
             found.append((mtime, full))
         if not found:
-            return None, False
+            return None, bool(getattr(task, "completed_media", None))
 
         def split_number(stem: str) -> tuple[str, str]:
             numbered = re.fullmatch(r"(.+) \(([1-9][0-9]*)\)", stem)
@@ -4548,6 +4550,22 @@ class DownloadService:
         if matching:
             return max(matching)[1], False
         return None, True
+
+    def _download_result(
+        self, task: "VideoDownloadTask", saved: str | None,
+    ) -> tuple[str | None, bool]:
+        """Use one identity check for the durable record and the queue handoff."""
+        if saved:
+            if _changed_download(task, saved):
+                return None, True
+            if os.path.isfile(saved):
+                return saved, False
+        if getattr(task, "caption_only", False):
+            return None, False
+        recovered, ambiguous = self._find_recovered_path(task, saved)
+        if recovered and _changed_download(task, recovered):
+            return None, True
+        return recovered, ambiguous
 
     def _finish(self, task: "VideoDownloadTask", status: str, saved_path: str | None) -> None:
         app = self.app
@@ -4633,13 +4651,8 @@ class DownloadService:
             # parsed path isn't on disk, fall back to the newest media file the
             # download just produced so the size readout AND auto-transcribe
             # still find it.
-            # A replacement while the event was queued must not be accepted
-            # directly or rediscovered by the title-based fallback.
-            replaced = bool(saved_path and _changed_download(task, saved_path))
-            if replaced or not saved_path or not os.path.isfile(saved_path):
-                recovered, ambiguous = (None, replaced)
-                if not replaced and not getattr(task, "caption_only", False):
-                    recovered, ambiguous = self._find_recovered_path(task, saved_path)
+            recovered, ambiguous = self._download_result(task, saved_path)
+            if not recovered or recovered != saved_path:
                 if recovered:
                     if not saved_path or os.path.basename(recovered) != os.path.basename(saved_path):
                         app.log(f"(recovered downloaded file: {os.path.basename(recovered)})")

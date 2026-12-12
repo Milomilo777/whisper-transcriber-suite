@@ -177,7 +177,8 @@ def test_restored_download_is_never_recorded_as_success_before_poll(service, tmp
     svc.app.history.finish_download.return_value = True
     payload = {"status": "finished", "saved_path": str(path) if announced else None}
     svc._post_terminal("done_full", task, payload, 1)
-    assert all(c.kwargs["status"] != "finished" for c in svc.app.history.finish_download.call_args_list)
+    row = svc.app.history.finish_download.call_args.kwargs
+    assert row["status"] == "error" and row["output_paths"] == []
     svc.poll()
     assert task.status == "error" and task.saved_path is None
     svc.app.enqueue_transcription_from_download.assert_not_called()
