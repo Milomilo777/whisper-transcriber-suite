@@ -46,6 +46,7 @@ def test_resume_during_first_history_insert_does_not_orphan_a_row(tmp_path, monk
         service._run_task(task)
         service.poll()
         assert task.status == "finished"
+        assert task.history_id == first_result[0]
         db.mark_interrupted()
         assert [row["status"] for row in db.list_downloads()] == ["finished"]
     finally:

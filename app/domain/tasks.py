@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import math
 import os
+import threading
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -65,6 +66,8 @@ class VideoDownloadTask:
         # Phase 3a — primary key in core.history.HistoryDB.downloads
         self.history_id: int = 0
         self._history_start_attempted = False
+        self._history_lock = threading.RLock()
+        self._history_opening = False
         # v1.0.3 — optional time-range slice (yt-dlp --download-sections).
         # Wall-clock seconds from the start of the source video. Either
         # bound may be None (open-ended on that side). Both None means

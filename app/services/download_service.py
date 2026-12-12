@@ -2115,8 +2115,21 @@ class DownloadService:
         if task._run_generation != my_gen:
             return
 
-        # Phase 3a — record start in history.
-        self._start_history(task)
+        # Serialize the decision to insert with publication of the row ID.
+        # A resumed worker can arrive while the first insert is still in
+        # progress. A reentrant callback shares that pending insert.
+        if getattr(app, "history", None) is not None:
+            with task._history_lock:
+                if task._run_generation != my_gen:
+                    return
+                if not task._history_opening:
+                    task._history_opening = True
+                    try:
+                        self._start_history(task)
+                    finally:
+                        task._history_opening = False
+            if task._run_generation != my_gen:
+                return
 
         def _superseded() -> bool:
             # A pause+resume re-uses the SAME task object and spawns a NEW
