@@ -552,6 +552,12 @@ def build_subtitle_command(
 _CONVERTIBLE_SUB_EXTS = (".vtt", ".srt")
 
 
+def _unchanged_subtitle(path: str, owned: os.stat_result) -> bool:
+    now = os.stat(path, follow_symlinks=False)
+    return (os.path.samestat(owned, now) and owned.st_size == now.st_size
+            and owned.st_mtime_ns == now.st_mtime_ns)
+
+
 def _caption_track(task: "VideoDownloadTask", path: str, requested: str) -> tuple[str, str]:
     """Match the actual .<code>.vtt track, including a numbered collision copy."""
     stem = re.sub(r" \(\d+\)$", "", os.path.splitext(os.path.basename(path))[0])
@@ -1052,8 +1058,8 @@ def _claim_usable(stem: str, rec: dict[str, Any], task: Any, app: Any) -> bool:
     partial is gone proves nothing about a file of that name that appeared later."""
     if _held_by_another(rec, task, app) or time.time() - rec["created"] > _CLAIM_MAX_AGE:
         return False
-    if rec.get("reserved") is True and rec["task"] == _task_token(task):
-        return True         # the caption phase wrote sidecars under this name; no partial exists yet
+    if rec.get("reserved"):
+        return False  # Captions reserve a number, never a recording or partial.
     return download_guard.has_partial(stem) or any(os.path.lexists(f) for f in rec["files"])
 
 
@@ -2672,9 +2678,7 @@ class DownloadService:
             if owned is None:
                 continue
             try:
-                now = os.stat(path, follow_symlinks=False)
-                if (os.path.samestat(owned, now) and owned.st_size == now.st_size
-                        and owned.st_mtime_ns == now.st_mtime_ns):
+                if _unchanged_subtitle(path, owned):
                     os.unlink(path)
             except OSError as error:
                 logger.debug("Could not remove cancelled subtitle %s: %s", path, error)
@@ -2713,6 +2717,14 @@ class DownloadService:
                         continue
                     target = os.path.join(task.folder, os.path.basename(path))
                     original = os.stat(path, follow_symlinks=False)
+                    # Repeating the caption phase on resume need not duplicate
+                    # an identical, unchanged track from this same task.
+                    previous = task.subtitle_files.get(target)
+                    if previous is not None and os.path.isfile(target) and _unchanged_subtitle(target, previous):
+                        import filecmp
+                        if filecmp.cmp(path, target, shallow=False):
+                            published.append(target)
+                            continue
                     saved = _publish_staged_output(path, target)
                     task.subtitle_files[saved] = original
                     published.append(saved)
@@ -2818,7 +2830,7 @@ class DownloadService:
         under the same ``Title (N)`` as the video and never reuse an older download's caption file
         (the media phase picks that number again, see :meth:`_claim_names`). A plan that cannot
         be made leaves the plain name."""
-        task.name_number = 0
+        preferred = getattr(task, "name_number", 0)
         lock = _media_lock(task)
         if not lock.acquire(timeout=_STOP_WAIT):
             return
@@ -2829,7 +2841,8 @@ class DownloadService:
                 return
             created = getattr(task, "created_paths", None)
             _cmd, _items, _owned, number = self._claim_names(
-                task, command, items, created if isinstance(created, list) else [], reserve=True
+                task, command, items, created if isinstance(created, list) else [],
+                preferred=preferred if isinstance(preferred, int) else 0, reserve=True,
             )
             task.name_number = number
         except offline.OfflineModeError:
@@ -2912,6 +2925,10 @@ class DownloadService:
                     )
                     continue
                 for extra in extras:
+                    try:
+                        task.subtitle_files[extra] = os.stat(extra, follow_symlinks=False)
+                    except OSError as error:
+                        logger.debug("Could not track subtitle companion %s: %s", extra, error)
                     app.download_events.put(("log", task, f"Also wrote: {extra}"))
         elif no_subs_warning:
             app.download_events.put(("subtitle_status", task, _("no captions available")))
@@ -3284,13 +3301,45 @@ class DownloadService:
                 for item in items:
                     k = download_guard.stem_key(item)
                     _RUN_CLAIMS[k] = token
-                    claims.pop(k, None)                 # re-insert: the newest claims sit last, the trim keeps them
+                    if reserve and k in owned:
+                        continue  # Keep genuine resume records through the caption pass.
+                    claims.pop(k, None)  # Newest claims survive the trim.
                     claims[k] = _new_claim(key, task, reserve)
-                    if hasattr(task, "claimed_stems") and k not in task.claimed_stems:
+                    if not reserve and hasattr(task, "claimed_stems") and k not in task.claimed_stems:
                         task.claimed_stems.append(k)
-                    owned.add(k)
+                    # Only earlier media claims may authorize files in the snapshot.
                 _save_claims(claims)
         return command, items, owned, number
+
+    @staticmethod
+    def _renumber_subtitles(
+        task: "VideoDownloadTask", plan: list[download_guard.PlannedItem], old: int, new: int,
+    ) -> None:
+        """Follow a late media collision without moving edits or unrelated sidecars."""
+        from core.convert import _install_new_output
+
+        files = getattr(task, "subtitle_files", None)
+        if not files:
+            return
+        # Match the longest stem first for playlists containing e.g. Talk and Talk.Part2.
+        for item in sorted(plan, key=lambda i: len(i.final), reverse=True):
+            before = download_guard.numbered(item, old) if old else item
+            after = download_guard.numbered(item, new) if new else item
+            prefix = os.path.splitext(before.final)[0] + "."
+            for path, snapshot in list(files.items()):
+                if not os.path.normcase(path).startswith(os.path.normcase(prefix)):
+                    continue
+                target = os.path.splitext(after.final)[0] + "." + path[len(prefix):]
+                try:
+                    if not _unchanged_subtitle(path, snapshot):
+                        continue
+                    moved = _install_new_output(path, target)
+                    if not moved and _unchanged_subtitle(path, snapshot):
+                        os.unlink(path)
+                    files.pop(path, None)
+                    files[target] = os.stat(target, follow_symlinks=False)
+                except OSError as error:
+                    logger.warning("Could not move subtitle %s to %s: %s", path, target, error)
 
     def _run_media_locked(
         self, task: "VideoDownloadTask", command: list[str], generation: int | None
@@ -3310,9 +3359,12 @@ class DownloadService:
         if _stop_requested(task, generation):
             return 1, "", "", None, False
         preferred = getattr(task, "name_number", 0)
-        command, items, owned, _number = self._claim_names(
-            task, command, items, created, preferred if isinstance(preferred, int) else 0
-        )
+        preferred = preferred if isinstance(preferred, int) else 0
+        plan = items
+        command, items, owned, number = self._claim_names(task, command, items, created, preferred)
+        if plan and items and number != preferred:
+            self._renumber_subtitles(task, plan, preferred, number)
+            task.name_number = number
         # What was in the folder before this run: a file of this list that the job
         # did not create is not the job's to resume, convert or delete.
         before = _listing(folder)

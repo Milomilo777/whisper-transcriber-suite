@@ -258,3 +258,33 @@ def test_a_rerun_hands_the_failed_rows_files_over_to_the_new_row(env, monkeypatc
     rc, _e, _l, saved, _f = _run(svc, copy)
     assert rc == 0 and saved == str(folder / "Title A.mp4")
     assert (folder / "Title A.mp4").read_bytes().startswith(b"first half|video:")
+
+
+def test_intervening_video_moves_only_unchanged_companions(env, monkeypatch):
+    svc, folder, _ = env
+    _fake_yt_dlp_for_every_phase(monkeypatch)
+    task = _video(folder)
+    task.subtitles_enabled, task.subtitle_lang = True, "fr"
+    svc._subtitle_phase(task)
+    (folder / "Title A.mp4").write_bytes(b"other")
+    edited = folder / "Title A.fr.txt"
+    edited.write_bytes(b"owner corrections")
+    rc, _, _, saved, _ = _run(svc, task)
+    assert rc == 0 and saved == str(folder / "Title A (1).mp4")
+    assert (folder / "Title A (1).fr.vtt").is_file()
+    assert not (folder / "Title A.fr.vtt").exists()
+    assert edited.read_bytes() == b"owner corrections"
+    assert (folder / "Title A.mp4").read_bytes() == b"other"
+
+
+def test_caption_reservation_never_takes_an_intervening_partial(env, monkeypatch):
+    svc, folder, _ = env
+    _fake_yt_dlp_for_every_phase(monkeypatch)
+    task = _video(folder)
+    task.subtitles_enabled, task.subtitle_lang = True, "fr"
+    svc._subtitle_phase(task)
+    partial = folder / "Title A.mp4.part"
+    partial.write_bytes(b"other")
+    rc, _, _, saved, _ = _run(svc, task)
+    assert rc == 0 and saved == str(folder / "Title A (1).mp4")
+    assert partial.read_bytes() == b"other"
