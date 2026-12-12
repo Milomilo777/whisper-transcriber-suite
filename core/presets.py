@@ -62,8 +62,8 @@ def capture_settings(config: Mapping[str, Any]) -> dict[str, Any]:
             continue
         if key == "denoise_level" and value not in {"auto", "off", "light", "medium", "strong"}:
             continue
-        if isinstance(value, str) and len(value) > 10_000:
-            continue
+        # The store enforces its byte limit on the whole bundle. Dropping
+        # long prompts or hotwords here would silently lose text on Replace.
         result[key] = copy.deepcopy(value)
     # Language is a session choice, never restored automatically on app launch.
     language = config.get("language")
