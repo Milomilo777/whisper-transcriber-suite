@@ -16,8 +16,10 @@ def test_pythonw_log_header_write_fails_after_open(tmp_path, monkeypatch):
     with monkeypatch.context() as streams:
         streams.setattr(sys, "stdout", None)
         streams.setattr(sys, "stderr", None)
-        gui._log_missing_stdio("transcribe")
+        assert gui._log_missing_stdio("transcribe") is None
+        assert sys.stdout is sys.stderr is None
         # The next status line also has to work if the log cannot be used.
         print("[cli] loading model...", flush=True)
         print("[cli] diagnostic", file=sys.stderr, flush=True)
     log.write.assert_called()
+    log.close.assert_called_once()

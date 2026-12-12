@@ -363,17 +363,26 @@ def _log_missing_stdio(command: str) -> str | None:
     import time
     from core.config import user_log_dir
 
-    path = os.path.join(user_log_dir(), f"cli-{command}.log")
+    stream = None
     try:
+        path = os.path.join(user_log_dir(), f"cli-{command}.log")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         stream = open(path, "a", encoding="utf-8", errors="replace", buffering=1)
+        # Opening an existing log for append can succeed on a full volume.
+        # Establish that it accepts a line before publishing either stream.
+        print(f"--- {time.strftime('%Y-%m-%d %H:%M:%S')} {command} (process {os.getpid()})",
+              file=stream, flush=True)
     except OSError:
-        return None  # no log folder: run without one, as before
+        if stream is not None:
+            try:
+                stream.close()
+            except OSError:
+                pass  # Closing can retry the failed flush.
+        return None
     if sys.stdout is None:
         sys.stdout = stream
     if sys.stderr is None:
         sys.stderr = stream
-    print(f"--- {time.strftime('%Y-%m-%d %H:%M:%S')} {command} (process {os.getpid()})", file=stream)
     return path
 
 
