@@ -14,7 +14,7 @@ from functools import partial
 from pathlib import Path
 from typing import Any, Callable, Generator, Iterable
 
-from core import offline
+from core import language_models, offline
 from core.keep_awake import keep_awake
 from core.logging_setup import redact_urls
 from core.hub import model_weights_present
@@ -485,6 +485,11 @@ MODEL_REGISTRY: dict[str, dict[str, Any]] = {
 }
 
 
+MODEL_REGISTRY.update({
+    row.model: language_models.candidate_entry(row)
+    for row in language_models.CANDIDATES if row.model in language_models.APPROVED_LANGUAGE_MODEL_SLUGS
+})
+
 DEFAULT_MODEL_SLUG = "large-v3"
 
 
@@ -542,6 +547,9 @@ def _merged_catalog(config: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
 
     for slug, entry in extra.items():
         if not isinstance(slug, str) or not isinstance(entry, dict):
+            continue
+        # Never redirect a confirmed choice to a different conversion.
+        if slug in language_models.APPROVED_LANGUAGE_MODEL_SLUGS:
             continue
         # ``name`` is always required AND must be a safe single folder
         # component: it becomes the model directory under the hub, so a
@@ -918,6 +926,10 @@ def _download_via_huggingface(
     manifest = model_download.load_manifest()
     canonical_repo = _resolve_hf_repo(model_name, hf_repo)
     manifest_entry = manifest.get(canonical_repo or "")
+    if any(r.hf_repo == canonical_repo and r.model in language_models.APPROVED_LANGUAGE_MODEL_SLUGS
+           for r in language_models.CANDIDATES):
+        if manifest_entry is None or manifest_entry.files.keys() != language_models.CT2_RUNTIME_FILES:
+            raise HuggingFaceDownloadError("Missing or incomplete language model download manifest")
     ref = canonical_repo if manifest_entry is not None else _hf_model_ref(model_name, hf_repo)
     if not ref:
         if status_cb:

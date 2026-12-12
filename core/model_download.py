@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from core import model_manager as mm
-from core import offline, verified_download as verified
+from core import language_models, offline, verified_download as verified
 
 logger = logging.getLogger(__name__)
 MANIFEST_PATH = Path(__file__).with_name("model_manifest.json")
@@ -120,6 +120,12 @@ def load_manifest(path: Path | None = None) -> dict[str, ManifestEntry]:
             result[repo] = parse_entry(value)
         except ValueError as exc:
             logger.warning("Invalid model manifest entry (%s); using the legacy downloader", exc)
+    if path is None:
+        # An explicit path lets the evaluation read all pins without enabling
+        # any candidate in the running app.
+        for row in language_models.CANDIDATES:
+            if row.model not in language_models.APPROVED_LANGUAGE_MODEL_SLUGS:
+                result.pop(row.hf_repo, None)
     return result
 
 

@@ -534,6 +534,15 @@ def test_options_say_when_the_engine_cannot_use_language_models(tmp_path, monkey
     assert set(notes) == {code for code in lm.LANGUAGE_MODELS if code in httpd.WEB_LANGUAGE_CODES}
 
 
+def test_active_second_thai_choice_is_not_reported_as_a_missing_first_choice(whisper_cfg, monkeypatch):
+    row = next(r for r in lm.CANDIDATES if r.language == "th")
+    monkeypatch.setattr(lm, "APPROVED_LANGUAGE_MODEL_SLUGS", frozenset({row.model}))
+    monkeypatch.setitem(whisper_cfg, "whisper_model", row.model)
+    note = httpd.language_model_notes()["th"]
+    assert note["name"] == row.name and note["state"] == "ready"
+    assert note["size_gb"] == round(row.size_gb, 1)
+
+
 def test_the_page_has_the_download_button_and_names_hebrew():
     page = (Path(httpd._STATIC_DIR) / "index.html").read_text(encoding="utf-8")
     assert 'id="lang_dl"' in page and '"/api/language-models/"' in page and '"/download"' in page

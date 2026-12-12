@@ -48,7 +48,7 @@ def start(language: str, cfg: dict[str, Any]) -> tuple[str, str]:
     (another download runs), "unknown" (no model for that language), or "refused" (offline, no
     room on the disk, or this build cannot install the engine). Never raises.
     """
-    row = lm.for_language(language)
+    row = lm.LANGUAGE_MODELS.get(lm.normalize(language))
     if row is None:
         return "unknown", "No model trained for that language is offered."
     if lm.installed_here(row, cfg):

@@ -1,11 +1,10 @@
 """Models trained for one spoken language, suggested on the Transcribe tab (ADR 0015).
 
-Each row is one model per language that, by its publisher's own published comparison, beats
+Each row is a model that, by a published comparison, beats
 stock Whisper (or the earlier best open model) for that language, has a permissive (or
 OpenMDW) licence, needs no Hugging Face login, and loads as published: CTranslate2 files at
 the repo root for the ``faster_whisper`` engine, or a transformers model for the local
-``nvidia_asr`` engine. ``claim`` repeats the publisher's figures on the publisher's test sets;
-this project has not re-measured them, and the UI says so.
+``nvidia_asr`` engine. The figures in ``claim`` come from the cited evaluation.
 
 Choosing a row never happens on its own: the Transcribe tab offers it, and "Use it" calls
 :func:`apply_language_model`, which also remembers the engine and model it replaced so
@@ -15,8 +14,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
-
-from .model_manager import DEFAULT_MODEL_SLUG
 
 ENGINE_WHISPER = "faster_whisper"
 ENGINE_TRANSFORMERS = "nvidia_asr"
@@ -33,10 +30,13 @@ class LanguageModel:
     model: str
     size_gb: float
     licence: str
-    claim: str     # the publisher's own comparison, one sentence
+    claim: str
     source: str    # where the claim is published
+    hf_repo: str = ""  # new CT2 rows also supply their own registry entry
+    notices: tuple[str, ...] = ()
 
 
+# One primary per language for the existing web/LAN and quick-start policies.
 LANGUAGE_MODELS: dict[str, LanguageModel] = {
     "fa": LanguageModel(
         language="fa",
@@ -114,6 +114,59 @@ LANGUAGE_MODELS: dict[str, LanguageModel] = {
 }
 
 
+# Add a slug only after measuring the pinned conversion and reviewing the results
+# (docs/evaluations/language-models). Approval enables a desktop choice only.
+APPROVED_LANGUAGE_MODEL_SLUGS: frozenset[str] = frozenset()
+CT2_RUNTIME_FILES = frozenset({"model.bin", "config.json", "preprocessor_config.json",
+                               "tokenizer.json", "vocabulary.json"})
+
+CANDIDATES = (
+    LanguageModel(
+        language="da", name="Edda v0.2", engine=ENGINE_WHISPER, model="edda-v0.2-turbo-da",
+        hf_repo="ChristianESP16/edda-v0.2-ct2", size_gb=1.62, licence="Apache-2.0",
+        claim="RyeAI · FLEURS da · WER\nEdda v0.2 6.99% / Whisper Large v3 12.36%",
+        source="https://huggingface.co/spaces/RyeAI/danish-asr-leaderboard",
+    ),
+    LanguageModel(
+        language="sk", name="KInIT Whisper Large v3", engine=ENGINE_WHISPER, model="kinit-large-v3-sk",
+        hf_repo="marianslugcut/whisper-large-v3-sk-ct2", size_gb=3.09, licence="Apache-2.0",
+        claim="KInIT · Common Voice 24 sk · WER\nKInIT 7.68% / Whisper Large v3 19.70%",
+        source="https://huggingface.co/kinit/whisper-large-v3-sk",
+    ),
+    LanguageModel(
+        language="lt", name="BuzzASR", engine=ENGINE_WHISPER, model="buzzasr-large-v3-lt",
+        hf_repo="LukeJacob2023/buzzasr-lithuanian-ct2", size_gb=3.09, licence="MIT",
+        claim="BuzzASR · FLEURS lt · CER\nBuzzASR 4.81% / Whisper Large v3 6.24%",
+        source="https://huggingface.co/BuzzASR/lithuanian",
+    ),
+    LanguageModel(
+        language="th", name="Typhoon Whisper Turbo", engine=ENGINE_WHISPER, model="typhoon-whisper-turbo-th",
+        hf_repo="sub247/typhoon-whisper-turbo-ct2", size_gb=1.62, licence="MIT",
+        claim="Lomasub · thai_asr_corrected · TVSpeech · CER\nTyphoon Turbo 4.65% / Whisper Large v3 10.48%",
+        source="https://huggingface.co/lomasub/lomasub-open",
+        notices=("https://opentyphoon.ai/tac", "https://opentyphoon.ai/privacy"),
+    ),
+)
+
+
+def candidate_entry(row: LanguageModel) -> dict[str, Any]:
+    """One source for the desktop catalog and the benchmark's isolated model folder."""
+    return {
+        "label": f"{row.name} · {row.language.upper()} (~{row.size_gb:.1f} GB)",
+        "name": f"faster-whisper-{row.model}",
+        "hf_repo": row.hf_repo,
+        "language": row.language,
+        "approx_size_gb": row.size_gb,
+        "info": "\n".join((f"{row.name} · {row.language.upper()} · {row.licence}",
+                           f"https://huggingface.co/{row.hf_repo}", *row.notices)),
+    }
+
+
+def desktop_models() -> tuple[LanguageModel, ...]:
+    """Existing models first, including the original Thai choice."""
+    return (*LANGUAGE_MODELS.values(), *(r for r in CANDIDATES if r.model in APPROVED_LANGUAGE_MODEL_SLUGS))
+
+
 #: Languages whose row is the quick start's "Best quality" pick (ADR 0015, amended 2026-10-26). Persian: a
 #: 73-second phone call took 10.6 s on a CPU with this model against 383 s for Whisper Large v3, which lost most of
 #: the speech (ADR 0016); and in the usage statistics no run used the model while it was only offered on the
@@ -147,15 +200,15 @@ def normalize(code: str | None) -> str:
 
 
 def for_language(language: str | None) -> LanguageModel | None:
-    """The row for a picker or Whisper language code (``"fa"``, ``"zh-Hans,zh-CN"``), or None
-    (also for Auto / empty)."""
-    return LANGUAGE_MODELS.get(normalize(language))
+    """First desktop choice for a picker code, or None for Auto or an unlisted language."""
+    code = normalize(language)
+    return next((r for r in desktop_models() if r.language == code), None)
 
 
 def active(cfg: dict[str, Any]) -> LanguageModel | None:
     """The row whose model the config runs now, or None when a general model is in use."""
     engine = str(cfg.get("transcribe_backend") or ENGINE_WHISPER).strip().lower()
-    for row in LANGUAGE_MODELS.values():
+    for row in desktop_models():
         if row.engine != engine:
             continue
         if engine == ENGINE_WHISPER and str(cfg.get("whisper_model") or "") == row.model:
@@ -165,22 +218,21 @@ def active(cfg: dict[str, Any]) -> LanguageModel | None:
     return None
 
 
-def suggestion(cfg: dict[str, Any], language: str | None) -> tuple[str, LanguageModel] | None:
-    """What the Transcribe tab should offer for the picked ``language``.
-
-    ``("offer", row)``: a model for this language exists and is not in use (also when
-    another language's model is active: "Use it" then switches straight to this one).
-    ``("leave", row)``: ``row`` is in use but the picked language has no model of its own
-    (or is Auto), so it would write everything in ``row.language``; offer the way back.
-    None: nothing to say.
-    """
+def suggestions(cfg: dict[str, Any], language: str | None) -> list[tuple[str, LanguageModel]]:
+    """Keep the active trial's Switch back in its own slot, even for the same language."""
     current = active(cfg)
-    wanted = for_language(language)
-    if wanted is not None:
-        return None if wanted == current else ("offer", wanted)
-    if current is not None:
-        return "leave", current
-    return None
+    code = normalize(language)
+    choices = [r for r in desktop_models() if r.language == code]
+    if not choices:
+        return [("leave", current)] if current else []
+    if len(choices) == 1 and choices[0] == current and current not in CANDIDATES:
+        return []  # preserve the original single-model hint
+    return [("leave" if row == current else "offer", row) for row in choices]
+
+
+def suggestion(cfg: dict[str, Any], language: str | None) -> tuple[str, LanguageModel] | None:
+    """The primary action on the Transcribe tab, if any."""
+    return next(iter(suggestions(cfg, language)), None)
 
 
 def apply_language_model(cfg: dict[str, Any], row: LanguageModel) -> dict[str, Any]:
@@ -189,6 +241,10 @@ def apply_language_model(cfg: dict[str, Any], row: LanguageModel) -> dict[str, A
     Remembers the engine and models in use before, unless a language model was already
     active (then the remembered general setup stays the one to go back to).
     """
+    from .model_manager import DEFAULT_MODEL_SLUG
+
+    if row in CANDIDATES and row.model not in APPROVED_LANGUAGE_MODEL_SLUGS:
+        raise ValueError("This language model has not been approved")
     remembered = cfg.get(PREVIOUS_KEY)
     if active(cfg) is not None and isinstance(remembered, dict):
         # From one language model to another: go back to the general setup first, so the
@@ -217,6 +273,8 @@ def apply_language_model(cfg: dict[str, Any], row: LanguageModel) -> dict[str, A
 def restore_previous(cfg: dict[str, Any]) -> dict[str, Any]:
     """Undo :func:`apply_language_model` (in place): back to the remembered engine and models,
     or to Whisper with the default model when nothing usable was remembered. Returns ``cfg``."""
+    from .model_manager import DEFAULT_MODEL_SLUG
+
     prev = cfg.pop(PREVIOUS_KEY, None)
     prev = prev if isinstance(prev, dict) else {}
     engine = str(prev.get("transcribe_backend") or ENGINE_WHISPER)
@@ -227,9 +285,9 @@ def restore_previous(cfg: dict[str, Any]) -> dict[str, Any]:
         # The remembered setup is itself a language model (hand-edited or an older build):
         # never go "back" to one; Whisper with the default model instead.
         engine, slug, nvidia_id, prev = ENGINE_WHISPER, DEFAULT_MODEL_SLUG, "", {}
-    if any(r.engine == ENGINE_WHISPER and r.model == slug for r in LANGUAGE_MODELS.values()):
+    if any(r.engine == ENGINE_WHISPER and r.model == slug for r in desktop_models()):
         slug = DEFAULT_MODEL_SLUG  # the remembered Whisper model is a one-language one
-    if any(r.engine == ENGINE_TRANSFORMERS and r.model.lower() == nvidia_id.lower() for r in LANGUAGE_MODELS.values()):
+    if any(r.engine == ENGINE_TRANSFORMERS and r.model.lower() == nvidia_id.lower() for r in desktop_models()):
         nvidia_id = ""
     cfg["transcribe_backend"] = engine
     _set_whisper_model(cfg, slug)
@@ -314,11 +372,12 @@ def web_job_model(cfg: dict[str, Any], language: str | None, second_language: st
     not on the Whisper engine: on the transformers engine the server keeps its own model in the
     engine cache, and a second one would break the one-model rule.
     """
-    row = for_language(language)
+    row = LANGUAGE_MODELS.get(normalize(language))
     if row is None or second_language:
         return None
     engine = str(cfg.get("transcribe_backend") or ENGINE_WHISPER).strip().lower()
-    if engine != ENGINE_WHISPER or active(cfg) == row:
+    current = active(cfg)
+    if engine != ENGINE_WHISPER or (current and current.language == row.language):
         return None
     return row if installed_here(row, cfg) else None
 
@@ -326,5 +385,5 @@ def web_job_model(cfg: dict[str, Any], language: str | None, second_language: st
 def by_model(model_id: str) -> LanguageModel | None:
     """The row whose ``model`` is ``model_id`` (a registry slug or a Hugging Face repo id)."""
     wanted = (model_id or "").strip().lower()
-    return next((r for r in LANGUAGE_MODELS.values() if r.model.lower() == wanted), None) if wanted else None
+    return next((r for r in desktop_models() if r.model.lower() == wanted), None) if wanted else None
 

@@ -20,6 +20,7 @@ from typing import Callable
 if __name__ == "__main__":
     sys.path.insert(0, str(Path.cwd()))
 
+from core.language_models import CANDIDATES
 from core.model_download import parse_entry
 from core.model_manager import MODEL_REGISTRY
 from core.verified_download import urlopen_https_only
@@ -40,7 +41,9 @@ def build_manifest(fetcher: Callable[[str], bytes] = fetch_bytes) -> dict:
     file against it; repository names alone do not establish mirror equivalence.
     """
     result = {}
-    for repo in sorted({item["hf_repo"] for item in MODEL_REGISTRY.values()}):
+    repos = {item["hf_repo"] for item in MODEL_REGISTRY.values()}
+    repos.update(row.hf_repo for row in CANDIDATES)
+    for repo in sorted(repos):
         base = "https://huggingface.co/" + urllib.parse.quote(repo, safe="/")
         metadata = json.loads(fetcher("https://huggingface.co/api/models/" +
                                       urllib.parse.quote(repo, safe="/") + "?blobs=true"))
@@ -56,6 +59,8 @@ def build_manifest(fetcher: Callable[[str], bytes] = fetch_bytes) -> dict:
                 if item.get("size", size) != size:
                     raise ValueError(f"Conflicting file sizes for {repo}/{name}")
             else:
+                if name == "model.bin":
+                    raise ValueError(f"Missing LFS metadata for {repo}/{name}")
                 body = fetcher(f"{base}/resolve/{commit}/{urllib.parse.quote(name)}")
                 size, digest = len(body), hashlib.sha256(body).hexdigest()
                 if item.get("size", size) != size:

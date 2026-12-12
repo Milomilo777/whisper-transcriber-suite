@@ -303,6 +303,7 @@ def test_no_manifest_uses_legacy_function(tmp_path, monkeypatch):
 
 
 def test_builder_pins_every_registry_repo_and_hashes_small_files():
+    from core.language_models import CANDIDATES
     from tools.build_model_manifest import build_manifest
 
     calls = []
@@ -321,11 +322,23 @@ def test_builder_pins_every_registry_repo_and_hashes_small_files():
         return data
 
     built = build_manifest(fetch)
-    assert set(built) == {item["hf_repo"] for item in mm.MODEL_REGISTRY.values()}
+    assert set(built) == ({item["hf_repo"] for item in mm.MODEL_REGISTRY.values()}
+                          | {row.hf_repo for row in CANDIDATES})
     for raw in built.values():
         parsed = md.parse_entry(raw)
         assert parsed.files["config.json"].sha256 == hashlib.sha256(data).hexdigest()
     assert not any("README" in url for url in calls)
+
+
+def test_builder_never_fetches_weights_for_a_missing_lfs_hash():
+    from tools.build_model_manifest import build_manifest
+
+    def fetch(url):
+        assert "/api/models/" in url
+        return json.dumps({"sha": COMMIT, "siblings": [{"rfilename": "model.bin"}]}).encode()
+
+    with pytest.raises(ValueError, match="LFS"):
+        build_manifest(fetch)
 
 
 def test_fixture_and_empty_safe_manifest_loader(tmp_path, caplog):

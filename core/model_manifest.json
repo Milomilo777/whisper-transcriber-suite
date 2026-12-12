@@ -1,4 +1,30 @@
 {
+  "ChristianESP16/edda-v0.2-ct2": {
+    "commit": "62469b58091bfbab0ef64ca8cac35da6a3054838",
+    "files": {
+      "config.json": {
+        "sha256": "b0253ea6c0d3bea6b1e19e91a02acfd3b53f4467362efcb5a3e6b16c9b3a9b7e",
+        "size": 2263
+      },
+      "model.bin": {
+        "sha256": "c1e041a92e3625ad98eed117df97fbf4c8480ec3c141be2f5b9c56e46a1985db",
+        "size": 1617884929
+      },
+      "preprocessor_config.json": {
+        "sha256": "02051956d42fbab481cba9b17d28c2019c5e15cefde01699a0253e75a130d648",
+        "size": 316
+      },
+      "tokenizer.json": {
+        "sha256": "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd",
+        "size": 2710337
+      },
+      "vocabulary.json": {
+        "sha256": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1",
+        "size": 1068114
+      }
+    },
+    "hosts": []
+  },
   "KBLab/kb-whisper-large": {
     "commit": "d5d5984b4d8f7c4847a8ea203f1976285fb28300",
     "files": {
@@ -21,6 +47,32 @@
       "vocabulary.json": {
         "sha256": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1",
         "size": 1068114
+      }
+    },
+    "hosts": []
+  },
+  "LukeJacob2023/buzzasr-lithuanian-ct2": {
+    "commit": "3703aec2b2e55d62b7ef43941fb6e409d797f34a",
+    "files": {
+      "config.json": {
+        "sha256": "f277d9390e65adc1630b349151eca38aaf7420c41c814271928854edcfd6ffbe",
+        "size": 2634
+      },
+      "model.bin": {
+        "sha256": "26254f0b86d036366487b2e163e8caca1cfd6d929e26c2e07bf6552479de8319",
+        "size": 3087284237
+      },
+      "preprocessor_config.json": {
+        "sha256": "654cf18d3e163b948ceaf9766da56ce0b52de265d58673cf61c9376f126bd499",
+        "size": 357
+      },
+      "tokenizer.json": {
+        "sha256": "5c1bf30c9e716e1477bedef846b01be0013daecb89e9e3ef7ab89b23c178df1b",
+        "size": 3930645
+      },
+      "vocabulary.json": {
+        "sha256": "697ee5a65726e46b4d294d1a243d98e1878f5d81caba17891b1c5ebab7a912a9",
+        "size": 1119981
       }
     },
     "hosts": []
@@ -557,6 +609,32 @@
     },
     "hosts": []
   },
+  "marianslugcut/whisper-large-v3-sk-ct2": {
+    "commit": "c51879a1620791d818dbb52872b076370ca13492",
+    "files": {
+      "config.json": {
+        "sha256": "806f7e8837f03fca9aedfefc226a2bf5a3eff974402962776a5b1ef574aa8afc",
+        "size": 1536
+      },
+      "model.bin": {
+        "sha256": "cdc1045b82477d6e168fc2dff06b1092b43f490f876269a5279ed881bd251247",
+        "size": 3087284237
+      },
+      "preprocessor_config.json": {
+        "sha256": "654cf18d3e163b948ceaf9766da56ce0b52de265d58673cf61c9376f126bd499",
+        "size": 357
+      },
+      "tokenizer.json": {
+        "sha256": "5c1bf30c9e716e1477bedef846b01be0013daecb89e9e3ef7ab89b23c178df1b",
+        "size": 3930645
+      },
+      "vocabulary.json": {
+        "sha256": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1",
+        "size": 1068114
+      }
+    },
+    "hosts": []
+  },
   "mobiuslabsgmbh/faster-whisper-large-v3-turbo": {
     "commit": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
     "files": {
@@ -579,6 +657,32 @@
       "vocabulary.json": {
         "sha256": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1",
         "size": 1068114
+      }
+    },
+    "hosts": []
+  },
+  "sub247/typhoon-whisper-turbo-ct2": {
+    "commit": "3322777153e1f149aa2c1988db6b460c1621753c",
+    "files": {
+      "config.json": {
+        "sha256": "55ebc10a4fc08a7ec048845e68a0d27fa1e2994adad29112572bf905a1858d62",
+        "size": 1540
+      },
+      "model.bin": {
+        "sha256": "29abe3535563227d2f85c7f12e0472dd5bf7f63b19d97cf267351f40f65a5bde",
+        "size": 1617884929
+      },
+      "preprocessor_config.json": {
+        "sha256": "654cf18d3e163b948ceaf9766da56ce0b52de265d58673cf61c9376f126bd499",
+        "size": 357
+      },
+      "tokenizer.json": {
+        "sha256": "5c1bf30c9e716e1477bedef846b01be0013daecb89e9e3ef7ab89b23c178df1b",
+        "size": 3930645
+      },
+      "vocabulary.json": {
+        "sha256": "697ee5a65726e46b4d294d1a243d98e1878f5d81caba17891b1c5ebab7a912a9",
+        "size": 1119981
       }
     },
     "hosts": []

@@ -880,10 +880,12 @@ def language_model_notes() -> dict[str, dict[str, Any]]:
         whisper_server = (str(cfg.get("transcribe_backend") or lm.ENGINE_WHISPER).strip().lower()
                           == lm.ENGINE_WHISPER)
         notes: dict[str, dict[str, Any]] = {}
-        for code, row in lm.LANGUAGE_MODELS.items():
+        current = lm.active(cfg)
+        for code, primary in lm.LANGUAGE_MODELS.items():
             if code not in WEB_LANGUAGE_CODES:
                 continue
-            ready = lm.active(cfg) == row or lm.web_job_model(cfg, code) is not None
+            row = current if current and current.language == code else primary
+            ready = current == row or lm.web_job_model(cfg, code) is not None
             note: dict[str, Any] = {"name": row.name, "ready": bool(ready),
                                     "size_gb": round(row.size_gb, 1)}
             progress = fetch.status(code)

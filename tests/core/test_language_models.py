@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+from pathlib import Path
 
 import pytest
 
@@ -26,7 +27,7 @@ def test_every_row_points_at_something_the_app_can_load():
 
 def test_every_one_language_registry_model_has_a_row():
     tagged = {slug for slug, e in mm.MODEL_REGISTRY.items() if e.get("language")}
-    assert tagged == {r.model for r in lm.LANGUAGE_MODELS.values() if r.engine == lm.ENGINE_WHISPER}
+    assert tagged == {r.model for r in lm.desktop_models() if r.engine == lm.ENGINE_WHISPER}
 
 
 def test_persian_row_runs_through_its_recipe():
@@ -179,3 +180,97 @@ def test_restore_keeps_a_model_folder_without_a_model_entry():
     lm.apply_language_model(cfg, lm.LANGUAGE_MODELS["th"])
     lm.restore_previous(cfg)
     assert cfg["model_path"] == "D:/models/my-finetune" and cfg["whisper_model"] == "large-v3"
+
+
+def test_candidates_are_pinned_but_absent_from_every_picker(monkeypatch):
+    from core import model_download as md
+    from app.domain.languages import SUBTITLE_LANGUAGES
+
+    assert not lm.APPROVED_LANGUAGE_MODEL_SLUGS
+    monkeypatch.setattr(md, "MANIFEST_PATH", Path(md.__file__).with_name("model_manifest.json"))
+    pins = md.load_manifest(md.MANIFEST_PATH)
+    expected = {
+        "da": ("ChristianESP16/edda-v0.2-ct2", 1_621_665_959, "Apache-2.0"),
+        "sk": ("marianslugcut/whisper-large-v3-sk-ct2", 3_092_284_889, "Apache-2.0"),
+        "lt": ("LukeJacob2023/buzzasr-lithuanian-ct2", 3_092_337_854, "MIT"),
+        "th": ("sub247/typhoon-whisper-turbo-ct2", 1_622_937_452, "MIT"),
+    }
+    assert [r.language for r in lm.CANDIDATES] == list(expected)
+    names = {item["name"] for item in mm.MODEL_REGISTRY.values()}
+    for row in lm.CANDIDATES:
+        repo, total, licence = expected[row.language]
+        assert row.hf_repo == repo and row.licence == licence
+        assert row.size_gb == round(total / 1e9, 2)
+        assert row.language in {lm.normalize(c) for _, c in SUBTITLE_LANGUAGES}
+        assert row.engine == lm.ENGINE_WHISPER
+        assert row.source.startswith("https://huggingface.co/") and row.claim
+        assert set(pins[repo].files) == {"config.json", "model.bin", "preprocessor_config.json",
+                                         "tokenizer.json", "vocabulary.json"}
+        assert sum(f.size for f in pins[repo].files.values()) == total
+        assert repo not in md.load_manifest()
+        assert mm.resolve_model_entry(row.model) is None
+        assert mm.catalog_resolve_entry({}, row.model) is None
+        assert lm.by_model(row.model) is None and lm.active(_whisper_cfg(row.model)) is None
+        assert lm.for_language(row.language) != row
+        assert lm.quick_start_best(row.language) is None
+        entry = lm.candidate_entry(row)
+        assert entry["name"] not in names
+        names.add(entry["name"])
+        with pytest.raises(ValueError):
+            lm.apply_language_model(_whisper_cfg(), row)
+    assert lm.suggestions({}, "th") == [("offer", lm.LANGUAGE_MODELS["th"])]
+
+
+@pytest.mark.parametrize("row", lm.CANDIDATES, ids=lambda r: r.language)
+def test_single_approval_grants_only_an_explicit_desktop_choice(row, monkeypatch, tmp_path):
+    from core import language_model_fetch, model_download as md, translate_task
+
+    monkeypatch.setattr(lm, "APPROVED_LANGUAGE_MODEL_SLUGS", frozenset({row.model}))
+    monkeypatch.setitem(mm.MODEL_REGISTRY, row.model, lm.candidate_entry(row))
+    monkeypatch.setattr(lm, "installed_here", lambda *args: True)
+    monkeypatch.setattr(md, "MANIFEST_PATH", Path(md.__file__).with_name("model_manifest.json"))
+    assert row.hf_repo in md.load_manifest()
+    assert set(lm.desktop_models()) - set(lm.LANGUAGE_MODELS.values()) == {row}
+    assert lm.quick_start_best(row.language) is None
+    if row.language != "th":
+        assert lm.for_language(row.language) == row
+        assert lm.web_job_model({}, row.language) is None
+        assert language_model_fetch.start(row.language, {})[0] == "unknown"
+    cfg = {**_whisper_cfg("small"), "model_path": str(tmp_path),
+           "model_catalog": {row.model: {"name": "different", "hf_repo": "other/repo"}}}
+    before = copy.deepcopy(cfg)
+    assert ("offer", row) in lm.suggestions(cfg, row.language.upper())
+    lm.apply_language_model(cfg, row)
+    assert lm.by_model(row.model.upper()) == lm.active(cfg) == row
+    assert cfg["model"]["hf_repo"] == row.hf_repo
+    if row.language in {"da", "th"}:
+        assert "turbo" in translate_task.unsupported_reason(cfg)
+    assert not cfg["model_path"] and lm.web_job_model(cfg, row.language) is None
+    assert ("leave", row) in lm.suggestions(cfg, row.language)
+    assert lm.suggestion(cfg, None) == ("leave", row)
+    assert lm.restore_previous(cfg) == before
+    # No unpinned fallback even if the packaged manifest goes missing.
+    monkeypatch.setattr(md, "load_manifest", lambda: {})
+    with pytest.raises(mm.HuggingFaceDownloadError, match="manifest"):
+        mm._download_via_huggingface(row.model, tmp_path, hf_repo=row.hf_repo)
+
+
+def test_thai_choices_preserve_the_first_model_and_restore_guard(monkeypatch):
+    old = lm.LANGUAGE_MODELS["th"]
+    new = next(row for row in lm.CANDIDATES if row.language == "th")
+    monkeypatch.setattr(lm, "APPROVED_LANGUAGE_MODEL_SLUGS", frozenset({new.model}))
+    monkeypatch.setitem(mm.MODEL_REGISTRY, new.model, lm.candidate_entry(new))
+    cfg = _whisper_cfg("medium")
+    before = copy.deepcopy(cfg)
+    assert lm.suggestions(cfg, "th-TH") == [("offer", old), ("offer", new)]
+    lm.apply_language_model(cfg, old)
+    assert lm.suggestions(cfg, "th") == [("leave", old), ("offer", new)]
+    lm.apply_language_model(cfg, new)
+    assert lm.suggestions(cfg, "th") == [("offer", old), ("leave", new)]
+    assert lm.for_language("th") == old
+    assert lm.suggestion(cfg, None) == ("leave", new)
+    assert lm.restore_previous(cfg) == before
+    for row in (old, new):
+        cfg[lm.PREVIOUS_KEY] = _whisper_cfg(row.model)
+        lm.restore_previous(cfg)
+        assert cfg["whisper_model"] == mm.DEFAULT_MODEL_SLUG
