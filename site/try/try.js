@@ -1,6 +1,6 @@
 // /try/: pick a file, decode it to 16 kHz mono here, and let try-worker.js transcribe it in the browser.
 // Privacy rule (tested by the site tests): this file makes no network request; the audio only goes to the worker.
-import { cues, splitLong, toSrt, toVtt } from './try-format.js?v=20261020a';
+import { cues, splitLong, toSrt, toVtt } from './try-format.js?v=20261212b';
 
 const card = document.querySelector('[data-try]');
 const fileInput = document.querySelector('[data-file]');
@@ -232,7 +232,6 @@ function finish() {
 }
 
 const files = new Map();  // model file -> [loaded, total]: the download progress of this run's model
-let inBrowser = false;  // the model of this run was already in this browser's cache
 
 function onMessage(event) {
   const m = event.data || {};
@@ -243,9 +242,9 @@ function onMessage(event) {
     files.forEach(([l, t]) => { loaded += l; total += t; });
     bar.max = total;
     bar.value = loaded;
-    const mb = { done: Math.round(loaded / 1048576), total: Math.round(total / 1048576) };
-    statusLine.textContent = inBrowser ? t('Loading the speech model from this browser: {done} of {total} MB', mb)
-      : t('Downloading the speech model: {done} of {total} MB', mb);
+    // The pipeline reports progress for both network transfers and cached files.
+    statusLine.textContent = t('Preparing the speech model…')
+      + ` ${Math.round(loaded / 1048576)} / ${Math.round(total / 1048576)} MB`;
   } else if (m.type === 'transcribing') {
     bar.removeAttribute('value');
     started = Date.now();
@@ -314,7 +313,6 @@ async function run() {
   }
   statusLine.textContent = t('Preparing the speech model…');
   files.clear();
-  inBrowser = await modelCached(selectedModel);
   awaitingReply = true;
   try {
     if (!worker) {
@@ -329,22 +327,11 @@ async function run() {
   }
 }
 
-async function modelCached(m) {
-  try {
-    const cache = await caches.open('transformers-cache');
-    return (await cache.keys()).some((r) => r.url.includes(MODEL_IDS[m]));
-  } catch (e) { return false; /* no Cache API: say nothing about the cache */ }
-}
-
 async function cacheNote() {
   removeBtn.disabled = busy;
   if (modelInfo.hasAttribute('data-model-info-static')) return;
-  const m = model();
-  const cached = await modelCached(m);
-  modelInfo.textContent = cached
-    ? t('This browser may have cached the model.')
-    : t('Download size for this model from Hugging Face: {size}.',
-      { size: SIZES[m] });
+  modelInfo.textContent = t('Download size for this model from Hugging Face: {size}.',
+    { size: SIZES[model()] }) + ' ' + t('This browser may have cached the model.');
 }
 
 function init() {
