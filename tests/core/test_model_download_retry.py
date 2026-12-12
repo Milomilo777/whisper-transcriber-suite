@@ -14,6 +14,8 @@ pattern as tests/core/test_fixpack_sw2_viewer.py.
 from __future__ import annotations
 
 import threading
+from queue import Queue
+from unittest.mock import Mock
 
 
 class _FakeButton:
@@ -35,6 +37,35 @@ def _bare_dialog():
     dlg.not_writable_dir = "C:/somewhere"  # type: ignore[attr-defined]
     dlg.cancel_btn = _FakeButton()  # type: ignore[attr-defined]
     return dlg
+
+
+def test_cancel_wins_over_queued_success():
+    dlg = _bare_dialog()
+    dlg.events = Queue()
+    dlg.events.put(("done", None))
+    dlg.destroy = Mock()
+    dlg.status_var = Mock()
+    dlg.cancel()
+    dlg._poll()
+    dlg.destroy.assert_called_once()
+    assert not dlg.success
+
+
+def test_failed_download_thread_releases_the_modal(monkeypatch):
+    from app.dialogs import model_download
+
+    dlg = _bare_dialog()
+    dlg.events = Queue()
+    dlg.destroy = Mock()
+    failed = Mock(side_effect=RuntimeError("cannot start thread"))
+    alert = Mock()
+    monkeypatch.setattr("core._threads.safe_thread", failed)
+    monkeypatch.setattr(model_download.messagebox, "showerror", alert)
+    dlg._start_worker()
+    dlg._poll()
+    assert not dlg.success and dlg.done
+    alert.assert_called_once()
+    dlg.destroy.assert_called_once()
 
 
 def test_start_worker_clears_stale_cancel_event(monkeypatch):

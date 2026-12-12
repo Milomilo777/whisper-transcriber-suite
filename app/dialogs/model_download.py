@@ -291,7 +291,13 @@ class ModelDownloadDialog(tk.Toplevel):
         from core._threads import safe_thread
         cfg = getattr(getattr(self, "master", None), "app_config", None)
         self._selection = task_settings.model_selection(cfg) if isinstance(cfg, dict) else None
-        safe_thread(self._worker, name="model-download-dialog")
+        try:
+            safe_thread(self._worker, name="model-download-dialog")
+        except (RuntimeError, OSError) as exc:
+            # No background thread will deliver a terminal event to the modal.
+            self.error = str(exc) or repr(exc)
+            self.done = True
+            self.events.put(("done", None))
 
     def _worker(self) -> None:
         def status(msg: str) -> None:
@@ -343,6 +349,12 @@ class ModelDownloadDialog(tk.Toplevel):
             elif kind == "progress":
                 self._apply_progress(payload)
             elif kind == "done":
+                if self.cancel_event.is_set():
+                    # The model may already be installed. Cancel still withdraws
+                    # the pending request to start transcription or retry setup.
+                    self.success = False
+                    self.destroy()
+                    return
                 if self.success:
                     self.destroy()
                     return

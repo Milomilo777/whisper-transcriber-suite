@@ -73,6 +73,7 @@ def test_successful_download_refreshes_the_status_lines(monkeypatch) -> None:
         log=lambda _m: None,
         _refresh_model_status=lambda: calls.append("model"),
         _refresh_engine_status=lambda: calls.append("engine"),
+        _refresh_accuracy_row=lambda: calls.append("accuracy"),
     )
     assert app_module.App._open_model_download_modal(fake) is True  # type: ignore[arg-type]
-    assert calls == ["model", "engine"]
+    assert calls == ["model", "engine", "accuracy"]

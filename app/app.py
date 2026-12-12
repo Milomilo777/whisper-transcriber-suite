@@ -4921,6 +4921,7 @@ class App(tk.Tk):
             # download; recompute them now.
             self._refresh_model_status()
             self._refresh_engine_status()
+            self._refresh_accuracy_row()
             return True
         self.model_ready = False
         self.status_var.set(_("Model is required"))
