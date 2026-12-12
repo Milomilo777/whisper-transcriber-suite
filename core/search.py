@@ -22,7 +22,9 @@ the embeddings live in their own table.
 """
 from __future__ import annotations
 
+import hashlib
 import heapq
+import io
 import json
 import logging
 import math
@@ -657,8 +659,8 @@ def _uses_trigram(conn: sqlite3.Connection) -> bool:
 # ---------------------------------------------------------------- indexing
 
 
-def _read_segments(json_path: str) -> list[dict[str, Any]] | None:
-    """Read the segment list out of a transcript JSON.
+def _read_segments(json_path: str) -> tuple[list[dict[str, Any]], bytes] | None:
+    """Read the segment list and hash the same snapshot of the transcript JSON.
 
     Returns ``None`` when the file could not be READ at all (a transient
     I/O failure — locked by another process, AV scanner, network hiccup).
@@ -668,19 +670,21 @@ def _read_segments(json_path: str) -> list[dict[str, Any]] | None:
     """
     try:
         # utf-8-sig: editors on Windows save transcripts with a BOM.
-        with open(json_path, "r", encoding="utf-8-sig") as f:
-            data = json.load(f)
+        raw = Path(json_path).read_bytes()
+        digest = hashlib.sha256(raw).digest()
+        try:
+            data = json.load(io.StringIO(raw.decode("utf-8-sig")))
+        except json.JSONDecodeError:
+            return [], digest
     except OSError:
         return None
     except UnicodeDecodeError:
         # Not UTF-8 (e.g. half-written or saved in another encoding): treat
         # like an unreadable file, keep the old rows and retry next pass.
         return None
-    except json.JSONDecodeError:
-        return []
     if not isinstance(data, list):
-        return []
-    return [s for s in data if isinstance(s, dict)]
+        return [], digest
+    return [s for s in data if isinstance(s, dict)], digest
 
 
 def _segment_text(seg: dict[str, Any]) -> str:
@@ -719,7 +723,19 @@ def _file_needs_reindex(conn: sqlite3.Connection, json_path: str) -> bool:
     row = cur.fetchone()
     if row is None:
         return True
-    return float(row["mtime"]) != st.st_mtime or int(row["size"]) != st.st_size
+    if float(row["mtime"]) != st.st_mtime or int(row["size"]) != st.st_size:
+        return True
+    # A same-length redaction can preserve both stamps on coarse filesystems.
+    # A separate table lets older indexes keep their rows until a successful read.
+    if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='indexed_digests'").fetchone():
+        return True
+    saved = conn.execute("SELECT digest FROM indexed_digests WHERE json_path=?", (json_path,)).fetchone()
+    if saved is None:
+        return True
+    try:
+        return hashlib.sha256(Path(json_path).read_bytes()).digest() != saved[0]
+    except OSError:
+        return False
 
 
 def _mark_file_indexed(conn: sqlite3.Connection, json_path: str,
@@ -754,7 +770,7 @@ def index_file(
     """Reindex one transcript JSON. Returns segment count indexed.
 
     Idempotent: re-running on the same unchanged file is a no-op
-    (size + mtime cache check). When ``embedder`` is provided, also
+    (size, mtime and content check). When ``embedder`` is provided, also
     writes per-segment vectors into the ``embeddings`` table; a file
     that was previously indexed without the semantic layer (dependency
     installed later) is rebuilt so those vectors get created.
@@ -776,13 +792,14 @@ def index_file(
                 stat_at_read = os.stat(json_path)
             except OSError:
                 return 0
-        segments = _read_segments(json_path)
-        if segments is None:
+        snapshot = _read_segments(json_path)
+        if snapshot is None:
             # Transient read failure: keep whatever is already indexed and
             # leave the file unmarked so the next pass retries it.
             logger.debug("Transcript read failed, keeping existing index: %s",
                          json_path)
             return 0
+        segments, digest = snapshot
         indexed = 0
         with conn:
             # Another window may have indexed a later revision while we
@@ -825,6 +842,8 @@ def index_file(
                         (json_path, idx, _vector_to_blob(vec), len(vec)),
                     )
             _mark_file_indexed(conn, json_path, stat_at_read)
+            conn.execute("CREATE TABLE IF NOT EXISTS indexed_digests (json_path TEXT PRIMARY KEY, digest BLOB)")
+            conn.execute("INSERT OR REPLACE INTO indexed_digests VALUES (?, ?)", (json_path, digest))
         return indexed
     finally:
         if owns_conn:
@@ -890,6 +909,8 @@ def prune_missing_files(conn: sqlite3.Connection) -> int:
     missing = [p for p in paths if not os.path.exists(p)]
     if missing:
         with conn:
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE name='indexed_digests'").fetchone():
+                conn.executemany("DELETE FROM indexed_digests WHERE json_path=?", ((p,) for p in missing))
             for p in missing:
                 for table in ("segments_fts", "embeddings", "indexed_files"):
                     conn.execute(f"DELETE FROM {table} WHERE json_path=?", (p,))
