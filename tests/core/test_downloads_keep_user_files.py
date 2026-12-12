@@ -245,6 +245,18 @@ def test_queued_link_that_expands_after_lookup_stops_before_writing(env, monkeyp
     assert not task.claimed_stems
 
 
+def test_worker_plan_still_rejects_multiple_items_after_the_queue_slot_changes(env):
+    svc, folder, log = env
+    task = _task(folder, url="https://x.test/playlist/One,Two")
+    task._run_generation = 4
+    svc.app.download_current = _task(folder)
+    command = svc.build_download_command(task)
+    command[:1] = [sys.executable, str(FAKE)]
+    with pytest.raises(DownloadRefused, match="one video"):
+        svc._run_media_process(task, command, 4)
+    assert _runs(log) == ["plan"] and not _names(folder)
+
+
 def test_playlist_failure_keeps_the_finished_item_and_disowns_the_failure(env, monkeypatch):
     svc, folder, _ = env
     task = _task(folder, url="https://x.test/playlist/One,Two")

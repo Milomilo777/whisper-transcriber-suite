@@ -3632,9 +3632,9 @@ class DownloadService:
                 return self._plan_pass(task, stripped, run_generation, _retry_without_cookies=True)
             return None
         items = download_guard.parse_plan(out or "", command)
-        # A link can gain entries while waiting in the queue. The active row
-        # has just one output and one transcription, even for a new plan.
-        if len(items) > 1 and app.__dict__.get("download_current") is task:
+        # Every dispatched UI run has a generation, even if its queue slot
+        # changed hands while the plan was being read.
+        if len(items) > 1 and (run_generation is not None or app.__dict__.get("download_current") is task):
             raise DownloadRefused(_("This link opens several videos. Paste a link to one video."))
         return items or None
 
