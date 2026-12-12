@@ -1817,9 +1817,8 @@ class TranscriptViewer(tk.Toplevel):
         """Select + scroll the segment list to the segment whose start is
         closest to (without going past) ``seconds``. Used by chapter
         jumps, the initial-seek constructor arg, and (via open_viewer)
-        the search dialog's 'Open at result' action. A no-op if the
-        target segment is currently filtered out of the tree by an
-        active search query."""
+        the search dialog's 'Open at result' action. Only an explicit
+        search result overrides the viewer's filter or reading mode."""
         if not self.segments:
             return
         from bisect import bisect_right
@@ -1831,6 +1830,10 @@ class TranscriptViewer(tk.Toplevel):
             i = max(0, bisect_right(starts, seconds) - 1)
         item = str(i)
         try:
+            if segment_index is not None:
+                TranscriptViewer._show_cue_list(self)
+                if not self.tree.exists(item):
+                    self.search_var.set("")
             if self.tree.exists(item):
                 self.tree.selection_set(item)
                 self.tree.focus(item)

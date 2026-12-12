@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Open at result reveals the matching cue even if Reading view or a local filter hid it.
 - Open in Subtitle Edit warns if the transcript changed on disk before a new SRT could be created.
 - Saving a transcript keeps notes and other non-cue entries in mixed JSON lists.
 - Transcript saves still update matching exports if a background thread cannot start. The window may pause during that save.
