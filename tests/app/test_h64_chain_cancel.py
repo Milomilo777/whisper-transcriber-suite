@@ -10,7 +10,7 @@ from app.services.download_service import DownloadService
 from core.history import HistoryDB
 
 
-@pytest.mark.parametrize("tab", ["queue", "download"])
+@pytest.mark.parametrize("tab", ["queue", "download", "loading"])
 def test_cancel_subtitled_video_with_waiting_transcription(tmp_path, monkeypatch, tab):
     media = tmp_path / "film.mp4"
     media.write_bytes(b"downloaded video")
@@ -18,7 +18,8 @@ def test_cancel_subtitled_video_with_waiting_transcription(tmp_path, monkeypatch
     app.app_config = {}
     app.log = app.refresh = app.refresh_download_queue = Mock()
     app._warn_english_only = Mock()
-    app._when_worker_ready = lambda ready, **kw: ready()
+    pending = []
+    app._when_worker_ready = lambda ready, **kw: pending.append(ready)
     app.transcription_service = Mock()
     app.transcription_service.send_control.return_value = False
     monkeypatch.setattr(main.desktop_alert, "job_ended", Mock())
@@ -36,13 +37,20 @@ def test_cancel_subtitled_video_with_waiting_transcription(tmp_path, monkeypatch
     try:
         job.history_id = db.insert_download(job.url)
         service._finish(job, "finished", str(media))
-        waiting, = app.queue
-        assert job.status == "transcribing" and waiting.status == "waiting"
-        if tab == "queue":
-            app.cancel(waiting)
-        else:
+        if tab == "loading":
             app.cancel_download(job)
-        assert job.status == waiting.status == "cancelled"
+            pending.pop()()
+            assert not app.queue
+        else:
+            pending.pop()()
+            waiting, = app.queue
+            assert job.status == "transcribing" and waiting.status == "waiting"
+            if tab == "queue":
+                app.cancel(waiting)
+            else:
+                app.cancel_download(job)
+            assert waiting.status == "cancelled"
+        assert job.status == "cancelled"
         row, = db.list_downloads()
         assert row["output_paths"] == [str(media)] and media.exists()
         assert row["status"] == "cancelled"

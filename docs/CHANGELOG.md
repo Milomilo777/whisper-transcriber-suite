@@ -35,6 +35,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Quitting just after Cancel keeps files reported by a late worker error in History.
 - Answering a whole-file restart prompt keeps other interrupted time ranges available.
 - A subtitle recovered after a decoding error stays available without marking the recording complete.
+- Cancelling a subtitled video from Download Videos now records cancellation in History and keeps the downloaded file.
 - Explorer transcription can start when the command log opens but has no space for its first line.
 - Clearing or changing a link cancels its pending automatic download, even if the same link is pasted later.
 - Using Transcribe on a new link no longer turns on transcription for an earlier download.

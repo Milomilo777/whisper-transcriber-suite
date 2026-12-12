@@ -6531,6 +6531,7 @@ class App(tk.Tk):
         # Paused, or waiting to start again: no worker runs that would clean
         # up after the cancel, so do its part (partial files, history row).
         no_worker = task.status in ("paused", "waiting")
+        cancel_chain = task.status == "transcribing" and getattr(task, "make_subbed_video", False)
         task.cancelled = True
         # Clear any pause hold so the (now cancelled) task can't be mistaken
         # for resumable, and a stale torn-down "paused" event can't resurrect
@@ -6557,6 +6558,11 @@ class App(tk.Tk):
         # that too and unlink it — otherwise the transcription keeps running
         # and finish_task would later overwrite this "cancelled" status.
         tr = getattr(task, "transcription_task", None)
+        if cancel_chain:
+            # Disconnecting the transcription also removes its completion
+            # callback. Settle the download even during the model wait.
+            from app.services.subbed_video import end_chain
+            end_chain(self, task, "cancelled", error="The transcription was cancelled; no subtitled video was made.")
         if tr is not None:
             task.transcription_task = None
             try:
