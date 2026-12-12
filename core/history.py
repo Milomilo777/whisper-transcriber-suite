@@ -880,23 +880,37 @@ class HistoryDB:
         """Look up the track for this output, including JSON with no cues."""
         from .media_audio import audio_ordinal
 
+        try:
+            options = self.run_options_for_transcript(media_path, transcript_path)
+        except ValueError:
+            return None
+        return audio_ordinal(options.get("audio_track"))
+
+    def run_options_for_transcript(self, media_path: str, transcript_path: str) -> dict[str, Any]:
+        """Return the latest finished run for this media/output pair, including plain runs."""
         with self._write_lock:
             rows = self._conn.execute(
                 "SELECT file_path, output_paths, run_options FROM transcriptions "
-                "WHERE status='finished' AND run_options LIKE ? ORDER BY id DESC",
-                ('%"audio_track"%',),
+                "WHERE status='finished' AND output_paths IS NOT NULL "
+                "ORDER BY (file_path = ?) DESC, id DESC", (media_path,),
             ).fetchall()
         for row in rows:
             saved_media = row["file_path"]
-            if not isinstance(saved_media, str) or not same_file(saved_media, media_path):
+            if not isinstance(saved_media, str):
+                continue
+            if saved_media != media_path and not same_file(saved_media, media_path):
                 continue
             saved = _row_to_dict(row, ("output_paths", "run_options"))
             outputs, options = saved["output_paths"], saved["run_options"]
             if isinstance(outputs, list) and any(
                 isinstance(path, str) and same_file(path, transcript_path) for path in outputs
             ):
-                return audio_ordinal(options.get("audio_track")) if isinstance(options, dict) else None
-        return None
+                if not row["run_options"]:
+                    return {}
+                if not isinstance(options, dict):
+                    raise ValueError("Invalid transcription options")
+                return options
+        return {}
 
     def record_transcript_comparison(self, original: str, result: str) -> None:
         """Remember two saved files without changing an existing preference."""

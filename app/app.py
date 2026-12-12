@@ -336,6 +336,19 @@ def _iids_for_tasks(
     return [iid for iid, t in row_map.items() if id(t) in wanted]
 
 
+def _comparison_source_task(
+    queue: list[TranscriptionTask], media_path: str, source_json: str,
+) -> TranscriptionTask | None:
+    """Match both recorded paths. Another run of the same media can be a different clip."""
+    for previous in reversed(queue):
+        if previous.status != "finished":
+            continue
+        original = task_transcript_json(previous)
+        if original and _same_file(original, source_json) and _same_file(previous.file_path, media_path):
+            return previous
+    return None
+
+
 def _inst_attr(obj: Any, name: str, default: Any = None) -> Any:
     """Read an attribute from the instance dict only.
 
@@ -4947,15 +4960,11 @@ class App(tk.Tk):
         """Recover the selected track when an empty transcript has no cue metadata."""
         from core.media_audio import audio_ordinal
 
-        for previous in reversed(self.queue):
-            if previous.status != "finished" or not _same_file(previous.file_path, media_path):
-                continue
-            original = task_transcript_json(previous)
-            if original and _same_file(original, source_json):
-                track = audio_ordinal(getattr(previous, "audio_track", None))
-                if track is not None:
-                    return track
-                break
+        previous = _comparison_source_task(self.queue, media_path, source_json)
+        if previous is not None:
+            track = audio_ordinal(getattr(previous, "audio_track", None))
+            if track is not None:
+                return track
         history = self.history
         if history is not None:
             try:
@@ -4985,6 +4994,22 @@ class App(tk.Tk):
             show_error(self, _("Transcribe again"), _("This preset uses a different model."))
             return False
         task = TranscriptionTask(media_path)
+        previous = _comparison_source_task(self.queue, media_path, source_json)
+        history = _inst_attr(self, "history")
+        if previous is not None:
+            task.clip_start, task.clip_end = previous.clip_start, previous.clip_end
+        elif history is not None:
+            try:
+                saved = history.run_options_for_transcript(media_path, source_json)
+            except (sqlite3.Error, ValueError) as exc:
+                show_error(self, _("Transcribe again"), _("Could not read comparison history."), detail=str(exc))
+                return False
+            # Restore only the bounds, never the preset, retry name or previous comparison.
+            bounds = {key: saved.get(key) for key in ("clip_start", "clip_end")}
+            apply_run_options(task, bounds)
+            if any(isinstance(value, bool) or getattr(task, key) != value for key, value in bounds.items()):
+                show_error(self, _("Transcribe again"), _("Invalid time range"))
+                return False
         task.audio_track = audio_track
         if repair_path:
             task.repair_name = os.path.basename(repair_path)
