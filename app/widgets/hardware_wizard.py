@@ -497,13 +497,14 @@ class HardwareWizard(tk.Toplevel):
             except tk.TclError:
                 return
             text = str(report) if error is None else f"Diagnostics failed: {error}"
+            if self.app is not None:
+                self.app.log(text)
             try:
                 self.clipboard_clear()
                 self.clipboard_append(text)
             except tk.TclError:
-                pass
-            if self.app is not None:
-                self.app.log(text)
+                self.status_var.set(_("Copy diagnostics") + " — " + _("Failed."))
+                return
             self.status_var.set(_(
                 "GPU diagnostics copied to the clipboard (also written to the "
                 "log) — paste them into a GitHub issue."
