@@ -22,7 +22,10 @@ import logging
 import math
 from typing import Any, Callable
 
-from core.server.jobs import STATUS_ERROR, STATUS_FINISHED, QueueFull, public_error_text, read_output
+from core.server.jobs import (
+    PARTIAL_OUTPUT_KEY, STATUS_CANCELLED, STATUS_ERROR, STATUS_FINISHED,
+    QueueFull, public_error_text, read_output,
+)
 from core.writers import BINARY_WRITERS, extension_for, supported_formats
 
 logger = logging.getLogger(__name__)
@@ -137,12 +140,13 @@ def tool_definitions() -> list[dict[str, Any]]:
         {
             "name": "get_result",
             "description": (
-                "Text of one output of a finished job. Binary formats "
+                "Text of a finished output or the partial_srt listed for a "
+                "failed or cancelled job. Binary formats "
                 "(docx, pdf) are not returned here: download them from the "
                 "HTTP route /api/jobs/<id>/result?fmt=<format>."),
             "inputSchema": _schema({
                 "job_id": _JOB_ID,
-                "format": {"type": "string", "enum": formats,
+                "format": {"type": "string", "enum": [*formats, PARTIAL_OUTPUT_KEY],
                            "default": "txt"},
             }, ["job_id"]),
         },
@@ -320,15 +324,20 @@ def _get_result(args: dict[str, Any], manager: Any) -> dict[str, Any]:
     _check_keys(args, ("job_id", "format"))
     job_id = _job_id(args)
     raw_fmt = args.get("format", "txt")
-    if not isinstance(raw_fmt, str) or (
-            raw_fmt.strip().lower() not in set(supported_formats())):
+    readable = [*supported_formats(), PARTIAL_OUTPUT_KEY]
+    if not isinstance(raw_fmt, str) or raw_fmt.strip().lower() not in readable:
         raise _ToolError(f"unsupported format {raw_fmt!r}; supported: "
-                         f"{', '.join(supported_formats())}")
+                         f"{', '.join(readable)}")
     fmt = raw_fmt.strip().lower()
     job = manager.get(job_id)
     if job is None:
         raise _ToolError(f"no such job: {job_id}")
-    if job.status != STATUS_FINISHED and not (
+    if fmt == PARTIAL_OUTPUT_KEY:
+        if job.status not in (STATUS_ERROR, STATUS_CANCELLED) or not any(
+            key == fmt for key, _ in getattr(job, "outputs", ())
+        ):
+            raise _ToolError(f"job {job_id} has no available partial subtitles")
+    elif job.status != STATUS_FINISHED and not (
         job.status == STATUS_ERROR and getattr(job, "export_failed_after_completion", False)
     ):
         raise _ToolError(f"job {job_id} is not finished (status: "

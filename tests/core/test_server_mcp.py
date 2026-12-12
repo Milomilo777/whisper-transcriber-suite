@@ -136,7 +136,8 @@ def test_tools_list_schemas():
     gr = tools["get_result"]["inputSchema"]["properties"]
     assert "fmt" not in gr
     assert gr["format"]["default"] == "txt"
-    assert gr["format"]["enum"] == supported_formats()
+    assert gr["format"]["enum"] == [*supported_formats(), "partial_srt"]
+    assert "partial_srt" not in tr["properties"]["formats"]["items"]["enum"]
 
 
 def test_tools_list_formats_follow_the_writer_registry(monkeypatch):
@@ -333,6 +334,28 @@ def test_get_result_reads_text(tmp_path):
     result = _tool_ok(_call(mgr, "get_result",
                             {"job_id": job_id, "format": "SRT"}))
     assert result["content"][0]["text"] == "1\n"
+
+
+@pytest.mark.parametrize("status", ["error", "cancelled"])
+def test_get_result_reads_only_explicit_recovery_on_interrupted_jobs(tmp_path, status):
+    mgr = _StubManager()
+    job_id = mgr.submit_url("http://x/a", ["srt"])
+    job = mgr.jobs[job_id]
+    path = tmp_path / "talk.partial (1).srt"
+    path.write_bytes(b"paid prefix")
+    mgr.paths[(job_id, "partial_srt")] = str(path)
+    mgr.paths[(job_id, "srt")] = str(path)
+    args = {"job_id": job_id, "format": "partial_srt"}
+    job.status = status
+    _tool_err(_call(mgr, "get_result", args))  # An unlisted file is insufficient.
+    job.outputs = [("partial_srt", str(path))]
+    listed = _tool_ok(_call(mgr, "job_status", {"job_id": job_id}))["structuredContent"]
+    assert listed["outputs"] == [{"fmt": "partial_srt", "name": path.name}]
+    recovered = _tool_ok(_call(mgr, "get_result", args))
+    assert recovered["content"][0]["text"] == "paid prefix"
+    _tool_err(_call(mgr, "get_result", dict(args, format="srt")))
+    job.status = "running"
+    _tool_err(_call(mgr, "get_result", args))
 
 
 def test_get_result_reads_the_md_format(tmp_path):
