@@ -126,7 +126,8 @@ def test_mac_failed_record_write_keeps_previous_selection(mac_copy, monkeypatch)
     assert Path(updater.resolve_yt_dlp_path()) == mac_copy
 
 
-def test_one_unreadable_state_does_not_prune_active_mac_copy(mac_copy, monkeypatch):
+@pytest.mark.parametrize("read_error", [PermissionError, FileNotFoundError])
+def test_one_unreadable_state_does_not_prune_active_mac_copy(mac_copy, monkeypatch, read_error):
     real_open = open
     missed = False
 
@@ -134,7 +135,7 @@ def test_one_unreadable_state_does_not_prune_active_mac_copy(mac_copy, monkeypat
         nonlocal missed
         if path == updater._state_path() and not missed:
             missed = True
-            raise PermissionError("temporary read failure")
+            raise read_error("temporary read failure")
         return real_open(path, *args, **kwargs)
 
     later = updater.now_utc() + updater.RETIRED_GRACE * 2

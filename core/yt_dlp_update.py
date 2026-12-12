@@ -373,11 +373,18 @@ def load_state() -> dict[str, Any]:
 
 def _read_state() -> dict[str, Any]:
     """Only a missing file counts as empty when retiring or publishing copies."""
+    path = _state_path()
     try:
-        with open(_state_path(), encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
     except FileNotFoundError:
-        return {}
+        # A transient lookup failure must not authorize pruning a live
+        # installation. A genuinely new cache still needs no state file.
+        try:
+            path.stat()
+        except FileNotFoundError:
+            return {}
+        raise
     except ValueError as exc:
         raise OSError("Invalid downloader state") from exc
     if not isinstance(data, dict):
