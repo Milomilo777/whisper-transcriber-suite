@@ -2637,13 +2637,22 @@ class TranscriptionService:
                         self.retire_worker(worker)
                 elif event_type == "control_send_failed":
                     task = worker.get("task")
+                    states = worker.get("pause_requests", {})
+                    states.pop(event["ticket"], None)
                     if (task is not None and not self._is_stale_task_event(worker, event)
-                            and worker.get("last_control_ticket") == event.get("ticket")
+                            and states and worker.get("pause_task_id") == event.get("task_id")
                             and task.status in ("running", "paused")):
-                        task.paused = event["action"] == "resume"
+                        task.paused = states[max(states)]
                         task.status = "paused" if task.paused else "running"
                         app.log(event["message"])
                         app.refresh()
+                elif event_type == "control_sent":
+                    # The latest successful write is the new rollback point.
+                    if worker.get("pause_task_id") == event.get("task_id"):
+                        states = worker.get("pause_requests", {})
+                        for old in list(states):
+                            if old < event["ticket"]:
+                                del states[old]
                 elif event_type == "control_applied":
                     # An id-bearing control was honoured. Delayed means the worker
                     # parked it briefly because it arrived before its transcribe
@@ -3281,7 +3290,13 @@ class TranscriptionService:
         # reach the worker in that order whatever the writer threads do.
         target = self._send_target(worker)
         ticket = self._take_send_ticket(target)
-        worker["last_control_ticket"] = ticket
+        pause_request = command.get("action") in ("pause", "resume")
+        events = getattr(self.app, "worker_events", None)
+        if pause_request and events is not None:
+            if worker.get("pause_task_id") != command.get("task_id") or not worker.get("pause_requests"):
+                worker["pause_task_id"] = command.get("task_id")
+                worker["pause_requests"] = {-1: command["action"] == "resume"}
+            worker["pause_requests"][ticket] = command["action"] == "pause"
         pending = None
         if command.get("action") == "cancel":
             import time as _time
@@ -3294,10 +3309,11 @@ class TranscriptionService:
                     or current["task"] is not pending["task"]):
                 worker["pending_cancel_send"] = pending
 
-        def failed(error: Exception) -> None:
-            if command.get("action") in ("pause", "resume"):
-                self.app.worker_events.put({
-                    "event": "control_send_failed", "_worker_id": worker_id,
+        def report(error: Exception | None = None) -> None:
+            if pause_request and events is not None:
+                events.put({
+                    "event": "control_send_failed" if error is not None else "control_sent",
+                    "_worker_id": worker_id, "_pid": getattr(target["process"], "pid", None),
                     "_token": target["token"], "ticket": ticket,
                     "task_id": command.get("task_id"), "action": command["action"],
                     "message": f"Could not send {command['action']}: {error}",
@@ -3307,12 +3323,13 @@ class TranscriptionService:
             try:
                 self._ordered_stdin_write(target, ticket, msg)
             except Exception as e:  # noqa: BLE001
-                failed(e)
+                report(e)
                 logger.warning(
                     "control %r to worker %s failed: %s",
                     command.get("action"), worker_id, e,
                 )
             else:
+                report()
                 if pending is not None:
                     pending["sent"].set()
 
@@ -3324,9 +3341,9 @@ class TranscriptionService:
             ).start()
         except BaseException as exc:
             self._pass_send_turn(target, ticket)
-            if not isinstance(exc, Exception):
+            if not isinstance(exc, Exception) or events is None:
                 raise
-            failed(exc)
+            report(exc)
 
     def send_control(self, task: Any, action: str) -> bool:
         """Send cancel/pause/resume to the worker running ``task``.

@@ -1,13 +1,16 @@
 """An idle heartbeat cannot confirm delivery of Resume."""
 from unittest.mock import Mock
 
+import pytest
+
 from app.app import App
 from app.services import transcription_service as ts
 from core.task import TranscriptionTask
 from tests.core.test_worker_lifecycle_c251b import _Alive, _app
 
 
-def test_failed_resume_does_not_leave_the_row_running(monkeypatch):
+@pytest.mark.parametrize("pause_again", [False, True])
+def test_failed_resume_does_not_leave_the_row_running(monkeypatch, pause_again):
     task = TranscriptionTask("meeting.wav")
     task.status = "paused"
     task.paused = True
@@ -22,7 +25,9 @@ def test_failed_resume_does_not_leave_the_row_running(monkeypatch):
     with monkeypatch.context() as patch:
         patch.setattr(ts.threading.Thread, "start", lambda thread: thread.run())
         App.resume(app, task)
-    proc.stdin.write.assert_called_once()
+        if pause_again:
+            App.pause(app, task)
+    assert proc.stdin.write.call_count == 1 + int(pause_again)
     app.worker_events.put({"event": "heartbeat", "_worker_id": 1, "_token": "one"})
     service._poll_once()
 
