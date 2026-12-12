@@ -107,7 +107,8 @@ class PresetsDialog(tk.Toplevel):
         ), wraplength=520, justify="left").grid(row=0, column=0, padx=16, pady=12, sticky="w")
         self.combo = ttk.Combobox(self, textvariable=self.name_var, width=45)
         self.combo.grid(row=1, column=0, padx=16, pady=8, sticky="ew")
-        self.combo.bind("<<ComboboxSelected>>", self._show_details)
+        self._entries: dict[str, dict[str, Any]] = {}
+        self.name_var.trace_add("write", self._show_details)
         self.details_var = tk.StringVar(self, value=_("Choose a preset to see its settings, or type a new name."))
         ttk.Label(self, textvariable=self.details_var, wraplength=520, justify="left").grid(
             row=2, column=0, padx=16, pady=8, sticky="w")
@@ -126,13 +127,20 @@ class PresetsDialog(tk.Toplevel):
 
     def _refresh(self) -> None:
         try:
-            self.combo.configure(values=sorted(self.store.load(), key=str.casefold))
+            self._entries = self.store.load()
+            self.combo.configure(values=sorted(self._entries, key=str.casefold))
+            self._show_details()
         except (ValueError, OSError) as error:
             self._error(error)
 
-    def _show_details(self, _event: object = None) -> None:
+    def _show_details(self, *_args: object) -> None:
+        # The combobox is editable. Use the last refresh for keystrokes
+        # and check the saved revision again before applying the preview.
         try:
-            settings = self.store.load().get(self.name_var.get(), {})
+            settings = self._entries.get(self.name_var.get())
+            if settings is None:
+                self.details_var.set(_("Choose a preset to see its settings, or type a new name."))
+                return
             self.details_var.set(_(
                 "Language: {language}\nWhisper model: {model}\nOutput formats: {formats}\n"
                 "Saved transcription options: {count}",
@@ -154,7 +162,6 @@ class PresetsDialog(tk.Toplevel):
             self.store.save(name, current_settings(self.app), replace=previous is not None, expected=previous)
             self.name_var.set(name)
             self._refresh()
-            self._show_details()
         except (ValueError, OSError) as error:
             self._error(error)
 
@@ -162,6 +169,9 @@ class PresetsDialog(tk.Toplevel):
         try:
             settings = self.store.load().get(self.name_var.get())
             if settings is None:
+                raise ValueError(_("Choose a saved preset first."))
+            if settings != self._entries.get(self.name_var.get()):
+                self._refresh()
                 raise ValueError(_("Choose a saved preset first."))
             apply_settings(self.app, settings)
             self.destroy()
