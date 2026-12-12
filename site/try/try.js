@@ -54,6 +54,7 @@ let busy = false;
 let started = 0;
 let tick = 0;
 let wakeLock = null;
+let wakeRequest = 0;
 let hiddenAt = 0;
 
 function show(el, on) { el.hidden = !on; }
@@ -65,13 +66,20 @@ function model() {
 // Phones pause a page whose screen turns off, and the transcription with it: keep the screen on while it runs.
 async function keepAwake() {
   if (!busy || wakeLock || !('wakeLock' in navigator) || document.hidden) return;
+  const request = ++wakeRequest;
   try {
-    wakeLock = await navigator.wakeLock.request('screen');
-    wakeLock.addEventListener('release', () => { wakeLock = null; });
+    const lock = await navigator.wakeLock.request('screen');
+    if (request !== wakeRequest || !busy || document.hidden) {
+      await lock.release();
+      return;
+    }
+    wakeLock = lock;
+    lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; });
   } catch (e) { /* refused (battery saver): the note still asks to keep the page open */ }
 }
 
 function letSleep() {
+  wakeRequest++;
   if (wakeLock) wakeLock.release().catch(() => {});
   wakeLock = null;
 }
@@ -80,6 +88,7 @@ function onVisibility() {
   if (!busy) return;
   if (document.hidden) {
     hiddenAt = Date.now();
+    letSleep();
     return;
   }
   keepAwake();  // the browser drops the lock when the page is hidden
