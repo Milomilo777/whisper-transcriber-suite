@@ -26,8 +26,9 @@ def test_share_page_cannot_overwrite_a_file_created_after_the_picker(tmp_path, m
     monkeypatch.setattr(share_page.filedialog, "asksaveasfilename", choose)
     monkeypatch.setattr(share_page.messagebox, "showerror", lambda *a, **kw: None)
     monkeypatch.setattr(html_transcript, "build_page", build_while_someone_else_saves)
-    share_page.save_shareable_page(
+    assert share_page.save_shareable_page(
         None, segments=segments, media_path=None, json_path=str(transcript),
-    )
+    ) is None
 
     assert page.read_bytes() == other
+    assert set(tmp_path.iterdir()) == {transcript, page}

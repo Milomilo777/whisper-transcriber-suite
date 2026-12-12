@@ -334,7 +334,7 @@ def write_page(
     title: str | None = None,
 ) -> str:
     """Write the page to *out_path* (UTF-8, ``\\n`` line ends, through a
-    unique short temporary file and ``os.replace`` so a failure never leaves half a page)
+    unique short temporary file, replacing only an existing chosen destination)
     and return *out_path*.
 
     *audio*: ``"linked"`` links *audio_path* relative to the page (nothing
@@ -342,6 +342,10 @@ def write_page(
     """
     if audio not in AUDIO_MODES:
         raise ValueError(f"audio must be one of {AUDIO_MODES}, not {audio!r}")
+    try:
+        previous = os.lstat(out_path)
+    except FileNotFoundError:
+        previous = None
     href = audio_href(audio_path, out_path) if (audio == "linked" and audio_path) else None
     if title is None:
         source = audio_path or out_path
@@ -352,7 +356,22 @@ def write_page(
     )
     from core import convert
 
-    convert._replace_atomically(out_path, page.encode("utf-8"))
+    staged = convert._stage_output(out_path, page.encode("utf-8"))
+    moved = False
+    try:
+        if previous is None:
+            moved = convert._install_new_output(staged, out_path)
+        else:
+            current = os.lstat(out_path)
+            if (not os.path.samestat(previous, current)
+                    or previous.st_mtime_ns != current.st_mtime_ns
+                    or previous.st_size != current.st_size):
+                raise FileExistsError(out_path)
+            os.replace(staged, out_path)
+            moved = True
+    finally:
+        if not moved:
+            convert._remove_staging(staged)
     return out_path
 
 
