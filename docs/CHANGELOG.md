@@ -122,6 +122,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep corrections saved in History when the server clears older jobs, including when it retries a failed archive.
   If a file in use survives cleanup, the viewer asks you to reopen the archived result before saving.
 - Archive server results on Mac and Linux drives that do not support hard links.
+- Show 1:00 instead of 0:60 when browser recording lengths and elapsed times round up.
 - Keep literal tags and character references intact in WebVTT downloads from the browser.
 - Preserve characters outside the basic Unicode range when splitting long browser subtitles.
 - Keep the final browser subtitle within the recording even when less than a fifth of a second remains.

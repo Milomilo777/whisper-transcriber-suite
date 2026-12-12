@@ -124,7 +124,11 @@ async function removeModels() {
   show(removeNote, true);
   cacheNote();
 }
-function minutes(sec) { return `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`; }
+
+function minutes(sec) {
+  const rounded = Math.round(sec);
+  return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, '0')}`;
+}
 
 function mediaDuration(f) {
   // Read the length from the file's header via a media element, before decoding the whole file.
