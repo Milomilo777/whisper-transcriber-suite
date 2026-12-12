@@ -2847,6 +2847,10 @@ class TranscriptionService:
             w["task"].error_reason = _(
                 "Stopped because the transcription stopped responding; try the file again"
             )
+            # This path detaches the job before worker_exit can recover it.
+            # Save the last verifiable receipt with the failure while the
+            # task still owns its history row. Resume revalidates it later.
+            self._adopt_owned_checkpoint(w["task"])
             self.finish_task(w, keep_status=True)
         # finish_task() retires (and un-registers) a temporary
         # worker when no waiting task is left. restart_worker()
