@@ -31,7 +31,10 @@ def test_project_read_fails_once_then_next_server_job_uses_its_defaults(tmp_path
     monkeypatch.setattr(tr, "load_config", lambda: {"vad_enabled": True})
 
     with tr._runtime_overrides_scope(first):
-        pass
+        assert tr._build_transcribe_kwargs(first)["vad_filter"] is True
     assert failed
     with tr._runtime_overrides_scope(second):
         assert tr._build_transcribe_kwargs(second)["vad_filter"] is True
+    with tr._runtime_overrides_scope(first):
+        assert tr._build_transcribe_kwargs(first)["vad_filter"] is False
+    assert tr.config == {"vad_enabled": True}

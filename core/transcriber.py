@@ -3145,17 +3145,25 @@ _OVERRIDE_SCALAR_COERCIONS: tuple[tuple[str, str, Callable[[Any], Any]], ...] = 
 )
 
 
-def _project_overrides_for_task(task: "TranscriptionTask") -> dict[str, Any]:
-    """Prefer the server's validated job options to a second trip through disk."""
-    from .config import load_project_overrides
-
+def _project_overrides(task: TranscriptionTask) -> dict[str, Any]:
     options = getattr(task, "server_overrides", None)
     if isinstance(options, dict):
         return options
-    return load_project_overrides(task.file_path)
+    from .config import load_project_overrides
+    try:
+        overrides = load_project_overrides(task.file_path)
+    except Exception:
+        logger.exception("project-overrides load raised for %s", task.file_path)
+        return {}
+    if not isinstance(overrides, dict):
+        logger.warning("project-overrides for %s is not a dict; ignoring", task.file_path)
+        return {}
+    return overrides
 
 
-def _apply_runtime_overrides(task: "TranscriptionTask") -> dict[str, Any]:
+def _apply_runtime_overrides(
+    task: "TranscriptionTask", project_overrides: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Apply per-folder overrides + refresh diarisation defaults.
 
     Mutates the module-level ``config`` dict in place (existing
@@ -3168,16 +3176,13 @@ def _apply_runtime_overrides(task: "TranscriptionTask") -> dict[str, Any]:
     tests that monkeypatch ``transcriber.config``.
     """
     runtime_cfg = load_config()
-    project_overrides: dict[str, Any] = {}
-    try:
-        project_overrides = _project_overrides_for_task(task)
-        for k, v in project_overrides.items():
-            if isinstance(v, dict) and isinstance(config.get(k), dict):
-                _deep_merge_dict(config[k], v)
-            else:
-                config[k] = v
-    except Exception:
-        logger.exception("project-overrides load raised for %s", task.file_path)
+    if project_overrides is None:
+        project_overrides = _project_overrides(task)
+    for k, v in project_overrides.items():
+        if isinstance(v, dict) and isinstance(config.get(k), dict):
+            _deep_merge_dict(config[k], v)
+        else:
+            config[k] = v
 
     for key, default in _RUNTIME_OVERRIDE_DEFAULTS:
         if key not in config:
@@ -3280,35 +3285,11 @@ def _runtime_overrides_scope(
     Yields the freshly-loaded ``runtime_cfg`` so callers don't have
     to call ``load_config()`` a second time.
     """
+    # Snapshot and apply the exact same read, including a failed read.
+    overrides = _project_overrides(task)
     snapshot: dict[str, Any] = {}
     added_keys: set[str] = set()
     try:
-        try:
-            overrides = _project_overrides_for_task(task)
-        except Exception:  # noqa: BLE001
-            # ``_apply_runtime_overrides`` has its own try/except for
-            # the same call; mirror it so a corrupt project file never
-            # blocks a transcription. Empty overrides means no
-            # snapshot and no restore needed.
-            logger.exception(
-                "project-overrides snapshot raised for %s", task.file_path,
-            )
-            overrides = {}
-
-        # Raw-JSON guard (F5 class): a corrupt project file can decode to
-        # valid JSON that is not a dict (`null`, `5`, `[...]`). The load
-        # above only catches *raised* errors, and `_apply_runtime_overrides`
-        # already treats a non-dict as "no overrides" (its `.items()` call
-        # fails into the logged except). Mirror that here: without this,
-        # `set(None)` / `set(5)` / `set([[...]])` raise a raw TypeError out
-        # of the per-file path before any work starts.
-        if not isinstance(overrides, dict):
-            logger.warning(
-                "project-overrides for %s is not a dict (%s); ignoring",
-                task.file_path, repr(overrides)[:200],
-            )
-            overrides = {}
-
         # Track the override's own keys AND the diarisation/alignment keys
         # _apply_runtime_overrides unconditionally fills — both must be
         # restored on exit or they leak into the next file (audit P2-29).
@@ -3342,7 +3323,7 @@ def _runtime_overrides_scope(
                 added_keys.add(key)
 
         config.update(copy.deepcopy(task_layer))
-        runtime_cfg = _apply_runtime_overrides(task)
+        runtime_cfg = _apply_runtime_overrides(task, overrides)
         # Keep only settings that select a code path after the scope is restored.
         task._telemetry_settings = {"diarization_enabled": bool(config.get("diarization_enabled", False)),
                                     "vad_enabled": bool(config.get("vad_enabled", True))}
