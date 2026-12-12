@@ -9,7 +9,8 @@ from tests.core.test_tts_kokoro import _Server, _model_tarball, kokoro_cache
 
 def test_other_windows_successful_kokoro_install_survives(kokoro_cache, monkeypatch):
     folder, install = kokoro_cache
-    install(_Server(_model_tarball()))
+    server = _Server(_model_tarball())
+    install(server)
     close = tarfile.TarFile.__exit__
     first = threading.current_thread()
     downloads = []
@@ -36,5 +37,6 @@ def test_other_windows_successful_kokoro_install_survives(kokoro_cache, monkeypa
             pass  # Losing the race may fail, but the winner's files must survive.
     published, = downloads
     model = published.result()
+    assert server.requests == [{}]
     assert kokoro.is_downloaded()
     assert (folder / kokoro.MODEL_NAME / "model.onnx").read_bytes() == model

@@ -159,15 +159,34 @@ def download(
     The ``.part`` goes once it is unpacked, or when it turns out not to be
     a readable archive.
     """
-    import requests
-
-    from core import offline
+    from core import offline, optional_deps
 
     target = model_dir()
     if is_downloaded():
         return target
     offline.require_online("downloading the Kokoro voice model")
     target.parent.mkdir(parents=True, exist_ok=True)
+    # Both the partial archive and extraction directory are shared by
+    # every window. Check again once the previous installer has left.
+    with optional_deps._extras_file_lock(
+        str(target.parent), cancel_event, 600, logger.info, strict=True,
+    ) as locked:
+        if cancel_event is not None and cancel_event.is_set():
+            raise RuntimeError("Download cancelled.")
+        if not locked:
+            raise RuntimeError("Could not lock the package folder. Close the app and try again.")
+        if is_downloaded():
+            return target
+        return _install_model(target, progress_cb, cancel_event)
+
+
+def _install_model(
+    target: Path,
+    progress_cb: Callable[[int, int], None] | None,
+    cancel_event: threading.Event | None,
+) -> Path:
+    import requests
+
     archive = target.parent / f"{MODEL_NAME}.tar.bz2.part"
     staging = target.parent / f"{MODEL_NAME}.staging"
     _fetch_archive(requests, archive, progress_cb, cancel_event)
