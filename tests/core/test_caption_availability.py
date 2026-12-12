@@ -439,6 +439,30 @@ def test_caption_language_can_be_changed_without_requesting_sidecars(tmp_path):
     assert states == ["readonly", "disabled", "readonly"]
 
 
+@pytest.mark.parametrize("retry", [False, True])
+def test_queued_caption_formats_survive_settings_changes(tmp_path, monkeypatch, svc_factory, retry):
+    from queue import Queue
+
+    app = _form_app(tmp_path, config={"output_formats": ["txt"]})
+    app.download_events = Queue()
+    app.download_service = svc_factory(app)
+    DownloadService.enqueue_caption_only_from_form(app.download_service)
+    task = app.download_queue[0]
+    app.app_config["output_formats"][:] = ["srt"]
+    if retry:
+        task.status = "error"
+        App._rerun_download(app, task)
+        task = app.download_queue[-1]
+
+    raw = tmp_path / "Talk.en.vtt"
+    raw.write_text("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHello\n", encoding="utf-8")
+    monkeypatch.setattr(app.download_service, "_fetch_subtitles", lambda *_: ([str(raw)], False, 0))
+    app.download_service._run_caption_only_task(task)
+    assert "Hello" in (tmp_path / "Talk.en.txt").read_text(encoding="utf-8")
+    assert not (tmp_path / "Talk.en.srt").exists()
+    assert any(kind == "done_full" for kind, _, _ in app.download_events.queue)
+
+
 def test_no_question_while_a_lookup_is_pending(tmp_path, asked, svc_factory):
     app = _form_app(tmp_path, config={"download_caption_choice": "captions"})
     app.format_lookup_after = "after#1"  # the link changed; its lookup has not run yet

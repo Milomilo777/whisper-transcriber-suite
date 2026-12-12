@@ -1999,7 +1999,8 @@ class DownloadService:
         )
         task = VideoDownloadTask(
             url, folder, f"Captions only ({display_lang})",
-            {"mode": "Captions", "audio": None, "video": None, "output": ""},
+            {"mode": "Captions", "audio": None, "video": None, "output": "",
+             "caption_formats": tuple(app.app_config.get("output_formats") or ["srt"])},
             f"{title} (captions only)",
             subtitles_enabled=True,
             subtitle_lang=lang_code_csv,
@@ -3152,7 +3153,9 @@ class DownloadService:
         if caption_kind == "auto":
             segments = _convert.dedupe_rolling_captions(segments)
 
-        wanted_formats = [f for f in (app.app_config.get("output_formats") or ["srt"]) if f]
+        # Re-run carries format_info forward. Older tasks have no snapshot.
+        formats = (getattr(task, "format_info", None) or {}).get("caption_formats")
+        wanted_formats = [f for f in (formats or app.app_config.get("output_formats") or ["srt"]) if f]
         convertible = set(_convert.CONVERT_TARGETS)
         written: list[str] = []
         skipped: list[str] = []

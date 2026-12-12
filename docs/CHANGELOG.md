@@ -156,6 +156,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep a recording restored beside an unfinished download out of the resumed job.
 - Ask for a single video when a link lists several videos. A link to one video in a playlist still works.
 - Remember the language used for captions-only downloads. It can also be changed when only automatic transcription is enabled.
+- Keep the selected transcript formats when a captions-only download waits in the queue or is retried.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.
