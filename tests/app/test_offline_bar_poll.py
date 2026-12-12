@@ -161,6 +161,26 @@ def test_reopening_a_bar_discards_the_previous_sessions_poll(root):
         anchor.destroy()
 
 
+def test_copy_uses_displayed_network_log(root, monkeypatch):
+    monkeypatch.setattr(offline, "is_offline", lambda: True)
+    check = offline.ConnectionCheck(time.time(), True)
+    win = osm.NetworkLogWindow(root, get_check=lambda: check, post_to_main=_Bridge())
+    try:
+        copied = []
+        monkeypatch.setattr(win, "clipboard_clear", copied.clear)
+        monkeypatch.setattr(win, "clipboard_append", copied.append)
+        visible = win.text.get("1.0", "end-1c")
+        connection = offline.OpenConnection(12, "new process", "TCP", "192.0.2.1:443", False)
+        check = offline.ConnectionCheck(time.time(), True, outside=(connection,))
+        win.copy_all()
+        assert copied == [visible]
+        win.refresh()
+        win.copy_all()
+        assert connection.remote in copied[0]
+    finally:
+        win.destroy()
+
+
 def test_privacy_log_follows_the_running_server_webhook(root, monkeypatch):
     from app.app import App
 

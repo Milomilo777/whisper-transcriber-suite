@@ -317,16 +317,18 @@ class NetworkLogWindow(tk.Toplevel):
                 return
         except tk.TclError:
             return
+        content = self.content()
         self.text.configure(state="normal")
         self.text.delete("1.0", "end")
-        self.text.insert("1.0", self.content())
+        self.text.insert("1.0", content)
+        self._copy_text = plain(content)
         self.text.configure(state="disabled")
         can_verify = offline.is_offline() and not self._verifying
         self.verify_button.configure(state="normal" if can_verify else "disabled")
 
     def copy_all(self) -> None:
         self.clipboard_clear()
-        self.clipboard_append(plain(self.content()))
+        self.clipboard_append(self._copy_text)
 
     def verify(self) -> None:
         """Run :func:`core.offline.self_test` off the Tk thread, then show the result."""
