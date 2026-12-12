@@ -243,6 +243,10 @@ def build_page(
         target = _chapter_target(chapter, c_start, shown, island_segs, first_at_time)
         if target is None:
             continue
+        if coerce_seconds(chapter.get("start"), -1.0) < 0:
+            # The player seeks by time while text-only links use the cue ID.
+            # An index-only marker must lead both to the same visible cue.
+            c_start, _c_end = _times(shown[target][1])
         c_index = len(chapter_starts)
         chapter_starts.append(_t(c_start))
         name = _text(chapter.get("title")) or f"Chapter {c_index + 1}"
