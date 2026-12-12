@@ -447,7 +447,8 @@
     const loadStats = async () => {
       let count = false;
       try {
-        count = navigator.locks ? await navigator.locks.request(key, claimVisit) : claimVisit();
+        // Without a shared lock two tabs could both observe yesterday's marker.
+        if (navigator.locks) count = await navigator.locks.request(key, claimVisit);
       } catch (e) { /* storage or locking denied: read only */ }
       return fetch('/api/stats', { method: count ? 'POST' : 'GET' });
     };
