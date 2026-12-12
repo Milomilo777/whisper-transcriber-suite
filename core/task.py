@@ -203,7 +203,14 @@ def task_run_options(task: TranscriptionTask) -> dict[str, Any]:
     if retry_output_id or out.get("preserve_existing_run"):
         # A separate run can start with another job's partial at this path.
         # Keep attempt-specific facts together, apart from comparable options.
-        dispatch = {"owner": getattr(task, "run_id", "")}
+        from .task_settings import history_snapshot
+
+        dispatch: dict[str, Any] = {
+            "owner": getattr(task, "run_id", ""),
+            "settings": history_snapshot(getattr(task, "task_settings", None) or {}),
+        }
+        if selected := getattr(task, "resume_from_checkpoint", ""):
+            dispatch["selected"] = selected
         if model := getattr(task, "retry_model", None):
             dispatch.update(
                 retry_model=list(model),

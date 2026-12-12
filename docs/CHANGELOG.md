@@ -100,6 +100,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Let the app start when its log file is read-only or the log folder cannot be created.
 - Keep recordings separate during crash recovery and re-runs on drives that report no file IDs.
 - After a restart, Locate file and smaller-model retries no longer mistake an earlier job's saved text for their own.
+- Resumed Locate and smaller-model jobs save new progress after a restart and leave other workers' saved text intact.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.

@@ -2896,6 +2896,9 @@ class TranscriptionService:
             history = getattr(app, "history", None)
             if history is not None:
                 try:
+                    if getattr(t, "preserve_existing_run", False) or getattr(t, "retry_output_id", ""):
+                        # A selected checkpoint requires the original settings on restart.
+                        task_settings.stamp(t, app.app_config)
                     t.history_id = history.insert_transcription(
                         file_path=t.file_path,
                         # The model this worker really loaded (its spawn-time

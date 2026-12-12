@@ -412,7 +412,7 @@ def _stop_installs_on_exit() -> None:
         logger.exception("Could not stop the package installs on exit")
 
 
-def _interrupted_checkpoint(row: dict[str, Any]) -> str | None:
+def _interrupted_checkpoint(row: dict[str, Any], task: TranscriptionTask | None = None) -> str | None:
     """Return a separate run's verified receipt, '' for fresh, None for legacy lookup."""
     from core import _checkpoint
 
@@ -422,12 +422,30 @@ def _interrupted_checkpoint(row: dict[str, Any]) -> str | None:
     ):
         return None
     dispatch = options.get("checkpoint_dispatch")
-    if not isinstance(dispatch, dict) or options.get("clip_start") or options.get("clip_end"):
+    if not isinstance(dispatch, dict):
+        return ""
+    settings = dispatch.get("settings")
+    if task is not None and isinstance(settings, dict):
+        task.task_settings = task_settings.history_snapshot(settings) or None
+    if options.get("clip_start") or options.get("clip_end"):
         return ""
     path = row["file_path"]
     data = _checkpoint.load_owned_checkpoint(path, dispatch.get("owner", ""))
+    # A second interruption can occur before the new worker's first write.
+    # Only its explicitly selected predecessor may stand in for that write.
+    selected = _checkpoint.resume_checkpoint_id(dispatch.get("selected"))
+    if data is None and selected and _checkpoint.has_resume_checkpoint(path, selected):
+        data = _checkpoint.load_checkpoint(path)
+        if data is None or data.get("resume_id") != selected:
+            return ""
     if data is None or _checkpoint.matching_resume_source(data, path) is None:
         return ""
+    if task is not None:
+        from core.media_audio import audio_ordinal
+
+        # The worker may have picked the default track after dispatch.
+        if task.audio_track is None:
+            task.audio_track = audio_ordinal(data.get("audio_track"))
     return _checkpoint.resume_checkpoint_id(data.get("resume_id"))
 
 
@@ -9007,13 +9025,8 @@ class App(tk.Tk):
                     # kept); never delete in that case.
                     logger.warning("Could not set the declined checkpoint aside", exc_info=True)
             return
-        # Crash-resume: if a partial checkpoint exists for any of
-        # these interrupted files, flag the new task as a resume so
-        # the worker reuses the on-disk segments instead of starting
-        # over. Worker validation will fall back to a fresh
-        # transcribe if the checkpoint is stale (different model,
-        # mtime drift, etc.) so this is always safe to set when the
-        # partial is present.
+        # Ordinary interrupted jobs retain the legacy path lookup. Separate
+        # jobs and failed attempts must pin a specific checkpoint generation.
         # See _task_has_checkpoint: go straight to the lightweight
         # core._checkpoint module rather than core.transcriber, which
         # would force the heavy faster_whisper/ctranslate2 backend
@@ -9064,32 +9077,30 @@ class App(tk.Tk):
                 # A failed job was offered specifically because it had
                 # saved work. The checkpoint may have gone while we waited
                 # for model readiness.
+                task = TranscriptionTask(r["file_path"])
+                apply_run_options(task, r.get("run_options"))
                 try:
                     if r["status"] == "error":
                         selected = r["run_options"]["resume_checkpoint_id"]
                         has_checkpoint = _checkpoint.has_resume_checkpoint(r["file_path"], selected)
                     else:
-                        selected = ""
-                        receipt = "" if clipped(r) else _interrupted_checkpoint(r)
+                        receipt = "" if clipped(r) else _interrupted_checkpoint(r, task)
+                        selected = receipt or ""
                         has_checkpoint = (has_resumable_checkpoint(r["file_path"])
                                           if receipt is None else bool(receipt))
                 except Exception:
-                    has_checkpoint = False
-                    selected = ""
+                    logger.warning("Could not verify saved progress for restart", exc_info=True)
+                    continue
                 if r["status"] == "error" and not has_checkpoint:
                     continue
-                task = TranscriptionTask(r["file_path"])
                 lang = r.get("language") or ""
                 if lang and hasattr(task, "language"):
                     task.language = lang  # type: ignore[attr-defined]
                 # Keep the Whisper task of the interrupted run (history row).
                 if r.get("task") == "translate":
                     task.whisper_task = "translate"
-                # ... and its time range and mixed languages, which no
-                # setting restores (the checkpoint was made for them too).
-                apply_run_options(task, r.get("run_options"))
-                if selected:
-                    task.resume_from_checkpoint = selected
+                task.resume_from_checkpoint = selected
+                if r["status"] == "error":
                     task.language = r["run_options"].get("resume_language") or None
                     settings = r["run_options"].get("resume_settings")
                     if isinstance(settings, dict):

@@ -94,11 +94,12 @@ def test_interrupted_retry_before_worker_preserves_previous_text(endpoint_case, 
     backend, model = tr._current_backend_and_model()
     plan = ts.SmallerModelRetryPlan(backend, "small", model)
     retry = ts.prepare_smaller_model_retry_task(failed, plan)
+    retry.task_settings = {"vad_enabled": False}
     with HistoryDB(tmp_path / "history.db") as history:
         sent = _dispatch(monkeypatch, _app(history=history, queue=[retry]))
         command = _dispatch(monkeypatch, _after_restart(monkeypatch, history))
     assert not command["resume"]
-    for key in ("retry_model", "retry_output_id", "retry_checkpoint_id", "retry_checkpoint_owner"):
+    for key in ("retry_model", "retry_output_id", "retry_checkpoint_id", "retry_checkpoint_owner", "settings"):
         assert command[key] == sent[key]
     install_model(monkeypatch, [Segment(0.0, 1.0, "new transcript", [])])
     events = _run_worker(monkeypatch, capsys, [command], effective=tr.get_effective_device)
@@ -140,3 +141,118 @@ def test_later_finished_locate_matches_despite_a_new_owner(endpoint_case, monkey
         history.finish_transcription(second.history_id, "finished")
         row, = history.list_interrupted_transcriptions()
         assert row["has_matching_finished_run"]
+
+
+@pytest.mark.parametrize("mode", ["locate", "retry"])
+def test_restart_can_checkpoint_new_text_after_another_decoder_error(
+    endpoint_case, monkeypatch, tmp_path, capsys, mode,
+):
+    source = str(endpoint_case.audio)
+    if mode == "locate":
+        first = relocate_task(TranscriptionTask("missing.wav"), source)
+    else:
+        failed = output_task(endpoint_case)
+        failed.status = "error"
+        failed.failed_model = "large-v3"
+        failed.failed_backend = "faster_whisper"
+        failed.failure_clue = {"exception_family": "MemoryError"}
+        plan = ts.plan_smaller_model_retry(failed, {})
+        assert plan is not None
+        first = ts.prepare_smaller_model_retry_task(failed, plan)
+        monkeypatch.setattr(tr, "_current_backend_and_model", lambda: (plan.backend, plan.model_name))
+
+    history = HistoryDB(tmp_path / "history.db")
+    try:
+        _dispatch(monkeypatch, _app(history=history, queue=[first]))
+        tr._write_periodic_checkpoint(
+            first, [{"start": 0.0, "end": 1.0, "text": "before restart"}], 1.0, "en", 0.9, None,
+        )
+        assert cp.has_resume_checkpoint(source, first.resume_checkpoint_id)
+        app = _after_restart(monkeypatch, history)
+        command = _dispatch(monkeypatch, app)
+        assert command["resume"]
+
+        def tail():
+            yield Segment(0.1, 0.6, "after restart", [])
+            raise RuntimeError("decoder stopped")
+
+        install_model(monkeypatch, tail(), duration=endpoint_case.duration - 1.0)
+        events = _run_worker(monkeypatch, capsys, [command], effective=tr.get_effective_device)
+        error, = [e for e in events if e["event"] == "error"]
+        assert "decoder stopped" in error["message"]
+        saved = cp.load_checkpoint(source)
+        assert [s["text"] for s in saved["segments"]] == ["before restart", "after restart"]
+        assert saved["resume_id"] != first.resume_checkpoint_id
+        assert cp.has_resume_checkpoint(source, error["resume_checkpoint_id"])
+    finally:
+        history.close()
+
+
+def test_restarted_locate_leaves_another_workers_new_checkpoint_intact(
+    endpoint_case, monkeypatch, tmp_path, capsys,
+):
+    source = str(endpoint_case.audio)
+    located = relocate_task(TranscriptionTask("missing.wav"), source)
+    history = HistoryDB(tmp_path / "history.db")
+    try:
+        _dispatch(monkeypatch, _app(history=history, queue=[located]))
+        tr._write_periodic_checkpoint(
+            located, [{"start": 0.0, "end": 1.0, "text": "before restart"}], 1.0, "en", 0.9, None,
+        )
+        app = _after_restart(monkeypatch, history)
+        command = _dispatch(monkeypatch, app)
+        assert command["resume"]
+        path = cp.checkpoint_path(source)
+        replacement = []
+
+        def tail():
+            other = output_task(endpoint_case)
+            tr._write_periodic_checkpoint(
+                other, [{"start": 0.0, "end": 0.5, "text": "other worker"}], 0.5, "en", 0.9, None,
+            )
+            assert cp.has_resume_checkpoint(source, other.resume_checkpoint_id)
+            replacement.append(path.read_bytes())
+            yield Segment(0.1, 0.6, "after restart", [])
+
+        install_model(monkeypatch, tail(), duration=endpoint_case.duration - 1.0)
+        events = _run_worker(monkeypatch, capsys, [command], effective=tr.get_effective_device)
+        done, = [e for e in events if e["event"] == "done" and not e.get("cancelled")]
+        subtitle, = [Path(p) for p in done["outputs"] if p.endswith(".srt")]
+        text = subtitle.read_text(encoding="utf-8")
+        assert "before restart" in text and "after restart" in text
+        assert len(replacement) == 1
+        assert path.is_file() and path.read_bytes() == replacement[0]
+    finally:
+        history.close()
+
+
+def test_repeated_restart_keeps_selected_progress_and_options(endpoint_case, monkeypatch, tmp_path):
+    located = relocate_task(TranscriptionTask("missing.wav"), str(endpoint_case.audio))
+    located.language = "fr"
+    located.task_settings = {"vad_enabled": False, "word_timestamps": True}
+    with HistoryDB(tmp_path / "history.db") as history:
+        _dispatch(monkeypatch, _app(history=history, queue=[located]))
+        # The worker chose the default audio track after dispatch.
+        located.audio_track = 2
+        tr._write_periodic_checkpoint(
+            located, [{"start": 0.0, "end": 1.0, "text": "earlier"}], 1.0, "fr", 0.9, None,
+        )
+        for _ in range(2):
+            command = _dispatch(monkeypatch, _after_restart(monkeypatch, history))
+            assert command["resume"] and command["resume_from_checkpoint"] == located.resume_checkpoint_id
+            assert command["audio_track"] == 2
+            assert command["language"] == "fr"
+            assert command["settings"] == located.task_settings
+
+
+def test_restart_does_not_resume_onto_replaced_media(endpoint_case, monkeypatch, tmp_path):
+    located = relocate_task(TranscriptionTask("missing.wav"), str(endpoint_case.audio))
+    with HistoryDB(tmp_path / "history.db") as history:
+        _dispatch(monkeypatch, _app(history=history, queue=[located]))
+        tr._write_periodic_checkpoint(
+            located, [{"start": 0.0, "end": 1.0, "text": "earlier"}], 1.0, "fr", 0.9, None,
+        )
+        endpoint_case.audio.write_bytes(b"new media")
+        app = _after_restart(monkeypatch, history)
+        assert not any(task.resume or task.resume_from_checkpoint for task in app.queue)
+        assert cp.has_resume_checkpoint(located.file_path, located.resume_checkpoint_id)
