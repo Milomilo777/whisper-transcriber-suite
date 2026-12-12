@@ -15,3 +15,8 @@ def test_preparation_keeps_existing_links_until_upgrade_succeeds(script):
     # The direct DeleteFile call has no corresponding restoration step.
     if "DeleteFile(LinkPath)" in _function(code, "CleanupVersionedShortcutFolder"):
         assert "CleanupVersionedShortcuts();" not in prepare
+    assert "UpgradingInPlace := True" in prepare
+    assert "FinishShortcutUpgrade(CurStep);" in _function(code, "CurStepChanged")
+    finish = _function(code, "FinishShortcutUpgrade")
+    assert "(CurStep = ssDone) and UpgradingInPlace" in finish
+    assert "CleanupVersionedShortcuts();" in finish

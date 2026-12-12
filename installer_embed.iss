@@ -301,6 +301,9 @@ begin
 end;
 
 // Versioned shortcut maintenance.
+var
+  UpgradingInPlace: Boolean;
+
 function ShortcutFileAttributes(PathName: String): Cardinal;
   external 'GetFileAttributesW@kernel32.dll stdcall';
 function ShortcutDriveType(RootPath: String): Cardinal;
@@ -380,10 +383,17 @@ begin
   CleanupVersionedShortcutFolder(ExpandConstant('{group}'));
   CleanupVersionedShortcutFolder(ExpandConstant('{commondesktop}'));
 end;
+
+procedure FinishShortcutUpgrade(CurStep: TSetupStep);
+begin
+  if (CurStep = ssDone) and UpgradingInPlace then
+    CleanupVersionedShortcuts();
+end;
 // End versioned shortcut maintenance.
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
+  UpgradingInPlace := False;
   // Historical uninstallers recursively remove untracked user additions.
   // Upgrade in place and let the application import legacy profile data.
   Result := '';
@@ -393,7 +403,7 @@ begin
   end;
   if GetUninstallString() <> '' then begin
     Log('Upgrade in place; existing user additions are preserved.');
-    CleanupVersionedShortcuts();
+    UpgradingInPlace := True;
   end
   else if GetUninstallStringForAppId(OldAppId) <> '' then
     Log('Previous product retained; profile migration runs on first launch.');
@@ -424,6 +434,7 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var
   MarkerPath: string;
 begin
+  FinishShortcutUpgrade(CurStep);
   if CurStep <> ssPostInstall then
     Exit;
   MarkerPath := ExpandConstant(NoVoiceCloneMarker);

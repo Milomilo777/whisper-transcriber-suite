@@ -122,6 +122,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Open the correct recording when two transcript names differ by a letter such as German sharp s and double s.
 - Find and replace decomposed Japanese and Korean words without changing a different voiced syllable.
 - Keep short spoken corrections to signed numbers and decimals in the finished transcript.
+- Keep existing Windows shortcuts if an upgrade stops before the new ones are installed.
 - Report missing desktop dependencies during a Windows source update before the next launch.
 - Stop reporting a successful Windows source update when the source download failed.
 - Avoid offering an older installer, portable archive or Mac image under a newer release notice.
