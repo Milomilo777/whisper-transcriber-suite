@@ -2036,6 +2036,9 @@ class DownloadService:
 
         app.download_current = task
         self._subtitle_status_owner = id(task)  # keep the label's owner after the slot clears
+        generation = getattr(task, "queued_generation", None) or getattr(task, "_run_generation", 0) + 1
+        task.queued_generation = None
+        task._run_generation = generation
         task.status = "running"
         task.progress = 0
         import time as _t  # local to avoid shadow on type-checking
@@ -2049,7 +2052,7 @@ class DownloadService:
 
         from core._threads import safe_thread
         try:
-            safe_thread(self._run_task, args=(task,), name="download-task")
+            safe_thread(self._run_task, args=(task, generation), name="download-task")
         except Exception as exc:
             # No worker can post an error. Leave the next launch to the
             # queue tick so repeated failures do not recurse through _finish.
@@ -2085,7 +2088,9 @@ class DownloadService:
         self.app.download_events.put(("error", task, offline.refused("downloading this link")))
         return True
 
-    def _run_task(self, task: "VideoDownloadTask") -> None:
+    def _run_task(self, task: "VideoDownloadTask", generation: int | None = None) -> None:
+        if generation is not None and task._run_generation != generation:
+            return
         if self._refused_store_policy(task):
             return
         app = self.app
@@ -2101,8 +2106,12 @@ class DownloadService:
         # Bump + capture a generation so the finally only reaps/nulls when
         # task.process still belongs to THIS run. (Mirrors the per-worker
         # token the transcription side already uses.)
-        my_gen = getattr(task, "_run_generation", 0) + 1
-        task._run_generation = my_gen  # type: ignore[attr-defined]
+        if generation is None:
+            generation = getattr(task, "_run_generation", 0) + 1
+            task._run_generation = generation
+        my_gen = generation
+        if task._run_generation != my_gen:
+            return
 
         # Phase 3a — record start in history.
         self._start_history(task)

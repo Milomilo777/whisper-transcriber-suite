@@ -6692,6 +6692,10 @@ class App(tk.Tk):
         """
         if task.status != "paused":
             return
+        # Invalidate the old worker before clearing its stop flag, even
+        # when another download owns the slot and dispatch must wait.
+        task._run_generation = getattr(task, "_run_generation", 0) + 1
+        task.queued_generation = task._run_generation
         task.paused = False
         task.cancelled = False
         task.status = "waiting"

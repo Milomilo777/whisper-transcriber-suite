@@ -47,6 +47,8 @@ class VideoDownloadTask:
         # Distinct from ``cancelled`` so the teardown path can tell which
         # terminal status to land on.
         self.paused: bool = False
+        self._run_generation: int
+        self.queued_generation: int | None = None
         self.start_time: float | None = None
         # Frozen wall-clock for terminal downloads (finished /
         # cancelled / error) — same role as on TranscriptionTask.
