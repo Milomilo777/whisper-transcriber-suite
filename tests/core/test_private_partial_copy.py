@@ -176,6 +176,7 @@ def test_fresh_download_retires_only_its_unchanged_partial(target, monkeypatch, 
     original = target.part.with_suffix(".original")
     foreign = b"x" * len(prefix)
     rename, replace = os.rename, os.replace
+    publish_model = md._publish_model_file
     retired_bytes = prefix + b"tail" if outcome == "changed_size" else prefix
 
     def unverifiable(*args, **kwargs):
@@ -212,11 +213,14 @@ def test_fresh_download_retires_only_its_unchanged_partial(target, monkeypatch, 
             if outcome == "junction":
                 retired.parent.rename(original)
                 link_directory(retired.parent, original)
+        if Path(dest) == target.dest and target.dest.name == "model.bin":
+            return publish_model(source, dest)
         return replace(source, dest)
 
     monkeypatch.setattr(vd, "prepare_part", unverifiable)
     monkeypatch.setattr(os, "rename", retire)
     monkeypatch.setattr(os, "replace", publish)
+    monkeypatch.setattr(md, "_publish_model_file", publish)
     if outcome == "publish_failed":
         with pytest.raises((vd.DownloadError, md.mm.HuggingFaceDownloadError), match="Synthetic publication failure"):
             target.run()
