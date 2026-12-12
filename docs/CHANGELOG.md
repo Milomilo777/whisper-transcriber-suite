@@ -122,6 +122,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep corrections saved in History when the server clears older jobs, including when it retries a failed archive.
   If a file in use survives cleanup, the viewer asks you to reopen the archived result before saving.
 - Archive server results on Mac and Linux drives that do not support hard links.
+- Identify the translated guide itself as the article page in search metadata.
 - List MLX Whisper as a local engine on supported Apple silicon Macs in the website facts.
 - Respect a browser's explicit European Portuguese preference even in Brazil.
 - Keep the saved site language when following Home or Download from an English guide or comparison.

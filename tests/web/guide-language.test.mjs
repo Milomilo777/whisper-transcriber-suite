@@ -13,6 +13,7 @@ test('localized guide articles identify their own page', () => {
       const schema = JSON.parse(html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
       const article = schema['@graph'].find(s => s['@type'] === 'TechArticle');
       assert.equal(article.url, canonical, path);
+      assert.equal(article['@id'], canonical + '#article', path);
       if (article.mainEntityOfPage !== canonical) wrong.push(path);
     }
   }
