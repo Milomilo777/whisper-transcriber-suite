@@ -32,6 +32,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A failed transcription now saves recovered subtitles under a fresh name when a subtitle file already exists.
 - Noise removal and vocal separation no longer reuse another recording’s audio after a quick file replacement or a filename spelling collision.
 - Parakeet keeps the full text of a passage when a word is missing its start or end time.
+- Repetition cleanup keeps distinct words that differ by a vowel sign or another combining mark.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.

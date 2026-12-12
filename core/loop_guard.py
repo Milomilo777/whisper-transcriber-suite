@@ -40,7 +40,6 @@ from __future__ import annotations
 
 import logging
 import math
-import re
 import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Iterator
@@ -113,14 +112,26 @@ def repeat_limit(cfg: dict[str, Any]) -> int:
     return value if value >= 2 else 0
 
 
+def _repeat_words(text: str) -> Iterator[str]:
+    """Keep combining marks with their base, including spacing vowel signs."""
+    word: list[str] = []
+    for ch in unicodedata.normalize("NFKC", text or "").casefold():
+        if ch.isalnum() or (word and unicodedata.category(ch).startswith("M")):
+            word.append(ch)
+        elif word:
+            yield "".join(word)
+            word.clear()
+    if word:
+        yield "".join(word)
+
+
 def repeat_key(text: str) -> str:
-    """The comparison key: letters and digits only, NFKC, case-folded.
+    """Case-folded NFKC words, ignoring spaces and punctuation.
 
     "So good." and "so good" match; a line with no letters or digits (music
     notes, punctuation) gives "" and never counts as a repeat.
     """
-    norm = unicodedata.normalize("NFKC", text or "").casefold()
-    return "".join(ch for ch in norm if ch.isalnum())
+    return "".join(_repeat_words(text))
 
 
 def collapse_micro_cues(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -139,8 +150,7 @@ def collapse_micro_cues(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
             start, end = float(seg["start"]), float(seg["end"])
         except (KeyError, TypeError, ValueError, OverflowError):
             start = end = math.nan
-        text = unicodedata.normalize("NFKC", str(seg.get("text") or "")).casefold()
-        key = tuple(re.findall(r"[^\W_]+", text))
+        key = tuple(_repeat_words(str(seg.get("text") or "")))
         # A zero-length cue with words is real output: only a duplicate may go.
         if math.isfinite(start) and math.isfinite(end) and not key and 0 <= round(end - start, 6) < .08:
             continue
