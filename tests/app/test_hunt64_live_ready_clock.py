@@ -25,3 +25,9 @@ def test_clock_correction_does_not_time_out_a_ready_live_worker(monkeypatch):
     monkeypatch.setattr(event, "wait", first_wait_then_ready)
     worker.wait_ready()
     assert event.is_set() and elapsed[0] < 1
+
+
+def test_live_worker_already_ready_at_deadline():
+    worker = live_service.LiveTranscriber("gui.py")
+    worker._handle({"event": "ready"})
+    worker.wait_ready(timeout=0)
