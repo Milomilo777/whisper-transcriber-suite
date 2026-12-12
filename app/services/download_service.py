@@ -1281,8 +1281,9 @@ def _resume_paths(
             if isinstance(identities, dict):
                 if path in identities and (stamp := _media_stamp(path)) is not None and identities[path] == stamp:
                     known[path] = stamp
-            elif download_guard.is_partial(path) or download_guard.is_own(path, record["files"]):
-                # Old claims and a hard exit before the identity snapshot.
+            elif download_guard.is_partial(path):
+                # Legacy claims can resume a partial. A complete recording
+                # can have been restored under a name listed by an older run.
                 if (stamp := _media_stamp(path)) is not None:
                     known[path] = stamp
         elif path in completed:

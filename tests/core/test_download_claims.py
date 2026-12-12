@@ -493,6 +493,32 @@ def test_replaced_numbered_audio_source_does_not_win_over_a_free_name(env, monke
     assert source.read_bytes() == b"unrelated recording"
 
 
+@pytest.mark.parametrize("partial", [False, True])
+def test_unstamped_claim_only_proves_an_interrupted_transfer(env, monkeypatch, partial):
+    svc, folder, _ = env
+    task = _video(folder) if partial else _task(folder)
+    failure = "FAKE_YTDLP_DIE_PART" if partial else "FAKE_YTDLP_FAIL_CONVERT"
+    monkeypatch.setenv(failure, "1" if partial else "Title A")
+    assert _run(svc, task)[0] == 1
+    monkeypatch.delenv(failure)
+    claims = ds._load_claims()
+    record, = claims.values()
+    record.pop("identities")
+    record["session"] = "previous-session"
+    ds._save_claims(claims)
+    restored = folder / "Title A.webm"
+    if not partial:
+        restored.write_bytes(b"another recording")
+    rc, _, _, saved, _ = _run(svc, _video(folder) if partial else _task(folder))
+    assert rc == 0
+    if partial:
+        assert saved == str(folder / "Title A.mp4")
+        assert (folder / "Title A.mp4").read_bytes().startswith(b"first half|video:")
+    else:
+        assert saved == str(folder / "Title A (1).mp3")
+        assert restored.read_bytes() == b"another recording"
+
+
 def test_cancel_keeps_a_replaced_source_after_failed_audio_extraction(env, monkeypatch):
     svc, folder, _ = env
     task = _task(folder)
