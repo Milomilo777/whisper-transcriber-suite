@@ -88,7 +88,9 @@ from .base import (
 # an ffprobe duration probe (probe_flac_slice), plus an up-front ffprobe
 # health check (ffprobe_is_usable) so a dead probe aborts the paid loop
 # instead of letting it fall back to its worst-case chunk plan.
-from .cloud_stt import _encode_checked, _source_identity, ffprobe_is_usable, probe_flac_slice
+from .cloud_stt import (
+    _cloud_input, _encode_checked, _source_identity, ffprobe_is_usable, probe_flac_slice,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -1306,10 +1308,13 @@ class GoogleCloudSttBackend(Backend):
                     progress_cb, log_cb, cancelled,
                 )
             else:
-                segments = self._run_standard(
-                    audio_path, language_code, effective_words, duration,
-                    progress_cb, log_cb, cancelled, paused,
-                )
+                with _cloud_input(audio_path, duration, self._chunk_seconds, cancelled) as source:
+                    if source is None:
+                        return [], LanguageInfo()
+                    segments = self._run_standard(
+                        source, language_code, effective_words, duration,
+                        progress_cb, log_cb, cancelled, paused,
+                    )
         finally:
             # Local monthly minute accounting (free tier is 60 min/month and
             # NOT readable from the key). Record the audio Google actually

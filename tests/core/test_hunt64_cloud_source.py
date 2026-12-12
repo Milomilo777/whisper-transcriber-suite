@@ -1,6 +1,7 @@
 """Windowed cloud recognition must stay on the recording originally chosen."""
 
 import base64
+from pathlib import Path
 from types import SimpleNamespace
 import wave
 
@@ -75,3 +76,35 @@ def test_replacement_audio_never_enters_a_later_request(tmp_path, monkeypatch, m
         assert len(segments) == 2
     assert sent and all(chunk == b"A" * 80000 for chunk in sent)
     assert not (tmp_path / "piece.flac").exists()
+
+
+@pytest.mark.parametrize("module", [gemini, google])
+def test_recording_on_drive_without_file_ids_is_staged_once(tmp_path, monkeypatch, module):
+    source = tmp_path / "meeting.wav"
+    source.write_bytes(b"first" * 20)
+    original_identity = gemini._source_identity
+
+    def no_identifiers(path):
+        if Path(path) == source:
+            return (1, 0, 100, 0, 0)  # Also mask coarse filesystem timestamps.
+        return original_identity(path)
+
+    monkeypatch.setattr(gemini, "_source_identity", no_identifiers)
+    staged, sent = [], []
+
+    def encode(path, start, end):
+        staged.append(Path(path))
+        chunk = tmp_path / "piece.flac"
+        chunk.write_bytes(Path(path).read_bytes())
+        return str(chunk)
+
+    def on_send(data):
+        sent.append(data)
+        source.write_bytes(b"other" * 20)
+
+    backend = cloud_backend(monkeypatch, module, encode, on_send)
+    backend.transcribe_to_segments(str(source), duration=20)
+    assert sent == [b"first" * 20] * 2
+    assert staged[0] == staged[1] != source
+    assert not staged[0].exists()
+    assert source.read_bytes() == b"other" * 20

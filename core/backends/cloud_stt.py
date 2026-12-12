@@ -64,8 +64,9 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 from .. import APP_USER_AGENT, offline
 from .._liveness_tick import liveness_tick
@@ -424,6 +425,41 @@ def _source_identity(path: str) -> tuple[int, ...] | None:
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
+@contextmanager
+def _cloud_input(
+    path: str, duration: float, chunk_seconds: float, cancelled: Callable[[], bool] | None,
+) -> Iterator[str | None]:
+    """Use one private copy for multiple encoder opens on drives without file IDs."""
+    identity = _source_identity(path)
+    if identity is None or identity[1] or 0 < duration <= chunk_seconds:
+        yield path
+        return
+
+    import shutil
+    import tempfile
+
+    # Coarse timestamps and matching lengths cannot distinguish two recordings.
+    # Copy through a single open handle before sending any of this input.
+    with tempfile.TemporaryDirectory(prefix="cloud-audio-", ignore_cleanup_errors=True) as folder:
+        if shutil.disk_usage(folder).free < identity[2]:
+            raise OSError("Not enough free space for a temporary copy of the recording.")
+        snapshot = os.path.join(folder, "audio" + os.path.splitext(path)[1])
+        with open(path, "rb") as source, open(snapshot, "xb") as out:
+            remaining = identity[2]
+            while remaining and not (cancelled and cancelled()):
+                block = source.read(min(remaining, 1024 * 1024))
+                if not block:
+                    raise RuntimeError("The recording changed during transcription.")
+                out.write(block)
+                remaining -= len(block)
+        if remaining:
+            yield None
+            return
+        if _source_identity(path) != identity:
+            raise RuntimeError("The recording changed during transcription.")
+        yield snapshot
+
+
 def _encode_checked(
     encode: Callable[[str, float, float], str], path: str, start: float, end: float,
     identity: tuple[int, ...] | None,
@@ -694,7 +730,19 @@ class CloudSttBackend(Backend):
         vocabulary = ", ".join(
             x.strip() for x in (hotwords, initial_prompt) if x and x.strip())
         prompt = build_prompt(language, vocabulary)
+        with _cloud_input(audio_path, duration, self._chunk_seconds, cancelled) as source:
+            if source is None:
+                return [], LanguageInfo()
+            return self._run_chunks(
+                source, prompt, language, want_words, duration, progress_cb, log_cb, cancelled, paused,
+            )
 
+    def _run_chunks(
+        self, audio_path: str, prompt: str, language: str | None, want_words: bool,
+        duration: float, progress_cb: Callable[[int], None] | None,
+        log_cb: Callable[[str], None] | None, cancelled: Callable[[], bool] | None,
+        paused: Callable[[], bool] | None,
+    ) -> tuple[list[dict[str, Any]], LanguageInfo]:
         # Resolve a real duration before planning chunks. A 0 / unknown
         # duration used to collapse the whole file into ONE generateContent
         # request, which hits Gemini's output-token limit on a long clip and
