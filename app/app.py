@@ -6355,6 +6355,7 @@ class App(tk.Tk):
             # back to a full media download.
             caption_only=task.caption_only,
             caption_kind=task.caption_kind,
+            download_rate_limit_kib=getattr(task, "download_rate_limit_kib", 0),
             make_subbed_video=getattr(task, "make_subbed_video", False),
         )
         copy.transcribe_language = getattr(task, "transcribe_language", None)

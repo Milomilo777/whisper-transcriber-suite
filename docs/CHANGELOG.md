@@ -190,6 +190,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
   read) is now cleared at a later start instead of staying for ever.
 - Save new caption transcripts under free names so corrected copies survive a repeat download.
 - Keep edited subtitle files when fetching another copy of the same captions.
+- Keep the chosen speed limit when retrying a download.
 
 ## [2.5.1] - 2026-12-07
 
