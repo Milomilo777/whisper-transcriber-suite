@@ -1172,7 +1172,7 @@ def translate_segments(
 class _CueTranslations(list[str]):
     """Preserve the cause of gaps across later calls and file delivery."""
 
-    shortened_input = False
+    shortened_count = 0
 
 
 def _translate_segments(
@@ -1222,7 +1222,7 @@ def _translate_segments(
                     translated = runner.translate(text, target_language=target_language)
                     if getattr(runner, "last_trimmed", False) is True:
                         # A fluent reply to a partial source can reverse its meaning.
-                        out.shortened_input = True
+                        out.shortened_count += 1
                         translated = ""
                     out.append(translated)
                 except Exception as e:  # noqa: BLE001

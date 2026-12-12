@@ -3,16 +3,21 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from app.dialogs import transcript_viewer as tv
 from core import _threads, config, llm
 from tests.app.test_ai_worker_startup import viewer
 
 
-def test_bilingual_completion_accounts_for_cut_input_before_last_cue(tmp_path, monkeypatch):
+@pytest.mark.parametrize("also_refused", [False, True])
+def test_bilingual_completion_accounts_for_cut_input_before_last_cue(tmp_path, monkeypatch, also_refused):
     state = viewer()
     clause = "Exclude the final order."
     state.segments[0]["text"] = "Order details. " * 55 + clause + " Details follow." * 55
     state.segments.append({"start": 2.0, "end": 3.0, "text": "End of orders."})
+    if also_refused:
+        state.segments.append({"start": 4.0, "end": 5.0, "text": "Separate request."})
     state.json_path = str(tmp_path / "talk.json")
     Path(state.json_path).write_text(json.dumps(state.segments), encoding="utf-8")
     state.media_path = ""
@@ -28,6 +33,8 @@ def test_bilingual_completion_accounts_for_cut_input_before_last_cue(tmp_path, m
 
     def respond(url, request):
         prompts.extend(msg["content"] for msg in json.loads(request.data)["messages"])
+        if "Separate request." in prompts[-1]:
+            raise llm.RemoteLLMError("refused")
         return b'{"choices":[{"message":{"content":"Translated text"},"finish_reason":"stop"}]}'
 
     monkeypatch.setattr(config, "user_data_dir", lambda: tmp_path)
@@ -43,7 +50,10 @@ def test_bilingual_completion_accounts_for_cut_input_before_last_cue(tmp_path, m
     assert warnings or successes
     assert any(clause in prompt for prompt in prompts) or (warnings and not successes)
     if not any(clause in prompt for prompt in prompts):
-        assert "1/2" in warnings[0][1] and "Shortened" in warnings[0][1]
+        warning = warnings[0][1]
+        assert f"1/{len(state.segments)}" in warning and "Shortened" in warning
+        assert ("1 segment(s) could not be translated" in warning) == also_refused
+        assert "2 segment(s) could not be translated" not in warning
         srt = next(tmp_path.glob("*.srt")).read_text(encoding="utf-8")
         assert clause in srt and srt.count("Translated text") == 1
 

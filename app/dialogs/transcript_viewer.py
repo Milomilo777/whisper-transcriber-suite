@@ -2368,20 +2368,22 @@ class TranscriptViewer(tk.Toplevel):
         # A long background job ends here and the user may be in another window, so
         # the result stays a dialog (a notice would be gone before it is seen).
         if missing:
-            # Two paragraphs: the summary above (its own sentence), then the gaps.
-            gaps = ngettext(
-                "{n} segment(s) could not be translated "
-                "(the AI provider kept refusing or timed out) and are left "
-                "empty in the file. Run it again to fill them.",
-                "{n} segment(s) could not be translated "
-                "(the AI provider kept refusing or timed out) and are left "
-                "empty in the file. Run it again to fill them.",
-                missing)
-            if translations.shortened_input:
-                gaps = _("(Shortened to fit the AI provider's size limit.)")
+            notices = [summary]
+            if translations.shortened_count:
+                notices.append(f"{translations.shortened_count} " + _("(Shortened to fit the AI provider's size limit.)"))
+            other = missing - translations.shortened_count
+            if other > 0:
+                notices.append(ngettext(
+                    "{n} segment(s) could not be translated "
+                    "(the AI provider kept refusing or timed out) and are left "
+                    "empty in the file. Run it again to fill them.",
+                    "{n} segment(s) could not be translated "
+                    "(the AI provider kept refusing or timed out) and are left "
+                    "empty in the file. Run it again to fill them.",
+                    other))
             messagebox.showwarning(
                 _("Bilingual subtitle saved with gaps"),
-                f"{summary}\n\n{gaps}",
+                "\n\n".join(notices),
                 parent=self,
             )
             return
