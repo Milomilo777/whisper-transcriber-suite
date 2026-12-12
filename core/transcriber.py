@@ -2845,6 +2845,7 @@ def _run_post_pipeline(
     ``segments_data`` in place with speaker labels.
     """
     speaker_count = 0
+    task.speaker_labels_failed = False
     if config.get("diarization_enabled", False) and not task.cancelled:
         try:
             from . import diarization as _diar
@@ -2875,6 +2876,7 @@ def _run_post_pipeline(
                 log(f"Diarisation: {len(speakers)} speaker(s) — {', '.join(speakers)}",
                     log_cb)
             else:
+                task.speaker_labels_failed = True
                 log(f"Diarisation skipped: {_diar.availability_reason()}", log_cb)
         except Exception as e:  # noqa: BLE001
             # Marked on the task so the UI can show one short notice (the

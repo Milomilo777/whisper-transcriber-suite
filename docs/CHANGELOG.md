@@ -200,6 +200,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep Live Stop working when the window is too busy to receive the startup notification.
 - Keep another window’s Live transcript when an exit autosave cannot create its file.
 - Keep replacement recordings, edited journals and unrelated WAVs when saving a stopped Live session.
+- Show the speaker label warning on the result card when a required speaker model is missing.
 - Report a failed export if Cancel arrives during a save, and mark a silent recording complete only after its files are saved.
 - Resume a fully decoded transcript after switching devices without transcribing the recording again.
 - Plan cloud requests and count local usage from the audio actually available when a clip extends past the end of a recording.
