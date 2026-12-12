@@ -10,7 +10,7 @@ from tests.app.test_voice_clone_tab import (
 
 @pytest.mark.parametrize("engine", ["omnivoice", "kokoro"])
 def test_no_synthesis_when_space_disappears_during_install(
-        root, fakes, monkeypatch, engine, tmp_path):
+        root, fakes, monkeypatch, engine, tmp_path, no_dialogs):
     installed = False
 
     def install(**kwargs):
@@ -33,3 +33,5 @@ def test_no_synthesis_when_space_disappears_during_install(
     app.vc_confirm_start_btn.invoke()
     assert installed and fakes["free"] == 0
     assert not fakes["generate"] and not fakes["kokoro"]
+    assert not app.vc_busy
+    assert "Not enough free disk space" in no_dialogs[-1][2]

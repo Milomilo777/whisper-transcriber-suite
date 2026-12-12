@@ -101,6 +101,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Waking a sleeping computer no longer makes an active voice job time out just because the computer was asleep.
 - Generate can retry after losing contact with the voice worker without restarting the app.
 - Use the finished file checks that the offered speech still exists before enabling Play and Save.
+- Speech generation stops with a warning if a model download leaves too little free space for the recording.
 - Voice cloning keeps the confirmed recording even if the source changes before a job starts or resumes.
 - The Windows build check can no longer mistake an open copy for a successful launch or close that copy.
 - Quick start, Transcribe and Live now offer only spoken languages Whisper can use when a Whisper engine is selected.

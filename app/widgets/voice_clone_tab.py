@@ -1684,6 +1684,17 @@ def _generate_kokoro(app: Any, text: str, play_when_done: bool = False) -> None:
                     app.post_to_main(lambda: app.vc_status_var.set(status))
                 tts_kokoro.download(progress_cb=dl, cancel_event=cancel_event)
                 app.post_to_main(lambda: _sync_engine(app))
+                if cancel_event.is_set():
+                    _post_result(app, lambda: _generate_cancelled(app, _kept(plan)))
+                    return
+                if plan is None:  # Preview has no job plan.
+                    ready = _make_plan("kokoro", text, speed, None)
+                else:
+                    ready = plan
+                    ready.installed = True
+                    _replan(ready)
+                if not ready.disk.ok:
+                    raise OSError(_("Not enough free disk space for this text."))
             if plan is not None and plan.job is not None:
                 def speak(piece: str, path: str, on_fraction: Any) -> float:
                     return tts_kokoro.generate(
@@ -1784,6 +1795,10 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                     plan.installed = True
                     plan.device = device
                     _replan(plan)
+                else:
+                    _check_disk(plan)
+                if not plan.disk.ok:
+                    raise OSError(_("Not enough free disk space for this text."))
                 time_high = plan.estimate.time_high
             hint = (_time_hint(plan) if plan is not None else "") or _("time not known yet")
             generating = _("Generating... {time}.", time=hint)
