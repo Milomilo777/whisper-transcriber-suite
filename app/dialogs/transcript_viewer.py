@@ -886,6 +886,7 @@ class TranscriptViewer(tk.Toplevel):
     # None before the first Save, when a hand-edited subtitle can be opened directly.
     _saved_exports: dict[str, viewer_exports.FileStamp] | None = None
     _output_paths: tuple[str, ...] | None = None
+    _confirm_legacy_exports = False
     _registry_key: str | None = None
     # Defaults for a viewer built without __init__ (tests drive _load_segments that way).
     media_path: str | None = None
@@ -914,6 +915,7 @@ class TranscriptViewer(tk.Toplevel):
         allow_media_guess: bool = True,
         initial_segment_index: int | None = None,
         output_paths: list[str] | None = None,
+        confirm_legacy_exports: bool = False,
     ) -> None:
         super().__init__(master)
         self.title(_("Transcript — {name}", name=os.path.basename(json_path)))
@@ -937,6 +939,7 @@ class TranscriptViewer(tk.Toplevel):
 
         self.json_path = json_path
         self._output_paths = tuple(output_paths) if output_paths is not None else None
+        self._confirm_legacy_exports = confirm_legacy_exports
         # macOS: the transcript file as the window's proxy icon in the title bar.
         mac_native.set_title_path(self, json_path)
         # Export next to the JSON -> its stamp, for the ones that still
@@ -3255,6 +3258,19 @@ class TranscriptViewer(tk.Toplevel):
     def _save_changes(self) -> None:
         if not self._dirty:
             return
+        if self._confirm_legacy_exports and self._output_paths is None:
+            # Identical text or timing alone does not prove run membership.
+            # Freeze the approved candidate set before the JSON is written.
+            candidates = {path for path, _formats in viewer_exports.sibling_files(self.json_path)}
+            candidates.update(self._sibling_plan.copy())
+            candidates.update(self._sibling_unchecked.copy())
+            title = _("Save changes  ({shortcut})", shortcut=shortcuts.accel_text("s"))
+            if candidates and not messagebox.askyesno(
+                _("Save changes  ({shortcut})", shortcut=shortcuts.accel_text("s")),
+                title + "?\n\n" + "\n".join(sorted(candidates)), parent=self, default="no",
+            ):
+                candidates.clear()
+            self._output_paths = (self.json_path, *sorted(candidates))
         disk_stamp = _file_stamp(self.json_path)
         if disk_stamp != self._disk_stamp:
             if not messagebox.askyesno(
@@ -3309,8 +3325,9 @@ class TranscriptViewer(tk.Toplevel):
             return
         self._start_scan()
         names = [p for p, _f in viewer_exports.export_files(self.json_path, output_paths)]
-        names.extend(self._sibling_plan.copy())
-        names.extend(self._sibling_unchecked.copy())
+        if output_paths is None:
+            names.extend(self._sibling_plan.copy())
+            names.extend(self._sibling_unchecked.copy())
         with self._export_lock:
             # Registered and listed before the thread exists: an exit that gives up early
             # can still name every file that was waiting.
@@ -4985,6 +5002,7 @@ def open_viewer(
     repaired copy of the source audio. Returns the viewer, or None when
     nothing was opened.
     """
+    manual_selection = json_path is None
     if json_path is None:
         chosen = filedialog.askopenfilename(
             title=_("Open transcript JSON"),
@@ -5006,7 +5024,9 @@ def open_viewer(
     history = getattr(master, "history", None)
     if isinstance(history, HistoryDB):
         try:
-            recorded = history.outputs_for_transcript(json_path)
+            recorded = history.outputs_for_transcript(os.path.normpath(json_path))
+            if recorded is None and os.path.normpath(json_path) != json_path:
+                recorded = history.outputs_for_transcript(json_path)
             if recorded is not None:
                 output_paths = recorded
         except sqlite3.Error:
@@ -5021,6 +5041,8 @@ def open_viewer(
         except tk.TclError:
             alive = False
         if alive:
+            if manual_selection and output_paths is None:
+                existing._confirm_legacy_exports = True
             if output_paths is not None and tuple(output_paths) != existing._output_paths:
                 existing._output_paths = tuple(output_paths)
                 if not existing._export_running and existing._disk_stamp == _file_stamp(json_path):
@@ -5057,4 +5079,5 @@ def open_viewer(
         allow_media_guess=allow_media_guess,
         initial_segment_index=initial_segment_index,
         output_paths=output_paths,
+        confirm_legacy_exports=manual_selection and output_paths is None,
     )

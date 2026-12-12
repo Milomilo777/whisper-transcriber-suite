@@ -23,6 +23,10 @@ DESTRUCTIVE = {
     ("app/app.py", "'Cancel download?'"): "no",
     ("app/dialogs/transcript_viewer.py", "'Discard changes?'"): "no",
     ("app/dialogs/transcript_viewer.py", "'Transcript changed on disk'"): "no",   # overwrite
+    ("app/dialogs/transcript_viewer.py", "'Open in Subtitle Edit'"): "no",        # outdated subtitle
+    ("app/dialogs/transcript_viewer.py", "'Some files were not updated'"): "no",  # burn stale subtitle
+    ("app/dialogs/transcript_viewer.py", "'Rename speaker'"): "no",               # merge speaker identities
+    ("app/dialogs/transcript_viewer.py", "'Save changes  ({shortcut})'"): "no",    # adopt legacy exports
     ("app/dialogs/presets.py", "'Replace preset?'"): "no",
     ("app/dialogs/presets.py", "'Delete preset?'"): "no",
     ("app/services/integrations_service.py", "'Replace .otr file?'"): "cancel",   # Yes replaces

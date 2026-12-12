@@ -211,6 +211,20 @@ def test_listing_miss_after_scan_still_rebuilds(viewer, monkeypatch):
     assert b"Corrected." in Path(viewer.json_path).with_suffix(".srt").read_bytes()
 
 
+def test_a_picker_open_requires_consent_to_adopt_unrecorded_exports(viewer, monkeypatch):
+    prompts = []
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: prompts.append(kw) or False)
+    path = Path(viewer.json_path)
+    previous = path.with_suffix(".srt").read_bytes()
+    viewer._confirm_legacy_exports = True
+    viewer._apply_cue_text(0, "Corrected.", "Edit cue")
+    viewer._save_changes()
+    assert viewer._export_idle.wait(5)
+    assert prompts[0]["default"] == "no"
+    assert b"Corrected." in path.read_bytes()
+    assert path.with_suffix(".srt").read_bytes() == previous
+
+
 def test_distinct_files_do_not_share_a_window_on_case_sensitive_volumes(tmp_path, monkeypatch):
     first, second = tmp_path / "first.json", tmp_path / "other.json"
     first.touch()
