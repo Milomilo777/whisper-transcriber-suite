@@ -14,11 +14,11 @@ REM   1  PyInstaller failure
 REM   2  post-build verification failure (a required file is missing)
 REM   3  smoke launch failure (exe died within 5 seconds)
 
-setlocal EnableDelayedExpansion
+setlocal DisableDelayedExpansion
 
-set REPO=%~dp0
-set DIST=%REPO%dist\WhisperTranscriberSuite
-set EXE=%DIST%\WhisperTranscriberSuite.exe
+set "REPO=%~dp0"
+set "DIST=%REPO%dist\WhisperTranscriberSuite"
+set "EXE=%DIST%\WhisperTranscriberSuite.exe"
 
 if "%1"=="clean" (
     echo [build] Cleaning build\ and dist\ ...
@@ -79,16 +79,13 @@ goto done
 
 :smoke
 echo [build] Launching exe for a 5-second smoke check...
-start "" "%EXE%"
-timeout /T 5 /NOBREAK >nul
-tasklist /FI "IMAGENAME eq WhisperTranscriberSuite.exe" | find /I "WhisperTranscriberSuite.exe" >nul
+python "%REPO%tools\build_smoke.py" "%EXE%"
 if errorlevel 1 (
-    echo [build] Smoke FAILED: process died within 5 seconds.
+    echo [build] Smoke FAILED: could not run the new copy for 5 seconds.
     exit /b 3
 )
-taskkill /IM WhisperTranscriberSuite.exe /F >nul 2>&1
 echo [build] Smoke OK.
 
 :done
-echo [build] Done. Output: %DIST%
+echo [build] Done. Output: "%DIST%"
 exit /b 0
