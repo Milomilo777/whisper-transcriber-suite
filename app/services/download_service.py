@@ -1845,12 +1845,13 @@ class DownloadService:
         # Capture the options before the download or a model load can
         # outlast the selection. Only the Download tab trims this file.
         primary = tasks_to_enqueue[0]
+        primary.auto_transcribe = bool(app.app_config.get("auto_transcribe_after_download"))
         if app.__dict__.get("transcribe_lang_var") is not None:
             primary.transcribe_language = app._selected_transcribe_language()
         if app.app_config.get("translate_to_english"):
             reason = app._translate_unsupported_reason()
             if reason:
-                if make_subbed or app.app_config.get("auto_transcribe_after_download"):
+                if make_subbed or primary.auto_transcribe:
                     app.log(f"English translation skipped for this file: {reason}")
             else:
                 primary.translate_to_english = True
@@ -1866,6 +1867,7 @@ class DownloadService:
             self._enqueue_smtv_siblings_async(
                 smtv_episode,
                 make_subbed_video=make_subbed,
+                auto_transcribe=primary.auto_transcribe,
                 transcribe_language=primary.transcribe_language,
                 translate_to_english=primary.translate_to_english,
                 mode=mode,
@@ -2241,7 +2243,7 @@ class DownloadService:
     def _enqueue_smtv_siblings_async(
         self, episode: smtv_mod.SmtvEpisode, *,
         make_subbed_video: bool = False, transcribe_language: str | None = None,
-        translate_to_english: bool = False, **kwargs: Any,
+        translate_to_english: bool = False, auto_transcribe: bool | None = None, **kwargs: Any,
     ) -> None:
         """Build the other parts' tasks on a worker thread, then queue them on
         the Tk thread (the main window stayed frozen while every part page
@@ -2259,6 +2261,7 @@ class DownloadService:
                 return
             for t in tasks:
                 t.make_subbed_video = make_subbed_video
+                t.auto_transcribe = auto_transcribe
                 t.transcribe_language = transcribe_language
                 t.translate_to_english = translate_to_english
                 app.download_queue.append(t)
@@ -4329,11 +4332,11 @@ class DownloadService:
                     size_str = "?"
             # "Make subtitled video" always transcribes: its SRT is what the
             # burn stage needs (an SMTV article .txt has no timings).
+            auto_transcribe = getattr(task, "auto_transcribe", None)
+            if auto_transcribe is None:
+                auto_transcribe = app.app_config.get("auto_transcribe_after_download")
             if (
-                (
-                    app.app_config.get("auto_transcribe_after_download")
-                    or getattr(task, "make_subbed_video", False)
-                )
+                (auto_transcribe or getattr(task, "make_subbed_video", False))
                 and saved_path
                 and not getattr(task, "caption_only", False)
                 and not chain_error

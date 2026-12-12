@@ -6384,6 +6384,7 @@ class App(tk.Tk):
             make_subbed_video=getattr(task, "make_subbed_video", False),
         )
         copy.transcribe_language = getattr(task, "transcribe_language", None)
+        copy.auto_transcribe = getattr(task, "auto_transcribe", None)
         copy.translate_to_english = getattr(task, "translate_to_english", False)
         # The unfinished files of a failed run are that run's own: the re-run continues them
         # instead of refusing them as someone else's (ADR 0019).

@@ -35,6 +35,7 @@ def test_second_link_does_not_transcribe_first_download(tmp_path, monkeypatch):
     assert not app.auto_transcribe_var.get()
     service.enqueue_from_form()
     first, = app.download_queue
+    assert first.auto_transcribe is False
     app.download_current = first
     first.status = "running"
 
@@ -47,3 +48,6 @@ def test_second_link_does_not_transcribe_first_download(tmp_path, monkeypatch):
 
     app.enqueue_transcription_from_download.assert_not_called()
     assert first.status == "finished"
+    app.download_service = service
+    main.App._rerun_download(app, first)
+    assert app.download_queue[-1].auto_transcribe is False
