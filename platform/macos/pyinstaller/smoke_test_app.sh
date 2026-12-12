@@ -16,7 +16,7 @@
 #      the packaged app silently fell back to a missing "yt-dlp" on PATH).
 #
 # Usage: bash platform/macos/pyinstaller/smoke_test_app.sh [app] [python-with-repo-deps] [model-slug]
-# The user's WhisperTranscriberSuite config.json is backed up and restored.
+# All smoke settings belong to this run, even if the caller selected a profile.
 set -euo pipefail
 cd "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../.." && pwd)"
 REPO="$PWD"
@@ -30,19 +30,16 @@ TOOLS="$APP/Contents/Frameworks/bin"
 # The path the app itself resolves at runtime via core.paths.bundled_binary()
 # (core.paths.resource_base() = dirname(sys.executable) = Contents/MacOS/).
 RUNTIME_BIN="$APP/Contents/MacOS/bin"
-CFG_DIR="$HOME/Library/Application Support/WhisperTranscriberSuite"
 LOG_DIR="$HOME/Library/Logs/WhisperTranscriberSuite"
 WORK="$(mktemp -d)"
+export WTS_PROFILE_DIR="$WORK/profile"
 fail=0
 
 cleanup() {
   pkill -f "$APP/Contents/MacOS/" 2>/dev/null || true
-  if [ -f "$WORK/config.json.bak" ]; then cp "$WORK/config.json.bak" "$CFG_DIR/config.json"; fi
   rm -rf "$WORK"
 }
 trap cleanup EXIT
-mkdir -p "$CFG_DIR"
-[ -f "$CFG_DIR/config.json" ] && cp "$CFG_DIR/config.json" "$WORK/config.json.bak"
 
 echo "== 1. test media (say + bundled ffmpeg)"
 SENTENCE="The quick brown fox jumps over the lazy dog. Whisper Transcriber Suite is now running on a Mac."

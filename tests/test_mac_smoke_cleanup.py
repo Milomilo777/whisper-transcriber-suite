@@ -68,17 +68,19 @@ pkill() { :; }
 kill() { :; }
 cp() {
     if [[ "$1" == "$USER_CONFIG" ]]; then
+        touch "$HOME/backup-attempt"
         : > "$2"  # The destination opened, but its first write failed.
         return 1
     fi
     command cp "$@"
 }
-""" + setup, encoding="utf-8",
+""" + setup + "\nexit 32\n", encoding="utf-8",
     )
     result = subprocess.run(
         ["/bin/bash", str(harness)], cwd=tmp_path, capture_output=True, timeout=5,
         env={"HOME": str(tmp_path), "TMPDIR": str(tmp_path), "PATH": "/usr/bin:/bin",
              "USER_CONFIG": str(config)},
     )
-    assert result.returncode != 0
+    assert result.returncode == 32
+    assert not (tmp_path / "backup-attempt").exists()
     assert config.read_bytes() == original
