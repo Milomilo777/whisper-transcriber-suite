@@ -27,3 +27,4 @@ def test_failed_resume_does_not_leave_the_row_running(monkeypatch):
     service._poll_once()
 
     assert task.status in {"paused", "error"}
+    assert task.paused

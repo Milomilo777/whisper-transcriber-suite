@@ -117,6 +117,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Finishing or resuming a transcription no longer erases newer progress saved by another worker on the same recording.
 - Successful runs now remove their own saved progress on drives that do not provide file IDs.
 - A switch from GPU to CPU now shows a warning even when the first CPU attempt fails before reporting progress.
+- Let users retry Pause or Resume when the worker command fails to send.
 - Stop the subtitled video timer when History cannot record the linked transcription.
 - Respect the lower CPU job limit after parallel GPU workers fall back to the CPU.
 - Run one local Parakeet transcription at a time on the CPU in Automatic mode.

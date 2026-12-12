@@ -2624,6 +2624,15 @@ class TranscriptionService:
                         app.log(event.get("message", "Worker error"))
                     if dispatch_failed and worker in app.workers and worker["task"] is None:
                         self.retire_worker(worker)
+                elif event_type == "control_send_failed":
+                    task = worker.get("task")
+                    if (task is not None and not self._is_stale_task_event(worker, event)
+                            and worker.get("last_control_ticket") == event.get("ticket")
+                            and task.status in ("running", "paused")):
+                        task.paused = event["action"] == "resume"
+                        task.status = "paused" if task.paused else "running"
+                        app.log(event["message"])
+                        app.refresh()
                 elif event_type == "control_applied":
                     # An id-bearing control was honoured. Delayed means the worker
                     # parked it briefly because it arrived before its transcribe
@@ -3250,10 +3259,8 @@ class TranscriptionService:
         """Fire-and-forget a control command (cancel/pause/resume) to a
         worker's stdin from a daemon thread.
 
-        Unlike _dispatch_command_async this does NOT mark the task as
-        errored on a failed write: the caller has already set the UI
-        state, and a dead worker is handled by the liveness watchdog /
-        worker_exit event. We only log.
+        Restore the previous pause state if the latest control cannot
+        be sent. Cancel has its own deadline and stays terminal.
         """
         msg = json.dumps(command) + "\n"
         worker_id = worker.get("id", "?")
@@ -3261,6 +3268,7 @@ class TranscriptionService:
         # reach the worker in that order whatever the writer threads do.
         target = self._send_target(worker)
         ticket = self._take_send_ticket(target)
+        worker["last_control_ticket"] = ticket
         pending = None
         if command.get("action") == "cancel":
             import time as _time
@@ -3273,10 +3281,20 @@ class TranscriptionService:
                     or current["task"] is not pending["task"]):
                 worker["pending_cancel_send"] = pending
 
+        def failed(error: Exception) -> None:
+            if command.get("action") in ("pause", "resume"):
+                self.app.worker_events.put({
+                    "event": "control_send_failed", "_worker_id": worker_id,
+                    "_token": target["token"], "ticket": ticket,
+                    "task_id": command.get("task_id"), "action": command["action"],
+                    "message": f"Could not send {command['action']}: {error}",
+                })
+
         def _send() -> None:
             try:
                 self._ordered_stdin_write(target, ticket, msg)
             except Exception as e:  # noqa: BLE001
+                failed(e)
                 logger.warning(
                     "control %r to worker %s failed: %s",
                     command.get("action"), worker_id, e,
@@ -3291,9 +3309,11 @@ class TranscriptionService:
                 name=f"control-w{worker_id}",
                 daemon=True,
             ).start()
-        except BaseException:
+        except BaseException as exc:
             self._pass_send_turn(target, ticket)
-            raise
+            if not isinstance(exc, Exception):
+                raise
+            failed(exc)
 
     def send_control(self, task: Any, action: str) -> bool:
         """Send cancel/pause/resume to the worker running ``task``.
