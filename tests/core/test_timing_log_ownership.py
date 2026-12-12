@@ -7,9 +7,14 @@ import pytest
 from tools import word_timing_gate as gate
 
 
-def test_foreign_log_without_final_newline_survives_refusal(tmp_path, monkeypatch):
+@pytest.mark.parametrize("original", [
+    b'{"session": 1}\n{"text": "final transcript"}',
+    b'{"type":"manifest","id":"other"}\n{"type":',
+    b'{"session": 1}',
+    b'{"text":',
+])
+def test_foreign_log_without_final_newline_survives_refusal(tmp_path, monkeypatch, original):
     output = tmp_path / "results.jsonl"
-    original = b'{"session": 1}\n{"text": "final transcript"}'
     output.write_bytes(original)
     model = tmp_path / "model"
     model.mkdir()
@@ -29,3 +34,11 @@ def test_foreign_log_without_final_newline_survives_refusal(tmp_path, monkeypatc
     with pytest.raises(ValueError):
         gate.run(args)
     assert output.read_bytes() == original
+
+
+def test_complete_last_record_only_needs_a_newline(tmp_path):
+    output = tmp_path / "results.jsonl"
+    original = b'{"type":"manifest","id":"trial"}\n{"type":"end","manifest_id":"trial"}'
+    output.write_bytes(original)
+    assert gate.read_records(output, repair_tail=True)[-1]["type"] == "end"
+    assert output.read_bytes() == original + b'\n'

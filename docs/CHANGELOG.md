@@ -216,6 +216,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep one date for the whole export so chapters stay with the transcript when a save crosses midnight.
 - Keep finished cloud speech in the recovery folder if partial subtitles cannot be saved beside the recording. Report the saved location only after writing succeeds.
 - Keep transcripts and chapters restored while an export is running, even if a writer fails.
+- Keep unrelated logs intact when resuming word timing checks and preserve a complete last line.
+- Keep Windows build cleanup in the right folder when its name contains an exclamation mark.
 - Keep a user-added sitecustomize.py beside the Windows launcher during uninstall.
 - Prevent files left by an earlier Windows build from entering the installer or portable archive.
 - Stop a Windows build if it cannot enter the package folder, keeping unrelated folders safe.
