@@ -21,6 +21,7 @@ def test_file_replaced_after_disabling_watcher_is_not_queued(tmp_path):
     app.app_config["watched_folder_enabled"] = False
     App._restart_watched_folder(app)
     observer.stop.assert_called_once()
+    assert not app._watched_pending
     path.unlink()
     path.write_bytes(b"another recording")
     ready.pop()()
@@ -29,3 +30,4 @@ def test_file_replaced_after_disabling_watcher_is_not_queued(tmp_path):
         callback()
 
     assert app.queue == []
+    assert not ready
