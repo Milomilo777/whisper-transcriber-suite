@@ -519,7 +519,10 @@ def segments_from_json(text: str) -> list[dict[str, Any]]:
     payload = json.loads(text)
     if not isinstance(payload, list):
         raise ValueError("a transcript JSON is a list of segments")
-    return [item for item in payload if isinstance(item, dict)]
+    segments = [item for item in payload if isinstance(item, dict)]
+    if payload and not segments:
+        raise ValueError("The transcript contains no segment records.")
+    return segments
 
 
 def _names(paths: list[str]) -> str:

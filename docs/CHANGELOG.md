@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Open in Subtitle Edit uses the latest saved JSON when creating a new SRT.
 - Preserve notes stored between cues when saving a mixed transcript JSON file.
 - A temporary read error after a successful recovery save no longer prevents later progress from being saved.
 - Opening another window leaves command-line transcriptions running. A temporary database lock at startup no longer disables History for the session.

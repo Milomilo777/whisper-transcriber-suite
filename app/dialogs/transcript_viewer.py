@@ -2857,16 +2857,17 @@ class TranscriptViewer(tk.Toplevel):
 
     def _segments_on_disk(self) -> list[dict[str, Any]] | None:
         """The segments as saved in the JSON (the viewer's may hold unsaved edits)."""
-        if not self._dirty:
-            return self.segments
+        # A clean window can still be older than the file.
         try:
             with open(self.json_path, "r", encoding="utf-8-sig") as f:
-                payload = json.load(f)
-        except (OSError, ValueError):
+                return viewer_exports.segments_from_json(f.read())
+        except (OSError, ValueError, RecursionError) as exc:
+            if (isinstance(exc, FileNotFoundError) and not self._dirty
+                    and self.segments and "_disk_stamp" not in self.__dict__):
+                return self.segments  # Standalone cues with no backing JSON.
+            show_error(self, _("Export failed"), _("Could not write a subtitle file for Subtitle Edit."),
+                       detail=str(exc))
             return None
-        if not isinstance(payload, list):
-            return None
-        return [item for item in payload if isinstance(item, dict)]
 
     def _export_srt_for_subtitle_edit(self) -> str | None:
         """Write ``<json name>.srt`` from the saved transcript; its path, or None."""
