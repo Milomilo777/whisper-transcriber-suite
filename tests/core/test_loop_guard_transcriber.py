@@ -118,6 +118,32 @@ def _longest_run(segs: list[dict[str, Any]]) -> int:
     return best
 
 
+@pytest.mark.parametrize("during_slice", [False, True])
+def test_restart_never_splices_a_replacement_file(t, monkeypatch, tmp_path, during_slice):
+    from core.task import TranscriptionTask
+
+    audio = tmp_path / "lecture.wav"
+    audio.write_bytes(b"original")
+    engine = Engine([Seg(0, 1, "first"), *run_of("echo", 1, 8), Seg(9, 10, "original")],
+                    [Seg(0, 2, "replacement")])
+    slices, written = _wire(t, monkeypatch, tmp_path, engine)
+    target, name = (t, "_slice_audio_from") if during_slice else (engine, "transcribe")
+    original = getattr(target, name)
+
+    def replace(*args, **kwargs):
+        result = original(*args, **kwargs)
+        audio.write_bytes(b"replacement")
+        return result
+
+    monkeypatch.setattr(target, name, replace)
+    task = TranscriptionTask(str(audio))
+    task.language = "en"
+    t.transcribe(task)
+    assert len(engine.calls) == 1 and len(slices) == int(during_slice)
+    assert written["segs"][-1]["text"] == "original"
+    assert not (tmp_path / "slice0.wav").exists()
+
+
 def test_loop_restarts_without_conditioning_and_pinned_language(t, monkeypatch, tmp_path):
     from core.task import TranscriptionTask
 

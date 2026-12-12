@@ -49,7 +49,7 @@ from . import vad_window as _vad_window
 from ._proc import new_session_kwargs
 from .config import effective_word_timestamps, load_config
 from .model_manager import DownloadCancelled, ensure_model
-from .paths import bundled_binary, render_filename_template as _render_filename_template
+from .paths import audio_input_guard, bundled_binary, render_filename_template as _render_filename_template
 from .task import TranscriptionTask, task_output_stem
 from .writers import (
     FORMAT_EXTENSIONS,
@@ -860,6 +860,7 @@ def _loop_guard_restart(
     offset: float,
     language: str,
     temp_files: list[str],
+    check_input: Callable[[], None] = lambda: None,
 ) -> Callable[[float], Iterator[Any]]:
     """Restart callback for :func:`core.loop_guard.guard_repeats`.
 
@@ -872,8 +873,10 @@ def _loop_guard_restart(
     """
     def restart(at: float) -> Iterator[Any]:
         rel = max(0.0, float(at) - offset)
+        check_input()
         sliced = _slice_audio_from(audio_path, rel, _checkpoint.scratch_dir())
         temp_files.append(sliced)
+        check_input()
         kwargs = dict(transcribe_kwargs)
         kwargs["condition_on_previous_text"] = False
         # Mixed-language audio keeps per-stretch detection: pinning one
@@ -1403,15 +1406,6 @@ def _guarded_segment_to_dict(
         payload["suspect"] = True
         payload["suspect_reason"] = reason
     return payload
-
-
-def _decode_input_stamp(path: str) -> tuple[int, int, int, int, int] | None:
-    """Identify the actual decoder input, including a prepared audio file."""
-    try:
-        st = os.stat(path)
-    except OSError:
-        return None
-    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
 
 
 def _rescue_collapsed(
@@ -4194,7 +4188,7 @@ def transcribe(
             )
             # faster-whisper runs the VAD inside transcribe(), before it
             # returns the lazy iterator, so the window scope covers it.
-            decode_stamp = _decode_input_stamp(audio_path) if clip is None else None
+            check_decode_input = audio_input_guard(audio_path, require_stamp=True)
             with _vad_window.windowed_vad(_vad_window_seconds()):
                 segments, info = runner.transcribe(audio_path, **transcribe_kwargs)
         except BaseException as exc:
@@ -4269,7 +4263,7 @@ def transcribe(
             restart=(
                 None if use_batched else _loop_guard_restart(
                     runner, audio_path, transcribe_kwargs, _ts_offset,
-                    detected_lang_so_far, _guard_tmp,
+                    detected_lang_so_far, _guard_tmp, check_decode_input,
                 )
             ),
             on_event=lambda m: log(m, log_cb),
@@ -4377,15 +4371,11 @@ def transcribe(
             # ADR 0017: read collapsed windows and long silent-looking gaps again, whole-file
             # runs only, while the decoded input (a denoised temp file) still exists.
             if clip is None and segments_data and not task.cancelled:
-                def check_rescue_input() -> None:
-                    if decode_stamp is None or _decode_input_stamp(audio_path) != decode_stamp:
-                        raise OSError("the source file changed or could not be verified")
-
                 rescued_segments = _rescue_collapsed(
                     task, segments_data, audio_path, transcribe_kwargs, want_words,
                     detected_lang_so_far, float(getattr(info, "duration", 0.0) or 0.0), log_cb,
                     before_piece=lambda: _wait_while_paused(task, meter),
-                    check_input=check_rescue_input,
+                    check_input=check_decode_input,
                 )
                 _enforce_audio_end(task, rescued_segments, log_cb=log_cb)
                 segments_data = rescued_segments
@@ -5460,6 +5450,7 @@ def resume_transcription(
             runner.before_retry = _save_before_retry
 
             _clue_phase(task, "worker.language")
+            check_decode_input = audio_input_guard(transcribe_slice, require_stamp=True)
             with _vad_window.windowed_vad(_vad_window_seconds()):
                 new_segments_iter, info = runner.transcribe(
                     transcribe_slice, **transcribe_kwargs
@@ -5486,7 +5477,7 @@ def resume_transcription(
                     None if use_batched else _loop_guard_restart(
                         runner, transcribe_slice, transcribe_kwargs, 0.0,
                         cp_language or str(getattr(info, "language", "") or ""),
-                        guard_tmp,
+                        guard_tmp, check_decode_input,
                     )
                 ),
                 on_event=lambda m: log(m, log_cb),

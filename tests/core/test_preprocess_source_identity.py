@@ -21,6 +21,27 @@ def _record(path, sample, mtime_ns):
     os.utime(path, ns=(mtime_ns, mtime_ns))
 
 
+@pytest.mark.parametrize("kind", ["denoise", "demucs"])
+def test_a_parallel_cache_hit_is_not_a_source_replacement(tmp_path, monkeypatch, kind):
+    from core.paths import audio_input_guard
+
+    process = _processor(monkeypatch, tmp_path, kind)
+    source = tmp_path / "lecture.wav"
+    _record(source, b"\x10\x00", 1_700_000_000_100_000_000)
+    cached = Path(process(str(source)))
+    assert cached != source
+    os.utime(cached, (1_700_000_000, 1_700_000_000))
+    check = audio_input_guard(str(cached), require_stamp=True)
+    assert Path(process(str(source))) == cached
+    assert cached.stat().st_mtime != 1_700_000_000
+    check()
+    replacement = tmp_path / "other.wav"
+    _record(replacement, b"\x20\x00", 1_700_000_002_100_000_000)
+    replacement.replace(cached)
+    with pytest.raises(OSError):
+        check()
+
+
 def _processor(monkeypatch, tmp_path, kind):
     # Replace the expensive audio operations with a lossless copy. Both
     # cache lookups and publication use the production paths.
