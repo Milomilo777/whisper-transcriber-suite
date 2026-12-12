@@ -1,5 +1,6 @@
 """Single-line viewer searches should still work after applying a QC suggestion."""
 import json
+import unicodedata
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -7,7 +8,35 @@ import pytest
 
 from app.dialogs import transcript_viewer as tv
 from core import subtitle_qc
+from core.search import replace_folded
 from core.writers import json_writer
+
+
+@pytest.mark.parametrize("form", ["NFC", "NFD"])
+@pytest.mark.parametrize("query_form", ["NFC", "NFD"])
+def test_folded_replacement_requires_whole_hangul_syllables(form, query_form, monkeypatch):
+    text = unicodedata.normalize(form, "한 하")
+    needle = unicodedata.normalize(query_form, "하")
+    expected = unicodedata.normalize(form, "한 X")
+    assert replace_folded(text, needle, "X") == (expected, 1)
+    dialog = tv.FindReplaceDialog.__new__(tv.FindReplaceDialog)
+    dialog.viewer = Mock(segments=[{"text": text}])
+    dialog.find_var = SimpleNamespace(get=lambda: needle)
+    dialog.replace_var = SimpleNamespace(get=lambda: "X")
+    dialog.case_var = SimpleNamespace(get=lambda: False)
+    dialog.find_next = Mock()
+    dialog.last_match_idx = dialog.last_match_pos = 0
+    dialog.replace_current()
+    dialog.viewer._apply_cue_text.assert_not_called()
+    dialog.last_match_pos = text.index(" ") + 1
+    dialog.replace_current()
+    assert dialog.viewer._apply_cue_text.call_args.args[1] == expected
+    monkeypatch.setattr(tv.messagebox, "showinfo", Mock())
+    dialog.replace_all()
+    assert dialog.viewer._apply_edit.call_args.args[0][0]["text"] == expected
+    if form == query_form == "NFD":
+        assert dialog._search(text, needle) == (0, 2)
+        assert replace_folded(text, needle, "X", exact=True) == ("X\u11ab X", 2)
 
 
 def _open_viewer(path, query=""):

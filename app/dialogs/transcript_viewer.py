@@ -4469,6 +4469,7 @@ class EditTimestampDialog(tk.Toplevel):
 
 def _cue_matches(
     text: str, needle: str, start: int, exact: bool,
+    *, for_edit: bool = False,
 ) -> Iterator[tuple[int, int]]:
     """Match the displayed phrase but return offsets in the original cue."""
     offsets = None
@@ -4481,24 +4482,25 @@ def _cue_matches(
             start = bisect_left(offsets, start)
         text = text.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
         needle = needle.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
-    while (span := find_folded_span(text, needle, start, exact=exact)) is not None:
+    while (span := find_folded_span(text, needle, start, exact=exact, for_edit=for_edit)) is not None:
         start = span[1]
         yield span if offsets is None else (offsets[span[0]], offsets[span[1]])
 
 
 def _segment_matches(
     seg: dict[str, Any], needle: str, start: int, exact: bool,
+    *, for_edit: bool = False,
 ) -> Iterator[tuple[int, int]]:
     """Map a folded match back to a cue with a generated zero-space wrap."""
     raw = _seg_text(seg, subtitle=True)
     flat = _seg_text(seg)
     if exact or raw == flat or "\r" in needle or "\n" in needle:
-        yield from _cue_matches(raw, needle, start, exact)
+        yield from _cue_matches(raw, needle, start, exact, for_edit=for_edit)
         return
     split = raw.index("\n")
     # A match starting at the break starts after the LF. One ending at
     # that same offset ends before it. Only a crossing match consumes it.
-    for begin, end in _cue_matches(flat, needle, start - int(start > split), False):
+    for begin, end in _cue_matches(flat, needle, start - int(start > split), False, for_edit=for_edit):
         yield begin + int(begin >= split), end + int(end > split)
 
 
@@ -4654,7 +4656,7 @@ class FindReplaceDialog(tk.Toplevel):
         """
         parts = []
         last = 0
-        for begin, end in _cue_matches(text, needle, 0, case_sensitive):
+        for begin, end in _cue_matches(text, needle, 0, case_sensitive, for_edit=True):
             parts.extend((text[last:begin], replacement))
             last = end
         parts.append(text[last:])
@@ -4672,7 +4674,7 @@ class FindReplaceDialog(tk.Toplevel):
         seg = segments[self.last_match_idx]
         text = _seg_text(seg, subtitle=True)
         pos = max(0, self.last_match_pos)
-        m = next(_segment_matches(seg, needle, pos, self.case_var.get()), None)
+        m = next(_segment_matches(seg, needle, pos, self.case_var.get(), for_edit=True), None)
         if m is None or m[0] != pos:
             # The text changed since the match was found: find it again.
             self.find_next()
@@ -4697,7 +4699,7 @@ class FindReplaceDialog(tk.Toplevel):
             text = _seg_text(seg, subtitle=True)
             parts = []
             last = 0
-            for begin, end in _segment_matches(seg, needle, 0, case_sensitive):
+            for begin, end in _segment_matches(seg, needle, 0, case_sensitive, for_edit=True):
                 parts.extend((text[last:begin], replacement))
                 last = end
             parts.append(text[last:])

@@ -438,7 +438,8 @@ def _split_edges(needle: str, casefold: bool) -> tuple[str, str, str]:
 
 
 def find_folded_span(
-    text: str, needle: str, start: int = 0, *, casefold: bool = True, exact: bool = False
+    text: str, needle: str, start: int = 0, *, casefold: bool = True, exact: bool = False,
+    for_edit: bool = False,
 ) -> tuple[int, int] | None:
     """The first match of *needle* in *text* at or after original offset *start*.
 
@@ -467,7 +468,8 @@ def find_folded_span(
     best = min((h for h in hits if h is not None), default=None)
     # Explicitly typed jamo can also target the letters of a raw syllable.
     # Prefer the complete folded span (including its marks) on a tie.
-    if "\u1100" <= needle[-1] <= "\u11ff":
+    # A partial syllable is useful for Find but removing it would orphan a jamo.
+    if not for_edit and "\u1100" <= needle[-1] <= "\u11ff":
         literal = _literal_span(text, needle, start, casefold)
         if literal and (best is None or literal[0] < best[0]):
             return literal
@@ -550,7 +552,7 @@ def replace_folded(
     pieces: list[str] = []
     last = pos = count = 0
     while True:
-        span = find_folded_span(text, needle, pos, casefold=casefold, exact=exact)
+        span = find_folded_span(text, needle, pos, casefold=casefold, exact=exact, for_edit=True)
         if span is None:
             break
         pieces.append(text[last:span[0]])
