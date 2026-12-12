@@ -124,6 +124,29 @@ def test_already_downloaded_requires_the_original_file(service, tmp_path, monkey
     svc.app.enqueue_transcription_from_download.assert_not_called()
 
 
+def test_reused_file_replaced_during_wait_cannot_refresh_its_identity(service, tmp_path, monkeypatch):
+    svc, task = service
+    path = tmp_path / "Clip.mp4"
+    path.write_bytes(b"original")
+    key = ds.download_guard.norm(str(path))
+    original = ds._media_stamp(str(path))
+    task.completed_media = {key: original}
+    monkeypatch.setattr(svc, "_plan_pass", lambda *_: None)
+
+    def wait():
+        path.write_bytes(b"different recording during wait")
+        return 0
+
+    line = f"[download] {path} has already been downloaded"
+    proc = SimpleNamespace(stdout=iter([line]), wait=wait)
+    monkeypatch.setattr(ds.subprocess, "Popen", lambda *args, **kwargs: proc)
+    with pytest.raises(ds.DownloadRefused):
+        svc._run_media_process(task, ["yt-dlp", "--", task.url], 1)
+    assert task.completed_media[key] == original
+    assert str(path) not in task.created_paths
+    assert path.read_bytes() == b"different recording during wait"
+
+
 def test_replaced_download_before_delivery_is_not_transcribed(service, tmp_path, monkeypatch):
     svc, task = service
     path = tmp_path / "Clip.mp4"

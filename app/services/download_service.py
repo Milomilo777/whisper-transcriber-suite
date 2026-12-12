@@ -3836,6 +3836,7 @@ class DownloadService:
         convert_open: str | None = None        # audio file being written, not yet complete
         pairs: list[tuple[str, str]] = []      # (source, audio file) per extracted item
         sources: list[str] = []                # sources this run downloaded in audio mode
+        reused: dict[str, list[int]] = {}
         # Iterate THIS run's stdout/wait, never the shared task.process
         # attribute: a pause+resume can assign a newer run's Popen to
         # task.process while this loop is still draining, and
@@ -3891,6 +3892,7 @@ class DownloadService:
                     elif kind[0] == "already":
                         convert_open = None
                         last_source = path
+                        reused[path] = resume_stamps[download_guard.norm(path)]
                         # A restart has no in-memory list of the last run's
                         # sources. Preserve only the verified ones on retry.
                         if download_guard.norm(path) in resumed_paths:
@@ -3927,6 +3929,14 @@ class DownloadService:
         if task.process is proc:
             task.process = None
         stopped = bool(return_code) or _stop_requested(task, generation)
+        # There may be more output and a long wait after an "already"
+        # line. Never give the original claim a replacement's identity.
+        for path, expected in reused.items():
+            current = _media_stamp(path)
+            # The merger can legitimately consume an intermediate stream.
+            if current is not None and current != expected:
+                _drop_path(created, path)
+                refused = refused or path
         if refused is None:
             # Never stamp a restored source as ours on failure, or adopt it
             # as a completed file when the converter exits successfully.
