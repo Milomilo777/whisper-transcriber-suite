@@ -672,11 +672,14 @@ class Job:
             raise RuntimeError(f"{len(self.pending())} piece(s) are not finished yet")
         params = None
         total_frames = 0
+        digests: dict[int, str] = {}
         for i in self.spoken():
-            if not _wav_complete(self.piece_path(i), self.done[i].frames, self.done[i].sha256):
+            if not _wav_complete(self.piece_path(i), self.done[i].frames):
                 self._drop(i)
                 raise RuntimeError(f"piece {i + 1} changed on disk; press Generate again "
                                    "to speak that piece again")
+            # Legacy progress records have only lengths. Pin their bytes now.
+            digests[i] = self.done[i].sha256 or synthetic_audio.sha256_file(self.piece_path(i))
             _frames, p = _wav_frames(self.piece_path(i))
             if params is None:
                 params = p
@@ -701,19 +704,32 @@ class Job:
                 out.setsampwidth(width)
                 out.setframerate(rate)
                 for i in self.spoken():
-                    with wave.open(str(self.piece_path(i)), "rb") as src:
-                        while True:
-                            block = src.readframes(_COPY_FRAMES)
-                            if not block:
-                                break
-                            out.writeframes(block)
+                    # Hash exactly what the join will consume. Opening the
+                    # public name again after verification lets a replacement
+                    # with the same frame count silently change the speech.
+                    with tempfile.SpooledTemporaryFile(max_size=8 << 20, dir=self.folder) as take:
+                        digest = hashlib.sha256()
+                        with self.piece_path(i).open("rb") as source:
+                            for chunk in iter(lambda: source.read(1 << 20), b""):
+                                digest.update(chunk)
+                                take.write(chunk)
+                        if digest.hexdigest() != digests[i]:
+                            self._drop(i)
+                            raise RuntimeError(f"piece {i + 1} changed on disk; press Generate again "
+                                               "to speak that piece again")
+                        take.seek(0)
+                        with wave.open(take, "rb") as src:
+                            if (src.getnchannels(), src.getsampwidth(), src.getframerate()) != params:
+                                raise RuntimeError(f"piece {i + 1} has another audio format than piece 1")
+                            while block := src.readframes(_COPY_FRAMES):
+                                out.writeframes(block)
             synthetic_audio.tag_wav(tmp)
             frames, _p = _wav_frames(Path(tmp))
             if frames != total_frames:
                 raise RuntimeError(f"joined file has {frames} frames, expected {total_frames}")
             if synthetic_audio.read_info(tmp).get("ICMT") != synthetic_audio.AI_COMMENT:
                 raise RuntimeError("joined file lost its AI-generated tag")
-            digest = synthetic_audio.sha256_file(tmp)
+            output_digest = synthetic_audio.sha256_file(tmp)
             synthetic_audio._replace_with_retry(tmp, str(self.output_path))
             _fsync_file(self.output_path)  # on disk before the pieces go
             if on_joined is not None:
@@ -724,7 +740,7 @@ class Job:
                 "revision": revision,
                 "version": _PROGRESS_VERSION, "key": self.key,
                 "pieces": self._piece_hashes(), "frames": total_frames,
-                "sha256": digest,
+                "sha256": output_digest,
                 "audio_seconds": audio_seconds,
                 "updated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             })

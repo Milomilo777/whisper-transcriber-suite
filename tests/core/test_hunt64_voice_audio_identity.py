@@ -33,6 +33,33 @@ def test_resume_does_not_splice_an_unrelated_take(tmp_path, monkeypatch):
         assert joined.readframes(len(wrong) // 2) != wrong
 
 
+def test_join_cannot_use_a_substituted_piece_after_preflight(tmp_path, monkeypatch):
+    monkeypatch.setitem(tts_job.PIECE_CHARS, "kokoro", 60)
+    job = _open(tmp_path)
+    engine = FakeEngine()
+    for index in job.pending():
+        job.record(index, engine(job.pieces[index], str(job.piece_path(index)), lambda f: None))
+    last = job.spoken()[-1]
+    assert last > 0
+    job.output_path.write_bytes(b"earlier recording")
+    write = wave.Wave_write.writeframes
+    swapped = []
+
+    def swap_during_first_piece(writer, frames):
+        if not swapped:
+            swapped.append(True)
+            _replace_audio(job.piece_path(last))
+        return write(writer, frames)
+
+    monkeypatch.setattr(wave.Wave_write, "writeframes", swap_during_first_piece)
+    with pytest.raises(RuntimeError, match=f"piece {last + 1}"):
+        job.join()
+    assert swapped and job.pending() == [last]
+    assert _open(tmp_path).pending() == [last]
+    assert job.piece_path(0).is_file() and not job.finished_path.exists()
+    assert job.output_path.read_bytes() == b"earlier recording"
+
+
 @pytest.mark.parametrize("extra_frames", [0, -1, 1])
 def test_finished_offer_rejects_an_unrelated_take(tmp_path, monkeypatch, extra_frames):
     monkeypatch.setitem(tts_job.PIECE_CHARS, "kokoro", 60)
