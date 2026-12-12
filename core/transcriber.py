@@ -1710,7 +1710,9 @@ def _audio_input(task: TranscriptionTask) -> str:
 
 def _source_before_processing(task: TranscriptionTask) -> os.stat_result | None:
     """Use the run's observation if available, including across model loading."""
-    observed = getattr(task, "source_identity", None)
+    observed = getattr(task, "checkpoint_source_stat", None)
+    if observed is None:
+        observed = getattr(task, "source_identity", None)
     if isinstance(observed, os.stat_result) and observed.st_mtime_ns is not None:
         return observed
     try:
@@ -1722,10 +1724,14 @@ def _source_before_processing(task: TranscriptionTask) -> os.stat_result | None:
 def _check_processed_source(task: TranscriptionTask, before: os.stat_result | None) -> None:
     # A processor can fall back to the original path. If a new recording
     # now occupies it, do not send it to the decoder under the old job.
-    if before is None:
+    selected = getattr(task, "source_identity", None)
+    has_selection = isinstance(selected, tuple) and len(selected) == 3
+    if before is None and not has_selection:
         return
     now = os.stat(task.file_path)
-    if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (
+    if has_selection and selected != (now.st_size, now.st_mtime_ns, now.st_ino):
+        raise RuntimeError("The selected recording changed. Choose it again.")
+    if before is not None and (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (
         now.st_dev, now.st_ino, now.st_size, now.st_mtime_ns, now.st_ctime_ns
     ):
         raise RuntimeError("The recording changed during audio preparation. Start a new transcription.")

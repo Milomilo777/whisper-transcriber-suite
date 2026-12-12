@@ -169,3 +169,29 @@ def test_changed_source_stops_before_decoder_or_cloud_dispatch(endpoint_case, mo
             tr._transcribe_via_alt_backend(engine, task, None, None, None, backend=backend)
     assert not task.output_paths and not endpoint_case.writes
     assert not endpoint_case.audio.with_name("tail.wav").exists()
+
+
+@pytest.mark.parametrize("pin", ["selection", "checkpoint"])
+def test_source_replaced_before_preprocessing_stays_rejected(endpoint_case, monkeypatch, pin):
+    from core import transcriber as tr
+
+    task = output_task(endpoint_case)
+    original = endpoint_case.audio.stat()
+    replacement = endpoint_case.audio.with_name("other.wav")
+    _record(replacement, b"\x30\x00", 1_700_000_000_100_000_000)
+    replacement.replace(endpoint_case.audio)
+    # A worker can take its first checkpoint observation later than the UI.
+    if pin == "selection":
+        setattr(task, "source_identity", (original.st_size, original.st_mtime_ns, original.st_ino))
+        setattr(task, "checkpoint_source_stat", endpoint_case.audio.stat())
+    else:
+        setattr(task, "checkpoint_source_stat", original)
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("replacement reached the paid decoder or its accounting")
+
+    monkeypatch.setattr(tr, "_accumulate_cloud_minutes", unexpected)
+    backend = SimpleNamespace(transcribe_to_segments=unexpected, completed_seconds=42.)
+    with pytest.raises(RuntimeError, match="recording changed"):
+        tr._transcribe_via_alt_backend("cloud_stt", task, None, None, None, backend=backend)
+    assert not task.output_paths and not endpoint_case.writes
