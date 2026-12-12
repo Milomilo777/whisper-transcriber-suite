@@ -4201,12 +4201,16 @@ class DownloadService:
             found.append((mtime, full))
         if not found:
             return None, False
-        wanted = {
-            key for key in (
-                _name_key(os.path.splitext(os.path.basename(parsed or ""))[0]),
-                name_key_of_title(str(getattr(task, "title", "") or ""), folder),
-            ) if key
-        }
+        def split_number(stem: str) -> tuple[str, str]:
+            numbered = re.fullmatch(r"(.+) \(([1-9][0-9]*)\)", stem)
+            return (_name_key(numbered[1]), numbered[2]) if numbered else (_name_key(stem), "")
+
+        announced, suffix = split_number(os.path.splitext(os.path.basename(parsed or ""))[0])
+        planned = str(getattr(task, "name_number", 0) or suffix)
+        title = str(getattr(task, "title", "") or "")
+        title_key, title_suffix = split_number(trim_title(title, title_byte_budget(folder, "")))
+        wanted = {key for key in (announced, title_key) if key}
+        planned = planned or title_suffix
         # A time-range task's title carries the queue decoration
         # "…  -  trim 0:51 -> 1:25" while the file on disk is named
         # "<title> (clip 0.00.51-0.01.25).<ext>" (build_download_command),
@@ -4226,13 +4230,8 @@ class DownloadService:
                 wanted.add(clip_key)
 
         def _is_wanted(path: str) -> bool:
-            stem = os.path.splitext(os.path.basename(path))[0]
-            if _name_key(stem) in wanted:
-                return True
-            # Recognize the collision suffix before normalization removes
-            # its parentheses and makes it indistinguishable from title digits.
-            numbered = re.fullmatch(r"(.+) \(([1-9][0-9]*)\)", stem)
-            return bool(numbered and _name_key(numbered[1]) in wanted)
+            key, number = split_number(os.path.splitext(os.path.basename(path))[0])
+            return key in wanted and (not planned or number == planned)
 
         # A lone fresh file is taken only when it carries the expected name: another program
         # writing into the same folder during the download must not be taken as its output.

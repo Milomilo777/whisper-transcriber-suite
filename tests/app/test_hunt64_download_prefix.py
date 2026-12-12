@@ -23,3 +23,17 @@ def test_missing_lecture_two_does_not_submit_lecture_twenty_three(tmp_path):
     assert app.enqueued == []
     assert task.saved_path is None
     assert task.status == "error"
+
+
+def test_recovery_keeps_the_planned_number_separate_from_title_digits(tmp_path):
+    service = DownloadService(_FakeApp(auto=True))
+    task = VideoDownloadTask("https://example.invalid/2", str(tmp_path), "MP4", {},
+                             title="Lecture 2")
+    task.name_number = 3
+    parsed = str(tmp_path / "Lecture 2 (3).webm")
+    for name in ("Lecture 23.mp4", "Lecture 2.mp4", "Lecture 2 (1).mp4"):
+        (tmp_path / name).write_bytes(b"another recording")
+    assert service._recover_saved_path(task, parsed) is None
+    actual = tmp_path / "Lecture 2 (3).mp4"
+    actual.write_bytes(b"video")
+    assert service._recover_saved_path(task, parsed) == str(actual)
