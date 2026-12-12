@@ -1700,6 +1700,13 @@ def _audio_input(task: TranscriptionTask) -> str:
 
 
 def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
+    def ready() -> bool:
+        # Optional post-processing reopens this file, even when the decoder
+        # itself reads a temporary denoised or clipped copy.
+        task._check_post_audio = audio_input_guard(_audio_input(task), require_stamp=True)
+        stack.callback(setattr, task, "_check_post_audio", None)
+        return not task.cancelled
+
     repair_name = getattr(task, "repair_name", None)
     if repair_name:
         path = media_audio.repair_input(_checkpoint.partials_dir(), repair_name)
@@ -1708,10 +1715,10 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
         task.repair_identity = media_audio.repair_identity(path)
         task._prepared_audio = str(path)
         stack.callback(setattr, task, "_prepared_audio", None)
-        return not task.cancelled
+        return ready()
     ordinal = getattr(task, "audio_track", None)
     if ordinal is None:
-        return not task.cancelled
+        return ready()
     _clue_phase(task, "worker.prepare")
     try:
         path = media_audio.prepare_audio_track(
@@ -1722,7 +1729,7 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
     task._prepared_audio = str(path)
     stack.callback(setattr, task, "_prepared_audio", None)
     stack.callback(_remove_quietly, str(path))
-    return not task.cancelled
+    return ready()
 
 
 def _write_periodic_checkpoint(
@@ -2885,6 +2892,7 @@ def _run_post_pipeline(
     """
     speaker_count = 0
     task.speaker_labels_failed = False
+    check_input = getattr(task, "_check_post_audio", None) or audio_input_guard(_audio_input(task))
     if config.get("diarization_enabled", False) and not task.cancelled:
         try:
             from . import diarization as _diar
@@ -2902,6 +2910,7 @@ def _run_post_pipeline(
                 _release_asr_for_diarization()
                 if progress_cb:
                     progress_cb(0.0)
+                check_input()
                 diar_segments = _diar.diarize(
                     _audio_input(task),
                     num_speakers=num_speakers,
@@ -2909,6 +2918,7 @@ def _run_post_pipeline(
                     progress_cb=_diar_progress,
                     cancelled=lambda: bool(task.cancelled),
                 )
+                check_input()
                 _diar.assign_speakers_to_segments(segments_data, diar_segments)
                 if _clip_timestamps_arg(task) is not None:
                     # Diarisation reads the entire recording, even for a clip.
@@ -2951,12 +2961,14 @@ def _run_post_pipeline(
                 # Optional refinement cannot replace usable ASR clocks with
                 # timings that the subsequent media-bound guard would reject.
                 aligned_segments = copy.deepcopy(segments_data)
+                check_input()
                 ok = _align.refine_word_timestamps_in_place(
                     _audio_input(task),
                     aligned_segments,
                     language=detected_lang or None,
                     log_cb=log_cb,
                 )
+                check_input()
                 if ok:
                     audio_end = _positive_duration(getattr(task, "_audio_end", None))
                     if audio_end is not None:
