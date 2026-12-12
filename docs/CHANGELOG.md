@@ -363,6 +363,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A temporarily inaccessible transcript could disappear from a completed server job. The server now retries it during archiving and retains failed copies for recovery.
 - Queue export to oTranscribe now keeps whole-second cues and reads short decimal timestamps correctly.
 - Importing or exporting an empty oTranscribe transcript could overwrite saved edits. Both actions now stop and report the missing cues.
+- Include the spoken column of team Word documents in Obsidian notes and finish webhooks.
 - Include speech in notes and finish webhooks for recordings whose names end in .chapters.
 - Keep flagged speech, its reason and its language when converting a transcript to JSON.
 - Keep numeric answers when converting subtitles without blank lines between cues.

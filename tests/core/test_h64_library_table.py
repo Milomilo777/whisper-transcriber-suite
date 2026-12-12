@@ -17,11 +17,14 @@ def test_webhook_text_includes_transcription_from_team_table(tmp_path, monkeypat
     speech = "We voted to reopen the library."
     outputs = transcriber._write_task_outputs(
         task, transcriber._task_output_base(task),
-        [{"start": 1, "end": 2, "text": speech}], str(source),
+        [{"start": 1, "end": 2, "text": speech}, {"start": 3, "end": 4, "text": "Agreed."}], str(source),
         ["smtv_docx"], lang="en", chapters=[],
     )
     path = Path(next(p for p in outputs if p.endswith(".docx")))
     assert speech in Document(str(path)).tables[0].rows[2].cells[2].text
+    edited = Document(str(path))
+    edited.tables[0].rows[2].cells[3].text = "Translator notes"
+    edited.save(str(path))
     job = finish_hooks.FinishedJob(
         job_id="h2", title="meeting", source=str(source), status="finished",
         output_paths=outputs,
@@ -37,3 +40,7 @@ def test_webhook_text_includes_transcription_from_team_table(tmp_path, monkeypat
         "finish_webhook_include_text": True,
     }, job)
     assert speech in sent[0]["transcript"]
+    assert sent[0]["transcript"] == speech + "\nAgreed."
+    assert finish_hooks.load_segments(outputs) == [
+        {"start": 1.0, "text": speech}, {"start": 3.0, "text": "Agreed."},
+    ]
