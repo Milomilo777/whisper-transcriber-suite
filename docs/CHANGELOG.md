@@ -41,6 +41,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Resume stays available if the transcription stops again before saving more progress.
 - Reopening a window while another is working no longer marks live downloads and transcriptions as interrupted.
 - Cancelling and immediately quitting now keeps the links to a transcript that finished just before the cancellation.
+- Warn when a bilingual cue exceeded the model’s input limit and leave its translation blank.
 - Keep the current provider visible during a bilingual pass if settings change between cues.
 - Show the shortening notice in local AI results when the model could only read part of a transcript.
 - Update the local or remote provider label in open transcript viewers when AI settings change.

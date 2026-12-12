@@ -91,6 +91,7 @@ class SavedBilingual(list[str]):
     def __init__(self, segments: list[dict], translations: list[str], *, source_json: str,
                  language: str, target: str, media_path: str = "") -> None:
         super().__init__(translations)
+        self.shortened_input = getattr(translations, "shortened_input", False) is True
         self.segments = copy.deepcopy(segments)
         self.source_json = os.path.abspath(source_json)
         self.language = language

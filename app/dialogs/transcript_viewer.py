@@ -2349,6 +2349,8 @@ class TranscriptViewer(tk.Toplevel):
                 "(the AI provider kept refusing or timed out) and are left "
                 "empty in the file. Run it again to fill them.",
                 missing)
+            if translations.shortened_input:
+                gaps = _("(Shortened to fit the AI provider's size limit.)")
             messagebox.showwarning(
                 _("Bilingual subtitle saved with gaps"),
                 f"{summary}\n\n{gaps}",

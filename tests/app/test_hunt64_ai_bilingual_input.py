@@ -42,3 +42,18 @@ def test_bilingual_completion_accounts_for_cut_input_before_last_cue(tmp_path, m
     assert any("End of orders." in prompt for prompt in prompts)
     assert warnings or successes
     assert any(clause in prompt for prompt in prompts) or (warnings and not successes)
+    if not any(clause in prompt for prompt in prompts):
+        assert "1/2" in warnings[0][1] and "Shortened" in warnings[0][1]
+        srt = next(tmp_path.glob("*.srt")).read_text(encoding="utf-8")
+        assert clause in srt and srt.count("Translated text") == 1
+
+
+def test_local_shortened_cue_is_a_gap_even_if_last_cue_fits():
+    runner = llm.LLMRunner(llm.LLMConfig("unused", n_ctx=512))
+    runner._llama = SimpleNamespace(create_chat_completion=lambda **kw: {
+        "choices": [{"message": {"content": "Answer"}, "finish_reason": "stop"}],
+    })
+    failed = []
+    out = llm.translate_segments(runner, [{"text": "word " * 800}, {"text": "Next"}], failed=failed)
+    assert out == ["", "Answer"] and failed == [0]
+    assert runner.last_trimmed is False

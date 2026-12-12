@@ -1146,6 +1146,12 @@ def translate_segments(
             cancel_event=cancel_event, failed=failed)
 
 
+class _CueTranslations(list[str]):
+    """Preserve the cause of gaps across later calls and file delivery."""
+
+    shortened_input = False
+
+
 def _translate_segments(
     runner: Any,
     segments: list[dict[str, Any]],
@@ -1174,7 +1180,7 @@ def _translate_segments(
     (a provider error after its retries, or an empty reply) is appended, so
     a gap can be told from a segment that was empty to begin with.
     """
-    out: list[str] = []
+    out = _CueTranslations()
     total = len(segments)
     stopped = False
     for i, seg in enumerate(segments):
@@ -1190,7 +1196,12 @@ def _translate_segments(
                     failed.append(i)
             else:
                 try:
-                    out.append(runner.translate(text, target_language=target_language))
+                    translated = runner.translate(text, target_language=target_language)
+                    if getattr(runner, "last_trimmed", False) is True:
+                        # A fluent reply to a partial source can reverse its meaning.
+                        out.shortened_input = True
+                        translated = ""
+                    out.append(translated)
                 except Exception as e:  # noqa: BLE001
                     refused = isinstance(e.__cause__, offline.OfflineModeError)
                     if refused and not any(out):
