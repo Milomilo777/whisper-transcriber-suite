@@ -237,6 +237,36 @@ def test_kill_before_next_checkpoint_keeps_selected_progress(endpoint_case, monk
     assert (enabled, offered) == (True, [receipt])
 
 
+@pytest.mark.parametrize("scenario", ["owned", "other", "unsent"])
+def test_fresh_decode_error_rechecks_unreported_progress(endpoint_case, monkeypatch, tmp_path, scenario):
+    writer = output_task(endpoint_case)
+    writer.audio_track = 1
+    with monkeypatch.context() as patch:
+        patch.setattr(cp, "has_resume_checkpoint", lambda *a: False)
+        assert not _save(writer)
+    receipt = writer.published_checkpoint_id
+    assert receipt and cp.has_resume_checkpoint(writer.file_path, receipt)
+    task = _app_task(endpoint_case, writer.run_id if scenario != "other" else "0123456789abcdef")
+    with HistoryDB(tmp_path / "history.db") as db:
+        task.history_id = db.insert_transcription(task.file_path)
+        slot = {"id": 1, "task": task, "process": _Alive(), "ready": True,
+                "token": "decode", "last_event_at": time.monotonic()}
+        app = _app(history=db, workers=[slot])
+        service = TranscriptionService(app)
+        monkeypatch.setattr(service, "_post_usage_stats", lambda *a, **kw: None)
+        monkeypatch.setattr(service, "_run_finish_hooks", lambda *a, **kw: None)
+        monkeypatch.setattr(service, "retire_worker", lambda worker: None)
+        app.worker_events.put({"event": "error", "_worker_id": 1, "_token": "decode", "_pid": _Alive.pid,
+                               "task_id": task_correlation_id(task), "message": "decode stopped",
+                               "dispatch_failed": scenario == "unsent"})
+        service.poll()
+        assert task.status == "error"
+        assert task.resume_checkpoint_id == (receipt if scenario == "owned" else "")
+        assert bool(db.list_resumable_transcription_failures()) == (scenario == "owned")
+        if scenario == "owned":
+            assert task.audio_track == 1
+
+
 @pytest.mark.parametrize("change", ["none", "media", "replaced", "new-write"])
 def test_resume_error_keeps_only_verified_progress(endpoint_case, monkeypatch, tmp_path, change):
     original = output_task(endpoint_case)

@@ -2651,8 +2651,12 @@ class TranscriptionService:
                                     from core._checkpoint import resume_checkpoint_id
 
                                     failed.resume_checkpoint_id = resume_checkpoint_id(event["resume_checkpoint_id"])
+                                # A fresh decode can publish a checkpoint and
+                                # then fail its immediate receipt read. Check
+                                # ownership again after the error is delivered.
+                                # An unsent command can only retain its selection.
                                 if not getattr(failed, "resume_checkpoint_id", "") and (
-                                    getattr(failed, "resume", False) or worker.get("watchdog_process") is not None
+                                    not dispatch_failed or getattr(failed, "resume", False)
                                 ):
                                     self._adopt_owned_checkpoint(failed)
                                 track = audio_ordinal(event.get("audio_track"))
