@@ -2946,6 +2946,8 @@ class DownloadService:
         # The downloader may delete a previous subtitle even with overwrite
         # disabled. Give each attempt a new directory on the destination volume.
         command = self.build_subtitle_command(task, sub_lang, force_no_cookies=force_no_cookies)
+        if _skip_network_launch(task, run_generation):
+            return [], False, 0, ""
         index = command.index("-o") + 1
         parent = _caption_stage_parent(os.path.abspath(task.folder))
         with tempfile.TemporaryDirectory(dir=parent, prefix=".subs-", ignore_cleanup_errors=True) as stage:
