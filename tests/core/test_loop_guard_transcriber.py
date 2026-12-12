@@ -436,6 +436,29 @@ def test_resume_cancel_on_the_last_segment_skips_the_post_pipeline(t, monkeypatc
     assert data["last_end_time"] == 109.0
 
 
+@pytest.mark.parametrize("error", [RuntimeError("stopped"), SystemExit(1)])
+def test_decoding_failure_saves_unconfirmed_repeats(t, monkeypatch, tmp_path, error):
+    from core import _checkpoint
+    from core.task import TranscriptionTask
+
+    audio = tmp_path / "lecture.wav"
+    audio.write_bytes(b"original")
+
+    def broken():
+        yield from run_of("Wait", 0, 3)
+        raise error
+
+    _wire(t, monkeypatch, tmp_path, Engine(broken()))
+    task = TranscriptionTask(str(audio))
+    task.language = "en"
+    with pytest.raises(type(error)):
+        t.transcribe(task)
+    data = _checkpoint.load_checkpoint(str(audio))
+    assert [s["text"] for s in data["segments"]] == ["Wait"] * 3
+    assert data["last_end_time"] == 3
+    assert not data["transcription_completed"]
+
+
 def test_decoder_error_mid_file_keeps_the_decoded_segments(t, monkeypatch, tmp_path):
     from core import _checkpoint
     from core.task import TranscriptionTask

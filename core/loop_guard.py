@@ -371,7 +371,11 @@ def guard_repeats(
                         "found no more speech; the repeated lines were dropped."
                     )
                 break
-            except Exception as e:
+            except (Exception, KeyboardInterrupt, SystemExit) as e:
+                # The held copies have not reached the loop threshold.
+                # Let the caller checkpoint them before the failure escapes.
+                if held:
+                    yield from release()
                 # The decoder is lazy: a restart that fails while decoding
                 # raises here. The first decode is already closed, so the
                 # error is reported, never turned into a silently short file.
