@@ -27,3 +27,11 @@ def test_clip_duration_in_note_and_webhook_excludes_skipped_hour(tmp_path, monke
     payload = finish_hooks.webhook_payload(job, include_text=False, segments=segments)
     note = finish_hooks.build_note(segments, job)
     assert (payload["duration_seconds"], "duration: 00:00:10" in note) == (10.0, True)
+    assert task.audio_duration == 3610
+
+    task.speed_audio_s = 0
+    TranscriptionService._run_finish_hooks(service, task, duration)
+    assert captured[-1].duration == 10
+    task.no_speech = True
+    TranscriptionService._run_finish_hooks(service, task, 10)
+    assert len(captured) == 3 and captured[-1].duration == 10

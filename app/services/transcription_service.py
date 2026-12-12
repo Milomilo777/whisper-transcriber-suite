@@ -3586,6 +3586,19 @@ class TranscriptionService:
                 engine = worker_info.get("spawn_backend", snapshot["spawn_backend"])
                 model = (worker_info.get("model_name", snapshot["model_name"])
                          if engine == "faster_whisper" else engine)
+            duration = float(audio_duration or 0.0)
+            start = float(getattr(task, "clip_start", None) or 0.0)
+            end = float(getattr(task, "clip_end", None) or 0.0)
+            if start > 0 or end > 0:
+                # Cue times stay on the source timeline. The speed meter
+                # measures the actual clip, including any trailing silence.
+                covered = float(getattr(task, "speed_audio_s", 0.0) or 0.0)
+                if math.isfinite(covered) and covered > 0:
+                    duration = covered
+                elif not getattr(task, "no_speech", False):
+                    duration = max(0.0, duration - start)
+                if end > start:
+                    duration = min(duration, end - start)
             job = finish_hooks.FinishedJob(
                 job_id=task_correlation_id(task),
                 title=os.path.splitext(os.path.basename(task.file_path))[0],
@@ -3593,7 +3606,7 @@ class TranscriptionService:
                 status="finished",
                 language=_reported_language(task),
                 model=str(model or ""),
-                duration=float(audio_duration or 0.0),
+                duration=duration,
                 output_paths=[str(p) for p in (getattr(task, "output_paths", None) or [])],
                 finished_at=_time.time(),
             )
