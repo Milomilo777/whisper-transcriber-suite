@@ -2255,6 +2255,8 @@ class DownloadService:
         # Acquiring the OS request may block. Claim the run first so a
         # pause and resume during acquisition cannot revive this run.
         with keep_awake():
+            if getattr(task, "paused", False) and not getattr(task, "cancelled", False):
+                return
             self._run_claimed_task(task, my_gen)
 
     def _run_claimed_task(self, task: "VideoDownloadTask", my_gen: int) -> None:

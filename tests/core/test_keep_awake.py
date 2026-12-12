@@ -111,8 +111,8 @@ def test_resumed_download_supersedes_a_run_waiting_for_sleep_request(ownership, 
 
     task = SimpleNamespace(_run_generation=0)
     service = DownloadService(SimpleNamespace(download_events=SimpleNamespace(put=lambda event: None)))
-    service._refused_store_policy = lambda task: False
-    service._refused_offline = lambda task: False
+    service._refused_store_policy = lambda task, generation: False
+    service._refused_offline = lambda task, generation: False
     service._start_history = lambda task: None
     service.maybe_update_yt_dlp = lambda task: pytest.fail("stale run reached the downloader")
 
@@ -123,6 +123,25 @@ def test_resumed_download_supersedes_a_run_waiting_for_sleep_request(ownership, 
     monkeypatch.setattr(config, "read_local_config_for_switches", resume)
     service._run_task(task)
     assert task._run_generation == 2
+    assert [event for event, _ in ownership] == ["start", "end"]
+
+
+def test_pause_during_sleep_request_does_not_start_an_update(ownership, monkeypatch):
+    from app.services.download_service import DownloadService
+    from app.domain.tasks import VideoDownloadTask
+
+    task = VideoDownloadTask("url", "folder", "format", {})
+    service = DownloadService(SimpleNamespace(download_events=SimpleNamespace(put=lambda event: None)))
+    service._refused_store_policy = lambda task, generation: False
+    service._refused_offline = lambda task, generation: False
+    service.maybe_update_yt_dlp = lambda task: pytest.fail("paused run reached the updater")
+
+    def pause():
+        task.paused = True
+        return {}
+
+    monkeypatch.setattr(config, "read_local_config_for_switches", pause)
+    service._run_task(task)
     assert [event for event, _ in ownership] == ["start", "end"]
 
 
