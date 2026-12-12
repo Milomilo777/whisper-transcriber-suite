@@ -2408,11 +2408,10 @@ def _write_outputs_impl(
         # Auto-chapter sidecar: same set, same index. A sidecar failure is
         # non-fatal (chapters are an optional extra, never worth failing the
         # transcript over) — _write_chapter_sidecar returns None on error.
-        if want_sidecar:
-            sidecar_path = _indexed_sidecar_path(
-                base, index, template=template, lang=lang,
-                speaker_count=speaker_count,
-            )
+        if want_sidecar and ("json" not in indexed_paths or "json" in written.by_format):
+            # Use the exact claim even if a date token changed during export.
+            # Never attach our chapters to a failed/replaced JSON destination.
+            sidecar_path = candidates[-1]
             written_sidecar = _write_chapter_sidecar(
                 sidecar_path, chapters or [], reservation=claimed[sidecar_path]
             )
@@ -3043,7 +3042,7 @@ def _check_output_reservation(path: str, reservation: os.stat_result) -> None:
     """A sync or an editor may have replaced or filled our empty file."""
     current = os.lstat(path)
     if current.st_size or not os.path.samestat(reservation, current):
-        raise FileExistsError(f"Output changed during export: {path}")
+        raise FileExistsError(errno.EEXIST, "Output changed during export", path)
 
 
 def _write_chapter_sidecar(

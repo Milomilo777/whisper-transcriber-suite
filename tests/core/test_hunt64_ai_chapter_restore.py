@@ -58,7 +58,28 @@ def test_changed_transcript_reservation_survives(transcriber, monkeypatch, tmp_p
                         lambda fmt: render_json if fmt == "json" else original_writer(fmt))
     written = transcriber._write_outputs(
         str(tmp_path / "talk"), [{"text": "Hi", "start": 0., "end": 1.}],
-        "talk.wav", ["json", "srt"], template="{base}.{ext}",
+        "talk.wav", ["json", "srt"], template="{base}.{ext}", chapters=[{"title": "New"}],
     )
     assert target.read_bytes() == (b"" if replace else b"restored")
     assert written == [str(tmp_path / "talk.srt")]
+    assert not (tmp_path / "talk.chapters.json").exists()
+    assert transcriber._is_output_destination_error(written.failure)
+
+
+def test_sidecar_uses_the_claimed_date_after_midnight(transcriber, monkeypatch, tmp_path):
+    day = "2026-12-12"
+    render = transcriber._render_filename_template
+
+    def write(*args):
+        nonlocal day
+        day = "2026-12-13"
+        return "[]"
+
+    monkeypatch.setattr(transcriber, "_render_filename_template",
+                        lambda *a, **kw: render(*a, date=day, **kw))
+    monkeypatch.setattr(transcriber, "get_writer", lambda fmt: write)
+    written = transcriber._write_outputs(
+        str(tmp_path / "talk"), [], "talk.wav", ["json"], template="{base}.{date}.{ext}",
+        chapters=[{"title": "Intro"}],
+    )
+    assert [Path(p).name for p in written] == ["talk.2026-12-12.json", "talk.2026-12-12.chapters.json"]
