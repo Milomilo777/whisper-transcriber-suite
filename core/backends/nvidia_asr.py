@@ -182,15 +182,24 @@ def _word_times(chunk: dict[str, Any]) -> tuple[float, float] | None:
     return (start, end) if 0 <= start < end and math.isfinite(end) else None
 
 
+def _covers_text(words: str, text: str) -> bool:
+    """Match whole words in order, allowing an omitted word or sentence ending."""
+    if not text or words == text:
+        return True
+    endings = ".!?,。！？，؟،"
+    remaining = iter(words.rstrip(endings).split())
+    expected = text.rstrip(endings).split()
+    return bool(expected) and all(word in remaining for word in expected)
+
+
 def _word_segments(result: dict[str, Any], duration: float) -> list[dict[str, Any]]:
     """Keep a piece intact if grouping timed words would omit speech."""
     chunks = [c for c in result["chunks"] if isinstance(c, dict) and _clean_word(c.get("text"))]
     text = " ".join(_clean_word(result.get("text")).split())
     words = " ".join(word for c in chunks for word in _clean_word(c["text"]).split())
-    # Prefer the decoded text unless it ends early at a word boundary.
-    if not text or words.startswith(text + " "):
-        text = words
-    if chunks and words == text:
+    if chunks and _covers_text(words, text):
+        if len(words.split()) > len(text.split()):
+            text = words
         last_start = last_end = 0.0
         for chunk in chunks:
             times = _word_times(chunk)

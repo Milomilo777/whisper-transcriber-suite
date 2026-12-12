@@ -90,3 +90,23 @@ def test_whitespace_differences_retain_word_times():
     ]}
     piece = nvidia_asr._word_segments(result, 1.0)
     assert [w["word"] for w in piece[0]["words"]] == ["Do", "not"]
+
+
+@pytest.mark.parametrize("plain", ["Do stop", "Do.", "not stop!", "Do not stop."])
+def test_plain_text_cannot_shorten_a_matching_timed_phrase(plain):
+    result = {"text": plain, "chunks": [
+        {"text": " Do", "timestamp": (0, .3)},
+        {"text": " not", "timestamp": (.3, .5)},
+        {"text": " stop", "timestamp": (.5, .9)},
+    ]}
+    piece = nvidia_asr._word_segments(result, 1.)
+    assert [w["word"] for w in piece[0]["words"]] == ["Do", "not", "stop"]
+
+
+def test_distinct_numeric_sign_is_not_a_missing_word():
+    result = {"text": "minus -5", "chunks": [
+        {"text": "minus", "timestamp": (0, .3)},
+        {"text": "only", "timestamp": (.3, .5)},
+        {"text": "5", "timestamp": (.5, .9)},
+    ]}
+    assert nvidia_asr._word_segments(result, 1.)[0]["text"] == "minus -5"
