@@ -127,6 +127,47 @@ def test_only_explicit_cancel_retires_the_waiting_failure_offer(tmp_path, monkey
         assert [r["id"] for r in offers] == ([row] if action in ("close", "replacement") else [])
 
 
+def test_batch_crash_retains_waiting_order_and_reuses_rows(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from core.task import TranscriptionTask
+    from tests.core.test_task_settings import _service_with
+
+    tasks = []
+    for name in ("first", "second", "removed", "fourth"):
+        source = tmp_path / f"{name}.wav"
+        source.touch()
+        task = TranscriptionTask(str(source))
+        task.output_formats = ["txt"]
+        tasks.append(task)
+    monkeypatch.setattr("app.dialogs.media_audio.choose_queued_audio", lambda *a: True)
+    monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: True)
+    with HistoryDB(tmp_path / "history.db") as db:
+        service, worker, sent = _service_with({}, [], monkeypatch)
+        app = service.app
+        app.history, app._closing = db, False
+        app._ensure_transcribe_ready = lambda: True
+        app._same_job_active = lambda t: False
+        app.pb, app.nb, app.t2 = {}, SimpleNamespace(select=lambda t: None), None
+        app.refresh = lambda: None
+        ui.App._enqueue_checked_batch(app, tasks)
+        assert [row["status"] for row in db.list_transcriptions()] == ["waiting"] * 4
+        ui.App._dismiss_waiting_resume(app, tasks[2])
+        app.queue.remove(tasks[2])
+        service.dispatch_waiting()
+        assert len(sent) == 1
+        db.finish_transcription(tasks[0].history_id, "finished")
+        assert db.mark_interrupted() == 2
+        app.queue.clear()
+        worker["task"] = None
+        app._when_worker_ready = lambda run, **kw: run()
+        ui.App._maybe_offer_crash_resume(app)
+        assert [t.file_path for t in app.queue] == [tasks[1].file_path, tasks[3].file_path]
+        assert all(not t.resume and t.output_formats == ["txt"] for t in app.queue)
+        service.dispatch_waiting()
+        assert worker["task"].history_id == tasks[1].history_id
+        assert len(db.list_transcriptions()) == 4
+
+
 @pytest.mark.parametrize("action", ["cancel", "remove_task", "dispatch"])
 def test_waiting_resume_retires_only_on_cancel_or_committed_dispatch(tmp_path, monkeypatch, action):
     from tests.core.test_task_settings import _service_with

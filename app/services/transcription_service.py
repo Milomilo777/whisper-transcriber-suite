@@ -3028,7 +3028,9 @@ class TranscriptionService:
                         # Time range + mixed languages, for a crash-resume.
                         run_options=task_run_options(t, dispatched=True),
                         resume_interrupted_ids=getattr(t, "resume_interrupted_ids", ()),
+                        **({"waiting_id": t.waiting_history_id} if getattr(t, "waiting_history_id", 0) else {}),
                     )
+                    t.waiting_history_id = 0
                     t.resume_interrupted_ids = ()
                     t.pending_failed_resume_id = 0
                     # A retry gets a FRESH history_id but task_correlation_id

@@ -475,6 +475,8 @@ def _interrupted_checkpoint(row: dict[str, Any], task: TranscriptionTask | None 
     options = row.get("run_options")
     if not isinstance(options, dict):
         return None
+    if options.get("queued_only") is True:
+        return ""
     dispatch = options.get("checkpoint_dispatch")
     if not isinstance(dispatch, dict):
         return "" if options.get("preserve_existing_run") or options.get("retry_output_id") else None
@@ -5964,6 +5966,18 @@ class App(tk.Tk):
             self.queue.append(task)
             count += 1
         if count and not self._closing:
+            history = _inst_attr(self, "history")
+            if isinstance(history, HistoryDB):
+                batch = self.queue[-count:]
+                try:
+                    ids = history.record_waiting_batch(
+                        (t.file_path, t.language or "", t.whisper_task, task_run_options(t, dispatched=True))
+                        for t in batch
+                    )
+                    for queued, row_id in zip(batch, ids):
+                        queued.waiting_history_id = queued.history_id = row_id
+                except sqlite3.Error as exc:
+                    self.log(f"Waiting files cannot be recovered after a restart: {exc}")
             self.pb["value"] = 0
             self.nb.select(self.t2)
             self.log(f"Enqueued {count} files")
@@ -7022,9 +7036,13 @@ class App(tk.Tk):
 
     def _dismiss_waiting_resume(self, task: TranscriptionTask, retries: int = 2) -> None:
         ids = getattr(task, "resume_interrupted_ids", ())
+        waiting_id = getattr(task, "waiting_history_id", 0)
         failed_id = getattr(task, "pending_failed_resume_id", 0)
-        if (ids or failed_id) and self.history is not None:
+        if (ids or failed_id or waiting_id) and self.history is not None:
             try:
+                if waiting_id:
+                    self.history.cancel_waiting_transcription(waiting_id)
+                    task.waiting_history_id = 0
                 if ids:
                     self.history.dismiss_interrupted_transcriptions(ids)
                     task.resume_interrupted_ids = ()
@@ -9383,7 +9401,11 @@ class App(tk.Tk):
                 r.get(key) == choice.get(key) for key in ("task", "language", "model", "run_options")
             ):
                 interrupted_ids.setdefault(choice["id"], []).append(r["id"])
-        unique = list(by_source.values())
+        def waiting_order(row: dict[str, Any]) -> int:
+            options = row.get("run_options")
+            return row["id"] if isinstance(options, dict) and options.get("queued_only") is True else 0
+
+        unique = sorted(by_source.values(), key=waiting_order)
         n = len(unique)
         # An intervening run may replace the checkpoint while the prompt is
         # open, even when this is again the only window by the time it closes.
@@ -9558,7 +9580,9 @@ class App(tk.Tk):
                         continue
                 # A pending smaller-model retry still protects the earlier
                 # text, even before it owns a checkpoint of its own.
-                if has_checkpoint or task.retry_model is not None:
+                if waiting_order(r):
+                    task.waiting_history_id = task.history_id = r["id"]
+                elif has_checkpoint or task.retry_model is not None:
                     task.resume_interrupted_ids = tuple(ids)
                 else:
                     dismiss.extend(ids)

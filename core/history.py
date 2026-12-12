@@ -869,15 +869,46 @@ class HistoryDB:
 
     # ----- transcriptions ---------------------------------------------
 
+    def record_waiting_batch(self, jobs: Iterable[tuple[str, str, str, dict[str, Any]]]) -> list[int]:
+        """Keep an accepted batch in queue order before any worker is free."""
+        ids = []
+        with self._txn() as conn:
+            self._register_writer(conn)
+            now = int(time.time())
+            for path, language, task, options in jobs:
+                cur = _insert_job(
+                    conn, "transcriptions", "file_path, language, task, status, started_at, run_options",
+                    (path, language, task, "waiting", now, json.dumps({**options, "queued_only": True})),
+                )
+                ids.append(int(cur.lastrowid or 0))
+        return ids
+
+    def cancel_waiting_transcription(self, row_id: int) -> None:
+        with self._txn() as conn:
+            conn.execute(
+                "UPDATE transcriptions SET status='cancelled' WHERE id=? AND status IN ('waiting','interrupted') "
+                "AND json_extract(run_options, '$.queued_only')=1", (row_id,),
+            )
+
     def insert_transcription(self, file_path: str, model: str = "",
                              started_at: int | None = None,
                              language: str = "",
                              task: str = "transcribe",
                              run_options: dict[str, Any] | None = None,
-                             resume_interrupted_ids: Iterable[int] = ()) -> int:
+                             resume_interrupted_ids: Iterable[int] = (), waiting_id: int = 0) -> int:
         started_at = started_at if started_at is not None else int(time.time())
         with self._txn() as conn:
             self._register_writer(conn)
+            if waiting_id:
+                changed = conn.execute(
+                    "UPDATE transcriptions SET status='running', model=?, started_at=?, language=?, task=?,"
+                    " run_options=?, error='' WHERE id=? AND file_path=? AND status IN ('waiting','interrupted')"
+                    " AND json_extract(run_options, '$.queued_only')=1",
+                    (model, started_at, language, task, json.dumps(run_options or {}), waiting_id, file_path),
+                ).rowcount
+                if changed != 1:
+                    raise sqlite3.OperationalError("The waiting transcription is no longer available")
+                return waiting_id
             cur = _insert_job(
                 conn, "transcriptions", "file_path, model, status, started_at, language, task, run_options",
                 (file_path, model, "running", started_at, language, task or "transcribe",

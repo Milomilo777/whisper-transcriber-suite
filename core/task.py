@@ -55,6 +55,7 @@ class TranscriptionTask:
         self.languages: tuple[str, str] | None = None
         # Phase 3a — primary key in core.history.HistoryDB.transcriptions
         self.history_id: int = 0
+        self.waiting_history_id: int = 0
         # Keep crash recovery available until dispatch commits a successor.
         self.resume_interrupted_ids: tuple[int, ...] = ()
         self.pending_failed_resume_id: int = 0
