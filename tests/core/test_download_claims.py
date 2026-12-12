@@ -288,3 +288,37 @@ def test_caption_reservation_never_takes_an_intervening_partial(env, monkeypatch
     rc, _, _, saved, _ = _run(svc, task)
     assert rc == 0 and saved == str(folder / "Title A (1).mp4")
     assert partial.read_bytes() == b"other"
+
+
+def test_a_resumable_partial_does_not_own_a_restored_movie(env, monkeypatch):
+    svc, folder, _ = env
+    task = _video(folder)
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    assert _run(svc, task)[0] == 1
+    monkeypatch.delenv("FAKE_YTDLP_DIE_PART")
+    (folder / "Title A.mp4").write_bytes(b"restored")
+    rc, _, _, saved, _ = _run(svc, task)
+    assert rc == 0 and saved == str(folder / "Title A (1).mp4")
+    assert (folder / "Title A.mp4").read_bytes() == b"restored"
+    assert (folder / "Title A.mp4.part").read_bytes() == b"first half"
+
+
+def test_replaced_partial_is_not_adopted_on_restart(env, monkeypatch):
+    svc, folder, _ = env
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    assert _run(svc, _video(folder))[0] == 1
+    monkeypatch.delenv("FAKE_YTDLP_DIE_PART")
+    (folder / "Title A.mp4.part").write_bytes(b"foreign fragment")
+    rc, _, _, saved, _ = _run(svc, _video(folder))
+    assert rc == 0 and saved == str(folder / "Title A (1).mp4")
+    assert (folder / "Title A.mp4.part").read_bytes() == b"foreign fragment"
+
+
+def test_quick_resume_rechecks_finished_file_identity(env):
+    svc, folder, _ = env
+    task = _video(folder)
+    assert _run(svc, task)[0] == 0
+    (folder / "Title A.mp4").write_bytes(b"restored movie")
+    rc, _, _, saved, _ = _run(svc, task)
+    assert rc == 0 and saved == str(folder / "Title A (1).mp4")
+    assert (folder / "Title A.mp4").read_bytes() == b"restored movie"

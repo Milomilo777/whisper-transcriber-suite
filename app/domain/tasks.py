@@ -112,6 +112,7 @@ class VideoDownloadTask:
         # Names (without extension) this job claimed for its output, kept across a pause and
         # recorded in the claims file so the same download resumes its partial after a restart.
         self.claimed_stems: list[str] = []
+        self.completed_media: dict[str, list[int]] = {}
         # Id this task writes into its name claims, so only it resumes its own partial.
         self.claim_token: str = ""
         # The "Title (N)" number the output was given (0 = the plain title), chosen before the

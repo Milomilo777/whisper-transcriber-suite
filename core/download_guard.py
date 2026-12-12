@@ -181,19 +181,21 @@ def stem_key(item: PlannedItem) -> str:
 
 
 def find_clash(
-    items: Iterable[PlannedItem], own: Iterable[str], owned_stems: Iterable[str] = ()
+    items: Iterable[PlannedItem], own: Iterable[str], owned_stems: Iterable[str] = (), *, exact: bool = False,
 ) -> str | None:
     """The first existing file that a planned item would use and that the job did not create, or None.
 
     *owned_stems* are the names the job claimed in an earlier run (also in an earlier session of
     the app): everything planned under such a name is the job's to resume."""
     own = list(own)
+    # A verified inventory authorizes just those entries, not implied siblings.
+    verified = {norm(p) for p in own} if exact else None
     owned = set(owned_stems)
     for item in items:
         if stem_key(item) in owned:
             continue
         for path in _paths_in_use(item):
-            if not is_own(path, own):
+            if not (norm(path) in verified if verified is not None else is_own(path, own)):
                 return path
     return None
 
@@ -237,7 +239,7 @@ def _stem_in_use(item: PlannedItem) -> bool:
 
 def choose_number(
     items: Sequence[PlannedItem], owned_stems: Iterable[str], claimed: Iterable[str],
-    limit: int = 9999,
+    limit: int = 9999, *, resume_paths: set[str] | None = None,
 ) -> int:
     """The first number whose names are free for every item: no file or sidecar of the new stem
     exists and no other running job holds it. A stem the job owns (an earlier run of the same
@@ -250,7 +252,9 @@ def choose_number(
         if any(k in held for k in keys):
             continue
         if all(k in owned for k in keys):
-            return n
+            if resume_paths is None or not find_clash(candidates, resume_paths, exact=True):
+                return n
+            continue
         if any(_stem_in_use(c) for c in candidates):
             continue
         return n
@@ -263,13 +267,18 @@ _STREAM_SUFFIX = re.compile(r"\.f(?:\d|hls-|dash-|http-)[^.]*$")
 def path_stem(path: str) -> str:
     """The name a file belongs to, as :func:`stem_key` writes it: ``Title.f137.mp4.part`` and
     ``Title.mp4`` are both ``Title``."""
-    p = re.sub(r"\.(?:part-Frag\d+|part|ytdl)$", "", path)
+    p = re.sub(r"\.(?:part-Frag\d+|part|ytdl)$", "", path, flags=re.I)
     root = os.path.splitext(p)[0]
     root = re.sub(r"\.temp$", "", _STREAM_SUFFIX.sub("", root))
     return norm(root)
 
 
-_PIECE_NAME = re.compile(r"\.(?:part(?:-Frag\d+)?|ytdl)$")
+_PIECE_NAME = re.compile(r"\.(?:part(?:-Frag\d+)?|ytdl)$", re.I)
+
+
+def is_partial(path: str) -> bool:
+    name = os.path.basename(path)
+    return bool(_PIECE_NAME.search(name) or _STREAM_SUFFIX.search(os.path.splitext(name)[0]))
 
 
 def has_partial(stem: str) -> bool:
@@ -284,6 +293,6 @@ def has_partial(stem: str) -> bool:
     for name in names:
         if path_stem(os.path.join(folder, name)) != stem:
             continue
-        if _PIECE_NAME.search(name) or _STREAM_SUFFIX.search(os.path.splitext(name)[0]):
+        if is_partial(name):
             return True
     return False

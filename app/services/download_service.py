@@ -1123,8 +1123,12 @@ def _job_key(task: Any) -> str:
     """Identity of a download: the same link, format choice and time range."""
     import hashlib
 
+    # Stream metadata is not a choice. Keep existing claims from older lookups usable.
+    fmt = getattr(task, "format_info", None)
+    if isinstance(fmt, dict) and isinstance(fmt.get("video"), dict):
+        fmt = {**fmt, "video": {k: v for k, v in fmt["video"].items() if k != "has_audio"}}
     raw = json.dumps(
-        [getattr(task, "url", ""), getattr(task, "format_info", None),
+        [getattr(task, "url", ""), fmt,
          getattr(task, "section_start", None), getattr(task, "section_end", None)],
         sort_keys=True, default=str,
     )
@@ -1159,19 +1163,61 @@ def _release_run_claims(task: Any) -> None:
             del _RUN_CLAIMS[stem]
 
 
+def _media_stamp(path: str) -> list[int] | None:
+    try:
+        info = os.stat(path, follow_symlinks=False)
+    except OSError:
+        return None
+    return [info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns]
+
+
+def _resume_paths(
+    task: Any, created: list[str], claims: dict[str, dict[str, Any]], owned: set[str],
+) -> set[str]:
+    """A partial proves nothing about a complete movie beside it."""
+    known: set[str] = set()
+    completed = getattr(task, "completed_media", None) or {}
+    if not (created or owned or completed):
+        return known
+    for path in _listing(str(task.folder)):
+        stem = download_guard.path_stem(path)
+        record = claims.get(stem)
+        if record is not None:
+            if stem not in owned:
+                continue
+            identities = record.get("identities")
+            if isinstance(identities, dict):
+                if path in identities and identities[path] == _media_stamp(path):
+                    known.add(path)
+            elif download_guard.is_partial(path) or download_guard.is_own(path, record["files"]):
+                # Old claims and a hard exit before the identity snapshot.
+                known.add(path)
+        elif path in completed:
+            if completed[path] == _media_stamp(path):
+                known.add(path)
+        elif download_guard.is_own(path, created):
+            known.add(path)
+    return known
+
+
 def _note_claim_files(task: Any, files: list[str]) -> None:
     """Record on the claims of *task* the files its stopped run left (a complete audio source
     waiting for its conversion has no ``.part`` that would show the claim is still needed)."""
     token = _task_token(task)
     with _CLAIMS_LOCK:
         claims = _load_claims()
-        mine = [rec for s in (getattr(task, "claimed_stems", None) or [])
-                if (rec := claims.get(s)) is not None and rec["task"] == token]
+        mine = {s: rec for s, rec in claims.items()
+                if rec["task"] == token and not rec.get("reserved")}
         if not mine:
             return
-        existing = [f for f in files if os.path.lexists(f)]
-        for rec in mine:
-            rec["files"] = existing
+        existing = {
+            p: stamp for p in _listing(str(task.folder))
+            if download_guard.is_own(p, files) and (stamp := _media_stamp(p)) is not None
+        }
+        for stem, rec in mine.items():
+            identities = {p: stamp for p, stamp in existing.items() if download_guard.path_stem(p) == stem}
+            rec["files"] = list(identities)
+            rec["identities"] = identities
         _save_claims(claims)
 
 
@@ -3291,7 +3337,7 @@ class DownloadService:
         """Choose the names a run writes (the plain title, or the first free 'Title (N)') and
         claim them for *task*.
 
-        Returns ``(command, items, owned, number)``; *number* is 0 for the plain name. *preferred*
+        Returns ``(command, items, resume_paths, number)``; *number* is 0 for the plain name. *preferred*
         is the number the caption phase already wrote its files under: it is used again while it
         is still free for this job, so the captions and the video share one name.
         """
@@ -3312,6 +3358,7 @@ class DownloadService:
                 s for s, rec in claims.items()
                 if rec["key"] == key and _claim_usable(s, rec, task, app)
             }
+            resume_paths = _resume_paths(task, created, claims, owned)
             for s in [s for s, rec in claims.items()
                       if rec["key"] == key and s not in owned and not _held_by_another(rec, task, app)]:
                 del claims[s]                       # stale: its partial is gone or it is too old
@@ -3322,17 +3369,17 @@ class DownloadService:
                 fixed = [download_guard.numbered(i, preferred) for i in items] if preferred > 0 else []
                 if fixed and not (
                     any(download_guard.stem_key(c) in held for c in fixed)
-                    or download_guard.find_clash(fixed, created, owned)
+                    or download_guard.find_clash(fixed, resume_paths, exact=True)
                 ):
                     # The caption phase already wrote its files under this number.
                     number = preferred
                     command = download_guard.numbered_command(command, number)
                     items = fixed
-                elif any(k in held for k in keys) or download_guard.find_clash(items, created, owned):
+                elif any(k in held for k in keys) or download_guard.find_clash(items, resume_paths, exact=True):
                     # The name is taken by a file that is not this job's (an earlier download, the
                     # same title from another link): write to the first free "Title (N)", never
                     # touching the existing file.
-                    number = download_guard.choose_number(items, owned, held)
+                    number = download_guard.choose_number(items, owned, held, resume_paths=resume_paths)
                     plain = os.path.basename(items[0].final)
                     command = download_guard.numbered_command(command, number)
                     items = [download_guard.numbered(i, number) for i in items]
@@ -3352,7 +3399,7 @@ class DownloadService:
                         task.claimed_stems.append(k)
                     # Only earlier media claims may authorize files in the snapshot.
                 _save_claims(claims)
-        return command, items, owned, number
+        return command, items, resume_paths, number
 
     @staticmethod
     def _renumber_subtitles(
@@ -3405,25 +3452,31 @@ class DownloadService:
         preferred = getattr(task, "name_number", 0)
         preferred = preferred if isinstance(preferred, int) else 0
         plan = items
-        command, items, owned, number = self._claim_names(task, command, items, created, preferred)
+        command, items, resumed_paths, number = self._claim_names(task, command, items, created, preferred)
         if plan and items and number != preferred:
             self._renumber_subtitles(task, plan, preferred, number)
             task.name_number = number
         # What was in the folder before this run: a file of this list that the job
         # did not create is not the job's to resume, convert or delete.
         before = _listing(folder)
-        resumed_paths = {download_guard.norm(path) for path in created}
+        # Discard stale announcements before cancellation or audio cleanup
+        # can mistake a restored file for a source from a previous attempt.
+        if items:
+            current_stems = {download_guard.stem_key(item) for item in items}
+            resumed_paths = {p for p in resumed_paths if download_guard.path_stem(p) in current_stems}
+        created[:] = [
+            p for p in created if download_guard.norm(p) in resumed_paths or (
+                download_guard.norm(p) not in before and any(download_guard.is_own(r, [p]) for r in resumed_paths)
+            )
+        ]
         try:
             task._start_listing = before
         except AttributeError:
             pass
 
         def foreign(path: str) -> bool:
-            return (
-                download_guard.norm(path) in before
-                and not download_guard.is_own(path, created)
-                and download_guard.path_stem(path) not in owned
-            )
+            key = download_guard.norm(path)
+            return key in before and key not in resumed_paths
 
         if _skip_network_launch(task, generation):
             return 1, "", "", None, False
@@ -3545,7 +3598,8 @@ class DownloadService:
                     _drop_path(created, source)
                     if source in sources:
                         sources.remove(source)
-            earlier: list[str] = list(getattr(task, "pending_sources", None) or [])
+            earlier = [p for p in (getattr(task, "pending_sources", None) or [])
+                       if download_guard.norm(p) in resumed_paths]
             pending: list[str] = [*earlier, *(s for s in sources if s not in earlier)]
             task.pending_sources = [
                 s for s in pending
@@ -3555,6 +3609,11 @@ class DownloadService:
             ]
             if not stopped:
                 task.pending_sources = []
+                if hasattr(task, "completed_media"):
+                    task.completed_media = {
+                        download_guard.norm(p): stamp for p in [*created, *resumed_paths]
+                        if (stamp := _media_stamp(p)) is not None
+                    }
                 created.clear()
                 _forget_claims(task, release_names=False)
                 try:
