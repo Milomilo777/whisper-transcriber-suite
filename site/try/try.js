@@ -283,8 +283,8 @@ async function cacheNote() {
   const m = model();
   const cached = await modelCached(m);
   modelInfo.textContent = cached
-    ? t('This model is already in this browser: no download needed.')
-    : t('The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.',
+    ? t('This browser may have cached the model.')
+    : t('Download size for this model from Hugging Face: {size}.',
       { size: SIZES[m] });
 }
 

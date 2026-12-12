@@ -2,6 +2,12 @@
 
 All notable changes to this project. Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- Corrected the website guides on batch settings, download transcription, default exports, network use and browser limits.
+
 ## [2.6.0] - 2026-12-09
 
 ### Added

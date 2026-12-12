@@ -271,7 +271,7 @@
       <h1>Transcribe a YouTube video to text, free and offline</h1>
       <p class="guide-sub">A free desktop app you install once (Windows, macOS, Linux). Downloading the video needs the internet; the transcription itself runs on your computer.</p>
       <p class="guide-lede">To turn a YouTube video into text, paste its link into the Download Videos tab, choose a text format, tick Transcribe after download and press Download. The app fetches the video with the open-source downloader yt-dlp, transcribes it with Whisper (a speech-recognition model) on your own computer and saves a TXT, DOCX, PDF or SRT transcript.</p>
-      <aside class="try-box"><p><b>No install?</b> <a href="../try/">Try it in your browser</a>: a free page that transcribes a short file (up to 10 minutes) on your device, with no upload and no sign-up. The app below handles longer files.</p></aside>
+      <aside class="try-box"><p><b>No install?</b> <a href="../try/">Try it in your browser</a> for free, without uploading or signing up. Up to 10 minutes on a computer or 5 on a phone.</p></aside>
       <div class="guide-cta">
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download the free app</a>
       </div>
@@ -285,7 +285,7 @@
         <li><b>Open the Download Videos tab</b> and paste the YouTube link into <b>Video link</b>. The app looks up the formats and any subtitles by itself.</li>
         <li><b>Pick a mode.</b> <b>Audio</b> saves only the sound, which is smaller and faster when all you want is a transcript. <b>Audio and video</b> keeps the picture too.</li>
         <li><b>Optional:</b> open <b>More options</b> under the form and use <b>Time range (optional)</b> to download and transcribe only a part. The format is H:MM:SS, and 0:00:00 in both boxes means the whole video. <b>More options</b> opens by itself when a range is set.</li>
-        <li><b>Choose the file type before you download.</b> Switch to the <b>Transcribe</b> tab, click <b>Advanced settings…</b> and, under <b>Output formats</b>, tick <b>TXT</b> (or <b>DOCX</b> or <b>PDF</b>). The default is SRT plus JSON, which gives you subtitles, not a plain text file. Keep JSON ticked: it is a JSON file the app uses to open the transcript viewer. The <b>Language</b> and <b>Accuracy</b> level chosen on that tab apply to downloads too.</li>
+        <li><b>Choose formats</b> under <b>Transcribe</b> → <b>Advanced settings…</b> → <b>Output formats</b>. New installs save SRT, JSON and <b>TXT</b>. After an upgrade, check TXT. Add <b>DOCX</b> or <b>PDF</b> as needed. Keep JSON for the viewer. For manual <b>Language</b> and <b>Accuracy</b> settings, transcribe the saved file.</li>
         <li><b>Back on Download Videos, tick Transcribe after download</b>, then click <b>Download</b>.</li>
         <li><b>Watch the progress.</b> The row in the table fills in, and the <b>Transcription Queue</b> tab shows the speed and the time left. When it finishes, the transcript sits next to the file it came from, and the <b>Last result</b> card on the Transcribe tab offers <b>Open</b>, <b>View transcript</b> and <b>Save shareable page</b>.</li>
       </ol>
@@ -312,8 +312,8 @@
       <h2>Questions</h2>
       <div class="faq-list">
         <article class="qa"><h3>Is it really free?</h3><div class="faq-a"><p>Yes: free and open source, no account, no subscription, no per-minute cost.</p></div></article>
-        <article class="qa"><h3>Does my video or transcript get uploaded anywhere?</h3><div class="faq-a"><p>Not with the default engines: Whisper runs on your own computer, and only the download from the video site uses the network. Two cloud engines exist, but they stay off until you switch them on yourself.</p></div></article>
-        <article class="qa"><h3>Can it transcribe a video that has no captions, or one in another language?</h3><div class="faq-a"><p>Yes. Whisper listens to the audio, so captions are not needed. Pick the spoken <b>Language</b> or leave it on <b>Auto</b>. <b>Output: English translation</b> turns non-English speech into English text; it is off by default and does not work with every engine or model.</p></div></article>
+        <article class="qa"><h3>Does my video or transcript get uploaded anywhere?</h3><div class="faq-a"><p>By default, transcription stays on your computer. Cloud engines receive audio. Remote AI can receive text, as can a finish webhook if you enable transcript sharing. The app checks online settings and updates and sends usage statistics by default. After downloading the video and model, use File → Work offline to block online features.</p></div></article>
+        <article class="qa"><h3>Can it transcribe a video that has no captions, or one in another language?</h3><div class="faq-a"><p>Yes. No captions needed. Download without automatic transcription. On the Transcribe tab, open the file and choose <b>Language</b> or <b>Auto</b>. For English subtitles, select SRT and <b>Output: English translation</b> with a compatible model.</p></div></article>
         <article class="qa"><h3>Can I transcribe only part of a long video?</h3><div class="faq-a"><p>Yes. Open <b>More options</b> on the Download Videos tab and fill in <b>Time range (optional)</b> with a start and end in H:MM:SS. Only that portion is downloaded, and transcribed if you ticked Transcribe after download.</p></div></article>
         <article class="qa"><h3>Can I paste a whole playlist?</h3><div class="faq-a"><p>No. Each task is one video. A link copied from inside a playlist downloads only that video, not the whole list.</p></div></article>
       </div>

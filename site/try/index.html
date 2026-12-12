@@ -6,7 +6,7 @@
 <!-- i18n:en-only --><title>Free Browser Transcription Demo (Whisper, No Upload)</title><!-- i18n:localized
 <title>Free Online Audio Transcription, No Upload (Whisper)</title>-->
 <!-- i18n:en-only --><meta name="description" content="Transcribe short MP3, WAV or MP4 files with Whisper in your browser. Export TXT, SRT or VTT without uploading audio. Up to 10 minutes on desktop, 5 on phones."><!-- i18n:localized
-<meta name="description" content="Drop an MP3, WAV, M4A or MP4 (up to 10 min) for a transcript and SRT/VTT. Whisper runs in your browser, so audio never leaves your device. Free, no sign-up.">-->
+<meta name="description" content="Transcribe audio or video in your browser. No upload or sign-up. Get text, SRT and VTT. Up to 10 minutes on a computer or 5 on a phone.">-->
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -62,7 +62,7 @@
 <!-- i18n:en-only --><meta property="og:title" content="Free Browser Transcription Demo (Whisper, No Upload)"><!-- i18n:localized
 <meta property="og:title" content="Free Online Audio Transcription, No Upload (Whisper)">-->
 <!-- i18n:en-only --><meta property="og:description" content="Transcribe short MP3, WAV or MP4 files with Whisper in your browser. Export TXT, SRT or VTT without uploading audio. Up to 10 minutes on desktop, 5 on phones."><!-- i18n:localized
-<meta property="og:description" content="Drop an MP3, WAV, M4A or MP4 (up to 10 min) for a transcript and SRT/VTT. Whisper runs in your browser, so audio never leaves your device. Free, no sign-up.">-->
+<meta property="og:description" content="Transcribe audio or video in your browser. No upload or sign-up. Get text, SRT and VTT. Up to 10 minutes on a computer or 5 on a phone.">-->
 <meta property="og:url" content="https://whisper-transcriber-suite.com/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -74,7 +74,7 @@
 <!-- i18n:en-only --><meta name="twitter:title" content="Free Browser Transcription Demo (Whisper, No Upload)"><!-- i18n:localized
 <meta name="twitter:title" content="Free Online Audio Transcription, No Upload (Whisper)">-->
 <!-- i18n:en-only --><meta name="twitter:description" content="Transcribe short MP3, WAV or MP4 files with Whisper in your browser. Export TXT, SRT or VTT without uploading audio. Up to 10 minutes on desktop, 5 on phones."><!-- i18n:localized
-<meta name="twitter:description" content="Drop an MP3, WAV, M4A or MP4 (up to 10 min) for a transcript and SRT/VTT. Whisper runs in your browser, so audio never leaves your device. Free, no sign-up.">-->
+<meta name="twitter:description" content="Transcribe audio or video in your browser. No upload or sign-up. Get text, SRT and VTT. Up to 10 minutes on a computer or 5 on a phone.">-->
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
@@ -263,7 +263,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Free online audio transcription with no upload: Whisper runs inside your browser and turns an MP3, WAV, M4A or video file of up to 10 minutes into text, SRT and VTT. No sign-up. The audio never leaves your device.",
+      "description": "Transcribe audio or video in your browser. No upload or sign-up. Get text, SRT and VTT. Up to 10 minutes on a computer or 5 on a phone.",
       "featureList": [
         "Transcribe an MP3, WAV, M4A, OGG or MP4 file of up to 10 minutes (5 on a phone)",
         "Whisper Small (250 MB) or Large v3 Turbo (730 MB, WebGPU) runs in the browser tab",
@@ -316,15 +316,15 @@
           "name": "Is my audio uploaded?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. The file is read by this page and transcribed inside your browser. The only download is the speech model itself, from Hugging Face, the first time you use it."
+            "text": "No. Audio stays in your browser. It downloads the model from Hugging Face and the runtime from jsDelivr."
           }
         },
         {
           "@type": "Question",
-          "name": "Why is it slower than the desktop app?",
+          "name": "When should I use the desktop app?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "A browser tab has limited access to your processor and graphics card. The desktop app runs the full Whisper models at full speed, on files of any length."
+            "text": "Use the desktop app for longer recordings, batches or speaker labels. Speed depends on the model and hardware."
           }
         },
         {
@@ -332,7 +332,7 @@
           "name": "Which files work?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Most audio files (MP3, WAV, M4A, OGG) and MP4 or WebM videos with sound, up to 10 minutes. What a browser can open varies; the desktop app opens nearly any format."
+            "text": "Try MP3, WAV, M4A, OGG, MP4 or WebM. Support varies by browser. Up to 10 minutes on a computer or 5 on a phone."
           }
         },
         {
@@ -340,7 +340,7 @@
           "name": "Is the model kept, and can I delete it?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It stays in this browser, so the next file needs no download. Remove downloaded models, under step 2, deletes it; clearing this site's data in the browser does too."
+            "text": "The browser may cache the model. Use Remove downloaded models in step 2 or clear site data."
           }
         },
         {
@@ -348,7 +348,7 @@
           "name": "Which browsers?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Current Chrome, Edge, Firefox and Safari run Small. Large needs WebGPU: current Chrome or Edge on a computer. On a phone, use Small and a short file."
+            "text": "Small uses WebAssembly. Large needs WebGPU."
           }
         }
       ]
@@ -448,10 +448,10 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="../">Home</a> &rsaquo; Try in the browser</nav>
     <article>
       <h1>Transcribe audio to text online, free, with no upload</h1>
-      <p class="guide-lede">A free online way to turn an MP3 into text, with no sign-up and nothing to install. Drop in an audio or video file, and Whisper turns the speech into text right here in this browser tab. It is private: the speech model is downloaded once and runs on your device, so your audio never leaves it.</p>
+      <p class="guide-lede">Transcribe audio or video in your browser. No upload or sign-up. Get text, SRT and VTT.</p>
       <p class="guide-sub">MP3 to text, WAV to text, audio or video to SRT and VTT subtitles: one page, all on your device.</p>
       <p class="guide-sub"><!-- i18n:en-only -->Up to 10 minutes per file (5 on a phone). For longer files, a batch queue and speaker labels, use the <!-- i18n:localized
-Up to 10 minutes per file (5 on a phone). For longer files, many files at once, speaker labels and much faster results, use the --><a href="../#download">free desktop app</a>.</p>
+Drop a file of up to 10 minutes (5 on a phone). For longer files, use the --><a href="../#download">desktop app</a>.</p>
 
       <noscript><p class="try-err">This page needs JavaScript to run the speech model in your browser.</p></noscript>
 
@@ -469,12 +469,12 @@ Up to 10 minutes per file (5 on a phone). For longer files, many files at once, 
           <h2 id="try-model-title">2. Choose the speech model and language</h2>
           <div class="try-row">
             <label><input type="radio" name="model" value="small" checked> <!-- i18n:en-only -->Small: uses WebAssembly (about 250 MB)<!-- i18n:localized
-Small: good, works everywhere (250 MB)--></label>
+Small · WebAssembly · 250 MB--></label>
             <label><input type="radio" name="model" value="large"> <!-- i18n:en-only -->Large: requires WebGPU (about 730 MB)<!-- i18n:localized
-Large: best quality (730 MB, needs WebGPU)--></label>
+Large · WebGPU · 730 MB--></label>
           </div>
           <p class="try-note" data-large-note hidden><!-- i18n:en-only -->Large needs WebGPU, which is unavailable in this browser setup. Try Small or use a WebGPU-capable browser and device.<!-- i18n:localized
-Large needs WebGPU, which this browser does not offer. Current Chrome and Edge on a computer have it.--></p>
+This browser has no WebGPU, which the Large model needs. Pick Small.--></p>
           <div class="try-row">
             <label>Language spoken in the file
               <select data-language>
@@ -499,7 +499,7 @@ Large needs WebGPU, which this browser does not offer. Current Chrome and Edge o
           </div>
           <p class="try-warn" data-lang-note hidden></p>
 <!-- i18n:en-only -->          <p class="try-note" data-model-info data-model-info-static>The browser downloads the model from Hugging Face and caches it when storage is available.</p><!-- i18n:localized
-          <p class="try-note" data-model-info>The model is downloaded once from Hugging Face and then kept in this browser.</p>-->
+          <p class="try-note" data-model-info>Your browser downloads the model from Hugging Face and caches it if space permits.</p>-->
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Remove downloaded models</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>You seem to be on mobile data or in data-saver mode. The model download is large; Wi-Fi is better.</p>
         </section>
@@ -531,8 +531,8 @@ Large needs WebGPU, which this browser does not offer. Current Chrome and Edge o
 
       <div class="guide-cta-box">
         <h2>Longer files and better accuracy</h2>
-        <p><!-- i18n:en-only -->The free desktop app offers longer recordings, a batch queue, speaker labels, Word and PDF export, YouTube links and live captions. With local engines, your audio and transcripts stay on your computer.<!-- i18n:localized
-The free desktop app runs the large Whisper models on your computer: files of any length, a queue, speaker labels, Word and PDF export, YouTube links and live captions. No account and no upload there either.--></p>
+        <p><!-- i18n:en-only -->The free desktop app offers longer recordings, a batch queue, speaker labels, Word and PDF export, YouTube links and live captions. No upload by default.<!-- i18n:localized
+Free desktop transcription with a queue, speaker labels, Word and PDF export, YouTube links and live captions. No upload by default.--></p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download the free app</a>
       </div>
 
@@ -545,11 +545,11 @@ The free desktop app runs the large Whisper models on your computer: files of an
         <article class="qa"><h3>Which browsers?</h3><div class="faq-a"><p>Small uses WebAssembly. Large requires a WebGPU-capable browser and device. On a phone, start with Small and a short file.</p></div></article>
       </div><!-- i18n:localized
 <div class="faq-list">
-        <article class="qa"><h3>Is my audio uploaded?</h3><div class="faq-a"><p>No. The file is read by this page and transcribed inside your browser. The only download is the speech model itself, from Hugging Face, the first time you use it.</p></div></article>
-        <article class="qa"><h3>Why is it slower than the desktop app?</h3><div class="faq-a"><p>A browser tab has limited access to your processor and graphics card. The desktop app runs the full Whisper models at full speed, on files of any length.</p></div></article>
-        <article class="qa"><h3>Which files work?</h3><div class="faq-a"><p>Most audio files (MP3, WAV, M4A, OGG) and MP4 or WebM videos with sound, up to 10 minutes. What a browser can open varies; the desktop app opens nearly any format.</p></div></article>
-        <article class="qa"><h3>Is the model kept, and can I delete it?</h3><div class="faq-a"><p>It stays in this browser, so the next file needs no download. <strong>Remove downloaded models</strong>, under step 2, deletes it; clearing this site's data in the browser does too.</p></div></article>
-        <article class="qa"><h3>Which browsers?</h3><div class="faq-a"><p>Current Chrome, Edge, Firefox and Safari run Small. Large needs WebGPU: current Chrome or Edge on a computer. On a phone, use Small and a short file.</p></div></article>
+        <article class="qa"><h3>Is my audio uploaded?</h3><div class="faq-a"><p>No. Audio stays in your browser. It downloads the model from Hugging Face and the runtime from jsDelivr.</p></div></article>
+        <article class="qa"><h3>When should I use the desktop app?</h3><div class="faq-a"><p>Use the desktop app for longer recordings, batches or speaker labels. Speed depends on the model and hardware.</p></div></article>
+        <article class="qa"><h3>Which files work?</h3><div class="faq-a"><p>Try MP3, WAV, M4A, OGG, MP4 or WebM. Support varies by browser. Up to 10 minutes on a computer or 5 on a phone.</p></div></article>
+        <article class="qa"><h3>Is the model kept, and can I delete it?</h3><div class="faq-a"><p>The browser may cache the model. Use <strong>Remove downloaded models</strong> in step 2 or clear site data.</p></div></article>
+        <article class="qa"><h3>Which browsers?</h3><div class="faq-a"><p>Small uses WebAssembly. Large needs WebGPU.</p></div></article>
       </div>-->
     </article>
   </div>
@@ -596,13 +596,12 @@ The free desktop app runs the large Whisper models on your computer: files of an
  "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.",
  "the worker stopped": "the worker stopped",
  "Preparing the speech model…": "Preparing the speech model…",
- "This model is already in this browser: no download needed.": "This model is already in this browser: no download needed.",
- "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.",
+ "This browser may have cached the model.": "This browser may have cached the model.",
+ "Download size for this model from Hugging Face: {size}.": "Download size for this model from Hugging Face: {size}.",
  "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app."
 }
 </script>
 <script src="../js/lang.js?v=20261020a" defer></script>
-<!-- i18n:en-only --><script type="module" src="try.js?v=20261212"></script><!-- i18n:localized
-<script type="module" src="try.js?v=20261026c"></script>-->
+<script type="module" src="try.js?v=20261212b"></script>
 </body>
 </html>
