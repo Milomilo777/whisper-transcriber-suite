@@ -1684,6 +1684,9 @@ class DownloadService:
         # A download that will be transcribed, of a video that already has
         # subtitles in the chosen language: offer the seconds-long shortcut.
         # A subtitled video always runs Whisper, so it skips the offer.
+        auto_var = getattr(app, "auto_transcribe_var", None)
+        auto_requested = bool(auto_var.get() if auto_var is not None
+                              else app.app_config.get("auto_transcribe_after_download"))
         choice = "" if make_subbed else self._caption_choice()
         if choice == "cancel":
             return
@@ -1936,7 +1939,7 @@ class DownloadService:
         # Capture the options before the download or a model load can
         # outlast the selection. Only the Download tab trims this file.
         primary = tasks_to_enqueue[0]
-        primary.auto_transcribe = bool(app.app_config.get("auto_transcribe_after_download"))
+        primary.auto_transcribe = choice == "transcribe" or auto_requested
         if app.__dict__.get("transcribe_lang_var") is not None:
             primary.transcribe_language = app._selected_transcribe_language()
         if app.app_config.get("translate_to_english"):
