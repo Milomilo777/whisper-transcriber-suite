@@ -3042,6 +3042,14 @@ class DownloadService:
             command[index] = os.path.join(stage, os.path.basename(command[index]))
             files, warning, rc, error = self._collect_subtitles(task, command, run_generation)
             published: list[str] = []
+            installed: list[str] = []
+
+            def rollback() -> None:
+                # A resumed run can already be using this row's earlier
+                # tracks. Only roll back files installed by this attempt.
+                if run_generation is None or getattr(task, "_run_generation", run_generation) == run_generation:
+                    self._remove_owned_subtitles(task, installed)
+
             if rc or _stop_requested(task, run_generation):
                 return [], warning, rc, error
             try:
@@ -3065,7 +3073,7 @@ class DownloadService:
                             warning = True
                             continue
                         if _stop_requested(task, run_generation):
-                            self._remove_owned_subtitles(task, published)
+                            rollback()
                             return [], warning, rc, error
                         path = clipped
                     # Repeating the caption phase on resume need not duplicate
@@ -3077,12 +3085,13 @@ class DownloadService:
                             published.append(target)
                             continue
                     saved = _publish_staged_output(path, target, ownership=task.subtitle_files)
+                    installed.append(saved)
                     published.append(saved)
                     if _stop_requested(task, run_generation):
-                        self._remove_owned_subtitles(task, published)
+                        rollback()
                         return [], warning, rc, error
             except Exception:
-                self._remove_owned_subtitles(task, published)
+                rollback()
                 raise
             return published, warning, rc, error
 

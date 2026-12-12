@@ -155,3 +155,31 @@ def test_cleanup_tracks_identity_of_an_exclusively_copied_caption(tmp_path, monk
     assert len(paths) == 1 and Path(paths[0]).read_bytes() == b"new captions"
     service._remove_owned_subtitles(task, paths)
     assert not list(tmp_path.iterdir())
+
+
+def test_failed_caption_retry_does_not_roll_back_an_earlier_track(tmp_path, monkeypatch):
+    import pytest
+    from core import convert
+
+    service = DownloadService(SimpleNamespace())
+    task = VideoDownloadTask("url", str(tmp_path), "Captions", {})
+    kept = tmp_path / "Talk.en.vtt"
+    kept.write_bytes(b"complete track")
+    task.subtitle_files[str(kept)] = kept.stat()
+    monkeypatch.setattr(service, "build_subtitle_command", lambda *a, **kw: ["-o", "Talk.%(ext)s"])
+
+    def collect(task, command, generation):
+        files = [Path(command[1]).with_name(name) for name in (kept.name, "Talk.en-US.vtt")]
+        for file in files:
+            file.write_bytes(kept.read_bytes())
+        return [str(file) for file in files], False, 0, ""
+
+    def fail(*args, **kwargs):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(service, "_collect_subtitles", collect)
+    monkeypatch.setattr(convert, "_publish_staged_output", fail)
+    with pytest.raises(OSError, match="disk full"):
+        service._run_subtitle_process(task, "en")
+    assert kept.read_bytes() == b"complete track"
+    assert str(kept) in task.subtitle_files
