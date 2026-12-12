@@ -34,6 +34,7 @@ def test_chapter_publication_stays_on_the_reserved_date(tmp_path, monkeypatch):
     )
 
     assert tomorrow.read_bytes() == original
+    assert not list(tmp_path.glob("*.claim"))
     assert {Path(p).name for p in outputs} == {
         "lecture.2026-12-12.json", "lecture.2026-12-12.chapters.json",
     }

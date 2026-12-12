@@ -2141,6 +2141,9 @@ def _write_outputs_impl(
     The final path is composed by expanding the
     ``output_filename_template`` config key (default ``"{base}.{ext}"``).
     """
+    import datetime
+
+    export_date = datetime.date.today().isoformat()
     template = template or str(config.get("output_filename_template") or "{base}.{ext}")
     written = _WrittenOutputs()
     timing_recovery: str | None = None
@@ -2209,6 +2212,7 @@ def _write_outputs_impl(
         else:
             rendered = _render_filename_template(
                 template, base=base, ext=ext, lang=lang, speaker_count=speaker_count,
+                date=export_date,
             )
         planned.append((fmt_name, rendered))
     # Two formats can share an extension (txt and express_scribe both
@@ -2305,13 +2309,13 @@ def _write_outputs_impl(
         index = 0
         while True:
             candidates = [_final_path(f, p, index) for f, p in indexed_planned]
+            sidecar_path = ""
             if want_sidecar:
-                candidates.append(
-                    _indexed_sidecar_path(
-                        base, index, template=template, lang=lang,
-                        speaker_count=speaker_count,
-                    )
+                sidecar_path = _indexed_sidecar_path(
+                    base, index, template=template, lang=lang,
+                    speaker_count=speaker_count, date=export_date,
                 )
+                candidates.append(sidecar_path)
             taken = False
             for cand in candidates:
                 if not _claim(cand):
@@ -2415,11 +2419,7 @@ def _write_outputs_impl(
         # Auto-chapter sidecar: same set, same index. A sidecar failure is
         # non-fatal (chapters are an optional extra, never worth failing the
         # transcript over) — _write_chapter_sidecar returns None on error.
-        if want_sidecar:
-            sidecar_path = _indexed_sidecar_path(
-                base, index, template=template, lang=lang,
-                speaker_count=speaker_count,
-            )
+        if sidecar_path:
             written_sidecar = _write_chapter_sidecar(
                 sidecar_path, chapters or []
             )
@@ -3013,6 +3013,7 @@ def _indexed_sidecar_path(
     template: str = "{base}.{ext}",
     lang: str = "",
     speaker_count: int = 0,
+    date: str | None = None,
 ) -> str:
     """Path for a ``<base>.chapters.json`` sidecar at the shared index.
 
@@ -3032,7 +3033,7 @@ def _indexed_sidecar_path(
     """
     rendered = _render_filename_template(
         template, base=base, ext="chapters.json", lang=lang,
-        speaker_count=speaker_count,
+        speaker_count=speaker_count, date=date,
     )
     stem = (
         rendered[: -len(".chapters.json")]
