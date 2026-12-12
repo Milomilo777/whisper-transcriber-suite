@@ -1708,6 +1708,29 @@ def _audio_input(task: TranscriptionTask) -> str:
     return getattr(task, "_prepared_audio", None) or task.file_path
 
 
+def _source_before_processing(task: TranscriptionTask) -> os.stat_result | None:
+    """Use the run's observation if available, including across model loading."""
+    observed = getattr(task, "source_identity", None)
+    if isinstance(observed, os.stat_result) and observed.st_mtime_ns is not None:
+        return observed
+    try:
+        return os.stat(task.file_path)
+    except OSError:
+        return None
+
+
+def _check_processed_source(task: TranscriptionTask, before: os.stat_result | None) -> None:
+    # A processor can fall back to the original path. If a new recording
+    # now occupies it, do not send it to the decoder under the old job.
+    if before is None:
+        return
+    now = os.stat(task.file_path)
+    if (before.st_dev, before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (
+        now.st_dev, now.st_ino, now.st_size, now.st_mtime_ns, now.st_ctime_ns
+    ):
+        raise RuntimeError("The recording changed during audio preparation. Start a new transcription.")
+
+
 def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
     repair_name = getattr(task, "repair_name", None)
     if repair_name:
@@ -4102,6 +4125,7 @@ def transcribe(
         # Returns the input path unchanged when demucs isn't installed or
         # the feature is off, so this is safe to always call.
         _clue_phase(task, "worker.prepare")
+        source_before_processing = _source_before_processing(task)
         audio_path = _audio_input(task)
         if config.get("demucs_enabled", False):
             try:
@@ -4212,6 +4236,7 @@ def transcribe(
         meter.start()
         _clue_phase(task, "worker.language")
         try:
+            _check_processed_source(task, source_before_processing)
             # audio_path already represents the clip/denoised input. Cap the
             # span on the source timeline so no sample can run past the clip.
             prior = _apply_language_prior(
@@ -4533,6 +4558,7 @@ def _transcribe_via_alt_backend(
     # the config fingerprint records demucs as enabled, producing the
     # same conditioning-mismatch class as F4's resume bug.
     _clue_phase(task, "worker.prepare")
+    source_before_processing = _source_before_processing(task)
     audio_path = _audio_input(task)
     if config.get("demucs_enabled", False):
         try:
@@ -4638,6 +4664,15 @@ def _transcribe_via_alt_backend(
         meter.resume()
         return False
 
+    # Check before entering the backend's accounting scope. A cached
+    # engine can still carry the preceding job's completed duration.
+    try:
+        _check_processed_source(task, source_before_processing)
+    except (OSError, RuntimeError):
+        for temporary in (slice_to_clean, denoise_to_clean):
+            if temporary:
+                _remove_quietly(temporary)
+        raise
     _clue_phase(task, "worker.segments")
     try:
         try:

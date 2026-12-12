@@ -10,6 +10,7 @@ import wave
 import pytest
 
 from core import denoise, separator
+from tests.core.test_transcription_endpoint_bounds import endpoint_case, install_model, output_task
 
 
 def _record(path, sample, mtime_ns):
@@ -135,3 +136,36 @@ def test_source_replaced_during_preprocessing_never_returns_stale_audio(tmp_path
     if phase == "render":
         assert not list((tmp_path / "cache").glob("*.wav"))
     assert not list((tmp_path / "cache").glob("*.part"))
+
+
+@pytest.mark.parametrize("engine", ["faster_whisper", "cloud_stt", "google_cloud_stt"])
+@pytest.mark.parametrize("clip", [False, True])
+def test_changed_source_stops_before_decoder_or_cloud_dispatch(endpoint_case, monkeypatch, engine, clip):
+    from core import transcriber as tr
+
+    task = output_task(endpoint_case)
+    if clip:
+        task.clip_start = 1.0
+    replacement = endpoint_case.audio.with_name("other.wav")
+    _record(replacement, b"\x30\x00", 1_700_000_000_100_000_000)
+
+    def replaced_during_render(path, **kwargs):
+        replacement.replace(endpoint_case.audio)
+        return path, ""
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("replacement reached the decoder")
+
+    monkeypatch.setitem(tr.config, "denoise_enabled", True)
+    monkeypatch.setattr(tr, "_maybe_denoise", replaced_during_render)
+    monkeypatch.setattr(tr, "_apply_language_prior", unexpected)
+    monkeypatch.setattr(tr, "_accumulate_cloud_minutes", unexpected)
+    install_model(monkeypatch, [])
+    with pytest.raises(RuntimeError, match="recording changed"):
+        if engine == "faster_whisper":
+            tr.transcribe(task)
+        else:
+            backend = SimpleNamespace(transcribe_to_segments=unexpected, completed_seconds=42.)
+            tr._transcribe_via_alt_backend(engine, task, None, None, None, backend=backend)
+    assert not task.output_paths and not endpoint_case.writes
+    assert not endpoint_case.audio.with_name("tail.wav").exists()
