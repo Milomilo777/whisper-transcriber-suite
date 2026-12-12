@@ -1028,13 +1028,11 @@ class AdvancedDialog(tk.Toplevel):
         if combo is None:
             return
         try:
-            combo.configure(
-                state=(
-                    "readonly"
-                    if self._selected_backend() in ("faster_whisper", "mlx_whisper")
-                    else "disabled"
-                )
-            )
+            enabled = self._selected_backend() in ("faster_whisper", "mlx_whisper")
+            combo.configure(state="readonly" if enabled else "disabled")
+            slug = self._model_label_to_slug.get(self._model_display.get())
+            downloadable = enabled and slug and not self._model_downloaded(slug)
+            self._download_button.configure(state="normal" if downloadable else "disabled")
         except Exception:  # noqa: BLE001
             logger.debug("Could not sync model picker state", exc_info=True)
 
@@ -1134,9 +1132,11 @@ class AdvancedDialog(tk.Toplevel):
         ttk.Button(
             engine, text="?", width=3, command=self._show_model_info,
         ).grid(row=0, column=2, sticky="w", padx=(0, 8), pady=4)
-        ttk.Button(
+        self._download_button = ttk.Button(
             engine, text=_("Save") + " + " + _("Download now"), command=self._download_selected_model,
-        ).grid(row=0, column=3, sticky="w", padx=(0, 8), pady=4)
+        )
+        self._download_button.grid(row=0, column=3, sticky="w", padx=(0, 8), pady=4)
+        self._model_combo.bind("<<ComboboxSelected>>", lambda _event: self._sync_model_picker_engine_state())
 
         # Model folder (v0.9) — where the picker above actually downloads
         # to / reads from. Reuses HubSetupDialog (first-run's own picker)
@@ -2342,6 +2342,7 @@ class AdvancedDialog(tk.Toplevel):
         self._model_display.set(
             self._model_slug_to_label.get(current_slug, current_slug)
         )
+        self._sync_model_picker_engine_state()
 
     def _change_model_folder(self) -> None:
         """Open the model-folder picker -- the same dialog first-run setup

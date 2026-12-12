@@ -29,3 +29,14 @@ def test_download_does_not_discard_the_local_engine_and_prompt(tmp_path, monkeyp
     if dialog.destroy.called:
         saved = config.load_config(fetch_online=False)
         assert (saved["transcribe_backend"], saved["initial_prompt"]) == ("faster_whisper", "new terms")
+    assert dialog.destroy.called
+    app.after.assert_called_once()
+
+
+def test_save_and_download_is_disabled_for_installed_model():
+    dialog = _fake_dialog(
+        _fake_app({}), _model_combo=Mock(), _download_button=Mock(),
+        _selected_backend=lambda: "faster_whisper", _model_downloaded=lambda slug: True,
+    )
+    advanced.AdvancedDialog._sync_model_picker_engine_state(dialog)
+    dialog._download_button.configure.assert_called_once_with(state="disabled")
