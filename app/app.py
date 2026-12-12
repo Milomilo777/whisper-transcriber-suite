@@ -6447,7 +6447,6 @@ class App(tk.Tk):
     def _locate_task_file(self, task: TranscriptionTask) -> None:
         """Let the user pick a replacement for a failed task's missing input."""
         from core.media_audio import probe_replacement_audio, repair_identity
-        from core.paths import path_key
         from core.media_types import MEDIA_EXTENSIONS
 
         if self._closing or task.status != "error":
@@ -6470,12 +6469,14 @@ class App(tk.Tk):
             try:
                 if not missing_input_file(old_path):
                     return ("restored" if os.path.isfile(old_path) else "original_unreadable"), None
-                if path_key(chosen) == path_key(old_path):
+                if os.path.abspath(chosen) == os.path.abspath(old_path):
                     return "changed", None
                 identity = repair_identity(candidate)
                 status, duration = probe_replacement_audio(chosen, fresh.audio_track)
                 if status != "ok":
                     return status, None
+                if not missing_input_file(old_path):
+                    return ("restored" if os.path.isfile(old_path) else "original_unreadable"), None
                 if repair_identity(candidate) != identity:
                     return "changed", None
                 return identity, duration
@@ -6530,7 +6531,7 @@ class App(tk.Tk):
         def enqueue_if_unchanged(valid: bool, selection: tuple[str, str]) -> None:
             if not current() or not _model_still_ready(self, selection):
                 return
-            if valid and source_unchanged(fresh):
+            if valid and missing_input_file(task.file_path) and source_unchanged(fresh):
                 self.queue.append(fresh)
                 self.refresh()
             else:
@@ -6538,7 +6539,7 @@ class App(tk.Tk):
                            _("The selected file changed. Choose it again."))
 
         def unchanged() -> bool:
-            return source_unchanged(fresh)
+            return missing_input_file(task.file_path) and source_unchanged(fresh)
 
         def enqueue() -> None:
             selection = _model_selection(self)

@@ -8,6 +8,37 @@ from core import media_audio
 from core.task import TranscriptionTask
 
 
+@pytest.mark.parametrize("restore", [False, True])
+def test_locate_accepts_case_rename_until_original_returns(tmp_path, monkeypatch, restore):
+    from core import paths
+
+    old = tmp_path / "Record.wav"
+    chosen = tmp_path / "record.wav"
+    chosen.write_bytes(b"chosen")
+    original = TranscriptionTask(str(old))
+    original.status = "error"
+    app = main.App.__new__(main.App)
+    app._closing = False
+    app.queue = [original]
+    app._run_input_check = lambda work, done: done(work())
+    app._confirm_and_start_relocated_task = Mock()
+    monkeypatch.setattr(paths, "path_key", lambda path: str(path).lower())
+    monkeypatch.setattr(main.filedialog, "askopenfilename", lambda **kw: str(chosen))
+    missing = [True]
+    monkeypatch.setattr(main, "missing_input_file", lambda path: missing[0])
+
+    def probe(*args):
+        if restore:
+            old.touch()
+            missing[0] = False
+        return "ok", 42.0
+
+    monkeypatch.setattr(media_audio, "probe_replacement_audio", probe)
+    app._locate_task_file(original)
+    result = app._confirm_and_start_relocated_task.call_args.args[2]
+    assert result == ("restored" if restore else media_audio.repair_identity(chosen))
+
+
 @pytest.mark.parametrize("when", ["delivery", "waiting"])
 def test_locate_rejects_replacement_before_last_callback(tmp_path, monkeypatch, when):
     original = TranscriptionTask(str(tmp_path / "missing.wav"))
