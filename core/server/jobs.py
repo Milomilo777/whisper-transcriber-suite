@@ -1687,7 +1687,10 @@ class JobManager:
         if unsaved:
             logger.error("server: %d result file(s) of job %s have no copy "
                          "outside the job folder", len(unsaved), job.job_id)
-            job.set_warning(_UNSAVED_WARNING)
+            if unsaved == [job.chapter_path]:
+                job.set_warning("The server kept the chapter file in the job folder because it could not archive it.")
+            else:
+                job.set_warning(_UNSAVED_WARNING)
         if job.local_source and job.outputs:
             try:
                 self._export_local_outputs(job)
