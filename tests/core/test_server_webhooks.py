@@ -311,6 +311,40 @@ def test_manager_webhook_carries_the_warnings_a_job_collected(tmp_path):
         mgr.stop()
 
 
+@pytest.mark.parametrize(("flag", "message"), [
+    ("speaker_labels_failed", "Local speaker detection failed or was unavailable."),
+    ("speaker_labels_missing", "Speaker detection found no labels for the transcribed speech."),
+])
+def test_speaker_problem_reaches_status_and_webhook_without_losing_text(tmp_path, flag, message):
+    def transcribe(task, *callbacks):
+        task.add_warning("Running on the CPU.")
+        task.route_warning = "Using the general model."
+        setattr(task, flag, True)
+        _writing_transcribe(task, *callbacks)
+
+    calls = []
+    done = threading.Event()
+
+    def sender(url, payload):
+        calls.append(payload)
+        done.set()
+
+    mgr = _make_manager(tmp_path, transcribe=transcribe, webhook_url="https://example.com/hook",
+                        webhook_sender=sender)
+    try:
+        jid = mgr.submit_upload("clip.wav", b"audio", ["srt"], options={"diarization_enabled": True})
+        job = _wait_terminal(mgr, jid)
+        assert job is not None and job.status == STATUS_FINISHED
+        assert done.wait(3.0)
+        status = job.public_dict()
+        assert status["warning"] == "Using the general model."
+        assert status["warnings"] == calls[0]["warnings"] == ["Running on the CPU.", message]
+        with open(mgr.output_path(jid, "srt"), encoding="utf-8") as text:
+            assert text.read() == "dummy srt"
+    finally:
+        mgr.stop()
+
+
 def test_manager_webhook_of_a_quiet_job_has_an_empty_warnings_list(tmp_path):
     calls: list[dict] = []
     done = threading.Event()

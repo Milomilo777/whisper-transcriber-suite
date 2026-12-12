@@ -655,6 +655,8 @@ class _ServerTask:
             if job.language and getattr(job, "language2", "") else None)
         self.language_model: str = getattr(job, "language_model", "")
         self.route_warning: str = ""
+        self.speaker_labels_failed = False
+        self.speaker_labels_missing = False
         self.output_formats: list[str] | None = list(job.formats) or None
         self.output_paths: list[str] | None = None
         # Set by the engine when the run found no speech. The API answers
@@ -1624,6 +1626,12 @@ class JobManager:
                 if task.route_warning:
                     job.language_model_name = ""
                     job.set_warning(task.route_warning)
+                # A provider may already have supplied labels even when the
+                # optional local detector failed. Do not claim they are gone.
+                if task.speaker_labels_failed:
+                    task.add_warning("Local speaker detection failed or was unavailable.")
+                elif task.speaker_labels_missing:
+                    task.add_warning("Speaker detection found no labels for the transcribed speech.")
 
             # Set before the status flips: a client polling for "finished"
             # (the OpenAI-compatible route) must never read the old value.
