@@ -1029,6 +1029,11 @@ def _fetch(
     context = _ReadContext(check_cancel, timeout)
     setattr(req, "_verified_download_context", context)
     try:
+        # Preparing a saved prefix or restarting after HTTP 416 can take
+        # long enough for Work offline or cancellation to change.
+        check_cancel()
+        offline.require_online(what)
+        check_cancel()
         with context, _opener.open(req, timeout=timeout) as r:
             start = _resume_offset(r, offset)
             if offset and not start:

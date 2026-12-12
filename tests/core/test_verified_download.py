@@ -183,6 +183,26 @@ def test_a_416_for_the_resume_range_starts_over(server, tmp_path):
     assert vd.part_path(dest).read_bytes() == PAYLOAD[:1000]
 
 
+@pytest.mark.parametrize("restart", [False, True])
+def test_offline_after_disk_wait_stops_each_runtime_request(server, tmp_path, monkeypatch, restart):
+    dest = tmp_path / "runtime.zip"
+    part = vd.part_path(dest)
+    part.write_bytes(PAYLOAD[:1000])
+    server.state.payload = PAYLOAD[:500]  # A resume gets HTTP 416.
+    monkeypatch.setattr(offline, "_override", False)
+
+    def switch(folder, needed):
+        if needed == (len(PAYLOAD) if restart else len(PAYLOAD) - 1000):
+            offline.set_offline(True)
+
+    monkeypatch.setattr(vd, "_check_free_space", switch)
+    with pytest.raises(offline.OfflineModeError):
+        _get(server, dest)
+    assert server.state.ranges == (["bytes=1000-"] if restart else [])
+    assert not dest.exists() and part.read_bytes() == PAYLOAD[:1000]
+    assert not any(p.is_dir() for p in tmp_path.iterdir())
+
+
 def test_a_larger_file_than_pinned_is_refused_and_deleted(server, tmp_path):
     dest = tmp_path / "f.bin"
     server.state.payload = PAYLOAD + b"extra"
