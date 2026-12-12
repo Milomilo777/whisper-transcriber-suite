@@ -2075,17 +2075,19 @@ class DownloadService:
         is always honoured."""
         self.app.download_events.put(_RunEvent(kind, task, payload, generation))
 
-    def _refused_offline(self, task: "VideoDownloadTask") -> bool:
+    def _refused_offline(self, task: "VideoDownloadTask", generation: int | None = None) -> bool:
         """Work offline is on: report it for ``task`` and start nothing.
 
         Asked before each yt-dlp start, so a task queued earlier, or one
         that was waiting (yt-dlp update, subtitle phase) when the switch
-        was turned on, does not start a new download. The event carries no
-        run generation: every caller checks for a superseding run first.
+        was turned on, does not start a new download. A delayed refusal
+        belongs to the run that checked the switch.
         """
+        if generation is None:
+            generation = getattr(task, "_run_generation", 0)
         if not offline.is_offline():
             return False
-        self.app.download_events.put(("error", task, offline.refused("downloading this link")))
+        self._post_terminal("error", task, offline.refused("downloading this link"), generation)
         return True
 
     def _run_task(self, task: "VideoDownloadTask", generation: int | None = None) -> None:
@@ -2094,7 +2096,7 @@ class DownloadService:
         if self._refused_store_policy(task):
             return
         app = self.app
-        if self._refused_offline(task):
+        if self._refused_offline(task) if generation is None else self._refused_offline(task, generation):
             return
         app.download_events.put(("subtitle_status", task, ""))
         # Per-run generation token. Pause tree-kills the process but the old
@@ -2160,7 +2162,7 @@ class DownloadService:
                     return
                 if getattr(task, "paused", False):
                     return
-                if self._refused_offline(task):
+                if self._refused_offline(task, my_gen):
                     return
                 self._run_caption_only_task(task, run_generation=my_gen)
             except Exception as e:  # noqa: BLE001
@@ -2225,7 +2227,7 @@ class DownloadService:
                 return
             if getattr(task, "paused", False):
                 return
-            if self._refused_offline(task):
+            if self._refused_offline(task, my_gen):
                 return
 
             if task.subtitles_enabled and not task.cancelled:
@@ -2254,7 +2256,7 @@ class DownloadService:
                     return
                 if getattr(task, "paused", False):
                     return
-                if self._refused_offline(task):
+                if self._refused_offline(task, my_gen):
                     return
 
             self._media_phase(task, run_generation=my_gen)
