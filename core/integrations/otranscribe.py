@@ -99,7 +99,7 @@ def _fmt_srt_time(seconds: float) -> str:
     return f"{h:02}:{m:02}:{s:02},{ms:03}"
 
 
-_SRT_CLOCK = r"(\d+):(\d+):(\d+)(?:[,.](\d+))?"
+_SRT_CLOCK = r"(?:(\d+):)?(\d+):(\d+)(?:[,.](\d+))?"
 _SRT_TS = re.compile(_SRT_CLOCK + r"\s*-->\s*" + _SRT_CLOCK + r"(?![\d,.])")
 
 
@@ -133,13 +133,13 @@ def _parse_srt(text: str):
             continue
         try:
             start = (
-                int(m.group(1)) * 3600
+                int(m.group(1) or 0) * 3600
                 + int(m.group(2)) * 60
                 + int(m.group(3))
                 + _fraction_ms(m.group(4)) / 1000.0
             )
             end = (
-                int(m.group(5)) * 3600
+                int(m.group(5) or 0) * 3600
                 + int(m.group(6)) * 60
                 + int(m.group(7))
                 + _fraction_ms(m.group(8)) / 1000.0
