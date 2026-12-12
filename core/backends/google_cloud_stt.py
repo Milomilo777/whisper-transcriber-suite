@@ -81,6 +81,7 @@ from .base import (
     LanguageInfo,
     PartialResultError,
     call_with_retries,
+    timed_words_omit_text,
 )
 # Shared pure seams from the Gemini backend (same cross-import convention as
 # nvidia_asr's use of plan_chunks/offset_segments): ffmpeg writes a full FLAC
@@ -679,7 +680,10 @@ def _parse_recognize_results(
                 wd["speaker"] = speaker_label
             word_dicts.append(wd)
 
-        if word_dicts and (not text or any(
+        omitted = bool(word_dicts and text) and timed_words_omit_text(
+            text, (w["word"] for w in word_dicts)
+        )
+        if word_dicts and not omitted and (not text or any(
             w["word"].strip() and 0 <= w["start"] < w["end"] and math.isfinite(w["end"])
             for w in word_dicts
         )):
@@ -696,6 +700,12 @@ def _parse_recognize_results(
         _flush_words()
         seg_start = prev_end
         seg_end = _offset_to_seconds(getattr(result, "result_end_offset", None))
+        if omitted and (not math.isfinite(seg_end) or seg_end <= seg_start):
+            # Keep the available interval when the result has no end offset.
+            timed = [w for w in word_dicts if 0 <= w["start"] < w["end"] and math.isfinite(w["end"])]
+            if timed:
+                seg_end = max(w["end"] for w in timed)
+                seg_start = min(w["start"] for w in timed)
         if word_dicts and (not math.isfinite(seg_end) or seg_end <= seg_start):
             # No result interval to rescue a zero-length word fragment.
             continue
