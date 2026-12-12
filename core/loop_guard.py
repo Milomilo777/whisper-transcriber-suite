@@ -137,6 +137,11 @@ def _repeat_words(text: str) -> Iterator[str]:
         yield "".join(word)
 
 
+def repeat_tokens(text: str) -> tuple[str, ...]:
+    """Keep boundaries whenever a comparison can discard decoded speech."""
+    return tuple(_repeat_words(text))
+
+
 def repeat_key(text: str) -> str:
     """Case-folded NFKC words and numbers including signs and decimals.
 
@@ -162,7 +167,7 @@ def collapse_micro_cues(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
             start, end = float(seg["start"]), float(seg["end"])
         except (KeyError, TypeError, ValueError, OverflowError):
             start = end = math.nan
-        key = tuple(_repeat_words(str(seg.get("text") or "")))
+        key = repeat_tokens(str(seg.get("text") or ""))
         # A zero-length cue with words is real output: only a duplicate may go.
         if math.isfinite(start) and math.isfinite(end) and not key and 0 <= round(end - start, 6) < .08:
             continue
@@ -343,7 +348,7 @@ def guard_repeats(
 
     it: Iterator[Any] = iter(segments)
     anchor: Any = None  # last yielded segment; None at a resume seam
-    anchor_key = repeat_key(previous_text)
+    anchor_key = repeat_tokens(previous_text)
     anchor_text = str(previous_text or "").strip()
     prev_copy: Any = None  # the copy tightness is measured against
     held: list[Any] = []
@@ -380,7 +385,7 @@ def guard_repeats(
                 raise
             restart_at = None
             text = str(getattr(seg, "text", "") or "").strip()
-            key = repeat_key(text)
+            key = repeat_tokens(text)
             tight = (
                 bool(key) and key == anchor_key and prev_copy is not None
                 and _is_tight(prev_copy, seg)

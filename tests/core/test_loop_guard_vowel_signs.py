@@ -55,3 +55,21 @@ def test_numeric_corrections_and_vowel_changes_both_survive():
     assert len({loop_guard.repeat_key(text) for text in phrases}) == len(phrases)
     cues = [{"start": i / 5, "end": (i + 1) / 5, "text": text} for i, text in enumerate(phrases)]
     assert loop_guard.collapse_micro_cues(cues) == cues
+
+
+def test_streaming_repeats_do_not_join_different_words_or_numbers():
+    for pair in (("now here", "nowhere"), ("1 23", "12 3"), ("एक दिन", "एकदिन")):
+        phrases = list(pair) * loop_guard.HARD_REPEATS
+        segments = [SimpleNamespace(start=i, end=i + 1, text=text) for i, text in enumerate(phrases)]
+        stats = loop_guard.LoopGuardStats()
+        kept = list(loop_guard.guard_repeats(segments, limit=3, stats=stats))
+        assert kept == segments and stats.dropped == stats.restarts == 0
+
+
+def test_rescue_keeps_different_number_groups_but_rejects_real_loops():
+    from core import collapse_rescue
+
+    groups = [{"text": value} for value in ("1 23 45", "12 3 45", "123 4 5")]
+    assert collapse_rescue.accept([], groups)[0]
+    repeats = [{"text": value} for value in ("Now here!", "now   here", "NOW HERE.")]
+    assert collapse_rescue.is_loop(repeats)

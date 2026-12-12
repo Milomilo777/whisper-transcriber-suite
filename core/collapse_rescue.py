@@ -21,7 +21,7 @@ from statistics import median
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable
 
-from .loop_guard import repeat_key
+from .loop_guard import repeat_tokens
 from .text_metrics import count_cjk, count_words
 from .writers.base import coerce_seconds
 
@@ -166,7 +166,7 @@ def group_pieces(speech: list[tuple[float, float]]) -> list[tuple[float, float]]
 
 def is_loop(segments: list[dict[str, Any]]) -> bool:
     """True when the new text is mostly one line said again and again (an invented-text loop)."""
-    keys = [repeat_key(str(s.get("text") or "")) for s in segments]
+    keys = [repeat_tokens(str(s.get("text") or "")) for s in segments]
     keys = [k for k in keys if k]
     if len(keys) < 3:
         return False
