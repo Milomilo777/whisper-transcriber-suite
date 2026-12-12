@@ -4153,10 +4153,10 @@ def transcribe(
         base = _task_output_base(task)
 
         # Resume support: periodic checkpoint cadence. Track the
-        # wall-clock time of the last write and the segment count
+        # monotonic time of the last write and the segment count
         # since the last write; whichever threshold fires first
         # triggers a new write. See module constants for the values.
-        last_checkpoint_time = time.time()
+        last_checkpoint_time = time.monotonic()
         segments_since_checkpoint = 0
         detected_lang_so_far = lang_code
         lang_prob_so_far = lang_prob
@@ -4258,7 +4258,7 @@ def transcribe(
                 decode_cursor = max(decode_cursor, segment_decode_end(seg, float(bounded[0]["end"])))
                 segments_since_checkpoint += 1
 
-                now = time.time()
+                now = time.monotonic()
                 # No checkpoints for a clipped run: the checkpoint is keyed to
                 # the whole file with no clip marker, so a later resume would
                 # transcribe past clip_end. Clips are short — no resume needed.
@@ -4275,7 +4275,7 @@ def transcribe(
                         log_cb,
                         periodic=True,
                     )
-                    last_checkpoint_time = now
+                    last_checkpoint_time = time.monotonic()
                     segments_since_checkpoint = 0
             # ADR 0017: read collapsed windows and long silent-looking gaps again, whole-file
             # runs only, while the decoded input (a denoised temp file) still exists.
@@ -5313,7 +5313,7 @@ def resume_transcription(
         guard_stats = _loop_guard.LoopGuardStats()
         guard_tmp: list[str] = []
         new_segments_data: list[dict[str, Any]] = []
-        last_checkpoint_time = time.time()
+        last_checkpoint_time = time.monotonic()
         segments_since_checkpoint = 0
         try:
             assert MODEL is not None
@@ -5477,7 +5477,7 @@ def resume_transcription(
                 # in a long tail does not repeat the whole tail. The slice
                 # origin stays fixed while the accepted decode cursor advances.
                 segments_since_checkpoint += 1
-                now = time.time()
+                now = time.monotonic()
                 if (
                     segments_since_checkpoint >= _CHECKPOINT_EVERY_N_SEGMENTS
                     or (now - last_checkpoint_time) >= _CHECKPOINT_EVERY_N_SECONDS
@@ -5492,7 +5492,7 @@ def resume_transcription(
                         log_cb,
                         periodic=True,
                     )
-                    last_checkpoint_time = now
+                    last_checkpoint_time = time.monotonic()
                     segments_since_checkpoint = 0
         except BaseException:
             # A decoder error mid-tail: keep the accepted tail even when
