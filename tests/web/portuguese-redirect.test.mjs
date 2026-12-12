@@ -15,4 +15,8 @@ test('an explicit Portuguese variant travels with the visitor', async () => {
   assert.equal(await destination('BR', 'pt'), '/pt-br/?auto=1');
   assert.equal(await destination('PT', 'pt-BR,pt;q=0.9'), '/pt-br/?auto=1');
   assert.equal(await destination('BR', 'pt-PT,pt;q=0.9'), '/pt/?auto=1');
+  assert.equal(await destination('BR', 'pt_PT'), '/pt/?auto=1');
+  assert.equal(await destination('BR', 'pt-Latn-PT'), '/pt/?auto=1');
+  assert.equal(await destination('BR', 'pt-PT;q=0.4,pt-BR;q=0.9'), '/pt-br/?auto=1');
+  assert.equal(await destination('PT', 'pt'), '/pt/?auto=1');
 });

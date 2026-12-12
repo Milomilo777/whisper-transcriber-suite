@@ -202,7 +202,8 @@ function siteCode(tag) {
   if (/^zh-(.*-)?(tw|hk|mo|hant)\b/.test(t) || /^yue\b/.test(t)) return 'zh-TW';
   if (t === 'zh') return 'zh'; // a bare "zh" takes the country's script, see pickLanguage
   if (t.startsWith('zh')) return 'zh-CN';
-  if (t === 'pt-br') return 'pt-BR';
+  if (/^pt-(?:latn-)?br\b/.test(t)) return 'pt-BR';
+  if (/^pt-(?:latn-)?pt\b/.test(t)) return 'pt-PT';
   if (t.startsWith('pt')) return 'pt';
   if (/^(nb|no|nn)\b/.test(t)) return 'nb';
   if (/^(fil|tl)\b/.test(t)) return 'fil';
@@ -261,8 +262,9 @@ export function pickLanguage({ country, acceptLanguage, cookie, userAgent, publi
     const near = langs.find((c) => loose(c) === loose(w));
     // a published language the browser asks for wins over the country, except English: many people
     // use an English browser in a country whose language they read, which is why "/" asks the country
-    const own = langs.length && w !== 'en' ? (w === 'zh' ? 'zh-cn' : w) : null;
-    // a bare "pt" or "zh" means this country's variant; "pt-br" means itself
+    const requested = w === 'pt-pt' ? 'pt' : w === 'zh' ? 'zh-cn' : w;
+    const own = langs.length && w !== 'en' ? requested : null;
+    // A bare "pt" or "zh" takes the country's variant. Explicit regions take priority.
     const order = w.includes('-') ? [exact, own, near] : [exact, near, own];
     // a language not published yet: the next choice, then the browser's next language
     const found = order.find((c) => c && pub.has(c.toLowerCase()));
