@@ -291,7 +291,7 @@ def _find_media_next_to(json_path: str) -> str | None:
     ``talk.mp4``. Extensions match case-insensitively (``clip.MP4``).
     Callers that know the real source pass it to the viewer instead.
     """
-    from core.paths import is_other_form, same_file
+    from core.paths import is_other_form
     from core.translate_task import TRANSLATED_SUFFIX
 
     folder = os.path.dirname(json_path) or "."
@@ -311,6 +311,7 @@ def _find_media_next_to(json_path: str) -> str | None:
         # different recordings even on a case-insensitive file system.
         matches: dict[str, list[str]] = {}
         aliases: dict[str, list[str]] = {}
+        uncertain = False
         for name in names:
             base, suffix = os.path.splitext(name)
             ext = suffix.lower()
@@ -324,12 +325,17 @@ def _find_media_next_to(json_path: str) -> str | None:
                   or is_other_form(base.lower(), candidate_stem.lower())):
                 # Let the volume confirm this spelling names the listed file.
                 probe = os.path.join(folder, candidate_stem + suffix)
-                if os.path.isfile(probe) and same_file(path, probe):
+                if os.path.isfile(probe) and same_existing_file(path, probe):
                     aliases.setdefault(ext, []).append(path)
+                else:
+                    uncertain = True
         for group in (matches, aliases):
             for ext in _MEDIA_EXTENSIONS:
                 if paths := group.get(ext):
                     return paths[0] if len(paths) == 1 else None
+        if uncertain:
+            # A possible numbered recording rules out a weaker bare-stem guess.
+            return None
     return None
 
 
@@ -5026,15 +5032,21 @@ def open_viewer(
     history = getattr(master, "history", None)
     if isinstance(history, HistoryDB):
         try:
-            recorded = history.outputs_for_transcript(os.path.normpath(json_path))
-            if recorded is None and os.path.normpath(json_path) != json_path:
-                recorded = history.outputs_for_transcript(json_path)
+            recorded_path = os.path.normpath(json_path)
+            recorded = history.outputs_for_transcript(recorded_path)
+            if recorded is None and recorded_path != json_path:
+                recorded_path = json_path
+                recorded = history.outputs_for_transcript(recorded_path)
             if recorded is not None:
                 output_paths = recorded
+                if not media_path:
+                    media_path = history.media_for_transcript(recorded_path)
         except sqlite3.Error:
             logger.warning("Could not look up transcript exports", exc_info=True)
             if output_paths is None:
                 output_paths = []  # Never adopt unverified neighbors on a database error.
+    if output_paths is not None:
+        allow_media_guess = False
     key = _viewer_key(json_path)
     existing = _OPEN_VIEWERS.get(key)
     if existing is not None:
@@ -5045,14 +5057,10 @@ def open_viewer(
         if alive:
             if manual_selection and output_paths is None:
                 existing._confirm_legacy_exports = True
-            if output_paths is not None and tuple(output_paths) != existing._output_paths:
-                existing._output_paths = tuple(output_paths)
-                if not existing._export_running and existing._disk_stamp == _file_stamp(json_path):
-                    existing._synced_siblings = {}
-                    existing._sibling_plan = {}
-                    existing._sibling_unchecked = set()
-                    existing._scan_siblings(json.dumps(getattr(existing, "_saved_segments", existing.segments)))
-            if not allow_media_guess and (media_path or getattr(existing, "media_path", None)):
+            previous_source = getattr(existing, "media_path", None)
+            if (not allow_media_guess and (media_path or previous_source)) or (
+                media_path and os.path.isfile(media_path)
+            ):
                 existing._use_search_source(media_path)
             elif media_path:
                 existing._comparison_media_path = media_path
@@ -5064,6 +5072,15 @@ def open_viewer(
                         existing._refresh_media_label()
                         if existing.vlc_mod is not None:
                             existing._init_vlc_player()
+            rescan = previous_source != getattr(existing, "media_path", None)
+            if output_paths is not None and tuple(output_paths) != existing._output_paths:
+                existing._output_paths = tuple(output_paths)
+                rescan = True
+            if rescan and not existing._export_running and existing._disk_stamp == _file_stamp(json_path):
+                existing._synced_siblings = {}
+                existing._sibling_plan = {}
+                existing._sibling_unchecked = set()
+                existing._scan_siblings(json.dumps(getattr(existing, "_saved_segments", existing.segments)))
             if language and not existing.language:
                 existing.language = language
                 existing._refresh_quality()
