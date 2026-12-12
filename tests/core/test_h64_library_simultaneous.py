@@ -35,3 +35,5 @@ def test_open_at_result_selects_the_matching_speaker_when_starts_tie(tmp_path, m
     search_dialog.SearchDialog._open_selected(dialog)
 
     assert selected == ["0"]
+    window._select_segment_near(5, 99)
+    assert selected == ["0", "1"]

@@ -807,6 +807,7 @@ class TranscriptViewer(tk.Toplevel):
         *,
         playback_path: str | None = None,
         allow_media_guess: bool = True,
+        initial_segment_index: int | None = None,
     ) -> None:
         super().__init__(master)
         self.title(_("Transcript — {name}", name=os.path.basename(json_path)))
@@ -926,7 +927,7 @@ class TranscriptViewer(tk.Toplevel):
             self._init_vlc_player()
         if initial_seek_seconds is not None:
             self._seek_to(initial_seek_seconds)
-            self._select_segment_near(initial_seek_seconds)
+            self._select_segment_near(initial_seek_seconds, initial_segment_index)
 
         # Find-and-replace shortcut.
         shortcuts.bind_shortcut(self, "f", self._open_find_replace)
@@ -1718,7 +1719,7 @@ class TranscriptViewer(tk.Toplevel):
             play_transcript_audio(self)
             self.play_btn.configure(text=_("⏸ Pause"))
 
-    def _select_segment_near(self, seconds: float) -> None:
+    def _select_segment_near(self, seconds: float, segment_index: int | None = None) -> None:
         """Select + scroll the segment list to the segment whose start is
         closest to (without going past) ``seconds``. Used by chapter
         jumps, the initial-seek constructor arg, and (via open_viewer)
@@ -1728,8 +1729,12 @@ class TranscriptViewer(tk.Toplevel):
         if not self.segments:
             return
         from bisect import bisect_right
-        starts = [_seg_float(s, "start") for s in self.segments]
-        i = max(0, bisect_right(starts, seconds) - 1)
+        if (segment_index is not None and 0 <= segment_index < len(self.segments)
+                and _seg_float(self.segments[segment_index], "start") == seconds):
+            i = segment_index
+        else:
+            starts = [_seg_float(s, "start") for s in self.segments]
+            i = max(0, bisect_right(starts, seconds) - 1)
         item = str(i)
         try:
             if self.tree.exists(item):
@@ -4620,6 +4625,7 @@ def open_viewer(
     *,
     playback_path: str | None = None,
     allow_media_guess: bool = True,
+    initial_segment_index: int | None = None,
 ) -> "TranscriptViewer | None":
     """Open the viewer, or bring forward the one already showing this JSON.
 
@@ -4675,11 +4681,12 @@ def open_viewer(
             existing.focus_force()
             if initial_seek_seconds is not None:
                 existing._seek_to(initial_seek_seconds)
-                existing._select_segment_near(initial_seek_seconds)
+                existing._select_segment_near(initial_seek_seconds, initial_segment_index)
             return existing
         _OPEN_VIEWERS.pop(key, None)
     return TranscriptViewer(
         master, json_path, media_path=media_path,
         initial_seek_seconds=initial_seek_seconds, language=language, playback_path=playback_path,
         allow_media_guess=allow_media_guess,
+        initial_segment_index=initial_segment_index,
     )

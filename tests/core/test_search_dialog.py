@@ -113,6 +113,7 @@ def test_open_selected_opens_viewer_at_result_time(monkeypatch, tmp_path):
         opened["master"] = master
         opened["path"] = path
         opened["seek"] = initial_seek_seconds
+        opened["index"] = kwargs["initial_segment_index"]
 
     monkeypatch.setattr(
         "app.dialogs.transcript_viewer.open_viewer", fake_open_viewer,
@@ -139,6 +140,7 @@ def test_open_selected_opens_viewer_at_result_time(monkeypatch, tmp_path):
             dialog._open_selected()
             assert opened["path"] == str(json_path)
             assert opened["seek"] == 42.0
+            assert opened["index"] == 0
         finally:
             dialog._on_close()
     finally:
