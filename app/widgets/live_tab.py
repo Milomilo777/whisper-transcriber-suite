@@ -625,12 +625,11 @@ def build_live_tab(app: Any, parent: Any) -> None:
     # Entries with an empty code (yt-dlp's "Automatic") are dropped: they
     # mean auto-detect, which "Auto" above already covers, and listing
     # both makes the dropdown look like it offers two different things.
-    from app.domain.languages import SUBTITLE_LANGUAGES as _LANGS
-    from app.domain.languages import subtitle_language_label
+    from app.domain.languages import WHISPER_LANGUAGES, subtitle_language_label
     # live_lang_var keeps the English "Auto" or language name (see _selected_language_code);
     # only the shown labels are translated.
     lang_labels = {"Auto": pgettext("language choice", "Auto")}
-    lang_labels.update((name, subtitle_language_label(name)) for name, code in _LANGS if code)
+    lang_labels.update((name, subtitle_language_label(name)) for name in WHISPER_LANGUAGES)
     app.live_lang_combo = ttk.Combobox(
         src, textvariable=translated_choice_var(src, app.live_lang_var, lang_labels),
         state="readonly", width=32,
@@ -812,9 +811,8 @@ def _selected_language_code(app: Any) -> str | None:
     name = (app.live_lang_var.get() or "").strip()
     if not name or name.lower() == "auto":
         return None
-    from app.domain.languages import SUBTITLE_LANGUAGES as _LANGS
-    code = next((c for display, c in _LANGS if display == name), "")
-    return code or None
+    from app.domain.languages import WHISPER_LANGUAGES
+    return WHISPER_LANGUAGES.get(name)
 
 
 # ------------------------------------------------------------ start/stop

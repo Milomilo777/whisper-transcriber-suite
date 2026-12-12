@@ -585,6 +585,20 @@ def _stored_values(mp: pytest.MonkeyPatch, root: tk.Tk) -> dict[str, Any]:
     combos = [w for w in _descendants(frame) if w.winfo_class() == "TCombobox"]
     # (the Accuracy combo now sits between the language and the speaker count)
     lang_combo, speakers_combo = combos[2], app.diarization_speakers_combo
+    from app.app import App
+
+    warnings = []
+    mp.setattr(tabs.messagebox, "showwarning", lambda title, text, **kw: warnings.append(text))
+    app.app_config["transcribe_backend"] = "cloud_stt"
+    App._sync_model_picker_for_engine(app)
+    cloud_count = len(lang_combo.cget("values"))
+    app.transcribe_lang_var.set("Zulu")
+    assert lang_combo.current() >= 0
+    app.app_config["transcribe_backend"] = "faster_whisper"
+    App._sync_model_picker_for_engine(app)
+    assert len(warnings) == 1 and "→" in warnings[0]
+    assert len(lang_combo.cget("values")) < cloud_count
+    assert lang_combo.current() == 0 and app.transcribe_lang_var.get() == "Auto"
     lang_combo.current(3)
     out["language after a name"] = app.transcribe_lang_var.get()
     lang_combo.current(0)

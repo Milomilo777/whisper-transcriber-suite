@@ -47,6 +47,18 @@ def test_save_failure_leaves_runtime_unchanged(monkeypatch):
     app.transcription_service.stop_all.assert_not_called()
 
 
+def test_preset_language_must_be_available_for_the_current_engine(monkeypatch):
+    app = host()
+    save = Mock()
+    monkeypatch.setattr(presets, "save_config", save)
+    with pytest.raises(ValueError, match="Zulu"):
+        presets.apply_settings(app, {"language": "Zulu"})
+    save.assert_not_called()
+    app.app_config["transcribe_backend"] = "cloud_stt"
+    presets.apply_settings(app, {"language": "Zulu"})
+    app.transcribe_lang_var.set.assert_called_once_with("Zulu")
+
+
 def test_running_task_prevents_change(monkeypatch):
     app = host()
     app.transcription_service.active_workers = lambda: [{"task": object()}]

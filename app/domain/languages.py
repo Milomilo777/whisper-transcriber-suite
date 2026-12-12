@@ -6,6 +6,7 @@ from collections.abc import Iterable
 
 from app import rtl_shaping
 from app.i18n import N_, _, ngettext, pgettext, translate
+from core.language_prior import normalize_whisper_language
 
 # Display name → comma-separated yt-dlp subtitle language codes.
 # The names are English and stable: they are the stored value of the Download
@@ -121,6 +122,21 @@ SUBTITLE_LANGUAGES: list[tuple[str, str]] = [
     (N_("Yoruba"), "yo"),
     (N_("Zulu"), "zu"),
 ]
+
+# Caption downloads accept languages that Whisper would silently treat as Auto.
+WHISPER_LANGUAGES = {
+    name: code for name, tags in SUBTITLE_LANGUAGES
+    if (code := normalize_whisper_language(tags))
+}
+
+
+def transcribe_language_names(backend: object) -> list[str]:
+    """Spoken choices for the file picker, keeping other engines' existing options."""
+    from core.backends.availability import normalise_engine
+
+    if normalise_engine(backend) in ("faster_whisper", "mlx_whisper", "whisper_cpp"):
+        return list(WHISPER_LANGUAGES)
+    return [name for name, tags in SUBTITLE_LANGUAGES if tags]
 
 
 # yt-dlp interprets every ``--sub-langs`` entry as a regular expression (its

@@ -11,7 +11,7 @@ import sys
 import threading
 import tkinter as tk
 from tkinter import font as tkfont
-from tkinter import ttk
+from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING, Any, Callable
 
 from app.domain.cookies import cookie_browser_choices, cookie_browser_label
@@ -971,7 +971,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     suite don't need to know the UI was rebuilt. Vars without a
     matching widget are simply not packed.
     """
-    from app.domain.languages import SUBTITLE_LANGUAGES as _LANGS
+    from app.domain.languages import WHISPER_LANGUAGES, transcribe_language_names
 
     # ── all vars created up-front (some have no UI surface; they're
     #     still referenced by config save + test suite + Advanced
@@ -1237,14 +1237,28 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     lang_labels = {"Auto": auto_label}
     # Not the list's own "Automatic" row: it meant the same as "Auto", and the two stood one
     # above the other (click-through test, 2026-10-21).
-    lang_labels.update((name, subtitle_language_label(name)) for name, code in _LANGS if code)
+    lang_labels.update((name, subtitle_language_label(name)) for name, code in SUBTITLE_LANGUAGES if code)
     lang_combo = ttk.Combobox(
         opts_line1,
         textvariable=translated_choice_var(opts_line1, app.transcribe_lang_var, lang_labels),
-        values=list(lang_labels.values()),
         state="readonly",
         width=14,
     )
+
+    def sync_languages() -> None:
+        names = ["Auto", *transcribe_language_names(app.app_config.get("transcribe_backend"))]
+        lang_combo.configure(values=[lang_labels[name] for name in names])
+        previous = app.transcribe_lang_var.get()
+        if previous not in names:
+            old_label = lang_labels.get(previous, previous)
+            messagebox.showwarning(
+                _("Unavailable: {reason}", reason=old_label),
+                f"{_('Language:')} {old_label} → {auto_label}", parent=lang_combo.winfo_toplevel(),
+            )
+            app.transcribe_lang_var.set("Auto")
+
+    app.sync_transcribe_languages = sync_languages
+    sync_languages()
     lang_combo.pack(side="left", padx=(6, 4))
     help_icon(
         opts_line1,
@@ -1447,7 +1461,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     app.transcribe_lang2_frame = ttk.Frame(opts_line3)
     ttk.Label(app.transcribe_lang2_frame, text=_("Second language:")).pack(side="left")
     # a real language only: no "Automatic" entry for the second one
-    lang2_labels = {name: subtitle_language_label(name) for name, code in _LANGS if code}
+    lang2_labels = {name: subtitle_language_label(name) for name in WHISPER_LANGUAGES}
     ttk.Combobox(
         app.transcribe_lang2_frame,
         textvariable=translated_choice_var(app.transcribe_lang2_frame, app.transcribe_lang2_var, lang2_labels),

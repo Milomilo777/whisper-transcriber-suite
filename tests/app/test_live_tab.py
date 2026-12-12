@@ -135,9 +135,13 @@ def test_language_list_has_no_duplicate_auto_entry(built):
 
 def test_every_offered_language_maps_to_a_real_code(built):
     """A blank code would be forced onto the engine as a bad language."""
+    from core.language_prior import normalize_whisper_language
+
+    assert "Zulu" not in built.live_lang_combo.cget("values")
     for name in list(built.live_lang_combo.cget("values"))[1:]:
         built.live_lang_var.set(name)
-        assert live_tab._selected_language_code(built), name
+        code = live_tab._selected_language_code(built)
+        assert code and normalize_whisper_language(code) == code, name
 
 
 def test_unknown_language_falls_back_to_auto(built):

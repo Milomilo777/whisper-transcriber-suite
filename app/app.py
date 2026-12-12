@@ -1245,6 +1245,7 @@ class App(tk.Tk):
     diarization_help_icon: "ttk.Label"
     # Quick-options row on the Transcribe tab
     transcribe_lang_var: tk.StringVar
+    sync_transcribe_languages: Callable[[], None]
     # The line beside the Transcribe button: the chosen file's name and size, a link, or why not.
     transcribe_ready_var: tk.StringVar
     # While a job the tab started runs: the button beside that line, and the redraw App.refresh calls.
@@ -3857,6 +3858,9 @@ class App(tk.Tk):
                 advisor.state(["!disabled"] if active else ["disabled"])
         except Exception:  # noqa: BLE001
             logger.debug("Could not sync the model picker state", exc_info=True)
+        sync_languages = _inst_attr(self, "sync_transcribe_languages")
+        if sync_languages is not None:
+            sync_languages()
         self._refresh_model_status()
         self._sync_translate_option()
         self._refresh_language_model_hint()

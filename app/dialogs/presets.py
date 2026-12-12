@@ -6,7 +6,7 @@ from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING, Any
 
 from app.dpi import place_over
-from app.domain.languages import SUBTITLE_LANGUAGES
+from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label, transcribe_language_names
 from app.i18n import _
 from core.config import LoadedConfig, _persistable_model_path, save_config
 from core.model_manager import catalog_resolve_entry
@@ -34,7 +34,12 @@ def apply_settings(app: App, settings: dict[str, Any]) -> None:
         raise ValueError(_("Wait for running transcriptions to finish before applying a preset."))
     cleaned = capture_settings(settings)
     language = cleaned.pop("language", None)
-    if language is not None and language not in {"Auto", *(name for name, _code in SUBTITLE_LANGUAGES)}:
+    if language == "Automatic":
+        language = "Auto"
+    if language not in (None, "Auto") and language not in transcribe_language_names(
+            app.app_config.get("transcribe_backend")):
+        if language in dict(SUBTITLE_LANGUAGES):
+            raise ValueError(_("Unavailable: {reason}", reason=subtitle_language_label(language)))
         raise ValueError(_("This preset has an unknown language."))
     candidate = app.app_config.copy()
     slug = cleaned.get("whisper_model")

@@ -46,20 +46,13 @@ MODES = (("fast", N_("Fast")), ("best", N_("Best quality")))
 Probe = Callable[[], "tuple[_hw.CudaStatus, int] | tuple[_hw.CudaStatus, int, float]"]
 
 
-def whisper_language_code(codes: str) -> str:
-    """Whisper code for a ``SUBTITLE_LANGUAGES`` code list: ``"zh-Hans,zh-CN"`` -> ``"zh"``."""
-    first = codes.split(",")[0].strip()
-    return first.split("-")[0].lower()
-
-
 def language_name_for(code: str) -> str:
     """The Transcribe tab's (English) language name for a Whisper code, or "" (auto / unknown)."""
-    from app.domain.languages import SUBTITLE_LANGUAGES
+    from app.domain.languages import WHISPER_LANGUAGES
+    from core.language_prior import normalize_whisper_language
 
-    if not code:
-        return ""
-    return next((name for name, codes in SUBTITLE_LANGUAGES
-                 if codes and whisper_language_code(codes) == code), "")
+    wanted = normalize_whisper_language(code)
+    return next((name for name, value in WHISPER_LANGUAGES.items() if value == wanted), "")
 
 
 def language_options() -> list[tuple[str, str]]:
@@ -68,11 +61,10 @@ def language_options() -> list[tuple[str, str]]:
     The labels are translated; the dialog maps a label back to its code through this list,
     so only the code is ever saved.
     """
-    from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label
+    from app.domain.languages import WHISPER_LANGUAGES, subtitle_language_label
 
     options = [(translate(AUTO_LANGUAGE_LABEL), "")]
-    options += [(subtitle_language_label(name), whisper_language_code(codes))
-                for name, codes in SUBTITLE_LANGUAGES if codes]
+    options += [(subtitle_language_label(name), code) for name, code in WHISPER_LANGUAGES.items()]
     return options
 
 

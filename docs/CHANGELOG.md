@@ -48,6 +48,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Saving a transcript leaves subtitle files alone if their lines were joined in another editor.
 - Voice cloning keeps the confirmed recording even if the source changes before a job starts or resumes.
 - The Windows build check can no longer mistake an open copy for a successful launch or close that copy.
+- Quick start, Transcribe and Live now offer only spoken languages Whisper can use when a Whisper engine is selected.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.
