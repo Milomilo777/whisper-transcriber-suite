@@ -296,6 +296,12 @@ def _reservation(path: str) -> tuple[str, _FileId] | None:
         return next(((token, stamp) for token, stamp in tokens.items() if stamp is not None), None)
 
 
+class _ReservedPath(str):
+    """Carry the winning token even if a retry finds a new reservation here."""
+
+    token: str
+
+
 def reserve_output_path(path: str, *, start_at: int = 1) -> str:
     """Like ``free_output_path`` but creates the file empty (exclusive create),
     so two jobs started at once never pick the same name. ``burn()`` then
@@ -336,7 +342,9 @@ def reserve_output_path(path: str, *, start_at: int = 1) -> str:
             os.close(fd)
         with _reserved_lock:
             _reserved[key][token] = stamp
-        return candidate
+        result = _ReservedPath(candidate)
+        result.token = token
+        return result
 
 
 def _release_empty(path: str) -> None:
@@ -345,10 +353,14 @@ def _release_empty(path: str) -> None:
     if reservation is None:
         return
     token, stamp = reservation
+    if isinstance(path, _ReservedPath) and path.token != token:
+        return
+    from .convert import _retire_unchanged
+
     try:
         info = os.stat(path, follow_symlinks=False)
         if info.st_size == 0 and _file_id(info) == stamp:
-            os.unlink(path)
+            _retire_unchanged(path, info)
     except FileNotFoundError:
         pass
     _drop_reservation_token(_output_key(path), token)
@@ -670,8 +682,11 @@ def _remove_leftovers(
                 if is_reserved(placeholder):
                     release_reserved_path(placeholder)
                 elif strict_content:  # A vetted journal from an earlier process.
+                    from .convert import _retire_unchanged
                     try:
-                        os.unlink(placeholder)
+                        info = os.stat(placeholder, follow_symlinks=False)
+                        if not info.st_size:
+                            _retire_unchanged(placeholder, info)
                     except OSError:
                         return False
             return not _is_empty_reserved_name(placeholder)
@@ -1296,7 +1311,9 @@ def burn(
             if entry.publication is not None:
                 entry.publication.set()
         shutil.rmtree(tmp_dir, ignore_errors=True)
-        keep_finished = not published and entry.publication is not None and _closing.is_set()
+        # A copy-only volume may run out of space after the encode succeeded.
+        # Keep the complete private result and its journal for recovery.
+        keep_finished = not published and entry.publication is not None and (bool(placeholder) or _closing.is_set())
         if tmp_out and not keep_finished:
             try:
                 os.unlink(tmp_out)

@@ -58,6 +58,7 @@ import logging
 import os
 import re
 import stat
+import tempfile
 import uuid
 from pathlib import Path
 from collections.abc import Iterable
@@ -989,6 +990,31 @@ def convert_file(
 
 _IS_WINDOWS = os.name == "nt"
 _LINK_UNAVAILABLE = {errno.EPERM, errno.EXDEV, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP}
+
+
+def _retire_unchanged(path: str, owned: os.stat_result) -> None:
+    """Recheck the entry away from its public name before deleting it.
+
+    If another writer replaced the file during the rename, put that entry
+    back without clobbering a further arrival. Never sweep the private folder
+    recursively: it may now hold the only copy of someone else's work.
+    """
+    folder = tempfile.mkdtemp(prefix=".hold-", dir=os.path.dirname(os.path.abspath(path)))
+    held = os.path.join(folder, "file")
+    try:
+        os.rename(path, held)
+        actual = os.stat(held, follow_symlinks=False)
+        if (os.path.samestat(owned, actual) and owned.st_size == actual.st_size
+                and owned.st_mtime_ns == actual.st_mtime_ns):
+            os.unlink(held)
+        else:
+            if not _install_new_output(held, path):
+                os.unlink(held)
+    finally:
+        try:
+            os.rmdir(folder)
+        except OSError:
+            logger.warning("Could not clear the holding folder. Check %s for a recovered file.", held)
 
 
 def _remove_staging(path: str) -> None:

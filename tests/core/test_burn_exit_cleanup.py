@@ -228,23 +228,23 @@ def test_exit_retries_locked_placeholder_and_keeps_the_journal_if_needed(
     burn_subs._journal_write(entry)
     burn_subs._active.append(entry)
     monkeypatch.setattr(burn_subs, "kill_process_tree", lambda *a, **kw: None)
-    real_unlink = os.unlink
+    real_rename = os.rename
     failed = []
 
-    def unlink(path, *args, **kwargs):
+    def rename(path, *args, **kwargs):
         if path == out and (not failed or not unlocks_during_close):
             failed.append(path)
             raise PermissionError("placeholder is locked")
-        return real_unlink(path, *args, **kwargs)
+        return real_rename(path, *args, **kwargs)
 
-    monkeypatch.setattr(os, "unlink", unlink)
+    monkeypatch.setattr(os, "rename", rename)
     assert burn_subs.abandon_active_burns(patience=0) == 1
     assert failed
     assert Path(out).exists() is not unlocks_during_close
     assert bool(list(_journal_in_tmp.glob("*.json"))) is not unlocks_during_close
     if not unlocks_during_close:
         burn_subs._active.remove(entry)
-        monkeypatch.setattr(os, "unlink", real_unlink)
+        monkeypatch.setattr(os, "rename", real_rename)
         monkeypatch.setattr(burn_subs, "_record_owner_running", lambda record: False)
         assert burn_subs.sweep_stale_burns() == [out]
 

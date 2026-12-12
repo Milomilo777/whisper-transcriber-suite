@@ -2723,7 +2723,8 @@ class DownloadService:
                 continue
             try:
                 if _unchanged_subtitle(path, owned):
-                    os.unlink(path)
+                    from core.convert import _retire_unchanged
+                    _retire_unchanged(path, owned)
             except OSError as error:
                 logger.debug("Could not remove cancelled subtitle %s: %s", path, error)
 
@@ -3358,7 +3359,7 @@ class DownloadService:
         task: "VideoDownloadTask", plan: list[download_guard.PlannedItem], old: int, new: int,
     ) -> None:
         """Follow a late media collision without moving edits or unrelated sidecars."""
-        from core.convert import _install_new_output
+        from core.convert import _install_new_output, _retire_unchanged
 
         files = getattr(task, "subtitle_files", None)
         if not files:
@@ -3379,7 +3380,7 @@ class DownloadService:
                         continue
                     moved = _install_new_output(path, target, ownership=files)
                     if not moved and _unchanged_subtitle(path, snapshot):
-                        os.unlink(path)
+                        _retire_unchanged(path, snapshot)
                     files.pop(path, None)
                 except OSError as error:
                     logger.warning("Could not move subtitle %s to %s: %s", path, target, error)

@@ -76,3 +76,55 @@ def test_late_collision_during_burn_retry_and_salvage(tmp_path, monkeypatch):
     assert Path(result).read_bytes() == b"new"
     assert burn_subs.is_own_output(result)
     assert not list((tmp_path / "journal").iterdir())
+
+
+def test_replacement_at_placeholder_removal_is_restored(tmp_path, monkeypatch):
+    import os
+
+    path = burn_subs.reserve_output_path(str(tmp_path / "Talk-subbed.mp4"))
+    original = os.rename
+
+    def replace_first(source, target):
+        if source == path:
+            restored = tmp_path / "restore.mp4"
+            restored.write_bytes(b"other video")
+            restored.replace(path)
+        return original(source, target)
+
+    monkeypatch.setattr(os, "rename", replace_first)
+    burn_subs.release_reserved_path(path)
+    assert Path(path).read_bytes() == b"other video"
+    assert not burn_subs.is_reserved(path)
+
+
+def test_exclusive_copy_failure_keeps_complete_burn_and_journal(tmp_path, monkeypatch):
+    import errno
+    import pytest
+    from core import convert
+
+    video = tmp_path / "Talk.mp4"
+    video.write_bytes(b"source")
+    srt = tmp_path / "Talk.srt"
+    srt.write_text("1\n00:00:00,000 --> 00:00:01,000\nTalk\n", encoding="utf-8")
+    monkeypatch.setattr(burn_subs, "_journal_dir", lambda: str(tmp_path / "journal"))
+    monkeypatch.setattr(burn_subs, "probe_media", lambda _: burn_subs.MediaInfo(1, True, "aac"))
+    monkeypatch.setattr(burn_subs, "bundled_binary", lambda name: name)
+    monkeypatch.setattr(burn_subs, "_run_ffmpeg", lambda cmd, **kw: Path(cmd[-1]).write_bytes(b"new"))
+    monkeypatch.setattr(convert, "_IS_WINDOWS", False)
+
+    def no_link(*args):
+        raise OSError(errno.ENOTSUP, "no links")
+
+    def full(*args):
+        raise OSError(errno.ENOSPC, "full")
+
+    monkeypatch.setattr(convert.os, "link", no_link)
+    monkeypatch.setattr(convert, "_copy_new_output", full)
+    reserved = subbed_output_path(str(video))
+    with pytest.raises(OSError, match="full"):
+        burn_subs.burn(str(video), str(srt), reserved, placeholder=reserved)
+    staged, = tmp_path.glob(".burn-*.mp4")
+    assert staged.read_bytes() == b"new"
+    assert list((tmp_path / "journal").glob("*.json"))
+    assert str(staged) not in burn_subs.sweep_stale_burns()
+    assert staged.read_bytes() == b"new"
