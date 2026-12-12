@@ -81,3 +81,12 @@ def test_stream_smtv_cancel_is_not_reported_as_truncation(tmp_path, monkeypatch)
     task = types.SimpleNamespace(cancelled=True)
     dest = str(tmp_path / "clip.mp4.part")
     _svc()._stream_smtv_file(task, "http://cdn/clip.mp4", dest)  # no raise
+
+
+def test_stream_refuses_split_html_with_generic_content_type(tmp_path, monkeypatch):
+    response = _FakeResp([b"\xef\xbb\xbf \n<!DO", b"CTYPE html><html>Login</html>"], None)
+    response.headers["Content-Type"] = "application/octet-stream"
+    _patch_urlopen(monkeypatch, response)
+    with pytest.raises(RuntimeError, match="HTML"):
+        _svc()._stream_smtv_file(types.SimpleNamespace(cancelled=False),
+                                 "http://cdn/clip.mp4", str(tmp_path / "clip.mp4.part"))

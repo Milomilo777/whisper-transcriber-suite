@@ -2658,6 +2658,7 @@ class DownloadService:
                 # A retry can take over during the wait for headers.
                 if _stopped():
                     return
+                media = download_guard.MediaResponse(resp.headers.get("Content-Type") if resp.headers else None)
                 with open(dest_path, "wb") as out:
                     while True:
                         if _stopped():
@@ -2665,6 +2666,7 @@ class DownloadService:
                         chunk = resp.read(262144)
                         if not chunk:
                             break
+                        media.check(chunk)
                         out.write(chunk)
                         downloaded += len(chunk)
                         now = time.monotonic()

@@ -25,6 +25,30 @@ _PIECES = (".part", ".ytdl")
 _PIECE_SUFFIX = re.compile(r"\.(?:part(?:-frag\d+)?|ytdl)", re.IGNORECASE)
 
 
+class MediaResponse:
+    """Reject sign-in and error pages even if the server labels them as media."""
+
+    _html = re.compile(rb"<(?:!doctype\s+html|html|head|body)(?:\s|/?>)", re.I)
+
+    def __init__(self, content_type: str | None):
+        kind = (content_type or "").partition(";")[0].strip().lower()
+        if kind in {"text/html", "application/xhtml+xml"}:
+            raise RuntimeError("The link returned an HTML page instead of media.")
+        self._head = bytearray()
+
+    def check(self, chunk: bytes) -> None:
+        if len(self._head) >= 1024:
+            return
+        self._head.extend(chunk[:1024 - len(self._head)])
+        head = bytes(self._head).removeprefix(b"\xef\xbb\xbf").lstrip()
+        if b"\0" in head:
+            return
+        if self._html.match(head) or (
+            head.startswith((b"<!--", b"<?xml")) and self._html.search(head)
+        ):
+            raise RuntimeError("The link returned an HTML page instead of media.")
+
+
 class DownloadRefused(Exception):
     """The download was not started (or was stopped before it wrote anything) because a file it
     would use belongs to someone else. ``str()`` is the text shown to the user."""
