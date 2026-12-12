@@ -40,3 +40,15 @@ def test_save_warns_about_a_listed_export_if_stat_fails(tmp_path, monkeypatch):
         kind == "warning" and document.name in text
         for text, kind in exports.report_notices(report, str(transcript))
     )
+
+
+def test_previously_matched_export_missing_from_listing_is_rechecked(tmp_path, monkeypatch):
+    transcript = str(tmp_path / "meeting.json")
+    document = tmp_path / "meeting.txt"
+    before = [{"start": 0, "end": 1, "text": "Alice"}]
+    document.write_bytes(exports.render_bytes("txt", before, ""))
+    scan = exports.scan_exports(transcript, before, None)
+    monkeypatch.setattr(exports, "sibling_files", lambda path: [])
+    report = exports.update_exports(transcript, [{**before[0], "text": "Grace"}], scan)
+    assert report.updated == [str(document)]
+    assert b"Grace" in document.read_bytes()

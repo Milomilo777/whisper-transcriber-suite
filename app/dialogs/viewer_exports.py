@@ -445,6 +445,12 @@ def update_exports(
                 fast_done()
                 fast_done = None
             wait_slow_scan()
+        # isfile() can hide a matched sibling on a transient I/O error.
+        # Retry it through the normal revision and deletion checks.
+        listed = {path for path, _ in files}
+        for path, (fmt, _) in list(scan.plan.items()):
+            if path not in listed and _is_slow([fmt]) == slow:
+                files.append((path, [fmt]))
         for path, formats in files:
             if _is_slow(formats) == slow:
                 _update_one(path, scan, segments, report)
