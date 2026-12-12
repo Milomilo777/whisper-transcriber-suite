@@ -29,16 +29,18 @@ def test_resume_reaches_the_only_available_checkpoint_beyond_the_first_page(tmp_
 
     monkeypatch.setattr(app.messagebox, "askyesno", decline)
     with HistoryDB(tmp_path / "history.db") as db:
-        first = db.insert_transcription(source)
+        first = db.insert_transcription(source, started_at=100)
         assert db.finish_transcription(first, "error", run_options={"resume_checkpoint_id": receipt})
         with db._conn:
             db._conn.executemany(
-                "INSERT INTO transcriptions(file_path, status, run_options) VALUES (?, 'error', ?)",
+                "INSERT INTO transcriptions(file_path, status, started_at, run_options) "
+                "VALUES (?, 'error', 200, ?)",
                 ((str(tmp_path / "offline" / f"{i}.wav"),
                   json.dumps({"resume_checkpoint_id": f"{i + 1:032x}"})) for i in range(1000)),
             )
         assert cp.has_resume_checkpoint(source, receipt)
-        assert len(db.list_resumable_transcription_failures(limit=25)) == 25
+        page = db.list_resumable_transcription_failures(limit=25)
+        assert len(page) == 25 and all(row["id"] != first for row in page)
         app.App._maybe_offer_crash_resume(SimpleNamespace(history=db, _history_owner=True))
         assert len(prompts) == 1
         assert len(db.list_resumable_transcription_failures()) == 1000
