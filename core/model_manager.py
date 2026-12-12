@@ -712,6 +712,14 @@ def multilingual_counterpart(config: dict[str, Any] | None, slug: str) -> str:
     return "small"
 
 
+def selected_model_downloaded(config: dict[str, Any]) -> bool:
+    """Status for the active model, which may use a folder outside the hub."""
+    path = str(config.get("model_path") or "").strip()
+    if path and str(config.get("transcribe_backend") or "").strip().lower() != "mlx_whisper":
+        return model_weights_present(path)
+    return model_downloaded(config, str(config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip())
+
+
 def model_downloaded(config: dict[str, Any] | None, slug: str) -> bool:
     """True when ``slug``'s weights already exist on disk under the
     configured hub folder.

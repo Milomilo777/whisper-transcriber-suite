@@ -3970,7 +3970,7 @@ class App(tk.Tk):
             return
         from core import accuracy as _acc
         from core.backends import availability as _eng
-        from core.model_manager import DEFAULT_MODEL_SLUG, approx_download_size_text, model_downloaded
+        from core.model_manager import DEFAULT_MODEL_SLUG, approx_download_size_text, selected_model_downloaded
 
         language = self._selected_transcribe_language()
         ram_gb = float(self.__dict__.get("_accuracy_ram_gb") or 0.0)
@@ -4021,7 +4021,7 @@ class App(tk.Tk):
                 var.set(shown)
             model = short_model_name(self.app_config, slug)
             size = localize_size_text(approx_download_size_text(self.app_config, slug))
-            if model_downloaded(self.app_config, slug):
+            if selected_model_downloaded(self.app_config):
                 note = _("{model} model: already downloaded", model=model)
             elif size:
                 note = _("{model} model: {size} download on first use", model=model, size=size)
@@ -4123,7 +4123,7 @@ class App(tk.Tk):
     def _refresh_model_status(self) -> None:
         """Update the Transcribe-tab model-downloaded status line.
 
-        A plain on-disk existence check (core.model_manager.model_downloaded)
+        A plain on-disk existence check (core.model_manager.selected_model_downloaded)
         -- cheap and import-free, unlike _refresh_engine_status's deep probe,
         so this runs synchronously on the main thread with no background
         thread needed. While the picker is disabled (non-Faster-Whisper
@@ -4137,10 +4137,10 @@ class App(tk.Tk):
                 var.set(_("Only used by Faster-Whisper"))
                 return
 
-            from core.model_manager import DEFAULT_MODEL_SLUG, model_downloaded
+            from core.model_manager import DEFAULT_MODEL_SLUG, selected_model_downloaded
 
             slug = str(self.app_config.get("whisper_model") or DEFAULT_MODEL_SLUG)
-            if model_downloaded(self.app_config, slug):
+            if selected_model_downloaded(self.app_config):
                 text = _("✓ Downloaded")
             else:
                 text = _("Downloads automatically on first use")
