@@ -989,6 +989,36 @@ def test_get_backend_keeps_gemini_cloud_stt_separate():
 # ---------------------------------------------------------------- batch parse
 
 
+@pytest.mark.parametrize("replace_at", ["client", "encode"])
+def test_batch_refuses_replaced_source_before_upload(tmp_path, monkeypatch, replace_at):
+    backend = g.GoogleCloudSttBackend(config={})
+    backend._ready = backend._batch_mode = True
+    backend._bucket = "test-bucket"
+    source = tmp_path / "audio.wav"
+    source.write_bytes(b"original")
+    flac = tmp_path / "stage.flac"
+
+    def client():
+        if replace_at == "client":
+            source.write_bytes(b"substitute")
+        return object()
+
+    def encode(*args):
+        assert replace_at == "encode"
+        source.write_bytes(b"substitute")
+        flac.write_bytes(b"encoded")
+        return str(flac)
+
+    monkeypatch.setattr(g, "storage_available", lambda: True)
+    monkeypatch.setattr(backend, "_cloud_speech_types", lambda: _FakeCloudSpeech)
+    monkeypatch.setattr(backend, "_build_client", client)
+    monkeypatch.setattr(g, "_encode_chunk_flac", encode)
+    monkeypatch.setattr(backend, "_upload_to_gcs", lambda *a: pytest.fail("uploaded changed audio"))
+    with pytest.raises(RuntimeError, match="recording changed"):
+        backend.transcribe_to_segments(str(source), duration=1.2)
+    assert not flac.exists()
+
+
 @pytest.mark.parametrize("batch", [False, True])
 def test_auto_language_preserves_detected_word_spacing(monkeypatch, tmp_path, batch):
     backend = g.GoogleCloudSttBackend(config={})

@@ -1318,15 +1318,15 @@ class GoogleCloudSttBackend(Backend):
         self._last_detected_language = ""
 
         try:
-            if self._batch_mode:
-                segments = self._run_batch(
-                    audio_path, language_code, effective_words, duration,
-                    progress_cb, log_cb, cancelled,
-                )
-            else:
-                with _cloud_input(audio_path, duration, self._chunk_seconds, cancelled) as source:
-                    if source is None:
-                        return [], LanguageInfo()
+            with _cloud_input(audio_path, duration, self._chunk_seconds, cancelled) as source:
+                if source is None:
+                    return [], LanguageInfo()
+                if self._batch_mode:
+                    segments = self._run_batch(
+                        source, language_code, effective_words, duration,
+                        progress_cb, log_cb, cancelled,
+                    )
+                else:
                     segments = self._run_standard(
                         source, language_code, effective_words, duration,
                         progress_cb, log_cb, cancelled, paused,
@@ -1612,7 +1612,7 @@ class GoogleCloudSttBackend(Backend):
 
     def _run_batch(
         self,
-        audio_path: str,
+        source: _CloudInput,
         language_code: str,
         want_words: bool,
         duration: float,
@@ -1673,7 +1673,9 @@ class GoogleCloudSttBackend(Backend):
         try:
             with liveness_tick(log_cb, "Google Cloud STT batch preparation"):
                 # Batch accepts the whole file, without chunking.
-                flac_path = _encode_chunk_flac(audio_path, 0.0, 0.0)
+                flac_path = _encode_checked(
+                    _encode_chunk_flac, source.path, 0.0, 0.0, source.identity
+                )
                 try:
                     if log_cb:
                         log_cb("Uploading audio for Google Cloud batch transcription...")
