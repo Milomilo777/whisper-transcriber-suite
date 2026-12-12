@@ -5122,7 +5122,15 @@ class App(tk.Tk):
             return
         # Per-task language override + optional clip range. The cleaned path,
         # never the raw field: quotes or a leading space would reach the worker.
+        from core.media_audio import repair_identity
+
         task = TranscriptionTask(text)
+        try:
+            task.source_identity = repair_identity(Path(text))
+        except OSError:
+            show_error(self, _("Cannot transcribe this file"),
+                       _("The selected file changed. Choose it again."))
+            return
         if self._apply_task_options(task) is False:
             return
         self._check_task_destinations([task], lambda: self._enqueue_checked_file(task))
@@ -5132,6 +5140,10 @@ class App(tk.Tk):
 
         selection = _model_selection(self)
         if not self._ensure_transcribe_ready() or not _model_still_ready(self, selection):
+            return
+        if not source_unchanged(task):
+            show_error(self, _("Cannot transcribe this file"),
+                       _("The selected file changed. Choose it again."))
             return
         if not choose_queued_audio(self, task):
             return

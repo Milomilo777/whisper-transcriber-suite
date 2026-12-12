@@ -54,6 +54,33 @@ def test_confirmed_batch_keeps_its_clip_and_language(picker, tmp_path, monkeypat
     assert [(t.clip_start, t.clip_end, t.language) for t in app.queue] == [(10, 20, "fa")] * 2
 
 
+@pytest.mark.parametrize("replaced", [True, False])
+def test_local_add_keeps_the_selection_through_model_setup(picker, tmp_path, monkeypatch, replaced):
+    from core.task import source_unchanged
+
+    app, _, drain = picker
+    source = tmp_path / "meeting.wav"
+    source.write_bytes(b"selected")
+    app.fv = SimpleNamespace(get=lambda: str(source))
+    warning = Mock()
+    monkeypatch.setattr("app.app.show_error", warning)
+
+    def prepare():
+        if replaced:
+            source.write_bytes(b"different recording")
+        return True
+
+    app._ensure_transcribe_ready = prepare
+    app.add()
+    drain()
+    if replaced:
+        warning.assert_called_once()
+        assert not app.queue
+    else:
+        task, = app.queue
+        assert task.source_identity and source_unchanged(task)
+
+
 @pytest.mark.parametrize("mixed", [True, False])
 def test_drop_keeps_language_pair_translation_and_formats(picker, tmp_path, mixed):
     app, fields, drain = picker
