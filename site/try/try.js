@@ -138,6 +138,7 @@ function mediaDuration(f) {
 }
 
 async function pick(f) {
+  if (busy) return;  // Downloads use the running file's name and duration.
   setError('');
   show(resultBox, false);
   file = null;
@@ -186,6 +187,7 @@ function save(kind) {
 
 function finish() {
   busy = false;
+  fileInput.disabled = false;
   hiddenAt = 0;
   letSleep();
   clearInterval(tick);
@@ -238,6 +240,7 @@ function onMessage(event) {
 async function run() {
   if (!file || busy) return;
   busy = true;
+  fileInput.disabled = true;
   runBtn.disabled = true;
   removeBtn.disabled = true;
   show(removeNote, false);
