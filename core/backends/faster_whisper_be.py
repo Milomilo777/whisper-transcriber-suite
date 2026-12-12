@@ -310,6 +310,8 @@ class WhisperDecode:
                 failure = _cuda_failure(exc)
                 if not self.retry_enabled or not self._is_cuda() or not failure:
                     raise
+            # Release the eager call's references before allocating a retry.
+            runner = control = None
             self.before_retry()
             self._recover({}, failure == "out_of_memory")
 
@@ -339,6 +341,7 @@ class WhisperDecode:
                     if not self.retry_enabled or not self._is_cuda() or not failure:
                         raise
                     oom = failure == "out_of_memory"
+                runner = control = None
                 self.before_retry()
                 self._recover(options, oom)
 
