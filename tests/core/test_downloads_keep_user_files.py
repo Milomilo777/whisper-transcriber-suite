@@ -326,6 +326,18 @@ def test_offline_at_command_build_prevents_launch(env, monkeypatch, phase):
     assert _names(folder) == []
 
 
+def test_offline_after_subtitle_staging_prevents_launch(env, monkeypatch):
+    svc, folder, log = env
+    task = _task(folder)
+    monkeypatch.setattr(ds.offline, "_override", False)
+    command = svc.build_subtitle_command(task, "en")
+    command[:1] = [sys.executable, str(FAKE)]
+    monkeypatch.setattr(ds.offline, "_override", True)
+    with pytest.raises(ds.offline.OfflineModeError):
+        svc._collect_subtitles(task, command, None)
+    assert not _runs(log) and _names(folder) == []
+
+
 def test_resume_in_audio_mode_converts_the_jobs_own_source_and_removes_it(env):
     svc, folder, _ = env
     task = _task(folder)

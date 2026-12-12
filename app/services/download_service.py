@@ -2656,10 +2656,16 @@ class DownloadService:
         A run that was cancelled, paused or replaced by a newer run of the
         same task starts nothing and returns ``([], False, 0, "")``.
         """
-        app = self.app
         if _stop_requested(task, run_generation):
             return [], False, 0, ""
         command = self.build_subtitle_command(task, sub_lang, force_no_cookies=force_no_cookies)
+        return self._collect_subtitles(task, command, run_generation)
+
+    def _collect_subtitles(
+        self, task: "VideoDownloadTask", command: list[str], run_generation: int | None,
+    ) -> tuple[list[str], bool, int, str]:
+        app = self.app
+        # Check after any preparation of the destination, including on retry.
         if _skip_network_launch(task, run_generation):
             return [], False, 0, ""
         proc = subprocess.Popen(
