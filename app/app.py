@@ -6142,6 +6142,7 @@ class App(tk.Tk):
             nt = TranscriptionTask(t.file_path)
             nt.audio_track = getattr(t, "audio_track", None)
             nt.repair_name = getattr(t, "repair_name", None)
+            nt.repair_identity = getattr(t, "repair_identity", None)
             if getattr(t, "language", None):
                 nt.language = t.language
             nt.languages = getattr(t, "languages", None)
@@ -6170,6 +6171,8 @@ class App(tk.Tk):
             nt = TranscriptionTask(t.file_path)
             nt.audio_track = getattr(t, "audio_track", None)
             nt.repair_name = getattr(t, "repair_name", None)
+            nt.repair_identity = getattr(t, "repair_identity", None)
+            nt.source_identity = getattr(t, "source_identity", None)
             if getattr(t, "language", None):
                 nt.language = t.language
             nt.languages = getattr(t, "languages", None)
@@ -6182,8 +6185,13 @@ class App(tk.Tk):
             nt.retry_output_id = getattr(t, "retry_output_id", "")
             nt.preserve_existing_run = getattr(t, "preserve_existing_run", False)
             nt.open_when_done = getattr(t, "open_when_done", False)
+            nt.comparison_source = getattr(t, "comparison_source", None)
             formats = getattr(t, "output_formats", None)
-            if (nt.retry_output_id or nt.preserve_existing_run) and formats is not None:
+            if nt.comparison_source:
+                nt.output_formats = list(formats or [])
+                if "json" not in nt.output_formats:
+                    nt.output_formats.append("json")
+            elif (nt.retry_output_id or nt.preserve_existing_run) and formats is not None:
                 nt.output_formats = list(formats)
             nt.resume_from_checkpoint = getattr(t, "resume_checkpoint_id", "")
             nt.cancelled = False
@@ -6353,37 +6361,7 @@ class App(tk.Tk):
         """
         if task.status == "error" and not self._task_has_checkpoint(task):
             return
-        # Interactive — surface the lazy-load modal if needed.
-        if not self.transcription_service.ensure_worker_ready(self):
-            self.log("Resume cancelled: model load was cancelled")
-            return
-        if self._active_dup_in_queue(task.file_path):
-            self.log(
-                f"Resume skipped: {os.path.basename(task.file_path)} is "
-                f"already in the queue."
-            )
-            return
-        new_task = TranscriptionTask(task.file_path)
-        new_task.audio_track = getattr(task, "audio_track", None)
-        new_task.repair_name = getattr(task, "repair_name", None)
-        if getattr(task, "language", None):
-            new_task.language = task.language
-        new_task.languages = getattr(task, "languages", None)
-        new_task.clip_start = getattr(task, "clip_start", None)
-        new_task.clip_end = getattr(task, "clip_end", None)
-        new_task.whisper_task = getattr(task, "whisper_task", "transcribe")
-        # Continue with the options the interrupted run started with.
-        task_settings.inherit(new_task, task)
-        new_task.resume = True
-        new_task.retry_output_id = getattr(task, "retry_output_id", "")
-        new_task.preserve_existing_run = getattr(task, "preserve_existing_run", False)
-        new_task.open_when_done = getattr(task, "open_when_done", False)
-        if (new_task.retry_output_id or new_task.preserve_existing_run) and task.output_formats is not None:
-            new_task.output_formats = list(task.output_formats)
-        new_task.resume_from_checkpoint = getattr(task, "resume_checkpoint_id", "")
-        new_task.cancelled = False
-        self.queue.append(new_task)
-        self.refresh()
+        App._bulk_resume(self, [task])
 
     def _rerun_download(self, task: VideoDownloadTask) -> None:
         from app.domain.tasks import VideoDownloadTask as VDT
