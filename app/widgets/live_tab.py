@@ -152,11 +152,14 @@ def _is_catalog_slug(value: str) -> bool:
     return value not in (LIVE_AUTO, LIVE_MAIN)
 
 
-def _slug_downloaded(app: Any, slug: str) -> bool:
+def _slug_downloaded(app: Any, slug: str, *, main: bool = False) -> bool:
     try:
         from core.model_manager import model_downloaded
 
-        return model_downloaded(app.app_config, slug)
+        # Catalog choices always download faster-whisper weights. Only an
+        # offer to use the main model inherits the Transcribe engine.
+        config = app.app_config if main else {**app.app_config, "transcribe_backend": "faster_whisper"}
+        return model_downloaded(config, slug)
     except Exception:  # noqa: BLE001
         return False
 
@@ -424,7 +427,7 @@ def _english_only_prompt(
     return EnglishOnlyPrompt(
         model=slug, language=language, alternative=alt_slug, reason=reason,
         size_text=localize_size_text(approx_download_size_text(app.app_config, alt_slug)),
-        downloaded=_slug_downloaded(app, alt_slug),
+        downloaded=_slug_downloaded(app, alt_slug, main=alt_value == LIVE_MAIN),
     )
 
 
@@ -531,7 +534,7 @@ def _confirm_model_language(
             if not _switch_live_model(app, alt_value):
                 return False
             app.log(f"Live: switched from '{slug}' (English only) to '{alt_slug}'.")
-            if not on_start and not _slug_downloaded(app, alt_slug) and alt_value == alt_slug:
+            if not on_start and alt_value == alt_slug and not _slug_downloaded(app, alt_slug):
                 _download_live_model(app)
             return True
         if choice == dlg.CHOICE_KEEP:

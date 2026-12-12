@@ -36,3 +36,5 @@ def test_live_download_button_tracks_its_own_weights(tmp_path, installed):
     button = app.live_model_dl_btn
     assert button.grid.called != button.grid_remove.called
     assert button.grid.called == (not live_model.is_downloaded(start_cfg))
+    assert live_tab._slug_downloaded(app, "tiny", main=True) == (installed == "mlx")
+    assert cfg["transcribe_backend"] == "mlx_whisper"
