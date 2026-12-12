@@ -2917,6 +2917,10 @@ class AdvancedDialog(tk.Toplevel):
         a daemon thread, lets the user pre-fetch everything from Advanced
         settings instead of discovering the wait mid-transcription.
         """
+        # Snapshot the field on the Tk thread without committing the edit.
+        options = self.app.app_config.copy()
+        options["nvidia_asr_model_id"] = self._nvidia_model_id.get().strip()
+
         def _worker() -> None:
             try:
                 self.app.log_threadsafe(
@@ -2925,7 +2929,7 @@ class AdvancedDialog(tk.Toplevel):
                 )
                 from core.backends.nvidia_asr import NvidiaAsrBackend
 
-                backend = NvidiaAsrBackend()
+                backend = NvidiaAsrBackend(config=options)
                 if backend.load(status_cb=self.app.log_threadsafe):
                     self.app.log_threadsafe("NVIDIA Parakeet is ready.")
                 else:
