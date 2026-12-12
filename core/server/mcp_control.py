@@ -213,16 +213,14 @@ def call(name: str, args: dict[str, Any], manager: Any, peer: str) -> dict[str, 
         checked = {"url": "https://example.com/media", "language": None if pair is not None else raw_language,
                    "formats": args.get("formats", cfg.get("output_formats", ["txt"]))}
         checked.update({k: args[k] for k in ("clip_start", "clip_end") if k in args})
-        _url, formats, language, clip_start, clip_end = validate_transcribe_args(checked)
-        language2 = ""
-        if pair is not None:
-            language, language2 = validate_language_pair(pair)
+        from core.server import httpd
+        with httpd.submission_engine(cfg if peer == "stdio" else None):
+            _url, formats, language, clip_start, clip_end = validate_transcribe_args(checked)
+            language2 = ""
+            if pair is not None:
+                language, language2 = validate_language_pair(pair)
+            chosen = httpd.job_language_model(language, language2)
         options = {k: v for k, v in safe_settings(cfg).items() if k in config.PROJECT_ALLOWED_KEYS}
-        from core.server.httpd import job_language_model
-
-        # As for a link job and the HTTP routes (ADR 0016): the model trained for the language, when
-        # one is installed here. Passed only when chosen, so other managers keep working.
-        chosen = job_language_model(language, language2)
         extra = {"language_model": chosen} if chosen[0] else {}
         try:
             job_id = manager.submit_local(str(path), str(root), formats, language, options=options,

@@ -76,6 +76,7 @@ import sys
 import threading
 import time
 import urllib.parse
+from contextvars import ContextVar
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Iterator, NamedTuple
@@ -735,6 +736,28 @@ def normalize_language(raw: Any) -> str:
     return code if code in WEB_LANGUAGE_CODES else ""
 
 
+# Stdio admits jobs against the saved settings for the next run. Never
+# change an in-flight engine's config while serving a new request.
+_pending_engine: ContextVar[dict[str, Any] | None] = ContextVar("pending_engine", default=None)
+
+
+@contextlib.contextmanager
+def submission_engine(settings: dict[str, Any] | None) -> Iterator[None]:
+    token = _pending_engine.set(settings)
+    try:
+        yield
+    finally:
+        _pending_engine.reset(token)
+
+
+def _engine_config() -> dict[str, Any]:
+    pending = _pending_engine.get()
+    if pending is not None:
+        return pending
+    from core import transcriber
+    return transcriber.config
+
+
 def english_only_problem(language: str) -> str | None:
     """A client-facing message when the server's model cannot do ``language``.
 
@@ -749,7 +772,6 @@ def english_only_problem(language: str) -> str | None:
     if not language or language == "en":
         return None
     try:
-        from core import transcriber as _trans
         from core.backends.availability import normalise_engine
         from core.model_manager import (
             DEFAULT_MODEL_SLUG,
@@ -757,7 +779,7 @@ def english_only_problem(language: str) -> str | None:
             multilingual_counterpart,
         )
 
-        cfg = _trans.config
+        cfg = _engine_config()
         if normalise_engine(cfg.get("transcribe_backend")) != "faster_whisper":
             return None
         slug = str(cfg.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
@@ -778,10 +800,9 @@ def english_only_problem(language: str) -> str | None:
 def _server_engine_is_faster_whisper() -> bool:
     """True when the server transcribes with the Faster-Whisper engine (or the check fails)."""
     try:
-        from core import transcriber as _trans
         from core.backends.availability import normalise_engine
 
-        return normalise_engine(_trans.config.get("transcribe_backend")) == "faster_whisper"
+        return normalise_engine(_engine_config().get("transcribe_backend")) == "faster_whisper"
     except Exception:  # noqa: BLE001 - a guard must never block a request
         logger.debug("server: engine check failed", exc_info=True)
         return True
@@ -823,9 +844,8 @@ def job_language_model(language: str, language2: str = "") -> tuple[str, str]:
     """
     try:
         from core import language_models as lm
-        from core import transcriber as _trans
 
-        row = lm.web_job_model(_trans.config, language, language2)
+        row = lm.web_job_model(_engine_config(), language, language2)
     except Exception:  # noqa: BLE001 - the choice must never block a request
         logger.debug("server: language model choice failed", exc_info=True)
         return "", ""

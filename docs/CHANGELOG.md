@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Finishing or resuming a transcription no longer erases newer progress saved by another worker on the same recording.
 - Successful runs now remove their own saved progress on drives that do not provide file IDs.
 - A switch from GPU to CPU now shows a warning even when the first CPU attempt fails before reporting progress.
+- After switching models in an assistant session, language checks for files and links now use the selected model.
 - Direct downloads with the same file name no longer erase each other’s progress during transfer or audio extraction.
 - Turning on Work offline during download preparation, an update check or an installation wait now prevents the next network process from starting.
 - Keep corrections saved in History when the server clears older jobs to make room for new ones.

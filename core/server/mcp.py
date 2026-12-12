@@ -275,19 +275,17 @@ def validate_transcribe_args(
 
 # --- tools -------------------------------------------------------------------------
 
-def _transcribe_url(args: dict[str, Any], manager: Any) -> dict[str, Any]:
+def _transcribe_url(args: dict[str, Any], manager: Any, *, stdio: bool = False) -> dict[str, Any]:
     from core import config
     from core.server.mcp_control import safe_settings
     cfg = config.load_config()
     args = dict(args)
     args.setdefault("language", cfg.get("mcp_language", ""))
-    url, formats, language, clip_start, clip_end = (
-        validate_transcribe_args(args))
+    from core.server import httpd
+    with httpd.submission_engine(cfg if stdio else None):
+        url, formats, language, clip_start, clip_end = validate_transcribe_args(args)
+        chosen = httpd.job_language_model(language)
     try:
-        from core.server.httpd import job_language_model
-
-        # Only when a language model is chosen (ADR 0016), so other managers keep working.
-        chosen = job_language_model(language)
         extra = {"language_model": chosen} if chosen[0] else {}
         options = {k: v for k, v in safe_settings(cfg).items() if k in config.PROJECT_ALLOWED_KEYS}
         job_id = manager.submit_url(url, formats, language, options=options,
@@ -432,6 +430,8 @@ def _tools_call(msg_id: Any, params: dict[str, Any],
     try:
         if name in mcp_control.NAMES:
             return _result(msg_id, mcp_control.call(name, args, manager, client_address))
+        if tool is _transcribe_url:
+            return _result(msg_id, _transcribe_url(args, manager, stdio=client_address == "stdio"))
         assert tool is not None
         return _result(msg_id, tool(args, manager))
     except _ToolError as exc:
