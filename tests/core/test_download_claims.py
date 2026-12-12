@@ -19,6 +19,34 @@ def _video(folder, **kw):
     return _task(folder, mode="Audio and video", output="mp4", **kw)
 
 
+@pytest.mark.parametrize("started", [False, True])
+def test_another_window_cannot_share_a_live_destination(env, monkeypatch, started):
+    svc, folder, _ = env
+    original = _video(folder)
+    path = str(folder / "Title A.mp4")
+    plan = [ds.download_guard.PlannedItem(path, path)]
+    command = svc.build_download_command(original)
+    svc._claim_names(original, command, plan, [])
+    try:
+        partial = folder / "Title A.mp4.part"
+        if started:
+            partial.write_bytes(b"first window")
+        # A separate app shares the profile but none of the Python globals.
+        with monkeypatch.context() as window:
+            window.setattr(ds, "_SESSION", "other-window")
+            window.setattr(ds, "_RUN_CLAIMS", {})
+            window.setattr(ds, "_RUN_HANDLES", {})
+            rc, _, _, saved, _ = _run(svc, _video(folder))
+            assert rc == 0 and saved == str(folder / "Title A (1).mp4")
+            assert not ds._RUN_HANDLES
+            if started:
+                assert partial.read_bytes() == b"first window"
+        assert not (folder / "Title A.mp4").exists()
+    finally:
+        ds._release_run_claims(original)
+    assert _run(svc, original)[3] == path
+
+
 def test_a_second_task_does_not_take_a_paused_tasks_partial(env, monkeypatch):   # noqa: F811
     svc, folder, _ = env
     monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")

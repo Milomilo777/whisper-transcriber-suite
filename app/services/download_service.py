@@ -1055,6 +1055,7 @@ def _media_lock(task: Any) -> "threading.Lock":
 # format and range) resume its own partial after a restart of the app.
 _CLAIMS_LOCK = threading.Lock()
 _RUN_CLAIMS: dict[str, int] = {}
+_RUN_HANDLES: dict[str, Any] = {}
 # One id per app run: a claim written by an earlier run of the app has no live owner.
 _SESSION = uuid.uuid4().hex
 # A claim older than this is not honoured (the same limit as the resume checkpoints).
@@ -1202,11 +1203,48 @@ def _forget_claims(task: Any, *, release_names: bool = True) -> None:
             pass
 
 
+def _hold_run_names(stems: set[str], token: int) -> str | None:
+    """Take all destination locks or return the busy stem. Caller holds _CLAIMS_LOCK."""
+    import hashlib
+    from core.history import HistoryDB
+    from core.paths import names_alias_unicode_forms, path_key
+
+    # Other windows have independent task registries. A partial may not
+    # even exist yet. Use the same OS locks as History, released on exit.
+    directory = _claims_path().parent / "download-locks"
+    directory.mkdir(parents=True, exist_ok=True)
+    acquired: dict[str, Any] = {}
+    try:
+        for stem in sorted(stems):
+            if stem in _RUN_CLAIMS:
+                if _RUN_CLAIMS[stem] != token:
+                    return stem
+                continue
+            canonical = path_key(stem)
+            if names_alias_unicode_forms():
+                canonical = unicodedata.normalize("NFC", canonical)
+            name = hashlib.sha256(os.fsencode(canonical)).hexdigest()
+            handle = HistoryDB._lock_slot(directory / (name + ".lock"))
+            if handle is None:
+                return stem
+            acquired[stem] = handle
+        _RUN_HANDLES.update(acquired)
+        _RUN_CLAIMS.update(dict.fromkeys(acquired, token))
+        acquired.clear()
+        return None
+    finally:
+        for handle in acquired.values():
+            handle.close()
+
+
 def _release_run_claims(task: Any) -> None:
-    """End the in-process hold of *task* on the names it claimed for the run that just ended."""
+    """End this run's holds, including those visible to other windows."""
     with _CLAIMS_LOCK:
         for stem in [s for s, t in _RUN_CLAIMS.items() if t == id(task)]:
             del _RUN_CLAIMS[stem]
+            handle = _RUN_HANDLES.pop(stem, None)
+            if handle is not None:
+                handle.close()
 
 
 def _media_snapshot(path: str) -> os.stat_result | None:
@@ -3582,9 +3620,10 @@ class DownloadService:
             }
             resume_stamps = _resume_paths(task, created, claims, owned)
             resume_paths = set(resume_stamps)
-            for s in [s for s, rec in claims.items()
-                      if rec["key"] == key and s not in owned and not _held_by_another(rec, task, app)]:
-                del claims[s]                       # stale: its partial is gone or it is too old
+            if not items and resume_paths:
+                busy = _hold_run_names({download_guard.path_stem(p) for p in resume_paths}, token)
+                if busy is not None:
+                    raise DownloadRefused(_taken_message(busy))
             if items:
                 held = {s for s, t in _RUN_CLAIMS.items() if t != token}
                 held |= {s for s, rec in claims.items() if _held_by_another(rec, task, app)}
@@ -3617,16 +3656,26 @@ class DownloadService:
                 ):
                     # The caption phase or an earlier partial already used this number.
                     number = preferred
-                    command = download_guard.numbered_command(command, number)
-                    items = fixed
                 elif any(k in held for k in keys) or download_guard.find_clash(items, resume_paths, exact=True):
                     # The name is taken by a file that is not this job's (an earlier download, the
                     # same title from another link): write to the first free "Title (N)", never
                     # touching the existing file.
                     number = download_guard.choose_number(items, owned, held, resume_paths=resume_paths)
-                    plain = os.path.basename(items[0].final)
+                # Bound retries on filesystems that report every lock as busy.
+                for _attempt in range(16):
+                    candidates = [download_guard.numbered(i, number) for i in items] if number else items
+                    busy = _hold_run_names({download_guard.stem_key(i) for i in candidates}, token)
+                    if busy is None:
+                        break
+                    held.add(busy)
+                    number = download_guard.choose_number(items, owned, held, resume_paths=resume_paths)
+                else:
+                    raise DownloadRefused(_taken_message(items[0].final))
+                plain = os.path.basename(items[0].final)
+                if number:
                     command = download_guard.numbered_command(command, number)
-                    items = [download_guard.numbered(i, number) for i in items]
+                    items = candidates
+                if number and number != preferred:
                     app.download_events.put((
                         "log", task,
                         f"--- {plain} is already in the folder; saving this download as "
@@ -3634,7 +3683,6 @@ class DownloadService:
                     ))
                 for item in items:
                     k = download_guard.stem_key(item)
-                    _RUN_CLAIMS[k] = token
                     if reserve and k in owned:
                         continue  # Keep genuine resume records through the caption pass.
                     prior = claims.pop(k, None)  # Newest claims survive the trim.
