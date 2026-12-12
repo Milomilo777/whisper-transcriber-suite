@@ -62,11 +62,13 @@ class LiveTranscriber:
         language: Optional[str] = None,
         log: Optional[Callable[[str], None]] = None,
         model_slug: Optional[str] = None,
+        expected_main: Optional[str] = None,
     ) -> None:
         self.entry_file = entry_file
         self.language = language
         #: Catalog slug for the worker to load instead of the main model.
         self.model_slug = model_slug
+        self.expected_main = expected_main
         #: Set when auto-detect locked onto a language this session.
         self.locked_language = ""
         self._log = log
@@ -92,12 +94,15 @@ class LiveTranscriber:
 
         env = transcription_worker_env()
         env["WHISPER_WORKER_TOKEN"] = self._token
-        from core.live_model import LIVE_MODEL_ENV
+        from core.live_model import LIVE_MAIN_ENV, LIVE_MODEL_ENV
 
+        env.pop(LIVE_MAIN_ENV, None)
         if self.model_slug:
             env[LIVE_MODEL_ENV] = self.model_slug
         else:
             env.pop(LIVE_MODEL_ENV, None)
+            if self.expected_main:
+                env[LIVE_MAIN_ENV] = self.expected_main
         kwargs: dict[str, Any] = {
             "cwd": os.path.dirname(os.path.abspath(self.entry_file)),
             "stdin": subprocess.PIPE,

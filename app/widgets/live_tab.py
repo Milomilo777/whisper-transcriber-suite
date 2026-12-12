@@ -895,6 +895,7 @@ def _start(app: Any) -> None:
 
 def _start_session(app: Any, mode: str) -> None:
     from core import live as _live
+    from core.live_model import main_model_identity
 
     app.live_status_var.set(_("Loading the speech model…"))
     app._live_cancel_pending = False
@@ -905,6 +906,7 @@ def _start_session(app: Any, mode: str) -> None:
     worker_log = _live_log(app)
 
     language = _selected_language_code(app)
+    expected_main = main_model_identity(app.app_config)
     device_index = _selected_device_index(app) if mode == "mic" else None
     work_dir = _live.session_work_dir()
     keep = _keep_recording(app)
@@ -952,7 +954,7 @@ def _start_session(app: Any, mode: str) -> None:
             model_slug = _prepare_live_model(app, language)
             transcriber = LiveTranscriber(
                 app.entry_file, language=language, log=worker_log,
-                model_slug=model_slug,
+                model_slug=model_slug, expected_main=expected_main,
             )
             # Serialize spawning with exit. Model loading stays outside the
             # lock so teardown can stop the worker even while it is loading.

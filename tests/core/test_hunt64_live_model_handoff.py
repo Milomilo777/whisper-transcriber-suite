@@ -10,7 +10,7 @@ from app.widgets import live_tab
 from core import hardware, live_model, model_manager
 
 
-@pytest.mark.parametrize("change", ["weights_moved", "second_window"])
+@pytest.mark.parametrize("change", ["weights_moved", "second_window", "unchanged"])
 def test_french_start_cannot_silently_load_english_only(tmp_path, monkeypatch, change):
     from core import transcriber
 
@@ -41,24 +41,34 @@ def test_french_start_cannot_silently_load_english_only(tmp_path, monkeypatch, c
     launch = Mock(return_value=SimpleNamespace(stdout=None))
     monkeypatch.setattr(hardware, "transcription_worker_env", lambda: {})
     monkeypatch.setattr(live_service.subprocess, "Popen", launch)
-    worker = live_service.LiveTranscriber("gui.py", language="fr", model_slug=slug)
+    worker = live_service.LiveTranscriber(
+        "gui.py", language="fr", model_slug=slug,
+        expected_main=live_model.main_model_identity(before),
+    )
     worker.start(wait_ready=False)
     worker._reader.join(timeout=2)
     env = launch.call_args.kwargs["env"]
-    key = live_model.LIVE_MODEL_ENV
-    if key in env:
-        monkeypatch.setenv(key, env[key])
-    else:
-        monkeypatch.delenv(key, raising=False)
+    for key in (live_model.LIVE_MODEL_ENV, live_model.LIVE_MAIN_ENV):
+        if key in env:
+            monkeypatch.setenv(key, env[key])
+        else:
+            monkeypatch.delenv(key, raising=False)
 
     # The worker reads the saved main model afresh on import.
-    disk = dict(english, live_model=before["live_model"])
-    live_model.apply_env_override(disk)
+    disk = dict(tiny if change == "unchanged" else english, live_model=before["live_model"])
     monkeypatch.setattr(transcriber, "config", disk)
+    monkeypatch.setattr(transcriber, "MODEL", None)
+    monkeypatch.setattr(transcriber, "MODEL_READY", False)
+    monkeypatch.setattr(transcriber, "PIPELINE", None)
     load = Mock(return_value=object())
     monkeypatch.setattr(transcriber, "_load_selected_whisper_model", load)
     monkeypatch.setattr(transcriber, "_wrap_for_batched", lambda model: None)
-    assert transcriber.load_existing_model()
-    loaded = load.call_args.args[0]
     assert model_manager.english_only_mismatch(disk, "tiny.en", "fr")
-    assert loaded != english["model_path"], "Tiny.en was never approved for French"
+    if change != "unchanged":
+        with pytest.raises(RuntimeError, match="Live model"):
+            live_model.prepare_worker_model(disk)
+        load.assert_not_called()
+        return
+    live_model.prepare_worker_model(disk)
+    assert transcriber.load_existing_model()
+    assert load.call_args.args[0] == tiny["model_path"]

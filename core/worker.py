@@ -1259,13 +1259,15 @@ def _main() -> int:
         # Live tab worker only: load the (usually smaller) live model the
         # tab picked instead of the main one -- see core/live_model.py.
         from . import transcriber as _transcriber
-        from .live_model import apply_env_override
+        from .live_model import prepare_worker_model
 
-        live_slug = apply_env_override(_transcriber.config)
+        live_slug = prepare_worker_model(_transcriber.config)
         if live_slug:
             logger.info("Live worker using model %s", live_slug)
-    except Exception:  # noqa: BLE001
-        logger.exception("Live model override failed; loading the main model")
+    except Exception as error:
+        _report_error(error, event="startup_error", site="worker.model")
+        heartbeat_stop.set()
+        return 1
     if _SESSION_TOKEN and not live_slug:
         try:
             _report_low_memory()

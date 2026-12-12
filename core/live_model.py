@@ -17,6 +17,7 @@ pick any model from the catalog; the choice is stored as ``live_model``.
 """
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,31 @@ LIVE_DEFAULT = "tiny"
 
 #: Environment variable the Live tab sets on its worker subprocess.
 LIVE_MODEL_ENV = "WHISPER_LIVE_MODEL"
+LIVE_MAIN_ENV = "WHISPER_LIVE_MAIN"
+
+
+def main_model_identity(config: dict[str, Any]) -> str:
+    """Only the main model selection checked in this window crosses to the worker."""
+    from .model_manager import DEFAULT_MODEL_SLUG
+
+    return json.dumps([
+        str(config.get("transcribe_backend") or "faster_whisper").strip().lower(),
+        str(config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip(),
+        os.path.normcase(str(config.get("model_path") or "")),
+    ])
+
+
+def prepare_worker_model(config: dict[str, Any]) -> str | None:
+    """Reject a missing override or a main model changed by another window."""
+    if os.environ.get(LIVE_MODEL_ENV):
+        slug = apply_env_override(config)
+        if not slug:
+            raise RuntimeError("Live model unavailable. Check the download and press Start again.")
+        return slug
+    expected = os.environ.get(LIVE_MAIN_ENV)
+    if expected and expected != main_model_identity(config):
+        raise RuntimeError("Live model settings changed. Check the model and press Start again.")
+    return None
 
 
 def recommended_cpu_slug(language: str | None, cpu_count: int | None = None) -> str:
@@ -124,8 +150,8 @@ def apply_env_override(config: dict[str, Any]) -> str | None:
     """Worker side: repoint ``config`` in place at the model named in the env.
 
     Only the live worker's environment carries :data:`LIVE_MODEL_ENV`.
-    Returns the slug applied, or None when unset / unknown / not on disk
-    (the worker then loads its normal model instead of failing).
+    Returns the slug applied, or None when unset, unknown or missing.
+    The worker checks this result before loading any weights.
     """
     slug = os.environ.get(LIVE_MODEL_ENV, "").strip()
     if not slug:

@@ -882,7 +882,7 @@ def test_live_worker_gets_a_thread_safe_log(built, root, monkeypatch):
     got: dict = {}
 
     class FakeTranscriber:
-        def __init__(self, entry_file, *, language=None, log=None, model_slug=None):
+        def __init__(self, entry_file, *, language=None, log=None, model_slug=None, expected_main=None):
             got["log"] = log
 
         def start(self, *, wait_ready=True):
