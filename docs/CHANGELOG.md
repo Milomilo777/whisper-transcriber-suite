@@ -36,6 +36,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Finishing or resuming a transcription no longer erases newer progress saved by another worker on the same recording.
 - Successful runs now remove their own saved progress on drives that do not provide file IDs.
 - A switch from GPU to CPU now shows a warning even when the first CPU attempt fails before reporting progress.
+- A leftover transfer from an earlier model download no longer hides a newer, complete installation from the assistant.
 - Keep previously downloaded runtime data if a server forces a restart and the replacement download is interrupted or fails verification.
 - An assistant can read the saved transcript when the server’s working copy is temporarily locked.
 - An assistant can retrieve a completed transcript even if the server could not save a copy beside the original file. The export error remains visible.

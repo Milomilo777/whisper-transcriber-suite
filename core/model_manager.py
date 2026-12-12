@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import base64
 import contextlib
 import errno
+import hashlib
 import math
 import os
+import re
 import shutil
 import threading
 import time
@@ -1063,10 +1066,10 @@ def _hf_download_unfinished(model_path: Path, hf_repo: str | None = None) -> boo
     """True when a Hugging Face download into ``model_path`` was cut off.
 
     Pinned downloads inspect only this entry's files and partial names.
-    The legacy path also counts cache remnants as unfinished.
-    huggingface_hub writes each file as ``<hash>.<etag>.incomplete`` under
+    The legacy path checks whether a newer finished file supersedes a partial.
+    The client writes each file as ``<hash>.<etag>.incomplete`` under
     ``.cache/huggingface/download`` and renames it into place when it is
-    complete, so a leftover ``.incomplete`` means a file of the model
+    complete. An unsuperseded ``.incomplete`` means a file of the model
     (``model.bin`` or a tokenizer / vocabulary file) is still missing.
     """
     if hf_repo:
@@ -1075,6 +1078,13 @@ def _hf_download_unfinished(model_path: Path, hf_repo: str | None = None) -> boo
         entry = model_download.load_manifest().get(_resolve_hf_repo(hf_repo) or "")
         if entry is not None:
             return not model_download.model_complete(model_path, entry)
+    if os.name == "nt":
+        # The Hub can create a transfer name beyond MAX_PATH even when
+        # the final file has a short name. Stat the same extended path.
+        absolute = os.path.abspath(model_path)
+        if not absolute.startswith("\\\\?\\"):
+            model_path = Path("\\\\?\\UNC\\" + absolute[2:] if absolute.startswith("\\\\")
+                              else "\\\\?\\" + absolute)
     download_dir = model_path / ".cache" / "huggingface" / "download"
     try:
         if any(model_path.glob("*.part")):
@@ -1089,7 +1099,7 @@ def _hf_download_unfinished(model_path: Path, hf_repo: str | None = None) -> boo
 
 
 def _is_leftover_partial(model_path: Path, download_dir: Path, partial: Path) -> bool:
-    """True for a ``<file>.<etag>.incomplete`` that a later, finished download of ``<file>`` left behind.
+    """Match legacy and hashed transfer names to a single newer finished file.
 
     A file that changed between two attempts leaves the first attempt's partial (another etag)
     next to the finished file. It is a leftover only when ``<file>`` exists and was finished
@@ -1102,8 +1112,27 @@ def _is_leftover_partial(model_path: Path, download_dir: Path, partial: Path) ->
         name, dot, etag = relative.name[: -len(".incomplete")].rpartition(".")
         if not (dot and name and etag):
             return False
-        finished = model_path / relative.parent / name
-        return finished.is_file() and finished.stat().st_mtime > partial.stat().st_mtime
+        folder = model_path / relative.parent
+        finished = folder / name
+        # Adapted from huggingface_hub (https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/_local_folder.py)
+        # Local downloads encode the metadata basename, with an optional transfer ID after the etag.
+        match = re.fullmatch(
+            r"([A-Za-z0-9_-]{27}=)\.(?:[0-9a-f]{40}|[0-9a-f]{64})(?:\.[0-9a-f]{8})?\.incomplete",
+            relative.name,
+        )
+        if match:
+            if os.path.lexists(finished):
+                return False  # Also a plausible literal name.
+            candidates = [
+                path for path in folder.iterdir()
+                if base64.urlsafe_b64encode(hashlib.sha1(
+                    (path.name + ".metadata").encode("utf-8"), usedforsecurity=False
+                ).digest()).decode("ascii") == match[1]
+            ]
+            if len(candidates) != 1:
+                return False
+            finished = candidates[0]
+        return finished.is_file() and finished.stat().st_mtime_ns > partial.stat().st_mtime_ns
     except (OSError, ValueError):
         return False
 
