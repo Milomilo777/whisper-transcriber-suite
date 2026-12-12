@@ -28,7 +28,11 @@ def test_gemini_counts_only_the_recognized_prefix(tmp_path, monkeypatch):
     monkeypatch.setattr(tr, "config", {"transcribe_backend": backend.name, **disk})
     monkeypatch.setattr(config, "update_config", lambda change: change(disk))
     monkeypatch.setattr(tr, "_prepare_transcription_audio", lambda path, cb: 960.0)
-    monkeypatch.setattr(tr, "_save_partial_subtitles", lambda job, cues, cb: saved.extend(cues))
+    def save_partial(job, cues, cb, language):
+        saved.extend(cues)
+        return "Partial subtitles saved."
+
+    monkeypatch.setattr(tr, "_save_partial_subtitles", save_partial)
     with pytest.raises(PartialResultError):
         tr._transcribe_via_alt_backend(backend.name, task, None, None, None, backend=backend)
     assert len(sent) == 1

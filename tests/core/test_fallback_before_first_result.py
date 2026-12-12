@@ -14,7 +14,7 @@ def failed_retry(monkeypatch, request):
     backend = _gpu_backend(monkeypatch, ooms=(1, 2), rnnt=False)
     _select(monkeypatch, backend)
     if request.param == "task_settings":
-        monkeypatch.setattr(transcriber, "_apply_runtime_overrides", lambda task: {})
+        monkeypatch.setattr(transcriber, "_apply_runtime_overrides", lambda task, overrides: {})
         monkeypatch.setattr("core.config.load_project_overrides", lambda path: {})
 
     def cpu_inference(*args, **kwargs):
