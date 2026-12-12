@@ -139,9 +139,17 @@ def start_burn(app: Any, dl: Any, srt_path: str, *, audio_track: int | None = No
     def _worker() -> None:
         nonlocal out_path
         try:
+            # An automatic choice made in the transcription subprocess may
+            # not have reached the GUI task. Apply its rule off the UI thread.
+            selected = audio_track
+            if selected is None:
+                from core import media_audio
+                tracks = media_audio.probe_audio_tracks(media)
+                if len(tracks) > 1:
+                    selected = media_audio.default_audio_track(tracks)
             out_path = burn_subs.burn(
                 media, srt_path, out_path,
-                audio_track=audio_track,
+                audio_track=selected,
                 progress_cb=_progress,
                 cancel_check=lambda: bool(getattr(dl, "cancelled", False)),
                 on_process=_on_process,

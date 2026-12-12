@@ -576,3 +576,26 @@ def test_probe_media_passes_its_timeout_to_ffprobe(monkeypatch, media):
 
     assert seen["timeout"] == 3.0
     assert info.has_video is None
+
+
+def test_chain_recomputes_worker_default_when_track_is_missing(tmp_path, monkeypatch):
+    from pathlib import Path
+    from core import media_audio
+
+    media = str(tmp_path / "Two.mp4")
+    Path(media).write_bytes(b"media")
+    srt = tmp_path / "Two.srt"
+    srt.write_bytes(b"captions")
+    tracks = [media_audio.AudioTrack(0, "eng", "", 1, False),
+              media_audio.AudioTrack(1, "fra", "", 2, True)]
+    monkeypatch.setattr(media_audio, "probe_audio_tracks", lambda _: tracks)
+    monkeypatch.setattr("core._threads.safe_thread", lambda target, **kw: target())
+    seen = []
+
+    def burn(video, subs, output, **kwargs):
+        seen.append(kwargs["audio_track"])
+        return output
+
+    monkeypatch.setattr(burn_subs, "burn", burn)
+    subbed_video.after_transcription(_App(), _dl(media), _tr(str(srt)), True)
+    assert seen == [1]

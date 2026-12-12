@@ -194,6 +194,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep repeated answers in automatic captions when a pause separates them.
 - Preserve repeated dialogue in manual subtitles when an automatic track exists in the same language.
 - Save a download and its subtitles under a new name if another recording arrives during caption lookup.
+- Keep the transcribed soundtrack in subtitled downloads even when another dub has more channels.
 
 ## [2.5.1] - 2026-12-07
 
