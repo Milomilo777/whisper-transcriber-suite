@@ -10,7 +10,7 @@ from app.services.download_service import DownloadService
 from core.history import HistoryDB
 
 
-@pytest.mark.parametrize("tab", ["queue", "download", "loading"])
+@pytest.mark.parametrize("tab", ["queue", "download", "loading", "refresh_failure"])
 def test_cancel_subtitled_video_with_waiting_transcription(tmp_path, monkeypatch, tab):
     media = tmp_path / "film.mp4"
     media.write_bytes(b"downloaded video")
@@ -48,7 +48,10 @@ def test_cancel_subtitled_video_with_waiting_transcription(tmp_path, monkeypatch
             if tab == "queue":
                 app.cancel(waiting)
             else:
+                if tab == "refresh_failure":
+                    app.refresh_download_queue = Mock(side_effect=[RuntimeError("refresh failed"), None])
                 app.cancel_download(job)
+                assert job.transcription_task is None and waiting.source_download is None
             assert waiting.status == "cancelled"
         assert job.status == "cancelled"
         row, = db.list_downloads()

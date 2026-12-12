@@ -6561,7 +6561,11 @@ class App(tk.Tk):
             # Disconnecting the transcription also removes its completion
             # callback. Settle the download even during the model wait.
             from app.services.subbed_video import end_chain
-            end_chain(self, task, "cancelled", error="The transcription was cancelled; no subtitled video was made.")
+            try:
+                end_chain(self, task, "cancelled",
+                          error="The transcription was cancelled; no subtitled video was made.")
+            except Exception:
+                logger.exception("Could not report subtitle cancellation")
         if tr is not None:
             task.transcription_task = None
             try:
