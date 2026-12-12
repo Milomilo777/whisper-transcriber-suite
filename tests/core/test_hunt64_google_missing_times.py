@@ -6,6 +6,17 @@ from core.backends.google_cloud_stt import parse_recognize_results
 from tests.core.test_google_cloud_stt import _result, _word
 
 
+@pytest.mark.parametrize("reply", ["untimed", "missing"])
+def test_partial_word_list_preserves_the_other_speaker(reply):
+    words = [_word("Proceed?", 0, 1, speaker="A")]
+    if reply == "untimed":
+        words.append(_word("No.", 0, 0, speaker="B"))
+    result = _result("Proceed? No.", words, result_end=2)
+    assert parse_recognize_results([result], want_speaker=True, want_words=True) == [
+        {"start": 0, "end": 2, "text": "Proceed? No.", "words": []}
+    ]
+
+
 @pytest.mark.parametrize("want_words", [False, True])
 def test_untimed_word_list_preserves_the_answer(want_words):
     result = _result("No.", [_word("No.", 0.0, 0.0)], result_end=2.0)

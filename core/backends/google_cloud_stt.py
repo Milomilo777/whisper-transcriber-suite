@@ -679,10 +679,16 @@ def _parse_recognize_results(
                 wd["speaker"] = speaker_label
             word_dicts.append(wd)
 
-        if word_dicts and (not text or any(
-            w["word"].strip() and 0 <= w["start"] < w["end"] and math.isfinite(w["end"])
-            for w in word_dicts
-        )):
+        # A single untimed reply can become a zero-length speaker phrase.
+        # Use the result interval if words omit any of the spoken text.
+        spoken = [w for w in word_dicts if w["word"].strip()]
+        valid = [w for w in spoken if 0 <= w["start"] < w["end"] and math.isfinite(w["end"])]
+        joined = ("" if pending_no_spaces else " ").join(w["word"].strip() for w in spoken)
+        if not text:
+            text = joined
+        if valid and len(valid) == len(spoken) and (
+            "".join(joined.split()) == "".join(text.split())
+        ):
             # Accumulate into the global word stream; phrase grouping happens
             # once, across results, on flush.
             pending_words.extend(word_dicts)
@@ -696,6 +702,8 @@ def _parse_recognize_results(
         _flush_words()
         seg_start = prev_end
         seg_end = _offset_to_seconds(getattr(result, "result_end_offset", None))
+        if valid and (not math.isfinite(seg_end) or seg_end <= seg_start):
+            seg_end = max(w["end"] for w in valid)
         if word_dicts and (not math.isfinite(seg_end) or seg_end <= seg_start):
             # No result interval to rescue a zero-length word fragment.
             continue
