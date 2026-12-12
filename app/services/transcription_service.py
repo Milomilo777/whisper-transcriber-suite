@@ -193,7 +193,7 @@ def failure_reason(file_path: str, message: object) -> str:
 
 
 # Engines that send the audio to a web service (core.backends): they report no device.
-CLOUD_BACKENDS = frozenset({"cloud_stt", "google_cloud_stt", "nvidia_asr"})
+CLOUD_BACKENDS = frozenset({"cloud_stt", "google_cloud_stt"})
 
 # Closed failure codes indicating the worker ran out of RAM or GPU VRAM.
 MEMORY_FAILURE_CODES = frozenset({

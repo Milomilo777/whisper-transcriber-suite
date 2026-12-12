@@ -117,6 +117,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Finishing or resuming a transcription no longer erases newer progress saved by another worker on the same recording.
 - Successful runs now remove their own saved progress on drives that do not provide file IDs.
 - A switch from GPU to CPU now shows a warning even when the first CPU attempt fails before reporting progress.
+- Run one local Parakeet transcription at a time on the CPU in Automatic mode.
 - Let later downloads start if the system cannot launch a download.
 - Release the transcription queue if the system cannot start a command sender.
 - Distinguish a numbered copy from a different title ending in the same digits during download recovery.

@@ -70,7 +70,7 @@ def test_the_stored_setting(isolated_config, stored, expected) -> None:
 
 
 @pytest.mark.parametrize("backend, expected", [
-    ("cloud_stt", 2), ("google_cloud_stt", 2), ("nvidia_asr", 2), ("whisper_cpp", 1), ("faster_whisper", 1),
+    ("cloud_stt", 2), ("google_cloud_stt", 2), ("nvidia_asr", 1), ("whisper_cpp", 1), ("faster_whisper", 1),
 ])
 def test_cloud_engines_keep_two_jobs(backend: str, expected: int) -> None:
     """A cloud engine reports no device and waits on the network, not the cores (review of the
