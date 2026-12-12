@@ -392,6 +392,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Leave Word exports with edited document properties untouched when saving corrections.
 - Ask before saving over a transcript whose file details were unavailable when it opened.
 - Keep a different recording with the same name from replacing a translated Word document.
+- Installing optional alignment for another file no longer cancels a running transcription.
 - The desktop app offers to resume command-line transcriptions that saved progress before export failed.
 - Clearing completed jobs keeps repaired audio needed to resume a saved transcript after an export error.
 - Removing a repaired task now leaves a different recording restored at the same location alone.

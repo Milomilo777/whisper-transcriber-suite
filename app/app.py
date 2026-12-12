@@ -4937,7 +4937,10 @@ class App(tk.Tk):
             # A live worker activated its sys.path BEFORE this install, so
             # restart workers to pick up the new package on the next task.
             try:
-                self.transcription_service.stop_all()
+                if any(w.get("task") is not None for w in getattr(self, "workers", ())):
+                    self.transcription_service.restart_when_idle()
+                else:
+                    self.transcription_service.stop_all()
             except Exception:  # noqa: BLE001
                 pass
             return True

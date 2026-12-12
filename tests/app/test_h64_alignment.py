@@ -33,3 +33,4 @@ def test_accepting_alignment_for_next_job_does_not_stop_the_first(monkeypatch):
 
     App._ensure_transcribe_ready(app)
     assert sent == [], "Installation consent did not authorize cancelling the interview"
+    assert worker["stale"] and worker["task"] is first
