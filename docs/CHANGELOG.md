@@ -122,6 +122,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep corrections saved in History when the server clears older jobs, including when it retries a failed archive.
   If a file in use survives cleanup, the viewer asks you to reopen the archived result before saving.
 - Archive server results on Mac and Linux drives that do not support hard links.
+- Time browser subtitles against decoded audio when the file header omits or misstates the length.
+- Point website downloads and version information to the published 2.5.1 patch.
 - Stage Mac upgrades from the website and keep the previous application in the Trash for recovery.
 - Use the model and language selected when Transcribe was pressed, avoiding unexpected larger downloads.
 - Let Browse select the previous recording again after a different file is dropped.

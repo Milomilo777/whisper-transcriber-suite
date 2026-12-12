@@ -170,7 +170,7 @@ async function decode(f) {
       const ch = buf.getChannelData(c);
       for (let i = 0; i < ch.length; i++) out[i] += ch[i] / buf.numberOfChannels;
     }
-    return out;
+    return { audio: out, seconds: buf.duration };
   } finally {
     ctx.close();
   }
@@ -260,7 +260,8 @@ async function run() {
   statusLine.textContent = t('Reading the file…');
   let audio;
   try {
-    audio = await decode(file);
+    // Subtitle timestamps describe the decoded samples, even if the header was missing or inaccurate.
+    ({ audio, seconds: duration } = await decode(file));
   } catch (e) {
     show(progressBox, false);
     setError(t('This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.'));
