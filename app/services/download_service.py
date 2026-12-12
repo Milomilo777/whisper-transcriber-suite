@@ -1218,9 +1218,9 @@ def _media_stamp(path: str) -> list[int] | None:
 
 def _resume_paths(
     task: Any, created: list[str], claims: dict[str, dict[str, Any]], owned: set[str],
-) -> set[str]:
+) -> dict[str, list[int]]:
     """A partial proves nothing about a complete movie beside it."""
-    known: set[str] = set()
+    known: dict[str, list[int]] = {}
     completed = getattr(task, "completed_media", None) or {}
     if not (created or owned or completed):
         return known
@@ -1232,16 +1232,18 @@ def _resume_paths(
                 continue
             identities = record.get("identities")
             if isinstance(identities, dict):
-                if path in identities and identities[path] == _media_stamp(path):
-                    known.add(path)
+                if path in identities and (stamp := _media_stamp(path)) is not None and identities[path] == stamp:
+                    known[path] = stamp
             elif download_guard.is_partial(path) or download_guard.is_own(path, record["files"]):
                 # Old claims and a hard exit before the identity snapshot.
-                known.add(path)
+                if (stamp := _media_stamp(path)) is not None:
+                    known[path] = stamp
         elif path in completed:
-            if completed[path] == _media_stamp(path):
-                known.add(path)
+            if (stamp := _media_stamp(path)) is not None and completed[path] == stamp:
+                known[path] = stamp
         elif download_guard.is_own(path, created):
-            known.add(path)
+            if (stamp := _media_stamp(path)) is not None:
+                known[path] = stamp
     return known
 
 
@@ -3537,11 +3539,11 @@ class DownloadService:
         self, task: "VideoDownloadTask", command: list[str],
         items: "list[download_guard.PlannedItem] | None", created: list[str], preferred: int = 0,
         reserve: bool = False,
-    ) -> "tuple[list[str], list[download_guard.PlannedItem] | None, set[str], int]":
+    ) -> "tuple[list[str], list[download_guard.PlannedItem] | None, dict[str, list[int]], int]":
         """Choose the names a run writes (the plain title, or the first free 'Title (N)') and
         claim them for *task*.
 
-        Returns ``(command, items, resume_paths, number)``; *number* is 0 for the plain name. *preferred*
+        Returns ``(command, items, resume_stamps, number)``; *number* is 0 for the plain name. *preferred*
         is the number the caption phase already wrote its files under: it is used again while it
         is still free for this job, so the captions and the video share one name.
         """
@@ -3562,7 +3564,8 @@ class DownloadService:
                 s for s, rec in claims.items()
                 if rec["key"] == key and _claim_usable(s, rec, task, app)
             }
-            resume_paths = _resume_paths(task, created, claims, owned)
+            resume_stamps = _resume_paths(task, created, claims, owned)
+            resume_paths = set(resume_stamps)
             for s in [s for s, rec in claims.items()
                       if rec["key"] == key and s not in owned and not _held_by_another(rec, task, app)]:
                 del claims[s]                       # stale: its partial is gone or it is too old
@@ -3618,7 +3621,7 @@ class DownloadService:
                         task.claimed_stems.append(k)
                     # Only earlier media claims may authorize files in the snapshot.
                 _save_claims(claims)
-        return command, items, resume_paths, number
+        return command, items, resume_stamps, number
 
     @staticmethod
     def _renumber_subtitles(
@@ -3678,7 +3681,8 @@ class DownloadService:
         preferred = getattr(task, "name_number", 0)
         preferred = preferred if isinstance(preferred, int) else 0
         plan = items
-        command, items, resumed_paths, number = self._claim_names(task, command, items, created, preferred)
+        command, items, resume_stamps, number = self._claim_names(task, command, items, created, preferred)
+        resumed_paths = set(resume_stamps)
         if plan and items and number != preferred:
             self._renumber_subtitles(task, plan, preferred, number)
             task.name_number = number
@@ -3766,7 +3770,14 @@ class DownloadService:
                     path = kind[1]
                     taken = ""
                     if kind[0] in ("dest", "already", "extract"):
-                        if foreign(path):
+                        # A second writer can finish after the snapshot. An
+                        # existing movie is usable only as a verified resume.
+                        key = download_guard.norm(path)
+                        if kind[0] == "already" and (
+                            key not in resumed_paths or resume_stamps[key] != _media_stamp(path)
+                        ):
+                            taken = path
+                        elif foreign(path):
                             taken = path
                         elif kind[0] == "dest" and foreign(path + ".part"):
                             taken = path + ".part"
@@ -4507,9 +4518,14 @@ class DownloadService:
             # parsed path isn't on disk, fall back to the newest media file the
             # download just produced so the size readout AND auto-transcribe
             # still find it.
-            if not saved_path or not os.path.isfile(saved_path):
-                recovered, ambiguous = (None, False)
-                if not getattr(task, "caption_only", False):
+            # A replacement while the event was queued must not be accepted
+            # directly or rediscovered by the title-based fallback.
+            completed = getattr(task, "completed_media", None) or {}
+            expected = completed.get(download_guard.norm(saved_path)) if saved_path else None
+            replaced = bool(saved_path and expected is not None and _media_stamp(saved_path) != expected)
+            if replaced or not saved_path or not os.path.isfile(saved_path):
+                recovered, ambiguous = (None, replaced)
+                if not replaced and not getattr(task, "caption_only", False):
                     recovered, ambiguous = self._find_recovered_path(task, saved_path)
                 if recovered:
                     if not saved_path or os.path.basename(recovered) != os.path.basename(saved_path):
