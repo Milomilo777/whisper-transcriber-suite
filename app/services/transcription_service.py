@@ -3092,6 +3092,8 @@ class TranscriptionService:
                 logger.exception("Could not start the transcription sender")
                 t.status = "error"
                 t.error_reason = t.recovery_note = f"Failed to dispatch task: {exc}"
+                if getattr(t, "resume", False):
+                    self._adopt_owned_checkpoint(t)
                 self.finish_task(worker, keep_status=True)
 
     @staticmethod

@@ -36,3 +36,17 @@ def test_sender_start_failure_does_not_leave_a_phantom_running_job(tmp_path, mon
         assert all(row["status"] != "running" for row in db.list_transcriptions())
     finally:
         db.close()
+
+
+def test_failed_sender_preserves_the_selected_resume(monkeypatch):
+    task = TranscriptionTask("talk.wav")
+    task.resume = True
+    task.resume_from_checkpoint = "selected"
+    worker = {"id": 1, "ready": True, "task": None, "process": _Alive()}
+    service = ts.TranscriptionService(_app(queue=[task], workers=[worker], parallel_workers=1))
+    monkeypatch.setattr(service, "_dispatch_command_async", Mock(side_effect=RuntimeError("no thread")))
+    recover = Mock()
+    monkeypatch.setattr(service, "_adopt_owned_checkpoint", recover)
+    monkeypatch.setattr(service, "finish_task", Mock())
+    service.dispatch_waiting()
+    recover.assert_called_once_with(task)
