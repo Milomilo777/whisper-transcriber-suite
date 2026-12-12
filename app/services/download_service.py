@@ -2744,6 +2744,14 @@ class DownloadService:
                 # A retry can take over during the wait for headers.
                 if _stopped():
                     return
+                content_range = resp.headers.get("Content-Range") if resp.headers else None
+                if getattr(resp, "status", None) == 206 or content_range is not None:
+                    # The request was for the whole file. Content-Length
+                    # alone only measures this response's range.
+                    span = re.fullmatch(r"bytes 0-(\d+)/(\d+)", content_range or "", re.I)
+                    if not span or int(span[1]) + 1 != int(span[2]):
+                        raise RuntimeError("Incomplete media response")
+                    total = int(span[2])
                 media = download_guard.MediaResponse(resp.headers.get("Content-Type") if resp.headers else None)
                 with open(dest_path, "wb") as out:
                     while True:
@@ -2767,7 +2775,7 @@ class DownloadService:
                 # exception is raised in that case. Treat the partial file
                 # as a failed download; otherwise _run_smtv_task renames
                 # it to the final name and auto-transcribes a corrupt clip.
-                if total is not None and downloaded < total:
+                if total is not None and downloaded != total:
                     raise RuntimeError(
                         f"SMTV CDN download truncated: received {downloaded} "
                         f"of {total} bytes"
