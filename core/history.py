@@ -108,6 +108,27 @@ def has_transcript_comparison(path: Path, outputs: Iterable[str]) -> bool:
     return False
 
 
+def _remote_drive(root: str) -> bool:
+    import ctypes
+
+    drive_type = ctypes.WinDLL("kernel32").GetDriveTypeW
+    drive_type.argtypes = [ctypes.c_wchar_p]
+    drive_type.restype = ctypes.c_uint
+    return drive_type(root) == 4  # DRIVE_REMOTE
+
+
+def _on_windows_share(path: Path) -> bool:
+    """Recognize UNC names and network drives, including extended paths."""
+    if os.name != "nt":
+        return False
+    drive = path.absolute().drive
+    if drive.startswith("\\\\?\\"):
+        drive = drive[4:]
+        if drive.upper().startswith("UNC\\"):
+            return True
+    return drive.startswith("\\\\") or _remote_drive(drive + "\\")
+
+
 def import_legacy_history(source: Path, destination: Path, source_key: str) -> None:
     """Merge one legacy snapshot and its retry receipt in ONE transaction.
 
@@ -324,20 +345,32 @@ class HistoryDB:
                         raise sqlite3.DatabaseError("History database requires recovery")
             finally:
                 self.close()
+        established = self.path.exists() and self.path.stat().st_size > 0
         self._conn = sqlite3.connect(str(self.path), check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
-        self._setup_pragmas()
+        try:
+            self._setup_pragmas()
+            self._create_schema()
+        except sqlite3.Error as exc:
+            if established and _is_transient_lock_error(exc):
+                logger.warning("History schema check deferred while the database is locked")
+                return
+            self.close()
+            raise
+
+    def _create_schema(self) -> None:
         try:
             with self._conn:
                 self._conn.executescript(SCHEMA)
         except sqlite3.Error as e:
-            # Same contract as _setup_pragmas above and _migrate_schema
-            # below: a locked or transiently-unavailable DB at launch must
-            # not crash the app. For an existing DB the schema is already
-            # on disk; for a fresh DB the writes that follow fail loudly
-            # through _txn() instead of taking the process down here.
+            # An existing database may already have the entire schema.
             logger.exception("history.db schema creation failed: %s", e)
         self._migrate_schema()
+        # Do not give callers a partially initialized database after an I/O
+        # error. Compile queries against the tables and migrated columns.
+        self._conn.execute("SELECT status FROM downloads LIMIT 0")
+        self._conn.execute("SELECT word_count, task, speed_x, device, run_options FROM transcriptions LIMIT 0")
+        self._conn.execute("SELECT preferred_path FROM transcript_comparisons LIMIT 0")
 
     def _setup_pragmas(self) -> None:
         """Enable WAL mode (audit D2) and the matching synchronous level.
@@ -354,6 +387,13 @@ class HistoryDB:
         in WAL mode, so FULL is kept for the rollback journal instead of
         silently weakening it.
         """
+        if _on_windows_share(self.path):
+            # SMB can accept WAL and fail only on the first schema write.
+            # Leave an existing WAL to SQLite and its current clients.
+            self._conn.execute("PRAGMA synchronous=FULL")
+            if self._conn.execute("PRAGMA journal_mode").fetchone()[0] != "wal":
+                self._conn.execute("PRAGMA journal_mode=DELETE").fetchone()
+            return
         try:
             row = self._conn.execute("PRAGMA journal_mode=WAL").fetchone()
             mode = str(row[0]).lower() if row is not None else ""
