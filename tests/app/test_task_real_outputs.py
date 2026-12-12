@@ -61,7 +61,10 @@ def test_task_srt_output_falls_back_to_the_source_stem(tmp_path):
 def test_task_srt_output_skips_a_listed_file_that_is_gone(tmp_path):
     task = _rerun_task(tmp_path)
     os.remove(tmp_path / "talk (1).srt")
-    assert task_outputs.task_srt_output(task) == str(tmp_path / "talk.srt")
+    assert (tmp_path / "talk.srt").is_file()
+    assert task_outputs.task_srt_output(task) is None
+    task.output_paths = []
+    assert task_outputs.task_srt_output(task) is None
 
 
 def test_task_output_folder_is_where_the_outputs_are(tmp_path):

@@ -2036,12 +2036,14 @@ class App(tk.Tk):
         base, _unused = os.path.splitext(task.file_path)
         srt_path = task_srt_output(task)
         if srt_path is None:
-            messagebox.showwarning(
-                _("No SRT found"),
+            message = (
                 _("This task has no SRT file on disk. Add SRT to the output "
-                  "formats and run it again.\nLooked for:\n{path}", path=f"{base}.srt"),
-                parent=self,
+                  "formats and run it again.\nLooked for:\n{path}", path=f"{base}.srt")
+                if getattr(task, "output_paths", None) is None else
+                _("This task has no SRT file on disk — add SRT to the output "
+                  "formats and run it again.")
             )
+            messagebox.showwarning(_("No SRT found"), message, parent=self)
             return
         # Suggest "<base>-subbed.mp4" so the source is never clobbered.
         suggested = base + "-subbed.mp4"
@@ -2109,6 +2111,7 @@ class App(tk.Tk):
     def open_transcript_viewer_for(
         self, file_path: str, json_path: str | None = None,
         language: str | None = None, *, playback_path: str | None = None,
+        allow_guess: bool = True,
     ) -> None:
         """Open the viewer for the transcript JSON belonging to a task.
 
@@ -2120,9 +2123,8 @@ class App(tk.Tk):
         from the source media when the output was templated or relocated, so
         recomputing ``splitext(file_path)[0] + '.json'`` would miss it and
         pop a confusing file picker even though a real transcript exists.
-        Only when no known JSON is on disk do we fall back to recomputing the
-        beside-input name, and finally to an explanation that offers the
-        picker. ``language`` (the
+        Guess the beside-input name only for legacy jobs without an output
+        list. Otherwise offer the picker if the JSON is unavailable. ``language`` (the
         task's chosen or detected language) reaches the viewer for its
         per-script fonts; a file picked by hand gets none.
         """
@@ -2135,7 +2137,7 @@ class App(tk.Tk):
             return
         base, _unused = os.path.splitext(file_path)
         guessed = base + ".json"
-        if os.path.isfile(guessed):
+        if allow_guess and json_path is None and os.path.isfile(guessed):
             _open_transcript_viewer(
                 self, guessed, language=language, media_path=file_path, playback_path=playback_path,
             )
@@ -5780,6 +5782,7 @@ class App(tk.Tk):
                     command=lambda: self.open_transcript_viewer_for(
                         task.file_path, self._task_json_output(task),
                         task.language or task.detected_language,
+                        allow_guess=getattr(task, "output_paths", None) is None,
                         **({"playback_path": p} if (p := task_repair_path(task)) else {}),
                     ),
                 )
@@ -6756,6 +6759,7 @@ class App(tk.Tk):
         if task is not None:
             self.open_transcript_viewer_for(
                 task.file_path, self._task_json_output(task), task.language or task.detected_language,
+                allow_guess=getattr(task, "output_paths", None) is None,
                 **({"playback_path": p} if (p := task_repair_path(task)) else {}),
             )
 
@@ -7723,6 +7727,7 @@ class App(tk.Tk):
                 button_row, text=_("View transcript"),
                 command=lambda jp=json_output: self.open_transcript_viewer_for(
                     task.file_path, jp, task.language or task.detected_language,
+                    allow_guess=False,
                     **({"playback_path": p} if (p := task_repair_path(task)) else {}),
                 ),
             ).pack(side="left", padx=(8, 0))
@@ -9326,6 +9331,7 @@ class App(tk.Tk):
         if not getattr(task, "no_speech", False) and task_transcript_json(task, must_exist=True):
             self.open_transcript_viewer_for(
                 task.file_path, self._task_json_output(task), task.language or task.detected_language,
+                allow_guess=False,
                 **({"playback_path": p} if (p := task_repair_path(task)) else {}),
             )
             return

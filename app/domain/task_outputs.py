@@ -67,10 +67,9 @@ def task_transcript_json(task: Any, *, must_exist: bool = False) -> str | None:
 
 
 def task_srt_output(task: Any) -> str | None:
-    """The .srt this task really wrote, else ``<source>.srt``; None if neither exists."""
-    found = task_output_with_ext(task, ".srt")
-    if found is not None:
-        return found
+    """Guess from the source only for legacy tasks without an output list."""
+    if getattr(task, "output_paths", None) is not None:
+        return task_output_with_ext(task, ".srt")
     guessed = os.path.splitext(task.file_path)[0] + ".srt"
     return guessed if os.path.isfile(guessed) else None
 

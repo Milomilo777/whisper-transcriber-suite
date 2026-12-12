@@ -20,6 +20,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- View, export and burn actions no longer substitute an older transcript when a rerun lacks the requested file.
 - A stopped transcription can no longer show another window's short clip as the finished recording.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
