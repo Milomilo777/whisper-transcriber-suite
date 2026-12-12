@@ -105,6 +105,33 @@ def test_mixed_track_companions_keep_each_tracks_kind_and_language(monkeypatch, 
     assert seen == [("en-US", False), ("en", True), ("en-GB", False)]
 
 
+def test_manual_region_is_distinct_from_lowercase_translation(monkeypatch, tmp_path):
+    from app.services.format_service import caption_lang_map
+
+    tracks = caption_lang_map({"automatic_captions": {"en-ca": []}, "subtitles": {"en-CA": []}})
+    source = tmp_path / "Talk.en-CA (1).vtt"
+    source.write_text(
+        "WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nYes.\n\n"
+        "00:00:00.900 --> 00:00:02.000\nYes.\n", encoding="utf-8",
+    )
+    task = VideoDownloadTask("url", str(tmp_path), "Captions", {}, subtitle_lang="en",
+                             caption_only=True, caption_langs=tracks)
+    events = Queue()
+    service = DownloadService(SimpleNamespace(app_config={"output_formats": ["srt"]}, download_events=events))
+    monkeypatch.setattr(service, "_fetch_subtitles", lambda *_: ([str(source)], False, 0))
+    service._run_caption_only_task(task)
+    result, = [p for kind, _, p in events.queue if kind == "done_full"]
+    assert Path(result["saved_path"]).read_text(encoding="utf-8").count("Yes.") == 2
+
+
+def test_unknown_region_does_not_borrow_automatic_translation_kind(tmp_path):
+    from app.services.download_service import _caption_track
+
+    task = VideoDownloadTask("url", str(tmp_path), "Captions", {}, caption_langs={"en-ca": "auto"})
+    assert _caption_track(task, "Talk.en-CA.vtt", "en") == ("en-CA", "")
+    assert _caption_track(task, "Talk.en-ca.vtt", "en") == ("en-ca", "auto")
+
+
 def test_cleanup_tracks_identity_of_an_exclusively_copied_caption(tmp_path, monkeypatch):
     import errno
     from core import convert

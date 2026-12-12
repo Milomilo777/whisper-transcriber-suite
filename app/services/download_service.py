@@ -614,12 +614,11 @@ def _caption_track(task: "VideoDownloadTask", path: str, requested: str) -> tupl
     code = stem.rpartition(".")[2] if "." in stem else ""
     tracks = getattr(task, "caption_langs", None) or {}
     if tracks:
-        for available, kind in tracks.items():
-            if available.casefold() == code.casefold():
-                return available, kind
-        return code or requested, ""  # Never guess that an unknown track is automatic.
+        # Preserve the distinction in subtitle_lang_patterns: en-CA is a
+        # region, en-ca can be a translation from Catalan. Unknowns keep speech.
+        return code or requested, tracks.get(code, "")
     # Legacy tasks know only the originally requested track's kind.
-    if code and code.casefold() != requested.casefold():
+    if code and code != requested:
         return code, ""
     return code or requested, getattr(task, "caption_kind", "")
 
