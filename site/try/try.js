@@ -49,6 +49,7 @@ let selection = 0;
 let duration = 0;
 let chunks = [];
 let worker = null;
+let awaitingReply = false;
 let busy = false;
 let started = 0;
 let tick = 0;
@@ -200,6 +201,7 @@ function save(kind) {
 
 function finish() {
   busy = false;
+  awaitingReply = false;
   fileInput.disabled = false;
   hiddenAt = 0;
   letSleep();
@@ -250,6 +252,13 @@ function onMessage(event) {
   }
 }
 
+function workerStopped(e) {
+  if (worker) worker.terminate();
+  worker = null;
+  // A cached worker can also stop while idle or while the next file is still being decoded.
+  if (awaitingReply) onMessage({ data: { type: 'error', message: e?.message || t('the worker stopped') } });
+}
+
 async function run() {
   if (!file || busy) return;
   const selectedModel = model();
@@ -287,17 +296,17 @@ async function run() {
   statusLine.textContent = t('Preparing the speech model…');
   files.clear();
   inBrowser = await modelCached(selectedModel);
+  awaitingReply = true;
   try {
     if (!worker) {
-      worker = new Worker(new URL('./try-worker.js?v=20261026b', import.meta.url), { type: 'module' });
-      worker.onmessage = onMessage;
-      worker.onerror = (e) => onMessage({ data: { type: 'error', message: e.message || t('the worker stopped') } });
+      const current = new Worker(new URL('./try-worker.js?v=20261026b', import.meta.url), { type: 'module' });
+      worker = current;
+      current.onmessage = (e) => { if (worker === current && awaitingReply) onMessage(e); };
+      current.onerror = current.onmessageerror = (e) => { if (worker === current) workerStopped(e); };
     }
     worker.postMessage({ type: 'run', model: selectedModel, language, audio }, [audio.buffer]);
   } catch (e) {
-    if (worker) worker.terminate();
-    worker = null;
-    onMessage({ data: { type: 'error', message: e.message || t('the worker stopped') } });
+    workerStopped(e);
   }
 }
 
