@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Find Subtitle Edit in custom installation folders containing .exe in their names.
 - Flag cues made entirely of invisible marks and prevent manual splits from creating them.
 - Preserve punctuation spacing and explicit word spaces when reading or rejoining split cues.
 - Leave files unchanged when Save cannot check whether they are links.

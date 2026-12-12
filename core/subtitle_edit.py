@@ -17,6 +17,7 @@ from __future__ import annotations
 import importlib
 import ntpath
 import os
+import re
 import subprocess
 import sys
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -112,17 +113,18 @@ def registry_install_dirs() -> list[str]:
 
 def _folder_from_registry_value(raw: str, value_name: str) -> str:
     """Turn a registry value into a folder: InstallLocation is one, the others name a file."""
-    text = raw.strip().strip('"')
+    text = raw.strip()
     if value_name != "InstallLocation":
         # DisplayIcon is "C:\\path\\SubtitleEdit.exe,0"; UninstallString may carry arguments.
         if text.startswith('"'):
             text = text[1:].split('"', 1)[0]
-        lowered = text.lower()
-        cut = lowered.find(".exe")
-        text = text[: cut + 4] if cut != -1 else text
+        elif value_name == "UninstallString":
+            match = re.search(r"\.exe(?=\s|$)", text, re.IGNORECASE)
+            if match:
+                text = text[:match.end()]
         # A registry value is always a Windows path, whatever platform parses it.
         return ntpath.dirname(text)
-    return text
+    return text.strip('"')
 
 
 def program_dirs(env: Mapping[str, str] | None = None) -> list[str]:
