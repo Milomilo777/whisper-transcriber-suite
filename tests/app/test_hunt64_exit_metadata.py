@@ -33,5 +33,6 @@ def test_exit_keeps_worker_selected_audio_track_for_empty_json(tmp_path):
         assert service.settle_done_on_exit() == 1
         assert _row(db, rid)["status"] == "finished"
         assert db.audio_track_for_transcript(task.file_path, output) == 1
+        assert _row(db, rid)["run_options"]["audio_track"] == 1
     finally:
         db.close()

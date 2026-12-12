@@ -1389,6 +1389,8 @@ class HistoryDB:
             if n == 1 and audio_track is not None:
                 row = conn.execute("SELECT run_options FROM transcriptions WHERE id=?", (row_id,)).fetchone()
                 options = _row_to_dict(row, ("run_options",))["run_options"]
+                if options in ("", None):
+                    options = {}
                 if isinstance(options, dict):
                     options["audio_track"] = audio_track
                     conn.execute("UPDATE transcriptions SET run_options=? WHERE id=?",
