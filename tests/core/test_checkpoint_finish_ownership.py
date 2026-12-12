@@ -175,3 +175,37 @@ def test_only_the_writer_can_retire_progress_without_file_ids(endpoint_case):
     assert cp.load_checkpoint(task.file_path)["segments"][0]["text"] == "second"
     tr._clear_finished_checkpoint(task)
     assert not cp.has_checkpoint(task.file_path)
+
+
+@pytest.mark.parametrize("route", ["fresh", "resume", "locate"])
+@pytest.mark.parametrize("kind", ["receipt", "legacy", "unreadable"])
+def test_quarantine_cannot_move_progress_saved_after_inspection(endpoint_case, monkeypatch, route, kind):
+    original = output_task(endpoint_case)
+    _save(original, "old track")
+    path = cp.checkpoint_path(original.file_path)
+    if kind == "legacy":
+        data = cp.load_checkpoint(original.file_path)
+        data.pop("resume_id")
+        path.write_text(json.dumps(data), encoding="utf-8")
+    elif kind == "unreadable":
+        path.write_bytes(b"{")
+
+    later = output_task(endpoint_case)
+    taking_aside = cp.quarantine_checkpoint
+
+    def interleave(*args, **kwargs):
+        _save(later, "newer progress")
+        assert later.resume_checkpoint_id
+        return taking_aside(*args, **kwargs)
+
+    monkeypatch.setattr(cp, "quarantine_checkpoint", interleave)
+    task = output_task(endpoint_case)
+    task.audio_track = 1
+    task.preserve_existing_run = route == "locate"
+    with pytest.raises(cp.CheckpointNotKeptError, match="changed"):
+        if route == "resume":
+            tr.resume_transcription(task)
+        else:
+            tr._protect_existing_checkpoint(task, None)
+    assert cp.has_resume_checkpoint(later.file_path, later.resume_checkpoint_id)
+    assert not list(path.parent.glob(path.name + ".unverified-*"))

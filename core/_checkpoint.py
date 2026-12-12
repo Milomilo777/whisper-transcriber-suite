@@ -654,6 +654,7 @@ def _copy_aside(path: Path, why: OSError) -> tuple[Path | None, bool]:
 def quarantine_checkpoint(
     source_path: str, reason: str = "", *, expected_resume_id: str = "",
     require_match: bool = False, expected_owner: str = "", expected_offer: str | None = None,
+    observed: tuple[str, bytes] | None = None,
 ) -> Path | None:
     """Keep the checkpoint aside; return the kept path (None = nothing to keep).
 
@@ -678,6 +679,19 @@ def quarantine_checkpoint(
     with _checkpoint_lock(path):
         if expected_offer is not None and checkpoint_offer_token(source_path) != expected_offer:
             return None
+        if observed is not None:
+            receipt, digest = observed
+            if receipt:
+                matches = _has_resume_id(path, receipt)
+            elif digest:
+                matches = _matches_legacy(source_path, digest)
+            else:
+                # A failed first read must not displace a newly valid save.
+                matches = load_checkpoint(source_path) is None
+            if not matches:
+                # A silent fallback would let a fresh run adopt the new
+                # generation and replace it on its first periodic write.
+                raise CheckpointNotKeptError("Saved progress changed before it could be kept aside.")
         if (expected_resume_id or require_match) and not _has_resume_id(path, expected_resume_id):
             if require_match:
                 if _has_checkpoint_owner(path, expected_owner):
