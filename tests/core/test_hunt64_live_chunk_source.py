@@ -38,6 +38,7 @@ def test_replacement_after_dispatch_cannot_stand_in_for_session_audio(tmp_path):
     if lines:
         assert lines == ["original speaker"] and "original speaker" in logged
     else:
+        assert not journal.exists() and "failed" in session.incomplete_reason
         assert take.is_file()
         with wave.open(str(take), "rb") as recovered:
             assert recovered.readframes(recovered.getnframes()) == original

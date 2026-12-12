@@ -945,19 +945,21 @@ class LiveSession:
             self._chunk_failed(str(e))
             return
         finally:
+            unchanged = False
             try:
-                current = os.stat(path)
-            except FileNotFoundError:
-                pass
+                current = os.stat(path, follow_symlinks=False)
+                unchanged = _same_version(stamp, current)
             except OSError:
-                self.protect_path(path)
+                pass
+            if unchanged:
+                self._remove_own(path)
             else:
-                if (current.st_dev, current.st_ino, current.st_size, current.st_mtime_ns) != (
-                    stamp.st_dev, stamp.st_ino, stamp.st_size, stamp.st_mtime_ns,
-                ):
-                    # A Save may replace the file while the model reads it.
-                    self.protect_path(path)
-            self._remove_own(path)
+                self.protect_path(path)
+        if not unchanged:
+            # The worker reopens a path. Its answer may describe a different
+            # recording even though the request ID is correct.
+            self._chunk_failed("Could not verify the live audio chunk after transcription")
+            return
         self._consecutive_errors = 0
         text, language = _result_text(result)
         if not text:
@@ -1009,9 +1011,7 @@ class LiveSession:
                     return
             try:
                 current = os.stat(path, follow_symlinks=False)
-                if (not os.path.samestat(stamp, current)
-                        or current.st_size != stamp.st_size
-                        or current.st_mtime_ns != stamp.st_mtime_ns):
+                if not _same_version(stamp, current):
                     return
                 os.remove(path)
             except FileNotFoundError:
@@ -1165,6 +1165,12 @@ def find_leftover_sessions(live_root: str | None = None,
         except OSError:
             continue
     return found
+
+
+def _same_version(stamp: os.stat_result, current: os.stat_result) -> bool:
+    return (os.path.samestat(stamp, current)
+            and current.st_size == stamp.st_size
+            and current.st_mtime_ns == stamp.st_mtime_ns)
 
 
 def _same_file(a: str, b: str) -> bool:
