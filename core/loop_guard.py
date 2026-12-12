@@ -130,6 +130,8 @@ def _repeat_words(text: str) -> Iterator[str]:
     for i, ch in enumerate(norm):
         if ch.isalnum() or (word and unicodedata.category(ch).startswith("M")) or is_number_punctuation(norm, i):
             word.append(ch)
+        elif word and ch in "'’" and i + 1 < len(norm) and norm[i + 1].isalnum():
+            word.append("'")
         elif word:
             yield "".join(word)
             word.clear()
