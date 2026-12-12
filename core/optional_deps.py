@@ -897,9 +897,15 @@ def _install_impl(
         if log_cb is not None:
             log_cb(FROZEN_INSTALL_MESSAGE)
         return False
-    if offline.is_offline():
+
+    def refused_offline() -> bool:
+        if not offline.is_offline():
+            return False
         if log_cb is not None:
             log_cb(offline.refused(f"installing {feature}"))
+        return True
+
+    if refused_offline():
         return False
     with _install_lock, contextlib.ExitStack() as held:
         # Check the installed versions after taking both locks. Another
@@ -956,6 +962,9 @@ def _install_impl(
             # backend / downloaders — can be reaped on cancel/timeout
             # instead of orphaning grandchildren that hold the staging dir
             # open and defeat the rmtree below.
+            if _cancel_requested(cancel_event) or refused_offline():
+                shutil.rmtree(staging, ignore_errors=True)
+                return False
             proc = subprocess.Popen(
                 cmd,
                 stdin=subprocess.DEVNULL,

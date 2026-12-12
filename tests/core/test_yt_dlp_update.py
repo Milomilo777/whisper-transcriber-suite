@@ -113,6 +113,21 @@ def _sha(path: Path) -> str:
 
 # ------------------------------------------------------------- newer one wins
 
+def test_work_offline_during_version_check_prevents_updater_start(env, monkeypatch):
+    monkeypatch.setattr(ytu.offline, "_override", False)
+    updater = _FakeUpdater()
+
+    def version_then_offline(path):
+        version = _version_of(path)
+        ytu.offline.set_offline(True)
+        return version
+
+    result = _update(run=updater, version_of=version_then_offline)
+    assert ytu.offline.is_offline()
+    assert not updater.calls
+    assert result.status == "offline"
+
+
 def test_the_copy_lives_in_the_user_cache_tools_folder(env):
     assert ytu.cached_path().parent == env.cache / "tools" / "yt-dlp"
     assert ytu.cached_path().name in ("yt-dlp.exe", "yt-dlp")

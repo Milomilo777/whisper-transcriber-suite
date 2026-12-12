@@ -816,6 +816,8 @@ def _run_updater(
     }
     if sys.platform == "win32":
         kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    if offline.is_offline():
+        return UpdateResult("offline", message=offline.refused("updating the video downloader"))
     try:
         proc = run([str(target), "--update-to", "stable"], **kwargs)
     except subprocess.TimeoutExpired:

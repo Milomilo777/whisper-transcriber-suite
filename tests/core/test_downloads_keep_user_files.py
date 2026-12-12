@@ -255,6 +255,73 @@ def test_a_stop_during_the_plan_pass_starts_nothing(env):
     assert rc != 0 and "real" not in _runs(log) and _names(folder) == []
 
 
+def test_work_offline_during_plan_prevents_new_media_process(env, monkeypatch):
+    svc, folder, log = env
+    task = _task(folder)
+    monkeypatch.setattr(ds.offline, "_override", False)
+    monkeypatch.setattr(svc, "maybe_update_yt_dlp", lambda _task: None)
+    build = svc.build_download_command
+    plan = svc._plan_pass
+
+    def fake_command(*args, **kwargs):
+        return [sys.executable, str(FAKE), *build(*args, **kwargs)[1:]]
+
+    def switch_during_plan(*args, **kwargs):
+        result = plan(*args, **kwargs)
+        ds.offline.set_offline(True)
+        return result
+
+    monkeypatch.setattr(svc, "build_download_command", fake_command)
+    monkeypatch.setattr(svc, "_plan_pass", switch_during_plan)
+    svc._run_task(task)
+    assert ds.offline.is_offline()
+    assert _runs(log) == ["plan"]
+    assert _names(folder) == []
+    terminal = [e for e in _events(svc) if e[0] in ("error", "done", "done_full")]
+    assert len(terminal) == 1 and terminal[0][0] == "error" and "offline" in str(terminal[0][2]).lower()
+
+
+@pytest.mark.parametrize("stop", ["paused", "cancelled", "superseded"])
+def test_stop_during_offline_check_takes_precedence(env, monkeypatch, stop):
+    svc, folder, log = env
+    task = _task(folder)
+    monkeypatch.setattr(ds.offline, "_override", False)
+    monkeypatch.setattr(svc, "maybe_update_yt_dlp", lambda _task: None)
+
+    def stop_and_refuse(what):
+        if stop == "superseded":
+            task._run_generation += 1
+        else:
+            setattr(task, stop, True)
+        raise ds.offline.OfflineModeError(what)
+
+    monkeypatch.setattr(ds.offline, "require_online", stop_and_refuse)
+    svc._run_task(task)
+    terminal = [(e[0], e[2]) for e in _events(svc) if e[0] in ("error", "done", "done_full")]
+    assert terminal == ([("done", stop)] if stop != "superseded" else [])
+    assert not _runs(log)
+
+
+@pytest.mark.parametrize("phase", ["plan", "subtitle"])
+def test_offline_at_command_build_prevents_launch(env, monkeypatch, phase):
+    svc, folder, log = env
+    task = _task(folder)
+    monkeypatch.setattr(ds.offline, "_override", False)
+
+    def switch(*args, **kwargs):
+        ds.offline.set_offline(True)
+        return [sys.executable, str(FAKE)]
+
+    monkeypatch.setattr(ds.download_guard, "plan_command", switch)
+    monkeypatch.setattr(svc, "build_subtitle_command", switch)
+    with pytest.raises(ds.offline.OfflineModeError):
+        if phase == "plan":
+            svc._plan_pass(task, ["yt-dlp"], None, _retry_without_cookies=True)
+        else:
+            svc._run_subtitle_process(task, "en", force_no_cookies=True, run_generation=None)
+    assert not _runs(log)
+
+
 def test_resume_in_audio_mode_converts_the_jobs_own_source_and_removes_it(env):
     svc, folder, _ = env
     task = _task(folder)

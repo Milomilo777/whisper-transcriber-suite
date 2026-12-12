@@ -541,3 +541,33 @@ def test_spec_parsing_keeps_the_name_and_clauses(spec, name, clauses):
 @pytest.mark.parametrize("spec", ["a>=", "bad spec!"])
 def test_a_malformed_spec_does_not_match(spec):
     assert optional_deps._SPEC_RE.match(spec) is None
+
+
+def test_work_offline_while_waiting_for_install_lock_prevents_pip(tmp_path, monkeypatch):
+    from contextlib import ExitStack
+
+    dest = tmp_path / "pylibs"
+    dest.mkdir()
+    monkeypatch.setattr(optional_deps, "extras_dir", lambda: str(dest))
+    monkeypatch.setattr(optional_deps, "can_install", lambda: True)
+    monkeypatch.setattr(optional_deps.offline, "_override", False)
+    started = []
+
+    def record_launch(command, **kwargs):
+        started.append(command[1:4])
+        raise OSError("test intercepted pip")
+
+    monkeypatch.setattr(subprocess, "Popen", record_launch)
+    with ExitStack() as other:
+        assert other.enter_context(optional_deps._extras_file_lock(str(dest), None, 2, None, strict=True))
+
+        def on_log(message):
+            if "waiting for it" in message:
+                optional_deps.offline.set_offline(True)
+                other.close()
+
+        result = optional_deps.install("alignment", log_cb=on_log, timeout=5, packages=["stable-ts"])
+    assert optional_deps.offline.is_offline()
+    assert not list(tmp_path.glob("pylibs-stage-*"))
+    assert started == []
+    assert result is False

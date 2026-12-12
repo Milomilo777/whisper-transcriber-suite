@@ -1141,6 +1141,19 @@ def _stop_requested(task: Any, generation: int | None) -> bool:
     return generation is not None and getattr(task, "_run_generation", generation) != generation
 
 
+def _skip_network_launch(task: Any, generation: int | None) -> bool:
+    """Respect a stop even if it arrives while reading the offline switch."""
+    if _stop_requested(task, generation):
+        return True
+    try:
+        offline.require_online("downloading this link")
+    except offline.OfflineModeError:
+        if _stop_requested(task, generation):
+            return True
+        raise
+    return _stop_requested(task, generation)
+
+
 def _register_media_process(task: "VideoDownloadTask", process: subprocess.Popen[str],
                             generation: int | None) -> None:
     # A stop during launch could not see this process. A superseded launch
@@ -2678,8 +2691,11 @@ class DownloadService:
         app = self.app
         if _stop_requested(task, run_generation):
             return [], False, 0, ""
+        command = self.build_subtitle_command(task, sub_lang, force_no_cookies=force_no_cookies)
+        if _skip_network_launch(task, run_generation):
+            return [], False, 0, ""
         proc = subprocess.Popen(
-            self.build_subtitle_command(task, sub_lang, force_no_cookies=force_no_cookies),
+            command,
             cwd=os.path.dirname(os.path.abspath(app.entry_file)),
             stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE,
@@ -2779,6 +2795,8 @@ class DownloadService:
                 task, command, items, created if isinstance(created, list) else [], reserve=True
             )
             task.name_number = number
+        except offline.OfflineModeError:
+            raise
         except Exception:  # noqa: BLE001 - the captions then keep the plain name
             logger.warning("could not choose the file name before the captions", exc_info=True)
         finally:
@@ -3127,7 +3145,7 @@ class DownloadService:
             logger.info("download plan pass skipped: %s", reason)
 
         plan_command = download_guard.plan_command(command)
-        if _stop_requested(task, run_generation):
+        if _skip_network_launch(task, run_generation):
             return None
         try:
             proc = subprocess.Popen(
@@ -3287,7 +3305,7 @@ class DownloadService:
                 and download_guard.path_stem(path) not in owned
             )
 
-        if _stop_requested(task, generation):
+        if _skip_network_launch(task, generation):
             return 1, "", "", None, False
         proc = subprocess.Popen(
             command,
