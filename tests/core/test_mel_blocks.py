@@ -118,6 +118,59 @@ def test_blocks_bound_peak_memory():
     assert block_peak * 3 < upstream_peak, (block_peak, upstream_peak)
 
 
+def test_edge_padding_does_not_index_every_sample(monkeypatch):
+    fe = FeatureExtractor(feature_size=80)
+    x = _signal(16000 * 3 + 17)
+    want = _upstream()(fe, x, padding=401)
+    arange = np.arange
+
+    def bounded_indices(*args, **kwargs):
+        indices = arange(*args, **kwargs)
+        assert indices.size <= 2 * fe.n_fft, "padding allocated indices for a whole audio block"
+        return indices
+
+    with monkeypatch.context() as patch:
+        patch.setattr(np, "arange", bounded_indices)
+        got = mel_blocks.blockwise_log_mel(fe, x, padding=401, block_frames=128)
+    np.testing.assert_allclose(got, want, rtol=0, atol=1e-5)
+
+
+def test_fft_memory_retry_keeps_finished_frames_and_global_scale(monkeypatch):
+    fe = FeatureExtractor(feature_size=128)
+    x = _signal(16000 * 3)
+    x[-16000:] *= 30
+    want = _upstream()(fe, x)
+    rfft = np.fft.rfft
+    attempts = []
+
+    def limited_fft(frames, *args, **kwargs):
+        attempts.append(len(frames))
+        if len(attempts) > 1 and len(frames) > 32:
+            raise MemoryError("FFT allocation failed")
+        return rfft(frames, *args, **kwargs)
+
+    monkeypatch.setattr(np.fft, "rfft", limited_fft)
+    got = mel_blocks.blockwise_log_mel(fe, x, block_frames=128)
+    assert attempts[:4] == [128, 128, 64, 32]
+    assert max(attempts[3:]) <= 32
+    assert sum(attempts[3:]) == want.shape[1] - 128
+    np.testing.assert_allclose(got, want, rtol=0, atol=1e-5)
+
+
+def test_one_frame_memory_failure_reaches_caller(monkeypatch):
+    attempts = []
+
+    def fail_fft(frames, *args, **kwargs):
+        attempts.append(len(frames))
+        assert len(attempts) <= 3
+        raise MemoryError("cannot allocate a single frame")
+
+    monkeypatch.setattr(np.fft, "rfft", fail_fft)
+    with pytest.raises(MemoryError, match="single frame"):
+        mel_blocks.blockwise_log_mel(FeatureExtractor(), _signal(1000), block_frames=3)
+    assert attempts[-1] == 1
+
+
 hypothesis = pytest.importorskip("hypothesis")
 st = hypothesis.strategies
 

@@ -77,6 +77,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Show how to set the time range and output formats before a batch enters the queue.
 - Explain in the Resume prompt that an interrupted time range starts over at the beginning of that range.
 - Keep the chosen spoken language and English translation when transcribing a download or making a subtitled video.
+- Use less memory when preparing long recordings and retry smaller audio blocks if memory runs short.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.

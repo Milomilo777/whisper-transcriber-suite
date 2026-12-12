@@ -71,19 +71,26 @@ def blockwise_log_mel(
     else:
         # upstream: np.pad(np.pad(x, (0, padding)), half, "reflect"), i.e.
         # [reflection | signal | zeros | reflection]. Never built whole: an
-        # interior block is a view of the signal, an edge block is gathered.
+        # interior block is a view. Copy edge slices directly so a few hundred
+        # reflected samples don't require index arrays for millions of samples.
         sig_len = signal.shape[0]
 
         def padded(lo: int, hi: int) -> Any:
             if lo >= half and hi <= half + sig_len:
                 return signal[lo - half:hi - half]
-            i = np.arange(lo, hi)
-            t = i - half                                  # index into signal+zeros
-            t = np.where(i < half, half - i, t)           # left reflection
-            t = np.where(i >= half + length, 2 * length - 2 - (i - half), t)  # right
-            out = np.zeros(hi - lo, dtype=np.float32)     # the zeros of `padding`
-            real = t < sig_len
-            out[real] = signal[t[real]]
+            out = np.zeros(hi - lo, dtype=np.float32)
+            left = max(0, half - lo)
+            body = signal[max(0, lo - half):hi - half]
+            out[left:left + len(body)] = body
+            # Reflection skips the endpoint. A slice that reaches into the
+            # trailing zero padding is shorter, leaving the other zeros intact.
+            if left:
+                head = signal[1:left + 1]
+                out[left - len(head):left] = head[::-1]
+            right = hi - half - length
+            if right > 0:
+                tail = signal[length - 1 - right:length - 1]
+                out[len(out) - len(tail):] = tail[::-1]
             return out
 
     n_frames = 1 + (length + 2 * half - n_fft) // hop
@@ -91,8 +98,9 @@ def blockwise_log_mel(
     window = np.hanning(n_fft + 1)[:-1].astype("float32")
     filters = extractor.mel_filters
     mel = np.empty((filters.shape[0], max(out_frames, 0)), dtype=np.float32)
-    for start in range(0, out_frames, block_frames):
-        stop = min(start + block_frames, out_frames)
+
+    def fill_block(start: int, stop: int) -> None:
+        # Release the block's temporaries before allocating the next block.
         seg = padded(start * hop, (stop - 1) * hop + n_fft)
         # A bounds-checked view (unlike as_strided): a short slice fails here.
         frames = np.lib.stride_tricks.sliding_window_view(seg, n_fft)[::hop]
@@ -103,6 +111,22 @@ def blockwise_log_mel(
         power = np.abs(spectrum) ** 2
         del spectrum
         mel[:, start:stop] = filters @ power.T
+
+    if block_frames <= 0:
+        raise ValueError("block_frames must be positive")
+    start = 0
+    while start < out_frames:
+        stop = min(start + block_frames, out_frames)
+        try:
+            fill_block(start, stop)
+        except MemoryError:
+            # Only retry the unfinished slice. Keep the smaller size for the
+            # rest of this file, with the same global scaling pass below.
+            if stop - start == 1:
+                raise
+            block_frames = (stop - start) // 2
+        else:
+            start = stop
     del signal
     np.clip(mel, 1e-10, None, out=mel)
     np.log10(mel, out=mel)
