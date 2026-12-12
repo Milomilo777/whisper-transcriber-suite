@@ -3012,6 +3012,19 @@ class TranscriptionService:
             return
         import time as _time
         for worker, t in zip(idle, waiting):
+            approved = getattr(t, "queue_selection", "")
+            if approved and approved != task_settings.model_selection(app.app_config):
+                # Never silently reinterpret a waiting file with an English-only
+                # model, or move a local job to a paid engine. Leave saved
+                # progress and any interrupted predecessor available for retry.
+                t.status = "error"
+                t.end_time = _time.time()
+                t.error_reason = "The engine or model changed while waiting. Check the selection and retry."
+                if getattr(t, "source_download", None) is not None:
+                    app._release_waiting_download(t)
+                app.log(f"{t.file_path}: {t.error_reason}")
+                app.refresh()
+                continue
             if not source_unchanged(t):
                 t.status = "error"
                 t.end_time = _time.time()

@@ -56,6 +56,9 @@ class TranscriptionTask:
         # Phase 3a — primary key in core.history.HistoryDB.transcriptions
         self.history_id: int = 0
         self.waiting_history_id: int = 0
+        # Desktop approval belongs to this queue entry, not to the next
+        # worker that happens to be free. Never persist approval across runs.
+        self.queue_selection: str = ""
         # Keep crash recovery available until dispatch commits a successor.
         self.resume_interrupted_ids: tuple[int, ...] = ()
         self.pending_failed_resume_id: int = 0

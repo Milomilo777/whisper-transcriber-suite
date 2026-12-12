@@ -410,6 +410,12 @@ def _model_selection(app: App) -> tuple[str, str]:
     return str(cfg.get("transcribe_backend") or "faster_whisper"), str(cfg.get("whisper_model") or "")
 
 
+def _queue_approved(app: App, task: TranscriptionTask) -> None:
+    """Remember the loader approved before a waiting task can change hands."""
+    task.queue_selection = task_settings.model_selection(_inst_attr(app, "app_config", {}) or {})
+    app.queue.append(task)
+
+
 def _confirm_task_model(app: App, task: TranscriptionTask) -> bool:
     """Check the submitted speech language, including the non-English half of a pair."""
     if _inst_attr(app, "_closing", False):
@@ -5249,7 +5255,7 @@ class App(tk.Tk):
             self.nb.select(self.t2)
             self.log(f"Already in the queue: {os.path.basename(task.file_path)}")
             return
-        self.queue.append(task)
+        _queue_approved(self, task)
         self.pb["value"] = 0
         self.nb.select(self.t2)
         self.log(f"Queued: {os.path.basename(task.file_path)}")
@@ -5380,7 +5386,7 @@ class App(tk.Tk):
         baseline = task_settings.stamp(task, self.app_config) or {}
         overrides = task_settings.snapshot({**self.app_config, **options})
         task.task_settings = {**baseline, **{key: val for key, val in overrides.items() if key in options}}
-        self.queue.append(task)
+        _queue_approved(self, task)
         self.refresh()
         self.show_task_in_queue(task)
         return True
@@ -5473,7 +5479,7 @@ class App(tk.Tk):
         task = TranscriptionTask(path)
         task.language = sample_clip.SAMPLE_CLIP_LANGUAGE
         task.open_when_done = True
-        self.queue.append(task)
+        _queue_approved(self, task)
         self.pb["value"] = 0
         self.nb.select(self.t2)
         self.log("Queued the sample clip; its transcript opens when it is done.")
@@ -5853,7 +5859,17 @@ class App(tk.Tk):
                     unreadable.append(path)
             return tasks, skipped, unreadable
 
-        self._run_input_check(collect, lambda result: self._prepare_batch(*result))
+        selection = _model_selection(self)
+
+        def collected(result: tuple[list[TranscriptionTask], list[str], list[str]]) -> None:
+            # A file check can outlive an engine change. Never infer permission
+            # to upload the submitted recordings from a later settings save.
+            if selection[0] != _model_selection(self)[0]:
+                _model_still_ready(self, selection)
+                return
+            self._prepare_batch(*result)
+
+        self._run_input_check(collect, collected)
 
     def _prepare_batch(
         self, tasks: list[TranscriptionTask], skipped: list[str], unreadable: list[str],
@@ -5937,6 +5953,9 @@ class App(tk.Tk):
                     detail=detail,
                 )
                 return
+            if selection[0] != _model_selection(self)[0]:
+                _model_still_ready(self, selection)
+                return
             if selection != _model_selection(self) and not _confirm_task_model(self, tasks[0]):
                 return
             on_success()
@@ -5963,7 +5982,7 @@ class App(tk.Tk):
             if self._same_job_active(task):
                 self.log(f"Already in the queue: {os.path.basename(task.file_path)}")
                 continue
-            self.queue.append(task)
+            _queue_approved(self, task)
             count += 1
         if count and not self._closing:
             history = _inst_attr(self, "history")
@@ -6094,7 +6113,7 @@ class App(tk.Tk):
                 source_download.status = "transcribing"
                 source_download.end_time = None  # the Time column keeps counting while it transcribes
                 self.refresh_download_queue()
-            self.queue.append(task)
+            _queue_approved(self, task)
             self._warn_english_only(task.language or None, base)
             App._note_mixed_not_applied(self, base)  # a class call: test stand-ins lack it
             self.refresh()
@@ -6402,7 +6421,7 @@ class App(tk.Tk):
             nt.clip_start = getattr(t, "clip_start", None)
             nt.clip_end = getattr(t, "clip_end", None)
             nt.whisper_task = getattr(t, "whisper_task", "transcribe")
-            self.queue.append(nt)
+            _queue_approved(self, nt)
         self.refresh()
 
     def _bulk_resume(self, tasks: list[Any]) -> None:
@@ -6447,7 +6466,7 @@ class App(tk.Tk):
             if not nt.resume_from_checkpoint:
                 nt.resume_offer_token = getattr(t, "resume_legacy_digest", "")
             nt.cancelled = False
-            self.queue.append(nt)
+            _queue_approved(self, nt)
         self.refresh()
 
     def _bulk_task_menu(self, tasks: list[Any], e: tk.Event) -> None:
@@ -6584,7 +6603,7 @@ class App(tk.Tk):
             if not current() or not _model_still_ready(self, selection):
                 return
             if valid and missing_input_file(task.file_path) and source_unchanged(fresh):
-                self.queue.append(fresh)
+                _queue_approved(self, fresh)
                 self.refresh()
             else:
                 show_error(self, _("Cannot transcribe this file"),
@@ -7342,7 +7361,7 @@ class App(tk.Tk):
                 or plan_smaller_model_retry(failed, self.app_config) != plan
                 or self.app_config.get("whisper_model") != plan.smaller_model):
             return
-        self.queue.append(prepare_smaller_model_retry_task(failed, plan))
+        _queue_approved(self, prepare_smaller_model_retry_task(failed, plan))
         self.refresh()
 
     def _repair_selected_task(self) -> None:
@@ -7369,7 +7388,7 @@ class App(tk.Tk):
         retry.repair_name = repaired.path.name
         retry.repair_identity = repaired.identity
         task_settings.inherit(retry, failed)
-        self.queue.append(retry)
+        _queue_approved(self, retry)
         self.refresh()
 
     def clear_completed(self) -> None:
@@ -9289,7 +9308,7 @@ class App(tk.Tk):
                 # A watched file uses one language and the whole recording.
                 task.language = self._selected_transcribe_language()
                 App._apply_translation_option(self, task)
-                self.queue.append(task)
+                _queue_approved(self, task)
                 self.refresh()
                 self.log(f"Watched: enqueued {base}")
                 self._warn_english_only(task.language, base)
@@ -9587,7 +9606,7 @@ class App(tk.Tk):
                     task.resume_interrupted_ids = tuple(ids)
                 else:
                     dismiss.extend(ids)
-                self.queue.append(task)
+                _queue_approved(self, task)
                 remember(name, identity, span)
                 enqueued += 1
             # A checkpoint-backed task may wait hours for dispatch. Only
