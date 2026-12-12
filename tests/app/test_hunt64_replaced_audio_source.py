@@ -11,7 +11,7 @@ from core.download_guard import PlannedItem
 from tests.core.test_downloads_keep_user_files import _task
 
 
-@pytest.mark.parametrize("replace", [True, False])
+@pytest.mark.parametrize("replace", ["paused", "stopping", None])
 def test_cancel_keeps_a_restored_source_after_pause(tmp_path, monkeypatch, replace):
     task = _task(tmp_path)
     task.status = "running"
@@ -30,6 +30,8 @@ def test_cancel_keeps_a_restored_source_after_pause(tmp_path, monkeypatch, repla
         audio.write_bytes(b"partial")
         yield f"[ExtractAudio] Destination: {audio}"
         App.pause_download(app, task)
+        if replace == "stopping":
+            restored.replace(source)
 
     proc = Mock(stdout=lines())
     proc.poll.return_value = None
@@ -37,13 +39,14 @@ def test_cancel_keeps_a_restored_source_after_pause(tmp_path, monkeypatch, repla
     monkeypatch.setattr(ds.subprocess, "Popen", lambda *a, **kw: proc)
     monkeypatch.setattr("app.app.kill_download_tree", Mock())
     command = ds.build_download_command(task, yt_dlp_path="yt-dlp", bin_path="")
-    service._run_media_process(task, command)
-    assert task.status == "paused"
-    assert source.read_bytes() == b"download"
-
     restored = tmp_path / "archive.webm"
     restored.write_bytes(b"only copy of a different recording")
-    if replace:
+    service._run_media_process(task, command)
+    assert task.status == "paused"
+    if replace != "stopping":
+        assert source.read_bytes() == b"download"
+
+    if replace == "paused":
         restored.replace(source)
     App.cancel_download(app, task)
     assert task.status == "cancelled"

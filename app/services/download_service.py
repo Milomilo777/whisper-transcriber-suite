@@ -3635,6 +3635,13 @@ class DownloadService:
                         _add_path(created, path)
                     elif kind[0] == "extract":
                         convert_open = path
+                        # Pause is visible before the process finishes stopping.
+                        # Remember the completed input as extraction begins.
+                        if last_source and last_source not in snapshots:
+                            try:
+                                snapshots[last_source] = os.stat(last_source, follow_symlinks=False)
+                            except OSError:
+                                logger.debug("Cannot verify audio source %s", last_source, exc_info=True)
                         _add_path(created, path)
                         pairs.append((last_source or "", path))
                 _remember_formats(task, line)
@@ -3666,7 +3673,11 @@ class DownloadService:
             for source, audio_file in pairs:
                 if (source and download_guard.norm(source) != download_guard.norm(audio_file)
                         and download_guard.is_own(source, created)):
-                    _remove_job_file(app, task, source, "converted source")
+                    try:
+                        if source in snapshots and _unchanged_file(source, snapshots[source]):
+                            _remove_job_file(app, task, source, "converted source")
+                    except OSError:
+                        logger.debug("Cannot verify converted source %s", source, exc_info=True)
                     _drop_path(created, source)
                     if source in sources:
                         sources.remove(source)
@@ -3695,12 +3706,7 @@ class DownloadService:
                 except AttributeError:
                     pass
             else:
-                task.source_snapshots = {}
-                for source in task.pending_sources:
-                    try:
-                        task.source_snapshots[source] = os.stat(source, follow_symlinks=False)
-                    except OSError:
-                        logger.debug("Cannot verify paused source %s", source, exc_info=True)
+                task.source_snapshots = {s: snapshots[s] for s in task.pending_sources if s in snapshots}
                 _note_claim_files(task, [*created, *task.pending_sources])
         if refused is not None:
             raise DownloadRefused(_taken_message(refused))
