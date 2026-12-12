@@ -288,7 +288,12 @@ class ModelDownloadDialog(tk.Toplevel):
         except tk.TclError:
             pass
         from core._threads import safe_thread
-        safe_thread(self._worker, name="model-download-dialog")
+        try:
+            safe_thread(self._worker, name="model-download-dialog")
+        except (RuntimeError, OSError) as error:
+            self.error = redact_urls(str(error) or repr(error))
+            self.done = True
+            self.events.put(("done", None))
 
     def _worker(self) -> None:
         def status(msg: str) -> None:
