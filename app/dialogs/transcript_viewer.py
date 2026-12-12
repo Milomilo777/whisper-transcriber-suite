@@ -2127,12 +2127,29 @@ class TranscriptViewer(tk.Toplevel):
         state = threading.Event()
         state.set()
         self._ai_worker_state = state
+        delivery: Callable[[], None] | None = None
 
         def post(result: Any, result_language: str | None = None) -> None:
+            nonlocal delivery
+
             def deliver() -> None:
-                if getattr(self, "_ai_worker_state", None) is state:
+                nonlocal delivery
+                if getattr(self, "_ai_worker_state", None) is state and delivery is deliver:
+                    delivery = None
                     self._finish_ai_task(result, result_language)
+
+            delivery = deliver
             self._post_to_main(deliver)
+
+        def check_delivery() -> None:
+            # A full main queue drops callbacks. The timer runs on the UI
+            # thread and shares the same one-shot delivery as the queue.
+            if self._closing or self._ai_worker_state is not state:
+                return
+            if state.is_set():
+                self.after(250, check_delivery)
+            elif delivery is not None:
+                delivery()
 
         def _worker() -> None:
             try:
@@ -2164,6 +2181,9 @@ class TranscriptViewer(tk.Toplevel):
         except Exception as error:  # The thread never started; still on the UI thread.
             state.clear()
             self._finish_ai_task(translate(failed_text, error=error))
+            return
+        if callable(getattr(self, "after", None)):
+            self.after(250, check_delivery)
 
     def _finish_ai_task(self, result: Any, language: str | None = None) -> None:
         if self._closing:

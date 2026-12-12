@@ -10,6 +10,31 @@ from core import _threads, config, llm
 from tests.app.test_ai_worker_startup import viewer
 
 
+def test_ask_completion_survives_a_full_main_queue_without_duplicate_delivery(tmp_path, monkeypatch):
+    state = viewer()
+    state.master = SimpleNamespace(_main_thread_calls=Queue(maxsize=1))
+    state.master._main_thread_calls.put_nowait(lambda: None)
+    state.master.post_to_main = App.post_to_main.__get__(state.master)
+    state._post_to_main = tv.TranscriptViewer._post_to_main.__get__(state)
+    timers = []
+    state.after = lambda delay, callback: timers.append(callback)
+    monkeypatch.setattr(config, "user_data_dir", lambda: tmp_path)
+    monkeypatch.setattr(_threads, "safe_thread", lambda target, **kw: target())
+    tv.TranscriptViewer._run_ai_task(state, "Ask", lambda runner: "First answer")
+    for callback in list(timers):
+        callback()
+    assert not state._ai_busy and state._ai_copy_text == "First answer"
+
+    timers.clear()
+    state.master._main_thread_calls.get_nowait()
+    tv.TranscriptViewer._run_ai_task(state, "Ask", lambda runner: "Second answer")
+    for callback in list(timers):
+        callback()
+    state.master._main_thread_calls.get_nowait()()
+    assert state.statuses == [True, False, True, False]
+    assert state._ai_copy_text == "Second answer"
+
+
 @pytest.mark.parametrize("already_full", [False, True])
 def test_bilingual_completion_survives_a_full_progress_queue(tmp_path, monkeypatch, already_full):
     capacity = 2000
