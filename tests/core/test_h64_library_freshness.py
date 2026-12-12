@@ -24,6 +24,7 @@ def test_reindex_drops_a_name_corrected_within_half_a_second(tmp_path, monkeypat
 
     revision("Grace", 1_700_000_000.25)
     assert transcript.stat().st_size == before.st_size
+    assert transcript.stat().st_mtime != before.st_mtime
     assert search.reindex_all_history() == 1
     assert search.reindex_all_history() == 1
     assert (search.search("Alice"), [hit.text for hit in search.search("Grace")]) == ([], ["Grace"])

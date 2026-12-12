@@ -717,7 +717,7 @@ def _file_needs_reindex(conn: sqlite3.Connection, json_path: str) -> bool:
     row = cur.fetchone()
     if row is None:
         return True
-    return abs(float(row["mtime"]) - float(st.st_mtime)) > 0.5 or int(row["size"]) != int(st.st_size)
+    return float(row["mtime"]) != st.st_mtime or int(row["size"]) != st.st_size
 
 
 def _mark_file_indexed(conn: sqlite3.Connection, json_path: str,
