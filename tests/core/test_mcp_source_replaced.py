@@ -23,10 +23,12 @@ def test_local_export_detects_new_take_at_old_path(tmp_path, monkeypatch):
     jid = manager.submit_local(str(source), str(recordings), ["txt"])
     job = manager.get(jid)
     source.rename(recordings / "original.wav")
-    source.write_bytes(b"completely different recording")
+    source.write_bytes(b"other")
     manager._run_one(job)
 
-    assert source.read_bytes() == b"completely different recording"
+    assert source.read_bytes() == b"other"
     assert Path(manager.output_path(jid, "txt")).read_bytes() == b"first take"
     exports = list(recordings.glob("take.*.txt"))
-    assert not exports or job.warning or job.status == "error"
+    assert not exports
+    assert job.warning and job.status == "error"
+    assert job.export_failed_after_completion

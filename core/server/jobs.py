@@ -496,6 +496,7 @@ class Job:
     # Local MCP inputs are staged; exports go beside the original under this grant.
     local_source: str = ""
     local_root: str = ""
+    local_recording: os.stat_result | None = None
     no_speech: bool = False
     # A published copy can be edited independently of the running server.
     archived_outputs: dict[str, str] = field(default_factory=dict)
@@ -1303,6 +1304,7 @@ class JobManager:
                     copy_local_media(src, dest, size)
                 if not _same_recording(before, os.fstat(src.fileno())):
                     raise ValueError("local media changed while it was being copied")
+                job.local_recording = before
         except BaseException:
             self.discard(job.job_id)
             raise
@@ -1714,6 +1716,13 @@ class JobManager:
                 shutil.copyfileobj(src, dest)
                 dest.flush()
                 os.fsync(dest.fileno())
+                # Exiting the export context publishes the file. Recheck the
+                # original name after copying and before that publication.
+                if job.local_recording is not None:
+                    with confined_open(source.parent, _root, source.name, "rb") as current:
+                        if (str(source) != job.local_source
+                                or not _same_recording(job.local_recording, os.fstat(current.fileno()))):
+                            raise ValueError("local media changed since staging")
 
     def _drop_input_media(self, job: Job) -> None:
         """Delete the media the server itself stored for a finished job.
