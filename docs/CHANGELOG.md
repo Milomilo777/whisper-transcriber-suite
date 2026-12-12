@@ -275,6 +275,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Prevent files left by an earlier Windows build from entering the installer or portable archive.
 - Stop a Windows build if it cannot enter the package folder, keeping unrelated folders safe.
 - Preserve pending transcripts when checking pause and cancel with a real video.
+- Keep model files restored from backup while a download is running.
 - Stop cloud transcription and keep earlier text if the recording changes between chunks.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.

@@ -121,6 +121,17 @@ def load_manifest(path: Path | None = None) -> dict[str, ManifestEntry]:
     return result
 
 
+def _publish_model_file(part: Path, final: Path) -> None:
+    """A backup restore can create the final name even under the download lock."""
+    if os.name == "nt":
+        os.rename(part, final)  # Refuses existing targets on Windows.
+    else:
+        # Never copy into a visible final file. Even a short model.bin can
+        # be mistaken for installed weights after an interrupted copy.
+        os.link(part, final)
+        part.unlink()
+
+
 def model_complete(folder: Path, entry: ManifestEntry) -> bool:
     """Weights install last; older installs need not match today's file list."""
     if any((folder / (name + ".part")).exists() for name in entry.files):
@@ -544,7 +555,7 @@ class ModelDownloader:
                 if target != part:
                     if digest != info.sha256:
                         raise _HostUnavailable("download does not match its pinned checksum", reject_bytes=True)
-                    self._replace(target, part, cancel)
+                    self._file_op(lambda: os.replace(target, part), cancel, rename=True)
                 return digest
         finally:
             # Close the socket before local cleanup. One best-effort unlink
@@ -693,7 +704,7 @@ class ModelDownloader:
                 self._wait(min(0.1, remaining), cancel)
 
     def _replace(self, part: Path, final: Path, cancel: threading.Event | None) -> None:
-        self._file_op(lambda: os.replace(part, final), cancel, rename=True)
+        self._file_op(lambda: _publish_model_file(part, final), cancel, rename=True)
 
     def _remove_restart(self, part: Path, cancel: threading.Event | None = None) -> None:
         side = part.with_name("." + part.name + ".restart")
