@@ -31,7 +31,7 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, BinaryIO, Literal
 
 from . import storage
 from .config import user_data_dir
@@ -197,16 +197,42 @@ def has_resume_checkpoint(source_path: str, checkpoint_id: str) -> bool:
     return _has_resume_id(checkpoint_path(source_path), checkpoint_id)
 
 
-def current_resume_receipt(source_path: str) -> str | None:
-    """Snapshot only the receipt. Missing and legacy files have none. I/O errors are uncertain."""
+def _offer_token(stream: BinaryIO) -> str:
+    """Use the receipt when possible, otherwise fingerprint the original bytes."""
+    match = re.match(rb'\{"resume_id": "([0-9a-f]{32})"', stream.read(64))
+    if match:
+        return match.group(1).decode("ascii")
+    stream.seek(0)
+    digest = hashlib.sha256()
+    while block := stream.read(256 * 1024):
+        digest.update(block)
+    return digest.hexdigest()
+
+
+def checkpoint_offer_token(source_path: str) -> str | None:
+    """Distinguish missing, legacy and receipted saves. I/O errors are uncertain."""
     try:
         with checkpoint_path(source_path).open("rb") as stream:
-            match = re.match(rb'\{"resume_id": "([0-9a-f]{32})"', stream.read(64))
+            return _offer_token(stream)
     except FileNotFoundError:
         return ""
     except OSError:
         return None
-    return match.group(1).decode("ascii") if match else ""
+
+
+def load_offered_checkpoint(source_path: str, token: str) -> dict[str, Any] | None:
+    """Verify on the same open file that supplies the worker's decoded JSON."""
+    if not token:
+        return load_checkpoint(source_path)
+    with checkpoint_path(source_path).open("rb") as stream:
+        if _offer_token(stream) != token:
+            raise RuntimeError("The saved checkpoint changed. Choose Re-run to start again.")
+        stream.seek(0)
+        try:
+            data = json.load(stream)
+        except (ValueError, RecursionError):
+            return None
+    return data if isinstance(data, dict) else None
 
 
 def _has_resume_id(path: Path, checkpoint_id: str) -> bool:
@@ -627,7 +653,7 @@ def _copy_aside(path: Path, why: OSError) -> tuple[Path | None, bool]:
 
 def quarantine_checkpoint(
     source_path: str, reason: str = "", *, expected_resume_id: str = "",
-    require_match: bool = False, expected_owner: str = "", unreceipted_only: bool = False,
+    require_match: bool = False, expected_owner: str = "", expected_offer: str | None = None,
 ) -> Path | None:
     """Keep the checkpoint aside; return the kept path (None = nothing to keep).
 
@@ -650,7 +676,7 @@ def quarantine_checkpoint(
     if not require_match and not path.exists():
         return None
     with _checkpoint_lock(path):
-        if unreceipted_only and current_resume_receipt(source_path) != "":
+        if expected_offer is not None and checkpoint_offer_token(source_path) != expected_offer:
             return None
         if (expected_resume_id or require_match) and not _has_resume_id(path, expected_resume_id):
             if require_match:

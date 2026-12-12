@@ -22,6 +22,61 @@ def _accept_offer(history):
     return app.queue
 
 
+def _save_legacy(source, text):
+    return cp.write_checkpoint(
+        source, backend="faster_whisper", model_name="small", language="en",
+        language_probability=0.9, cfg_fingerprint="test", last_end_time=1.0,
+        segments=[{"start": 0.0, "end": 1.0, "text": text}],
+        checkpoint_time=1, transcription_completed=True,
+    )
+
+
+@pytest.mark.parametrize("previous", [False, True])
+def test_decline_protects_a_new_unreceipted_save(endpoint_case, monkeypatch, tmp_path, previous):
+    source = str(endpoint_case.audio)
+    if previous:
+        _save_legacy(source, "old")
+
+    def replace(*args, **kwargs):
+        _save_legacy(source, "new")
+        return False
+
+    monkeypatch.setattr("app.app.messagebox.askyesno", replace)
+    with HistoryDB(tmp_path / "history.db") as history:
+        history.insert_transcription(source)
+        history.mark_interrupted()
+        assert not _accept_offer(history)
+        assert cp.load_checkpoint(source)["segments"][0]["text"] == "new"
+
+
+@pytest.mark.parametrize("legacy", [False, True])
+def test_worker_refuses_a_replacement_after_enqueue(endpoint_case, monkeypatch, tmp_path, capsys, legacy):
+    from app.services.transcription_service import transcribe_command
+    from tests.core.test_gpu_fallback_warning import _run_worker
+
+    monkeypatch.setattr("app.app.messagebox.askyesno", lambda *a, **kw: True)
+    original = output_task(endpoint_case)
+    if legacy:
+        _save_legacy(original.file_path, "old")
+    else:
+        assert _save(original, completed=True)
+    with HistoryDB(tmp_path / "history.db") as history:
+        history.insert_transcription(original.file_path)
+        history.mark_interrupted()
+        pending, = _accept_offer(history)
+    command = transcribe_command(pending)
+    if legacy:
+        _save_legacy(original.file_path, "new")
+    else:
+        assert _save(output_task(endpoint_case), completed=True) != original.resume_checkpoint_id
+    saved = cp.checkpoint_path(original.file_path)
+    before = saved.read_bytes()
+    events = _run_worker(monkeypatch, capsys, [command], effective=transcriber.get_effective_device)
+    assert any(e["event"] == "error" and "checkpoint changed" in e["message"] for e in events)
+    assert not endpoint_case.writes
+    assert saved.read_bytes() == before
+
+
 @pytest.mark.parametrize("accept", [True, False])
 def test_prompt_never_consumes_a_later_receipt(endpoint_case, monkeypatch, tmp_path, accept):
     original = output_task(endpoint_case)

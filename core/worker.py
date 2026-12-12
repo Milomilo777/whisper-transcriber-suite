@@ -1515,6 +1515,11 @@ def _main() -> int:
             task.resume_from_checkpoint = resume_checkpoint_id(selected_checkpoint)
             if selected_checkpoint and not task.resume_from_checkpoint:
                 raise ValueError("The selected checkpoint is invalid. Choose Re-run to start again.")
+            offer = command.get("resume_offer_token")
+            if offer is not None:
+                if not isinstance(offer, str) or len(offer) not in (32, 64) or not task.resume:
+                    raise ValueError("The recovery selection is invalid.")
+                task.resume_offer_token = offer
             task.audio_track = audio_ordinal(command.get("audio_track"))
             repair_name = command.get("repair_name")
             if isinstance(repair_name, str) and repair_name:

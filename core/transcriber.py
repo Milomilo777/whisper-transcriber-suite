@@ -1641,7 +1641,7 @@ def _protect_existing_checkpoint(
         kept = _keep_checkpoint_aside(task, "starting a separate run", log_cb)
         log(f"Kept the earlier checkpoint aside ({kept}) before starting fresh.", log_cb)
         return
-    data = _checkpoint.load_checkpoint(task.file_path)
+    data = _checkpoint.load_offered_checkpoint(task.file_path, getattr(task, "resume_offer_token", ""))
     if data is None:
         reason = "the saved checkpoint file is unreadable"
     else:
@@ -5065,6 +5065,8 @@ def _keep_checkpoint_aside(
     try:
         if selected := getattr(task, "resume_from_checkpoint", ""):
             return _checkpoint.quarantine_checkpoint(task.file_path, reason, expected_resume_id=selected)
+        if offer := getattr(task, "resume_offer_token", ""):
+            return _checkpoint.quarantine_checkpoint(task.file_path, reason, expected_offer=offer)
         return _checkpoint.quarantine_checkpoint(task.file_path, reason)
     except _checkpoint.CheckpointNotKeptError as e:
         log(f"ERROR: Resume: {e}. The task is stopped so the saved text is not overwritten.", log_cb)
@@ -5117,7 +5119,7 @@ def resume_transcription(
             )
             return False
 
-        data = _checkpoint.load_checkpoint(task.file_path)
+        data = _checkpoint.load_offered_checkpoint(task.file_path, getattr(task, "resume_offer_token", ""))
         if selected and (
             data is None or data.get("resume_id") != selected
             or _checkpoint.matching_resume_source(data, task.file_path) is None

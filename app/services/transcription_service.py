@@ -615,6 +615,7 @@ def transcribe_command(t: Any) -> dict[str, Any]:
         # Resume-from-cancellation flag (App.resume_task / crash-resume).
         "resume": bool(getattr(t, "resume", False)),
         **({"resume_from_checkpoint": checkpoint} if (checkpoint := getattr(t, "resume_from_checkpoint", "")) else {}),
+        **({"resume_offer_token": token} if (token := getattr(t, "resume_offer_token", "")) else {}),
         **({"preserve_existing_run": True} if getattr(t, "preserve_existing_run", False) else {}),
         # Time-slice (Transcribe-tab range); the worker has its own task
         # object, so the bounds must cross the process boundary.
@@ -1757,7 +1758,7 @@ class TranscriptionService:
             data = load_owned_checkpoint(task.file_path, getattr(task, "run_id", ""))
             if data is None and getattr(task, "resume", False):
                 predecessor = (getattr(task, "resume_from_checkpoint", "")
-                               or getattr(task, "resume_predecessor_id", ""))
+                               or getattr(task, "resume_offer_token", ""))
                 data = load_selected_checkpoint(task.file_path, predecessor)
             if data is None:
                 return

@@ -9242,8 +9242,8 @@ class App(tk.Tk):
         except ImportError:
             logger.warning("Cannot identify recovery files", exc_info=True)
             return
-        offered_receipts = {
-            r["id"]: _checkpoint.current_resume_receipt(r["file_path"])
+        offered_tokens = {
+            r["id"]: _checkpoint.checkpoint_offer_token(r["file_path"])
             for r in unique if r["status"] == "interrupted" and not clipped(r)
         }
         if not still_solo():
@@ -9285,15 +9285,14 @@ class App(tk.Tk):
                 try:
                     if not _checkpoint.has_checkpoint(r["file_path"]):
                         continue
-                    offered_id = offered_receipts.get(r["id"])
-                    if offered_id is None:
+                    offered_token = offered_tokens.get(r["id"])
+                    if not offered_token:
                         continue
                     receipt = _interrupted_checkpoint(r)
-                    if receipt is not None and (not receipt or receipt != offered_id):
+                    if receipt is not None and receipt != offered_token:
                         continue
                     kept = _checkpoint.quarantine_checkpoint(
-                        r["file_path"], "resume declined by the user", expected_resume_id=offered_id,
-                        unreceipted_only=not offered_id,
+                        r["file_path"], "resume declined by the user", expected_offer=offered_token,
                     )
                     if kept is not None:
                         self.log(f"Resume declined: partial transcript kept at {kept}")
@@ -9362,9 +9361,9 @@ class App(tk.Tk):
                         selected = r["run_options"]["resume_checkpoint_id"]
                         has_checkpoint = _checkpoint.has_resume_checkpoint(r["file_path"], selected)
                     else:
-                        offered_id = offered_receipts.get(r["id"], "")
+                        offered_token = offered_tokens.get(r["id"], "")
                         if not clipped(r) and (
-                            offered_id is None or _checkpoint.current_resume_receipt(r["file_path"]) != offered_id
+                            offered_token is None or _checkpoint.checkpoint_offer_token(r["file_path"]) != offered_token
                         ):
                             continue
                         # Also restores settings for separate runs, even
@@ -9375,8 +9374,8 @@ class App(tk.Tk):
                         selected = receipt or ""
                         has_checkpoint = (has_resumable_checkpoint(r["file_path"])
                                           if receipt is None else bool(receipt))
-                        if receipt is None and has_checkpoint and offered_id:
-                            task.resume_predecessor_id = offered_id
+                        if receipt is None and has_checkpoint and offered_token:
+                            task.resume_offer_token = offered_token
                 except Exception:
                     logger.warning("Could not verify saved progress for restart", exc_info=True)
                     continue
