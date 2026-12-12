@@ -37,6 +37,8 @@ from __future__ import annotations
 
 import logging
 import os
+from pathlib import Path
+import secrets
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from typing import Callable, Optional
@@ -47,6 +49,38 @@ from core import hub as _hub
 from core.config import save_config
 
 logger = logging.getLogger(__name__)
+
+
+def _probe_model_transfer(model: Path, *, windows: bool = os.name == "nt") -> None:
+    """Exercise the unprefixed paths used by the model downloader on Windows."""
+    if not windows:
+        return
+    # A hub write probe alone can pass with extended paths enabled only
+    # for that probe. Exercise the longer private retry directory and its
+    # payload as well, without ever opening a real model, lock or partial.
+    created = False
+    try:
+        model.mkdir()
+        created = True
+    except FileExistsError:
+        if not model.is_dir():
+            raise
+    try:
+        scratch = model / (".wts-probe-" + secrets.token_hex(18))
+        scratch.mkdir()
+        try:
+            payload = scratch / "payload"
+            with payload.open("xb"):
+                pass
+            payload.unlink()
+        finally:
+            scratch.rmdir()
+    finally:
+        if created:
+            try:
+                model.rmdir()
+            except OSError:
+                pass  # Another downloader may have started using it.
 
 
 class HubSetupDialog(tk.Toplevel):
@@ -262,9 +296,6 @@ class HubSetupDialog(tk.Toplevel):
         if not self._probe_writable(path):
             # Keep the dialog open so the user can pick somewhere else.
             return
-        self._chosen_path = path
-        self._config["hub_folder"] = path
-
         # Also update the model folder -- for whichever model is actually
         # configured (this dialog also reopens mid-flow to retry a
         # non-writable folder for a download already in progress, e.g. a
@@ -274,7 +305,16 @@ class HubSetupDialog(tk.Toplevel):
         model_name = model.get("name") if isinstance(model, dict) else ""
         if not isinstance(model_name, str) or not model_name.strip():
             model_name = "faster-whisper-large-v3"
-        self._config["model_path"] = str(_hub.model_folder_for(path, model_name))
+        try:
+            folder = _hub.model_folder_for(path, model_name)
+            _probe_model_transfer(folder)
+        except (OSError, ValueError) as error:
+            logger.warning("Cannot stage the model in %r: %s", path, error)
+            self._warn_unwritable(path)
+            return
+        self._chosen_path = path
+        self._config["hub_folder"] = path
+        self._config["model_path"] = str(folder)
 
         try:
             self._save(self._config)
