@@ -100,3 +100,31 @@ def test_same_stamp_edit_during_staging_is_not_replaced(viewer, monkeypatch, suf
         assert viewer._dirty and errors
     else:
         assert viewer._export_reports[-1].raced == [str(path)]
+
+
+def test_remove_fillers_keeps_real_words_in_a_different_language(viewer, monkeypatch):
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: True)
+    path = Path(viewer.json_path)
+    german = viewer.segments[1]["text"]
+    viewer._remove_fillers()
+    viewer._undo_edit()
+    assert viewer.segments[1]["text"] == german
+    viewer._redo_edit()
+    viewer._save_changes()
+    assert viewer._export_idle.wait(5)
+    saved = json.loads(path.read_bytes())
+    assert saved[0]["text"] == "welcome back."
+    outputs = [path.with_suffix(ext).read_text(encoding="utf-8") for ext in (".srt", ".vtt")]
+    assert [saved[1]["text"], *(body.rstrip().splitlines()[-1] for body in outputs)] == [german] * 3
+
+
+@pytest.mark.parametrize("tag", [None, "en_GB", "English"])
+def test_fillers_apply_to_untagged_and_same_language_cues(viewer, monkeypatch, tag):
+    viewer.language = "en-US"
+    if tag is None:
+        del viewer.segments[0]["language"]
+    else:
+        viewer.segments[0]["language"] = tag
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: True)
+    viewer._remove_fillers()
+    assert [cue["text"] for cue in viewer.segments] == ["welcome back.", "Er kommt um acht Uhr."]

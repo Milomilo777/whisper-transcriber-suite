@@ -2808,9 +2808,14 @@ class TranscriptViewer(tk.Toplevel):
         ):
             return
         pattern = _filler_regex(words)
+        language = _language_code(self.language)
         changed = 0
         segments = self.segments.copy()
         for index, seg in enumerate(self.segments):
+            # The confirmation covers only this language's filler list.
+            cue_language = _language_code(seg.get("language"))
+            if cue_language and cue_language != language:
+                continue
             original = _seg_text(seg)
             cleaned = _strip_fillers(original, pattern)
             if cleaned != original.strip():
