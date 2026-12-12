@@ -1458,6 +1458,7 @@ class JobManager:
             if job is None or job.settling or job.status in _TERMINAL:
                 return False
             job.paused = False
+            self._ready.notify()
             return True
 
     @property
@@ -1513,7 +1514,13 @@ class JobManager:
                 self._ready.wait_for(lambda: self.stopped or bool(self._queue))
                 if self.stopped:
                     return
-                job = self._jobs.get(self._queue.popleft())
+                job = self._jobs.get(self._queue[0])
+                if job is not None and job.paused:
+                    # Leave the job queued and cancellable until resumed.
+                    # In particular, do not start a metered download yet.
+                    self._ready.wait()
+                    continue
+                self._queue.popleft()
                 if job is None or job.status != STATUS_QUEUED:
                     continue
                 self._set_status(job, STATUS_DOWNLOADING if job.kind == "url" else STATUS_RUNNING)

@@ -39,7 +39,8 @@ def test_paused_link_waits_before_downloading(tmp_path, monkeypatch):
     try:
         # Wait until dispatch (or the download itself) actually observes the pause.
         assert checked.wait(5)
-        manager.resume(jid)
+        assert manager.get(jid).status == "queued"
+        assert manager.resume(jid)
         assert called.wait(5)
         assert paused_at_download == [False]
     finally:
