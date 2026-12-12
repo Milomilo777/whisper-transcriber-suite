@@ -8,7 +8,7 @@ import pytest
 from app import app as main
 
 
-@pytest.mark.parametrize("stage", ["before_drain", "loading_model"])
+@pytest.mark.parametrize("stage", ["before_drain", "stability", "loading_model"])
 def test_file_replaced_after_watching_stops_is_not_queued(tmp_path, monkeypatch, stage):
     watcher = Mock()
     monkeypatch.setattr(main, "FolderWatcher", watcher)
@@ -29,8 +29,9 @@ def test_file_replaced_after_watching_stops_is_not_queued(tmp_path, monkeypatch,
     path = tmp_path / "take.wav"
     path.write_bytes(b"first")
     watcher.call_args.args[1](str(path))
-    if stage == "loading_model":
+    if stage != "before_drain":
         app._drain_watched_paths()
+    if stage == "loading_model":
         for _ in range(main._WATCH_STABLE_CHECKS):
             pending.pop(0)()
         assert app._watched_pending
@@ -38,9 +39,9 @@ def test_file_replaced_after_watching_stops_is_not_queued(tmp_path, monkeypatch,
     app.app_config["watched_folder_enabled"] = False
     app._restart_watched_folder()
     watcher.return_value.stop.assert_called_once()
+    watcher.call_args.args[1](str(path))  # a last event from the stopped observer
     path.write_bytes(b"new recording created only after disabling the watcher")
-    if stage == "before_drain":
-        app._drain_watched_paths()
+    app._drain_watched_paths()
     for _ in range(10):
         if not pending:
             break
