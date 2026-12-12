@@ -57,10 +57,11 @@ from core.model_manager import resolve_model_entry, ensure_model
 from core import config as c
 entry = resolve_model_entry(sys.argv[1])
 p = c.config_path()
-cfg = json.load(open(p)) if os.path.exists(p) else {}
+cfg = {}
 cfg["model"] = {k: entry[k] for k in ("name", "hf_repo")}
 os.makedirs(os.path.dirname(p), exist_ok=True)
-json.dump(cfg, open(p, "w"), indent=2)
+with open(p, "w", encoding="utf-8") as stream:
+    json.dump(cfg, stream, indent=2)
 print("model ready:", ensure_model(c.load_config(fetch_online=False), status_cb=print))
 EOF
 
