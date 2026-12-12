@@ -55,6 +55,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - An assistant can retrieve a completed transcript even if the server could not save a copy beside the original file. The export error remains visible.
 - After switching models in an assistant session, language checks for files and links now use the selected model.
 - Direct downloads with the same file name no longer erase each other’s progress during transfer or audio extraction.
+  Turning on Work offline while the app looks up a link also stops the following media request.
 - Turning on Work offline during desktop or server download preparation, an update check or an installation wait now prevents the next network process from starting.
 - Keep corrections saved in History when the server clears older jobs to make room for new ones.
 - Burning subtitles into a video now keeps the audio track selected for transcription.

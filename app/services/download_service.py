@@ -2261,6 +2261,11 @@ class DownloadService:
         if isinstance(cached, smtv_mod.SmtvEpisode):
             episode: smtv_mod.SmtvEpisode = cached
         else:
+            if _skip_network_launch(task, run_generation):
+                if task.cancelled and (run_generation is None
+                                       or getattr(task, "_run_generation", run_generation) == run_generation):
+                    self._post_terminal("done", task, "cancelled", run_generation)
+                return
             episode = smtv_mod.fetch_episode(task.url, timeout=30.0)
 
         raw_basename = _smtv_basename_from_url(cdn_url)
@@ -2322,6 +2327,8 @@ class DownloadService:
                     return
                 if task.cancelled:
                     self._post_terminal("done", task, "cancelled", run_generation)
+                    return
+                if getattr(task, "paused", False):
                     return
                 if extract_audio:
                     finished_part = os.path.join(stage, os.path.basename(target_path) + tag + ".part")
@@ -2585,6 +2592,8 @@ class DownloadService:
             },
         )
         try:
+            if _skip_network_launch(task, run_generation):
+                return
             with urllib.request.urlopen(req, timeout=60.0) as resp:
                 total = _content_length_or_none(resp)
                 downloaded = 0

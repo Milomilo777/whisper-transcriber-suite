@@ -84,6 +84,32 @@ def fake_extract(monkeypatch):
     monkeypatch.setattr(DownloadService, "_extract_smtv_audio", extract)
 
 
+@pytest.mark.parametrize("switch_at", ["before lookup", "during lookup"])
+def test_direct_download_offline_before_next_request(tmp_path, monkeypatch, switch_at):
+    events = queue.Queue()
+    svc = DownloadService(types.SimpleNamespace(download_events=events))
+    task = _task(tmp_path)
+    task.format_info.pop("episode")
+    calls = []
+    monkeypatch.setattr(ds.offline, "_override", switch_at == "before lookup")
+
+    def lookup(*args, **kwargs):
+        calls.append("lookup")
+        ds.offline.set_offline(True)
+        return _episode()
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("a new transfer started while offline")
+
+    monkeypatch.setattr(smtv_mod, "fetch_episode", lookup)
+    monkeypatch.setattr(ds.urllib.request, "urlopen", unexpected)
+    svc._run_smtv_with_fallback(task, 1, object())
+    assert calls == ([] if switch_at == "before lookup" else ["lookup"])
+    terminal = [event for event in events.queue if event[0] in ("done", "error", "done_full")]
+    assert len(terminal) == 1 and terminal[0][0] == "error" and "offline" in str(terminal[0][2]).lower()
+    assert not list(tmp_path.iterdir())
+
+
 @pytest.mark.parametrize("timeout", [False, True])
 def test_direct_download_preserves_another_jobs_partial(tmp_path, monkeypatch, timeout):
     """Two different transfers have the same basename, both on their first run."""
