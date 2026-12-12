@@ -191,6 +191,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Save new caption transcripts under free names so corrected copies survive a repeat download.
 - Keep edited subtitle files when fetching another copy of the same captions.
 - Keep the chosen speed limit when retrying a download.
+- Keep repeated answers in automatic captions when a pause separates them.
 
 ## [2.5.1] - 2026-12-07
 

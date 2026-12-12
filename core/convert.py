@@ -874,7 +874,14 @@ def dedupe_rolling_captions(segments: list[dict]) -> list[dict]:
     """
     cleaned: list[dict] = []
     prev_words: list[str] = []
+    previous_end = 0.0
     for seg in segments:
+        # Rolling cues overlap or abut, allowing a little timestamp rounding.
+        # After a pause the same words may be a new answer.
+        start, end = _cue_bounds(seg.get("start"), seg.get("end"))
+        if start > previous_end + 0.25:
+            prev_words = []
+        previous_end = end
         # normalize_text maps a null text to "" (str(None) was the word "None").
         words = _normalize_text(seg.get("text")).split()
         overlap = _prefix_suffix_overlap(prev_words, words)

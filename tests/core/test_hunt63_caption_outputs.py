@@ -59,3 +59,27 @@ def test_cancel_does_not_remove_replaced_subtitles(tmp_path):
     replacement.replace(path)
     DownloadService._remove_owned_subtitles(task, [str(path)])
     assert path.read_bytes() == b"restored"
+
+
+def test_automatic_captions_keep_a_second_answer_after_a_long_gap(monkeypatch, tmp_path):
+    caption = tmp_path / "Interview.en.vtt"
+    caption.write_text(
+        "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nNo.\n\n"
+        "00:01:10.000 --> 00:01:11.000\nNo.\n", encoding="utf-8",
+    )
+    events = Queue()
+    app = SimpleNamespace(app_config={"output_formats": ["srt"]}, download_events=events)
+    task = VideoDownloadTask(
+        "https://example.org/interview", str(tmp_path), "Captions only (English)",
+        {"mode": "Captions"}, subtitle_lang="en", subtitles_enabled=True,
+        caption_only=True, caption_kind="auto",
+    )
+    service = DownloadService(app)
+    monkeypatch.setattr(service, "_fetch_subtitles", lambda *_: ([str(caption)], False, 0))
+
+    service._run_caption_only_task(task)
+
+    result, = [payload for kind, _, payload in events.queue if kind == "done_full"]
+    transcript = Path(result["saved_path"]).read_text(encoding="utf-8")
+    assert transcript.count("No.") == 2
+    assert "00:01:10,000" in transcript
