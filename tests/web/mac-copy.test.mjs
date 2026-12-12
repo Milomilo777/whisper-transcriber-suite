@@ -20,7 +20,9 @@ test('a copied Mac upgrade cannot overlay the installed application bundle', asy
   assert.equal(copied, textContent.trim());
   assert.match(copied, /pgrep -x "Whisper Transcriber Suite".*mktemp -d \/Applications\//);
   assert.match(copied, /cp -R .*"\$S\/".*\.Trash\/.*mv "\$D" "\$B\/".*mv "\$S\/[^"]+\.app" "\$D"/);
-  assert.match(copied, /else .*mv "\$B\/Whisper Transcriber Suite\.app" "\$D"; exit 1/);
+  assert.match(copied, /mkdir "\$L" \|\| .*exit 1; .*owned=1; .*if running; .*mv "\$D" "\$B\/"/);
+  assert.match(copied, /cleanup\(\).* ! -e "\$D".*mv "\$B\/Whisper Transcriber Suite\.app" "\$D" \|\| echo .*from \$B/);
+  assert.match(copied, /if \[ -n "\$owned" \]; then rmdir "\$L"; .*trap cleanup EXIT; trap 'exit 1' HUP INT TERM; .*curl/);
   const languages = JSON.parse(readFileSync(new URL('../../site/facts.json', import.meta.url))).website_languages;
   for (const lang of languages.filter(lang => lang !== 'en')) {
     const local = readFileSync(new URL('../../site/' + lang + '/index.html', import.meta.url), 'utf8');
