@@ -404,6 +404,21 @@ def _seg_float(seg: dict[str, Any], key: str, default: float = 0.0) -> float:
     return value
 
 
+def _cue_timeline(viewer: TranscriptViewer) -> list[tuple[float, int, float]]:
+    """Start, row index and furthest end so far, in playback order."""
+    # Timestamp edits replace the list but keep its display order. Build the
+    # time index once for each revision without moving rows or word records.
+    if getattr(viewer, "_timeline_revision", None) is not viewer.segments:
+        timeline: list[tuple[float, int, float]] = []
+        furthest = -math.inf
+        for start, row in sorted((_seg_float(cue, "start"), i) for i, cue in enumerate(viewer.segments)):
+            furthest = max(furthest, _seg_float(viewer.segments[row], "end", start))
+            timeline.append((start, row, furthest))
+        viewer._timeline = timeline
+        viewer._timeline_revision = viewer.segments
+    return viewer._timeline
+
+
 def _cue_seek_seconds(seg: dict[str, Any]) -> float | None:
     """Only send valid, signed 64-bit millisecond times to the media player."""
     start = _seg_float(seg, "start", math.nan)
@@ -831,6 +846,8 @@ class TranscriptViewer(tk.Toplevel):
     # Defaults for a viewer built without __init__ (tests drive _load_segments that way).
     media_path: str | None = None
     _scan_generation: int = 0
+    _timeline_revision: list[dict[str, Any]] | None = None
+    _timeline: list[tuple[float, int, float]]
 
     @property
     def _dirty(self) -> bool:
@@ -1824,13 +1841,13 @@ class TranscriptViewer(tk.Toplevel):
         active search query."""
         if not self.segments:
             return
-        from bisect import bisect_right
         if (segment_index is not None and 0 <= segment_index < len(self.segments)
                 and _seg_float(self.segments[segment_index], "start") == seconds):
             i = segment_index
         else:
-            starts = [_seg_float(s, "start") for s in self.segments]
-            i = max(0, bisect_right(starts, seconds) - 1)
+            timeline = _cue_timeline(self)
+            pos = bisect_right(timeline, (seconds, len(self.segments), math.inf))
+            i = timeline[max(0, pos - 1)][1]
         item = str(i)
         try:
             if self.tree.exists(item):
@@ -3701,27 +3718,20 @@ class TranscriptViewer(tk.Toplevel):
         return _cue_flags(self.segments, idx).tags() + font
 
     def _update_karaoke(self, t_seconds: float) -> None:
-        """Refresh the active segment + word highlight from the playhead.
-
-        Uses ``bisect_left`` over the (sorted) segment-start list to
-        find the candidate segment in O(log N) per tick — without
-        this, the 250-ms tick costs O(N) which becomes noticeable on
-        transcripts with thousands of segments.
-        """
-        from bisect import bisect_right
-
+        """Highlight the most recently started cue still covering the playhead."""
         if not self.segments:
             return
-        starts = [_seg_float(s, "start") for s in self.segments]
-        # Candidate: largest start <= t_seconds.
-        i = bisect_right(starts, t_seconds) - 1
+        timeline = _cue_timeline(self)
+        pos = bisect_right(timeline, (t_seconds, len(self.segments), math.inf))
         active_idx: int | None = None
-        if 0 <= i < len(self.segments):
-            seg = self.segments[i]
-            start = _seg_float(seg, "start")
-            end = _seg_float(seg, "end", start)
-            if start <= t_seconds <= end:
+        while pos:
+            pos -= 1
+            start, i, furthest = timeline[pos]
+            if furthest < t_seconds:
+                break
+            if t_seconds <= _seg_float(self.segments[i], "end", start):
                 active_idx = i
+                break
         if active_idx is None:
             # Playhead in a gap between segments — clear any lingering
             # highlight rather than leaving the previous segment lit.

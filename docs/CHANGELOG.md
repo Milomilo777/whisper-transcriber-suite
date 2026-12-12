@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Follow edited timestamps and return to ongoing speech after a shorter overlapping cue ends.
 - Keep the unit in measurements such as 12 mm when removing filler words.
 - Keep subtitle updates working after a background thread fails to start.
 - Open in Subtitle Edit uses the latest saved JSON when creating a new SRT.
