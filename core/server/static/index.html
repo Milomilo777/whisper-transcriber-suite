@@ -589,12 +589,17 @@
 
   function pollSubmit(jobId) {
     if (submitPollTimer) { clearInterval(submitPollTimer); }
-    submitPollTimer = setInterval(function () {
+    var pending = false;
+    var timer = setInterval(function () {
+      if (pending || timer !== submitPollTimer) { return; }
+      pending = true;
       fetch("/api/jobs/" + jobId, { headers: authHeaders() })
         .then(function (r) { return r.json(); })
-        .then(function (j) { renderSubmit(jobId, j); })
-        .catch(function () { /* transient */ });
+        .then(function (j) { if (timer === submitPollTimer) { renderSubmit(jobId, j); } })
+        .catch(function () { /* transient */ })
+        .then(function () { pending = false; });
     }, 1500);
+    submitPollTimer = timer;
   }
 
   function downloadLink(jobId, fmt, name) {
@@ -682,6 +687,7 @@
     html += jobNotes(j);
     if (j.status === "finished" || j.status === "error" || j.status === "cancelled") {
       clearInterval(submitPollTimer);
+      submitPollTimer = null;
       startBtn.disabled = false;
     }
     if (j.outputs && j.outputs.length) {
