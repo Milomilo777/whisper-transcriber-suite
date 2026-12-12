@@ -12,6 +12,7 @@ test('browsing to A after dropping B sends the selected A samples', async () => 
   });
   await page.choose(original)();
   await page.choose(recording('B.wav', 3, 0.5), true)();
+  assert.equal(input.value, 'B.wav');
   // Browsing again only triggers change if the input selection changed.
   if (input.files?.[0] !== original) await page.choose(original)();
   await page.field('run').click();

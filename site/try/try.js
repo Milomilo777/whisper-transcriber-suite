@@ -324,7 +324,12 @@ function init() {
   drop.addEventListener('drop', (e) => {
     e.preventDefault();
     drop.classList.remove('over');
-    if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]);
+    const dropped = e.dataTransfer.files;
+    if (busy || !dropped.length) return;
+    // A single-file picker must not keep the previous selection after a drop.
+    if (dropped.length === 1) fileInput.files = dropped;
+    else fileInput.value = '';
+    pick(dropped[0]);
   });
   document.querySelectorAll('input[name="model"]').forEach((r) => r.addEventListener('change', () => {
     languageNote();
