@@ -23,11 +23,10 @@ _TITLE = "Whisper Transcriber Suite"  # the product name: not translated
 
 def _ensure_log_file() -> None:
     """The crash can come before ``App.__init__`` set up logging: open the log now."""
-    if logging.getLogger().handlers:
-        return
     try:
         from core import logging_setup
-        logging_setup.setup_logging()
+        if logging_setup.active_log_file() is None:
+            logging_setup.setup_logging()
     except Exception:  # noqa: BLE001 - reporting the original error matters more
         pass
 

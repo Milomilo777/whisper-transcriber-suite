@@ -16,7 +16,6 @@ def test_early_startup_failure_reaches_promised_file_with_console_logging(tmp_pa
     monkeypatch.setattr(logging_setup, "_configured", False)
     monkeypatch.setattr(logging_setup, "user_log_dir", lambda: tmp_path)
     monkeypatch.setattr(logging_setup, "_quiet_third_parties", lambda: None)
-    monkeypatch.setattr(crash_report, "_log_folder", lambda: str(tmp_path))
     monkeypatch.setattr(sys, "excepthook", lambda *a: None)
     shown = []
     crash_report.install_excepthook(notify=shown.append)
@@ -27,6 +26,7 @@ def test_early_startup_failure_reaches_promised_file_with_console_logging(tmp_pa
         except RuntimeError:
             sys.excepthook(*sys.exc_info())
         assert len(shown) == 1 and "app.log" in shown[0]
+        assert str(tmp_path) in shown[0]
         log = tmp_path / "app.log"
         assert log.is_file() and "startup failed before logging setup" in log.read_text(
             encoding="utf-8"
