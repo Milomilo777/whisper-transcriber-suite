@@ -1543,6 +1543,10 @@ def _main() -> int:
                                 "Choose Re-run to start again."
                             )
                         transcribe(task, progress_cb, log_cb, language_cb=language_cb)
+            except Exception:
+                # The first CPU retry can fail before even one progress tick.
+                _report_gpu_fallback()
+                raise
             finally:
                 # Clear the in-flight slot BEFORE the done event goes out.
                 # The parent only learns this task ended when it sees

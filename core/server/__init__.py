@@ -97,8 +97,11 @@ def _real_transcribe(
         if progress_cb is not None:
             progress_cb(percent)
 
-    _trans.transcribe(task, watched, log_cb, language_cb)
-    _note_gpu_fallback(task, _trans)
+    try:
+        _trans.transcribe(task, watched, log_cb, language_cb)
+    finally:
+        # Include a switch even if the first CPU decode raised before progress.
+        _note_gpu_fallback(task, _trans)
 
 
 def _note_gpu_fallback(task: Any, trans: Any) -> None:

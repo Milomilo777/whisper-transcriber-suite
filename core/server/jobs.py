@@ -504,7 +504,7 @@ class _ServerTask:
 
     def __init__(self, job: Job) -> None:
         self.file_path: str = job.media_path
-        self.run_id: str = job.job_id[:16]
+        self.run_id: str = uuid.uuid4().hex[:16]
         self.language: str | None = job.language or None
         self.languages: tuple[str, str] | None = (
             (job.language, job.language2)
