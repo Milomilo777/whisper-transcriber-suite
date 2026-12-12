@@ -1126,8 +1126,8 @@ class JobManager:
         downloads. ``_rmtree_quiet`` tolerates the open media handle a
         still-running engine may briefly hold on Windows.
         """
-        self._stop.set()
         with self._lock:
+            self._stop.set()
             for job in self._jobs.values():
                 if job.status not in _TERMINAL:
                     job.cancelled = True
@@ -1168,6 +1168,8 @@ class JobManager:
         """
         if self._idle_stop_pending.is_set():
             raise QueueFull("server is stopping; try again later")
+        if self.stopped:
+            raise QueueFull("server is shutting down")
         if len(self._queued_ids()) >= self._max_queued:
             raise QueueFull("too many queued jobs; try again later")
         # Evict the oldest terminal job(s) once we exceed the total cap so a
@@ -1252,7 +1254,11 @@ class JobManager:
     def enqueue_upload(self, job_id: str) -> Job:
         """Queue a complete upload and give the caller a reference through eviction."""
         with self._lock:
-            job = self._jobs[job_id]
+            if self.stopped:
+                raise QueueFull("server is shutting down")
+            job = self._jobs.get(job_id)
+            if job is None or job.cancelled:
+                raise QueueFull("upload was cancelled")
             self._queue.put(job_id)
             return job
 
@@ -1305,10 +1311,10 @@ class JobManager:
                 if not _same_recording(before, os.fstat(src.fileno())):
                     raise ValueError("local media changed while it was being copied")
                 job.local_recording = before
+            self.enqueue_upload(job.job_id)
         except BaseException:
             self.discard(job.job_id)
             raise
-        self.enqueue_upload(job.job_id)
         return job.job_id
 
     def submit_url(self, url: str, formats: list[str],

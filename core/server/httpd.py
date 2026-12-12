@@ -2528,7 +2528,12 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 self._send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR,
                                       "could not save the upload on the server")
                 return
-            manager.enqueue_upload(job_id)
+            try:
+                manager.enqueue_upload(job_id)
+            except QueueFull as e:
+                manager.discard(job_id)
+                self._send_error_json(HTTPStatus.SERVICE_UNAVAILABLE, str(e))
+                return
             self._send_json(HTTPStatus.ACCEPTED, {"job_id": job_id})
         finally:
             try:
@@ -2897,7 +2902,12 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 "could not save the upload on the server",
                 err_type="server_error")
             return
-        return manager.enqueue_upload(job_id), response_format
+        try:
+            return manager.enqueue_upload(job_id), response_format
+        except QueueFull as e:
+            manager.discard(job_id)
+            self._send_openai_error(HTTPStatus.SERVICE_UNAVAILABLE, str(e), err_type="server_error")
+            return None
 
     def _openai_wait_and_reply(self, queued: Job, response_format: str) -> None:
         try:

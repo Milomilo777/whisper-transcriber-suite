@@ -20,3 +20,19 @@ def test_stop_before_upload_registration_refuses_job(tmp_path, monkeypatch):
         assert server.manager.stopped
         assert status == 503, body
         assert server.manager.list() == []
+
+
+def test_stop_after_copy_refuses_enqueue(tmp_path, monkeypatch):
+    copy = JobRequestHandler._copy_range
+    with _Server(tmp_path) as server:
+        def stop_after_copy(*args):
+            copy(*args)
+            server.manager.stop()
+
+        monkeypatch.setattr(JobRequestHandler, "_copy_range", staticmethod(stop_after_copy))
+        status, body = server.request(
+            "POST", "/v1/audio/transcriptions", body=_multipart("closing"),
+            headers={"Content-Type": "multipart/form-data; boundary=closing"},
+        )
+        assert status == 503, body
+        assert server.manager.list() == []
