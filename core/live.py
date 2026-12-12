@@ -539,6 +539,7 @@ class LiveSession:
             sample_rate=self.config.sample_rate,
             on_frames=self._on_frames,
         )
+        rec.reserved_output = self._recording_identity
         if self.mode == "loopback":
             rec.on_idle = self._on_loopback_idle
         try:

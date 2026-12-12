@@ -77,3 +77,23 @@ def test_live_recording_replacement_is_never_adopted(tmp_path, monkeypatch, when
             session.stop()
     session.finish_recording()
     assert target.read_bytes() == b"independent audio"
+
+
+@pytest.mark.parametrize("contents", [b"", b"independent audio"])
+def test_device_probe_cannot_truncate_a_replaced_live_wav(tmp_path, monkeypatch, contents):
+    from core import recorder
+
+    session = live.LiveSession(lambda path: "", str(tmp_path))
+    other = tmp_path / "replacement.wav"
+    other.write_bytes(contents)
+
+    def probe(rec):
+        other.replace(rec.output_path)
+        with pytest.raises(OSError, match="changed"):
+            rec._open_wave(16000)
+
+    monkeypatch.setattr(recorder.Recorder, "start", probe)
+    session.start()
+    session.stop()  # also exercise the empty-file fallback
+    session.finish_recording()
+    assert (tmp_path / "live-session.wav").read_bytes() == contents

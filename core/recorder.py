@@ -36,7 +36,7 @@ import time
 import wave
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable, Optional, cast
+from typing import Any, BinaryIO, Callable, Optional, cast
 
 logger = logging.getLogger(__name__)
 
@@ -242,6 +242,9 @@ class Recorder:
     _started_at: float = 0.0
     _stopped_at: float = 0.0
     _wrote_wave: bool = False
+    # Live reserves its empty recording before the native device probe.
+    reserved_output: os.stat_result | None = field(default=None, kw_only=True, repr=False)
+    _wave_file: BinaryIO | None = field(default=None, init=False, repr=False)
     #: How many ``read()`` calls came back with PortAudio's overflow flag
     #: set. Each one means samples were dropped between reads, and the
     #: WAV/live timeline does not show the gap — everything after it sits
@@ -405,11 +408,38 @@ class Recorder:
     def _open_wave(self, rate: int) -> "wave.Wave_write":
         """Open the output WAV for streaming (mono int16 at ``rate``)."""
         Path(self.output_path).parent.mkdir(parents=True, exist_ok=True)
-        wf = wave.open(self.output_path, "wb")
-        wf.setnchannels(CHANNELS)
-        wf.setsampwidth(SAMPLE_WIDTH_BYTES)
-        wf.setframerate(rate)
-        return wf
+        if self.reserved_output is None:
+            wf = wave.open(self.output_path, "wb")
+        else:
+            # Probe without truncating. Never reopen the checked path for
+            # writing, since a replacement could take its name in between.
+            output = open(self.output_path, "r+b")
+            try:
+                stamp = os.fstat(output.fileno())
+                if stamp.st_size or not os.path.samestat(self.reserved_output, stamp):
+                    raise OSError("The reserved Live recording changed before capture")
+                wf = wave.open(output, "wb")
+            except BaseException:
+                output.close()
+                raise
+            self._wave_file = output
+        try:
+            wf.setnchannels(CHANNELS)
+            wf.setsampwidth(SAMPLE_WIDTH_BYTES)
+            wf.setframerate(rate)
+            return wf
+        except BaseException:
+            self._close_wave(wf)
+            raise
+
+    def _close_wave(self, wf: wave.Wave_write) -> None:
+        try:
+            wf.close()
+        finally:
+            # wave closes only files it opened itself.
+            output, self._wave_file = self._wave_file, None
+            if output is not None:
+                output.close()
 
     def _mic_loop(self) -> None:
         wf: "wave.Wave_write | None" = None
@@ -489,7 +519,7 @@ class Recorder:
             self._stream = None
             if wf is not None:
                 try:
-                    wf.close()
+                    self._close_wave(wf)
                     self._wrote_wave = True
                 except Exception as error:  # noqa: BLE001
                     self.last_error = self.last_error or str(error) or type(error).__name__
@@ -581,7 +611,7 @@ class Recorder:
         finally:
             if wf is not None:
                 try:
-                    wf.close()
+                    self._close_wave(wf)
                     self._wrote_wave = True
                 except Exception as error:  # noqa: BLE001
                     self.last_error = self.last_error or str(error) or type(error).__name__
@@ -598,12 +628,11 @@ class Recorder:
         ``_frames`` that were injected. Kept so "open this file" never
         crashes on an empty take.
         """
-        Path(self.output_path).parent.mkdir(parents=True, exist_ok=True)
-        with wave.open(self.output_path, "wb") as wf:
-            wf.setnchannels(CHANNELS)
-            wf.setsampwidth(SAMPLE_WIDTH_BYTES)
-            wf.setframerate(self.sample_rate)
+        wf = self._open_wave(self.sample_rate)
+        try:
             wf.writeframes(b"".join(self._frames))
+        finally:
+            self._close_wave(wf)
 
 
 def _device_default_rate(sd: Any, device_index: Optional[int]) -> int:
