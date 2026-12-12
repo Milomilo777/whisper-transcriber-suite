@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Saving edits no longer gives words with unknown confidence a false low-confidence warning.
 - The viewer can open transcripts and highlight words even when a timestamp is too large to read.
 - Open at result reveals the matching cue even if Reading view or a local filter hid it.
 - Open in Subtitle Edit warns if the transcript changed on disk before a new SRT could be created.
