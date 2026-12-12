@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Repair audio closes and shows a warning if the copy cannot start.
 - Model setup reports a failed download launch and releases the window, including on a retry.
 - A temporary read error after a successful recovery save no longer prevents later progress from being saved.
 - Opening another window leaves command-line transcriptions running. A temporary database lock at startup no longer disables History for the session.
