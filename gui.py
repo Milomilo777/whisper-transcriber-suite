@@ -165,7 +165,12 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
         history_db = None
 
     def _on_log(m: str) -> None:
-        print(f"[cli] {m}", flush=True)
+        try:
+            print(f"[cli] {m}", flush=True)
+        except OSError:
+            # The last progress tick can follow a successful export.
+            # A closed reader must not turn it into a decoding failure.
+            pass
 
     last_progress = {"value": -1}
 
@@ -174,7 +179,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
         # same live progress the GUI gets from the worker events.
         if p != last_progress["value"]:
             last_progress["value"] = p
-            print(f"[cli] progress {p}%", flush=True)
+            _on_log(f"progress {p}%")
 
     started = time.time()
     status = "finished"

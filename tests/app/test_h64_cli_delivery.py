@@ -17,9 +17,11 @@ def test_closed_cli_pipe_keeps_the_completed_history_row(tmp_path, monkeypatch):
     monkeypatch.setattr(transcriber, "config", {})
     monkeypatch.setattr(transcriber, "load_existing_model", lambda callback: True)
 
-    def decode(task, *args, **kwargs):
+    def decode(task, progress, log, **kwargs):
         result.write_text("Finished lecture", encoding="utf-8")
         task.output_paths = [str(result)]
+        progress(100)
+        log("Saved")
 
     def report(*args, **kwargs):
         if result.exists():
