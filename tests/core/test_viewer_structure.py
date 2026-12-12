@@ -44,6 +44,35 @@ def test_viewer_split_join_uses_word_clocks_and_keeps_metadata(tmp_path, monkeyp
     assert viewer.segments == [left, right]
 
 
+def test_split_keeps_punctuation_and_explicit_word_spaces_through_save(tmp_path, monkeypatch):
+    monkeypatch.setattr(tv, "notify", lambda *args: None)
+    cue = {"start": 0, "end": 2, "text": "Ready?", "translation": "東京 大阪",
+           "words": [{"word": "Ready", "start": 0, "end": 1},
+                     {"word": "?", "start": 1, "end": 2}]}
+    viewer = _viewer(tmp_path, [cue])
+    viewer._split_at_caret(0, 5, 2)
+    viewer._save_changes()
+    pair = json.loads((tmp_path / "cues.json").read_bytes())
+    assert segment_ops.reading_paragraphs(pair)[0].text == "Ready?"
+    joined = segment_ops.join_viewer_cues(*pair)
+    assert (joined["text"], joined["translation"]) == ("Ready?", "東京 大阪")
+    pair[1]["text"] = "now"
+    assert segment_ops.join_viewer_cues(*pair)["text"] == "Ready now"
+
+
+def test_correcting_a_split_number_does_not_keep_old_digits_in_the_next_cue(tmp_path, monkeypatch):
+    monkeypatch.setattr(tv, "notify", lambda *args: None)
+    viewer = _viewer(tmp_path, [{"start": 0, "end": 2, "text": "42"}])
+    viewer._split_at_caret(0, 1)
+    viewer._apply_cue_text(0, "Number", "Edit")
+    viewer._save_changes()
+    saved = (tmp_path / "cues.json").read_text(encoding="utf-8")
+    assert "42" not in saved
+    assert segment_ops.reading_paragraphs(json.loads(saved))[0].text == "Number 2"
+    viewer._undo_edit()
+    assert segment_ops.reading_paragraphs(viewer.segments)[0].text == "42"
+
+
 def test_split_without_words_uses_characters_and_keeps_neighbor_identity(tmp_path):
     cue = {"start": 0.0, "end": 9.0, "text": "你好吗朋友一"}
     other = {"start": 9.0, "end": 11.0, "text": "第二句"}

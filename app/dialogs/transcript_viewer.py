@@ -2969,6 +2969,7 @@ class TranscriptViewer(tk.Toplevel):
             )
             if not self._dirty:
                 self._saved_segments = self.segments
+        segment_ops.discard_stale_split_edges(segments)
         history.push(segments, label)
         self._show_edit_revision(segments)
 
