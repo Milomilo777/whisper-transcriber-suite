@@ -67,6 +67,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Include older transcripts and their edits when rebuilding search in histories with more than 10,000 entries.
 - Offer saved work again if the app closes while a resumed transcription is still waiting in the queue.
 - Keep saved transcripts and their repaired audio available for Resume after more than two weeks away.
+- Correct the assistant tools’ language help and retry advice so users can request automatic detection even with a saved language.
 - Make both Windows server commands in the README work when pasted.
 - Explain when the optional desktop finish webhook sends transcript text, including after a local run.
 - Warn that public bug reports should include only relevant error lines with private details removed.

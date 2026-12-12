@@ -10,7 +10,7 @@ from typing import Any
 
 from core import config
 from core.server.jobs import QueueFull, public_error_text
-from core.server.mcp import _ToolError, _check_keys, _schema, _tool_result
+from core.server.mcp import _LANGUAGE_HELP, _ToolError, _check_keys, _schema, _tool_result
 
 SAFE_KEYS = frozenset({"whisper_model", "language", "device", "compute_type",
                        "output_formats", "batch_size", "vad_enabled",
@@ -28,8 +28,7 @@ def definitions() -> list[dict[str, Any]]:
          "inputSchema": _schema({
              "path": {"type": "string", "description": "Absolute path of an audio or video file inside an allowed folder."},
              "language": {"type": ["string", "null"],
-                          "description": ("Spoken language as an ISO 639-1 code (for example 'en', 'fa'); omit, null or '' "
-                                          "to use the saved default. Not together with languages.")},
+                          "description": _LANGUAGE_HELP + " For a language pair, send languages instead."},
              "languages": {"type": ["array", "null"], "minItems": 2, "maxItems": 2,
                            "items": {"type": "string"},
                            "description": ("Two different ISO 639-1 codes for a file that mixes two languages, "

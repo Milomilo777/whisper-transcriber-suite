@@ -89,6 +89,10 @@ def _schema(properties: dict[str, Any],
     return schema
 
 
+_LANGUAGE_DEFAULT = "Omit language to use the saved setting. Send null or an empty string to auto-detect."
+_LANGUAGE_HELP = "Spoken language as an ISO 639-1 code (for example 'en', 'fa'). " + _LANGUAGE_DEFAULT
+
+
 _JOB_ID = {"type": "string", "description": "A job id from transcribe_url "
                                             "or list_jobs."}
 
@@ -110,9 +114,7 @@ def tool_definitions() -> list[dict[str, Any]]:
                         "description": "http(s) link to the media."},
                 "language": {
                     "type": ["string", "null"],
-                    "description": ("Spoken language as an ISO 639-1 code "
-                                    "(for example 'en', 'fa'); omit, null or "
-                                    "'' to auto-detect.")},
+                    "description": _LANGUAGE_HELP},
                 "formats": {
                     "type": "array", "minItems": 1,
                     "items": {"type": "string", "enum": formats},
@@ -199,8 +201,8 @@ def _checked_language(raw_language: Any) -> str:
     if raw_language.strip() and not language:
         raise _ToolError(
             f"unsupported language {raw_language!r}; use one of: "
-            f"{', '.join(c for c in httpd.WEB_LANGUAGE_CODES if c)}, "
-            "or omit it to auto-detect")
+            f"{', '.join(c for c in httpd.WEB_LANGUAGE_CODES if c)}. "
+            f"{_LANGUAGE_DEFAULT}")
     problem = httpd.english_only_problem(language)
     if problem:
         raise _ToolError(problem)
