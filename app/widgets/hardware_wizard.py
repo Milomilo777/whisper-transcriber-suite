@@ -204,7 +204,9 @@ class HardwareWizard(tk.Toplevel):
         self._probe_thread = threading.Thread(
             target=self._reprobe_worker, args=(seq,), daemon=True,
         )
-        self._probe_thread.start()
+        if not self._start_worker(self._probe_thread):
+            self._probe_thread = None
+            return
         # Drain the result on the Tk main thread. Scheduling the poll here
         # (we are on the main thread) is safe; scheduling self.after() from
         # the worker thread is NOT (RuntimeError on Python 3.14: "main thread
@@ -452,6 +454,15 @@ class HardwareWizard(tk.Toplevel):
 
     # ---------- diagnostics / GPU runtime install ----------------------
 
+    def _start_worker(self, worker: threading.Thread) -> bool:
+        try:
+            worker.start()
+        except RuntimeError as error:
+            self._set_buttons_enabled(True)
+            self.status_var.set(_("Failed.") + " " + str(error))
+            return False
+        return True
+
     def _run_in_background(
         self,
         fn: Callable[[], object],
@@ -470,7 +481,8 @@ class HardwareWizard(tk.Toplevel):
             except Exception as e:  # noqa: BLE001
                 box["done"] = (None, e)
 
-        threading.Thread(target=_work, daemon=True).start()
+        if not self._start_worker(threading.Thread(target=_work, daemon=True)):
+            return
 
         def _poll() -> None:
             try:

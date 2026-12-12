@@ -91,6 +91,25 @@ def test_tier_selected_during_diagnostics_is_saved(window, monkeypatch):
     assert [tier.device for tier in saved] == ["cpu"]
 
 
+@pytest.mark.parametrize("operation", ["_reprobe", "_copy_diagnostics"])
+def test_hardware_worker_start_failure_allows_retry(window, monkeypatch, operation):
+    root, wizard = window
+
+    def fail_start(thread):
+        raise RuntimeError("no thread")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(threading.Thread, "start", fail_start)
+        getattr(wizard, operation)()
+    assert not wizard._busy and "no thread" in wizard.status_var.get()
+    assert not wizard.reprobe_btn.instate(["disabled"])
+    assert not wizard.diag_btn.instate(["disabled"])
+    wizard._reprobe()
+    wizard._probe_thread.join(timeout=1)
+    pump(root)
+    assert not wizard._busy and "no thread" not in wizard.status_var.get()
+
+
 def test_repeated_selections_leave_timer_heartbeats_responsive(window):
     root, wizard = window
     ticks = []
