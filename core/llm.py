@@ -131,12 +131,13 @@ def default_model_path() -> Path:
 
 
 def is_model_present(path: Path | None = None) -> bool:
-    """True iff the model file exists and looks sane (≥ 100 MB)."""
+    """Quick size check for loading. Only the managed default has a known size."""
     p = path if path is not None else default_model_path()
-    if not p.exists():
+    if not p.is_file():
         return False
     try:
-        return p.stat().st_size > 100_000_000
+        size = p.stat().st_size
+        return size == DEFAULT_MODEL_SIZE_BYTES if p == default_model_path() else size > 100_000_000
     except OSError:
         return False
 
@@ -176,12 +177,22 @@ def download_default_model(
     partial download (network drop, user-cancel) never leaves the
     user with a half-broken model file. Returns the absolute path.
 
-    Idempotent: a full pre-existing file is detected via size sanity
-    check and skipped.
+    Verify the managed default before reusing it, including after a
+    concurrent install. Other destinations can hold custom models.
     """
     dest = dest if dest is not None else default_model_path()
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if is_model_present(dest):
+
+    def already_installed(path: Path) -> bool:
+        if url == DEFAULT_MODEL_URL and path == default_model_path():
+            from .verified_download import is_verified, raise_if_cancelled
+            return is_verified(
+                path, DEFAULT_MODEL_SIZE_BYTES, DEFAULT_MODEL_SHA256,
+                check_cancel=lambda: raise_if_cancelled(cancel_event, "model verification"),
+            )
+        return is_model_present(path)
+
+    if already_installed(dest):
         if log:
             log(f"LLM model already present at {dest}")
         return str(dest)
@@ -240,9 +251,7 @@ def download_default_model(
             pass
         raise RuntimeError("LLM download cancelled")
     # A server that closes the stream early ends read() with b"" as if
-    # the file were complete; promoting that .part would install a
-    # truncated model that is_model_present() (size > 100 MB) then
-    # accepts for good. Same check as core.backends.whisper_cpp.
+    # the file were complete. Reject a short response even for custom models.
     if total and bytes_done != total:
         try:
             os.unlink(part)
@@ -260,7 +269,7 @@ def download_default_model(
                             strict=True):
             if cancel_event is not None and cancel_event.is_set():
                 raise RuntimeError("LLM download cancelled")
-            if is_model_present(dest):
+            if already_installed(dest):
                 try:
                     os.unlink(part)
                 except OSError:

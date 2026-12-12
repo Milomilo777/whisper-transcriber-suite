@@ -1,4 +1,6 @@
 """Install AI model must distinguish the pinned model from a partial restore."""
+import hashlib
+import io
 from types import SimpleNamespace
 
 from app.dialogs import advanced, transcript_viewer as tv
@@ -34,3 +36,29 @@ def test_install_does_not_call_truncated_default_model_ready(tmp_path, monkeypat
     advanced.AdvancedDialog._install_ai_model(dialog)
     assert logs
     assert not any("LLM model ready" in line for line in logs)
+    assert not llm.is_model_present(path)
+    assert path.stat().st_size == 101_000_000
+
+
+def test_install_repairs_wrong_bytes_once_and_reuses_verified_default(tmp_path, monkeypatch):
+    path = tmp_path / llm.DEFAULT_MODEL_NAME
+    expected = b"verified default"
+    path.write_bytes(b"x" * len(expected))
+    monkeypatch.setattr(llm, "default_model_path", lambda: path)
+    monkeypatch.setattr(llm, "DEFAULT_MODEL_SIZE_BYTES", len(expected))
+    monkeypatch.setattr(llm, "DEFAULT_MODEL_SHA256", hashlib.sha256(expected).hexdigest())
+    monkeypatch.setattr(llm.offline, "require_online", lambda *args: None)
+    requests = []
+
+    class Response(io.BytesIO):
+        headers = {}
+
+    def download(*args, **kwargs):
+        requests.append(True)
+        return Response(expected)
+
+    monkeypatch.setattr(llm.urllib.request, "urlopen", download)
+    assert llm.download_default_model() == str(path)
+    assert path.read_bytes() == expected
+    assert llm.download_default_model() == str(path)
+    assert requests == [True]
