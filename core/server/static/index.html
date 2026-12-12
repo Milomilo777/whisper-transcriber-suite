@@ -442,12 +442,14 @@
   var wordTimestampsLoaded = false;
   function loadOptions() {
     fetch("/api/options", { headers: authHeaders() })
-      .then(function (r) { return r.json(); })
+      .then(function (r) { return r.ok ? r.json() : {}; })
       .then(function (d) {
-        wordTimestampsDefault = !!(d.defaults && d.defaults.word_timestamps);
-        document.getElementById("o_word_timestamps").checked = wordTimestampsDefault;
-        document.getElementById("o_word_timestamps").disabled = false;
-        wordTimestampsLoaded = true;
+        if (d.defaults && typeof d.defaults.word_timestamps === "boolean") {
+          wordTimestampsDefault = d.defaults.word_timestamps;
+          document.getElementById("o_word_timestamps").checked = wordTimestampsDefault;
+          document.getElementById("o_word_timestamps").disabled = false;
+          wordTimestampsLoaded = true;
+        }
         var formats = d.formats || ["srt", "txt", "json"];
         var defaults = { srt: true, txt: true };
         fmtBox.innerHTML = "";
