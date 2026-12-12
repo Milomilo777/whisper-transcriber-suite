@@ -194,8 +194,8 @@ class WhisperCppBackend(Backend):
 
     name = "whisper_cpp"
 
-    def __init__(self, *, hub_folder: str | None = None) -> None:
-        self._hub_folder = hub_folder
+    def __init__(self, model_path: Path | None = None) -> None:
+        self._model_path = model_path
         self._model: Any = None
         self._ready = False
         self._error: str | None = None
@@ -220,7 +220,7 @@ class WhisperCppBackend(Backend):
                 status_cb(f"whisper.cpp unavailable: {self._error}")
             return False
 
-        model_path = model_path_for_load(self._hub_folder)
+        model_path = self._model_path or model_path_for_load()
         if not default_model_present(model_path):
             self._error = (
                 f"whisper.cpp model missing or incomplete at {model_path}. "

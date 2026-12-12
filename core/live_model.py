@@ -41,6 +41,10 @@ def main_model_identity(config: dict[str, Any]) -> str:
     engine = str(config.get("transcribe_backend") or "faster_whisper").strip().lower()
     if engine == "nvidia_asr":
         return json.dumps([engine, str(config.get("nvidia_asr_model_id") or "").strip()])
+    if engine == "whisper_cpp":
+        from .backends.whisper_cpp import model_path_for_load
+        path = model_path_for_load(str(config.get("hub_folder") or ""))
+        return json.dumps([engine, os.path.normcase(str(path))])
     slug = str(config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
     folder = config.get("hub_folder" if engine == "mlx_whisper" else "model_path")
     if engine == "faster_whisper" and not str(folder or "").strip():

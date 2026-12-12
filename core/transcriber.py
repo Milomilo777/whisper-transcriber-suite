@@ -2571,9 +2571,13 @@ def _new_alt_backend(name: str) -> Any:
     from .live_model import LIVE_MAIN_ENV
 
     if name == "whisper_cpp":
-        from .backends.whisper_cpp import WhisperCppBackend
+        import json
+        from .backends.whisper_cpp import WhisperCppBackend, model_path_for_load
 
-        return WhisperCppBackend(hub_folder=str(config.get("hub_folder") or ""))
+        path = model_path_for_load(str(config.get("hub_folder") or ""))
+        if os.environ.get(LIVE_MAIN_ENV) and os.environ[LIVE_MAIN_ENV] != json.dumps([name, os.path.normcase(str(path))]):
+            raise RuntimeError("Live model settings changed. Check the model and press Start again.")
+        return WhisperCppBackend(model_path=path)
     if name == "nvidia_asr" and os.environ.get(LIVE_MAIN_ENV):
         from .backends.nvidia_asr import NvidiaAsrBackend
 

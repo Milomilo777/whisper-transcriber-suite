@@ -3,6 +3,21 @@
 from core.backends import whisper_cpp as cpp
 
 
+def test_size_check_and_load_use_one_path(tmp_path, monkeypatch):
+    incomplete = tmp_path / "partial"
+    complete = tmp_path / "full"
+    incomplete.write_bytes(b"a")
+    complete.write_bytes(b"ab")
+    choices = iter((incomplete, complete))
+    monkeypatch.setattr(cpp, "DEFAULT_MODEL_SIZE_BYTES", 2)
+    monkeypatch.setattr(cpp, "model_path_for_load", lambda: next(choices))
+    monkeypatch.setattr(cpp, "is_available", lambda: True)
+    backend = cpp.WhisperCppBackend()
+    assert not backend.load()
+    assert "incomplete" in backend.get_error()
+    assert next(choices) == complete
+
+
 def test_default_download_does_not_declare_a_short_copy_ready(tmp_path, monkeypatch):
     monkeypatch.setattr(cpp, "model_dir", lambda: tmp_path)
     dest = cpp.default_model_path()

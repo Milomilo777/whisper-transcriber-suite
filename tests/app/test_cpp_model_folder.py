@@ -58,7 +58,7 @@ def test_native_loader_checks_the_path_it_will_open(tmp_path, monkeypatch):
     monkeypatch.setattr(whisper_cpp, "load_config", lambda **kw: {"hub_folder": str(good)})
     assert not availability.engine_status("whisper_cpp", {"hub_folder": str(bad)}, deep=True).ready
     assert availability.engine_status("whisper_cpp", {"hub_folder": str(good)}, deep=True).ready
-    backend = whisper_cpp.WhisperCppBackend(hub_folder=str(bad))
+    backend = whisper_cpp.WhisperCppBackend(model_path=whisper_cpp.model_path_for_load(str(bad)))
     assert not backend.load()
     assert str(bad) in backend.get_error()
 
