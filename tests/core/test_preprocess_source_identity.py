@@ -65,6 +65,28 @@ def _processor(monkeypatch, tmp_path, kind):
     return lambda path: denoise.denoise_audio(path, level="strong")
 
 
+@pytest.mark.parametrize("kind", ["denoise", "demucs"])
+@pytest.mark.parametrize("already_cached", [True, False])
+def test_reject_a_truncated_wave_even_above_the_size_threshold(tmp_path, monkeypatch, kind, already_cached):
+    process = _processor(monkeypatch, tmp_path, kind)
+    source = tmp_path / "lecture.wav"
+    _record(source, b"\x10\x00", 1_700_000_000_100_000_000)
+    if already_cached:
+        cached = Path(process(str(source)))
+        assert cached != source
+        cached.write_bytes(cached.read_bytes()[:4096])
+        assert Path(process(str(source))).read_bytes() == source.read_bytes()
+        assert cached.read_bytes() == source.read_bytes()
+    else:
+        def truncate(src, dst):
+            Path(dst).write_bytes(Path(src).read_bytes()[:4096])
+            return dst
+
+        monkeypatch.setattr(shutil, "copyfile", truncate)
+        assert Path(process(str(source))) == source
+        assert not list((tmp_path / "cache").rglob("*.wav"))
+
+
 @pytest.mark.parametrize("kind, change", [
     ("denoise", "distinct_names"),
     ("denoise", "replaced"),

@@ -72,7 +72,7 @@ from ._liveness_tick import liveness_tick
 from ._proc import new_session_kwargs
 from .config import user_cache_dir
 from .storage import cache_root
-from .paths import audio_cache_key, bundled_binary
+from .paths import audio_cache_key, bundled_binary, truncated_wave
 
 logger = logging.getLogger(__name__)
 
@@ -488,7 +488,7 @@ def _cache_hit(path: Path) -> bool:
     mid-read protection the moment the grace expires.
     """
     try:
-        if not (path.exists() and path.stat().st_size >= _MIN_OUTPUT_BYTES):
+        if not path.exists() or path.stat().st_size < _MIN_OUTPUT_BYTES or truncated_wave(path):
             return False
     except OSError:
         # A concurrent prune removed the render between exists() and
@@ -900,8 +900,8 @@ def _denoise_audio_inner(
         f".{os.getpid()}-{threading.get_ident()}.part"
     )
     try:
-        if not _apply_chain(audio_path, str(staging), chain,
-                            duration_s=duration_s, log=log):
+        if (not _apply_chain(audio_path, str(staging), chain, duration_s=duration_s, log=log)
+                or truncated_wave(staging)):
             if log:
                 log("Denoise: ffmpeg could not process this audio; "
                     "using the original.")

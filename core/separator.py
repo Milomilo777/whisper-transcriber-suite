@@ -40,7 +40,7 @@ from ._gc_import_guard import gc_disabled_import
 from ._liveness_tick import liveness_tick
 from .config import user_cache_dir
 from .storage import cache_root
-from .paths import audio_cache_key
+from .paths import audio_cache_key, truncated_wave
 
 logger = logging.getLogger(__name__)
 
@@ -258,7 +258,7 @@ def _separate_vocals_inner(
     cached = _cached_vocals_path(audio_path, model)
     hit = False
     try:
-        hit = cached.exists() and cached.stat().st_size > _MIN_STEM_BYTES
+        hit = cached.exists() and cached.stat().st_size > _MIN_STEM_BYTES and not truncated_wave(cached)
     except OSError:
         # A concurrent prune removed the stem between exists() and
         # stat() -- treat as a miss and regenerate it.
@@ -319,7 +319,7 @@ def _separate_vocals_inner(
             stem_size = found.stat().st_size
         except OSError:
             stem_size = 0
-        if stem_size <= _MIN_STEM_BYTES:
+        if stem_size <= _MIN_STEM_BYTES or truncated_wave(found):
             if log:
                 log("Demucs produced a degenerate vocals stem; "
                     "using original audio.")

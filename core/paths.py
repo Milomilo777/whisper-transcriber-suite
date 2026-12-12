@@ -83,6 +83,17 @@ def audio_input_guard(path: str, *, require_stamp: bool = False) -> Callable[[],
     return check
 
 
+def truncated_wave(path: Path) -> bool:
+    """Reject a WAV shorter than its declared RIFF size without decoding it."""
+    with path.open("rb") as stream:
+        header = stream.read(12)
+        if header[:4] != b"RIFF" or header[8:] != b"WAVE":
+            return False
+        size = int.from_bytes(header[4:8], "little")
+        # Streaming writers can leave the length unspecified.
+        return size != 0xFFFFFFFF and size + 8 > os.fstat(stream.fileno()).st_size
+
+
 def audio_cache_key(source: str, option: str) -> str:
     """Identify a source generation without reading a multi-GB recording.
 
