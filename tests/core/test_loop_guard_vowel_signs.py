@@ -48,3 +48,10 @@ def test_repeat_key_retains_attached_marks_only():
     assert loop_guard.repeat_key("क्\u200dष") != loop_guard.repeat_key("कष")
     assert loop_guard.repeat_key("É") == loop_guard.repeat_key("e\u0301")
     assert loop_guard.repeat_key("! \u0301") == ""
+
+
+def test_numeric_corrections_and_vowel_changes_both_survive():
+    phrases = ["दिन -१.२", "दीन -१.२", "दीन १.२", "दीन १२"]
+    assert len({loop_guard.repeat_key(text) for text in phrases}) == len(phrases)
+    cues = [{"start": i / 5, "end": (i + 1) / 5, "text": text} for i, text in enumerate(phrases)]
+    assert loop_guard.collapse_micro_cues(cues) == cues

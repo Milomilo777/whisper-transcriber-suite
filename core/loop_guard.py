@@ -112,11 +112,23 @@ def repeat_limit(cfg: dict[str, Any]) -> int:
     return value if value >= 2 else 0
 
 
+def is_number_punctuation(text: str, i: int) -> bool:
+    """Keep attached signs and numeric separators distinct from sentence punctuation."""
+    ch = unicodedata.normalize("NFKC", text[i])
+    if ch in "+-−":
+        i += 1
+        if i < len(text) and unicodedata.normalize("NFKC", text[i]) in ".,٫":
+            i += 1
+        return i < len(text) and text[i].isdecimal()
+    return ch in ".,٫٬" and i + 1 < len(text) and text[i + 1].isdecimal()
+
+
 def _repeat_words(text: str) -> Iterator[str]:
-    """Keep combining marks with their base, including spacing vowel signs."""
+    """Keep attached marks, numeric signs and separators with their words."""
+    norm = unicodedata.normalize("NFKC", text or "").casefold()
     word: list[str] = []
-    for ch in unicodedata.normalize("NFKC", text or "").casefold():
-        if ch.isalnum() or (word and unicodedata.category(ch).startswith("M")):
+    for i, ch in enumerate(norm):
+        if ch.isalnum() or (word and unicodedata.category(ch).startswith("M")) or is_number_punctuation(norm, i):
             word.append(ch)
         elif word:
             yield "".join(word)
@@ -126,7 +138,7 @@ def _repeat_words(text: str) -> Iterator[str]:
 
 
 def repeat_key(text: str) -> str:
-    """Case-folded NFKC words, ignoring spaces and punctuation.
+    """Case-folded NFKC words and numbers including signs and decimals.
 
     "So good." and "so good" match; a line with no letters or digits (music
     notes, punctuation) gives "" and never counts as a repeat.

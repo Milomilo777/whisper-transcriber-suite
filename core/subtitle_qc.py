@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from core.loop_guard import is_number_punctuation
 from core.writers.base import coerce_seconds, karaoke_tokens, normalize_text
 
 
@@ -200,9 +201,9 @@ def _timed_word_boundaries(segment: dict) -> set[int]:
 def _normalize_text_for_repeated(text: str) -> str:
     nfc = unicodedata.normalize('NFC', text.casefold())
     res = []
-    for ch in nfc:
+    for i, ch in enumerate(nfc):
         cat = unicodedata.category(ch)
-        if not (cat.startswith('P') or cat.startswith('Z')):
+        if not cat.startswith(('P', 'Z')) or is_number_punctuation(nfc, i):
             res.append(ch)
     return "".join(res)
 

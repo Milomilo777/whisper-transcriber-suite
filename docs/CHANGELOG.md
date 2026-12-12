@@ -83,6 +83,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep large preset collections readable on Windows and reopen files that exceeded the size limit only because of Windows line endings.
 - Keep transcribing the remaining audio when a damaged checkpoint contains the text "false" in its completion flag.
 - Keep Work offline on and statistics and update checks off after settings damage until the user changes them, even when another window saves unrelated settings.
+- Keep short spoken corrections to signed numbers and decimals in the finished transcript.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.
