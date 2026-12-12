@@ -127,6 +127,8 @@
       }
     }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
     srEls.forEach((el) => io.observe(el));
+    // Leave the content visible unless its reveal observer was actually installed.
+    root.dataset.scrollReveal = 'ready';
   }
 
   /* Feature visuals only animate while on screen. */

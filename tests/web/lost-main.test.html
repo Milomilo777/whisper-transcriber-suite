@@ -22,13 +22,15 @@ try {
     throw new Error('Expected the pre-paint initializer to have run');
   const cards = [...doc.querySelectorAll('#download [data-os]')];
   if (cards.length !== 4) throw new Error('Missing platform cards');
+  const instructions = doc.querySelector('#mac-install');
+  if (!instructions) throw new Error('Missing Mac instructions');
   if (![...doc.styleSheets].some(sheet => sheet.href?.includes('/styles.css') && sheet.cssRules.length))
     throw new Error('Expected the actual homepage styles');
-  for (const card of cards) {
+  for (const card of [...cards, instructions]) {
     card.scrollIntoView({ block: 'center' });
     await new Promise(resolve => setTimeout(resolve, 1600));
     if (Number(frame.contentWindow.getComputedStyle(card).opacity) === 0)
-      throw new Error('Invisible download for ' + card.dataset.os);
+      throw new Error('Invisible download for ' + (card.dataset.os || card.id));
   }
   result.textContent = 'PASS';
 } catch (error) {
