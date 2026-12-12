@@ -8004,6 +8004,11 @@ class App(tk.Tk):
                 pass
             self._folder_watcher = None
 
+        # A stopped observer can still have queued paths, stability timers
+        # and model-ready callbacks. Give each session its own queue and set.
+        paths = self._watched_path_queue = Queue(maxsize=2000)
+        self._watched_pending = set()
+        self._watched_after_ids = {}
         if not bool(self.app_config.get("watched_folder_enabled", False)):
             return
         folder = str(self.app_config.get("watched_folder") or "").strip()
@@ -8023,7 +8028,7 @@ class App(tk.Tk):
             if self._closing:
                 return
             try:
-                self._watched_path_queue.put_nowait(path)
+                paths.put_nowait(path)
             except Exception:  # noqa: BLE001
                 pass
 
@@ -8838,7 +8843,8 @@ class App(tk.Tk):
             return
 
         norm = os.path.normcase(os.path.abspath(path))
-        if norm in self._watched_pending:
+        pending = self._watched_pending
+        if norm in pending:
             # Already stable and waiting for the model to load.
             return
         # Cancel any prior stability-check ladder for this path so
@@ -8861,6 +8867,8 @@ class App(tk.Tk):
                 pass
 
         def _check_stable_then_enqueue(prev: tuple[int, int], same_checks: int) -> None:
+            if pending is not self._watched_pending:
+                return
             self._watched_after_ids.pop(norm, None)
             if self._closing:
                 return
@@ -8883,11 +8891,13 @@ class App(tk.Tk):
             # tick runs on the Tk main thread, so a synchronous wait for
             # the model would freeze the app; spawn + await the worker via
             # after()-polling instead and enqueue once it's ready.
-            self._watched_pending.add(norm)
+            pending.add(norm)
             stable = now
 
             def _do_enqueue() -> None:
-                self._watched_pending.discard(norm)
+                if pending is not self._watched_pending:
+                    return
+                pending.discard(norm)
                 if self._closing or self._active_dup_in_queue(path):
                     return
                 current = _file_signature(path)
@@ -8907,7 +8917,9 @@ class App(tk.Tk):
                 App._note_mixed_not_applied(self, base)  # a class call: test stand-ins lack it
 
             def _on_timeout() -> None:
-                self._watched_pending.discard(norm)
+                if pending is not self._watched_pending:
+                    return
+                pending.discard(norm)
                 self.log(
                     f"Watched: skipped {base} — the model did not load"
                 )
@@ -8921,7 +8933,7 @@ class App(tk.Tk):
             except Exception:
                 # The worker could not start: a later event must not find the
                 # file still marked as waiting.
-                self._watched_pending.discard(norm)
+                pending.discard(norm)
                 raise
 
         _schedule(first, 0)
