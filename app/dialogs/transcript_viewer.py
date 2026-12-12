@@ -811,7 +811,8 @@ def _set_segment_text(seg: dict[str, Any], text: str, *, keep_wrap: bool = False
     """
     had_wrap = keep_wrap and _seg_text(seg, subtitle=True) != _seg_text(seg)
     seg.pop("unspaced_break", None)
-    seg.pop("hangul_continuation", None)
+    if not segment_ops.valid_hangul_continuation(seg.get("hangul_continuation"), text):
+        seg.pop("hangul_continuation", None)
     seg["text"] = text
     if had_wrap and text.count("\n") == 1 and "\r" not in text:
         left, right = text.split("\n")

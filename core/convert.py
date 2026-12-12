@@ -212,6 +212,12 @@ def _parse_json(text: str, path: str) -> list[dict]:
         if not body:
             continue
         seg: dict[str, Any] = {"start": start, "end": end, "text": body}
+        if segments and "hangul_continuation" in entry:
+            from .segment_ops import valid_hangul_continuation
+
+            marker = entry["hangul_continuation"]
+            if valid_hangul_continuation(marker, body, segments[-1]["text"]):
+                seg["hangul_continuation"] = marker
         if isinstance(entry.get("unspaced_break"), dict):
             seg["unspaced_break"] = entry["unspaced_break"]
         for key in ("language", "suspect_reason"):

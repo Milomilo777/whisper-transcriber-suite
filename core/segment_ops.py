@@ -103,6 +103,13 @@ def _hangul(ch: str) -> bool:
     return 0xAC00 <= ord(ch) <= 0xD7A3 or 0x1100 <= ord(ch) <= 0x11FF
 
 
+def valid_hangul_continuation(marker: object, right: str, left: str | None = None) -> bool:
+    """Check the recorded cut against all available cue edges."""
+    return (isinstance(marker, str) and len(marker) == 2 and all(_hangul(ch) for ch in marker)
+            and right.lstrip().startswith(marker[1])
+            and (left is None or left.rstrip().endswith(marker[0])))
+
+
 def _remember_hangul_split(right: dict, text: str, offset: int, key: str) -> None:
     # Korean normally has word spaces. Only a known cut inside a word
     # overrides this default, independently for a paired translation.
@@ -318,7 +325,8 @@ def set_text(segments: list[dict], index: int, text: str) -> list[dict]:
         raise SegmentOpError("Index out of range.")
     res = copy.deepcopy(segments)
     res[index].pop("unspaced_break", None)
-    res[index].pop("hangul_continuation", None)
+    if not valid_hangul_continuation(res[index].get("hangul_continuation"), text or ""):
+        res[index].pop("hangul_continuation", None)
     res[index]["text"] = (text or "").rstrip()
     return res
 

@@ -54,6 +54,12 @@ def write(segments: list[dict], audio_path: str = "", *, preserve_metadata: bool
         if "unspaced_break" in seg and isinstance(raw_text, str) and unwrapped_text(seg) != raw_text:
             marker = seg["unspaced_break"]
             item["unspaced_break"] = {"offset": marker["offset"], "edge": marker["edge"]}
+        if out and "hangul_continuation" in seg:
+            from ..segment_ops import valid_hangul_continuation
+
+            edge = seg["hangul_continuation"]
+            if valid_hangul_continuation(edge, item["text"], out[-1]["text"]):
+                item["hangul_continuation"] = edge
         language = seg.get("language")
         if language not in (None, ""):
             item["language"] = str(language)
@@ -77,7 +83,8 @@ def write(segments: list[dict], audio_path: str = "", *, preserve_metadata: bool
             item["suspect_reason"] = str(reason)
         if preserve_metadata:
             standard = {"start", "end", "text", "speaker", "language", "suspect",
-                        "suspect_reason", "words", "audio_track", "audio_repaired", "unspaced_break"}
+                        "suspect_reason", "words", "audio_track", "audio_repaired", "unspaced_break",
+                        "hangul_continuation"}
             item.update((key, value) for key, value in seg.items() if key not in standard)
         words = seg.get("words")
         if isinstance(words, list):

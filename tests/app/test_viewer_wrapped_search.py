@@ -12,6 +12,23 @@ from core.search import replace_folded
 from core.writers import json_writer
 
 
+def test_hangul_cut_survives_suffix_edit_and_json_conversion():
+    from core import convert, segment_ops
+
+    cues = [{"start": 0, "end": 1, "text": "서"},
+            {"start": 1, "end": 2, "text": "울에서", "hangul_continuation": "서울"}]
+    edited = segment_ops.set_text(cues, 1, "울로")
+    tv._set_segment_text(cues[1], "울로")
+    assert cues == edited
+    reopened = convert._parse_json(json_writer.write(cues), "edited.json")
+    assert segment_ops.merge_with_next(reopened, 0)[0]["text"] == "서울로"
+    assert segment_ops.reading_paragraphs(reopened)[0].text == "서울로"
+    tv._set_segment_text(cues[1], "다른")
+    assert "hangul_continuation" not in cues[1]
+    reopened[0]["text"] = "다른"
+    assert "hangul_continuation" not in json.loads(json_writer.write(reopened))[1]
+
+
 @pytest.mark.parametrize("form", ["NFC", "NFD"])
 @pytest.mark.parametrize("query_form", ["NFC", "NFD"])
 def test_folded_replacement_requires_whole_hangul_syllables(form, query_form, monkeypatch):
