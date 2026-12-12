@@ -2415,7 +2415,7 @@ def _write_outputs_impl(
                         format_segments = [dict(segment, audio_track=audio_track, audio_repaired=audio_repaired)
                                            for segment in format_segments]
                     payload = get_writer(fmt_name)(format_segments, audio_path).encode("utf-8")
-                from .convert import _install_new_output, _publish_new_output, _remove_staging, _stage_output
+                from .convert import _install_new_output, _publish_staged_output, _remove_staging, _stage_output
                 part_path = _stage_output(path, payload)
                 if fmt_name == "json" and os.path.lexists(sidecar_path):
                     raise FileExistsError(errno.EEXIST, "Chapters appeared during export", sidecar_path)
@@ -2425,24 +2425,29 @@ def _write_outputs_impl(
                     # The name may have been taken while the writer rendered.
                     # Only an exclusive publication can preserve that export.
                     try:
-                        moved = _install_new_output(part_path, path)
+                        moved = _install_new_output(part_path, path, ownership=owned)
                     except FileExistsError:
-                        moved = False
+                        moved = True
                         if preserve_existing:
                             root, extension = os.path.splitext(path)
-                            path = _publish_new_output(f"{root}.resumed{extension}", payload)
-                        elif smtv_docx_writer.same_source(path, audio_path):
+                            path = _publish_staged_output(part_path, f"{root}.resumed{extension}", ownership=owned)
+                        elif smtv_docx_writer.same_source(path, audio_path, payload):
+                            owned[path] = os.stat(part_path, follow_symlinks=False)
                             os.replace(part_path, path)
-                            moved = True
                         else:
                             # Reuse an identical export without writing to it.
                             try:
+                                stamp = os.stat(path, follow_symlinks=False)
                                 identical = (os.path.getsize(path) == len(payload)
                                              and Path(path).read_bytes() == payload)
+                                if identical:
+                                    owned[path] = stamp
+                                    moved = False
                             except OSError:
                                 identical = False
                             if not identical:
-                                path = _publish_new_output(path, payload)
+                                path = _publish_staged_output(part_path, path, ownership=owned)
+                    digests[path] = hashlib.sha256(payload).digest()
                     if not moved:
                         _remove_staging(part_path)
                 else:

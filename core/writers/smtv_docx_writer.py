@@ -369,13 +369,25 @@ def _clone_last_row(table: Any) -> Any:
 
 
 def _source_id(audio_path: str) -> str:
-    # Distinguish same-stem recordings without embedding local paths in Word.
+    # Replacing a recording at the same path starts a different document.
     path = os.path.normcase(os.path.abspath(audio_path))
-    return hashlib.sha256(os.fsencode(path)).hexdigest()
+    digest = hashlib.sha256(os.fsencode(path) + b"\0")
+    try:
+        with open(path, "rb") as source:
+            before = os.fstat(source.fileno())
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(chunk)
+            after = os.stat(path)
+        if (not os.path.samestat(before, after) or before.st_size != after.st_size
+                or before.st_mtime_ns != after.st_mtime_ns):
+            return ""
+    except OSError:
+        return ""
+    return digest.hexdigest()
 
 
-def same_source(path: str, audio_path: str) -> bool:
-    """Only a known rerun may replace the team's canonical file."""
+def same_source(path: str, audio_path: str, payload: bytes) -> bool:
+    """Only a verified, unedited document from this recording is replaceable."""
     from xml.etree import ElementTree
     from zipfile import ZipFile
 
@@ -384,7 +396,13 @@ def same_source(path: str, audio_path: str) -> bool:
     try:
         with ZipFile(path) as archive:
             props = ElementTree.fromstring(archive.read("docProps/core.xml"))
-        return props.findtext("{http://purl.org/dc/elements/1.1/}identifier") == _source_id(audio_path)
+            key = "{http://purl.org/dc/elements/1.1/}identifier"
+            source_id, original = (props.findtext(key) or "").split(":")
+            if not source_id or hashlib.sha256(archive.read("word/document.xml")).hexdigest() != original:
+                return False
+        with ZipFile(io.BytesIO(payload)) as generated:
+            props = ElementTree.fromstring(generated.read("docProps/core.xml"))
+            return (props.findtext(key) or "").partition(":")[0] == source_id
     except Exception:
         # Legacy, unreadable and foreign documents belong to someone else.
         return False
@@ -407,8 +425,6 @@ def write_bytes(
     import docx  # type: ignore
 
     document = docx.Document(template_path())
-    if audio_path:
-        document.core_properties.identifier = _source_id(audio_path)
 
     lang_label = language_name(language)
     title = sanitize_for_xml((work_title or "").strip())
@@ -493,6 +509,9 @@ def write_bytes(
     # through into every generated docx, making each output look like it was
     # last touched whenever the template was authored rather than now.
     document.core_properties.modified = datetime.datetime.now(datetime.timezone.utc)
+    source_id = _source_id(audio_path) if audio_path else ""
+    body_id = hashlib.sha256(document.part.blob).hexdigest()
+    document.core_properties.identifier = f"{source_id}:{body_id}" if source_id else ""
 
     buf = io.BytesIO()
     document.save(buf)
