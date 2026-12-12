@@ -2111,11 +2111,18 @@ class TranscriptViewer(tk.Toplevel):
         state = threading.Event()
         state.set()
         self._ai_worker_state = state
+        delivery: Callable[[], None] | None = None
 
         def post(result: Any, result_language: str | None = None) -> None:
+            nonlocal delivery
+
             def deliver() -> None:
-                if getattr(self, "_ai_worker_state", None) is state:
+                nonlocal delivery
+                if self._ai_worker_state is state and delivery is deliver:
+                    delivery = None
                     self._finish_ai_task(result, result_language)
+
+            delivery = deliver
             self._post_to_main(deliver)
 
         def _worker() -> None:
@@ -2148,6 +2155,23 @@ class TranscriptViewer(tk.Toplevel):
         except Exception as error:  # The thread never started; still on the UI thread.
             state.clear()
             self._finish_ai_task(translate(failed_text, error=error))
+            return
+
+        def check_delivery() -> None:
+            # A full application queue may have dropped the callback.
+            self._ai_poll_id = None
+            if self._closing or self._ai_worker_state is not state:
+                return
+            if state.is_set():
+                self._ai_poll_id = self.after(250, check_delivery)
+            elif delivery is not None:
+                delivery()
+
+        if self._ai_busy and callable(getattr(self, "after", None)):
+            previous = getattr(self, "_ai_poll_id", None)
+            if previous is not None:
+                self.after_cancel(previous)
+            self._ai_poll_id = self.after(250, check_delivery)
 
     def _finish_ai_task(self, result: Any, language: str | None = None) -> None:
         if self._closing:
@@ -3937,7 +3961,7 @@ class TranscriptViewer(tk.Toplevel):
                 and str(menu.tk.call("grab", "current", str(menu))) == str(menu)):
             # Use Tk's dismissal path to restore the previous X11 focus and grab.
             menu.tk.call("::tk::MenuUnpost", str(menu))
-        for attr in ("_export_poll_id", "_scan_start_id", "_vlc_bind_id"):
+        for attr in ("_export_poll_id", "_scan_start_id", "_vlc_bind_id", "_ai_poll_id"):
             poll_id = getattr(self, attr, None)
             if poll_id is not None:
                 try:

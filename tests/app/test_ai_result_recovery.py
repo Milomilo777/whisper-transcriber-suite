@@ -77,6 +77,45 @@ def test_provider_error_does_not_create_completed_result(tmp_path, monkeypatch):
     assert not getattr(state, "_ai_pending_result", None)
 
 
+def test_timer_delivers_saved_answer_once_when_dispatch_is_delayed(tmp_path, monkeypatch):
+    state = viewer()
+    monkeypatch.setattr(config, "user_data_dir", lambda: tmp_path)
+    workers, posted, timers = [], [], []
+    monkeypatch.setattr(_threads, "safe_thread", lambda target, **kwargs: workers.append(target))
+    state._post_to_main = posted.append
+    state.after = lambda delay, fn: timers.append(fn)
+
+    tv.TranscriptViewer._run_ai_task(state, "Ask", lambda runner: "answer", "en")
+    timers.pop(0)()
+    assert state._ai_busy
+    workers.pop()()
+    assert Path(state._ai_pending_result.saved_path).is_file()
+    timers.pop(0)()
+    assert state._ai_copy_text == "answer" and not state._ai_busy
+    posted.pop()()
+    assert state.statuses == [True, False]
+    assert not timers
+
+
+def test_destroy_cancels_pending_ai_delivery(monkeypatch):
+    cancelled = []
+    monkeypatch.setattr(_threads, "safe_thread", lambda *args, **kwargs: None)
+    monkeypatch.setattr(tv.tk.Toplevel, "destroy", lambda self: None)
+    window = tv.TranscriptViewer.__new__(tv.TranscriptViewer)
+    window._row_menu = None
+    window._ai_busy = False
+    window.segments = [{"text": "question"}]
+    window._app_config = lambda: {"ai_enabled": True}
+    window._set_ai_buttons_busy = lambda busy: setattr(window, "_ai_busy", busy)
+    window._set_ai_result = lambda text: None
+    window.after = lambda delay, callback: "answer-timer"
+    window.after_cancel = cancelled.append
+
+    window._run_ai_task("Ask", lambda runner: "answer", "en")
+    window.destroy()
+    assert cancelled == ["answer-timer"]
+
+
 def test_delayed_completion_cannot_unlock_newer_action(tmp_path, monkeypatch):
     state = viewer()
     monkeypatch.setattr(config, "user_data_dir", lambda: tmp_path)
