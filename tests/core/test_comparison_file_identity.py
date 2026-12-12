@@ -42,6 +42,28 @@ def test_uncompared_file_does_not_open_another_files_comparison(separate_files):
     assert history.transcript_comparison_for(unrelated) is None
 
 
+def test_case_sensitive_mac_pair_keeps_both_preferences(tmp_path, monkeypatch):
+    upper, lower, result = (tmp_path / name for name in ("A.json", "a.json", "result.json"))
+    upper.touch()
+    if lower.exists():
+        pytest.skip("Case-insensitive volume")
+    lower.touch()
+    result.touch()
+    a, b, shared = map(str, (upper, lower, result))
+    with HistoryDB(tmp_path / "history.db") as db:
+        monkeypatch.setattr(paths.sys, "platform", "darwin")
+        db.record_transcript_comparison(a, shared)
+        db.prefer_transcript(a, shared, a)
+        db.record_transcript_comparison(b, shared)
+        db.prefer_transcript(b, shared, shared)
+        assert db.transcript_comparison_for(a) == (a, shared, a)
+        assert db.transcript_comparison_for(b) == (b, shared, shared)
+        moved = str(tmp_path / "moved.json")
+        db.relocate_transcription_outputs({b: moved})
+        assert db.transcript_comparison_for(a) == (a, shared, a)
+        assert db.transcript_comparison_for(moved) == (moved, shared, shared)
+
+
 @pytest.mark.parametrize("separate_files", ["mac-volume", "windows"], indirect=True)
 def test_another_file_cannot_change_the_saved_preference(separate_files):
     history, original, unrelated, result = separate_files
