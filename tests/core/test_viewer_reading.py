@@ -162,7 +162,7 @@ def test_new_paragraph_export_on_a_volume_without_hard_links(tmp_path, monkeypat
         raise OSError(errno.ENOTSUP, "hard links unavailable")
 
     monkeypatch.setattr(viewer_exports, "os", SimpleNamespace(
-        name="posix", path=os.path, stat=os.stat, unlink=os.unlink, link=unsupported_link,
+        name="posix", path=os.path, stat=os.stat, fstat=os.fstat, unlink=os.unlink, link=unsupported_link,
     ))
     content = "سلام\n".encode("utf-8")
     if destination_exists:
@@ -170,6 +170,7 @@ def test_new_paragraph_export_on_a_volume_without_hard_links(tmp_path, monkeypat
             viewer_exports.write_atomically(str(destination), content, create_only=True)
         assert destination.read_bytes() == b"earlier export"
     else:
-        viewer_exports.write_atomically(str(destination), content, create_only=True)
+        stamp = viewer_exports.write_atomically(str(destination), content, create_only=True)
+        assert stamp == viewer_exports.file_stamp(str(destination))
         assert destination.read_bytes() == content
     assert list(tmp_path.iterdir()) == [destination]

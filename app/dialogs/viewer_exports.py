@@ -105,7 +105,15 @@ def file_stamp(path: str, raw: bytes | None = None) -> FileStamp | None:
             return stamp_for_bytes(os.stat(path), raw)
         with open(path, "rb") as stream:
             st = os.fstat(stream.fileno())
-            return (st.st_mtime_ns, st.st_size, hashlib.file_digest(stream, "sha256").digest())
+            digest = hashlib.file_digest(stream, "sha256").digest()
+            # On POSIX a rename can change the name without disturbing our
+            # open handle. Neither that nor an in-place edit is a stable read.
+            for current in (os.fstat(stream.fileno()), os.stat(path)):
+                if (not os.path.samestat(st, current) or st.st_size != current.st_size
+                        or st.st_mtime_ns != current.st_mtime_ns
+                        or st.st_ctime_ns != current.st_ctime_ns):
+                    return None
+            return (st.st_mtime_ns, st.st_size, digest)
     except OSError:
         return None
 
@@ -286,6 +294,17 @@ def write_atomically(
             f.write(data)
             _checkpoint._flush_to_disk(f)
         stamp = stamp_for_bytes(os.stat(part), data)
+        if expect_stamp is not None:
+            # All viewer processes in the profile take the same lock from
+            # final comparison through replacement, after any server lock.
+            # Keep the small lock pool out of users' output directories.
+            from core.config import user_data_dir
+            from core.paths import path_key
+
+            folder = user_data_dir() / "viewer-locks"
+            folder.mkdir(parents=True, exist_ok=True)
+            key = hashlib.sha256(os.fsencode(path_key(path))).hexdigest()
+            locks.enter_context(_checkpoint._checkpoint_lock(folder / key))
         if (expect_stamp is not None or check_missing) and (
             file_stamp(path) != expect_stamp or link_reason(path) is not None
         ):
@@ -306,7 +325,12 @@ def write_atomically(
                 with confined_open(parent, parent, destination.name, "xb") as output:
                     output.write(data)
                     _checkpoint._flush_to_disk(output)
-                    stamp = stamp_for_bytes(os.fstat(output.fileno()), data)
+                # A no-link filesystem copies the inner staging file to a
+                # newly created destination. Its modification time can differ.
+                actual = file_stamp(path)
+                if actual is None or actual[1:] != stamp[1:]:
+                    raise ChangedWhileBuilding(path)
+                stamp = actual
         else:
             publish = os.rename if create_only else os.replace
             publish(part, path)  # Windows rename fails if the target already exists

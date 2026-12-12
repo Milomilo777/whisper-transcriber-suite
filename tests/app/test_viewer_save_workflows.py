@@ -54,6 +54,72 @@ def viewer(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("suffix", [".json", ".srt"])
+@pytest.mark.skipif(os.name == "nt", reason="POSIX permits replacing an open file")
+def test_replacement_during_final_hash_survives(viewer, monkeypatch, suffix):
+    path = Path(viewer.json_path).with_suffix(suffix)
+    external = path.with_suffix(".external")
+    expected = path.read_bytes().replace(b"welcome back", b"good morning")
+    external.write_bytes(expected)
+    digest = viewer_exports.hashlib.file_digest
+    reads = []
+
+    def swap(stream, algorithm):
+        if Path(stream.name) == path:
+            reads.append(1)
+            if len(reads) == 2:
+                os.replace(external, path)
+        return digest(stream, algorithm)
+
+    monkeypatch.setattr(viewer_exports.hashlib, "file_digest", swap)
+    monkeypatch.setattr(tv, "show_error", lambda *a, **kw: None)
+    viewer._apply_cue_text(1, "Changed.", "Edit cue")
+    viewer._save_changes()
+    assert viewer._export_idle.wait(5)
+    assert len(reads) >= 2 and path.read_bytes() == expected
+    if suffix == ".json":
+        assert viewer._dirty
+    else:
+        assert viewer._export_reports[-1].raced == [str(path)]
+
+
+def test_competing_saves_cannot_both_replace_the_same_revision(tmp_path, monkeypatch):
+    path = str(tmp_path / "talk.json")
+    Path(path).write_bytes(b"old")
+    stamp = viewer_exports.file_stamp(path)
+    stamp_file = viewer_exports.file_stamp
+    entered = threading.Event()
+    release = threading.Event()
+    outcomes = []
+
+    def hold_after_check(name):
+        result = stamp_file(name)
+        if not entered.is_set():
+            entered.set()
+            release.wait(5)
+        return result
+
+    def save(data):
+        try:
+            viewer_exports.write_atomically(path, data, expect_stamp=stamp)
+            outcomes.append(data)
+        except viewer_exports.ChangedWhileBuilding:
+            outcomes.append(None)
+
+    monkeypatch.setattr(viewer_exports, "file_stamp", hold_after_check)
+    first = threading.Thread(target=save, args=(b"one",))
+    second = threading.Thread(target=save, args=(b"two",))
+    first.start()
+    assert entered.wait(5)
+    second.start()
+    second.join(0.15)
+    release.set()
+    first.join(5)
+    second.join(5)
+    assert Path(path).read_bytes() == b"one"
+    assert b"one" in outcomes and None in outcomes
+
+
+@pytest.mark.parametrize("suffix", [".json", ".srt"])
 def test_equal_size_and_time_do_not_authorize_overwriting_an_edit(viewer, monkeypatch, suffix):
     path = Path(viewer.json_path).with_suffix(suffix)
     before = path.stat()
