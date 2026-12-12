@@ -363,6 +363,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A temporarily inaccessible transcript could disappear from a completed server job. The server now retries it during archiving and retains failed copies for recovery.
 - Queue export to oTranscribe now keeps whole-second cues and reads short decimal timestamps correctly.
 - Importing or exporting an empty oTranscribe transcript could overwrite saved edits. Both actions now stop and report the missing cues.
+- Keep numeric answers when converting subtitles without blank lines between cues.
 - Keep answers with their questions when converting multi-speaker ELAN files.
 - Select the matching speaker in Search when two cues start together.
 - Play the recorded source when opening a numbered transcript from Search.

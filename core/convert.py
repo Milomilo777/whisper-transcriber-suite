@@ -267,8 +267,8 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
     to the next blank line or the next timing line. Whitespace-only lines
     BEFORE the text are skipped, not treated as the end: YouTube's VTT puts
     a single space on a cue's first payload line, and splitting there cut
-    the cue's text off its timing. A line holding only digits right before
-    the next timing line is that cue's SRT number, not text. Lines outside cues (the SRT number, the
+    the cue's text off its timing. In numbered compact files a trailing
+    number after cue text can introduce the next cue. Lines outside cues (the SRT number, the
     ``WEBVTT`` header, ``NOTE`` / ``STYLE`` blocks, cue identifiers) are
     skipped.
 
@@ -281,6 +281,7 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
     """
     lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     tag_re = _VTT_TAG if vtt else _SRT_TAG
+    numbered = False
     segments: list[dict] = []
     skipped = 0
     i, n = 0, len(lines)
@@ -305,6 +306,8 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
                 continue
             i += 1
             continue
+        if i and (i == 1 or not lines[i - 2].strip()) and _is_ascii_digits(lines[i - 1]):
+            numbered = True
         g = m.groups()
         start = _clock_to_seconds(g[0], g[1], g[2], g[3])
         end = _clock_to_seconds(g[4], g[5], g[6], g[7])
@@ -317,7 +320,7 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
                 i += 1  # YouTube's " " before the text
                 continue
             if _timing(lines[i]):
-                if body_lines and _is_ascii_digits(body_lines[-1]):
+                if numbered and len(body_lines) > 1 and _is_ascii_digits(body_lines[-1]):
                     body_lines.pop()
                 break
             body_lines.append(lines[i])
