@@ -83,3 +83,23 @@ def test_automatic_captions_keep_a_second_answer_after_a_long_gap(monkeypatch, t
     transcript = Path(result["saved_path"]).read_text(encoding="utf-8")
     assert transcript.count("No.") == 2
     assert "00:01:10,000" in transcript
+
+
+def test_mixed_track_companions_keep_each_tracks_kind_and_language(monkeypatch, tmp_path):
+    tracks = {"en": "auto", "en-US": "manual"}
+    task = VideoDownloadTask("url", str(tmp_path), "Video", {}, subtitle_lang="en",
+                             caption_kind="auto", caption_langs=tracks)
+    tracks.clear()
+    service = DownloadService(SimpleNamespace(download_events=Queue()))
+    monkeypatch.setattr(service, "_reserve_name", lambda *_: None)
+    files = ["Talk.en-US (1).vtt", "Talk.en.vtt", "Talk.en-GB.vtt"]
+    monkeypatch.setattr(service, "_fetch_subtitles", lambda *_: (files, False, 0))
+    seen = []
+
+    def extras(path, *, language, dedupe, **kwargs):
+        seen.append((language, dedupe))
+        return []
+
+    monkeypatch.setattr("app.services.download_service.write_subtitle_extra_formats", extras)
+    service._subtitle_phase(task)
+    assert seen == [("en-US", False), ("en", True), ("en-GB", False)]

@@ -192,6 +192,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep edited subtitle files when fetching another copy of the same captions.
 - Keep the chosen speed limit when retrying a download.
 - Keep repeated answers in automatic captions when a pause separates them.
+- Preserve repeated dialogue in manual subtitles when an automatic track exists in the same language.
 
 ## [2.5.1] - 2026-12-07
 

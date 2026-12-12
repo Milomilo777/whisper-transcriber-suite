@@ -552,6 +552,22 @@ def build_subtitle_command(
 _CONVERTIBLE_SUB_EXTS = (".vtt", ".srt")
 
 
+def _caption_track(task: "VideoDownloadTask", path: str, requested: str) -> tuple[str, str]:
+    """Match the actual .<code>.vtt track, including a numbered collision copy."""
+    stem = re.sub(r" \(\d+\)$", "", os.path.splitext(os.path.basename(path))[0])
+    code = stem.rpartition(".")[2] if "." in stem else ""
+    tracks = getattr(task, "caption_langs", None) or {}
+    if tracks:
+        for available, kind in tracks.items():
+            if available.casefold() == code.casefold():
+                return available, kind
+        return code or requested, ""  # Never guess that an unknown track is automatic.
+    # Legacy tasks know only the originally requested track's kind.
+    if code and code.casefold() != requested.casefold():
+        return code, ""
+    return code or requested, getattr(task, "caption_kind", "")
+
+
 def write_subtitle_extra_formats(
     sub_path: str, *, language: str = "", work_title: str = "", dedupe: bool = False,
 ) -> list[str]:
@@ -1693,6 +1709,9 @@ class DownloadService:
                  "TV URLs in this release; downloading the full clip.")
             )
 
+        caption_langs = (
+            {} if is_smtv else getattr(app, "__dict__", {}).get("current_video_caption_langs") or {}
+        )
         tasks_to_enqueue = [
             VideoDownloadTask(
                 url, folder, format_label, format_info, decorated_title,
@@ -1701,9 +1720,9 @@ class DownloadService:
                 detected_language=app.current_video_language,
                 # "auto" makes the subtitle phase clean the rolling-caption
                 # repeats out of its extra formats.
+                caption_langs=caption_langs,
                 caption_kind="" if is_smtv else resolve_caption_kind(
-                    # The instance dict: getattr on a Tk-less App recurses.
-                    getattr(app, "__dict__", {}).get("current_video_caption_langs") or {},
+                    caption_langs,
                     sub_lang_code, fallback_lang=app.current_video_language or "",
                 ),
                 # SMTV ignores the slice at run-time but we still
@@ -1875,6 +1894,7 @@ class DownloadService:
             download_rate_limit_kib=rate,
             caption_only=True,
             caption_kind=kind,
+            caption_langs=caption_langs,
         )
         app.download_queue.append(task)
         app.refresh_download_queue()
@@ -2876,14 +2896,15 @@ class DownloadService:
                 if task.cancelled:
                     # The caller reports the cancel; no more extras for it.
                     break
+                language, kind = _caption_track(task, sub_file, sub_lang)
                 try:
                     extras = write_subtitle_extra_formats(
                         sub_file,
-                        language=sub_lang,
+                        language=language,
                         work_title=os.path.splitext(os.path.basename(sub_file))[0],
                         # Only automatic tracks repeat lines; an uploader's
                         # track is left exactly as written.
-                        dedupe=getattr(task, "caption_kind", "") == "auto",
+                        dedupe=kind == "auto",
                     )
                 except Exception as e:  # noqa: BLE001
                     app.download_events.put(
@@ -3002,7 +3023,8 @@ class DownloadService:
         # Only auto-generated YouTube captions have the rolling-window
         # duplicate-text artifact; a manual/creator track must not be
         # touched (see core.convert.dedupe_rolling_captions).
-        if getattr(task, "caption_kind", "") == "auto":
+        _code, caption_kind = _caption_track(task, caption_path, sub_lang)
+        if caption_kind == "auto":
             segments = _convert.dedupe_rolling_captions(segments)
 
         wanted_formats = [f for f in (app.app_config.get("output_formats") or ["srt"]) if f]

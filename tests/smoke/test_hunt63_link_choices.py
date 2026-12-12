@@ -77,3 +77,14 @@ def test_fetch_preserves_previous_raw_captions(replay, monkeypatch, tmp_path):
 
     assert edited.read_text(encoding="utf-8") == original
     assert "New captions" in transcript
+
+
+def test_caption_cleanup_follows_the_track_actually_converted(replay, monkeypatch):
+    _, _, info, _ = replay
+    info["subtitles"] = {"en-US": _vtt("Thank you.\n\n00:00:00.900 --> 00:00:02.000\nThank you.")}
+    info["automatic_captions"] = {"en": _vtt("Automatic exact track")}
+
+    transcript = _caption_result(replay, monkeypatch)
+
+    # Either choose the exact track, or keep both speakers' words on the manual track.
+    assert "Automatic exact track" in transcript or transcript.count("Thank you.") == 2

@@ -30,6 +30,7 @@ class VideoDownloadTask:
         caption_kind: str = "",
         make_subbed_video: bool = False,
         download_rate_limit_kib: int = 0,
+        caption_langs: dict[str, str] | None = None,
     ) -> None:
         self.download_rate_limit_kib = download_rate_limit_kib
         self.url = url
@@ -84,6 +85,8 @@ class VideoDownloadTask:
         # dedup pass runs (see core.convert.dedupe_rolling_captions).
         self.caption_only: bool = caption_only
         self.caption_kind: str = caption_kind
+        # Snapshot the lookup before another link replaces the form's tracks.
+        self.caption_langs = dict(caption_langs or {})
         # Full path of the finished download (set by DownloadService._finish)
         # so the Download tab can offer a one-click "Open file".
         self.saved_path: str | None = None
