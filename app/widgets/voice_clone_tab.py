@@ -1815,13 +1815,23 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                         "needs internet; a few minutes to over an hour on "
                         "a slow connection)...")
 
+            previous = generating
+
+            def show_loading() -> None:
+                nonlocal previous
+                previous = app.vc_status_var.get()
+                app.vc_status_var.set(loading)
+
             def _on_model_loading() -> None:
-                app.post_to_main(lambda: app.vc_status_var.set(loading))
+                app.post_to_main(show_loading)
+
+            def _on_model_ready() -> None:
+                app.post_to_main(lambda: app.vc_status_var.set(previous))
 
             if plan is not None and plan.job is not None:
                 payload = _run_omnivoice_job(
                     app, plan, samples, consent, device, _on_model_loading,
-                    instruct, language, speed, cancel_event)
+                    instruct, language, speed, cancel_event, on_model_ready=_on_model_ready)
                 _post_result(app, lambda: _generate_done(app, payload))
                 return
 
@@ -1833,7 +1843,7 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                 result = app.vc_worker.generate(
                     text, references, os.path.join(work_dir, "output.wav"),
                     consent_accepted=consent, device=device,
-                    on_model_loading=_on_model_loading,
+                    on_model_loading=_on_model_loading, on_model_ready=_on_model_ready,
                     instruct=instruct, language=language, speed=speed,
                     # Generous: 3x the high estimate, never below the default.
                     timeout_s=(time_high or 0.0) * 3,
@@ -1860,7 +1870,8 @@ def _generate_omnivoice(app: Any, text: str) -> None:
 
 def _run_omnivoice_job(app: Any, plan: _JobPlan, samples: "list[str]", consent: bool,
                        device: str, on_model_loading: Any, instruct: str, language: str,
-                       speed: float, cancel_event: threading.Event) -> "dict[str, Any]":
+                       speed: float, cancel_event: threading.Event,
+                       on_model_ready: Any = None) -> "dict[str, Any]":
     """One worker call per piece (worker thread). The voice comes from the
     same reference clips in every piece; the consent record is written once,
     for the joined file the user gets, not for each piece. The clips are
@@ -1874,7 +1885,7 @@ def _run_omnivoice_job(app: Any, plan: _JobPlan, samples: "list[str]", consent: 
         est = tts_plan.estimate(piece, plan.engine, plan.device, plan.calibration, speed)
         result = app.vc_worker.generate(
             piece, samples, path, consent_accepted=consent, device=device,
-            on_model_loading=on_model_loading, instruct=instruct,
+            on_model_loading=on_model_loading, on_model_ready=on_model_ready, instruct=instruct,
             language=language, speed=speed,
             # Generous: 3x the piece's high estimate, never below the default.
             timeout_s=(est.time_high or 0.0) * 3, consent_record=False)

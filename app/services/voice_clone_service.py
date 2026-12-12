@@ -193,6 +193,7 @@ class VoiceCloneWorker:
         consent_accepted: bool,
         device: str = "cpu",
         on_model_loading: Optional[Callable[[], None]] = None,
+        on_model_ready: Optional[Callable[[], None]] = None,
         instruct: str = "",
         language: str = "",
         speed: float = 1.0,
@@ -213,6 +214,7 @@ class VoiceCloneWorker:
         slot: dict[str, Any] = {
             "event": done, "result": None, "error": None,
             "on_model_loading": on_model_loading,
+            "on_model_ready": on_model_ready,
         }
         with self._lock:
             self._pending[req_id] = slot
@@ -341,21 +343,21 @@ class VoiceCloneWorker:
             if self._log:
                 self._log(str(msg.get("message") or ""))
             return
-        if event == "model_loading":
+        if event in ("model_loading", "model_ready"):
             # Broadcast to every pending request -- there is at most one
             # in flight in practice (the tab serialises generate calls),
             # but this stays correct even if that ever changes.
             with self._lock:
                 slots = list(self._pending.values())
             for slot in slots:
-                cb = slot.get("on_model_loading")
+                cb = slot.get(f"on_{event}")
                 if cb:
                     try:
                         cb()
                     except Exception:  # noqa: BLE001
-                        logger.exception("on_model_loading callback failed")
+                        logger.exception("on_%s callback failed", event)
             return
-        if event in ("model_ready", "started"):
+        if event == "started":
             return
         if event in ("done", "error"):
             req_id = str(msg.get("id") or "")

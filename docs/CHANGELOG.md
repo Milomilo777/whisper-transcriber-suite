@@ -102,6 +102,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Generate can retry after losing contact with the voice worker without restarting the app.
 - Use the finished file checks that the offered speech still exists before enabling Play and Save.
 - Speech generation stops with a warning if a model download leaves too little free space for the recording.
+- The voice tab shows the current piece and time left again as soon as the speech model is ready.
 - Voice cloning keeps the confirmed recording even if the source changes before a job starts or resumes.
 - The Windows build check can no longer mistake an open copy for a successful launch or close that copy.
 - Quick start, Transcribe and Live now offer only spoken languages Whisper can use when a Whisper engine is selected.

@@ -38,6 +38,7 @@ def test_ready_restores_piece_status_before_busy_generation(
     app.vc_confirm_start_btn.invoke()
     (loading, ready), = statuses
     assert ready != loading
+    assert "piece 1 of" in ready
 
 
 RealWorker = service.VoiceCloneWorker
