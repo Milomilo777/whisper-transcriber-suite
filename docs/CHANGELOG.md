@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Keep subtitle updates working after a background thread fails to start.
 - Open in Subtitle Edit uses the latest saved JSON when creating a new SRT.
 - Preserve notes stored between cues when saving a mixed transcript JSON file.
 - A temporary read error after a successful recovery save no longer prevents later progress from being saved.

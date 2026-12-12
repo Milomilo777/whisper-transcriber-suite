@@ -187,6 +187,16 @@ def _viewer_key(json_path: str) -> str:
 _file_stamp = viewer_exports.file_stamp
 
 
+def _start_export_thread(work: Callable[[], None], name: str, *, daemon: bool = False) -> None:
+    try:
+        threading.Thread(target=work, name=name, daemon=daemon).start()
+    except (RuntimeError, OSError):
+        # The scan and update have already reserved their completion events.
+        # Finish this pass here so later saves never wait for a missing worker.
+        logger.warning("Running %s synchronously after thread start failed", name, exc_info=True)
+        work()
+
+
 def _render_sibling(fmt: str, segments: list[dict[str, Any]]) -> str:
     from core.writers import get_writer
 
@@ -2583,8 +2593,7 @@ class TranscriptViewer(tk.Toplevel):
 
         # Started once the window is built (a busy thread slows every Tk call the window
         # makes while it fills its list); anything that needs the result starts it at once.
-        self._scan_start = lambda: threading.Thread(
-            target=work, name="viewer-export-scan", daemon=True).start()
+        self._scan_start = lambda: _start_export_thread(work, "viewer-export-scan", daemon=True)
         try:
             self._scan_start_id = self.after(100, self._start_scan)
         except tk.TclError:
@@ -3183,7 +3192,7 @@ class TranscriptViewer(tk.Toplevel):
                 self._export_running = True
                 self._export_idle.clear()
         if start:
-            threading.Thread(target=self._export_worker, name="viewer-export-update").start()
+            _start_export_thread(self._export_worker, "viewer-export-update")
         self._set_busy(True)
         self._schedule_export_poll()
 
