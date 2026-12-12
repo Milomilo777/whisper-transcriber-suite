@@ -19,6 +19,12 @@ def test_a_loop_inside_one_cue_cannot_replace_the_original(reading):
     assert cr.accept(old, [segment(0, 10, "go go go and get help")])[0]
 
 
+@pytest.mark.parametrize("reading", ["... ... ... ... ... ...", "Yes ! ! ! ! !"])
+def test_punctuation_does_not_buy_a_replacement(reading):
+    old = [segment(0, 20, "Do not sign")]
+    assert not cr.accept(old, [segment(0, 10, reading)])[0]
+
+
 def test_silent_gaps_cannot_starve_a_later_collapsed_window():
     normal = [segment(20 + i * 21, 21 + i * 21, "normal words") for i in range(21)]
     end = normal[-1]["end"]

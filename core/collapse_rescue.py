@@ -90,7 +90,13 @@ def _fmt(seconds: float) -> str:
 
 
 def _units(segments: Iterable[dict[str, Any]]) -> int:
-    return sum(count_words(str(s.get("text") or "")) for s in segments)
+    # Standalone punctuation is a whitespace token in general statistics,
+    # but it provides no evidence of recovered speech.
+    total = 0
+    for segment in segments:
+        tokens = str(segment.get("text") or "").split()
+        total += count_words(" ".join(t for t in tokens if any(ch.isalnum() for ch in t)))
+    return total
 
 
 def find_suspect_spans(segments: list[dict[str, Any]], duration: float) -> list[Span]:
