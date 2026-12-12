@@ -363,6 +363,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A temporarily inaccessible transcript could disappear from a completed server job. The server now retries it during archiving and retains failed copies for recovery.
 - Queue export to oTranscribe now keeps whole-second cues and reads short decimal timestamps correctly.
 - Importing or exporting an empty oTranscribe transcript could overwrite saved edits. Both actions now stop and report the missing cues.
+- Leave Word exports with edited document properties untouched when saving corrections.
 - Ask before saving over a transcript whose file details were unavailable when it opened.
 - Keep a different recording with the same name from replacing a translated Word document.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.

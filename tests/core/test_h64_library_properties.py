@@ -29,6 +29,7 @@ def test_viewer_save_keeps_manual_docx_description(tmp_path):
             archive.writestr(name, data)
 
     scan = viewer_exports.scan_exports(str(transcript), before, None)
+    assert str(document) not in scan.synced
     after = [{**before[0], "text": "corrected"}]
     transcript.write_text(json.dumps(after), encoding="utf-8")
     viewer_exports.update_exports(str(transcript), after, scan)

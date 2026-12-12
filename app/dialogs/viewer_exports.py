@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 from urllib.parse import unquote_to_bytes, urlsplit
 from urllib.request import url2pathname
+from xml.etree import ElementTree
 from xml.sax.saxutils import unescape as xml_unescape
 
 from app.i18n import _
@@ -142,15 +143,20 @@ def signature(fmt: str, raw: bytes) -> object | None:
     """What makes two copies of an export "the same transcript"; None when unreadable.
 
     Text: the content with a BOM dropped and CRLF read as LF. Word: every part of the zip
-    except the core properties (they carry the save time, so the bytes differ on every
-    build): a change to the styles, headers or anything else made elsewhere counts too.
+    except for automatic timestamps. Editorial metadata is part of the document.
     """
     try:
         if fmt == "docx":
             with zipfile.ZipFile(io.BytesIO(raw)) as z:
-                return {n: z.read(n) for n in z.namelist() if n != _DOCX_VOLATILE_PART}
+                parts = {n: z.read(n) for n in z.namelist()}
+                props = ElementTree.fromstring(parts[_DOCX_VOLATILE_PART])
+                for tag in ("created", "modified"):
+                    for field in props.findall("{http://purl.org/dc/terms/}" + tag):
+                        field.text = None
+                parts[_DOCX_VOLATILE_PART] = ElementTree.tostring(props)
+                return parts
         return raw.decode("utf-8-sig").replace("\r\n", "\n").rstrip("\n")
-    except _UNREADABLE:
+    except _UNREADABLE + (ElementTree.ParseError,):
         return None
 
 
