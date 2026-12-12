@@ -132,6 +132,25 @@ def test_search_releases_old_thumbnails(built):
     assert not st._images
 
 
+def test_more_results_survive_lost_callback(built, monkeypatch):
+    built.pump()
+    st = built.smtv_state
+    late = []
+    monkeypatch.setattr(built, "post_to_main", late.append)
+    st.load_more()
+    built.pump()
+    assert late and st.page == 2 and not st.loading
+    late.pop()()
+    assert len(st._cards) == 4
+
+    def refuse(*args, **kwargs):
+        raise RuntimeError("no thread")
+
+    monkeypatch.setattr(smtv_tab, "safe_thread", refuse)
+    st.load_more()
+    assert not st.loading and not st._more_btn.instate(["disabled"])
+
+
 def test_program_shortcut_and_language_drive_the_query(built):
     built.pump()
     st = built.smtv_state

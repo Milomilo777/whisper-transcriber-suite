@@ -34,7 +34,7 @@ from typing import Any, Callable
 from app.dpi import scale_factor, scaled
 from app.theme import system_fonts, tokens
 from app.widgets.book_panel import BookPanel
-from app.widgets import chip_cloud
+from app.widgets import WidgetResult, chip_cloud
 from app.widgets.chip_cloud import ChipCloud
 from app.widgets.wheel import bind_wheel_while_inside
 from core._threads import safe_thread
@@ -553,16 +553,22 @@ class _TabState:
         if self._more_btn is not None:
             self._more_btn.configure(state="disabled", text="Loading…")
 
+        delivery = WidgetResult(self.inner, self.app.post_to_main)
+
         def work() -> None:
             try:
                 result = sb.search(lang, query, type_, cat, page)
-                self.app.post_to_main(lambda: self._on_page(gen, result))
+                delivery.post(lambda: self._on_page(gen, result))
             except Exception as e:  # noqa: BLE001
                 logger.warning("SMTV search failed: %s", e)
                 msg = str(e)
-                self.app.post_to_main(lambda: self._on_error(gen, msg))
+                delivery.post(lambda: self._on_error(gen, msg))
 
-        safe_thread(work, name="smtv-search")
+        try:
+            safe_thread(work, name="video-search")
+        except RuntimeError as error:
+            delivery.cancel()
+            self._on_error(gen, str(error))
 
     def _on_page(self, gen: int, result: Any) -> None:
         if gen != self._generation:
