@@ -574,11 +574,13 @@ def build_live_tab(app: Any, parent: Any) -> None:
     _choices = _live_model_choices(app)
     from core.live_model import LIVE_DEFAULT
 
-    _saved = str(app.app_config.get("live_model") or LIVE_DEFAULT)
-    app.live_model_var = tk.StringVar(value=next(
-        (label for label, value in _choices if value == _saved),
-        next((label for label, value in _choices if value == LIVE_DEFAULT), _choices[0][0]),
-    ))
+    _saved = str(app.app_config.get("live_model") or LIVE_DEFAULT).strip()
+    labels_by_value = {value: label for label, value in _choices}
+    if _saved not in labels_by_value:
+        # A retired catalog entry must not survive behind the default label.
+        _saved = LIVE_DEFAULT if LIVE_DEFAULT in labels_by_value else _choices[0][1]
+        app.app_config["live_model"] = _saved
+    app.live_model_var = tk.StringVar(value=labels_by_value[_saved])
     app.live_model_dl_var = tk.StringVar(value="")
     app._live_model_downloading = False
 

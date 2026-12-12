@@ -180,6 +180,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep completed bilingual cues when Work offline interrupts translation.
 - Keep a shareable page from showing chapter titles from another recording with the same name.
 - Keep chapter and transcript files restored or edited while an export is running.
+- Use the model shown in Live when a saved model has left the catalog.
 - Keep Japanese words together when a Live decoder splits them into consecutive segments.
 - Stop Live after repeated decoder failures even when the window has fallen behind.
 - Apply changes to Keep the audio while Live is still transcribing the last sentences.

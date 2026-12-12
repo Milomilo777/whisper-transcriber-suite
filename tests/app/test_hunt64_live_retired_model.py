@@ -37,6 +37,7 @@ def test_retired_model_does_not_display_tiny_and_start_large(tmp_path, monkeypat
     monkeypatch.setattr(hardware, "detect_device_for", lambda config: ("cpu", "int8"))
     live_tab.build_live_tab(app, Mock())
     shown = live_tab._selected_live_value(app)
+    assert shown == cfg["live_model"] == "tiny"
     assert live_tab._slug_downloaded(app, shown)
     request = live_tab._prepare_live_model(app, "en")
     assert (request or cfg["whisper_model"]) == shown
