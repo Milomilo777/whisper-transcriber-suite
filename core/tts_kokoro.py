@@ -14,12 +14,14 @@ Tk-free; the tab calls :func:`generate` from a worker thread.
 """
 from __future__ import annotations
 
+import contextlib
 import functools
 import logging
 import os
 import re
 import shutil
 import tarfile
+import tempfile
 import threading
 import time
 from dataclasses import dataclass
@@ -245,6 +247,8 @@ def _fetch_archive(
         existing = archive.stat().st_size if archive.is_file() else 0
         headers = {"Range": f"bytes={existing}-"} if existing else {}
         with requests.get(MODEL_URL, stream=True, timeout=(10, 60), headers=headers) as r:
+            if cancel_event is not None and cancel_event.is_set():
+                raise RuntimeError("Download cancelled.")
             if existing and r.status_code == 416:
                 # Nothing left to send: complete only when the server's
                 # size matches the file, else the leftover is not this
@@ -259,18 +263,27 @@ def _fetch_archive(
             done = existing if resumed else 0
             length = int(r.headers.get("content-length") or 0)
             total = done + length if length else 0
-            with open(archive, "ab" if resumed else "wb") as f:
-                for chunk in r.iter_content(chunk_size=1 << 20):
-                    if cancel_event is not None and cancel_event.is_set():
-                        raise RuntimeError("Download cancelled.")
-                    f.write(chunk)
-                    done += len(chunk)
-                    if progress_cb:
-                        progress_cb(done, total)
-            if total and done < total:
-                raise RuntimeError(
-                    "The voice model download was cut off; try again to resume it."
-                )
+            with contextlib.ExitStack() as stack:
+                target = archive
+                if existing and not resumed:
+                    # The server ignored Range. Keep the earlier prefix
+                    # until the full replacement has arrived.
+                    scratch = stack.enter_context(tempfile.TemporaryDirectory(dir=archive.parent))
+                    target = Path(scratch) / archive.name
+                with open(target, "ab" if resumed else "wb") as f:
+                    for chunk in r.iter_content(chunk_size=1 << 20):
+                        if cancel_event is not None and cancel_event.is_set():
+                            raise RuntimeError("Download cancelled.")
+                        f.write(chunk)
+                        done += len(chunk)
+                        if progress_cb:
+                            progress_cb(done, total)
+                if not done or (total and done < total):
+                    raise RuntimeError(
+                        "The voice model download was cut off; try again to resume it."
+                    )
+                if target != archive:
+                    os.replace(target, archive)
             return
     raise RuntimeError("The voice model server did not send the archive.")
 

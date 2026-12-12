@@ -106,6 +106,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Two windows downloading Kokoro for the first time no longer remove each other’s installation.
 - Kokoro downloads again if the saved model or voice table is empty.
 - Retry downloads a fresh Kokoro archive when the saved download lacks required files.
+- Cancelling a Kokoro retry keeps the earlier download when the server starts again from the beginning.
 - Voice cloning keeps the confirmed recording even if the source changes before a job starts or resumes.
 - The Windows build check can no longer mistake an open copy for a successful launch or close that copy.
 - Quick start, Transcribe and Live now offer only spoken languages Whisper can use when a Whisper engine is selected.
