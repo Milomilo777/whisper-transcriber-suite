@@ -2404,8 +2404,8 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
     if "yt_dlp_update_mode" not in local and local.get("auto_update_yt_dlp") is True:
         merged["yt_dlp_update_mode"] = "auto"
     if "yt_dlp_update_mode" not in local and "auto_update_yt_dlp" in local:
-        # The next save drops the old key; it must write the mode read from it.
-        baseline.pop("yt_dlp_update_mode", None)
+        # Reading a legacy choice is not a new selection in this window.
+        baseline["yt_dlp_update_mode"] = merged["yt_dlp_update_mode"]
     if "auto_update_yt_dlp" in merged:
         logger.info("migrated auto_update_yt_dlp to yt_dlp_update_mode; dropping old key")
         merged.pop("auto_update_yt_dlp", None)
@@ -2856,6 +2856,9 @@ def save_config(config: dict[str, Any]) -> None:
                     to_persist[key] = on_disk[key]
                 else:
                     to_persist.pop(key, None)
+            if on_disk is not None and "auto_update_yt_dlp" in on_disk:
+                to_persist.setdefault("yt_dlp_update_mode",
+                                      "auto" if on_disk["auto_update_yt_dlp"] is True else "ask")
             # The shipped config_url is not the user's own choice.
             if to_persist.get("config_url") == DEFAULT_CONFIG["config_url"]:
                 del to_persist["config_url"]

@@ -191,6 +191,22 @@ def test_save_preserves_custom_model_path(isolated_dirs, monkeypatch):
     assert on_disk["model_path"] == custom
 
 
+def test_legacy_auto_update_does_not_restore_auto_over_a_newer_never(isolated_dirs):
+    path = Path(cfg.config_path())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('{"auto_update_yt_dlp": true}', encoding="utf-8")
+    newer = cfg.load_config(fetch_online=False)
+    stale = cfg.load_config(fetch_online=False)
+    assert stale["yt_dlp_update_mode"] == "auto"
+    newer["yt_dlp_update_mode"] = "never"
+    cfg.save_config(newer)
+    stale["hotwords"] = "meeting"
+    cfg.save_config(stale)
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["yt_dlp_update_mode"] == "never"
+    assert "auto_update_yt_dlp" not in saved
+
+
 def test_explicit_model_on_zero_id_volume_survives_save(isolated_dirs, monkeypatch):
     from core import hub
 
