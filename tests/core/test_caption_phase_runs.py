@@ -72,6 +72,30 @@ def test_previous_link_cannot_report_its_subtitles_under_a_new_link(tmp_path):
     assert shown == ["", "fetching English subtitles"]
 
 
+def test_resumed_row_ignores_old_subtitle_and_transfer_progress(tmp_path, monkeypatch):
+    from app.services import download_service as ds
+
+    app = build_app(tmp_path)
+    shown = []
+    app.subtitle_status_var = types.SimpleNamespace(set=shown.append)
+    app.refresh_download_queue = lambda: None
+    task = VideoDownloadTask(app.download_url_var.get(), str(tmp_path), "x", {}, subtitle_lang="en")
+    app.download_current = task
+    service = DownloadService(app)
+    task._run_generation = 1
+    monkeypatch.setattr(service, "_reserve_name", lambda *_: None)
+    monkeypatch.setattr(service, "_fetch_subtitles", lambda *_: ([], True, 0))
+    service._subtitle_phase(task, run_generation=1)
+    app.download_events.put(ds._RunEvent("progress", task, 92.0, 1))
+    task._run_generation = 2
+    task.progress = 3
+    service.poll()
+    assert shown == [] and task.progress == 3
+    service._subtitle_phase(task, run_generation=2)
+    service.poll()
+    assert len(shown) == 2
+
+
 def test_paused_row_cannot_replace_the_status_of_another_row_for_the_same_url(tmp_path):
     app = build_app(tmp_path)
     shown = []

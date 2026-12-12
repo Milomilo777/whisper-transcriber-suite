@@ -2214,7 +2214,6 @@ class DownloadService:
             return
         if getattr(task, "_run_generation", 0) != initial:
             return
-        app.download_events.put(("subtitle_status", task, ""))
         # Per-run generation token. Pause tree-kills the process but the old
         # _run_task daemon keeps draining stdout, then runs its finally:
         # _reap_process(task.process). A resume re-uses the SAME task object
@@ -2230,6 +2229,7 @@ class DownloadService:
         my_gen = generation
         if task._run_generation != my_gen:
             return
+        self._subtitle_status(task, "", my_gen)
 
         # Serialize the decision to insert with publication of the row ID.
         # A resumed worker can arrive while the first insert is still in
@@ -2304,7 +2304,7 @@ class DownloadService:
                 if _superseded():
                     return
                 if task.cancelled:
-                    app.download_events.put(("subtitle_status", task, pgettext("subtitles", "cancelled")))
+                    self._subtitle_status(task, pgettext("subtitles", "cancelled"), my_gen)
                     self._post_terminal("done", task, "cancelled", my_gen)
                     return
                 if getattr(task, "paused", False):
@@ -2398,7 +2398,7 @@ class DownloadService:
                 if task.cancelled:
                     self.remove_partial_files(task)
                     if not reported_cancel:
-                        app.download_events.put(("subtitle_status", task, pgettext("subtitles", "cancelled")))
+                        self._subtitle_status(task, pgettext("subtitles", "cancelled"), my_gen)
                         self._post_terminal("done", task, "cancelled", my_gen)
                     return
                 if getattr(task, "paused", False):
@@ -2971,7 +2971,7 @@ class DownloadService:
                         now = time.monotonic()
                         if total and (now - last_emit) >= 0.5:
                             percent = (downloaded / total) * 100.0
-                            app.download_events.put(("progress", task, percent))
+                            app.download_events.put(_RunEvent("progress", task, percent, run_generation))
                             last_emit = now
                 if _stopped():
                     return
@@ -2995,7 +2995,7 @@ class DownloadService:
                     raise RuntimeError(
                         "SMTV CDN download empty: received 0 bytes"
                     )
-                app.download_events.put(("progress", task, 100.0))
+                app.download_events.put(_RunEvent("progress", task, 100.0, run_generation))
         except urllib.error.HTTPError as e:
             raise RuntimeError(f"SMTV CDN HTTP {e.code}: {e.reason}") from e
         except urllib.error.URLError as e:
@@ -3203,6 +3203,9 @@ class DownloadService:
             _release_run_claims(task)
             lock.release()
 
+    def _subtitle_status(self, task: "VideoDownloadTask", message: str, generation: int | None) -> None:
+        self.app.download_events.put(_RunEvent("subtitle_status", task, message, generation))
+
     def _subtitle_phase(self, task: "VideoDownloadTask", run_generation: int | None = None) -> bool:
         """Fetch subtitles before the media download.
 
@@ -3217,12 +3220,11 @@ class DownloadService:
             return False
         sub_lang = self.resolve_subtitle_lang(task)
         if not sub_lang:
-            app.download_events.put(("subtitle_status", task, _("no language detected")))
+            self._subtitle_status(task, _("no language detected"), run_generation)
             app.download_events.put(("log", task, "Skipping subtitles: original language could not be detected."))
             return False
 
-        app.download_events.put(
-            ("subtitle_status", task, _("fetching subtitles ({language})...", language=sub_lang)))
+        self._subtitle_status(task, _("fetching subtitles ({language})...", language=sub_lang), run_generation)
         app.download_events.put(("log", task, f"--- Subtitle phase: requesting {sub_lang} ---"))
         self._reserve_name(task, run_generation)
         wrote_files, no_subs_warning, sub_rc = self._fetch_subtitles(
@@ -3234,21 +3236,15 @@ class DownloadService:
             return False
         if task.cancelled:
             self._remove_owned_subtitles(task, wrote_files)
-            app.download_events.put(("subtitle_status", task, pgettext("subtitles", "cancelled")))
+            self._subtitle_status(task, pgettext("subtitles", "cancelled"), run_generation)
             self._post_terminal("done", task, "cancelled", run_generation)
             return True
         if getattr(task, "paused", False):
-            app.download_events.put(("subtitle_status", task, pgettext("subtitles", "paused")))
+            self._subtitle_status(task, pgettext("subtitles", "paused"), run_generation)
             return False
         if wrote_files:
-            app.download_events.put(
-                (
-                    "subtitle_status",
-                    task,
-                    ngettext("✓ saved {n} subtitle file", "✓ saved {n} subtitle files",
-                             len(wrote_files)),
-                )
-            )
+            self._subtitle_status(task, ngettext("✓ saved {n} subtitle file", "✓ saved {n} subtitle files",
+                                                  len(wrote_files)), run_generation)
             app.download_events.put(("log", task, f"--- Subtitle phase: wrote {len(wrote_files)} file(s) ---"))
             # Also offer the downloaded auto-subtitle in SMTV / oTranscribe /
             # Express Scribe formats, written alongside the .vtt/.srt. Each
@@ -3280,16 +3276,15 @@ class DownloadService:
                 for extra in extras:
                     app.download_events.put(("log", task, f"Also wrote: {extra}"))
         elif no_subs_warning:
-            app.download_events.put(("subtitle_status", task, _("no captions available")))
+            self._subtitle_status(task, _("no captions available"), run_generation)
             app.download_events.put(("log", task, "--- Subtitle phase: no captions available for the requested language ---"))
         elif sub_rc:
-            app.download_events.put(
-                ("subtitle_status", task, _("failed (rc={code})", code=sub_rc)))
+            self._subtitle_status(task, _("failed (rc={code})", code=sub_rc), run_generation)
             app.download_events.put(
                 ("log", task, f"--- Subtitle phase: yt-dlp exit code {sub_rc} (continuing with media) ---")
             )
         else:
-            app.download_events.put(("subtitle_status", task, _("completed (no files written)")))
+            self._subtitle_status(task, _("completed (no files written)"), run_generation)
             app.download_events.put(("log", task, "--- Subtitle phase: completed without writing files ---"))
         return False
 
@@ -3309,15 +3304,14 @@ class DownloadService:
         app = self.app
         sub_lang = self.resolve_subtitle_lang(task)
         if not sub_lang:
-            app.download_events.put(("subtitle_status", task, _("no language detected")))
+            self._subtitle_status(task, _("no language detected"), run_generation)
             self._post_terminal(
                 "error", task, "Could not resolve a caption language for this video.",
                 run_generation,
             )
             return
 
-        app.download_events.put(
-            ("subtitle_status", task, _("fetching captions ({language})...", language=sub_lang)))
+        self._subtitle_status(task, _("fetching captions ({language})...", language=sub_lang), run_generation)
         app.download_events.put(("log", task, f"--- Caption-only phase: requesting {sub_lang} ---"))
         wrote_files, no_subs_warning, sub_rc = self._fetch_subtitles(
             task, sub_lang, run_generation
@@ -3335,7 +3329,7 @@ class DownloadService:
 
         if task.cancelled:
             self._remove_owned_subtitles(task, wrote_files)
-            app.download_events.put(("subtitle_status", task, pgettext("subtitles", "cancelled")))
+            self._subtitle_status(task, pgettext("subtitles", "cancelled"), run_generation)
             self._post_terminal("done", task, "cancelled", run_generation)
             return
 
@@ -3345,7 +3339,7 @@ class DownloadService:
             # the failure branch below would flip it to "error" and lose the
             # Resume action; resume re-runs this same task (yt-dlp skips the
             # already-fetched caption).
-            app.download_events.put(("subtitle_status", task, pgettext("subtitles", "paused")))
+            self._subtitle_status(task, pgettext("subtitles", "paused"), run_generation)
             return
 
         if not wrote_files:
@@ -3357,7 +3351,7 @@ class DownloadService:
                 reason, shown = f"failed (rc={sub_rc})", _("failed (rc={code})", code=sub_rc)
             else:
                 reason, shown = "completed (no files written)", _("completed (no files written)")
-            app.download_events.put(("subtitle_status", task, shown))
+            self._subtitle_status(task, shown, run_generation)
             self._post_terminal(
                 "error", task, f"Could not fetch captions for this video: {reason}", run_generation,
             )
@@ -3380,7 +3374,7 @@ class DownloadService:
                 and getattr(task, "_run_generation", run_generation) != run_generation
             ):
                 return
-            app.download_events.put(("subtitle_status", task, _("conversion failed")))
+            self._subtitle_status(task, _("conversion failed"), run_generation)
             self._post_terminal(
                 "error", task, f"Captions were downloaded but could not be read: {e}", run_generation,
             )
@@ -3452,11 +3446,11 @@ class DownloadService:
             return
         if task.cancelled:
             self._remove_owned_subtitles(task, wrote_files)
-            app.download_events.put(("subtitle_status", task, pgettext("subtitles", "cancelled")))
+            self._subtitle_status(task, pgettext("subtitles", "cancelled"), run_generation)
             self._post_terminal("done", task, "cancelled", run_generation)
             return
         if getattr(task, "paused", False):
-            app.download_events.put(("subtitle_status", task, pgettext("subtitles", "paused")))
+            self._subtitle_status(task, pgettext("subtitles", "paused"), run_generation)
             return
 
         if skipped:
@@ -3467,13 +3461,13 @@ class DownloadService:
             ))
 
         if failures:
-            app.download_events.put(("subtitle_status", task, _("conversion failed")))
+            self._subtitle_status(task, _("conversion failed"), run_generation)
             self._post_terminal("error", task, "Caption conversion failed for " + ", ".join(failures),
                                 run_generation, output_paths=written)
             return
 
         if not written:
-            app.download_events.put(("subtitle_status", task, _("conversion failed")))
+            self._subtitle_status(task, _("conversion failed"), run_generation)
             # Terminal events carry the run's generation: a pause + resume
             # landing after the ownership re-check above must not see this
             # stale error flip the fresh run's row (see _post_terminal).
@@ -3485,11 +3479,10 @@ class DownloadService:
             )
             return
 
-        app.download_events.put((
-            "subtitle_status", task,
-            ngettext("captions converted to {n} format", "captions converted to {n} formats",
-                     len(written)),
-        ))
+        self._subtitle_status(
+            task, ngettext("captions converted to {n} format", "captions converted to {n} formats",
+                           len(written)), run_generation,
+        )
         app.download_events.put((
             "log", task,
             "--- Caption-only phase: wrote "
@@ -3849,7 +3842,7 @@ class DownloadService:
                 continue
             parsed = parse_progress_line(line)
             if parsed and "percent" in parsed:
-                app.download_events.put(("progress", task, float(parsed["percent"])))
+                app.download_events.put(_RunEvent("progress", task, float(parsed["percent"]), generation))
             elif line:
                 last_line = line
                 # Case-insensitive: yt-dlp emits both "ERROR:" and
@@ -4179,7 +4172,7 @@ class DownloadService:
         wrapped in one try/except there without re-indenting every branch.
 
         ``generation`` is the ``_run_generation`` of the run that posted a
-        terminal event (``_post_terminal``). A pause + resume in the gap
+        progress, status or terminal event. A pause + resume in the gap
         between the post and this poll tick re-dispatches the same task
         object under a newer generation; the old run's event would then
         finish or fail the resumed run and release the download slot its
@@ -4187,8 +4180,7 @@ class DownloadService:
         it is dropped here. An event with no generation is always applied.
         """
         if (
-            kind in ("done", "done_full", "error")
-            and generation is not None
+            generation is not None
             and getattr(task, "_run_generation", generation) != generation
         ):
             logger.debug(
