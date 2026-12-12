@@ -2077,6 +2077,21 @@ class DownloadService:
         is always honoured."""
         event = _RunEvent(kind, task, payload, generation)
         event.output_paths = output_paths
+        # History must survive an exit or a lost queue event. The poll
+        # still reconciles late stops, missing files and chained jobs.
+        if getattr(task, "history_id", 0) and getattr(self.app, "history", None) is not None:
+            if kind == "done_full" and payload.get("status") == "finished":
+                saved = payload.get("saved_path")
+                if not saved or not os.path.isfile(saved):
+                    saved = None if task.caption_only else self._recover_saved_path(task, saved)
+                if saved:
+                    with task._history_lock:
+                        if not _stop_requested(task, generation):
+                            self._finish_history(task, "finished", output_paths or [saved])
+            elif kind == "error" and output_paths:
+                with task._history_lock:
+                    if not _stop_requested(task, generation):
+                        self._finish_history(task, "error", output_paths, error=str(payload))
         self.app.download_events.put(event)
 
     def _refused_offline(self, task: "VideoDownloadTask", generation: int | None = None) -> bool:

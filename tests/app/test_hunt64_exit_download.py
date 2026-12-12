@@ -29,6 +29,8 @@ def test_exit_persists_an_already_posted_download_success(tmp_path, monkeypatch)
     movie = tmp_path / "movie.mp4"
     movie.write_bytes(b"completed")
     service._post_terminal("done_full", dl, {"status": "finished", "saved_path": str(movie)}, 1)
+    # The durable record cannot depend on a final poll or exit callback.
+    assert app.history.list_downloads()[0]["output_paths"] == [str(movie)]
     App.on_exit(app)
     app.destroy.assert_called_once()
 
@@ -40,3 +42,13 @@ def test_exit_persists_an_already_posted_download_success(tmp_path, monkeypatch)
         assert row["output_paths"] == [str(movie)]
     finally:
         reopened.close()
+
+
+def test_old_generation_cannot_persist_a_late_download(tmp_path):
+    dl = VideoDownloadTask("https://example.org/movie", str(tmp_path), "MP4", {})
+    dl.status, dl._run_generation, dl.history_id = "running", 2, 1
+    app = _app(history=Mock(), download_events=Queue())
+    movie = tmp_path / "old.mp4"
+    movie.write_bytes(b"completed")
+    DownloadService(app)._post_terminal("done_full", dl, {"status": "finished", "saved_path": str(movie)}, 1)
+    app.history.finish_download.assert_not_called()
