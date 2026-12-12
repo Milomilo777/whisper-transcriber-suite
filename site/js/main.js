@@ -251,8 +251,9 @@
 
   /* Hero background: flowing sound ribbons on a 2D canvas. */
   const canvas = $('[data-waves]');
-  if (canvas && canvas.getContext) {
-    const ctx = canvas.getContext('2d');
+  let ctx = null;
+  try { ctx = canvas?.getContext('2d'); } catch (e) { /* optional decoration */ }
+  if (ctx) {
     const ribbons = [
       { c: [12, 157, 149], a: 0.16, f: 1.6, s: 0.00035, amp: 0.12, y: 0.62, w: 2.2 },
       { c: [79, 124, 242], a: 0.13, f: 2.3, s: -0.00028, amp: 0.09, y: 0.66, w: 1.8 },
