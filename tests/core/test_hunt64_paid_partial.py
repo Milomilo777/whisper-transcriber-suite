@@ -11,7 +11,8 @@ from core.backends.base import PartialResultError
 from core.task import TranscriptionTask
 
 
-def test_paid_prefix_survives_full_media_volume(tmp_path, monkeypatch):
+@pytest.mark.parametrize("profile_full", [False, True])
+def test_paid_prefix_survives_full_media_volume(tmp_path, monkeypatch, profile_full):
     profile = tmp_path / "profile"
     media = tmp_path / "media"
     profile.mkdir()
@@ -25,7 +26,7 @@ def test_paid_prefix_survives_full_media_volume(tmp_path, monkeypatch):
     class Backend:
         def transcribe_to_segments(self, *args, **kwargs):
             raise PartialResultError(
-                "chunk 2 failed (chunk 1 kept as a partial subtitle file)",
+                "chunk 2 failed (chunk 1 finished)",
                 [{"start": 0.0, "end": 1.0, "text": "Paid opening remarks"}],
                 "en",
             )
@@ -33,7 +34,7 @@ def test_paid_prefix_survives_full_media_volume(tmp_path, monkeypatch):
     stage = convert._stage_output
 
     def stage_on_volume(target, payload):
-        if Path(target).parent == media:
+        if profile_full or Path(target).parent == media:
             raise OSError(errno.ENOSPC, "media volume full", target)
         return stage(target, payload)
 
@@ -43,9 +44,16 @@ def test_paid_prefix_survives_full_media_volume(tmp_path, monkeypatch):
     monkeypatch.setattr(tr, "_prepare_transcription_audio", lambda *args: 600.0)
     task = TranscriptionTask(str(source))
 
-    with pytest.raises(PartialResultError, match="chunk 2 failed"):
+    with pytest.raises(PartialResultError, match="chunk 2 failed") as caught:
         tr._transcribe_via_alt_backend("cloud_stt", task, None, None, None, backend=Backend())
 
+    assert not task.output_paths
+    if profile_full:
+        assert "could not save" in str(caught.value)
+        assert "Recovery data:" not in str(caught.value)
+        return
+    kept, = profile.rglob("*.output-recovery.json")
+    assert str(kept) in str(caught.value)
     assert any(
         b"Paid opening remarks" in path.read_bytes()
         for path in profile.rglob("*")

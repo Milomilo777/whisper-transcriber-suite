@@ -1445,8 +1445,7 @@ class GoogleCloudSttBackend(Backend):
                     break
                 if all_segments:
                     raise PartialResultError(
-                        f"{e} (chunks 1-{idx} of {total} were finished and "
-                        "kept as a partial subtitle file)",
+                        f"{e} (chunks 1-{idx} of {total} were finished)",
                         all_segments, detected) from e
                 raise
             try:
@@ -1508,11 +1507,10 @@ class GoogleCloudSttBackend(Backend):
                         break
                     if all_segments:
                         # Keep what the finished chunks already cost: the
-                        # transcriber saves it as a resume checkpoint.
+                        # transcriber handles partial output publication.
                         raise PartialResultError(
                             f"{classify_google_error(e)} (chunks 1-{idx} of "
-                            f"{total} were finished and kept as a partial "
-                            "subtitle file)",
+                            f"{total} were finished)",
                             all_segments, detected) from e
                     raise RuntimeError(classify_google_error(e)) from e
                 # This chunk was actually sent to Google — count its audio

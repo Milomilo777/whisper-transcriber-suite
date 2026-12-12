@@ -155,6 +155,7 @@ def test_gemini_keeps_finished_chunks_when_a_later_one_fails(monkeypatch, tmp_pa
     assert len(info.value.segments) == 2
     assert [round(s["start"]) for s in info.value.segments] == [0, 10]
     assert "Google is busy" in str(info.value)
+    assert "kept as" not in str(info.value)
     assert sent["n"] == 3
 
 
@@ -232,6 +233,7 @@ def test_google_keeps_finished_chunks_when_a_later_one_fails(
                               None, None, None, None)
     assert len(info.value.segments) == 1
     assert info.value.language.split("-")[0] == expected_language
+    assert "kept as" not in str(info.value)
     assert calls["n"] == 2
 
 

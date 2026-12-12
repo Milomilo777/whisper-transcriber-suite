@@ -104,7 +104,7 @@ class PartialResultError(RuntimeError):
     """A cloud run failed after some chunks were transcribed (and paid for).
 
     ``segments`` are those finished chunks on the original timeline; the
-    transcriber saves them as a resume checkpoint before the error is reported.
+    transcriber tries to save them before the error is reported.
     """
 
     def __init__(self, message: str, segments: list[dict[str, Any]],

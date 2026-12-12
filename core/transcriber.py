@@ -1812,11 +1812,11 @@ def _save_partial_subtitles(
     task: "TranscriptionTask",
     segments: list[dict[str, Any]],
     log_cb: Callable[[str], None] | None,
-) -> None:
+    language: str = "",
+) -> str:
     """Keep paid segments under the first free partial subtitle name.
 
-    Never raises: a failed write is logged and the original error still
-    reaches the caller.
+    Return a diagnostic for the original error only after publication.
     """
     # Even on failure an explicit empty result prevents a legacy directory
     # scan from crediting an earlier partial to this attempt.
@@ -1841,14 +1841,24 @@ def _save_partial_subtitles(
         path = _publish_new_output(path, text.encode("utf-8"))
         written.append(path)
         written.by_format["partial_srt"] = path
-        log(
-            f"Kept the {len(segments)} finished segment(s) in "
-            f"{os.path.basename(path)}.",
-            log_cb,
-        )
+        detail = f"Kept the {len(segments)} finished segment(s) in {path}."
     except Exception as e:  # noqa: BLE001
         logger.warning("Could not save the partial subtitles: %s", e)
-        log(f"WARN: could not save the partial subtitles: {e}", log_cb)
+        detail = f"WARN: could not save the partial subtitles: {e}"
+        # Timing errors already carry a recovery path. A separate profile
+        # copy can still save paid text when the source drive is full.
+        if segments and not isinstance(e, _TimingBoundsError) and not _caused_by_memory_error(e):
+            try:
+                kept = _keep_output_recovery(task.file_path, segments, language, None, "Partial transcript")
+            except Exception as recovery_error:
+                logger.warning("Could not keep partial output recovery: %s", recovery_error)
+            else:
+                detail = f"Recovery data: {kept}"
+    try:
+        log(detail, log_cb)
+    except Exception:
+        logger.warning("Could not report partial output status", exc_info=True)
+    return detail
 
 
 def has_resumable_checkpoint(source_path: str) -> bool:
@@ -4566,7 +4576,8 @@ def _transcribe_via_alt_backend(
                 # put them on the source's timeline like a finished run.
                 if is_clipped:
                     _offset_segments(partial.segments, clip_start_s)
-                _save_partial_subtitles(task, partial.segments, log_cb)
+                detail = _save_partial_subtitles(task, partial.segments, log_cb, partial.language)
+                partial.args = (f"{partial} {detail}",)
             else:
                 task.output_paths = _WrittenOutputs()
             raise

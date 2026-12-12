@@ -749,8 +749,7 @@ class CloudSttBackend(Backend):
                     break
                 if all_segments:
                     raise PartialResultError(
-                        f"{e} (chunks 1-{idx} of {total} were finished "
-                        "and kept as a partial subtitle file)",
+                        f"{e} (chunks 1-{idx} of {total} were finished)",
                         all_segments, language or "") from e
                 raise
             try:
@@ -801,10 +800,9 @@ class CloudSttBackend(Backend):
                         break
                     if all_segments:
                         # Keep what the finished chunks already cost: the
-                        # transcriber saves it as a resume checkpoint.
+                        # transcriber handles partial output publication.
                         raise PartialResultError(
-                            f"{e} (chunks 1-{idx} of {total} were finished "
-                            "and kept as a partial subtitle file)",
+                            f"{e} (chunks 1-{idx} of {total} were finished)",
                             all_segments, language or "") from e
                     raise
             finally:
