@@ -200,6 +200,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep Live Stop working when the window is too busy to receive the startup notification.
 - Keep another window’s Live transcript when an exit autosave cannot create its file.
 - Keep replacement recordings, edited journals and unrelated WAVs when saving a stopped Live session.
+- Release source file metadata with each transcription task so long-running workers no longer accumulate clip paths.
 - Keep saved speech for recovery without offering Resume against a replacement recording if the initial file check failed.
 - Prevent a transcript from opening with another recording’s chapters when the two exports use different formats.
 - Save chapters beside the JSON transcript when the filename template puts each format in its own folder.

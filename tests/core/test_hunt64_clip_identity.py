@@ -24,3 +24,14 @@ def test_finished_clips_release_unique_input_paths(endpoint_case, tmp_path, monk
         source.unlink()
 
     assert not cp._RUN_IDENTITY
+
+
+def test_clip_keeps_the_whole_file_identity_untouched(endpoint_case, monkeypatch):
+    monkeypatch.setattr(cp, "_RUN_IDENTITY", {})
+    task = TranscriptionTask(str(endpoint_case.audio))
+    cp.note_source_identity(task.file_path)
+    prior = dict(cp._RUN_IDENTITY)
+    task.clip_end = 1.5
+    tr._note_run_identity(task)
+    assert cp._RUN_IDENTITY == prior
+    assert all(cp._RUN_IDENTITY[key] is stamp for key, stamp in prior.items())

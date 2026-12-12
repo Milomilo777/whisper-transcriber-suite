@@ -1590,12 +1590,10 @@ def _current_backend_and_model() -> tuple[str, str]:
 def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | None = None) -> None:
     """Record the identity of the media this run starts on for its checkpoints.
 
-    Every route that can write a checkpoint calls this at run start (fresh
-    run, resume, language-model/alt-backend run). The identity cache is keyed
-    by path and lives as long as the worker, so a run that skipped this would
-    stamp its text with an EARLIER run's media identity.
+    A task owns its observation. In particular, clips never delete a
+    whole-file checkpoint, so process-wide entries would outlive each upload.
     """
-    identity = _checkpoint.note_source_identity(task.file_path, observed=observed)
+    identity = _checkpoint.note_source_identity(task.file_path, observed=observed, cache=False)
     try:
         task.source_identity = identity
         task.identity_noted = True

@@ -330,11 +330,12 @@ UNVERIFIABLE_PREFIX = "checkpoint identity cannot be verified"
 
 
 def note_source_identity(
-    source_path: str, *, observed: os.stat_result | None = None,
+    source_path: str, *, observed: os.stat_result | None = None, cache: bool = True,
 ) -> os.stat_result | None:
     """Remember the identity of the media a run starts on.
 
-    Call once at run start, before the first checkpoint write. The note is
+    Tasks hold the result themselves. Direct callers can cache the note
+    for later writes that omit the identity. The note is
     authoritative for the whole run: :func:`write_checkpoint` never replaces
     it, so media swapped in mid-run cannot relabel segments that came from
     the original. A failed stat DROPS any earlier note: it may belong to a
@@ -346,9 +347,11 @@ def note_source_identity(
     try:
         st = observed if observed is not None else os.stat(abs_path)
     except OSError:
-        _RUN_IDENTITY.pop(abs_path, None)
+        if cache:
+            _RUN_IDENTITY.pop(abs_path, None)
         return None
-    _RUN_IDENTITY[abs_path] = st
+    if cache:
+        _RUN_IDENTITY[abs_path] = st
     return st
 
 
