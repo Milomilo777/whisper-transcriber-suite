@@ -90,6 +90,22 @@ def test_successful_export_copies_complete_wav(save_case, existing):
     assert sorted(p.name for p in source.parent.iterdir()) == sorted([source.name, destination.name])
 
 
+def test_existing_export_replaced_during_staging_is_preserved(save_case, monkeypatch):
+    app, source, destination, logs, errors = save_case
+    previous_wav(destination)
+    copy = shutil.copyfile
+
+    def concurrent_copy(src, dst):
+        copy(src, dst)
+        source.replace(destination)
+
+    original = source.read_bytes()
+    monkeypatch.setattr(shutil, "copyfile", concurrent_copy)
+    tab._save(app)
+    assert destination.read_bytes() == original
+    assert errors and not logs
+
+
 def test_cancelled_export_does_not_touch_files(save_case, monkeypatch):
     app, source, destination, logs, errors = save_case
     original = source.read_bytes()

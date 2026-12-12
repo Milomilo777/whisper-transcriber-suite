@@ -1972,6 +1972,10 @@ def _play(app: Any) -> None:
 
 
 def _save(app: Any) -> None:
+    import shutil
+    from core._checkpoint import _strict_sync
+    from core.convert import _install_new_output
+
     path = app.vc_last_output
     if not path or not os.path.isfile(path):
         return
@@ -1985,10 +1989,6 @@ def _save(app: Any) -> None:
         return
     staging = None
     try:
-        import shutil
-        from core._checkpoint import _strict_sync
-        from core.convert import _install_new_output
-
         try:
             previous = os.lstat(dest)
         except FileNotFoundError:
