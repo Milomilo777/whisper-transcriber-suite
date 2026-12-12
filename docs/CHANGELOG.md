@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Leave files unchanged when Save cannot check whether they are links.
 - Keep duplicate cue warnings when only one copy has a line break.
 - Restore AI Tools and show the answer if the main window misses a completion callback.
 - Keep corrected word spacing in the playback caption.
