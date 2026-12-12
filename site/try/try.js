@@ -284,15 +284,21 @@ async function run() {
     finish();
     return;
   }
-  if (!worker) {
-    worker = new Worker(new URL('./try-worker.js?v=20261026b', import.meta.url), { type: 'module' });
-    worker.onmessage = onMessage;
-    worker.onerror = (e) => onMessage({ data: { type: 'error', message: e.message || t('the worker stopped') } });
-  }
   statusLine.textContent = t('Preparing the speech model…');
   files.clear();
   inBrowser = await modelCached(selectedModel);
-  worker.postMessage({ type: 'run', model: selectedModel, language, audio }, [audio.buffer]);
+  try {
+    if (!worker) {
+      worker = new Worker(new URL('./try-worker.js?v=20261026b', import.meta.url), { type: 'module' });
+      worker.onmessage = onMessage;
+      worker.onerror = (e) => onMessage({ data: { type: 'error', message: e.message || t('the worker stopped') } });
+    }
+    worker.postMessage({ type: 'run', model: selectedModel, language, audio }, [audio.buffer]);
+  } catch (e) {
+    if (worker) worker.terminate();
+    worker = null;
+    onMessage({ data: { type: 'error', message: e.message || t('the worker stopped') } });
+  }
 }
 
 async function modelCached(m) {

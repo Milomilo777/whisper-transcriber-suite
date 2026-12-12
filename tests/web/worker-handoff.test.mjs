@@ -16,6 +16,8 @@ for (const workerFailure of ['constructor', 'postMessage']) {
     const run = page.field('run');
     assert.equal(run.disabled, false);
     const [completion] = await Promise.allSettled([run.click()]);
+    assert.equal(page.field('file').disabled, false);
+    if (workerFailure === 'postMessage') assert.equal(page.workers[0].terminated, true);
     assert.deepEqual({
       runDisabled: run.disabled,
       removeDisabled: page.field('remove-models').disabled,
