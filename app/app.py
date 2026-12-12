@@ -14,7 +14,7 @@ from datetime import date
 from pathlib import Path
 from queue import Empty, Full, Queue
 from tkinter import filedialog, messagebox, ttk
-from typing import TYPE_CHECKING, Any, Callable, Literal, Mapping, TypeVar
+from typing import TYPE_CHECKING, Any, Callable, Literal, Mapping, NamedTuple, TypeVar
 
 import sv_ttk
 
@@ -829,7 +829,7 @@ def _clean_pasted_path(text: str) -> str:
     return cleaned
 
 
-def _media_files_in_folder(folder: str) -> list[str]:
+def _media_files_in_folder(folder: str, unreadable: list[str] | None = None) -> list[str]:
     """Top-level media files inside a dropped folder (sorted, stable order).
 
     Only the folder's own files are scanned — deliberately no recursion, so
@@ -842,6 +842,8 @@ def _media_files_in_folder(folder: str) -> list[str]:
     try:
         names = sorted(os.listdir(folder))
     except OSError:
+        if unreadable is not None:
+            unreadable.append(folder)
         return []
     out: list[str] = []
     for name in names:
@@ -849,6 +851,24 @@ def _media_files_in_folder(folder: str) -> list[str]:
         if os.path.isfile(full) and is_media_file(full):
             out.append(full)
     return out
+
+
+class _OpenedPaths(NamedTuple):
+    paths: list[str]
+    urls: list[str]
+    folders: list[str]
+    unsupported: list[str]
+    unreadable: list[str]
+    messages: list[str]
+
+
+def _report_unreadable(app: Any, paths: list[str]) -> None:
+    if paths:
+        names = ", ".join(os.path.basename(p) or p for p in paths[:5])
+        app.log(f"Not queued, could not read: {names}")
+        show_error(app, _("Cannot transcribe these files"),
+                   _("Could not check the files or folders.") + "\n" + names,
+                   detail="\n".join(paths))
 
 
 # --- About dialog content (pure, Tk-free, unit-testable) -------------------
@@ -5814,8 +5834,8 @@ class App(tk.Tk):
             task.output_formats = output_formats_for(task, self.app_config.get("output_formats"), project={})
             pending.append(task)
 
-        def collect() -> tuple[list[TranscriptionTask], list[str]]:
-            tasks, skipped = [], []
+        def collect() -> tuple[list[TranscriptionTask], list[str], list[str]]:
+            tasks, skipped, unreadable = [], [], []
             for task in pending:
                 path = task.file_path
                 if path and os.path.isfile(path):
@@ -5823,16 +5843,23 @@ class App(tk.Tk):
                         tasks.append(task)
                     else:
                         skipped.append(path)
-            return tasks, skipped
+                else:
+                    unreadable.append(path)
+            return tasks, skipped, unreadable
 
         self._run_input_check(collect, lambda result: self._prepare_batch(*result))
 
-    def _prepare_batch(self, tasks: list[TranscriptionTask], skipped: list[str]) -> None:
+    def _prepare_batch(
+        self, tasks: list[TranscriptionTask], skipped: list[str], unreadable: list[str],
+    ) -> None:
+        _report_unreadable(self, unreadable)
+        if self._closing:
+            return
         if skipped:
             names = ", ".join(os.path.basename(p) for p in skipped[:5])
             more = f" (+{len(skipped) - 5} more)" if len(skipped) > 5 else ""
             self.log(f"Not queued, not audio or video: {names}{more}")
-            if not tasks:
+            if not tasks and not unreadable:
                 show_error(
                     self, _("Cannot transcribe these files"),
                     _("None of the chosen files is audio or video."),
@@ -9805,12 +9832,29 @@ class App(tk.Tk):
         folder's media files) are queued, a URL goes to the Download tab,
         and anything unusable is reported in the log.
         """
+        if require_media:
+            def deliver(result: _OpenedPaths) -> None:
+                if self._closing:
+                    return
+                if not mac_native.ready_for_documents(self):
+                    self.after(mac_native.DRAIN_POLL_MS, lambda: deliver(result))
+                    return
+                App._accept_paths(self, result, empty_payload)
+
+            self._run_input_check(lambda: App._collect_paths(items, True), deliver)
+            return
+        App._accept_paths(self, App._collect_paths(items, False), empty_payload)
+
+    @staticmethod
+    def _collect_paths(items: list[str], require_media: bool) -> _OpenedPaths:
         from core.watcher import is_transcribable
 
         paths: list[str] = []
         urls: list[str] = []
         folders: list[str] = []
         unsupported: list[str] = []
+        messages: list[str] = []
+        unreadable: list[str] = []
         for item in items:
             s = item.strip()
             if not s:
@@ -9826,6 +9870,8 @@ class App(tk.Tk):
                     paths.append(local)
             elif local and os.path.isdir(local):
                 folders.append(local)
+            elif require_media and local and os.path.isabs(local):
+                unreadable.append(local)
             else:
                 # An unsupported scheme (ftp:, magnet:, smb:, …), a path
                 # that no longer exists, or plain text. Don't pretend it
@@ -9833,20 +9879,31 @@ class App(tk.Tk):
                 unsupported.append(s)
 
         for folder in folders:
-            found = _media_files_in_folder(folder)
+            found = _media_files_in_folder(folder, unreadable)
+            if folder in unreadable:
+                continue
             display = os.path.basename(folder.rstrip("\\/")) or folder
             if found:
                 paths.extend(found)
-                self.log(
+                messages.append(
                     f"Dropped folder {display}: queueing its "
                     f"{len(found)} media file(s)."
                 )
             else:
-                self.log(
+                messages.append(
                     f"Dropped folder {display} has no media files at its "
                     f"top level; nothing to queue."
                 )
 
+        return _OpenedPaths(paths, urls, folders, unsupported, unreadable, messages)
+
+    def _accept_paths(self, result: _OpenedPaths, empty_payload: bool) -> None:
+        paths, urls, folders, unsupported, unreadable, messages = result
+        for message in messages:
+            self.log(message)
+        _report_unreadable(self, unreadable)
+        if unreadable and self._closing:
+            return
         if urls and hasattr(self, "download_url_var"):
             self.download_url_var.set(urls[0])
             self.nb.select(self.t3)
@@ -9871,7 +9928,7 @@ class App(tk.Tk):
                 f"usable (e.g. {unsupported[0]}). Drop a media file, a "
                 f"folder of media files, or an http(s) URL."
             )
-        elif not paths and not urls and not folders and not empty_payload:
+        elif not paths and not urls and not folders and not unreadable and not empty_payload:
             # A non-empty payload that produced nothing actionable — e.g.
             # an empty selection. Without this the drop is a silent no-op
             # and the user can't tell what went wrong.

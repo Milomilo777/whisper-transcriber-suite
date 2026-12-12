@@ -1437,6 +1437,8 @@ def test_hub_flag_exists_before_the_first_event_loop_turn() -> None:
 
 def _open_paths_host(tmp_path: Any) -> types.SimpleNamespace:
     return types.SimpleNamespace(
+        _run_input_check=lambda work, done: done(work()), _start_ran=True,
+        grab_current=lambda: None, _closing=False,
         fv=types.SimpleNamespace(set=MagicMock()), nb=MagicMock(), t1=object(),
         log=MagicMock(), _bulk_enqueue=MagicMock(return_value=0))
 
