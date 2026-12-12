@@ -140,9 +140,16 @@ def model_dir() -> Path:
     return user_cache_dir() / "tts" / MODEL_NAME
 
 
+def _has_model_files(folder: Path) -> bool:
+    return all(path.is_file() and path.stat().st_size > 0
+               for path in (folder / _MODEL_FILE, folder / "voices.bin"))
+
+
 def is_downloaded() -> bool:
-    d = model_dir()
-    return (d / _MODEL_FILE).is_file() and (d / "voices.bin").is_file()
+    try:
+        return _has_model_files(model_dir())
+    except OSError:
+        return False
 
 
 def download(

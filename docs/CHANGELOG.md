@@ -104,6 +104,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Speech generation stops with a warning if a model download leaves too little free space for the recording.
 - The voice tab shows the current piece and time left again as soon as the speech model is ready.
 - Two windows downloading Kokoro for the first time no longer remove each other’s installation.
+- Kokoro downloads again if the saved model or voice table is empty.
 - Voice cloning keeps the confirmed recording even if the source changes before a job starts or resumes.
 - The Windows build check can no longer mistake an open copy for a successful launch or close that copy.
 - Quick start, Transcribe and Live now offer only spoken languages Whisper can use when a Whisper engine is selected.

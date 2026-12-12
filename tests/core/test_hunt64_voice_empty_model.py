@@ -11,3 +11,5 @@ def test_kokoro_rejects_empty_required_file(tmp_path, monkeypatch, damaged):
         (tmp_path / name).write_bytes(b"" if name == damaged else b"present")
     (tmp_path / "espeak-ng-data").mkdir()
     assert not tts_kokoro.is_downloaded()
+    (tmp_path / damaged).write_bytes(b"restored")
+    assert tts_kokoro.is_downloaded()
