@@ -64,7 +64,6 @@ from app.widgets.platform import (
 from app.widgets.tooltip import help_icon
 from core import segment_ops, subtitle_edit, subtitle_qc
 from core.media_types import MEDIA_EXTENSIONS
-from core.paths import path_key
 from core.search import find_folded_span, folded_contains
 from core.writers.base import MAX_SECONDS, coerce_seconds, karaoke_tokens_with_breaks, unwrapped_text, words_match_text
 
@@ -157,7 +156,7 @@ def _seg_words(seg: dict[str, Any]) -> list[Any]:
     return words if isinstance(words, list) else []
 
 
-# One viewer per transcript file, keyed by _viewer_key(json_path): two
+# One viewer per transcript file, keyed by its resolved path: two
 # viewers on one JSON would each save their own copy, the last one winning.
 _OPEN_VIEWERS: dict[str, "TranscriptViewer"] = {}
 # Viewers whose export rebuild is (or was) running, kept even after the window is closed:
@@ -176,12 +175,36 @@ def _bilingual_lang_slug(lang: str) -> str:
     return re.sub(r"[\W_]+", "-", lang).strip("-").lower() or "translated"
 
 
-def _viewer_key(json_path: str) -> str:
-    # One viewer per file: macOS volumes ignore case like Windows ones, which normcase alone misses.
+def _viewer_path(json_path: str) -> str:
+    """Register the actual spelling even if a later attribute read fails."""
     try:
-        return path_key(json_path)
+        return os.path.realpath(json_path)
     except (OSError, ValueError):
-        return os.path.normcase(os.path.abspath(json_path))
+        return os.path.abspath(json_path)
+
+
+def _viewer_key(json_path: str) -> str:
+    from core.paths import path_key, same_existing_file
+
+    resolved = _viewer_path(json_path)
+    if resolved in _OPEN_VIEWERS or sys.platform not in ("darwin", "win32"):
+        return resolved
+    if not _OPEN_VIEWERS and not os.path.isfile(resolved):
+        try:
+            return path_key(resolved)
+        except (OSError, ValueError):
+            return resolved
+    # Case and Unicode policies can differ between volumes on the same
+    # machine. Reuse an alternate spelling only when the file agrees.
+    folded = unicodedata.normalize("NFC", resolved).casefold()
+    for key in _OPEN_VIEWERS:
+        if unicodedata.normalize("NFC", key).casefold() == folded:
+            try:
+                if same_existing_file(key, resolved):
+                    return key
+            except OSError:
+                continue
+    return resolved
 
 
 _file_stamp = viewer_exports.file_stamp
@@ -1009,7 +1032,7 @@ class TranscriptViewer(tk.Toplevel):
 
         # Registered last: a window that failed half-way is never the one
         # open_viewer brings forward.
-        self._registry_key = _viewer_key(json_path)
+        self._registry_key = _viewer_path(json_path)
         _OPEN_VIEWERS[self._registry_key] = self
 
     # -- widgets ---------------------------------------------------------

@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Open case-distinct transcripts in separate windows when they are different files.
 - Keep transcripts with oversized timestamps readable and allow corrections in the timestamp editor.
 - Find Subtitle Edit in custom installation folders containing .exe in their names.
 - Flag cues made entirely of invisible marks and prevent manual splits from creating them.
