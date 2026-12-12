@@ -795,7 +795,7 @@ def _try_load_vlc() -> tuple[Any, str]:
         return None, _vlc_start_failed_hint(sys.platform)
 
 
-def _set_segment_text(seg: dict[str, Any], text: str) -> None:
+def _set_segment_text(seg: dict[str, Any], text: str, *, keep_wrap: bool = False) -> None:
     """Replace a segment's text and drop a word list it no longer matches.
 
     The per-word list (karaoke timing, confidence colours) describes the
@@ -803,9 +803,14 @@ def _set_segment_text(seg: dict[str, Any], text: str) -> None:
     word-level exports would bring the corrected-away words back, so it is
     removed unless it still spells the new text.
     """
+    had_wrap = keep_wrap and _seg_text(seg, subtitle=True) != _seg_text(seg)
     seg.pop("unspaced_break", None)
     seg.pop("hangul_continuation", None)
     seg["text"] = text
+    if had_wrap and text.count("\n") == 1 and "\r" not in text:
+        left, right = text.split("\n")
+        if left.strip() and right.strip() and not left[-1].isspace() and not right[0].isspace():
+            seg["unspaced_break"] = {"offset": len(left.lstrip()), "edge": left[-1] + right[0]}
     if "words" in seg and not words_match_text(seg):
         del seg["words"]
 
@@ -2702,14 +2707,17 @@ class TranscriptViewer(tk.Toplevel):
         self._flagged_indices = []
         self._hover_y = None
         self._flag_item = ""
-        query = _cue_row_text(self.search_var.get() if hasattr(self, "search_var") else "")
+        raw_query = self.search_var.get() if hasattr(self, "search_var") else ""
+        query = _cue_row_text(raw_query)
         active_idx = self._active_segment_idx
         for idx, seg in enumerate(self.segments):
             row_text = _cue_row_text(_seg_text(seg))
             speaker = _seg_text(seg, "speaker").strip()
             # Folded like the global search: a half-space, Arabic kaf/yeh,
             # vowel marks, digit styles and case do not hide a match.
-            if query and not (folded_contains(row_text, query) or folded_contains(speaker, query)):
+            if query and not (folded_contains(row_text, query) or folded_contains(speaker, query)
+                              or (("\r" in raw_query or "\n" in raw_query)
+                                  and folded_contains(_cue_row_text(_seg_text(seg, subtitle=True)), query))):
                 continue
             self.filtered_indices.append(idx)
             # Confidence colour, suspect / timing backgrounds and the script
@@ -3106,15 +3114,15 @@ class TranscriptViewer(tk.Toplevel):
         self._restore_edit(redo=True)
 
     def _apply_cue_text(self, index: int, text: str, label: str) -> None:
-        if text == _seg_text(self.segments[index]):
+        if text == _seg_text(self.segments[index], subtitle=True):
             return
         segments = self.segments.copy()
         segments[index] = segments[index].copy()
-        _set_segment_text(segments[index], text)
+        _set_segment_text(segments[index], text, keep_wrap=True)
         self._apply_edit(segments, label)
 
     def _edit_cue_text(self, index: int) -> None:
-        dialog = EditCueDialog(self, _seg_text(self.segments[index]))
+        dialog = EditCueDialog(self, _seg_text(self.segments[index], subtitle=True))
         if dialog.result is not None:
             self._apply_cue_text(index, dialog.result, _("Edit cue text"))
 
@@ -3138,7 +3146,7 @@ class TranscriptViewer(tk.Toplevel):
                 and (visible is None or (index in visible and index + 1 in visible)))
 
     def _join_next(self, index: int) -> None:
-        if not self._can_join_next(index):
+        if not TranscriptViewer._can_join_next(self, index):
             return
         try:
             joined = segment_ops.join_viewer_cues(self.segments[index], self.segments[index + 1])
@@ -4461,6 +4469,22 @@ def _cue_matches(
         yield span if offsets is None else (offsets[span[0]], offsets[span[1]])
 
 
+def _segment_matches(
+    seg: dict[str, Any], needle: str, start: int, exact: bool,
+) -> Iterator[tuple[int, int]]:
+    """Map a folded match back to a cue with a generated zero-space wrap."""
+    raw = _seg_text(seg, subtitle=True)
+    flat = _seg_text(seg)
+    if exact or raw == flat or "\r" in needle or "\n" in needle:
+        yield from _cue_matches(raw, needle, start, exact)
+        return
+    split = raw.index("\n")
+    # A match starting at the break starts after the LF. One ending at
+    # that same offset ends before it. Only a crossing match consumes it.
+    for begin, end in _cue_matches(flat, needle, start - int(start > split), False):
+        yield begin + int(begin >= split), end + int(end > split)
+
+
 class FindReplaceDialog(tk.Toplevel):
     """Compact Ctrl+F dialog.
 
@@ -4566,9 +4590,8 @@ class FindReplaceDialog(tk.Toplevel):
         n = len(segments)
         start_idx = 0
         if 0 <= self.last_match_idx < n:
-            m = self._search(
-                _seg_text(segments[self.last_match_idx]), needle, self.last_match_pos + 1
-            )
+            m = next(_segment_matches(segments[self.last_match_idx], needle,
+                                      self.last_match_pos + 1, self.case_var.get()), None)
             if m is not None:
                 self.last_match_pos = m[0]
                 self._reveal(self.last_match_idx)
@@ -4576,7 +4599,7 @@ class FindReplaceDialog(tk.Toplevel):
             start_idx = self.last_match_idx + 1
         for offset in range(n):
             idx = (start_idx + offset) % n
-            m = self._search(_seg_text(segments[idx]), needle)
+            m = next(_segment_matches(segments[idx], needle, 0, self.case_var.get()), None)
             if m is not None:
                 self.last_match_idx = idx
                 self.last_match_pos = m[0]
@@ -4630,9 +4653,9 @@ class FindReplaceDialog(tk.Toplevel):
             if not self.find_next():
                 return
         seg = segments[self.last_match_idx]
-        text = _seg_text(seg)
+        text = _seg_text(seg, subtitle=True)
         pos = max(0, self.last_match_pos)
-        m = self._search(text, needle, pos)
+        m = next(_segment_matches(seg, needle, pos, self.case_var.get()), None)
         if m is None or m[0] != pos:
             # The text changed since the match was found: find it again.
             self.find_next()
@@ -4654,11 +4677,17 @@ class FindReplaceDialog(tk.Toplevel):
         count = 0
         segments = self.viewer.segments.copy()
         for index, seg in enumerate(self.viewer.segments):
-            text = _seg_text(seg)
-            new_text = self._safe_replace(text, needle, replacement, case_sensitive)
+            text = _seg_text(seg, subtitle=True)
+            parts = []
+            last = 0
+            for begin, end in _segment_matches(seg, needle, 0, case_sensitive):
+                parts.extend((text[last:begin], replacement))
+                last = end
+            parts.append(text[last:])
+            new_text = "".join(parts)
             if new_text != text:
                 segments[index] = seg.copy()
-                _set_segment_text(segments[index], new_text)
+                _set_segment_text(segments[index], new_text, keep_wrap=True)
                 count += 1
         if count:
             self._forget_match()

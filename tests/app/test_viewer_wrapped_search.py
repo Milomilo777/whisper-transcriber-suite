@@ -94,3 +94,41 @@ def test_wrapped_replace_folds_spelling_and_does_not_reflow_other_text():
     assert replace("a\r\nb a b", "a b", "x", True) == "a\r\nb x"
     assert replace("a\r\nb a b", "a\r\nb", "x", False) == "x x"
     assert replace("a\r\nb a b", "a\r\nb", "x", True) == "x a b"
+
+
+@pytest.mark.parametrize("all_matches", [True, False])
+@pytest.mark.parametrize(("needle", "replacement", "expected"), [
+    ("行く", "帰る", "北駅\nに帰る"),
+    ("北", "南西", "南西駅\nに行く"),
+    ("駅に", "口へ", "北口へ行く"),
+    ("駅\r\nに", "側へ", "北側へ行く"),
+])
+def test_replace_preserves_unmatched_zero_space_wraps(
+    tmp_path, monkeypatch, all_matches, needle, replacement, expected,
+):
+    from core.writers import srt, txt
+
+    path = tmp_path / "wrapped.json"
+    cue = {"text": "北駅に行く", "start": 0, "end": 4}
+    wrapped = subtitle_qc.apply_line_break([cue], 0, ("北駅", "に行く"))
+    path.write_text(json_writer.write(wrapped), encoding="utf-8")
+    dialog = tv.FindReplaceDialog.__new__(tv.FindReplaceDialog)
+    dialog.viewer = _open_viewer(path)
+    dialog.find_var = SimpleNamespace(get=lambda: needle)
+    dialog.replace_var = SimpleNamespace(get=lambda: replacement)
+    dialog.case_var = SimpleNamespace(get=lambda: False)
+    dialog._reveal = lambda idx: None
+    dialog._forget_match()
+    monkeypatch.setattr(tv.messagebox, "showinfo", lambda *a, **k: None)
+    monkeypatch.setattr(tv, "notify", lambda *a: None)
+    if all_matches:
+        dialog.replace_all()
+    else:
+        assert dialog.find_next()
+        dialog.replace_current()
+    dialog.viewer._save_changes()
+    saved = json.loads(path.read_bytes())
+    assert saved[0]["text"] == expected
+    assert expected in srt.write(saved)
+    assert txt.write(saved).strip() == expected.replace("\n", "")
+    assert not list(tv._segment_matches(wrapped[0], "駅に", 0, True))
