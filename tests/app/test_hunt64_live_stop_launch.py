@@ -40,6 +40,7 @@ def test_stop_thread_failure_does_not_leave_capture_running(tmp_path, monkeypatc
     except RuntimeError as exc:
         assert "can't start new thread" in str(exc)
     assert failed
+    assert mic._stop_event.is_set(), "Stop must reach capture on the first press"
     if session.is_running():
         app._live_stop_at = 0.0
         monkeypatch.setattr(live_tab, "_STOP_DEBOUNCE_S", 0.0)
@@ -47,3 +48,4 @@ def test_stop_thread_failure_does_not_leave_capture_running(tmp_path, monkeypatc
     for callback in posted:
         callback()
     assert not session.is_running(), "The recorder never received Stop"
+    assert app.live_session is None

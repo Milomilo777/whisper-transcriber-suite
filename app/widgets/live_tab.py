@@ -1143,9 +1143,7 @@ def _started(app: Any, transcriber: Any, session: Any) -> None:
             kept = _finish_recording(session, keep)
             app.post_to_main(lambda: _stopped(app, kept))
 
-        import threading
-
-        threading.Thread(target=worker, name="live-start-cancel", daemon=True).start()
+        _launch_stop(app, session, worker, "live-start-cancel")
         return
 
     app.live_transcriber = transcriber
@@ -1252,9 +1250,27 @@ def _stop(app: Any) -> None:
         kept = _finish_recording(session, keep)
         app.post_to_main(lambda: _stopped(app, kept))
 
-    import threading
+    _launch_stop(app, session, worker, "live-stop")
 
-    threading.Thread(target=worker, name="live-stop", daemon=True).start()
+
+def _launch_stop(app: Any, session: Any, worker: Callable[[], None], name: str) -> None:
+    try:
+        threading.Thread(target=worker, name=name, daemon=True).start()
+    except RuntimeError:
+        # Even without another thread the recorder must receive Stop now.
+        # Wait for the decoder by polling so a long backlog cannot freeze Tk.
+        logger.exception("Could not start the live stop thread")
+        session.stop_capture()
+
+        def finish_when_drained() -> None:
+            if app.live_session is not session:
+                return
+            if session.wait_drained(timeout=0):
+                worker()  # stop_capture and wait_drained are idempotent
+            else:
+                app.after(_POLL_MS, finish_when_drained)
+
+        finish_when_drained()
 
 
 def _discard_rest(app: Any, session: Any, transcriber: Any) -> None:
