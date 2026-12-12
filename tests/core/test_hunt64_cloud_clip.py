@@ -2,13 +2,16 @@
 
 import wave
 
+import pytest
+
 from core import config, transcriber as tr
 from core.backends.base import LanguageInfo
 from core.backends.cloud_stt import plan_chunks
 from core.task import TranscriptionTask
 
 
-def test_clip_past_eof_counts_only_available_audio(tmp_path, monkeypatch):
+@pytest.mark.parametrize("source_duration", [70.0, 0.0, 1200.0])
+def test_clip_past_eof_counts_only_available_audio(tmp_path, monkeypatch, source_duration):
     source = tmp_path / "talk.wav"
     tail = tmp_path / "slice.wav"
     for path, seconds in ((source, 70), (tail, 60)):
@@ -27,7 +30,7 @@ def test_clip_past_eof_counts_only_available_audio(tmp_path, monkeypatch):
 
     monkeypatch.setattr(tr, "config", {"transcribe_backend": "cloud_stt"})
     monkeypatch.setattr(tr._checkpoint, "partials_dir", lambda: tmp_path)
-    monkeypatch.setattr(tr, "_prepare_transcription_audio", lambda *args: 70.0)
+    monkeypatch.setattr(tr, "_prepare_transcription_audio", lambda *args: source_duration)
     monkeypatch.setattr(tr, "_slice_audio_from", lambda *args, **kwargs: str(tail))
     monkeypatch.setattr(tr, "_run_post_pipeline", lambda *args: 0)
     monkeypatch.setattr(config, "update_config", lambda update: update(totals))
@@ -38,4 +41,5 @@ def test_clip_past_eof_counts_only_available_audio(tmp_path, monkeypatch):
     tr._transcribe_via_alt_backend("cloud_stt", task, None, None, None, backend=Backend())
 
     assert task._audio_end == 70.0
+    assert not tail.exists()
     assert (chunks, totals["cloud_stt_minutes_used"]) == ([(0.0, 60.0)], 1.0)

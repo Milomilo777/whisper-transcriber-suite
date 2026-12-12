@@ -4525,12 +4525,12 @@ def _transcribe_via_alt_backend(
                 f"{backend_name} backend: {e}"
             ) from e
         transcribe_path = slice_to_clean
-        # Progress + duration now measure the slice, not the whole file.
-        duration = (
-            clip_end_s - clip_start_s
-            if clip_end_s > clip_start_s
-            else max(0.0, duration - clip_start_s)
-        )
+        # Bound the estimate by known source length until the decoded
+        # slice supplies its own extent below.
+        estimated_end = duration
+        if clip_end_s > clip_start_s:
+            estimated_end = min(duration, clip_end_s) if duration > 0 else clip_end_s
+        duration = max(0.0, estimated_end - clip_start_s)
 
     # Noise hurts every engine, not just faster-whisper — whisper.cpp and
     # the cloud backends get the same pre-process.
@@ -4541,6 +4541,10 @@ def _transcribe_via_alt_backend(
         log_cb=log_cb,
     )
     _remember_audio_end(task, transcribe_path, offset=clip_start_s if is_clipped else 0.0)
+    if is_clipped and task._audio_end is not None:
+        # The backend chunk plan, speed and local usage all need the same
+        # span, even if the requested end was well beyond the last frame.
+        duration = max(0.0, task._audio_end - clip_start_s)
 
     from .backends.base import PartialResultError
 

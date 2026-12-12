@@ -200,6 +200,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep Live Stop working when the window is too busy to receive the startup notification.
 - Keep another window’s Live transcript when an exit autosave cannot create its file.
 - Keep replacement recordings, edited journals and unrelated WAVs when saving a stopped Live session.
+- Plan cloud requests and count local usage from the audio actually available when a clip extends past the end of a recording.
 - Retry a missed worker result or error after a temporary pipe failure so the desktop can finish the job.
 - Keep the queue moving when a background library prints a message without a final newline just before a worker starts or finishes.
 - Keep the first transcription if the audio file changes while checking for skipped speech.
