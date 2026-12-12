@@ -413,6 +413,13 @@ def _rejected(state: Mapping[str, Any], fingerprint: list[int] | None) -> bool:
     )
 
 
+def _comparison_path(bundled: str) -> str:
+    """A source Mac can have a PATH command alongside an installed folder."""
+    if _is_macos() and not os.path.isabs(bundled):
+        return shutil.which(bundled) or bundled
+    return bundled
+
+
 def choose_path(bundled: str, cached: Path, state: Mapping[str, Any]) -> str:
     """The newer of the bundled and the cached copy; the bundled one if in doubt.
 
@@ -430,12 +437,13 @@ def choose_path(bundled: str, cached: Path, state: Mapping[str, Any]) -> str:
     cached_v = _as_version(rec.get("version"))
     if not cached_v:
         return bundled
-    if os.path.isabs(bundled) and os.path.isfile(bundled):
+    comparison = _comparison_path(bundled)
+    if os.path.isabs(comparison) and os.path.isfile(comparison):
         brec = state.get("bundled")
         if (
             not isinstance(brec, dict)
-            or brec.get("path") != _norm(bundled)
-            or brec.get("fingerprint") != _fingerprint(bundled)
+            or brec.get("path") != _norm(comparison)
+            or brec.get("fingerprint") != _fingerprint(comparison)
         ):
             return bundled
         bundled_v = _as_version(brec.get("version"))
@@ -470,7 +478,7 @@ def refresh_state(*, version_of: VersionOf | None = None) -> dict[str, Any]:
                 state[key] = previous[key]
         if isinstance(previous.get("onedir_retired"), list):
             state["onedir_retired"] = previous["onedir_retired"]
-        bundled = bundled_binary("yt-dlp")
+        bundled = _comparison_path(bundled_binary("yt-dlp"))
         if os.path.isabs(bundled) and os.path.isfile(bundled):
             fingerprint = _fingerprint(bundled)
             version = ask(bundled) or _known_version(
@@ -542,7 +550,7 @@ def refresh_state_if_stale(*, version_of: VersionOf | None = None) -> bool:
         return False
     rec = state.get("cached")
     stale = not isinstance(rec, dict) or rec.get("fingerprint") != fingerprint
-    bundled = bundled_binary("yt-dlp")
+    bundled = _comparison_path(bundled_binary("yt-dlp"))
     if os.path.isabs(bundled) and os.path.isfile(bundled):
         brec = state.get("bundled")
         stale = stale or (
@@ -1429,6 +1437,7 @@ def _install_locked(
         installed_v: tuple[int, ...] = ()
         if previous is not None and (folder / previous["dir"] / ONEDIR_EXE).is_file():
             installed_v = version_of(str(folder / previous["dir"] / ONEDIR_EXE))
+        bundled = _comparison_path(bundled)
         bundled_v = version_of(bundled)
         have = max(installed_v, bundled_v)
         latest = _tag_version(tag)
