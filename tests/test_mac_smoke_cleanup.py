@@ -52,6 +52,15 @@ def test_early_exit_requests_no_process_stop(failed_media_setup):
     assert not stops.exists()
 
 
+def test_smoke_gui_cleanup_targets_only_the_private_copy():
+    source = (Path(__file__).resolve().parents[1] / SCRIPT).read_text(encoding="utf-8")
+    assert "pkill" not in source and "pgrep" not in source
+    assert 'GUI_APP="$WORK/Whisper Transcriber Suite.app"' in source
+    assert 'cp -R "$APP" "$GUI_APP"' in source
+    assert 'open -n --env "WTS_PROFILE_DIR=$WTS_PROFILE_DIR" "$GUI_APP"' in source
+    assert 'stop "$GUI_BIN" "$GUI_STARTED" "$RECEIPT"' in source
+
+
 def test_failed_backup_does_not_restore_empty_file(tmp_path):
     config = tmp_path / "Library/Application Support/WhisperTranscriberSuite/config.json"
     config.parent.mkdir(parents=True)

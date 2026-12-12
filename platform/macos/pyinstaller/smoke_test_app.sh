@@ -35,11 +35,28 @@ export WTS_PROFILE_DIR="$WORK/profile"
 LOG_DIR="$WTS_PROFILE_DIR/logs"
 fail=0
 
+GUI_APP="$WORK/Whisper Transcriber Suite.app"
+GUI_BIN="$GUI_APP/Contents/MacOS/Whisper Transcriber Suite"
+PROOF="$REPO/platform/macos/pyinstaller/copied_gui_process.py"
+RECEIPT="$WORK/gui-processes.json"
+GUI_STARTED=""
+stop_gui() {
+  [ -n "$GUI_STARTED" ] || return 0
+  if [ ! -f "$RECEIPT" ]; then
+    "$PY" "$PROOF" capture "$GUI_BIN" "$GUI_STARTED" "$RECEIPT" || [ "$?" = 1 ] || return 1
+  fi
+  "$PY" "$PROOF" stop "$GUI_BIN" "$GUI_STARTED" "$RECEIPT" || return 1
+  GUI_STARTED=""
+}
+
 cleanup() {
-  pkill -f "$APP/Contents/MacOS/" 2>/dev/null || true
+  if ! stop_gui; then
+    echo "FAIL GUI cleanup unresolved, preserving $WORK" >&2
+    return 1
+  fi
   rm -rf "$WORK"
 }
-trap cleanup EXIT
+trap 'cleanup || exit 1' EXIT
 
 echo "== 1. test media (say + bundled ffmpeg)"
 SENTENCE="The quick brown fox jumps over the lazy dog. Whisper Transcriber Suite is now running on a Mac."
@@ -96,8 +113,12 @@ for media in sample.wav sample.mp4; do
 done
 
 echo "== 4. GUI launch through LaunchServices"
+# The original bundle may already be open or launch again during the check.
+"$PY" "$PROOF" preflight
+cp -R "$APP" "$GUI_APP"
 before="$(grep -c 'App startup' "$LOG_DIR/app.log" 2>/dev/null || true)"
-open -n --env "WTS_PROFILE_DIR=$WTS_PROFILE_DIR" "$APP"
+GUI_STARTED="$("$PY" -c 'import time; print(time.time())')"
+open -n --env "WTS_PROFILE_DIR=$WTS_PROFILE_DIR" "$GUI_APP"
 ok=0
 for _ in $(seq 1 90); do
   now="$(grep -c 'App startup' "$LOG_DIR/app.log" 2>/dev/null || true)"
@@ -105,13 +126,13 @@ for _ in $(seq 1 90); do
   sleep 1
 done
 sleep 5
-if [ "$ok" = 1 ] && pgrep -f "$APP/Contents/MacOS/" >/dev/null; then
+if [ "$ok" = 1 ] && "$PY" "$PROOF" capture "$GUI_BIN" "$GUI_STARTED" "$RECEIPT"; then
   echo "OK   GUI started and is still running"
 else
   echo "FAIL GUI did not start (or died)"; tail -30 "$LOG_DIR/app.log" 2>/dev/null || true; fail=1
 fi
 grep -iE "Traceback|ERROR" "$LOG_DIR/app.log" 2>/dev/null | tail -5 || true
-pkill -f "$APP/Contents/MacOS/" 2>/dev/null || true
+stop_gui
 
 echo "== 5. runtime-resolved yt-dlp/ffmpeg/deno: real download + merge (Contents/MacOS/bin)"
 for _n in yt-dlp ffmpeg deno; do
