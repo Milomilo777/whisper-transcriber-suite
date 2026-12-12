@@ -87,7 +87,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The six-second voice sample stops recording on time even when the window is busy.
 - Voice cloning records permission for the clips used to prepare speech even if the original files change during generation.
 - Voice permission records stay readable when the previous log entry lacks a final newline.
-- Resume and finished-file offers now detect a different recording of the same length in newly saved speech jobs.
+- Resume and finished-file offers detect substituted recordings in newly saved speech jobs, even when the duration matches.
 - When the disk fills, the speech progress notice counts only pieces that Resume can recover.
 - Long speech jobs can now save progress on drives that do not support file sync.
 - Text and speed stay fixed while the speech estimate is prepared, so Start speaks the draft shown.

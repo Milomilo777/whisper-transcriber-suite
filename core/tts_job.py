@@ -265,20 +265,24 @@ def _wav_frames(path: Path) -> "tuple[int, tuple[int, int, int]]":
         return w.getnframes(), (w.getnchannels(), w.getsampwidth(), w.getframerate())
 
 
-def _wav_complete(path: Path, frames: int, digest: str = "") -> bool:
-    """True when the WAV at *path* says it holds *frames* frames and its
-    last frame is really on disk (a write lost to a crash or power cut
-    leaves the header claiming more than the file holds)."""
+def _complete_wav_frames(path: Path) -> int:
+    """Check the header against the last frame before trusting the length."""
     try:
         with wave.open(str(path), "rb") as w:
-            if w.getnframes() != frames or frames <= 0:
-                return False
+            frames = w.getnframes()
+            if frames <= 0:
+                return 0
             w.setpos(frames - 1)
             if len(w.readframes(1)) != w.getnchannels() * w.getsampwidth():
-                return False
-        return digest == "" or synthetic_audio.sha256_file(path) == digest
+                return 0
+            return frames
     except (FileNotFoundError, EOFError, wave.Error):
-        return False
+        return 0
+
+
+def _wav_complete(path: Path, frames: int, digest: str = "") -> bool:
+    return (frames > 0 and _complete_wav_frames(path) == frames
+            and (digest == "" or synthetic_audio.sha256_file(path) == digest))
 
 
 def has_speech(text: str) -> bool:
@@ -494,26 +498,28 @@ class Job:
         except ValueError as e:
             logger.warning("Ignoring an unreadable job marker %s: %s", self.finished_path, e)
             return False
+        if (not isinstance(data, dict) or data.get("version") != _PROGRESS_VERSION
+                or data.get("key") != self.key or not self._matches_split(data.get("pieces"))):
+            return False
         try:
-            ok = (isinstance(data, dict) and data.get("version") == _PROGRESS_VERSION
-                  and data.get("key") == self.key
-                  and self._matches_split(data.get("pieces"))
-                  and _wav_complete(self.output_path, int(data["frames"])))
-            seconds = float(data["audio_seconds"]) if ok else 0.0
+            frames = int(data["frames"])
+            seconds = float(data["audio_seconds"])
         except (KeyError, TypeError, ValueError):
             return False
-        if ok:
-            self._revision = str(data.get("revision", ""))
-            if "sha256" in data:
-                actual = synthetic_audio.sha256_file(self.output_path)
-                if actual != data["sha256"]:
-                    # Do not silently overwrite an unrelated intact recording.
-                    self._revision += ":" + actual
-                    self.output_changed = True
-                    return False
-            self.finished = True
-            self.finished_audio_seconds = seconds
-        return ok
+        actual_frames = _complete_wav_frames(self.output_path)
+        if not actual_frames:
+            return False
+        self._revision = str(data.get("revision", ""))
+        if actual_frames != frames or "sha256" in data:
+            actual = synthetic_audio.sha256_file(self.output_path)
+            if actual_frames != frames or actual != data.get("sha256"):
+                # A valid recording of another length is not a truncated write.
+                self._revision += ":" + actual
+                self.output_changed = True
+                return False
+        self.finished = True
+        self.finished_audio_seconds = seconds
+        return True
 
     def _load(self) -> None:
         """Take over the finished pieces of an earlier run of this job. A

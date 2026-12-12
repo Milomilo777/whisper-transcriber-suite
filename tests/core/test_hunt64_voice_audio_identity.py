@@ -9,10 +9,10 @@ from core import synthetic_audio, tts_job
 from tests.core.test_tts_job import FakeEngine, _open
 
 
-def _replace_audio(path):
+def _replace_audio(path, extra_frames=0):
     with wave.open(str(path), "rb") as source:
         params = source.getparams()
-    replacement = b"\x34\x12" * params.nframes
+    replacement = b"\x34\x12" * (params.nframes + extra_frames)
     with wave.open(str(path), "wb") as target:
         target.setparams(params)
         target.writeframes(replacement)
@@ -33,12 +33,13 @@ def test_resume_does_not_splice_an_unrelated_take(tmp_path, monkeypatch):
         assert joined.readframes(len(wrong) // 2) != wrong
 
 
-def test_finished_offer_rejects_an_unrelated_take(tmp_path, monkeypatch):
+@pytest.mark.parametrize("extra_frames", [0, -1, 1])
+def test_finished_offer_rejects_an_unrelated_take(tmp_path, monkeypatch, extra_frames):
     monkeypatch.setitem(tts_job.PIECE_CHARS, "kokoro", 60)
     job = _open(tmp_path)
     tts_job.run(job, FakeEngine())
     assert _open(tmp_path).finished
-    _replace_audio(job.output_path)
+    _replace_audio(job.output_path, extra_frames)
     changed = _open(tmp_path)
     assert not changed.finished
     previous = job.output_path.read_bytes()
