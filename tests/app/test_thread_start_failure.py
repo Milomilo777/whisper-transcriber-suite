@@ -97,6 +97,22 @@ def test_server_stop_thread_failure_restores_the_running_toggle(monkeypatch) -> 
     assert logs
 
 
+def test_running_web_access_survives_an_inner_stop_failure(monkeypatch) -> None:
+    def fail():
+        raise RuntimeError("no shutdown thread")
+
+    handle = SimpleNamespace(is_running=lambda: True, stop=fail)
+    toggle = _Btn()
+    fake = SimpleNamespace(
+        _server_handle=handle, _server_busy=False, server_toggle_btn=toggle, server_open_btn=_Btn(),
+        server_status_var=_Var(""), log=lambda message: None, post_to_main=lambda fn: fn(),
+    )
+    monkeypatch.setattr("threading.Thread", lambda target, **kw: SimpleNamespace(start=target))
+    App._stop_server_async(fake)
+    assert fake._server_handle is handle and not fake._server_busy
+    assert toggle.calls[-1] == {"text": "Stop web access", "state": "normal"}
+
+
 def test_deno_install_thread_failure_releases_the_button(monkeypatch) -> None:
     _cant_start(monkeypatch)
     logs: list[str] = []

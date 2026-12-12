@@ -7513,15 +7513,24 @@ class App(tk.Tk):
         self.server_toggle_btn.config(state="disabled")
         self.server_status_var.set(_("Stopping..."))
 
+        def _still_running() -> None:
+            self._server_busy = False
+            self.server_toggle_btn.config(text=_("Stop web access"), state="normal")
+            self.server_open_btn.config(state="normal")
+            self.server_status_var.set(_("Running on this computer."))
+            self.log("Could not stop web access. It is still running. Try again.")
+
         def _work() -> None:
             try:
                 if handle is not None:
                     handle.stop()
             except Exception:  # noqa: BLE001
                 logger.exception("Web / LAN server failed to stop cleanly")
-            finally:
-                self._server_handle = None
-                self.post_to_main(self._on_server_stopped)
+                if handle is not None and handle.is_running():
+                    self.post_to_main(_still_running)
+                    return
+            self._server_handle = None
+            self.post_to_main(self._on_server_stopped)
 
         try:
             _t.Thread(target=_work, name="server-stop", daemon=True).start()

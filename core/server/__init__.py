@@ -752,14 +752,22 @@ class ServerHandle:
             server = self._server
             manager = self._manager
             thread = self._thread
+            shutdown_thread = None
+            if server is not None:
+                try:
+                    shutdown_thread = threading.Thread(
+                        target=server.shutdown, name="server-shutdown", daemon=True,
+                    )
+                    shutdown_thread.start()
+                except Exception:
+                    # Nothing has stopped. Keep the handles for a later retry.
+                    if manager is not None:
+                        manager.abandon_stop()
+                    raise
             self._server = None
             self._manager = None
             self._thread = None
-        if server is not None:
-            shutdown_thread = threading.Thread(
-                target=server.shutdown, name="server-shutdown", daemon=True,
-            )
-            shutdown_thread.start()
+        if server is not None and shutdown_thread is not None:
             shutdown_thread.join(timeout=timeout)
             if shutdown_thread.is_alive():
                 logger.warning(

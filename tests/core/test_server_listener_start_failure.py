@@ -26,3 +26,23 @@ def test_listener_thread_start_failure_releases_server_and_worker(monkeypatch):
     listener.server_close.assert_called_once()
     assert not handle.is_running()
     assert handle._manager is handle._server is handle._thread is None
+
+
+def test_shutdown_thread_failure_keeps_listener_and_admission_for_retry(monkeypatch):
+    handle = server.ServerHandle(load_model=False)
+    handle._manager = worker = Mock()
+    handle._server = listener = Mock()
+    handle._thread = running = Mock()
+    running.is_alive.return_value = True
+    shutdown = Mock()
+    shutdown.start.side_effect = [RuntimeError("no thread"), None]
+    shutdown.is_alive.return_value = False
+    monkeypatch.setattr(server, "threading", SimpleNamespace(Thread=Mock(return_value=shutdown)))
+    with pytest.raises(RuntimeError, match="no thread"):
+        handle.stop()
+    assert handle.is_running()
+    worker.abandon_stop.assert_called_once()
+    handle.stop()
+    listener.server_close.assert_called_once()
+    worker.stop.assert_called_once()
+    assert not handle.is_running()
