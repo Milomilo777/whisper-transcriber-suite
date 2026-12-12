@@ -48,6 +48,9 @@ def write(segments: list[dict], audio_path: str = "", *, preserve_metadata: bool
             "end": max(start, _safe_float(seg.get("end", start), start)),
             "text": ("" if raw_text is None else str(raw_text)).strip(),
         }
+        for key in ("space_before", "space_after"):
+            if seg.get(key) is True:
+                item[key] = True
         if "unspaced_break" in seg and isinstance(raw_text, str) and unwrapped_text(seg) != raw_text:
             marker = seg["unspaced_break"]
             item["unspaced_break"] = {"offset": marker["offset"], "edge": marker["edge"]}

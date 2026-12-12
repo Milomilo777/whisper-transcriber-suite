@@ -278,6 +278,8 @@ def map_result(
     result: Mapping[str, Any], *, want_words: bool,
 ) -> tuple[list[dict[str, Any]], str]:
     """Turn an ``mlx_whisper.transcribe`` result into writer segments + language."""
+    from ..segment_ops import remember_edge_spaces
+
     segments: list[dict[str, Any]] = []
     for seg in result.get("segments") or []:
         text = str(seg.get("text") or "").strip()
@@ -286,6 +288,7 @@ def map_result(
             "end": float(seg.get("end") or 0.0),
             "text": text,
         }
+        remember_edge_spaces(payload, str(seg.get("text") or ""))
         if want_words:
             words: list[dict[str, Any]] = []
             for w in seg.get("words") or []:
@@ -461,4 +464,4 @@ class MlxWhisperBackend(Backend):
         if progress_cb:
             progress_cb(100)
         detected = detected or (language or "")
-        return segments, LanguageInfo(language=detected, probability=1.0 if detected else 0.0)
+        return segments, LanguageInfo(language=detected, probability=1.0 if language and detected == language else 0.0)

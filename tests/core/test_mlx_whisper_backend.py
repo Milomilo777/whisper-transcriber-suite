@@ -441,7 +441,8 @@ def test_load_and_transcribe_with_fakes(monkeypatch, cfg):
 def test_auto_language_when_none_given(monkeypatch, cfg):
     be, seen, _ = _loaded_backend(monkeypatch, cfg)
     assert be.load()
-    be.transcribe_to_segments("a.wav")
+    _, info = be.transcribe_to_segments("a.wav")
+    assert info.language == "en" and info.probability == 0
     assert "language" not in seen["kwargs"] and seen["kwargs"]["word_timestamps"] is False
 
 

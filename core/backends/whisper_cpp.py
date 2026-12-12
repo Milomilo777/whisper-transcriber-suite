@@ -304,6 +304,8 @@ class WhisperCppBackend(Backend):
         with liveness_tick(log_cb, "whisper.cpp transcribe"):
             segments = self._model.transcribe(audio_path, **kwargs)
 
+        from ..segment_ops import remember_edge_spaces
+
         segments_data: list[dict[str, Any]] = []
         n = len(segments) if hasattr(segments, "__len__") else 0
         for idx, seg in enumerate(segments):
@@ -344,6 +346,7 @@ class WhisperCppBackend(Backend):
                 "end": end_s,
                 "text": text.strip(),
             }
+            remember_edge_spaces(payload, text)
             if want_words:
                 # pywhispercpp doesn't expose word-level timestamps
                 # in the public API; surface an empty list rather
@@ -362,7 +365,7 @@ class WhisperCppBackend(Backend):
                 break
         if not detected and language:
             detected = language
-        return segments_data, LanguageInfo(language=detected, probability=1.0 if detected else 0.0)
+        return segments_data, LanguageInfo(language=detected, probability=1.0 if language and detected == language else 0.0)
 
 
 _ = os  # keep "os" import alive for static checkers that warn on unused stdlib

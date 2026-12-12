@@ -7,6 +7,30 @@ import pytest
 from core import live
 
 
+@pytest.mark.parametrize("engine", ["whisper_cpp", "mlx_whisper"])
+def test_live_adapters_keep_thai_phrase_space_without_assuming_confidence(monkeypatch, engine):
+    from core import transcriber
+    from core.backends import mlx_whisper_be, whisper_cpp
+
+    raw = [dict(start=0, end=1, text="ไทย"), dict(start=1, end=2, text=" ดี")]
+    if engine == "whisper_cpp":
+        backend = whisper_cpp.WhisperCppBackend()
+        backend._ready = True
+        backend._model = SimpleNamespace(detected_language="th", transcribe=lambda path: [
+            SimpleNamespace(**item) for item in raw])
+    else:
+        segments, language = mlx_whisper_be.map_result({"language": "th", "segments": raw}, want_words=False)
+        backend = SimpleNamespace(transcribe_to_segments=lambda *a, **kw: (
+            segments, SimpleNamespace(language=language)))
+    monkeypatch.setattr(transcriber, "_ALT_BACKEND", backend)
+    monkeypatch.setattr(transcriber, "_ALT_BACKEND_NAME", engine)
+    monkeypatch.setattr(transcriber, "MODEL_READY", True)
+    monkeypatch.setitem(transcriber.config, "transcribe_backend", engine)
+    result = transcriber.transcribe_chunk_to_text("chunk.wav")
+    assert result["text"] == "ไทย ดี"
+    assert result["language"] == "th" and result["language_probability"] == 0
+
+
 def test_japanese_word_survives_live_chunk_and_journal(tmp_path, monkeypatch):
     from core import transcriber
 

@@ -9,6 +9,25 @@ from core.server.httpd import JobRequestHandler, openai_full_text
 from core.writers import json_writer
 
 
+@pytest.mark.parametrize("language,left,right,expected", [
+    ("en", "１２", " ３４", "１２ ３４"),
+    ("th", "ไทย", " ดี", "ไทย ดี"),
+    ("th", "ไทย ", "ดี", "ไทย ดี"),
+    ("th", "๑๒", "๓๔", "๑๒ ๓๔"),
+    ("ja", "東", "京", "東京"),
+])
+def test_join_after_raw_edges_are_stripped(language, left, right, expected):
+    import json
+    from core.transcriber import _segment_to_dict
+
+    rows = [_segment_to_dict(SimpleNamespace(start=i, end=i+1, text=text), False)
+            for i, text in enumerate((left, right))]
+    saved = json.loads(json_writer.write(rows))
+    assert openai_full_text(saved, language) == expected
+    assert segment_ops.join_viewer_cues(*saved)["text"] == expected
+    assert segment_ops.reading_paragraphs(saved)[0].text == expected
+
+
 @pytest.mark.parametrize("action", ["join", "reading"])
 def test_korean_word_boundary(action):
     sentence = "우리는 내일 서울에서 만나요."

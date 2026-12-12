@@ -129,7 +129,7 @@ def merge_with_next(segments: list[dict], index: int) -> list[dict]:
     new_seg["end"] = max(left["end"], right["end"])
 
     for k, v in right.items():
-        if k not in new_seg and k not in ("hangul_continuation", "translation_continuation"):
+        if k not in new_seg and k not in ("hangul_continuation", "translation_continuation", "space_before"):
             new_seg[k] = copy.deepcopy(v)
 
     new_seg.pop("unspaced_break", None)
@@ -142,6 +142,10 @@ def merge_with_next(segments: list[dict], index: int) -> list[dict]:
     r_join = r_text.lstrip()
 
     sep = cue_separator(l_join, r_join, continuation=right.get("hangul_continuation"))
+    if left.get("space_after") is True or right.get("space_before") is True:
+        sep = " "
+    if right.get("space_after") is not True:
+        new_seg.pop("space_after", None)
     new_seg["text"] = l_join + sep + r_join
 
     if "words" in left or "words" in right:
@@ -494,13 +498,26 @@ _UNSPACED_RANGES = {
 }
 
 
+def remember_edge_spaces(cue: dict, raw: str) -> None:
+    """Remember explicit separators where the script otherwise joins without a space."""
+    text = raw.strip()
+    if not text or text == raw:
+        return
+    for key, edge, char in (("space_before", raw[0], text[0]), ("space_after", raw[-1], text[-1])):
+        if edge.isspace() and (_is_cjk(char) or any(lo <= ord(char) <= hi for lo, hi in _UNSPACED_RANGES.values())):
+            cue[key] = True
+
+
 def cue_separator(left: str, right: str, language: object = None, *, continuation: object = None) -> str:
     """Separator between two cues whose outer whitespace has been stripped."""
     def east_asian(char: str) -> bool:
-        return _is_cjk(char) or 0x3000 <= ord(char) <= 0x303F or 0xFF01 <= ord(char) <= 0xFF60
+        return _is_cjk(char) or (unicodedata.category(char).startswith("P")
+                                 and (0x3000 <= ord(char) <= 0x303F or 0xFF01 <= ord(char) <= 0xFF60))
 
     if not left or not right:
         return ""
+    if left[-1].isdecimal() and right[0].isdecimal():
+        return " "
     if continuation == left[-1] + right[0] and _hangul(left[-1]) and _hangul(right[0]):
         return ""
     if east_asian(left[-1]) and east_asian(right[0]):
@@ -533,6 +550,7 @@ def reading_paragraphs(segments: list[dict]) -> list[ReadingParagraph]:
     text = speaker = ""
     start = last_end = 0.0
     sentences = 0
+    space_after = False
     for cue in segments:
         cue_start = coerce_seconds(cue.get("start"))
         cue_end = max(cue_start, coerce_seconds(cue.get("end"), cue_start))
@@ -540,6 +558,9 @@ def reading_paragraphs(segments: list[dict]) -> list[ReadingParagraph]:
         for index, chunk in enumerate(_reading_chunks(normalize_text(unwrapped_text(cue)))):
             sep = cue_separator(text, chunk,
                                 continuation=cue.get("hangul_continuation") if index == 0 else None)
+            if index == 0 and (space_after or cue.get("space_before") is True):
+                sep = " "
+            space_after = cue.get("space_after") is True
             combined = text + sep + chunk
             if text and (cue_speaker != speaker or cue_start - last_end > 2.0
                          or sentences >= 4 or len(combined) > _PARAGRAPH_LIMIT):

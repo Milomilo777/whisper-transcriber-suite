@@ -1084,19 +1084,21 @@ def openai_full_text(segments: list[dict[str, Any]], language: str = "") -> str:
     """The concatenated transcript text the ``json`` / ``text`` responses use."""
     parts: list[str] = []
     previous = ""
+    space_after = False
     for seg in segments:
         raw = unwrapped_text(seg)
         text = raw.strip()
         if not text:
             continue
         if previous:
-            if previous[-1].isspace() or raw[0].isspace():
+            if space_after or seg.get("space_before") is True or previous[-1].isspace() or raw[0].isspace():
                 parts.append(" ")
             else:
                 parts.append(cue_separator(previous, text, seg.get("language") or language,
                                            continuation=seg.get("hangul_continuation")))
         parts.append(text)
         previous = raw
+        space_after = seg.get("space_after") is True
     return "".join(parts)
 
 

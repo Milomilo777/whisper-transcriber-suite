@@ -952,11 +952,14 @@ def _finish_speed(
 
 
 def _segment_to_dict(seg: Any, want_words: bool) -> dict[str, Any]:
+    from .segment_ops import remember_edge_spaces
+
     payload: dict[str, Any] = {
         "start": float(seg.start),
         "end": float(seg.end),
         "text": (seg.text or "").strip(),
     }
+    remember_edge_spaces(payload, seg.text or "")
     decoded_language = getattr(seg, "decoded_language", None)
     if decoded_language:
         payload["language"] = decoded_language
@@ -3770,6 +3773,7 @@ def transcribe_chunk_to_text(
     out: list[dict[str, Any]] = []
     parts: list[str] = []
     previous = ""
+    space_after = False
     for seg in segments_iter:
         raw = str((seg.get("text") if isinstance(seg, dict) else getattr(seg, "text", "")) or "")
         text = raw.strip()
@@ -3781,12 +3785,14 @@ def transcribe_chunk_to_text(
             "text": text,
         })
         if previous:
-            if previous[-1].isspace() or raw[0].isspace():
+            if (space_after or previous[-1].isspace() or raw[0].isspace()
+                    or (isinstance(seg, dict) and seg.get("space_before") is True)):
                 parts.append(" ")
             else:
                 parts.append(cue_separator(previous, text, detected or language))
         parts.append(text)
         previous = raw
+        space_after = isinstance(seg, dict) and seg.get("space_after") is True
     return {
         "text": "".join(parts),
         "segments": out,
