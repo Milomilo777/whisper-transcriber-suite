@@ -35,7 +35,6 @@ import json
 import logging
 import math
 import os
-import queue
 import re
 import shutil
 import socket
@@ -50,6 +49,7 @@ import urllib.request
 import uuid
 import weakref
 from contextlib import contextmanager
+from collections import deque
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, BinaryIO, Callable, Iterator, Protocol
@@ -736,9 +736,11 @@ class JobManager:
         _MANAGERS[self._instance_id] = self
         self._jobs: dict[str, Job] = {}
         self._order: list[str] = []
-        self._queue: "queue.Queue[str]" = queue.Queue()
         self._lock = threading.Lock()
         self._idle_stop_pending = threading.Event()
+        # Cancellation and the worker's claim must be mutually exclusive.
+        self._queue: deque[str] = deque()
+        self._ready = threading.Condition(self._lock)
         self._stop = threading.Event()
         self._worker: threading.Thread | None = None
 
@@ -1128,12 +1130,12 @@ class JobManager:
         """
         with self._lock:
             self._stop.set()
+            self._queue.clear()
+            self._ready.notify_all()
             for job in self._jobs.values():
                 if job.status not in _TERMINAL:
                     job.cancelled = True
                     job.paused = False
-        # Unblock a waiting get().
-        self._queue.put("")
         w = self._worker
         if w is not None:
             w.join(timeout=timeout)
@@ -1224,7 +1226,8 @@ class JobManager:
                 self._discard_dir(job.work_dir, job)
                 raise
             job.media_path = media_path
-            self._queue.put(job.job_id)
+            self._queue.append(job.job_id)
+            self._ready.notify()
             return job.job_id
 
     def submit_upload_stream(
@@ -1259,7 +1262,8 @@ class JobManager:
             job = self._jobs.get(job_id)
             if job is None or job.cancelled:
                 raise QueueFull("upload was cancelled")
-            self._queue.put(job_id)
+            self._queue.append(job_id)
+            self._ready.notify()
             return job
 
     def discard(self, job_id: str) -> None:
@@ -1348,7 +1352,8 @@ class JobManager:
                                 clip_end=clip_end, language2=language2,
                                 language_model=language_model)
             job.media_path = ""  # filled in after the download
-            self._queue.put(job.job_id)
+            self._queue.append(job.job_id)
+            self._ready.notify()
             return job.job_id
 
     # --- queries -------------------------------------------------------------
@@ -1416,6 +1421,14 @@ class JobManager:
             # A paused job must un-pause so the engine's segment loop can see
             # the cancel and exit instead of spinning on ``while task.paused``.
             job.paused = False
+            if job.status == STATUS_QUEUED:
+                # A streamed upload may still be staging. Its handler checks
+                # cancellation again before enqueueing and retries cleanup.
+                if job_id in self._queue:
+                    self._queue.remove(job_id)
+                self._set_status(job, STATUS_CANCELLED)
+                self._discard_dir(job.work_dir, job)
+                self._ready.notify()
             return True
 
     def pause(self, job_id: str) -> bool:
@@ -1495,21 +1508,15 @@ class JobManager:
     # --- worker --------------------------------------------------------------
 
     def _drain(self) -> None:
-        while not self._stop.is_set():
-            try:
-                job_id = self._queue.get(timeout=0.5)
-            except queue.Empty:
-                continue
-            if self._stop.is_set():
-                break
-            if not job_id:
-                continue
-            job = self.get(job_id)
-            if job is None or job.cancelled:
-                if job is not None:
-                    self._set_status(job, STATUS_CANCELLED)
-                    self._discard_dir(job.work_dir, job)
-                continue
+        while True:
+            with self._ready:
+                self._ready.wait_for(lambda: self.stopped or bool(self._queue))
+                if self.stopped:
+                    return
+                job = self._jobs.get(self._queue.popleft())
+                if job is None or job.status != STATUS_QUEUED:
+                    continue
+                self._set_status(job, STATUS_DOWNLOADING if job.kind == "url" else STATUS_RUNNING)
             self._run_one(job)
             # Path B reclaim: a job that ended CANCELLED (cancelled mid-run)
             # or ERROR (engine raised) owns no downloadable output, so its

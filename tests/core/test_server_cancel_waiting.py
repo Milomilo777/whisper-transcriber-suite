@@ -1,5 +1,6 @@
 """A cancelled waiting job must release capacity while the worker is busy."""
 
+from pathlib import Path
 from threading import Event
 
 import pytest
@@ -25,6 +26,10 @@ def test_cancel_waiting_job_releases_slot_before_first_job_finishes(tmp_path):
         with pytest.raises(QueueFull):
             manager.submit_upload("other.wav", b"other", ["txt"])
         assert manager.cancel(old)
+        cancelled = manager.get(old)
+        assert cancelled.status == "cancelled"
+        assert not Path(cancelled.work_dir).exists()
+        assert old not in manager._queue
         replacement = manager.submit_upload("right.wav", b"right", ["txt"])
         assert manager.get(replacement).status == "queued"
         assert manager.queue_counts()["queued"] == 1

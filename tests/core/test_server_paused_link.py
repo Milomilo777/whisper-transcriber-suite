@@ -32,7 +32,7 @@ def test_paused_link_waits_before_downloading(tmp_path, monkeypatch):
     with manager._lock:
         job = manager._new_job("url", ["txt"], "", "https://example.org/clip")
         jid = job.job_id
-        manager._queue.put(jid)
+        manager._queue.append(jid)
     assert manager.pause(jid)
     checked.clear()
     manager.start()
