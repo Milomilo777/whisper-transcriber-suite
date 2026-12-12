@@ -68,7 +68,8 @@ def play_transcript_audio(viewer: Any) -> None:
 
 def _discard_copy(copy: RepairedAudio) -> None:
     try:
-        copy.path.unlink(missing_ok=True)
+        if copy.unchanged():
+            copy.path.unlink(missing_ok=True)
     except OSError:
         logger.warning("Could not discard repaired audio", exc_info=True)
 

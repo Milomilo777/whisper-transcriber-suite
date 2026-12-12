@@ -15,7 +15,8 @@ def test_remove_keeps_a_replacement_at_the_repair_name(tmp_path, monkeypatch):
     repair = tmp_path / "repaired-audio-123-abcd1234.wav"
     repair.write_bytes(b"old repair")
     monkeypatch.setattr(cp, "partials_dir", lambda: tmp_path)
-    monkeypatch.setattr(dialog, "offer_repaired_audio", lambda *args: SimpleNamespace(path=repair))
+    copy = dialog.RepairedAudio(repair, 1, 2)
+    monkeypatch.setattr(dialog, "offer_repaired_audio", lambda *args: copy)
     failed = TranscriptionTask(str(source))
     failed.status = "error"
     failed.can_repair_audio = True
@@ -34,3 +35,20 @@ def test_remove_keeps_a_replacement_at_the_repair_name(tmp_path, monkeypatch):
     App.remove_task(app, retry)
 
     assert repair.exists() and repair.read_bytes().startswith(b"different recording")
+
+
+def test_replacement_while_repair_dialog_is_open_is_neither_used_nor_discarded(tmp_path, monkeypatch):
+    path = tmp_path / "repaired-audio-123-abcd1234.wav"
+    path.write_bytes(b"original")
+    copy = dialog.RepairedAudio(path, 1, 2)
+    path.write_bytes(b"restored recording")
+    dialog._discard_copy(copy)
+    assert path.read_bytes() == b"restored recording"
+    failed = TranscriptionTask(str(tmp_path / "lecture.mkv"))
+    failed.status, failed.can_repair_audio = "error", True
+    monkeypatch.setattr(cp, "partials_dir", lambda: tmp_path)
+    monkeypatch.setattr(dialog, "offer_repaired_audio", lambda *args: copy)
+    app = SimpleNamespace(queue=[failed], _selected_tasks=lambda: [failed],
+                          _active_dup_in_queue=lambda path: False, refresh=Mock())
+    App._repair_selected_task(app)
+    assert app.queue == [failed]

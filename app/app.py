@@ -5127,6 +5127,13 @@ class App(tk.Tk):
                 show_error(self, _("File missing"),
                            _("That file is no longer at:\n{path}", path=repair_path))
                 return False
+            from core.media_audio import repair_identity
+            try:
+                task.repair_identity = repair_identity(Path(copy))
+            except OSError:
+                return False
+            if getattr(previous, "repair_identity", None) not in (None, task.repair_identity):
+                return False
         if self._same_job_active(task):
             show_error(self, _("Transcribe again"), _("This file is already in the queue."))
             return False
@@ -7066,9 +7073,8 @@ class App(tk.Tk):
         self.refresh()
 
     def _repair_selected_task(self) -> None:
-        from app.dialogs.media_audio import offer_repaired_audio
+        from app.dialogs.media_audio import _discard_copy, offer_repaired_audio
         from core._checkpoint import partials_dir
-        from core.media_audio import repair_identity
 
         tasks = self._selected_tasks()
         if len(tasks) != 1:
@@ -7078,21 +7084,17 @@ class App(tk.Tk):
                 or self._active_dup_in_queue(failed.file_path)):
             return
         repaired = offer_repaired_audio(self, failed, partials_dir())
-        if repaired is None:
+        if repaired is None or not repaired.unchanged():
             return
         if self._active_dup_in_queue(failed.file_path):
-            repaired.path.unlink(missing_ok=True)
+            _discard_copy(repaired)
             return
         retry = TranscriptionTask(failed.file_path)
         apply_run_options(retry, task_run_options(failed))
         retry.language = failed.language
         retry.whisper_task = failed.whisper_task
         retry.repair_name = repaired.path.name
-        try:
-            retry.repair_identity = repair_identity(repaired.path)
-        except OSError as error:
-            logger.warning("Could not identify the repaired audio copy: %s", error)
-            return
+        retry.repair_identity = repaired.identity
         task_settings.inherit(retry, failed)
         self.queue.append(retry)
         self.refresh()

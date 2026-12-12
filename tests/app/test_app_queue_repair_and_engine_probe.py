@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import threading
 import time
-import types
 from types import SimpleNamespace
 
 from app import app as app_module
@@ -49,7 +48,7 @@ class TestRepairSelectedTask:
         monkeypatch.setattr(
             media_audio, "offer_repaired_audio",
             lambda app, task, folder: offered.append((task, folder)) or
-            types.SimpleNamespace(path=repaired),
+            media_audio.RepairedAudio(repaired, 1, 2),
         )
         app = _fake_app_for_repair([failed])
         app._selected_tasks = lambda: [failed]
@@ -82,7 +81,7 @@ class TestRepairSelectedTask:
 
         monkeypatch.setattr(
             media_audio, "offer_repaired_audio",
-            lambda app, task, folder: types.SimpleNamespace(path=repaired),
+            lambda app, task, folder: media_audio.RepairedAudio(repaired, 1, 2),
         )
         app = _fake_app_for_repair([failed])
         app._selected_tasks = lambda: [failed]
