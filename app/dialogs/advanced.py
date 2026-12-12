@@ -2714,8 +2714,21 @@ class AdvancedDialog(tk.Toplevel):
         revoked_install_id = cfg.get("install_id")
         if turned_stats_off and "install_id" in cfg:
             cfg["install_id"] = ""
+        # Save + Download explicitly selects the displayed local engine,
+        # model and hub together, even if another window changed one of
+        # them while this dialog was open. Keep unrelated merge tracking.
+        from core.config import LoadedConfig
+        candidate = cfg
+        if download and isinstance(cfg, LoadedConfig):
+            candidate = cfg.copy()
+            if candidate._config_baseline is not None:
+                for field in ("transcribe_backend", "whisper_model", "model", "model_path", "hub_folder"):
+                    candidate._config_baseline.pop(field, None)
         try:
-            save_config(cfg)
+            save_config(candidate)
+            if candidate is not cfg and isinstance(cfg, LoadedConfig) and isinstance(candidate, LoadedConfig):
+                cfg.update(candidate)
+                cfg._config_baseline = candidate._config_baseline
         except Exception as e:  # noqa: BLE001
             # Stay open: closing would look like a successful save. Undo the
             # unsaved values in memory: a later save from elsewhere must not

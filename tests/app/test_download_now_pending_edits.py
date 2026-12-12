@@ -42,6 +42,29 @@ def test_save_and_download_is_disabled_for_installed_model():
     dialog._download_button.configure.assert_called_once_with(state="disabled")
 
 
+def test_explicit_local_download_survives_another_windows_cloud_pick(tmp_path, monkeypatch):
+    monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path))
+    cfg = config.load_config(fetch_online=False)
+    cfg["transcribe_backend"] = "faster_whisper"
+    config.save_config(cfg)
+    other = config.load_config(fetch_online=False)
+    other["transcribe_backend"] = "cloud_stt"
+    config.save_config(other)
+    app = _fake_app(cfg)
+    app.after = Mock()
+    app.transcription_service.restart_when_idle = Mock()
+    dialog = _fake_dialog(
+        app, _backend_display=_V(VALUE_TO_LABEL["faster_whisper"]),
+        _model_display=_V("Medium"), _model_label_to_slug={"Medium": "medium"},
+        _model_downloaded=lambda slug: False, grab_release=Mock(), destroy=Mock(),
+    )
+    advanced.AdvancedDialog._download_selected_model(dialog)
+    saved = config.load_config(fetch_online=False)
+    assert saved["transcribe_backend"] == "faster_whisper"
+    assert saved["whisper_model"] == "medium"
+    app.after.assert_called_once()
+
+
 def test_offline_save_precedes_restart_and_suppresses_download(tmp_path, monkeypatch):
     monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path))
     cfg = config.load_config(fetch_online=False)
