@@ -425,7 +425,9 @@ def load_segments(output_paths: list[str]) -> list[dict]:
             continue
         low = path.lower()
         ext = os.path.splitext(low)[1]
-        if low.endswith(".chapters.json") or ext not in order:
+        # A recording can itself be named talk.chapters.wav. The JSON
+        # reader requires cue text, which actual chapter entries lack.
+        if ext not in order:
             continue
         candidates.append((order[ext], path))
     for _rank, path in sorted(candidates):

@@ -30,3 +30,12 @@ def test_chapters_in_media_name_does_not_hide_speech_from_finish_hooks(tmp_path,
 
     notes = [p.read_text(encoding="utf-8") for p in tmp_path.glob("*.md")]
     assert (sent[0]["transcript"], any("We agree." in note for note in notes)) == ("We agree.", True)
+
+
+def test_actual_chapter_sidecar_does_not_supply_transcript_text(tmp_path):
+    chapters = tmp_path / "talk.chapters.json"
+    chapters.write_text('[{"start":0,"end":4,"title":"Private title","segment_start":0}]', encoding="utf-8")
+    assert finish_hooks.load_segments([str(chapters)]) == []
+    text = tmp_path / "talk.txt"
+    text.write_text("Speech", encoding="utf-8")
+    assert finish_hooks.load_segments([str(chapters), str(text)]) == [{"text": "Speech"}]
