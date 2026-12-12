@@ -1286,13 +1286,16 @@ class HistoryDB:
             )
             return [_row_to_dict(row, ("output_paths", "run_options")) for row in rows]
 
-    def dismiss_failed_resume_offers(self, row_ids: Iterable[int]) -> None:
+    def dismiss_failed_resume_offers(
+        self, row_ids: Iterable[int], *, expected_receipt: str | None = None,
+    ) -> None:
         """Remember a declined offer while keeping the failed run in History."""
         with self._txn() as conn:
             conn.executemany(
                 "UPDATE transcriptions SET run_options=json_remove(run_options, '$.resume_checkpoint_id') "
-                "WHERE status='error' AND id=? AND json_valid(run_options)",
-                ((int(row_id),) for row_id in row_ids),
+                "WHERE status='error' AND id=? AND json_valid(run_options) "
+                "AND (? IS NULL OR json_extract(run_options, '$.resume_checkpoint_id')=?)",
+                ((int(row_id), expected_receipt, expected_receipt) for row_id in row_ids),
             )
 
     # ----- maintenance -------------------------------------------------

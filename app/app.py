@@ -6902,10 +6902,17 @@ class App(tk.Tk):
 
     def _dismiss_waiting_resume(self, task: TranscriptionTask, retries: int = 2) -> None:
         ids = getattr(task, "resume_interrupted_ids", ())
-        if ids and self.history is not None:
+        failed_id = getattr(task, "pending_failed_resume_id", 0)
+        if (ids or failed_id) and self.history is not None:
             try:
-                self.history.dismiss_interrupted_transcriptions(ids)
-                task.resume_interrupted_ids = ()
+                if ids:
+                    self.history.dismiss_interrupted_transcriptions(ids)
+                    task.resume_interrupted_ids = ()
+                if failed_id:
+                    self.history.dismiss_failed_resume_offers(
+                        [failed_id], expected_receipt=task.resume_from_checkpoint,
+                    )
+                    task.pending_failed_resume_id = 0
             except Exception:
                 logger.warning("Could not dismiss cancelled resume", exc_info=True)
                 if retries and not _inst_attr(self, "_closing", False):
@@ -9383,6 +9390,7 @@ class App(tk.Tk):
                     task.whisper_task = "translate"
                 task.resume_from_checkpoint = selected
                 if r["status"] == "error":
+                    task.pending_failed_resume_id = r["id"]
                     task.language = r["run_options"].get("resume_language") or None
                     settings = r["run_options"].get("resume_settings")
                     if isinstance(settings, dict):

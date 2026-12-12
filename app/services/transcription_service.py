@@ -2996,6 +2996,7 @@ class TranscriptionService:
                         resume_interrupted_ids=getattr(t, "resume_interrupted_ids", ()),
                     )
                     t.resume_interrupted_ids = ()
+                    t.pending_failed_resume_id = 0
                     # A retry gets a FRESH history_id but task_correlation_id
                     # caches task_id on first use — without this reset the
                     # second attempt would keep "h<old_id>", so a control

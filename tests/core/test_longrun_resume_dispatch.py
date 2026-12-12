@@ -80,6 +80,53 @@ def test_waiting_resumes_survive_a_second_interruption_before_dispatch(tmp_path,
     assert sorted(reopen()) == sorted(sources)
 
 
+@pytest.mark.parametrize("action", ["cancel", "remove_task", "close", "replacement"])
+def test_only_explicit_cancel_retires_the_waiting_failure_offer(tmp_path, monkeypatch, action):
+    from tests.core.test_task_settings import _service_with
+
+    monkeypatch.setattr(cp, "user_data_dir", lambda: tmp_path)
+    monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: True)
+    monkeypatch.setattr(ui.desktop_alert, "job_ended", lambda *args: None)
+    media = tmp_path / "example.wav"
+    media.write_bytes(b"media")
+    receipt = "a" * 32
+
+    def save(db, row, selected):
+        cp.write_checkpoint(
+            str(media), backend="faster_whisper", model_name="small", language="en",
+            language_probability=0.9, cfg_fingerprint="test", last_end_time=1.0,
+            segments=[{"start": 0, "end": 1, "text": "kept"}],
+            checkpoint_time=time.time(), resume_id=selected, owner_run_id="c" * 16,
+        )
+        db.finish_transcription(row, "error", run_options={"resume_checkpoint_id": selected})
+
+    path = tmp_path / "history.db"
+    with HistoryDB(path) as db:
+        row = db.insert_transcription(str(media))
+        save(db, row, receipt)
+        svc, _, _ = _service_with({}, [], monkeypatch)
+        app = svc.app
+        app.history = db
+        app.refresh = lambda: None
+        app.transcription_service = svc
+        app._when_worker_ready = lambda run, **kw: run()
+        app._release_waiting_download = lambda task: None
+        ui.App._maybe_offer_crash_resume(app)
+        task, = app.queue
+        if action == "replacement":
+            receipt = "b" * 32
+            save(db, row, receipt)
+        if action == "remove_task":
+            ui.App.remove_task(app, task)
+        elif action != "close":
+            ui.App.cancel(app, task)
+    with HistoryDB(path) as db:
+        assert db.list_transcriptions()[0]["status"] == "error"
+        assert cp.has_resume_checkpoint(str(media), receipt)
+        offers = db.list_resumable_transcription_failures()
+        assert [r["id"] for r in offers] == ([row] if action in ("close", "replacement") else [])
+
+
 @pytest.mark.parametrize("action", ["cancel", "remove_task", "dispatch"])
 def test_waiting_resume_retires_only_on_cancel_or_committed_dispatch(tmp_path, monkeypatch, action):
     from tests.core.test_task_settings import _service_with

@@ -12,6 +12,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - AI Tools now shows completed answers and restores the buttons even when the interface is busy.
 - Translation previews keep partial replies with a warning. Bilingual subtitles flag empty replies caused by answer limits.
 - Shared pages play chapters without timestamps from the linked cue.
+- Cancelling or removing a queued resume of a failed transcription stops the startup reminder and keeps the saved text.
 - Keep Resume available when a restarted worker stops before its first save. A checkpoint replaced while the startup question is open stays untouched.
 - A temporary read error after a successful recovery save no longer prevents later progress from being saved.
 - Opening another window leaves command-line transcriptions running. A temporary database lock at startup no longer disables History for the session.

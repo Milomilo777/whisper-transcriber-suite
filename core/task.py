@@ -56,6 +56,7 @@ class TranscriptionTask:
         self.history_id: int = 0
         # Keep crash recovery available until dispatch commits a successor.
         self.resume_interrupted_ids: tuple[int, ...] = ()
+        self.pending_failed_resume_id: int = 0
         self.published_checkpoint_id = ""
         # Correlation id for the JSON worker protocol (add-only field).
         # The parent stamps the same value on the ``transcribe`` command and
