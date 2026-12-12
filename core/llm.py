@@ -790,14 +790,14 @@ def _retry_after_raw(headers: Any) -> float:
 
 
 @contextlib.contextmanager
-def rate_limit_batch(runner: Any) -> Iterator[None]:
+def rate_limit_batch(runner: Any) -> Iterator[RemoteLLMRunner | None]:
     """For a loop of many calls: the runner may wait out ONE explicit Retry-After in total,
     then the next one raises RemoteLLMRateLimitError so the loop can stop."""
     begin = getattr(runner, "begin_batch", None)
     if callable(begin):
         begin()
     try:
-        yield
+        yield runner if isinstance(runner, RemoteLLMRunner) else None
     finally:
         end = getattr(runner, "end_batch", None)
         if callable(end):
@@ -840,12 +840,14 @@ class RemoteLLMRunner:
         self.last_trimmed = False
         #: Explicit Retry-After waits still allowed in the running batch; None outside one.
         self._batch_waits: int | None = None
+        self.batch_cancelled: Callable[[], bool] | None = None
 
     def begin_batch(self) -> None:
         self._batch_waits = 1
 
     def end_batch(self) -> None:
         self._batch_waits = None
+        self.batch_cancelled = None
 
     def is_loaded(self) -> bool:
         # Nothing to "load" for an HTTP client — always ready to try.
@@ -912,12 +914,6 @@ class RemoteLLMRunner:
     ) -> tuple[str, str]:
         """One request as given (with its retries): the answer text and the provider's finish_reason.
         ``waited`` holds the seconds already slept on retries by this call and is updated."""
-        if offline.is_offline() and not offline.url_stays_local(self.cfg.base_url):
-            # Same error type as every other failed call, so callers show it.
-            # A server on this computer (Ollama, LM Studio) is not the network.
-            raise RemoteLLMError(offline.refused("the remote AI provider")) from (
-                offline.OfflineModeError("the remote AI provider")
-            )
         base = self.cfg.base_url.strip().rstrip("/")
         # urlopen opens file:// and ftp:// too; the endpoint is a web API.
         try:
@@ -953,6 +949,13 @@ class RemoteLLMRunner:
         )
         raw = b""
         for attempt in range(len(_RETRY_DELAYS_S) + 1):
+            # Recheck before every attempt, including the larger-budget retry.
+            if self.batch_cancelled is not None and self.batch_cancelled():
+                return "", ""
+            if offline.is_offline() and not offline.url_stays_local(self.cfg.base_url):
+                raise RemoteLLMError(offline.refused("the remote AI provider")) from (
+                    offline.OfflineModeError("the remote AI provider")
+                )
             try:
                 raw = self._post_once(url, req)
                 break
@@ -974,7 +977,16 @@ class RemoteLLMRunner:
                     raise
                 waited[0] += delay
                 logger.info("remote LLM: %s; retrying in %.0f s", e, delay)
-                time.sleep(delay)
+                if self.batch_cancelled is None:
+                    time.sleep(delay)
+                else:
+                    # The transcription worker has a flag, not a waitable event.
+                    while delay > 0:
+                        if self.batch_cancelled():
+                            return "", ""
+                        step = min(0.2, delay)
+                        time.sleep(step)
+                        delay -= step
         try:
             data = json.loads(raw.decode("utf-8"))
             choice = data["choices"][0]
@@ -1140,7 +1152,9 @@ def translate_segments(
 ) -> list[str]:
     """Translate each segment (see ``_translate_segments``); the whole pass may wait out one
     Retry-After, and stops calling the provider at the first limit that will not clear."""
-    with rate_limit_batch(runner):
+    with rate_limit_batch(runner) as remote:
+        if remote is not None and cancel_event is not None:
+            remote.batch_cancelled = cancel_event.is_set
         return _translate_segments(
             runner, segments, target_language=target_language, progress_cb=progress_cb,
             cancel_event=cancel_event, failed=failed)

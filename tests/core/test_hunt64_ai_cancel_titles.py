@@ -41,3 +41,23 @@ def test_cancel_while_loading_skips_even_the_first_title():
         runner=SimpleNamespace(ask=lambda *args: calls.append(args)), cancelled=lambda: True,
     )
     assert calls == [] and result == []
+
+
+def test_no_chapter_retry_after_cancel(monkeypatch):
+    from core import chapters, llm
+
+    runner = llm.RemoteLLMRunner(llm.RemoteLLMConfig("https://example.invalid/v1", "test"))
+    calls = []
+
+    def request(*args):
+        calls.append(True)
+        raise llm._RetryableLLMError("retry", retry_after=2)
+
+    monkeypatch.setattr(runner, "_post_once", request)
+    monkeypatch.setattr(llm.offline, "is_offline", lambda: False)
+    monkeypatch.setattr(llm, "time", SimpleNamespace(sleep=lambda delay: None))
+    chapters.build_chapters(
+        [{"start": 0., "end": 10., "text": "Intro"}],
+        runner=runner, cancelled=lambda: bool(calls),
+    )
+    assert calls == [True]

@@ -196,7 +196,9 @@ def title_chapters_with_llm(
 ) -> list[str]:
     """Label each chapter (see ``_title_chapters_with_llm``); the whole pass may wait out one
     Retry-After and stops calling the provider at the first limit that will not clear."""
-    with rate_limit_batch(runner):
+    with rate_limit_batch(runner) as remote:
+        if remote is not None:
+            remote.batch_cancelled = cancelled
         return _title_chapters_with_llm(segments, boundaries, runner=runner, cancelled=cancelled)
 
 
