@@ -586,19 +586,7 @@ def load_existing_model(status_cb: Callable[[str], None] | None = None) -> bool:
 
     if backend_name and backend_name != "faster_whisper":
         try:
-            from .backends import get_backend
-            from .live_model import LIVE_MAIN_ENV
-
-            # Use the worker's checked selection for Live. These engines
-            # otherwise read settings again during load or decoding.
-            if os.environ.get(LIVE_MAIN_ENV) and backend_name == "mlx_whisper":
-                from .backends.mlx_whisper_be import MlxWhisperBackend
-                backend = MlxWhisperBackend(config)
-            elif os.environ.get(LIVE_MAIN_ENV) and backend_name == "nvidia_asr":
-                from .backends.nvidia_asr import NvidiaAsrBackend
-                backend = NvidiaAsrBackend(config)
-            else:
-                backend = get_backend(backend_name)
+            backend = _new_alt_backend(backend_name)
         except Exception as e:  # noqa: BLE001
             _remember_model_failure(e)
             MODEL_ERROR = f"Backend {backend_name} not available: {e}"
@@ -2509,6 +2497,24 @@ def _deep_merge_dict(dest: dict[str, Any], src: dict[str, Any]) -> None:
             dest[k] = v
 
 
+def _new_alt_backend(name: str) -> Any:
+    from .live_model import LIVE_MAIN_ENV
+
+    if name == "nvidia_asr" and os.environ.get(LIVE_MAIN_ENV):
+        from .backends.nvidia_asr import NvidiaAsrBackend
+
+        return NvidiaAsrBackend(config)
+    if name == "mlx_whisper":
+        # The retry guard compares the worker's snapshot. Warm up the
+        # matching weights even if another window has saved new settings.
+        from .backends.mlx_whisper_be import MlxWhisperBackend
+
+        return MlxWhisperBackend(config=config)
+    from .backends import get_backend
+
+    return get_backend(name)
+
+
 def _get_alt_backend(
     name: str, status_cb: Callable[[str], None] | None = None
 ) -> Any:
@@ -2528,9 +2534,8 @@ def _get_alt_backend(
     with _ALT_BACKEND_LOCK:
         if _ALT_BACKEND is not None and _ALT_BACKEND_NAME == name:
             return _ALT_BACKEND
-        from .backends import get_backend
         try:
-            backend = get_backend(name)
+            backend = _new_alt_backend(name)
         except Exception as e:  # noqa: BLE001
             # Mirror load_existing_model's graceful message instead of
             # letting a raw ValueError/KeyError escape transcribe().

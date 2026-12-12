@@ -1,11 +1,14 @@
 """Changing the shared settings during startup must not redirect an MLX retry."""
 
+import pytest
+
 from core import config, transcriber, worker
 from core.backends import availability, mlx_whisper_be as mlx
 from core.task import TranscriptionTask
 
 
-def test_retry_checks_the_mlx_model_actually_loaded(tmp_path, monkeypatch):
+@pytest.mark.parametrize("lazy", [False, True])
+def test_retry_checks_the_mlx_model_actually_loaded(tmp_path, monkeypatch, lazy):
     def settings(slug):
         return {
             "transcribe_backend": "mlx_whisper",
@@ -40,7 +43,11 @@ def test_retry_checks_the_mlx_model_actually_loaded(tmp_path, monkeypatch):
     task.retry_output_id = "012345abcdef"
     command = {"retry_model": ["mlx_whisper", "faster-whisper-base"]}
 
-    assert transcriber.load_existing_model(), transcriber.get_model_error()
+    if lazy:
+        monkeypatch.setattr(transcriber, "_ALT_BACKEND", None)
+        assert transcriber._get_alt_backend("mlx_whisper").is_ready()
+    else:
+        assert transcriber.load_existing_model(), transcriber.get_model_error()
     try:
         worker._guard_smaller_model_retry(task, command)
     except RuntimeError as exc:
