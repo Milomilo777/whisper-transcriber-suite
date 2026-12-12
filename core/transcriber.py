@@ -1605,6 +1605,32 @@ def _current_backend_and_model() -> tuple[str, str]:
     return backend, model_name
 
 
+def _publication_stamp(path: str) -> tuple[int, ...] | None:
+    """Bind output next to the input to this recording and its containing folder."""
+    media = _decode_input_stamp(path)
+    if media is None:
+        return None
+    try:
+        folder = os.stat(os.path.dirname(os.path.abspath(path)))
+    except OSError:
+        return None
+    return (*media[:4], folder.st_dev, folder.st_ino)
+
+
+def _guard_publication(
+    task: TranscriptionTask, segments: list[dict[str, Any]], language: str,
+    chapters: list[dict[str, Any]] | None = None,
+) -> None:
+    """A different disk can reuse the same mount point while the decoder runs."""
+    expected = getattr(task, "publication_stamp", None)
+    if expected is None or _publication_stamp(task.file_path) == expected:
+        return
+    reason = "The recording or its folder changed. The transcript was saved separately."
+    # Never associate the recovered words with the replacement recording.
+    kept = _keep_output_recovery("", segments, language, chapters, reason)
+    raise _OutputRecoveryError(reason, kept)
+
+
 def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | None = None) -> None:
     """Record the identity of the media this run starts on for its checkpoints.
 
@@ -1615,6 +1641,11 @@ def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | 
     try:
         task.checkpoint_source_stat = identity
         task.identity_noted = True
+        task.publication_stamp = _publication_stamp(task.file_path)
+        if task.publication_stamp is None and identity is not None:
+            # We saw the recording but could not verify its output directory.
+            # Never treat that as permission to publish on a later mount.
+            task.publication_stamp = ()
     except AttributeError:
         pass
 
@@ -2028,6 +2059,7 @@ def _write_task_outputs(
     task: TranscriptionTask, base: str, segments_data: list[dict[str, Any]], audio_path: str,
     formats: list[str] | None = None, *, log_cb: Callable[[str], None] | None = None, **kwargs: Any,
 ) -> list[str]:
+    _guard_publication(task, segments_data, kwargs.get("lang", ""), kwargs.get("chapters"))
     ordinal = getattr(task, "audio_track", None)
     if ordinal is not None:
         kwargs["audio_track"] = ordinal
@@ -4512,6 +4544,7 @@ def transcribe(
         detected_lang = lang_code
         del segments, runner, base_model, base_pipeline, info
         gc.collect()
+        _guard_publication(task, segments_data, detected_lang)
         speaker_count = _run_post_pipeline(task, segments_data, detected_lang, log_cb, progress.diarization)
 
         if _handle_cancelled():
@@ -4805,6 +4838,7 @@ def _transcribe_via_alt_backend(
     # see "None" as a stringified language code.
     detected_lang = str(lang_info.language or "")
     _clue_phase(task, "worker.postprocess")
+    _guard_publication(task, segments_data, detected_lang)
     speaker_count = _run_post_pipeline(task, segments_data, detected_lang, log_cb, progress.diarization)
 
     # Cancellation can arrive while the post-pipeline runs — diarisation on

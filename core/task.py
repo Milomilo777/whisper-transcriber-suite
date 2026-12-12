@@ -58,6 +58,7 @@ class TranscriptionTask:
         self.resume_interrupted_ids: tuple[int, ...] = ()
         self.pending_failed_resume_id: int = 0
         self.published_checkpoint_id = ""
+        self.publication_stamp: tuple[int, ...] | None = None
         # Correlation id for the JSON worker protocol (add-only field).
         # The parent stamps the same value on the ``transcribe`` command and
         # on every later cancel/pause/resume for this task, so the worker can
