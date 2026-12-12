@@ -50,7 +50,11 @@ export function splitLong(list, maxChars = 84) {
         if (cut > maxChars / 3) break;
         cut = -1;
       }
-      if (cut <= 0) cut = maxChars;  // one long word (or CJK text without spaces): hard cut
+      if (cut <= 0) {
+        cut = maxChars;
+        // A hard cut must not separate the two UTF-16 units of a single character.
+        if (rest.codePointAt(cut - 1) > 0xffff) cut = cut === 1 ? 2 : cut - 1;
+      }
       pieces.push(rest.slice(0, cut).trim());
       rest = rest.slice(cut).trim();
     }

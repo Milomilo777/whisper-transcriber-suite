@@ -11,4 +11,6 @@ test('the 84-unit split must preserve a supplementary Han character', async () =
     return bytes.split('\n').filter(s => s && !/^(?:WEBVTT|\d)/.test(s)).join('');
   }));
   assert.deepEqual(actual, [text, text]);
+  const tiny = splitLong([{ start: 0, end: 2, text: '\u{20000}a' }], 1);
+  assert.deepEqual(Array.from(tiny, cue => cue.text), ['\u{20000}', 'a']);
 });

@@ -122,6 +122,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep corrections saved in History when the server clears older jobs, including when it retries a failed archive.
   If a file in use survives cleanup, the viewer asks you to reopen the archived result before saving.
 - Archive server results on Mac and Linux drives that do not support hard links.
+- Preserve characters outside the basic Unicode range when splitting long browser subtitles.
 - Keep the final browser subtitle within the recording even when less than a fifth of a second remains.
 - Explain the browser length limit when decoding reveals a recording is too long.
 - Time browser subtitles against decoded audio when the file header omits or misstates the length.
