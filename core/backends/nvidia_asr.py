@@ -885,6 +885,11 @@ class NvidiaAsrBackend(Backend):
             else plan_chunks(effective_duration, self._chunk_seconds)
         )
         total = len(chunks)
+        if duration_unknown:
+            # One local second beyond the budget distinguishes EOF from a
+            # truncated plan. Never submit this slice for recognition.
+            limit = chunks[-1][1]
+            chunks.append((limit, limit + 1.0))
         if log_cb:
             log_cb(
                 f"NVIDIA Parakeet: transcribing {total} window(s) locally "
@@ -928,6 +933,11 @@ class NvidiaAsrBackend(Backend):
                         f"NVIDIA Parakeet: reached end of file after {idx} window(s)."
                     )
                 break
+            if idx == total:
+                raise PartialResultError(
+                    "Audio continues beyond the unknown-duration window limit.",
+                    all_segments, detected,
+                )
             if audio.size == 0:
                 continue
 
@@ -943,7 +953,7 @@ class NvidiaAsrBackend(Backend):
                 if cancelled and cancelled():
                     continue  # the loop's next check logs and stops; no 100% for a cancelled window
                 if progress_cb:
-                    progress_cb(min(100, int(((idx + 1) / max(total, 1)) * 100)))
+                    progress_cb(min(99 if duration_unknown else 100, int((idx + 1) / total * 100)))
                 continue
             seg = []
             try:
@@ -970,7 +980,7 @@ class NvidiaAsrBackend(Backend):
             if cancelled and cancelled():
                 continue
             if progress_cb:
-                progress_cb(min(100, int(((idx + 1) / max(total, 1)) * 100)))
+                progress_cb(min(99 if duration_unknown else 100, int((idx + 1) / total * 100)))
             if log_cb:
                 log_cb(
                     f"NVIDIA Parakeet: window {idx + 1}/{total} -> "

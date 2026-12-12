@@ -736,6 +736,11 @@ class CloudSttBackend(Backend):
             effective_duration, self._chunk_seconds, chunk_when_unknown=True
         )
         total = len(chunks)
+        if duration_unknown:
+            # One local second beyond the budget distinguishes EOF from a
+            # truncated plan. Never submit this slice for recognition.
+            limit = chunks[-1][1]
+            chunks.append((limit, limit + 1.0))
         if log_cb:
             count_text = (
                 "unknown length, chunking until end of file"
@@ -807,6 +812,11 @@ class CloudSttBackend(Backend):
                         if log_cb:
                             log_cb(f"Cloud STT: reached end of file after {idx} chunk(s).")
                         break
+                if idx == total:
+                    raise PartialResultError(
+                        "Audio continues beyond the unknown-duration window limit.",
+                        all_segments, language or "",
+                    )
                 try:
                     with liveness_tick(
                         log_cb, f"Cloud STT chunk {idx + 1}/{total}"
@@ -847,7 +857,7 @@ class CloudSttBackend(Backend):
             all_segments.extend(seg)
 
             if progress_cb:
-                progress_cb(min(100, int(((idx + 1) / max(total, 1)) * 100)))
+                progress_cb(min(99 if duration_unknown else 100, int((idx + 1) / total * 100)))
             if log_cb:
                 log_cb(
                     f"Cloud STT: chunk {idx + 1}/{total} -> "

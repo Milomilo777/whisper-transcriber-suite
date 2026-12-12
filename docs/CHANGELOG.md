@@ -61,6 +61,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - View, export and burn actions no longer substitute an older transcript when a rerun lacks the requested file.
 - Transcribing a short clip no longer hides saved progress for the full recording after a restart.
 - A stopped transcription can no longer show another window's short clip as the finished recording.
+- Flag incomplete cloud and NVIDIA transcripts when a long recording exceeds the duration limit.
+- Mark cloud transcripts as partial when the next audio slice cannot be verified.
+- Keep earlier cloud subtitles if the next temporary audio file cannot be read.
+- Avoid starting a cloud request after Stop during audio preparation.
+- Keep model files restored from backup while a download is running.
+- Stop cloud transcription and keep earlier text if the recording changes between chunks.
 - A failed transcription now saves recovered subtitles under a fresh name when a subtitle file already exists.
 - Noise removal and vocal separation no longer reuse another recording’s audio after a quick file replacement or a filename spelling collision.
 - Parakeet keeps the full text of a passage when a word is missing its start or end time.
