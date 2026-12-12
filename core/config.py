@@ -2858,7 +2858,8 @@ def save_config(config: dict[str, Any]) -> None:
                 # later change of the default still reaches users who never
                 # made a choice.
                 del to_persist["telemetry_opt_in"]
-            if to_persist.get("telemetry_opt_in") is False and "install_id" in to_persist:
+            if ("install_id" in to_persist
+                    and not offline.coerce_flag(to_persist.get("telemetry_opt_in", True), False)):
                 # An opt-out also revokes an identity sent by a stale window.
                 to_persist["install_id"] = ""
 
