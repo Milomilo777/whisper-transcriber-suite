@@ -3395,7 +3395,13 @@ class DownloadService:
                 keys = [download_guard.stem_key(i) for i in items]
                 if not preferred:
                     resumable = {s for s in owned if s in claims and claims[s]["key"] == key}
-                    mine = {s for s in resumable if claims[s]["task"] == _task_token(task)}
+                    claim_token = _task_token(task)
+                    mine = {s for s in resumable if claims[s]["task"] == claim_token}
+                    # Re-run gets a new token but retains its original destinations.
+                    # They select among already valid claims, never establish ownership.
+                    if not mine:
+                        paths = getattr(task, "partial_paths", None) or []
+                        mine = resumable.intersection(download_guard.path_stem(p) for p in paths)
                     preferred = download_guard.resume_number(items, mine or resumable, held)
                 fixed = [download_guard.numbered(i, preferred) for i in items] if preferred > 0 else []
                 if fixed and not (

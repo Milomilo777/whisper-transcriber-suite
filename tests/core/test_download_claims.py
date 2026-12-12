@@ -147,7 +147,8 @@ def test_never_reuse_a_numbered_final_beside_a_part(env, monkeypatch, plain_take
     assert (folder / "Title A (1).mp4.part").read_bytes() == b"first half"
 
 
-def test_resume_keeps_its_number_when_an_earlier_row_is_removed(env, monkeypatch):  # noqa: F811
+@pytest.mark.parametrize("retry", [False, True])
+def test_resume_keeps_its_number_when_an_earlier_row_fails(env, monkeypatch, retry):  # noqa: F811
     svc, folder, _ = env
     (folder / "Title A.mp4").write_bytes(b"old")
     monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
@@ -157,6 +158,9 @@ def test_resume_keeps_its_number_when_an_earlier_row_is_removed(env, monkeypatch
     assert _run(svc, second)[0] == 1
     first.paused, first.status = False, "error"
     monkeypatch.delenv("FAKE_YTDLP_DIE_PART")
+    if retry:
+        second.status = "error"
+        second = _retry_copy(second)
 
     rc, _, _, saved, _ = _run(svc, second)
     assert rc == 0 and saved == str(folder / "Title A (2).mp4")
@@ -292,7 +296,7 @@ def test_cancel_removes_a_partial_whose_claim_owner_is_no_longer_active(env, mon
     assert not part.exists()                                  # the dead claim does not keep it forever
 
 
-def test_a_rerun_hands_the_failed_rows_files_over_to_the_new_row(env, monkeypatch):   # noqa: F811
+def _retry_copy(failed):
     import sys
     import types
 
@@ -302,17 +306,21 @@ def test_a_rerun_hands_the_failed_rows_files_over_to_the_new_row(env, monkeypatc
         sys.modules["faster_whisper"] = _fw
     from app.app import App
 
-    svc, folder, _ = env
-    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
-    failed = _video(folder)
-    _run(svc, failed)
-    failed.status = "error"
     app = types.SimpleNamespace(
         download_queue=[failed], refresh_download_queue=lambda: None,
         download_service=types.SimpleNamespace(process_queue=lambda: None),
     )
     App._rerun_download(app, failed)                          # type: ignore[arg-type]
-    copy = app.download_queue[-1]
+    return app.download_queue[-1]
+
+
+def test_a_rerun_hands_the_failed_rows_files_over_to_the_new_row(env, monkeypatch):   # noqa: F811
+    svc, folder, _ = env
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    failed = _video(folder)
+    _run(svc, failed)
+    failed.status = "error"
+    copy = _retry_copy(failed)
     assert copy is not failed and copy.partial_paths
     part = folder / "Title A.mp4.part"
     svc.remove_partial_files(failed)                          # Cancel on the old row

@@ -152,7 +152,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Use the last recording selected in the browser even when an earlier file takes longer to load.
 - Keep browser downloads tied to the recording being transcribed, even if another file is dropped.
 - Hide the whole-video caption shortcut when a time range or a subtitled video is requested.
-- Continue a numbered partial download even if an earlier copy was moved away before the restart.
+- Continue a numbered partial download even if an earlier copy was moved away before the restart. Re-run prefers the selected row's partial when several downloads match.
 - Keep a recording restored beside an unfinished download out of the resumed job.
 - Ask for a single video when a link lists several videos. A link to one video in a playlist still works.
 - Remember the language used for captions-only downloads. It can also be changed when only automatic transcription is enabled.
