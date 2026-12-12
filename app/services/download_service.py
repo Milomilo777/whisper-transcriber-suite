@@ -4210,14 +4210,15 @@ class DownloadService:
             clip_key = name_key_of_title(title, folder, _section_name_suffix(sections_arg))
             if clip_key:
                 wanted.add(clip_key)
-        def _is_wanted(file_key: str) -> bool:
-            # One key starts the other: "Title (2)" (the number of ADR 0019) follows the wanted
-            # key, and a capped or garbled name is the start of the full one.
-            return any(
-                file_key == w
-                or (min(len(file_key), len(w)) >= 6 and (file_key.startswith(w) or w.startswith(file_key)))
-                for w in wanted
-            )
+
+        def _is_wanted(path: str) -> bool:
+            stem = os.path.splitext(os.path.basename(path))[0]
+            if _name_key(stem) in wanted:
+                return True
+            # Recognize the collision suffix before normalization removes
+            # its parentheses and makes it indistinguishable from title digits.
+            numbered = re.fullmatch(r"(.+) \(([1-9][0-9]*)\)", stem)
+            return bool(numbered and _name_key(numbered[1]) in wanted)
 
         # A lone fresh file is taken only when it carries the expected name: another program
         # writing into the same folder during the download must not be taken as its output.
@@ -4226,7 +4227,7 @@ class DownloadService:
             return found[0][1], False
         matching = [
             item for item in found
-            if _is_wanted(_name_key(os.path.splitext(os.path.basename(item[1]))[0]))
+            if _is_wanted(item[1])
         ]
         if matching:
             return max(matching)[1], False
