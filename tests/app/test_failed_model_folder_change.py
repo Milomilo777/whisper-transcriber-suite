@@ -7,6 +7,27 @@ from app.dialogs import advanced, hub_setup
 from core import config
 
 
+def test_successful_folder_change_retires_workers_without_interrupting_them(tmp_path, monkeypatch):
+    service = Mock()
+    live = {"whisper_model": "small", "model_path": str(tmp_path / "old")}
+    host = SimpleNamespace(app=SimpleNamespace(app_config=live, transcription_service=service),
+                           _hub_folder_display=Mock(), _refresh_model_picker_labels=Mock())
+    pending = []
+
+    def open_picker(parent, shared, on_done):
+        shared.update(hub_folder=str(tmp_path), model_path=str(tmp_path / "new"))
+        pending.append(on_done)
+        return SimpleNamespace(saved=True)
+
+    monkeypatch.setattr(hub_setup, "HubSetupDialog", open_picker)
+    advanced.AdvancedDialog._change_model_folder(host)
+    service.restart_when_idle.assert_not_called()
+    pending[0](str(tmp_path))
+    pending[0](str(tmp_path))
+    service.restart_when_idle.assert_called_once_with()
+    service.stop_all.assert_not_called()
+
+
 def test_failed_picker_change_then_cancel_keeps_previous_model_location(tmp_path, monkeypatch):
     monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path / "profile"))
     old = str(tmp_path / "original")

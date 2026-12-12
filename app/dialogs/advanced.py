@@ -2374,6 +2374,7 @@ class AdvancedDialog(tk.Toplevel):
         what tells a real pick apart from a dismiss.
         """
         from app.dialogs.hub_setup import HubSetupDialog
+        from core.task_settings import model_selection
 
         holder: dict[str, Any] = {}
         live = self.app.app_config
@@ -2385,10 +2386,13 @@ class AdvancedDialog(tk.Toplevel):
                 return  # "Skip for now" -- nothing was actually changed
             # The picker also allows session-only choices on first launch.
             # Advanced adopts a change only after successful persistence.
+            previous = model_selection(live)
             for key in ("hub_folder", "model_path"):
                 live[key] = candidate[key]
                 if isinstance(live, LoadedConfig) and live._config_baseline is not None:
                     live._config_baseline[key] = candidate[key]
+            if model_selection(live) != previous:
+                self.app.transcription_service.restart_when_idle()
             self._hub_folder_display.set(path)
             self._refresh_model_picker_labels()
             refresh = getattr(self.app, "_refresh_model_selector", None)
