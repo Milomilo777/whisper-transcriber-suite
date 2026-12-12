@@ -25,6 +25,7 @@ import logging
 import math
 import platform
 import threading
+import time
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
@@ -444,6 +445,10 @@ class MlxWhisperBackend(Backend):
             progress_cb(0)
         with liveness_tick(log_cb, "Apple-silicon transcribe"):
             result = mlx_whisper.transcribe(audio, **kwargs)
+            # Inference is indivisible. Honor a pending Pause before the
+            # result reaches the export pipeline, and let Stop release it.
+            while paused and paused() and not (cancelled and cancelled()):
+                time.sleep(0.1)
         if cancelled and cancelled():
             if log_cb:
                 log_cb("Task cancelled")

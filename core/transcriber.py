@@ -4551,6 +4551,8 @@ def _transcribe_via_alt_backend(
     ``backend``: an already-loaded backend to use instead of the cached one for ``backend_name``
     (the web/LAN language-model slot).
     """
+    if mixed_language_pair(task):
+        raise RuntimeError("Transcribing in two languages requires Faster-Whisper. Switch engines and retry.")
     progress = JobProgress(progress_cb, diarization=bool(config.get("diarization_enabled", False)))
     progress_cb = progress.transcription
     _clue_phase(task, "worker.model")

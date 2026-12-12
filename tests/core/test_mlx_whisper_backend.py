@@ -445,6 +445,29 @@ def test_auto_language_when_none_given(monkeypatch, cfg):
     assert "language" not in seen["kwargs"] and seen["kwargs"]["word_timestamps"] is False
 
 
+def test_mlx_waits_for_resume_after_inference(monkeypatch, cfg):
+    be, seen, _ = _loaded_backend(monkeypatch, cfg)
+    assert be.load()
+    polls = []
+
+    def paused():
+        polls.append("audio" in seen)
+        return polls.count(True) == 1
+
+    segs, _ = be.transcribe_to_segments("a.wav", paused=paused)
+    assert segs and polls.count(True) >= 2
+
+
+def test_alternate_decoder_cannot_drop_restored_language_pair():
+    from core import transcriber
+    from core.task import TranscriptionTask
+
+    task = TranscriptionTask("restored.wav")
+    task.languages = ["fr", "de"]
+    with pytest.raises(RuntimeError, match="two languages"):
+        transcriber._transcribe_via_alt_backend("mlx_whisper", task, None, None, None, object())
+
+
 def test_cancel_during_the_call_returns_nothing(monkeypatch, cfg):
     be, _seen, _ = _loaded_backend(monkeypatch, cfg)
     assert be.load()
