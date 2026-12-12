@@ -2436,6 +2436,18 @@ class AdvancedDialog(tk.Toplevel):
         self._reset_hidden_tuning = True
 
     def _save_and_close(self, *, download: bool = False) -> None:
+        # A warning runs a nested event loop. Let callbacks save their own
+        # changes before taking our snapshot or touching any live settings.
+        from core import finish_hooks
+        vault = finish_hooks.strip_path_quotes(self._obsidian_vault_dir.get())
+        resolved = finish_hooks.resolve_vault_dir(vault) if vault else ""
+        if vault and not (resolved and os.path.isdir(resolved)):
+            from tkinter import messagebox
+            messagebox.showwarning(
+                _("Obsidian folder"),
+                _("This folder was not found. No note is written until it exists."),
+                parent=self,
+            )
         cfg = self.app.app_config
         # A failed save puts these values back, so the dialog (left open)
         # and a retry see exactly what they saw before this click.
@@ -2551,17 +2563,7 @@ class AdvancedDialog(tk.Toplevel):
             cfg["minimise_to_tray"] = bool(self._minimise_to_tray.get())
         cfg[tts_plan.NO_LIMIT_KEY] = bool(self._tts_no_text_limit.get())
         cfg[subtitle_edit.CONFIG_KEY] = (self._subtitle_edit_path.get() or "").strip()
-        from core import finish_hooks
-        vault = finish_hooks.strip_path_quotes(self._obsidian_vault_dir.get())
         cfg["obsidian_vault_dir"] = vault
-        resolved = finish_hooks.resolve_vault_dir(vault) if vault else ""
-        if vault and not (resolved and os.path.isdir(resolved)):
-            from tkinter import messagebox
-            messagebox.showwarning(
-                _("Obsidian folder"),
-                _("This folder was not found. No note is written until it exists."),
-                parent=self,
-            )
         cfg["finish_webhook_url"] = (self._finish_webhook_url.get() or "").strip()
         cfg["finish_webhook_secret"] = webhook_secret_from_input(
             self._finish_webhook_secret.get())
