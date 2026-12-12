@@ -469,33 +469,37 @@ def _failed_checkpoint(row: dict[str, Any]) -> tuple[str, str] | None:
 
 
 def _interrupted_checkpoint(row: dict[str, Any], task: TranscriptionTask | None = None) -> str | None:
-    """Return a separate run's verified receipt, '' for fresh, None for legacy lookup."""
+    """Return this attempt's verified receipt, '' for fresh, None for legacy lookup."""
     from core import _checkpoint
 
     options = row.get("run_options")
-    if not isinstance(options, dict) or not (
-        options.get("preserve_existing_run") or options.get("retry_output_id")
-    ):
+    if not isinstance(options, dict):
         return None
     dispatch = options.get("checkpoint_dispatch")
     if not isinstance(dispatch, dict):
-        return ""
-    settings = dispatch.get("settings")
-    if task is not None and isinstance(settings, dict):
-        task.task_settings = task_settings.history_snapshot(settings) or None
+        return "" if options.get("preserve_existing_run") or options.get("retry_output_id") else None
     if options.get("clip_start") or options.get("clip_end"):
         return ""
     path = row["file_path"]
-    data = _checkpoint.load_owned_checkpoint(path, dispatch.get("owner", ""))
+    data = _checkpoint.recovery_header(path)
+    if data is None:
+        if dispatch.get("selected") or dispatch.get("offer"):
+            raise OSError("The selected checkpoint is unavailable")
+        return ""
     # A second interruption can occur before the new worker's first write.
     # Only its explicitly selected predecessor may stand in for that write.
     selected = _checkpoint.resume_checkpoint_id(dispatch.get("selected"))
-    if data is None and selected and _checkpoint.has_resume_checkpoint(path, selected):
-        data = _checkpoint.load_checkpoint(path)
-        if data is None or data.get("resume_id") != selected:
-            return ""
-    if data is None or _checkpoint.matching_resume_source(data, path) is None:
+    owned = bool(dispatch.get("owner")) and data.get("owner_run_id") == dispatch["owner"]
+    if not owned and not (selected and selected == data.get("resume_id")):
+        if dispatch.get("offer") and dispatch["offer"] == _checkpoint.checkpoint_offer_token(path):
+            return None
+        if selected or dispatch.get("offer"):
+            raise OSError("The selected checkpoint has changed")
         return ""
+    if not _checkpoint.resume_checkpoint_id(data.get("resume_id")):
+        return None  # no file ID: recheck by digest at the worker
+    if _checkpoint.matching_resume_source(data, path) is None:
+        raise OSError("The original recording has changed")
     if task is not None:
         from core.media_audio import audio_ordinal
 
@@ -6333,7 +6337,7 @@ class App(tk.Tk):
                 nt.output_formats = list(formats or [])
                 if "json" not in nt.output_formats:
                     nt.output_formats.append("json")
-            elif (nt.retry_output_id or nt.preserve_existing_run) and formats is not None:
+            elif formats is not None:
                 nt.output_formats = list(formats)
             nt.resume_from_checkpoint = getattr(t, "resume_checkpoint_id", "")
             if not nt.resume_from_checkpoint:
@@ -9228,12 +9232,22 @@ class App(tk.Tk):
         try:
             from core import _checkpoint
 
-            interrupted = [
-                r for r in interrupted
-                if not r.get("has_matching_finished_run")
-                or (not clipped(r) and _checkpoint.has_checkpoint(r["file_path"])
-                    and _interrupted_checkpoint(r) != "")
-            ]
+            eligible = []
+            for r in interrupted:
+                try:
+                    receipt = "" if clipped(r) else _interrupted_checkpoint(r)
+                except OSError:
+                    logger.warning("Cannot verify the interrupted run yet", exc_info=True)
+                    continue
+                if r.get("has_matching_finished_run") and not (
+                    receipt or (receipt is None and _checkpoint.has_checkpoint(r["file_path"]))
+                ):
+                    continue
+                # A verified saved run wins over a later dispatch that never
+                # wrote. Leave the different, unserved attempt in History.
+                r["_verified_selection"] = receipt
+                eligible.append(r)
+            interrupted = sorted(eligible, key=lambda row: not row["_verified_selection"])
         except Exception:
             logger.debug("Could not check for remaining interrupted work", exc_info=True)
         # The failed row identifies the saved generation. An older interrupted
@@ -9322,8 +9336,7 @@ class App(tk.Tk):
                     # kept); never delete in that case.
                     logger.warning("Could not set the declined checkpoint aside", exc_info=True)
             return
-        # Ordinary interrupted jobs retain the legacy path lookup. Separate
-        # jobs and failed attempts must pin a specific checkpoint generation.
+        # Only older interrupted rows need the legacy path lookup.
         # See _task_has_checkpoint: go straight to the lightweight
         # core._checkpoint module rather than core.transcriber, which
         # would force the heavy faster_whisper/ctranslate2 backend
@@ -9421,6 +9434,13 @@ class App(tk.Tk):
                     resumed += 1
                 else:
                     _restore_pending_retry(task, r.get("run_options"))
+                    # An interruption is not permission to upload the full
+                    # recording. Require an explicit new job for that.
+                    if _inst_attr(self, "app_config", {}).get("transcribe_backend") in (
+                        "google_cloud_stt", "cloud_stt",
+                    ):
+                        self.log("An interrupted job needs an explicit restart to use a cloud engine.")
+                        continue
                 # A pending smaller-model retry still protects the earlier
                 # text, even before it owns a checkpoint of its own.
                 if has_checkpoint or task.retry_model is not None:

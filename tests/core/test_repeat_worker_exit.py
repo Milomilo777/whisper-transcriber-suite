@@ -119,6 +119,26 @@ def test_worker_refuses_a_replacement_after_enqueue(endpoint_case, monkeypatch, 
     assert saved.read_bytes() == before
 
 
+def test_legacy_offer_cannot_fall_through_to_a_cloud_decoder(endpoint_case, monkeypatch, tmp_path, capsys):
+    from app.services.transcription_service import transcribe_command
+    from tests.core.test_gpu_fallback_warning import _run_worker
+    from core import worker
+
+    original = output_task(endpoint_case)
+    receipt = _save(original)
+    monkeypatch.setattr("app.app.messagebox.askyesno", lambda *a, **kw: True)
+    with HistoryDB(tmp_path / "history.db") as history:
+        history.insert_transcription(original.file_path)
+        history.mark_interrupted()
+        pending, = _accept_offer(history)
+    command = transcribe_command(pending)
+    monkeypatch.setattr(transcriber, "_current_backend_and_model", lambda: ("google_cloud_stt", "other"))
+    monkeypatch.setattr(worker, "transcribe", lambda *a, **k: pytest.fail("unexpected full decode"))
+    events = _run_worker(monkeypatch, capsys, [command], effective=transcriber.get_effective_device)
+    assert any(e["event"] == "error" for e in events)
+    assert cp.has_resume_checkpoint(original.file_path, receipt)
+
+
 @pytest.mark.parametrize("accept", [True, False])
 def test_prompt_never_consumes_a_later_receipt(endpoint_case, monkeypatch, tmp_path, accept):
     original = output_task(endpoint_case)

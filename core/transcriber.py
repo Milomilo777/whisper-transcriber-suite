@@ -5139,6 +5139,9 @@ def resume_transcription(
 
         task.checkpoint_guard = ("", b"")
         data = _checkpoint.load_offered_checkpoint(task.file_path, getattr(task, "resume_offer_token", ""))
+        offered = getattr(task, "resume_offer_token", "")
+        if offered and data is None:
+            return False
         if selected and (
             data is None or data.get("resume_id") != selected
             or _checkpoint.matching_resume_source(data, task.file_path) is None
@@ -5181,9 +5184,10 @@ def resume_transcription(
         )
         # The validator checks decoder settings for partial work. A selected
         # receipt still has to match the task even when decoding is complete.
-        if selected and (
+        if (selected or offered) and (
             reason
-            or data.get("requested_language") != (getattr(task, "language", None) or "")
+            or ((selected or "requested_language" in data)
+                and data.get("requested_language") != (getattr(task, "language", None) or ""))
             or data.get("languages") != (list(mixed_language_pair(task) or ()) or None)
             or cp_task != _translate.normalise_task(getattr(task, "whisper_task", None))
             or _checkpoint_track_problem(task, data)

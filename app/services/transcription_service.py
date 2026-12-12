@@ -2986,9 +2986,10 @@ class TranscriptionService:
             history = getattr(app, "history", None)
             if history is not None:
                 try:
-                    if getattr(t, "preserve_existing_run", False) or getattr(t, "retry_output_id", ""):
-                        # A selected checkpoint requires the original settings on restart.
-                        task_settings.stamp(t, app.app_config)
+                    # Recovery must know which generation and settings this
+                    # command will use even if delivery is interrupted.
+                    task_settings.stamp(t, app.app_config)
+                    t.output_formats = output_formats_for(t, app.app_config.get("output_formats"), project={})
                     t.history_id = history.insert_transcription(
                         file_path=t.file_path,
                         # The model this worker really loaded (its spawn-time
@@ -3000,7 +3001,7 @@ class TranscriptionService:
                         language=getattr(t, "language", "") or "",
                         task=getattr(t, "whisper_task", "transcribe"),
                         # Time range + mixed languages, for a crash-resume.
-                        run_options=task_run_options(t),
+                        run_options=task_run_options(t, dispatched=True),
                         resume_interrupted_ids=getattr(t, "resume_interrupted_ids", ()),
                     )
                     t.resume_interrupted_ids = ()
@@ -3474,12 +3475,12 @@ class TranscriptionService:
                 run_options = None
                 if (getattr(task, "audio_track", None) is not None or getattr(task, "repair_name", None)
                         or getattr(task, "retry_output_id", "")):
-                    run_options = task_run_options(task)
+                    run_options = task_run_options(task, dispatched=True)
                 receipt = getattr(task, "resume_checkpoint_id", "")
                 legacy = getattr(task, "resume_legacy_digest", "")
                 if terminal_status == "error" and (receipt or legacy):
                     run_options = {
-                        **task_run_options(task),
+                        **task_run_options(task, dispatched=True),
                         **({"resume_checkpoint_id": receipt} if receipt else {"resume_legacy_digest": legacy}),
                         "resume_language": getattr(task, "language", None) or "",
                         "resume_settings": task_settings.history_snapshot(

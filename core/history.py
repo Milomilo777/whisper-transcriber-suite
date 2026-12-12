@@ -1246,10 +1246,14 @@ class HistoryDB:
                 " AND COALESCE(finished.task, 'transcribe') = COALESCE(original.task, 'transcribe')"
                 # Each attempt has its own checkpoint owner, even for identical options.
                 " AND CASE WHEN json_valid(finished.run_options)"
-                " THEN json_remove(finished.run_options, '$.checkpoint_dispatch')"
+                " THEN json_remove(finished.run_options, '$.checkpoint_dispatch.owner',"
+                " '$.checkpoint_dispatch.selected', '$.checkpoint_dispatch.offer',"
+                " '$.checkpoint_dispatch.retry_checkpoint_id', '$.checkpoint_dispatch.retry_checkpoint_owner')"
                 " ELSE COALESCE(finished.run_options, '') END"
                 " = CASE WHEN json_valid(original.run_options)"
-                " THEN json_remove(original.run_options, '$.checkpoint_dispatch')"
+                " THEN json_remove(original.run_options, '$.checkpoint_dispatch.owner',"
+                " '$.checkpoint_dispatch.selected', '$.checkpoint_dispatch.offer',"
+                " '$.checkpoint_dispatch.retry_checkpoint_id', '$.checkpoint_dispatch.retry_checkpoint_owner')"
                 " ELSE COALESCE(original.run_options, '') END"
                 " AND (COALESCE(original.language, '') = '' OR finished.language = original.language)"
                 " AND (COALESCE(original.model, '') = '' OR finished.model = original.model)"
@@ -1280,7 +1284,15 @@ class HistoryDB:
                 "> (COALESCE(failed.started_at, failed.finished_at, 0), failed.id) "
                 # Only a whole-file run can replace a whole-file checkpoint.
                 # Legacy or malformed options count as whole-file attempts.
-                "AND CASE WHEN json_valid(newer.run_options) THEN NOT EXISTS ("
+                # A fresh dispatch has not consumed any earlier progress.
+                # Only the selected predecessor is superseded at dispatch.
+                "AND CASE WHEN json_valid(newer.run_options) THEN ("
+                "json_type(newer.run_options, '$.checkpoint_dispatch.owner') IS NULL OR "
+                "COALESCE(json_extract(newer.run_options, '$.checkpoint_dispatch.selected'),"
+                " json_extract(newer.run_options, '$.checkpoint_dispatch.offer'),"
+                " json_extract(newer.run_options, '$.checkpoint_dispatch.retry_checkpoint_id'), '')"
+                " = COALESCE(json_extract(failed.run_options, '$.resume_checkpoint_id'),"
+                " json_extract(failed.run_options, '$.resume_legacy_digest'))) AND NOT EXISTS ("
                 "SELECT 1 FROM json_each(newer.run_options) "
                 "WHERE key IN ('clip_start','clip_end') AND type IN ('integer','real') "
                 "AND value>0 AND value<=?"

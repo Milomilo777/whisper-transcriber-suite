@@ -189,7 +189,7 @@ class TranscriptionTask:
         self.speed_live: bool = True
 
 
-def task_run_options(task: TranscriptionTask) -> dict[str, Any]:
+def task_run_options(task: TranscriptionTask, *, dispatched: bool = False) -> dict[str, Any]:
     """The options of ``task`` that its history row keeps for a crash-resume.
 
     Only options specific to this file. Empty for a plain run.
@@ -212,7 +212,7 @@ def task_run_options(task: TranscriptionTask) -> dict[str, Any]:
         out["languages"] = [str(code) for code in languages]
     if retry_output_id := getattr(task, "retry_output_id", ""):
         out["retry_output_id"] = retry_output_id
-    if retry_output_id or out.get("preserve_existing_run"):
+    if dispatched or retry_output_id or out.get("preserve_existing_run"):
         # A separate run can start with another job's partial at this path.
         # Keep attempt-specific facts together, apart from comparable options.
         from .task_settings import history_snapshot
@@ -223,6 +223,12 @@ def task_run_options(task: TranscriptionTask) -> dict[str, Any]:
         }
         if selected := getattr(task, "resume_from_checkpoint", ""):
             dispatch["selected"] = selected
+        elif offer := getattr(task, "resume_offer_token", ""):
+            dispatch["offer"] = offer
+        if formats := getattr(task, "output_formats", None):
+            dispatch["formats"] = list(formats)
+        if identity := getattr(task, "source_identity", None):
+            dispatch["source_identity"] = list(identity)
         if model := getattr(task, "retry_model", None):
             dispatch.update(
                 retry_model=list(model),
@@ -284,6 +290,21 @@ def apply_run_options(task: TranscriptionTask, options: Any) -> None:
     if (isinstance(languages, list) and len(languages) == 2
             and all(isinstance(code, str) and code for code in languages)):
         task.languages = (languages[0], languages[1])
+    dispatch = options.get("checkpoint_dispatch")
+    if isinstance(dispatch, dict):
+        from .task_settings import history_snapshot
+        from .writers import supported_formats
+
+        settings = dispatch.get("settings")
+        if isinstance(settings, dict):
+            task.task_settings = history_snapshot(settings) or None
+        formats = dispatch.get("formats")
+        if isinstance(formats, list):
+            supported = set(supported_formats())
+            task.output_formats = [f for f in formats if isinstance(f, str) and f in supported] or None
+        identity = dispatch.get("source_identity")
+        if isinstance(identity, list) and len(identity) == 3 and all(type(v) is int for v in identity):
+            task.source_identity = (identity[0], identity[1], identity[2])
     source = options.get("comparison_source")
     if isinstance(source, str) and "\x00" not in source and os.path.isabs(source):
         from .task_settings import history_snapshot

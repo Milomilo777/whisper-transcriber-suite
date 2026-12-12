@@ -128,6 +128,56 @@ def test_pending_retry_survives_another_exit_waiting_for_dispatch(endpoint_case,
         assert not history.list_interrupted_transcriptions()
 
 
+@pytest.mark.parametrize("separate", [False, True])
+def test_restart_keeps_dispatched_speakers_formats_and_selection(endpoint_case, monkeypatch, tmp_path, separate):
+    task = TranscriptionTask(str(endpoint_case.audio))
+    task.preserve_existing_run = separate
+    task.output_formats = ["json", "docx"]
+    task.task_settings = {"diarization_enabled": True, "diarization_num_speakers": 2}
+    with HistoryDB(tmp_path / "history.db") as history:
+        _dispatch(monkeypatch, _app(history=history, queue=[task]))
+        tr._write_periodic_checkpoint(
+            task, [{"start": 0.0, "end": 1.0, "text": "interview"}], 1.0, "fr", 0.9, None,
+        )
+        for _ in range(2):
+            command = _dispatch(monkeypatch, _after_restart(monkeypatch, history))
+            assert command["resume_from_checkpoint"] == task.resume_checkpoint_id
+            assert command["settings"] == task.task_settings
+            assert command["output_formats"] == ["json", "docx"]
+
+
+def test_an_ordinary_dispatch_does_not_claim_a_different_translation(endpoint_case, monkeypatch, tmp_path):
+    source = str(endpoint_case.audio)
+    first = TranscriptionTask(source)
+    first.whisper_task = "translate"
+    with HistoryDB(tmp_path / "history.db") as history:
+        _dispatch(monkeypatch, _app(history=history, queue=[first]))
+        tr._write_periodic_checkpoint(
+            first, [{"start": 0.0, "end": 1.0, "text": "translated"}], 1.0, "fr", 0.9, None,
+            transcription_completed=True,
+        )
+        assert history.mark_interrupted() == 1
+        second = TranscriptionTask(source)
+        _dispatch(monkeypatch, _app(history=history, queue=[second]))
+        restored, = _after_restart(monkeypatch, history).queue
+        assert restored.whisper_task == "translate"
+        assert restored.resume_from_checkpoint == first.resume_checkpoint_id
+        assert restored.resume_interrupted_ids == (first.history_id,)
+
+
+def test_later_finished_locate_must_match_speaker_options(endpoint_case, monkeypatch, tmp_path):
+    first, second = (relocate_task(TranscriptionTask("missing.wav"), str(endpoint_case.audio)) for _ in range(2))
+    first.task_settings = {"diarization_enabled": True}
+    second.task_settings = {"diarization_enabled": False}
+    with HistoryDB(tmp_path / "history.db") as history:
+        _dispatch(monkeypatch, _app(history=history, queue=[first]))
+        history.mark_interrupted()
+        _dispatch(monkeypatch, _app(history=history, queue=[second]))
+        history.finish_transcription(second.history_id, "finished")
+        row, = history.list_interrupted_transcriptions()
+        assert not row["has_matching_finished_run"]
+
+
 def test_later_finished_locate_matches_despite_a_new_owner(endpoint_case, monkeypatch, tmp_path):
     def locate():
         return relocate_task(TranscriptionTask("missing.wav"), str(endpoint_case.audio))

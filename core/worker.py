@@ -1584,7 +1584,7 @@ def _main() -> int:
                     elif not task.resume or not resume_transcription(
                         task, progress_cb, log_cb, language_cb=language_cb,
                     ):
-                        if task.resume_from_checkpoint:
+                        if task.resume_from_checkpoint or task.resume_offer_token:
                             raise RuntimeError(
                                 "The saved checkpoint could not be resumed with these settings. "
                                 "Choose Re-run to start again."

@@ -1083,6 +1083,17 @@ def _checkpoint_for_cleanup(path: Path) -> dict[str, Any] | None:
     return data if isinstance(data, dict) else {}
 
 
+def recovery_header(source_path: str) -> dict[str, Any] | None:
+    """Inspect a launch candidate without parsing an entire interview on Tk."""
+    try:
+        header = _checkpoint_for_cleanup(checkpoint_path(source_path))
+    except FileNotFoundError:
+        return None
+    if not header:
+        raise OSError("Could not read the saved progress header")
+    return header
+
+
 def discard_unused_repair(path: Path, identity: tuple[int, int, int]) -> None:
     """Serialize last-holder cleanup with publication under any source key."""
     from .media_audio import repair_identity
