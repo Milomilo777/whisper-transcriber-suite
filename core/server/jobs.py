@@ -86,6 +86,17 @@ def _is_transcript_with_chapter_suffix(path: str) -> bool:
         return _JSON_TRANSCRIPT_HEADER.match(stream.read(256)) is not None
 
 
+def is_staged_history_row(row: dict[str, Any]) -> bool:
+    """Server staging is temporary and cannot be resumed as a desktop input."""
+    options = row.get("run_options")
+    if isinstance(options, dict) and options.get("server_job_kind"):
+        return True
+    # Older releases did not persist the job kind or clip bounds.
+    folder = Path(row.get("file_path") or "").parent
+    return bool(_JOB_DIR_NAME_RE.fullmatch(folder.name)
+                and (folder.parent.name == "server_jobs" or (folder / _JOB_DIR_MARKER).is_file()))
+
+
 def _reported_file(path: str) -> bool:
     """Let archiving retry an engine-reported file on an inconclusive stat."""
     try:
@@ -2026,8 +2037,19 @@ class JobManager:
         try:
             from core.history import HistoryDB
             db = HistoryDB()
+            options: dict[str, Any] = {
+                "server_job_kind": job.kind,
+                "output_formats": list(job.formats),
+            }
+            if job.language2:
+                options["languages"] = [job.language, job.language2]
+            if job.clip_start is not None:
+                options["clip_start"] = job.clip_start
+            if job.clip_end is not None:
+                options["clip_end"] = job.clip_end
             rid = db.insert_transcription(
                 job.media_path or job.source, model="", language=job.language,
+                run_options=options,
             )
             return db, rid
         except Exception as e:  # noqa: BLE001

@@ -9232,6 +9232,8 @@ class App(tk.Tk):
 
     def _maybe_offer_crash_resume(self) -> None:
         """Offer to resume interrupted jobs and failures with saved checkpoints."""
+        from core.server.jobs import is_staged_history_row
+
         def bounds(row: dict[str, Any]) -> tuple[float, float]:
             options = row.get("run_options")
             if not isinstance(options, dict):
@@ -9262,7 +9264,7 @@ class App(tk.Tk):
         try:
             failed = [
                 r for r in history.list_resumable_transcription_failures()
-                if not clipped(r) and _failed_checkpoint(r) is not None
+                if not is_staged_history_row(r) and not clipped(r) and _failed_checkpoint(r) is not None
             ]
         except Exception:
             failed = []
@@ -9271,6 +9273,7 @@ class App(tk.Tk):
             r for r in rows
             if r.get("status") == "interrupted"
             and r.get("file_path")
+            and not is_staged_history_row(r)
             and os.path.isfile(r["file_path"])
         ]
         try:

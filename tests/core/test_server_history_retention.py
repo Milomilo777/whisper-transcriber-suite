@@ -10,6 +10,44 @@ from core import history
 from core.server import jobs as J
 
 
+@pytest.mark.parametrize("legacy", [False, True])
+def test_crashed_server_clip_never_queues_the_whole_staged_upload(tmp_path, monkeypatch, legacy):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from app import app as main
+
+    monkeypatch.setattr(history, "default_db_path", lambda: tmp_path / "history.db")
+    manager = J.JobManager(lambda *args: None, jobs_root=str(tmp_path / "server_jobs"))
+    jid = manager.submit_upload("meeting.wav", b"audio", ["txt", "srt"], "en",
+                                language2="fr", clip_start=5, clip_end=20)
+    job = manager.get(jid)
+    try:
+        db, row_id = manager._open_history(job)
+        assert db is not None and row_id is not None
+        with db:
+            if legacy:
+                with db._txn() as conn:
+                    conn.execute("UPDATE transcriptions SET run_options='' WHERE id=?", (row_id,))
+            db.mark_interrupted()
+            row, = db.list_interrupted_transcriptions()
+            if not legacy:
+                options = row["run_options"]
+                assert options["server_job_kind"] == "upload"
+                assert options["languages"] == ["en", "fr"]
+                assert options["output_formats"] == ["txt", "srt"]
+                assert (options["clip_start"], options["clip_end"]) == (5, 20)
+            answer = Mock(return_value=True)
+            monkeypatch.setattr(main.messagebox, "askyesno", answer)
+            app = SimpleNamespace(history=db, queue=[], log=Mock(), refresh=Mock(),
+                                  _when_worker_ready=lambda ready, **kw: ready())
+            main.App._maybe_offer_crash_resume(app)
+            answer.assert_not_called()
+            assert not app.queue
+            assert db.list_interrupted_transcriptions() == [row]
+    finally:
+        manager.stop()
+
+
 @pytest.mark.parametrize("nested", [False, True])
 @pytest.mark.parametrize("outcome", ["error", "cancel", "collection-error"])
 def test_late_engine_exit_delivers_saved_results_and_persists_history(
