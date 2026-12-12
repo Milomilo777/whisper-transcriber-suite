@@ -117,6 +117,25 @@ def test_explicit_cancel_without_done_closes_only_open_rows(tmp_path):
         assert db.list_transcriptions()[0]["output_paths"] == []
 
 
+@pytest.mark.parametrize("download", [False, True])
+def test_running_row_waits_for_a_lifetime_slot(tmp_path, monkeypatch, download):
+    import sqlite3
+
+    path = tmp_path / "history.db"
+    with HistoryDB(path) as writer:
+        def start():
+            return writer.insert_download("https://example.test") if download else writer.insert_transcription("a.wav")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(writer, "_lock_slot", lambda path: None)
+            with pytest.raises(sqlite3.OperationalError, match="register"):
+                start()
+            assert not writer.list_downloads() and not writer.list_transcriptions()
+        assert start()
+        with HistoryDB(path) as other:
+            assert other.mark_interrupted_on_launch() is None
+
+
 @pytest.mark.parametrize("gui_first", [False, True])
 def test_writer_without_a_startup_sweep_protects_its_running_job(tmp_path, gui_first):
     path = tmp_path / "history.db"

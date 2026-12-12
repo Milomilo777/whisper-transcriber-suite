@@ -773,7 +773,10 @@ class HistoryDB:
             # performs a startup sweep or a window whose first scan failed.
             if not conn.in_transaction:
                 conn.execute("BEGIN IMMEDIATE")
-            self.claim_instance_lock()
+            # False also means a secondary slot was acquired. Only the
+            # unsupported-lock fallback can admit a writer without a slot.
+            if not self.claim_instance_lock() and self._instance_lock is None:
+                raise sqlite3.OperationalError("Could not register this History writer")
 
     # ----- downloads --------------------------------------------------
 
