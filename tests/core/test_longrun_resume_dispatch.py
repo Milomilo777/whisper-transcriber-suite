@@ -9,6 +9,41 @@ from core import _checkpoint as cp
 from core.history import HistoryDB
 
 
+@pytest.mark.parametrize("action", ["decline", "cancel", "dispatch"])
+def test_whole_file_offer_leaves_unseen_ranges_eligible(tmp_path, monkeypatch, action):
+    from tests.core.test_task_settings import _service_with
+
+    media = tmp_path / "lecture.wav"
+    media.touch()
+    path = tmp_path / "history.db"
+    monkeypatch.setattr(cp, "has_checkpoint", lambda source: True)
+    monkeypatch.setattr(cp, "quarantine_checkpoint", lambda *args: None)
+    monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: action != "decline")
+    monkeypatch.setattr(ui.desktop_alert, "job_ended", lambda *args: None)
+    with HistoryDB(path) as db:
+        whole = db.insert_transcription(str(media))
+        clips = [db.insert_transcription(str(media), run_options={"clip_end": end}) for end in (20, 40)]
+        db.mark_interrupted()
+        svc, worker, sent = _service_with({}, [], monkeypatch)
+        app = svc.app
+        app.history = db
+        app.refresh = lambda: None
+        app.transcription_service = svc
+        app._when_worker_ready = lambda run, **kw: run()
+        app._release_waiting_download = lambda task: None
+        ui.App._maybe_offer_crash_resume(app)
+        if action != "decline":
+            task, = app.queue
+            assert task.resume_interrupted_ids == (whole,)
+            if action == "dispatch":
+                svc.dispatch_waiting()
+                assert sent and worker["task"] is task
+            else:
+                ui.App.cancel(app, task)
+    with HistoryDB(path) as db:
+        assert sorted(row["id"] for row in db.list_interrupted_transcriptions()) == clips
+
+
 def test_waiting_resumes_survive_a_second_interruption_before_dispatch(tmp_path, monkeypatch):
     monkeypatch.setattr(cp, "user_data_dir", lambda: tmp_path)
     monkeypatch.setattr(cp, "_RUN_IDENTITY", {})

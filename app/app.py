@@ -8908,13 +8908,18 @@ class App(tk.Tk):
         candidates = [r for r in failed if os.path.isfile(r["file_path"])] + sorted(interrupted, key=clipped)
         if not candidates:
             return
-        seen: set[str] = set()
-        unique: list[dict[str, Any]] = []
+        by_source: dict[str, dict[str, Any]] = {}
+        interrupted_ids: dict[int, list[int]] = {}
         for r in candidates:
             p = os.path.normcase(os.path.abspath(r["file_path"]))
-            if p not in seen:
-                seen.add(p)
-                unique.append(r)
+            choice = by_source.setdefault(p, r)
+            # Only one job per source can be offered. Retire equivalent
+            # attempts together, leaving other ranges and settings available.
+            if r["status"] == "interrupted" and choice["status"] == "interrupted" and all(
+                r.get(key) == choice.get(key) for key in ("task", "language", "model", "run_options")
+            ):
+                interrupted_ids.setdefault(choice["id"], []).append(r["id"])
+        unique = list(by_source.values())
         n = len(unique)
         if not still_solo():
             return
@@ -8930,7 +8935,7 @@ class App(tk.Tk):
             # offered so this prompt doesn't reappear on every launch.
             try:
                 history.dismiss_interrupted_transcriptions(
-                    [r["id"] for r in interrupted]
+                    [row_id for ids in interrupted_ids.values() for row_id in ids]
                 )
             except Exception:  # noqa: BLE001
                 logger.debug("Failed to dismiss interrupted rows", exc_info=True)
@@ -9010,10 +9015,6 @@ class App(tk.Tk):
                 if existing.status not in ("finished", "cancelled", "error"):
                     remember(path_key(existing.file_path), _resume_source_id(existing.file_path))
 
-            interrupted_ids: dict[str, list[int]] = {}
-            for row in interrupted:
-                key = os.path.normcase(os.path.abspath(row["file_path"]))
-                interrupted_ids.setdefault(key, []).append(row["id"])
             dismiss: list[int] = []
             enqueued = 0
             resumed = 0
@@ -9054,7 +9055,7 @@ class App(tk.Tk):
                     settings = r["run_options"].get("resume_settings")
                     if isinstance(settings, dict):
                         task.task_settings = task_settings.history_snapshot(settings) or None
-                ids = interrupted_ids.get(os.path.normcase(os.path.abspath(r["file_path"])), [])
+                ids = interrupted_ids.get(r["id"], [])
                 if has_checkpoint:
                     task.resume = True
                     task.resume_interrupted_ids = tuple(ids)
