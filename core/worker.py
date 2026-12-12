@@ -1559,6 +1559,16 @@ def _main() -> int:
             try:
                 # No idle sleep mid-job: see core/keep_awake.py.
                 with keep_awake():
+                    if "source_identity" in command:
+                        from .task import source_unchanged
+
+                        identity = command["source_identity"]
+                        if (not isinstance(identity, list) or len(identity) != 3
+                                or not all(type(value) is int for value in identity)):
+                            raise ValueError("Invalid recording identity.")
+                        task.source_identity = (identity[0], identity[1], identity[2])
+                        if not source_unchanged(task):
+                            raise RuntimeError("The selected file changed. Choose it again.")
                     if "retry_model" in command:
                         if not task.cancelled:
                             _guard_smaller_model_retry(task, command)

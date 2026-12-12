@@ -602,6 +602,7 @@ def transcribe_command(t: Any) -> dict[str, Any]:
     return {
         "action": "transcribe",
         "file_path": t.file_path,
+        **({"source_identity": list(identity)} if (identity := getattr(t, "source_identity", None)) else {}),
         "audio_track": getattr(t, "audio_track", None),
         "repair_name": getattr(t, "repair_name", None),
         "language": getattr(t, "language", None),

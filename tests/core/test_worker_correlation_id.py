@@ -92,6 +92,24 @@ def _wait_for(
 # ---------------------------------------------------------------- routing units
 
 
+def test_worker_rechecks_selected_source_after_dispatch(tmp_path, monkeypatch, recorded):
+    from unittest.mock import Mock
+    from app.services.transcription_service import transcribe_command
+    from core.media_audio import repair_identity
+    from core.task import TranscriptionTask
+
+    source = tmp_path / "recording.wav"
+    source.write_bytes(b"confirmed")
+    task = TranscriptionTask(str(source))
+    task.source_identity = repair_identity(source)
+    command = transcribe_command(task)
+    source.write_bytes(b"replacement")
+    decode = Mock()
+    _run_main(monkeypatch, [command, {"action": "shutdown"}], decode)
+    decode.assert_not_called()
+    assert any(e["event"] == "error" and e.get("task_id") == task.task_id for e in recorded)
+
+
 def test_route_control_applies_immediately_to_the_matching_task(recorded):
     t = _task(task_id="h1")
     worker._set_current_task(t)
