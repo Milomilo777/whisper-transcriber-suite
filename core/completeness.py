@@ -14,7 +14,7 @@ from core.writers.base import coerce_seconds
 # Zero-width spaces/joiners, LRM/RLM, the Arabic letter mark, bidi embeddings, overrides
 # and isolates, word joiner, BOM: deleted before the blank-text test, so a segment holding
 # only these marks counts as empty. Same marks core/hallucination.py deletes.
-_INVISIBLE = dict.fromkeys([
+INVISIBLE_CONTROLS = dict.fromkeys([
     *range(0x200B, 0x2010), *range(0x202A, 0x202F), 0x2060, *range(0x2066, 0x206A),
     0x061C, 0xFEFF,
 ])
@@ -130,7 +130,7 @@ def check_completeness(
             continue
             
         # check if empty; zero-width and bidi control characters alone are not speech
-        if empty and str(text).translate(_INVISIBLE).strip():
+        if empty and str(text).translate(INVISIBLE_CONTROLS).strip():
             empty = False
             
         if start < last_start:

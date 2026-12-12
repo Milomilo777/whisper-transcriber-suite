@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from core.completeness import INVISIBLE_CONTROLS
 from core.loop_guard import is_number_punctuation
 from core.writers.base import coerce_seconds, karaoke_tokens, normalize_text
 
@@ -43,13 +44,12 @@ def limits_for_language(language: str | None) -> QcLimits:
     return QcLimits()
 
 
-_INVISIBLE_CHARS = frozenset({
-    '\u200B', '\u200C', '\u200D', '\u200E', '\u200F',
-    '\u202A', '\u202B', '\u202C', '\u202D', '\u202E',
-    '\u2066', '\u2067', '\u2068', '\u2069', '\uFEFF'
-})
-
 _CJK_BREAK_PUNCTUATION = frozenset("、。，！？；")
+
+
+def _line_content(ch: str) -> bool:
+    return (not ch.isspace() and ord(ch) not in INVISIBLE_CONTROLS
+            and not unicodedata.category(ch).startswith("M"))
 
 
 def _is_cjk(ch: str) -> bool:
@@ -73,7 +73,7 @@ def visible_length(text: str) -> int:
     for ch in text_nfc:
         if ch in ('\n', '\r'):
             continue
-        if ch in _INVISIBLE_CHARS:
+        if ord(ch) in INVISIBLE_CONTROLS:
             continue
         # Unicode category Mn (Mark, Nonspacing), Me (Mark, Enclosing), Mc (Mark, Spacing Combining)
         # Spec says: do not count combining marks (unicodedata.combining(ch) != 0)
@@ -107,8 +107,8 @@ def suggest_line_break(
         return None
     # Both lines must have content, including when the cue ends with Unicode
     # whitespace that counts toward its visible length.
-    first_content = len(text) - len(text.lstrip())
-    content_end = len(text.rstrip())
+    first_content = next((i for i, ch in enumerate(text) if _line_content(ch)), len(text))
+    content_end = next((i + 1 for i in reversed(range(len(text))) if _line_content(text[i])), 0)
 
     # Early exit: a break drops one run of spaces between two lines of at most max_line_chars, so
     # no break can exist when the text is longer than both lines plus its longest space run.
@@ -362,7 +362,8 @@ def _wrapped_cue(cue: dict[str, Any], suggestion: Sequence[str]) -> dict[str, An
     if not isinstance(source, str) or "\r" in source or "\n" in source or len(suggestion) != 2:
         return None
     left, right = suggestion
-    if (not left.strip() or not right.strip() or len(left) + len(right) > len(source)
+    if (not any(map(_line_content, left)) or not any(map(_line_content, right))
+            or len(left) + len(right) > len(source)
             or not source.startswith(left) or not source.endswith(right)):
         return None
     separator = source[len(left):len(source) - len(right)]

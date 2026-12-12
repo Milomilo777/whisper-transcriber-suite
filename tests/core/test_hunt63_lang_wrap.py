@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from app.dialogs import transcript_viewer as viewer, viewer_exports
 from core import convert, search, segment_ops, subtitle_qc, writers
 from core.writers import json_writer, srt, txt
@@ -62,3 +64,29 @@ def test_intentional_space_between_cjk_words_survives_wrap():
     cue = {"start": 0, "end": 3, "text": "東京 大阪"}
     wrapped = subtitle_qc.apply_line_break([cue], 0, ("東京", "大阪"))
     assert txt.write(wrapped) == txt.write([cue])
+
+
+def test_no_invisible_subtitle_line():
+    sentence = "明日は図書館で友達と勉強します。"
+    segments = [{"start": 0, "end": 4, "text": sentence + " \u2060"}]
+    issues = subtitle_qc.check_segments(segments, language="ja")
+    after, applied = subtitle_qc.apply_line_breaks(segments, issues)
+    assert applied == 0, repr(srt.write(after))
+
+
+@pytest.mark.parametrize("parts", [("text", "\u2060"), ("\u061c\u00a0", "text"), ("text", "\u200d\u2066")])
+def test_invisible_line_rejected_even_for_an_old_preview(parts):
+    text = " ".join(parts)
+    cue = {"start": 0, "end": 2, "text": text}
+    assert subtitle_qc.suggest_line_break(text, 4) is None
+    with pytest.raises(ValueError):
+        subtitle_qc.apply_line_break([cue], 0, parts)
+    issue = subtitle_qc.QcIssue(0, "line_too_long", "warning", "", None, None, parts)
+    assert subtitle_qc.apply_line_breaks([cue], [issue]) == ([cue], 0)
+
+
+def test_wrap_keeps_controls_with_visible_speech():
+    parts = ("a\u2060b", "\u061cc")
+    cue = {"start": 0, "end": 2, "text": " ".join(parts)}
+    assert subtitle_qc.visible_length(cue["text"]) == 4
+    assert subtitle_qc.apply_line_break([cue], 0, parts)[0]["text"] == "\n".join(parts)
