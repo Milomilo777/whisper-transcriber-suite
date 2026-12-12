@@ -2892,13 +2892,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 "could not save the upload on the server",
                 err_type="server_error")
             return
-        manager.enqueue_upload(job_id)
-        job = manager.get(job_id)
-        if job is None:  # pragma: no cover - just registered
-            self._send_openai_error(
-                HTTPStatus.INTERNAL_SERVER_ERROR, "job disappeared",
-                err_type="server_error")
-            return
+        job = manager.enqueue_upload(job_id)
         try:
             job = self._wait_for_job(job)
         except _ClientGone:

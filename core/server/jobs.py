@@ -1249,12 +1249,12 @@ class JobManager:
             job.media_path = os.path.join(job.work_dir, safe)
             return job.job_id, job.media_path
 
-    def enqueue_upload(self, job_id: str) -> None:
-        """Queue a streamed-upload job once its bytes are on disk."""
+    def enqueue_upload(self, job_id: str) -> Job:
+        """Queue a complete upload and give the caller a reference through eviction."""
         with self._lock:
-            if job_id not in self._jobs:
-                raise KeyError(job_id)
-        self._queue.put(job_id)
+            job = self._jobs[job_id]
+            self._queue.put(job_id)
+            return job
 
     def discard(self, job_id: str) -> None:
         """Remove a never-enqueued job + its dir (streamed upload failed).
