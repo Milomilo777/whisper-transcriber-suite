@@ -5090,10 +5090,10 @@ def resume_transcription(
             model_name=model_name,
             cfg_fingerprint=cfg_fp,
         )
+        # The validator checks decoder settings for partial work. A selected
+        # receipt still has to match the task even when decoding is complete.
         if selected and (
             reason
-            or (data.get("backend"), data.get("model_name")) != (backend, model_name)
-            or data.get("config_fingerprint") not in cfg_fp
             or data.get("requested_language") != (getattr(task, "language", None) or "")
             or data.get("languages") != (list(mixed_language_pair(task) or ()) or None)
             or cp_task != _translate.normalise_task(getattr(task, "whisper_task", None))

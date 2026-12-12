@@ -36,3 +36,19 @@ def test_completed_resume_with_the_exact_receipt_can_export_on_cpu(endpoint_case
     assert tr.resume_transcription(resumed)
     assert resumed.output_paths
     assert all("Complete transcript" in Path(p).read_text(encoding="utf-8") for p in resumed.output_paths)
+
+
+def test_partial_resume_still_checks_the_decoding_device(endpoint_case):
+    tr.config["device"] = "cuda"
+    worker = output_task(endpoint_case)
+    tr._write_periodic_checkpoint(
+        worker, [{"start": 0.0, "end": 1.0, "text": "Partial transcript"}],
+        1.0, "en", 0.9, None,
+    )
+    resumed = output_task(endpoint_case)
+    resumed.resume_from_checkpoint = worker.resume_checkpoint_id
+    assert resumed.resume_from_checkpoint
+    tr.config["device"] = "cpu"
+    assert tr.resume_transcription(resumed) is False
+    assert tr._checkpoint.has_resume_checkpoint(worker.file_path, worker.resume_checkpoint_id)
+    assert not resumed.output_paths
