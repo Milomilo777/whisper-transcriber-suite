@@ -84,6 +84,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A temporarily unreadable recording no longer triggers automatic replacement when you generate speech again.
 - Start over keeps newer speech saved by another window while the confirmation was open.
 - Start over stops and reports the error if it cannot remove earlier speech.
+- The six-second voice sample stops recording on time even when the window is busy.
 - Voice cloning keeps the confirmed recording even if the source changes before a job starts or resumes.
 - The Windows build check can no longer mistake an open copy for a successful launch or close that copy.
 - Quick start, Transcribe and Live now offer only spoken languages Whisper can use when a Whisper engine is selected.

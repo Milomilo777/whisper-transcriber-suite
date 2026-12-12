@@ -48,4 +48,5 @@ def test_record_sample_caps_pcm_even_when_tk_is_stalled(tmp_path, monkeypatch):
     assert capture.last_error is None
     with wave.open(capture.output_path, "rb") as audio:
         limit = tab._SAMPLE_SECONDS * audio.getframerate()
-        assert 0 < audio.getnframes() <= limit + 1024  # Allow one block in flight.
+        assert audio.getnframes() == limit
+    assert not capture._stop_event.is_set()  # The simulated eight-second stop was never needed.

@@ -32,6 +32,7 @@ import logging
 import os
 import tempfile
 import threading
+import time
 import tkinter as tk
 from dataclasses import dataclass
 from pathlib import Path
@@ -790,13 +791,14 @@ def _record_sample(app: Any) -> None:
     out_path = os.path.join(
         session_work_dir(), f"sample_{len(app.vc_samples) + 1}.wav"
     )
-    recorder = Recorder(output_path=out_path, mode="mic")
+    recorder = Recorder(output_path=out_path, mode="mic", max_mic_seconds=_SAMPLE_SECONDS)
     try:
         recorder.start()
     except Exception as e:  # noqa: BLE001
         show_error(app, _("Could not start recording"), str(e))
         return
     app.vc_recorder = recorder
+    app.vc_recording_end = time.monotonic() + _SAMPLE_SECONDS
     app.vc_recording_stopping = False
     app.vc_record_btn.configure(state="disabled")
     _tick_recording(app, _SAMPLE_SECONDS)
@@ -806,6 +808,8 @@ def _tick_recording(app: Any, seconds_left: int) -> None:
     recorder = app.vc_recorder
     if recorder is None or getattr(app, "vc_recording_stopping", False):
         return
+    if time.monotonic() >= app.vc_recording_end:
+        seconds_left = 0
     if not (app.vc_busy or app.vc_confirm_open):
         app.vc_status_var.set(_("Recording... {seconds}s", seconds=seconds_left))
     if seconds_left <= 0:

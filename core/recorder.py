@@ -257,6 +257,8 @@ class Recorder:
     last_error: Optional[str] = None
     #: Elapsed time since the last loopback packet, on the capture thread.
     on_idle: Optional[Callable[[float], None]] = field(default=None, repr=False, kw_only=True)
+    max_mic_seconds: float | None = field(default=None, kw_only=True)
+    _mic_deadline: float | None = field(default=None, init=False, repr=False)
 
     def start(self) -> None:
         """Begin recording in a background daemon thread."""
@@ -289,6 +291,8 @@ class Recorder:
                     f"Could not verify the selected microphone: {_mic_error_message(error)}"
                 ) from error
             target = self._mic_loop
+            self._mic_deadline = (None if self.max_mic_seconds is None
+                                  else time.monotonic() + self.max_mic_seconds)
         elif self.mode == "loopback":
             if not loopback_available():
                 raise RecorderUnavailable(loopback_availability_reason())
@@ -488,10 +492,19 @@ class Recorder:
                 # memory (a multi-hour recording would OOM the app).
                 wf = self._open_wave(actual_rate)
                 self._stream = stream
+                remaining = (None if self.max_mic_seconds is None
+                             else int(actual_rate * self.max_mic_seconds) * CHANNELS * SAMPLE_WIDTH_BYTES)
+                deadline = self._mic_deadline
                 while not self._stop_event.is_set():
+                    if remaining == 0 or (deadline is not None and time.monotonic() >= deadline):
+                        break
                     reading = True
                     data, overflow = stream.read(1024)
                     reading = False
+                    # After a stalled read or dropped frames, even a short
+                    # block may contain speech past the promised interval.
+                    if deadline is not None and time.monotonic() > deadline:
+                        break
                     if overflow:
                         # PortAudio dropped samples between reads: the
                         # block sequence continues but the missing audio
@@ -505,6 +518,9 @@ class Recorder:
                             "block #%d; timestamps after it sit too early "
                             "on the recording", self._overflow_blocks)
                     block = bytes(data)
+                    if remaining is not None:
+                        block = block[:remaining]
+                        remaining -= len(block)
                     wf.writeframes(block)
                     wrote_any_frames = True
                     self._emit_frames(block, actual_rate)
