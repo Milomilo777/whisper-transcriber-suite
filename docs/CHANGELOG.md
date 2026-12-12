@@ -130,9 +130,6 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Report missing desktop dependencies during a Windows source update before the next launch.
 - Stop reporting a successful Windows source update when the source download failed.
 - Avoid offering an older installer, portable archive or Mac image under a newer release notice.
-- Keep Linux desktop entries safe when an old checkout has a line break in its name.
-- Protect a Mac source reinstall when the Python command points back into the existing environment.
-- Keep Mac build checks separate from an open app when the supplied app path is a symbolic link.
 - Keep a Mac downloader update when a second window finishes checking an earlier copy.
 - Use the newest installed Mac downloader once its version check succeeds again.
 - Keep using the previous Mac downloader if the disk fills while saving an update.
@@ -142,8 +139,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Respect a switch to offline mode while checking the installed downloader version.
 - Preserve a Mac disk image restored while another image is being packaged.
 - Let both Mac package launchers find the downloader supplied with the installation.
-- Uninstalling an older Linux checkout keeps the newer installation’s launchers and desktop entry.
-- Keep Mac source launchers usable when reinstalling with the existing environment’s Python.
+- Preserve the newer Linux installation’s launchers and desktop entry when uninstalling an older checkout, even when its name spans lines.
+- Keep Mac source launchers usable when the Python command points into the environment being replaced.
 - Keep dollar signs and other shell characters in source folder names when launching on Linux and macOS.
 - Put transcripts and chapters in the configured subfolder when a filename template starts with a folder name.
 - Save short transcript names in deep Windows folders even when the temporary file needs a longer path.
@@ -239,6 +236,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep finished cloud speech in the recovery folder if partial subtitles cannot be saved beside the recording. Report the saved location only after writing succeeds.
 - Keep transcripts and chapters restored while an export is running, even if a writer fails.
 - Leave open Mac windows running when a build check finishes or fails.
+- Leave open Mac windows running when a build check ends, even when the supplied app path is a symbolic link.
 - Keep the selected model and its label consistent when a Mac check stops during model setup.
 - Prevent a Mac build check from putting a small model in a custom folder for a larger model.
 - Keep changes saved in an open Mac window while the build checks run.
