@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Flag cues made entirely of invisible marks and prevent manual splits from creating them.
 - Preserve punctuation spacing and explicit word spaces when reading or rejoining split cues.
 - Leave files unchanged when Save cannot check whether they are links.
 - Keep duplicate cue warnings when only one copy has a line break.

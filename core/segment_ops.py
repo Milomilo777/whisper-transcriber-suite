@@ -9,6 +9,7 @@ import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from core.subtitle_qc import has_visible_text
 from core.writers.base import coerce_seconds, normalize_text, unwrapped_text, words_match_text
 
 class SegmentOpError(ValueError):
@@ -409,7 +410,7 @@ def _split_text(text: str, offset: int) -> tuple[str, str]:
             or text[offset] in "\u200c\u200d" or text[offset - 1] in "\u200c\u200d"):
         raise SegmentOpError("Choose a boundary between characters.")
     left, right = text[:offset].rstrip(), text[offset:].lstrip()
-    if not left.strip() or not right.strip():
+    if not has_visible_text(left) or not has_visible_text(right):
         raise SegmentOpError("Choose a boundary inside the text.")
     return left, right
 

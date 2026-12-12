@@ -255,6 +255,18 @@ def test_check_segments_empty_text():
     assert issues[0].code == "empty_text"
 
 
+@pytest.mark.parametrize("hidden", ["\u200f" * 5, "\x00" * 5])
+def test_manual_split_and_qc_reject_invisible_only_cues(hidden):
+    from core import segment_ops
+
+    cue = {"start": 0, "end": 4, "text": "Hello " + hidden}
+    with pytest.raises(segment_ops.SegmentOpError):
+        segment_ops.split_viewer_cue(cue, 5)
+    issues = subtitle_qc.check_segments([{**cue, "text": hidden}])
+    assert [issue.code for issue in issues] == ["empty_text"]
+    assert not subtitle_qc.check_segments([cue])
+
+
 def test_check_segments_reading_speed():
     segments = [{"start": 1.0, "end": 2.0, "text": "a" * 21}]
     issues = subtitle_qc.check_segments(segments)
