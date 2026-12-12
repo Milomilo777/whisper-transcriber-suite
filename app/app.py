@@ -7023,6 +7023,7 @@ class App(tk.Tk):
     def _repair_selected_task(self) -> None:
         from app.dialogs.media_audio import offer_repaired_audio
         from core._checkpoint import partials_dir
+        from core.media_audio import repair_identity
 
         tasks = self._selected_tasks()
         if len(tasks) != 1:
@@ -7042,6 +7043,11 @@ class App(tk.Tk):
         retry.language = failed.language
         retry.whisper_task = failed.whisper_task
         retry.repair_name = repaired.path.name
+        try:
+            retry.repair_identity = repair_identity(repaired.path)
+        except OSError as error:
+            logger.warning("Could not identify the repaired audio copy: %s", error)
+            return
         task_settings.inherit(retry, failed)
         self.queue.append(retry)
         self.refresh()
@@ -7055,6 +7061,8 @@ class App(tk.Tk):
         self.refresh()
 
     def _dismiss_repaired_audio(self, task: TranscriptionTask) -> None:
+        from core.media_audio import repair_identity
+
         name = getattr(task, "repair_name", None)
         if not name or any(getattr(other, "repair_name", None) == name for other in self.queue):
             return
@@ -7063,6 +7071,10 @@ class App(tk.Tk):
         path = task_repair_path(task)
         if path:
             try:
+                # A restored history row may know only a name. Leave unowned
+                # copies to the normal age sweep instead of guessing.
+                if repair_identity(Path(path)) != getattr(task, "repair_identity", None):
+                    return
                 os.unlink(path)
             except FileNotFoundError:
                 pass
