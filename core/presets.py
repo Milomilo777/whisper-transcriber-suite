@@ -72,6 +72,10 @@ def capture_settings(config: Mapping[str, Any]) -> dict[str, Any]:
     return result
 
 
+class PresetChangedError(ValueError):
+    """The saved entry no longer matches the preview."""
+
+
 class PresetStore:
     def __init__(self, path: Path | None = None) -> None:
         self.path = path if path is not None else user_config_dir() / "presets.json"
@@ -119,7 +123,7 @@ class PresetStore:
         with _SAVE_LOCK, _config_file_lock(str(self.path)):
             presets = self.load()
             if expected is not None and presets.get(name) != expected:
-                raise ValueError("This preset changed. Review it before replacing it.")
+                raise PresetChangedError("Preset changed before replacement")
             if name in presets and not replace:
                 raise ValueError("A preset with this name already exists.")
             presets[name] = capture_settings(settings)
@@ -128,9 +132,9 @@ class PresetStore:
     def delete(self, name: str, *, expected: Mapping[str, Any] | None = None) -> None:
         with _SAVE_LOCK, _config_file_lock(str(self.path)):
             presets = self.load()
+            if expected is not None and presets.get(name) != expected:
+                raise PresetChangedError("Preset changed before deletion")
             if name not in presets:
                 raise ValueError("This preset no longer exists.")
-            if expected is not None and presets[name] != expected:
-                raise ValueError("This preset changed. Review it before deleting it.")
             del presets[name]
             self._write(presets)

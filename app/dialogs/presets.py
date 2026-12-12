@@ -10,7 +10,7 @@ from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label, tr
 from app.i18n import _
 from core.config import LoadedConfig, _persistable_model_path, save_config
 from core.model_manager import catalog_resolve_entry
-from core.presets import PresetStore, capture_settings, valid_name
+from core.presets import PresetChangedError, PresetStore, capture_settings, valid_name
 from core.task_settings import with_disk_tuning
 
 if TYPE_CHECKING:
@@ -123,7 +123,10 @@ class PresetsDialog(tk.Toplevel):
         place_over(self, app)
 
     def _error(self, error: Exception) -> None:
-        messagebox.showerror(_("Preset not changed"), str(error), parent=self)
+        message = str(error)
+        if isinstance(error, PresetChangedError):
+            message = self.store.path.name + "\n" + _("The selected file changed. Choose it again.")
+        messagebox.showerror(_("Preset not changed"), message, parent=self)
 
     def _refresh(self) -> None:
         try:
@@ -168,10 +171,10 @@ class PresetsDialog(tk.Toplevel):
     def _apply(self) -> None:
         try:
             settings = self.store.load().get(self.name_var.get())
-            if settings is None:
-                raise ValueError(_("Choose a saved preset first."))
             if settings != self._entries.get(self.name_var.get()):
                 self._refresh()
+                raise PresetChangedError("Preset changed before application")
+            if settings is None:
                 raise ValueError(_("Choose a saved preset first."))
             apply_settings(self.app, settings)
             self.destroy()

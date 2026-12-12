@@ -37,3 +37,8 @@ def test_confirmed_change_does_not_erase_an_intervening_save(tmp_path, monkeypat
     dialog._refresh.assert_called_once()
     dialog._error.assert_called_once()
     assert other.load().get("Interview") == revised
+    show = Mock()
+    monkeypatch.setattr(presets.messagebox, "showerror", show)
+    presets.PresetsDialog._error(dialog, dialog._error.call_args.args[0])
+    assert "presets.json" in show.call_args.args[1]
+    assert presets._("The selected file changed. Choose it again.") in show.call_args.args[1]
