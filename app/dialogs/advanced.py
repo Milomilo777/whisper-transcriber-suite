@@ -30,6 +30,7 @@ from core.backends.availability import (
 from core import offline, subtitle_edit, tts_plan
 from core.config import (
     DEFAULT_CONFIG,
+    LoadedConfig,
     gpu_temperature_ceiling,
     NOISY_AUDIO_PRESET,
     save_config,
@@ -2359,11 +2360,19 @@ class AdvancedDialog(tk.Toplevel):
         from app.dialogs.hub_setup import HubSetupDialog
 
         holder: dict[str, Any] = {}
+        live = self.app.app_config
+        candidate = live.copy()
 
         def _on_done(path: str) -> None:
             dlg = holder.get("dlg")
             if dlg is not None and not getattr(dlg, "saved", False):
                 return  # "Skip for now" -- nothing was actually changed
+            # The picker also allows session-only choices on first launch.
+            # Advanced adopts a change only after successful persistence.
+            for key in ("hub_folder", "model_path"):
+                live[key] = candidate[key]
+                if isinstance(live, LoadedConfig) and live._config_baseline is not None:
+                    live._config_baseline[key] = candidate[key]
             self._hub_folder_display.set(path)
             self._refresh_model_picker_labels()
             refresh = getattr(self.app, "_refresh_model_selector", None)
@@ -2373,7 +2382,7 @@ class AdvancedDialog(tk.Toplevel):
                 except Exception:  # noqa: BLE001
                     pass
 
-        holder["dlg"] = HubSetupDialog(self, self.app.app_config, on_done=_on_done)
+        holder["dlg"] = HubSetupDialog(self, candidate, on_done=_on_done)
 
     def _open_model_folder(self) -> None:
         """Reveal the current model folder in the OS file manager."""
