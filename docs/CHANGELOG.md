@@ -95,6 +95,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Japanese speech keeps the thousands unit when an amount falls across a long text boundary.
 - Closing the app now asks before cancelling active speech generation.
 - When several saved voices match the script, you choose the reference clips before generating speech.
+- An unfinished voice job can be found again even if it saved the same reference clip under two file extensions.
 - Voice cloning keeps the confirmed recording even if the source changes before a job starts or resumes.
 - The Windows build check can no longer mistake an open copy for a successful launch or close that copy.
 - Quick start, Transcribe and Live now offer only spoken languages Whisper can use when a Whisper engine is selected.

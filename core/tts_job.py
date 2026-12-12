@@ -763,14 +763,22 @@ def find_kept_references(engine: str, text: str, voice: "dict[str, object]", spe
             except (IndexError, ValueError):
                 continue
         clips.sort()
+        # Older jobs could keep the same numbered clip under two suffixes.
+        # Collapse identical copies only. Conflicting recordings are ambiguous.
+        by_index: dict[int, tuple[Path, str]] = {}
         try:
-            identity = {**voice, "references": [synthetic_audio.sha256_file(p) for _n, p in clips]}
+            for n, path in clips:
+                digest = synthetic_audio.sha256_file(path)
+                if by_index.setdefault(n, (path, digest))[1] != digest:
+                    by_index.clear()
+                    break
         except OSError:
             continue
-        if clips and folder.name == f"job-{job_key(engine, text, identity, speed)[:16]}":
+        identity = {**voice, "references": [digest for _, digest in by_index.values()]}
+        if by_index and folder.name == f"job-{job_key(engine, text, identity, speed)[:16]}":
             if match is not None:
                 return None
-            match = [str(p) for _n, p in clips], finished
+            match = [str(path) for path, _ in by_index.values()], finished
     return match
 
 

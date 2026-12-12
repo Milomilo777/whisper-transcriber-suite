@@ -31,6 +31,10 @@ def test_renaming_unchanged_reference_preserves_restart_lookup(tmp_path):
             assert lookup() is not None
 
     clip.unlink()
+    # Earlier versions could already have kept the same slot twice.
+    refs = job.folder / tts_job.REFERENCES_DIR
+    assert len(list(refs.glob("ref-1.*"))) == 1
+    (refs / "ref-1.wave").write_bytes((refs / "ref-1.wav").read_bytes())
     found = lookup()
     assert found is not None
     copies, finished = found
