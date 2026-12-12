@@ -88,7 +88,12 @@ def _is_transcript_with_chapter_suffix(path: str) -> bool:
 def _reported_file(path: str) -> bool:
     """Let archiving retry an engine-reported file on an inconclusive stat."""
     try:
-        return stat.S_ISREG(os.stat(path).st_mode)
+        try:
+            info = os.stat(path)
+        except FileNotFoundError:
+            # A newly published file may not be visible on the first lookup.
+            info = os.stat(path)
+        return stat.S_ISREG(info.st_mode)
     except FileNotFoundError:
         return False
     except OSError:

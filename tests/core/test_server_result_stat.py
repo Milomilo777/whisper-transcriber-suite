@@ -3,16 +3,20 @@
 import os
 from pathlib import Path
 
+import pytest
+
 from core import history, transcriber
 from core.server.jobs import JobManager
 
 
-def test_result_survives_transient_stat_failure_during_collection(tmp_path, monkeypatch):
+@pytest.mark.parametrize("failure", [None, PermissionError, FileNotFoundError])
+def test_result_survives_transient_stat_failure_during_collection(tmp_path, monkeypatch, failure):
     monkeypatch.setattr(history, "default_db_path", lambda: tmp_path / "absent.db")
     archive = tmp_path / "archive"
     content = b"Complete recording, only copy"
     failed = []
     real_isfile = os.path.isfile
+    real_stat = os.stat
 
     def write(task, *_):
         result = Path(task.file_path).with_suffix(".txt")
@@ -37,13 +41,24 @@ def test_result_survives_transient_stat_failure_during_collection(tmp_path, monk
                 return False
             return real_isfile(path)
 
+        def stat(path, *args, **kwargs):
+            if not failed and isinstance(path, (str, os.PathLike)) and Path(path) == live:
+                failed.append(live)
+                raise failure("temporarily unavailable")
+            return real_stat(path, *args, **kwargs)
+
         with monkeypatch.context() as patch:
-            patch.setattr(os.path, "isfile", isfile)
+            if failure is None:
+                patch.setattr(os.path, "isfile", isfile)
+            else:
+                patch.setattr(os, "stat", stat)
             return collect(job, task)
 
     monkeypatch.setattr(manager, "_collect_outputs", collect_with_failed_check)
     manager._run_one(job)
     assert failed == [live] or ("txt", str(live)) in job.outputs
+    if failure is not None:
+        assert failed == [live]
     assert job.outputs == [("txt", str(live))]
     assert (archive / jid[:12] / live.name).read_bytes() == content
     assert live.read_bytes() == content
