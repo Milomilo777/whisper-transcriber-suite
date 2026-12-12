@@ -76,6 +76,7 @@ CREATE TABLE IF NOT EXISTS transcriptions (
 );
 CREATE INDEX IF NOT EXISTS idx_downloads_status ON downloads(status);
 CREATE INDEX IF NOT EXISTS idx_transcriptions_status ON transcriptions(status);
+CREATE INDEX IF NOT EXISTS idx_transcriptions_file_id ON transcriptions(file_path, id);
 CREATE TABLE IF NOT EXISTS transcript_comparisons (
     id INTEGER PRIMARY KEY,
     original_key TEXT NOT NULL,
