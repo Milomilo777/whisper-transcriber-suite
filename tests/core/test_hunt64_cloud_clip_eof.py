@@ -33,6 +33,7 @@ def test_clip_end_beyond_source_does_not_send_empty_containers(tmp_path, monkeyp
     backend._chunk_seconds = seconds
     monkeypatch.setattr(module, "probe_flac_slice", lambda path: Path(path).read_bytes() != header)
     monkeypatch.setattr(tr, "config", {"transcribe_backend": backend.name})
+    monkeypatch.setattr(tr, "_accumulate_cloud_minutes", lambda seconds, cb: None)
     monkeypatch.setattr(tr, "_prepare_transcription_audio", lambda path, cb: 8.0)
     monkeypatch.setattr(tr._checkpoint, "partials_dir", lambda: tmp_path)
     monkeypatch.setattr(tr, "_slice_audio_from", lambda *args, **kw: str(piece))

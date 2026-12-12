@@ -61,6 +61,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - View, export and burn actions no longer substitute an older transcript when a rerun lacks the requested file.
 - Transcribing a short clip no longer hides saved progress for the full recording after a restart.
 - A stopped transcription can no longer show another window's short clip as the finished recording.
+- Count completed Gemini chunks in local usage even if a later chunk fails.
+- Stop sending empty cloud requests when a selected clip ends beyond the recording.
 - Omit empty timestamps and formatting from silent Gemini passages.
 - Keep Google speech recognition text when all word times are missing or zero.
 - Flag incomplete cloud and NVIDIA transcripts when a long recording exceeds the duration limit.

@@ -4615,6 +4615,10 @@ def _transcribe_via_alt_backend(
         if is_clipped:
             _offset_segments(segments_data, clip_start_s)
     finally:
+        # Count completed requests even on Stop, a partial result or a
+        # subsequent export failure. Never bill the unsubmitted remainder.
+        if backend_name == "cloud_stt":
+            _accumulate_cloud_minutes(getattr(backend, "completed_seconds", 0.0), log_cb)
         for _tmp in (slice_to_clean, denoise_to_clean):
             if not _tmp:
                 continue
@@ -4716,13 +4720,6 @@ def _transcribe_via_alt_backend(
     # whole-file partial (same key, no clip marker).
     if not is_clipped:
         _clear_finished_checkpoint(task)
-    # Cloud backend only: accumulate the transcribed minutes locally so
-    # the Advanced dialog can show usage. The dollar free-credit balance
-    # is NOT readable from an API key, so this local minute counter is
-    # the only usage signal we can offer. Never touches the
-    # faster_whisper path's counters.
-    if backend_name == "cloud_stt":
-        _accumulate_cloud_minutes(duration, log_cb)
     progress.finish()
     elapsed = time.time() - start
     log(f"Done in {elapsed:.2f}s", log_cb)

@@ -577,6 +577,7 @@ class CloudSttBackend(Backend):
         self._api_key: str = ""
         self._model: str = DEFAULT_MODEL
         self._chunk_seconds: float = 480.0
+        self.completed_seconds = 0.0
         self._error: str | None = None
         self._ready = False
         self._lock = threading.Lock()
@@ -680,6 +681,7 @@ class CloudSttBackend(Backend):
         duration: float = 0.0,
     ) -> tuple[list[dict[str, Any]], LanguageInfo]:
         # Before anything is sent: the cloud engine uploads the audio.
+        self.completed_seconds = 0.0
         offline.require_online("the Gemini cloud engine")
         with self._lock:
             if not self.is_ready() and not self.load(log_cb):
@@ -852,6 +854,8 @@ class CloudSttBackend(Backend):
                 except OSError:
                     pass
 
+            # With unknown duration the submitted window is an estimate.
+            self.completed_seconds += chunk_end - chunk_start
             seg = parse_transcript_to_segments(text)
             seg = offset_segments(seg, chunk_start)
             all_segments.extend(seg)
