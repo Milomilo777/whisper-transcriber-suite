@@ -155,8 +155,8 @@ Prefer to see it first? [Watch the step-by-step video tour](https://www.youtube.
   chapters.
 - **Speaker labels** without a Hugging Face account, plus word timestamps and
   time-range clipping.
-- **Interrupted jobs resume** from their last checkpoint instead of starting
-  over (default engine).
+- **Interrupted jobs resume** from a valid checkpoint for whole files with the default
+  faster-whisper engine. A time range restarts at the beginning of the selected range.
 - **Online videos:** download from any site [yt-dlp](https://github.com/yt-dlp/yt-dlp)
   supports and transcribe when the download finishes.
 - **Link to subtitled video:** one tick turns a link into `<title>-subbed.mp4`
@@ -440,8 +440,8 @@ elsewhere can be converted too.
 - Double-click a finished job to open its transcript. Right-click it to export to oTranscribe, burn the
   subtitles into the video, open the output folder or re-run it.
 - A failed job shows its reason when selected. A job with no speech says *no speech found*.
-- One transcription runs at a time on a CPU, two once a GPU is in use. Interrupted faster-whisper jobs resume from their last
-  checkpoint.
+- One transcription runs at a time on a CPU, two once a GPU is in use. Interrupted whole-file faster-whisper jobs can
+  resume from a valid checkpoint. A time range restarts at the beginning of the selected range.
 - If no requested transcription export can be saved, the app tries to keep a separate JSON
   in its profile's `transcript-recovery` folder, including for time-range runs. When recovery
   succeeds, the error gives its path; open that JSON in **Convert** to recreate the exports.
@@ -1064,7 +1064,8 @@ real time.
 
 ### Can it handle long recordings?
 
-Yes, recordings of several hours. Interrupted faster-whisper jobs resume from their last checkpoint instead of starting over.
+Yes, recordings of several hours. Interrupted whole-file faster-whisper runs can continue from a valid
+checkpoint. Time ranges restart at the beginning of the selected range.
 The 10-minute limit is only for the browser version.
 
 ### Is there a version that runs in the browser?

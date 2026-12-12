@@ -413,6 +413,18 @@ def _stop_installs_on_exit() -> None:
 
 
 def _resume_prompt_text(rows: list[dict[str, Any]]) -> str:
+    question = _resume_question(rows)
+    for row in rows:
+        options = row.get("run_options")
+        if isinstance(options, dict) and any(
+            isinstance(bound, (int, float)) and not isinstance(bound, bool) and 0 < bound < float("inf")
+            for bound in (options.get("clip_start"), options.get("clip_end"))
+        ):
+            return question + "\n\n" + _("Each time range restarts from its beginning.")
+    return question
+
+
+def _resume_question(rows: list[dict[str, Any]]) -> str:
     """The resume offer's sentence, worded after why the jobs stopped.
 
     Rows ended by a confirmed exit carry ``EXIT_REASON``; a crash leaves no
