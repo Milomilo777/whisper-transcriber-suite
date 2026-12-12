@@ -446,6 +446,7 @@ class LiveSession:
     on_result: Callable[[dict[str, Any]], None] | None = field(
         default=None, repr=False, kw_only=True,
     )
+    startup_cancel: threading.Event = field(default_factory=threading.Event, kw_only=True, repr=False)
 
     events: "queue.Queue[LiveEvent]" = field(
         default_factory=lambda: queue.Queue(maxsize=1000), repr=False
@@ -543,6 +544,7 @@ class LiveSession:
             on_frames=self._on_frames,
         )
         rec.reserved_output = self._recording_identity
+        rec.startup_cancel = self.startup_cancel
         if self.mode == "loopback":
             rec.on_idle = self._on_loopback_idle
         self._consumer = threading.Thread(

@@ -1134,6 +1134,7 @@ def _start_session(app: Any, mode: str) -> None:
                 language=language,
                 keep_recording=keep,
                 on_meter=_meter,
+                startup_cancel=startup.cancel,
             )
             with startup.lock:
                 if app._live_startup is not startup:
@@ -1175,6 +1176,10 @@ def _start_session(app: Any, mode: str) -> None:
             logger.exception("Live session failed to start: %s", e)
             if session is not None:
                 _finish_recording(session, False)  # the empty session folder
+            if startup.cancel.is_set():
+                if not closing:
+                    complete(cancelled)
+                return
             # Capture now, not `e` itself: Python deletes the `except ...
             # as e` name when this block exits (PEP 3110), which happens
             # before post_to_main's queued lambda ever runs on the Tk
@@ -1205,6 +1210,7 @@ class _LiveStartup:
 
     lock: threading.Lock = field(default_factory=threading.Lock)
     recording_path: str = ""
+    cancel: threading.Event = field(default_factory=threading.Event)
     transcriber: Any = None
     session: Any = None
     completion: Callable[[], None] | None = None
@@ -1370,6 +1376,8 @@ def _stop(app: Any) -> None:
     session = app.live_session
     transcriber = app.live_transcriber
     startup = getattr(app, "_live_startup", None)
+    if startup is not None:
+        startup.cancel.set()
     if session is None and startup is not None and startup.session is not None:
         # Capture is already running. Claim it now, even if the queued
         # notification is delayed or lost. Both later callbacks become stale.
@@ -1652,6 +1660,7 @@ def stop_live_session(app: Any) -> None:
     transcriber = getattr(app, "live_transcriber", None)
     startup = getattr(app, "_live_startup", None)
     if startup is not None:
+        startup.cancel.set()
         with startup.lock:
             app._live_startup = None
             transcriber = startup.transcriber

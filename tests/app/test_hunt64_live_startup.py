@@ -12,6 +12,29 @@ from app.widgets import live_tab
 from core import live
 
 
+def test_stop_during_microphone_discovery_skips_stream(tmp_path, monkeypatch):
+    import sys
+    from core import recorder
+
+    startup = live_tab._LiveStartup()
+    app = SimpleNamespace(live_session=None, live_transcriber=None, _live_startup=startup,
+                          live_stop_btn=Mock(), live_status_var=Mock())
+
+    def query(*args, **kwargs):
+        live_tab._stop(app)
+        return {"index": 1}
+
+    sd = SimpleNamespace(query_devices=query, RawInputStream=Mock())
+    monkeypatch.setitem(sys.modules, "sounddevice", sd)
+    monkeypatch.setattr(recorder, "mic_available", lambda: True)
+    monkeypatch.setattr(recorder, "_check_mic_host", lambda *a: None)
+    rec = recorder.Recorder(str(tmp_path / "capture.wav"), startup_cancel=startup.cancel)
+    with pytest.raises(recorder.RecorderUnavailable, match="cancelled"):
+        rec.start()
+    sd.RawInputStream.assert_not_called()
+    assert not rec.is_running()
+
+
 @pytest.fixture
 def starting(tmp_path, monkeypatch):
     app = SimpleNamespace(

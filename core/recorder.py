@@ -298,6 +298,7 @@ class Recorder:
     _wrote_wave: bool = False
     # Live reserves its empty recording before the native device probe.
     reserved_output: os.stat_result | None = field(default=None, kw_only=True, repr=False)
+    startup_cancel: threading.Event = field(default_factory=threading.Event, kw_only=True, repr=False)
     #: How many ``read()`` calls came back with PortAudio's overflow flag
     #: set. Each one means samples were dropped between reads, and the
     #: WAV/live timeline does not show the gap — everything after it sits
@@ -338,6 +339,8 @@ class Recorder:
             try:
                 import sounddevice as sd  # type: ignore[import-not-found]
                 info = cast("dict[str, Any]", sd.query_devices(self.device_index, kind="input"))
+                if self.startup_cancel.is_set():
+                    raise RecorderUnavailable("Recording cancelled")
                 _check_mic_host(sd, info)
                 selected = info.get("index")
                 if type(selected) is not int or selected < 0:
@@ -360,6 +363,8 @@ class Recorder:
             target = self._loopback_loop
         else:
             raise ValueError(f"Unknown recorder mode: {self.mode!r}")
+        if self.startup_cancel.is_set():
+            raise RecorderUnavailable("Recording cancelled")
         # Windows requests belong to the calling thread. Stop may run on
         # another thread and may even return before the device closes.
         self._thread = threading.Thread(target=keep_awake()(target), daemon=True)
@@ -525,12 +530,16 @@ class Recorder:
             if selected is not None:
                 stream_kwargs["device"] = selected
             opening = True
+            if self.startup_cancel.is_set():
+                return
             try:
                 opened = sd.RawInputStream(**stream_kwargs)
             except Exception as first:  # noqa: BLE001
                 # Some supported entries only open at the device's own
                 # rate. Retry once at that rate; the live engine resamples.
                 native = _device_default_rate(sd, selected)
+                if self.startup_cancel.is_set():
+                    return
                 if not native or native == int(stream_kwargs["samplerate"]):
                     raise
                 logger.info("Mic refused %s Hz (%s); opening at its native %s Hz",
@@ -559,7 +568,7 @@ class Recorder:
                              else int(actual_rate * self.max_mic_seconds) * CHANNELS * SAMPLE_WIDTH_BYTES)
                 deadline = self._mic_deadline
                 self._capture_tick()
-                while not self._stop_event.is_set():
+                while not self._stop_event.is_set() and not self.startup_cancel.is_set():
                     if remaining == 0 or (deadline is not None and time.monotonic() >= deadline):
                         break
                     reading = True
@@ -633,6 +642,8 @@ class Recorder:
                 # session's device happened to negotiate.
                 actual_rate = int(info["defaultSampleRate"])
                 channels = int(info["maxInputChannels"]) or 1
+                if self.startup_cancel.is_set():
+                    return
                 stream = p.open(
                     format=pya.paInt16,
                     channels=channels,
@@ -654,7 +665,7 @@ class Recorder:
                     # stream on this thread without waiting for new playback.
                     idle_sink = self.on_idle
                     last_packet_at: float | None = None
-                    while not self._stop_event.is_set():
+                    while not self._stop_event.is_set() and not self.startup_cancel.is_set():
                         # Even silent speakers produce regular polls.
                         self._capture_tick()
                         available = stream.get_read_available()
@@ -666,6 +677,8 @@ class Recorder:
                                     logger.exception("Recorder idle sink raised; continuing capture")
                             self._stop_event.wait(0.01)
                             continue
+                        if self.startup_cancel.is_set():
+                            break
                         data = stream.read(min(1024, available), exception_on_overflow=False)
                         mono = _downmix_to_mono_int16(data, channels)
                         if not mono:
