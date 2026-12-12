@@ -9532,7 +9532,6 @@ class App(tk.Tk):
                     remember(_resume_source_name(existing.file_path), _resume_source_id(existing.file_path),
                              _task_bounds(existing))
 
-            dismiss: list[int] = []
             enqueued = 0
             resumed = 0
             for r in unique:
@@ -9599,23 +9598,15 @@ class App(tk.Tk):
                     ):
                         self.log("An interrupted job needs an explicit restart to use a cloud engine.")
                         continue
-                # A pending smaller-model retry still protects the earlier
-                # text, even before it owns a checkpoint of its own.
+                # Keep even a fresh clip's range until dispatch commits the
+                # replacement. A waiting row is promoted in place instead.
                 if waiting_order(r):
                     task.waiting_history_id = task.history_id = r["id"]
-                elif has_checkpoint or task.retry_model is not None:
-                    task.resume_interrupted_ids = tuple(ids)
                 else:
-                    dismiss.extend(ids)
+                    task.resume_interrupted_ids = tuple(ids)
                 _queue_approved(self, task)
                 remember(name, identity, span)
                 enqueued += 1
-            # A checkpoint-backed task may wait hours for dispatch. Only
-            # retire immediate restarts before a replacement row exists.
-            try:
-                history.dismiss_interrupted_transcriptions(dismiss)
-            except Exception:  # noqa: BLE001
-                logger.warning("Failed to dismiss resumed interrupted rows", exc_info=True)
             self.refresh()
             if resumed:
                 self.log(

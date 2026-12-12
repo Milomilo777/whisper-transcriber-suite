@@ -78,7 +78,7 @@ def test_bulk_resume_checks_aliases_and_ignores_completed_tasks(tmp_path, monkey
     monkeypatch.setattr(ui.messagebox, "askyesno", lambda *args, **kwargs: True)
     with HistoryDB(tmp_path / "history.db") as db:
         skipped = db.insert_transcription(str(alias))
-        db.insert_transcription(str(other))
+        pending = db.insert_transcription(str(other))
         db.mark_interrupted()
         ready = []
         app = SimpleNamespace(
@@ -91,4 +91,7 @@ def test_bulk_resume_checks_aliases_and_ignores_completed_tasks(tmp_path, monkey
         app.queue.extend([completed, TranscriptionTask(str(original))])
         ready[0]()
         assert [t.file_path for t in app.queue[2:]] == [str(other)]
+        assert app.queue[2].resume_interrupted_ids == (pending,)
+        assert {row["id"] for row in db.list_interrupted_transcriptions()} == {skipped, pending}
+        db.insert_transcription(str(other), resume_interrupted_ids=app.queue[2].resume_interrupted_ids)
         assert [row["id"] for row in db.list_interrupted_transcriptions()] == [skipped]

@@ -64,7 +64,19 @@ def test_recovery_cannot_retire_a_different_unqueued_clip(tmp_path, monkeypatch)
         deferred = {r["run_options"]["clip_start"] for r in db.list_interrupted_transcriptions()}
         assert queued and queued | deferred == {10, 60}
         assert queued == {10, 60}
-        assert not deferred
+        assert deferred == queued
+        assert {t.resume_interrupted_ids[0] for t in app.queue} == {
+            row["id"] for row in db.list_interrupted_transcriptions()
+        }
+        # A second exit before either worker starts must offer both ranges.
+        reopened = SimpleNamespace(history=db, queue=[], log=Mock(), refresh=Mock(),
+                                   _when_worker_ready=lambda ready, **kw: ready())
+        main.App._maybe_offer_crash_resume(reopened)
+        assert {t.clip_start for t in reopened.queue} == {10, 60}
+        for task in reopened.queue:
+            db.insert_transcription(task.file_path, run_options=task_run_options(task),
+                                    resume_interrupted_ids=task.resume_interrupted_ids)
+        assert not db.list_interrupted_transcriptions()
     finally:
         db.close()
 
