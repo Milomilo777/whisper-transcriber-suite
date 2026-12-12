@@ -21,6 +21,7 @@ def test_consent_append_preserves_unterminated_last_record(tmp_path):
     log.write_bytes(log.read_bytes().rstrip(b"\r\n"))
     assert json.loads(log.read_text(encoding="utf-8")) == first
     second = append(2)
+    third = append(3)
     records = log.read_text(encoding="utf-8").splitlines()
-    assert len(records) == 2
-    assert [json.loads(line) for line in records] == [first, second]
+    assert len(records) == 3
+    assert [json.loads(line) for line in records] == [first, second, third]
