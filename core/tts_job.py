@@ -564,14 +564,20 @@ class Job:
         with self.claimed():
             if expected != (self._revision, self.finished, self.done):
                 raise JobChanged
-            self.done.clear()
-            self._revision = ""
-            self.finished = False
+            # Never hand off to synthesis if it could reload the old pieces.
+            try:
+                self.parts_dir.lstat()
+            except FileNotFoundError:
+                pass
+            else:
+                shutil.rmtree(self.parts_dir)
             try:
                 self.finished_path.unlink()
             except FileNotFoundError:
                 pass
-            shutil.rmtree(self.parts_dir, ignore_errors=True)
+            self.done.clear()
+            self._revision = ""
+            self.finished = False
 
     def keep_references(self, paths: "list[str]") -> "list[str]":
         """Copy the reference clips of a clone job into its folder (once)

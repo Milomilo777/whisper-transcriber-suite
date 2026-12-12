@@ -42,3 +42,5 @@ def test_start_over_does_not_reuse_undeleted_voice_pieces(tmp_path, monkeypatch)
     monkeypatch.setattr(tab, "_start", start)
     tab._confirm_restart(app)
     assert not engine.spoken or engine.spoken == [piece.strip() for piece in job.pieces]
+    assert app.vc_status_var.set.called
+    assert set(_open(tmp_path).done) == {0, 1}

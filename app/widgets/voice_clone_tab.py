@@ -1393,7 +1393,11 @@ def _confirm_restart(app: Any) -> None:
     # Check the space for the whole job first (the old pieces' space counts
     # as free once they are gone): never delete pieces for a job that then
     # cannot start.
-    held = sum(p.stat().st_size for p in plan.job.parts_dir.glob("piece-*.wav"))
+    try:
+        held = sum(p.stat().st_size for p in plan.job.parts_dir.glob("piece-*.wav"))
+    except OSError as e:
+        app.vc_status_var.set(_("Not started: {error}", error=e))
+        return
     need = tts_plan.piece_job_need_bytes(plan.estimate) - held
     if _too_big(plan) or not tts_plan.check_disk(plan.estimate, need_bytes=need).ok:
         app.vc_status_var.set(_("Not enough free disk space to start over; the finished "
@@ -1407,6 +1411,9 @@ def _confirm_restart(app: Any) -> None:
         return
     except tts_job.JobBusy as e:
         app.vc_status_var.set(_("{error} The finished pieces are kept.", error=e))
+        return
+    except OSError as e:
+        app.vc_status_var.set(_("Not started: {error}", error=e))
         return
     plan.resume_done = 0
     _confirm_start(app)
