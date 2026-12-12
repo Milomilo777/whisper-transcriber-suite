@@ -22,6 +22,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Quitting just after Cancel keeps files reported by a late worker error in History.
 - Answering a whole-file restart prompt keeps other interrupted time ranges available.
 - A subtitle recovered after a decoding error stays available without marking the recording complete.
 - Changing the model or engine through a preset or Advanced settings clears the previous model's low-memory advice.

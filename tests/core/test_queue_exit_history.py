@@ -12,6 +12,29 @@ from core.task import TranscriptionTask
 from tests.core.test_worker_lifecycle_c251b import _app
 
 
+@pytest.mark.parametrize("complete", [False, True])
+def test_cancel_then_exit_keeps_matching_late_error_outputs(tmp_path, complete):
+    task = TranscriptionTask(str(tmp_path / "talk.wav"))
+    task.status, task.cancelled = "cancelled", True
+    task.output_formats = ["txt"] if complete else ["txt", "srt"]
+    saved = tmp_path / "talk.txt"
+    saved.write_text("saved", encoding="utf-8")
+    with HistoryDB(tmp_path / "history.db") as db:
+        task.history_id = db.insert_transcription(task.file_path)
+        app = _app(history=db, workers=[dict(id=1, task=task, token="current")])
+        reply = dict(event="error", _worker_id=1, _token="current",
+                     task_id=task_correlation_id(task), outputs=[str(saved)])
+        app.worker_events.put(dict(reply, _token="old", outputs=["foreign"]))
+        app.worker_events.put(dict(reply, task_id="old", outputs=["foreign"]))
+        app.worker_events.put(dict(event="worker_exit", _worker_id=1, _token="old"))
+        app.worker_events.put(reply)
+        app.worker_events.put(dict(event="worker_exit", _worker_id=1, _token="current"))
+        assert TranscriptionService(app).settle_done_on_exit() == int(complete)
+        row, = db.list_transcriptions()
+        assert row["status"] == ("finished" if complete else "cancelled")
+        assert row["output_paths"] == [str(saved)]
+
+
 @pytest.mark.parametrize("kind", ["done", "error"])
 @pytest.mark.parametrize("cancelled", [False, True])
 def test_exit_keeps_partial_speech_without_promoting_it(tmp_path, kind, cancelled):

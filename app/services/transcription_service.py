@@ -1631,9 +1631,13 @@ class TranscriptionService:
             if wid not in by_worker:
                 continue
             kind = event.get("event")
-            if kind == "done" or (kind == "error" and event.get("recovery_only") is True):
-                worker, _task = by_worker[wid]
-                if not self._is_stale_task_event(worker, event):
+            worker, _task = by_worker[wid]
+            if (event.get("_token") or event.get("_pid")) and self.worker_for_event(event) is not worker:
+                continue
+            if kind in ("done", "error") and not self._is_stale_task_event(worker, event):
+                # A late failure can carry exports too. Prefer the definitive
+                # completion if both replies were waiting for the last poll.
+                if kind == "done" or (wid not in done and event.get("outputs")):
                     done[wid] = event
             elif kind == "worker_exit":
                 waiting.discard(wid)
@@ -1650,7 +1654,7 @@ class TranscriptionService:
                     history.mark_transcription_cancelled_after_exit(
                         int(task.history_id), [p for p in outputs if isinstance(p, str)],
                     )
-                elif event.get("recovery_only") is True and isinstance(event.get("outputs"), list):
+                elif isinstance(event.get("outputs"), list) and event["outputs"]:
                     history.record_interrupted_outputs(
                         int(task.history_id), [p for p in event["outputs"] if isinstance(p, str)],
                     )
@@ -1845,6 +1849,7 @@ class TranscriptionService:
         paths = [str(p) for p in outputs]
         if not no_speech and (
             getattr(task, "output_formats", None) is not None or event.get("cancelled") is True
+            or event.get("event") == "error"
             or getattr(task, "status", None) == "cancelled"
         ) and not self._written_outputs_cover_formats(task, paths):
             return False
