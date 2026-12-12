@@ -1602,8 +1602,10 @@ class TranscriptionService:
         by_worker: dict[Any, Any] = {}
         for worker in list(app.workers):
             task = worker.get("task")
+            # Cancel changes the UI immediately. An attached worker can
+            # already have sent its complete result before that click.
             if (task is not None and getattr(task, "history_id", 0)
-                    and getattr(task, "status", None) not in ("finished", "cancelled", "error")):
+                    and getattr(task, "status", None) not in ("finished", "error")):
                 by_worker[worker.get("id")] = (worker, task)
         if not by_worker:
             return 0
@@ -1630,11 +1632,18 @@ class TranscriptionService:
             elif kind == "worker_exit":
                 waiting.discard(wid)
         settled = 0
-        for wid, event in done.items():
-            _worker, task = by_worker[wid]
+        for wid, (_worker, task) in by_worker.items():
+            event = done.get(wid, {})
             try:
                 if self._settle_one_done(history, task, event):
                     settled += 1
+                elif getattr(task, "status", None) == "cancelled":
+                    outputs = event.get("outputs")
+                    if not isinstance(outputs, list):
+                        outputs = getattr(task, "output_paths", None) or []
+                    history.mark_transcription_cancelled_after_exit(
+                        int(task.history_id), [p for p in outputs if isinstance(p, str)],
+                    )
             except Exception:  # noqa: BLE001 - the exit must go on
                 logger.exception("Could not record the finished job %r on exit",
                                  getattr(task, "file_path", "?"))
@@ -1819,6 +1828,7 @@ class TranscriptionService:
         paths = [str(p) for p in outputs]
         if not no_speech and (
             getattr(task, "output_formats", None) is not None or event.get("cancelled") is True
+            or getattr(task, "status", None) == "cancelled"
         ) and not self._written_outputs_cover_formats(task, paths):
             return False
         # No-speech exports may be zero bytes. Older workers also sent an

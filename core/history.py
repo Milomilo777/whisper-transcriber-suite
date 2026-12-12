@@ -1063,6 +1063,15 @@ class HistoryDB:
             ).rowcount
         return int(n)
 
+    def mark_transcription_cancelled_after_exit(self, row_id: int, output_paths: list[str]) -> None:
+        """Keep a user's cancellation and any partial exports if Quit beat the next poll."""
+        with self._txn() as conn:
+            conn.execute(
+                "UPDATE transcriptions SET status='cancelled', finished_at=?, output_paths=? "
+                "WHERE id=? AND status IN ('running','waiting','interrupted')",
+                (int(time.time()), json.dumps(output_paths), row_id),
+            )
+
     def mark_transcription_finished_after_exit(
         self, row_id: int, output_paths: Iterable[str], duration_seconds: float,
         word_count: int, error: str = "", language: str = "",
