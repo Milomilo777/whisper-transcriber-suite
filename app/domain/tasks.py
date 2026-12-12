@@ -98,6 +98,7 @@ class VideoDownloadTask:
         # the merge target). A cancel removes their leftovers (.part, .ytdl,
         # unmerged streams); a pause keeps them so a resume can continue.
         self.partial_paths: list[str] = []
+        self.merge_temps: set[str] = set()
         # Only unchanged files published by this run can be removed on cancel.
         self.subtitle_files: dict[str, os.stat_result] = {}
         # Format ids yt-dlp announced ("Downloading 1 format(s): 137+140"): only "name.f137.ext"

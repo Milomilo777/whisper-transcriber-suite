@@ -956,8 +956,12 @@ def _remember_partial(task: Any, line: str, path: str) -> None:
     if _MERGE_RE.match(s):
         root, ext = os.path.splitext(path)
         path = root + ".temp" + ext
+        if path not in getattr(task, "partial_paths", ()):
+            getattr(task, "merge_temps", set()).add(path)
     elif not _DEST_RE.match(s):
         return
+    else:
+        getattr(task, "merge_temps", set()).discard(path)
     paths = getattr(task, "partial_paths", None)
     if isinstance(paths, list) and path not in paths:
         paths.append(path)
@@ -965,6 +969,7 @@ def _remember_partial(task: Any, line: str, path: str) -> None:
 
 def partial_download_files(
     dest: str, announced: "Iterable[str]" = (), format_ids: "set[str] | None" = None,
+    *, merge_temp: bool = False,
 ) -> list[str]:
     """The leftovers of an unfinished download of *dest* that exist on disk:
     ``dest.part``, ``dest.ytdl``, ``dest.part-Frag*``, a merger temp file
@@ -980,7 +985,7 @@ def partial_download_files(
 
     candidates = [dest + ".part", dest + ".ytdl"]
     candidates += sorted(glob.glob(glob.escape(dest) + ".part-Frag*"))
-    if os.path.splitext(os.path.splitext(dest)[0])[1] == ".temp":
+    if merge_temp:
         candidates.append(dest)
     m = _FORMAT_STREAM_RE.match(os.path.basename(dest))
     if m:
@@ -4062,7 +4067,10 @@ class DownloadService:
             return False
 
         for dest in paths:
-            for leftover in partial_download_files(dest, paths, getattr(task, "stream_format_ids", None) or None):
+            for leftover in partial_download_files(
+                dest, paths, getattr(task, "stream_format_ids", None) or None,
+                merge_temp=dest in getattr(task, "merge_temps", ()),
+            ):
                 # A partial that another task holds (its claim is written under that task, which is
                 # running, paused or queued) is not this task's to delete, whatever name this task
                 # once announced. The claim of a task that is done with it protects nothing.
@@ -4096,6 +4104,7 @@ class DownloadService:
                     )
         try:
             task.partial_paths = []
+            task.merge_temps = set()
             task.pending_sources = []
             task.source_snapshots = {}
             task.created_paths = []
