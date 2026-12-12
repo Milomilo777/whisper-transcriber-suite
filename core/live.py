@@ -496,7 +496,8 @@ class LiveSession:
     _started_at: float = 0.0
     _last_frames_at: float = 0.0
     _last_signal_at: float = 0.0
-    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+    # Feed and flush both submit chunks while holding the segmenter lock.
+    _lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
 
     def __post_init__(self) -> None:
         self._segmenter = Segmenter(config=self.config)
@@ -556,13 +557,10 @@ class LiveSession:
         follow with :meth:`wait_drained` (and optionally
         :meth:`discard_pending`).
         """
-        if self._stopping.is_set():
-            # Already stopped or stopping (e.g. the Stop button's worker
-            # and the app-exit teardown both call this). Re-running the
-            # teardown would queue a second sentinel with no consumer
-            # left to drain it and emit duplicate "stopped"/error events.
-            return self.recording_path
-        self._stopping.set()
+        with self._lock:
+            if self._stopping.is_set():
+                return self.recording_path  # Stop and exit can overlap
+            self._stopping.set()
         rec = self._recorder
         if rec is not None:
             try:
@@ -578,9 +576,9 @@ class LiveSession:
         # otherwise race flush() over the same buffer.
         with self._lock:
             tail = self._segmenter.flush()
-        if tail:
-            self._submit(tail)
-        self._capture_done.set()
+            if tail:
+                self._submit(tail)
+            self._capture_done.set()
         self._put_sentinel()
         if rec is not None and rec.last_error:
             self._emit(LiveEvent(kind="error", detail=rec.last_error))
@@ -795,12 +793,15 @@ class LiveSession:
         # Missing packets mark a pause, but insert no samples into the WAV
         # or the segmenter's byte clock. The captions stay aligned to the WAV.
         with self._lock:
-            tail = self._segmenter.flush_pause()
-        if tail:
-            self._submit(tail)
+            if not self._capture_done.is_set():
+                tail = self._segmenter.flush_pause()
+                if tail:
+                    self._submit(tail)
 
     def _on_frames(self, pcm: bytes, rate: int) -> None:
-        if self._stopping.is_set():
+        # The recorder writes before forwarding. Accept its last block
+        # during the join, up to the final flush under the same lock.
+        if self._capture_done.is_set():
             return
         rate = int(rate) or self.config.sample_rate
         meter = self.on_meter
@@ -814,6 +815,8 @@ class LiveSession:
         # denied device delivers exact zeros (see input_signal_state).
         has_signal = bool(pcm.strip(b"\x00"))
         with self._lock:
+            if self._capture_done.is_set():
+                return
             self._last_frames_at = now
             if has_signal:
                 self._last_signal_at = now
@@ -826,12 +829,9 @@ class LiveSession:
             # Silence the segmenter threw away is still session time: the
             # byte clock events are stamped with must advance by it, or a
             # long pause would make every later event read too early.
-            dropped = self._segmenter.take_dropped_bytes()
-        for chunk in chunks:
-            self._submit(chunk)
-        if dropped:
-            with self._lock:
-                self._elapsed_bytes += dropped
+            for chunk in chunks:
+                self._submit(chunk)
+            self._elapsed_bytes += self._segmenter.take_dropped_bytes()
 
     def _submit(self, pcm: bytes) -> None:
         """Queue a chunk, dropping the oldest if the consumer is behind."""
