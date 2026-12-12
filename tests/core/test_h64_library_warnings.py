@@ -16,3 +16,4 @@ def test_json_conversion_carries_the_viewers_review_flags(tmp_path):
     result = Path(convert_file(str(source), "json"))
     assert result != source
     assert json.loads(result.read_text(encoding="utf-8")) == [cue]
+    assert json.loads(source.read_text(encoding="utf-8")) == [cue]

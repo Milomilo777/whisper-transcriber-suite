@@ -214,6 +214,11 @@ def _parse_json(text: str, path: str) -> list[dict]:
         seg: dict[str, Any] = {"start": start, "end": end, "text": body}
         if isinstance(entry.get("unspaced_break"), dict):
             seg["unspaced_break"] = entry["unspaced_break"]
+        for key in ("language", "suspect_reason"):
+            if isinstance(entry.get(key), str) and entry[key]:
+                seg[key] = entry[key]
+        if entry.get("suspect") is True:
+            seg["suspect"] = True
         track = entry.get("audio_track")
         if type(track) is int and track >= 0:
             seg["audio_track"] = track
