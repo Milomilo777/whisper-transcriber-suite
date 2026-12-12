@@ -152,7 +152,7 @@ class EngineStatus:
 
 
 def _faster_whisper_model_present(cfg: Mapping[str, Any]) -> bool:
-    """Mirror App._model_bytes_present without importing the heavy backend.
+    """Check the worker's model folder without importing the heavy backend.
 
     Present means ``model.bin`` is there, not only the folder (a killed
     download leaves the folder without it).
@@ -161,8 +161,10 @@ def _faster_whisper_model_present(cfg: Mapping[str, Any]) -> bool:
         from core.hub import default_hub_folder, model_folder_for, model_weights_present
 
         mp = str(cfg.get("model_path") or "").strip()
-        if mp and model_weights_present(mp):
-            return True
+        if mp:
+            # Runtime configuration already resolves unavailable drives.
+            # A second copy in the hub cannot satisfy an explicit override.
+            return model_weights_present(mp)
         model_info = cfg.get("model") or {}
         name = ""
         if isinstance(model_info, dict):

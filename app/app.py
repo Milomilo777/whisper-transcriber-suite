@@ -5706,7 +5706,7 @@ class App(tk.Tk):
         killed download, which the worker then fails to load. Deeper
         corruption still surfaces via the worker's ``startup_error``.
         """
-        from core.backends.availability import uses_whisper_catalog
+        from core.backends.availability import _faster_whisper_model_present, uses_whisper_catalog
 
         engine = str(self.app_config.get("transcribe_backend") or "").strip().lower()
         if not uses_whisper_catalog(engine):
@@ -5716,33 +5716,7 @@ class App(tk.Tk):
             from core.backends import mlx_whisper_be
 
             return mlx_whisper_be.model_present(self.app_config)
-        try:
-            from core.hub import (
-                default_hub_folder,
-                model_folder_for,
-                model_weights_present,
-            )
-
-            mp = str(self.app_config.get("model_path") or "").strip()
-            if mp and model_weights_present(mp):
-                return True
-
-            model_info = self.app_config.get("model") or {}
-            model_name = ""
-            if isinstance(model_info, dict):
-                model_name = str(model_info.get("name") or "").strip()
-            if not model_name:
-                model_name = str(self.app_config.get("whisper_model") or "").strip()
-            if not model_name:
-                model_name = "faster-whisper-large-v3"
-
-            hub_folder = str(self.app_config.get("hub_folder") or "").strip()
-            if not hub_folder:
-                hub_folder = str(default_hub_folder())
-
-            return model_weights_present(model_folder_for(hub_folder, model_name))
-        except Exception:  # noqa: BLE001
-            return False
+        return _faster_whisper_model_present(self.app_config)
 
     def enqueue_transcription_from_download(
         self, file_path: str, language: str, source_download: "Any" = None
