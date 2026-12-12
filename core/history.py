@@ -170,6 +170,31 @@ def _free_legacy_id(snapshot: sqlite3.Connection, connection: sqlite3.Connection
     return candidate
 
 
+def _insert_job(conn: sqlite3.Connection, table: str, columns: str, values: tuple[Any, ...]) -> sqlite3.Cursor:
+    """Keep imported IDs, including the maximum that exhausts AUTOINCREMENT."""
+    marks = ",".join("?" for _ in values)
+    try:
+        return conn.execute(f"INSERT INTO {table} ({columns}) VALUES ({marks})", values)
+    except sqlite3.OperationalError as exc:
+        if getattr(exc, "sqlite_errorcode", None) != sqlite3.SQLITE_FULL:
+            raise
+        # SQLITE_FULL rolls back the failed insert. Serialize gap selection
+        # with other writers and propagate genuine storage failures.
+        if not conn.in_transaction:
+            conn.execute("BEGIN IMMEDIATE")
+        if not conn.execute(
+            "SELECT 1 FROM sqlite_sequence WHERE name=? AND seq=?", (table, (1 << 63) - 1),
+        ).fetchone():
+            raise
+        next_id = conn.execute(
+            f"SELECT COALESCE(MAX(id), 0) + 1 FROM {table} WHERE id > 0 AND id < ?",
+            ((1 << 63) - 1,),
+        ).fetchone()[0]
+        if next_id == (1 << 63) - 1:
+            next_id = _free_legacy_id(conn, conn, table)
+        return conn.execute(f"INSERT INTO {table} (id,{columns}) VALUES (?,{marks})", (next_id, *values))
+
+
 def _merge_legacy_history(snapshot: sqlite3.Connection, destination: Path, source_key: str) -> None:
     if not snapshot.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name IN ('downloads', 'transcriptions')"
@@ -738,10 +763,9 @@ class HistoryDB:
         started_at = started_at if started_at is not None else int(time.time())
         with self._txn() as conn:
             self._register_writer(conn)
-            cur = conn.execute(
-                "INSERT INTO downloads (url, title, folder, format_label, status, started_at)"
-                " VALUES (?, ?, ?, ?, 'running', ?)",
-                (url, title, folder, format_label, started_at),
+            cur = _insert_job(
+                conn, "downloads", "url, title, folder, format_label, status, started_at",
+                (url, title, folder, format_label, "running", started_at),
             )
             return int(cur.lastrowid or 0)
 
@@ -808,11 +832,9 @@ class HistoryDB:
         started_at = started_at if started_at is not None else int(time.time())
         with self._txn() as conn:
             self._register_writer(conn)
-            cur = conn.execute(
-                "INSERT INTO transcriptions"
-                " (file_path, model, status, started_at, language, task, run_options)"
-                " VALUES (?, ?, 'running', ?, ?, ?, ?)",
-                (file_path, model, started_at, language, task or "transcribe",
+            cur = _insert_job(
+                conn, "transcriptions", "file_path, model, status, started_at, language, task, run_options",
+                (file_path, model, "running", started_at, language, task or "transcribe",
                  json.dumps(run_options) if run_options else ""),
             )
             # Both operations must roll back together on a failed dispatch.
