@@ -721,7 +721,7 @@ def _file_needs_reindex(conn: sqlite3.Connection, json_path: str) -> bool:
 
 
 def _mark_file_indexed(conn: sqlite3.Connection, json_path: str,
-                       at_read: "os.stat_result | None" = None) -> None:
+                       at_read: os.stat_result) -> None:
     """Record the file's stat so an unchanged file skips the next pass.
 
     The stat is the one taken BEFORE the segments were read: a transcript
@@ -729,11 +729,6 @@ def _mark_file_indexed(conn: sqlite3.Connection, json_path: str,
     against the older text, or the index would believe it is up to date
     and serve stale hits until the file changes yet again.
     """
-    if at_read is None:
-        try:
-            at_read = os.stat(json_path)
-        except OSError:
-            return
     conn.execute(
         "INSERT OR REPLACE INTO indexed_files (json_path, mtime, size) "
         "VALUES (?, ?, ?)",
@@ -773,7 +768,12 @@ def index_file(
         try:
             stat_at_read = os.stat(json_path)
         except OSError:
-            stat_at_read = None
+            # Retry a transient share error before reading any text. A
+            # later stamp might already describe a completely different file.
+            try:
+                stat_at_read = os.stat(json_path)
+            except OSError:
+                return 0
         segments = _read_segments(json_path)
         if segments is None:
             # Transient read failure: keep whatever is already indexed and

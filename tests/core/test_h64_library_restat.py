@@ -34,7 +34,7 @@ def test_new_size_cannot_be_assigned_to_old_text_after_failed_stat(tmp_path, mon
         search.index_file(path)
 
     assert source.stat().st_size != old_size
-    search.index_file(path)
-    search.index_file(path)
+    assert search.index_file(path) == 1
+    assert search.index_file(path) == 0
     assert [hit.text for hit in search.search("approved")] == ["approved revision"]
     assert search.search("draft") == []
