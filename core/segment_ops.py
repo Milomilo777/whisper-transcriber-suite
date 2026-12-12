@@ -96,9 +96,20 @@ def _is_cjk(char: str) -> bool:
         0x4E00 <= cp <= 0x9FFF or   # CJK Unified Ideographs
         0x3400 <= cp <= 0x4DBF or   # CJK Unified Ideographs Extension A
         0x3040 <= cp <= 0x309F or   # Hiragana
-        0x30A0 <= cp <= 0x30FF or   # Katakana
-        0xAC00 <= cp <= 0xD7A3      # Hangul Syllables
+        0x30A0 <= cp <= 0x30FF      # Katakana
     )
+
+def _hangul(ch: str) -> bool:
+    return 0xAC00 <= ord(ch) <= 0xD7A3 or 0x1100 <= ord(ch) <= 0x11FF
+
+
+def _remember_hangul_split(right: dict, text: str, offset: int, key: str) -> None:
+    # Korean normally has word spaces. Only a known cut inside a word
+    # overrides this default, independently for a paired translation.
+    right.pop(key, None)
+    if _hangul(text[offset - 1]) and _hangul(text[offset]):
+        right[key] = True
+
 
 def merge_with_next(segments: list[dict], index: int) -> list[dict]:
     """Merges a segment with the next one. Returns a new list of deep-copied segments."""
@@ -118,7 +129,7 @@ def merge_with_next(segments: list[dict], index: int) -> list[dict]:
     new_seg["end"] = max(left["end"], right["end"])
 
     for k, v in right.items():
-        if k not in new_seg:
+        if k not in new_seg and k not in ("hangul_continuation", "translation_continuation"):
             new_seg[k] = copy.deepcopy(v)
 
     new_seg.pop("unspaced_break", None)
@@ -130,16 +141,8 @@ def merge_with_next(segments: list[dict], index: int) -> list[dict]:
     l_join = l_text.rstrip()
     r_join = r_text.lstrip()
 
-    # check CJK
-    no_space = False
-    if l_join and r_join:
-        if _is_cjk(l_join[-1]) and _is_cjk(r_join[0]):
-            no_space = True
-
-    if no_space or not (l_join and r_join):
-        new_seg["text"] = l_join + r_join
-    else:
-        new_seg["text"] = l_join + " " + r_join
+    sep = cue_separator(l_join, r_join, continuation=right.get("hangul_continuation") is True)
+    new_seg["text"] = l_join + sep + r_join
 
     if "words" in left or "words" in right:
         # A hand-edited transcript can carry "words": null; merge it like a
@@ -282,6 +285,7 @@ def split_at(segments: list[dict], index: int, char_offset: int) -> list[dict]:
 
     left_seg["text"] = left_text_raw.rstrip()
     right_seg["text"] = right_text_raw.lstrip()
+    _remember_hangul_split(right_seg, text, char_offset, "hangul_continuation")
 
     left_seg["end"] = left_end_time
     right_seg["start"] = right_start_time
@@ -310,6 +314,7 @@ def set_text(segments: list[dict], index: int, text: str) -> list[dict]:
         raise SegmentOpError("Index out of range.")
     res = copy.deepcopy(segments)
     res[index].pop("unspaced_break", None)
+    res[index].pop("hangul_continuation", None)
     res[index]["text"] = (text or "").rstrip()
     return res
 
@@ -394,6 +399,7 @@ def split_viewer_cue(cue: dict, offset: int, translation_offset: int | None = No
     left, right = {**cue, "text": left_text}, {**cue, "text": right_text}
     left.pop("unspaced_break", None)
     right.pop("unspaced_break", None)
+    _remember_hangul_split(right, text, offset, "hangul_continuation")
     words = cue.get("words")
     if words:
         if not isinstance(words, list) or any(not isinstance(w, dict) for w in words):
@@ -433,12 +439,14 @@ def split_viewer_cue(cue: dict, offset: int, translation_offset: int | None = No
         if not isinstance(translation, str) or translation_offset is None:
             raise SegmentOpError("Choose a boundary in both texts.")
         left["translation"], right["translation"] = _split_text(translation, translation_offset)
+        _remember_hangul_split(right, translation, translation_offset, "translation_continuation")
     return [left, right]
 
 
 def join_viewer_cues(left: dict, right: dict) -> dict:
     """Join a pair if a single cue can represent their metadata."""
-    changing = {"start", "end", "text", "words", "translation", "suspect", "suspect_reason", "unspaced_break"}
+    changing = {"start", "end", "text", "words", "translation", "suspect", "suspect_reason",
+                "unspaced_break", "hangul_continuation", "translation_continuation"}
     for field in {"speaker", "language"} | ((left.keys() & right.keys()) - changing):
         if left.get(field) != right.get(field):
             raise SegmentOpError("Cue metadata differs.")
@@ -458,7 +466,8 @@ def join_viewer_cues(left: dict, right: dict) -> dict:
     if "words" in joined and not words_match_text(joined):
         del joined["words"]
     if "translation" in left or "translation" in right:
-        translations = [{"start": 0, "end": 1, "text": cue.get("translation", "")}
+        translations = [{"start": 0, "end": 1, "text": cue.get("translation", ""),
+                         "hangul_continuation": cue.get("translation_continuation")}
                         for cue in pair]
         joined["translation"] = merge_with_next(translations, 0)[0]["text"]
     return joined
@@ -479,13 +488,16 @@ _SENTENCE_ENDS = ".!?\u061f\u3002\uff01\uff1f"
 _MARKDOWN_ESCAPES = str.maketrans({char: "\\" + char for char in string.punctuation})
 
 
-def _reading_join(left: str, right: str) -> str:
+def cue_separator(left: str, right: str, *, continuation: bool = False) -> str:
+    """Separator between two cues whose outer whitespace has been stripped."""
     def east_asian(char: str) -> bool:
         return _is_cjk(char) or 0x3000 <= ord(char) <= 0x303F or 0xFF01 <= ord(char) <= 0xFF60
 
-    if not left:
-        return right
-    return left + ("" if east_asian(left[-1]) and east_asian(right[0]) else " ") + right
+    if not left or not right:
+        return ""
+    if continuation and _hangul(left[-1]) and _hangul(right[0]):
+        return ""
+    return "" if east_asian(left[-1]) and east_asian(right[0]) else " "
 
 
 def _reading_chunks(text: str):
@@ -511,15 +523,16 @@ def reading_paragraphs(segments: list[dict]) -> list[ReadingParagraph]:
         cue_start = coerce_seconds(cue.get("start"))
         cue_end = max(cue_start, coerce_seconds(cue.get("end"), cue_start))
         cue_speaker = normalize_text(cue.get("speaker"))
-        for chunk in _reading_chunks(normalize_text(unwrapped_text(cue))):
-            combined = _reading_join(text, chunk)
+        for index, chunk in enumerate(_reading_chunks(normalize_text(unwrapped_text(cue)))):
+            sep = cue_separator(text, chunk, continuation=index == 0 and cue.get("hangul_continuation") is True)
+            combined = text + sep + chunk
             if text and (cue_speaker != speaker or cue_start - last_end > 2.0
                          or sentences >= 4 or len(combined) > _PARAGRAPH_LIMIT):
                 paragraphs.append(ReadingParagraph(start, speaker, text))
                 text, sentences = "", 0
             if not text:
                 start, speaker, last_end = cue_start, cue_speaker, cue_end
-            text = _reading_join(text, chunk)
+            text = combined if text else chunk
             last_end = max(last_end, cue_end)
             sentences += sum(char in _SENTENCE_ENDS for char in chunk)
     if text:

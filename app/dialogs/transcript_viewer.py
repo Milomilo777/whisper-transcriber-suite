@@ -705,6 +705,7 @@ def _set_segment_text(seg: dict[str, Any], text: str) -> None:
     removed unless it still spells the new text.
     """
     seg.pop("unspaced_break", None)
+    seg.pop("hangul_continuation", None)
     seg["text"] = text
     if "words" in seg and not words_match_text(seg):
         del seg["words"]
