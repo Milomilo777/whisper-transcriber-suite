@@ -1774,7 +1774,7 @@ def _write_text_atomic(path: Path, text: str, newline: str | None = None) -> Non
 
 
 def _write_disk_dict(
-    path: str, data: dict[str, Any], *, expected: _StatKey | None = None,
+    path: str, data: dict[str, Any], *, expected: _StatKey | None = None, create_only: bool = False,
 ) -> None:
     """Write ``data`` to ``path`` atomically (temp file + fsync + replace).
 
@@ -1816,7 +1816,13 @@ def _write_disk_dict(
             f.write("\n")
             f.flush()
             os.fsync(f.fileno())
-        _replace_with_retry(tmp_path, path, expected=expected)
+        if not create_only:
+            _replace_with_retry(tmp_path, path, expected=expected)
+        elif sys.platform == "win32":
+            os.rename(tmp_path, path)  # Fails if an editor recreated it.
+        else:
+            os.link(tmp_path, path)
+            os.unlink(tmp_path)
     except BaseException:
         try:
             os.unlink(tmp_path)
@@ -1949,10 +1955,7 @@ def _recover_locked(path: str) -> tuple[str, dict[str, Any] | None, bool]:
             return "corrupt", _closed_switches(usable_bak), True
     recovered = _closed_switches(usable_bak)
     try:
-        if key is None:
-            _write_disk_dict(path, recovered)
-        else:
-            _write_disk_dict(path, recovered, expected=key)
+        _write_disk_dict(path, recovered, expected=key, create_only=key is None)
     except (OSError, ValueError) as e:
         # ValueError: a hand-edited backup with text that cannot be written
         # back (a lone surrogate escape); a launch must not crash on it.

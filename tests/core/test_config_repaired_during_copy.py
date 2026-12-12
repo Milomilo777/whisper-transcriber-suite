@@ -27,3 +27,21 @@ def test_manual_repair_after_quarantine_copy_survives(tmp_path, monkeypatch):
 
     assert not edit.exists()
     assert json.loads(primary.read_text(encoding="utf-8")) == corrected
+
+
+def test_editor_recreates_missing_primary_during_restore(tmp_path, monkeypatch):
+    monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path))
+    primary = Path(config.config_path())
+    primary.parent.mkdir(parents=True, exist_ok=True)
+    primary.with_suffix(".json.bak").write_text('{"hotwords":"older"}', encoding="utf-8")
+    primary.with_suffix(".json.corrupt").write_text("{", encoding="utf-8")
+    sync = config.os.fsync
+
+    def recreate(fd):
+        sync(fd)
+        primary.write_text('{"hotwords":"new"}', encoding="utf-8")
+
+    monkeypatch.setattr(config.os, "fsync", recreate)
+    with config._SAVE_LOCK:
+        config._recover_locked(str(primary))
+    assert json.loads(primary.read_text(encoding="utf-8")) == {"hotwords": "new"}

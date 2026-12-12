@@ -96,11 +96,11 @@ def test_failed_missing_config_repair_refuses_unrelated_save(tmp_path, monkeypat
     write = config._write_disk_dict
     writes = []
 
-    def fail_first(path, settings):
+    def fail_first(path, settings, **kwargs):
         writes.append(settings)
         if len(writes) == 1:
             raise PermissionError("transient failure restoring the backup")
-        write(path, settings)
+        write(path, settings, **kwargs)
 
     monkeypatch.setattr(config, "_write_disk_dict", fail_first)
 
