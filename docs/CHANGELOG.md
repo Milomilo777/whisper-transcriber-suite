@@ -363,6 +363,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A temporarily inaccessible transcript could disappear from a completed server job. The server now retries it during archiving and retains failed copies for recovery.
 - Queue export to oTranscribe now keeps whole-second cues and reads short decimal timestamps correctly.
 - Importing or exporting an empty oTranscribe transcript could overwrite saved edits. Both actions now stop and report the missing cues.
+- Keep spaces around Replace All matches after searching large amounts of multilingual text.
 - Keep finished counts, minutes and languages consistent when another window completes a job.
 - Prevent a new transcription from inheriting a deleted version's comparison vote.
 - Show available Resume jobs even after a thousand newer files go offline.

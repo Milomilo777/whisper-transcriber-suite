@@ -217,12 +217,10 @@ class _CharFolds(dict):  # type: ignore[type-arg]
     def __init__(self, casefold: bool) -> None:
         super().__init__()
         self._casefold = casefold
-        self.version = 0  # grows with every entry added, never resets
 
     def __missing__(self, ch: str) -> str:
         if len(self) > 20000:  # a stray huge text must not grow the table for good
             self.clear()
-        self.version += 1
         folded = self[ch] = _fold(ch, self._casefold)
         return folded
 
@@ -307,25 +305,19 @@ class _SpanIndex:
         )
 
 
-@lru_cache(maxsize=8)
-def _dropped_regex(casefold: bool, version: int) -> "re.Pattern[str] | None":
-    """A character class of every character seen so far that folds to nothing."""
-    chars = [c for c, f in _CHAR_FOLDS[casefold].items() if not f]
-    if not chars:
-        return None
-    return re.compile("[" + "".join(re.escape(c) for c in chars) + "]")
-
-
 # Same size as _folded_non_ascii: the viewer's filter asks for the index of every
 # segment on each keystroke once the query starts or ends with a half-space, and
 # a smaller cache would rebuild them all every time.
 @lru_cache(maxsize=16384)
 def _index(text: str, casefold: bool) -> _SpanIndex:
-    folded = _folded_text(text, casefold)  # also teaches the table every character
+    folded = _folded_text(text, casefold)
     index = _SpanIndex(folded)
+    if text.isascii():
+        return index
     table = _CHAR_FOLDS[casefold]
-    pattern = _dropped_regex(casefold, table.version)
-    dropped = [m.start() for m in pattern.finditer(text)] if pattern else []
+    # The folded string can outlive the table entries that produced it.
+    # Count drops in the source itself before taking the equal-length shortcut.
+    dropped = [i for i, ch in enumerate(text) if not table[ch]]
     if len(folded) == len(text) - len(dropped):
         index.dropped = tuple(dropped)
         index.adjusted = tuple(d - i for i, d in enumerate(dropped))
