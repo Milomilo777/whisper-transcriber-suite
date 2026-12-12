@@ -49,10 +49,17 @@ def apply_settings(app: App, settings: dict[str, Any]) -> None:
         entry = catalog_resolve_entry(candidate, slug)
         if entry is None:
             raise ValueError(_("The preset's Whisper model is no longer in the model catalog."))
-        if slug != candidate.get("whisper_model") or _persistable_model_path(candidate):
-            candidate["model"] = entry
-            candidate["model_path"] = ""
+        candidate["model"] = entry
+        candidate["model_path"] = ""
     candidate.update(cleaned)
+    if isinstance(candidate, LoadedConfig):
+        # Apply is an explicit choice even for values equal to this window's
+        # baseline. Keep the normal merge for everything outside the preset.
+        for key in cleaned:
+            candidate._config_baseline.pop(key, None)
+        if slug is not None:
+            candidate._config_baseline.pop("model", None)
+            candidate._config_baseline.pop("model_path", None)
     save_config(candidate)
     app.app_config.update(candidate)
     if isinstance(app.app_config, LoadedConfig) and isinstance(candidate, LoadedConfig):
