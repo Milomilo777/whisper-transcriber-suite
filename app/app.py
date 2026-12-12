@@ -6569,7 +6569,9 @@ class App(tk.Tk):
             except Exception:  # noqa: BLE001
                 start_raw = ""
             start_secs = _parse_timecode(start_raw)
-            if start_secs is not None and start_secs > 0 and secs < start_secs:
+            # A displayed zero means through the end, even after rounding.
+            end_secs = _parse_timecode(tc)
+            if start_secs is not None and end_secs is not None and 0 < end_secs < start_secs:
                 start_scale = getattr(self, "download_start_scale", None)
                 self._suppress_scale_cb = True
                 try:

@@ -507,6 +507,16 @@ def test_download_start_slider_clamps_past_end(App):
     assert a.download_end_scale.values == [90.0]
 
 
+@pytest.mark.parametrize("value", ["0", "0.001"])
+def test_reset_end_slider_keeps_start(App, value):
+    from app.services.download_service import _parse_time_range
+
+    a = _download_range_app(App)
+    App._on_download_scale(a, "end", value)
+    assert _parse_time_range(a.download_start_time_var.get(), a.download_end_time_var.get()) == (30, None)
+    assert not a.download_start_scale.values
+
+
 def test_download_end_slider_clamps_before_start(App):
     a = _download_range_app(App)
     App._on_download_scale(a, "end", "15")
