@@ -28,6 +28,9 @@ def test_update_download_matches_announced_version():
 
 @pytest.mark.parametrize("name", [
     OLD,
+    "old-" + OLD,
+    "WhisperProject-v1.5.0-macOS-x64.dmg",
+    "WhisperTranscriberSuite-v2.6.0-Installer-Windows-v2.5.1.exe",
     "WhisperTranscriberSuite-Portable-Windows-v2.6.01.zip",
     "WhisperTranscriberSuite-v2.5.1-macOS-arm64.dmg",
     "WhisperTranscriberSuite-v2.5.1-macOS-x64.dmg",

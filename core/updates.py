@@ -224,6 +224,15 @@ def parse_release(text: str) -> ReleaseDetails:
         body = ""
     names: list[str] = []
     release_version = tag.strip().lower().removeprefix("v")
+    # Earlier releases used the previous product name and sometimes carried
+    # forward an older Mac image. Current packages have exact versioned names.
+    current_layout = _version_tuple(tag) >= (1, 9)
+    packages = {
+        f"whispertranscribersuite-installer-windows-v{release_version}.exe",
+        f"whispertranscribersuite-portable-windows-v{release_version}.zip",
+        f"whispertranscribersuite-v{release_version}-macos-arm64.dmg",
+        f"whispertranscribersuite-v{release_version}-macos-x64.dmg",
+    }
     assets = data.get("assets")
     if isinstance(assets, list):
         for asset in assets:
@@ -238,10 +247,8 @@ def parse_release(text: str) -> ReleaseDetails:
             # Filter here, where the release tag is still available, before
             # both the availability check and the direct download selection.
             name = name.strip()
-            if name.lower().startswith("whispertranscribersuite-"):
-                version = re.search(r"-v(\d+\.\d+\.\d+)(?=-|\.(?:exe|zip)$)", name, re.I)
-                if not version or version.group(1) != release_version:
-                    continue
+            if current_layout and name.lower().endswith((".exe", ".zip", ".dmg")) and name.lower() not in packages:
+                continue
             names.append(name)
     return ReleaseDetails(
         tag=tag.strip(),
