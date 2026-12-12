@@ -49,6 +49,7 @@ class VoiceCloneWorker:
     SILENCE_TIMEOUT_S = 300.0
     #: How often a waiting generate() checks the silence and the deadline.
     WAIT_POLL_S = 1.0
+    SUSPEND_GAP_S = 5.0
 
     def __init__(
         self,
@@ -240,6 +241,7 @@ class VoiceCloneWorker:
 
         sent = time.monotonic()
         deadline = sent + max(GENERATE_TIMEOUT_S, timeout_s)
+        last_poll = last_activity = sent
         while not done.wait(timeout=self.WAIT_POLL_S):
             if self._dead.is_set():
                 # The session died (stop() or a worker exit) after this
@@ -250,12 +252,20 @@ class VoiceCloneWorker:
                     self._pending.pop(req_id, None)
                 raise VoiceCloneWorkerError("The voice-clone worker is not running.")
             now = time.monotonic()
+            # A long gap in our own polling (for example system sleep)
+            # says nothing about synthesis time or worker responsiveness.
+            gap = now - last_poll
+            if gap > self.SUSPEND_GAP_S:
+                deadline += gap
+                last_activity += gap
+            last_poll = now
+            last_activity = max(last_activity, self._last_seen)
             # The reason is shown to the person (interface language); the log says why in
             # English.
             if now >= deadline:
                 log_reason = "no answer in time"
                 reason = _("The voice-clone worker did not answer in time.")
-            elif now - max(self._last_seen, sent) >= self.SILENCE_TIMEOUT_S:
+            elif now - last_activity >= self.SILENCE_TIMEOUT_S:
                 minutes = max(1, round(self.SILENCE_TIMEOUT_S / 60))
                 log_reason = f"no sign of life for {minutes} min"
                 reason = ngettext(

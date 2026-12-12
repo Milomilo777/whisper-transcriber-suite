@@ -39,3 +39,26 @@ def test_sleep_does_not_kill_healthy_voice_work(monkeypatch, gap, heartbeat_firs
                              consent_accepted=True, timeout_s=60)
     assert result["output_path"] == "ready.wav"
     worker._kill_process_tree.assert_not_called()
+
+
+def test_silence_before_and_after_sleep_still_counts(monkeypatch):
+    clock = [1000.0]
+    monkeypatch.setattr(service, "time", SimpleNamespace(monotonic=lambda: clock[0]))
+    worker = service.VoiceCloneWorker("gui.py")
+    worker.SILENCE_TIMEOUT_S = 3
+    worker._process = SimpleNamespace(stdin=io.StringIO(), poll=lambda: None)
+    monkeypatch.setattr(worker, "_kill_process_tree", Mock())
+    gaps = iter([1, 600, 1, 1])
+
+    class Reply:
+        def set(self):
+            pass
+
+        def wait(self, timeout):
+            clock[0] += next(gaps)
+            return False
+
+    monkeypatch.setattr(service, "threading", SimpleNamespace(Event=Reply))
+    with pytest.raises(service.VoiceCloneWorkerError, match="stopped responding"):
+        worker.generate("Hello.", [], "out.wav", consent_accepted=False)
+    assert clock[0] == 1603.0
