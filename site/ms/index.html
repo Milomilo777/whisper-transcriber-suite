@@ -242,7 +242,7 @@
       "name": "Adakah Whisper Transcriber Suite percuma?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ya. Ia berlesen BSD-3-Clause, tanpa langganan dan tanpa kos seminit. Model Whisper itu sendiri dimuat turun sekali (kira-kira 1-3 GB) semasa pelancaran pertama; selepas itu, transkripsi berfungsi tanpa sambungan internet."
+        "text": "Ya. Aplikasi ini percuma di bawah lesen BSD-3-Clause. Muat turun model semasa penggunaan pertama, kemudian lakukan transkripsi di luar talian."
       }
     },
     {
@@ -250,7 +250,7 @@
       "name": "Adakah ia memuat naik audio atau video saya ke mana-mana?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Tidak, bukan secara lalai. Setiap backend lalai — faster-whisper, whisper.cpp, NVIDIA Parakeet — berjalan secara setempat pada mesin anda. Dua backend adalah pilihan sahaja (cloud_stt melalui Gemini API, dan google_cloud_stt), dan kedua-duanya kekal dimatikan sehingga anda menghidupkannya sendiri di Tetapan lanjutan → Backend. Statistik penggunaan (tiada audio, tiada nama fail) dihidupkan secara lalai dan boleh dimatikan di Bantuan > Statistik penggunaan, aplikasi ini menyemak GitHub sekali sehari untuk versi baharu, dan Fail > Kerja luar talian menghentikan semua penggunaan rangkaian."
+        "text": "Secara lalai, fail tidak dimuat naik. Transkripsi awan menghantar audio. Fail → Kerja luar talian menyekat ciri dalam talian dan permintaan automatik."
       }
     },
     {
@@ -346,7 +346,7 @@
       "name": "Bolehkah saya mengasingkan aplikasi ini dari rangkaian sepenuhnya?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ya. Fail > Kerja luar talian menghentikan semakan kemas kini, statistik penggunaan, muat turun model dan penyedia AI jauh. Semasa ia dihidupkan, satu baris di bahagian bawah tetingkap menyatakan sama ada sambungan dibuka, dan Sahkan luar talian sekarang menunjukkan sambungan ujian ditolak. Apabila ia dimatikan, aplikasi ini menghubungi rangkaian hanya untuk tetapan dalam talian semasa permulaan, semakan kemas kini harian, statistik penggunaan (yang boleh dimatikan di Bantuan > Statistik penggunaan) dan muat turun yang anda mulakan."
+        "text": "Fail → Kerja luar talian menyekat ciri dalam talian dan semakan automatik. Pilih Sahkan luar talian sekarang untuk memastikannya. Perkongsian melalui rangkaian setempat boleh kekal aktif. Apabila dalam talian, aplikasi secara lalai turut menyemak tetapan dan kemas kini serta menghantar statistik penggunaan (Bantuan → Statistik penggunaan)."
       }
     },
     {
@@ -567,7 +567,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">Tanpa pemasangan</p>
           <h2 id="try-strip-title">Cuba dalam pelayar anda</h2>
-          <p>Letakkan fail audio atau video sehingga 10 minit dan dapatkan transkrip. Percuma, tanpa muat naik, tanpa daftar: Whisper berjalan di dalam tab pelayar anda. Untuk fail yang lebih panjang, gunakan <a href="#download">aplikasi desktop</a>.</p>
+          <p>Lepaskan fail berdurasi sehingga 10 minit di sini (5 minit pada telefon). Untuk fail yang lebih panjang, gunakan <a href="#download">aplikasi desktop</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/ms/try/">Cuba sekarang<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -763,7 +763,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · Semua platform</p>
           <h3>Kerja luar talian, kini ketara</h3>
-          <p>Satu suis di bawah Fail mengekalkan aplikasi di luar rangkaian. Satu baris di bahagian bawah tetingkap menyatakan sama ada sambungan dibuka, dan <em>Sahkan luar talian sekarang</em> menunjukkan sambungan ujian ditolak. Statistik penggunaan diaktifkan secara lalai dan boleh dimatikan di bawah Bantuan.</p>
+          <p>Fail → Kerja luar talian menyekat ciri dalam talian dan semakan automatik. Pilih <em>Sahkan luar talian sekarang</em> untuk memastikannya. Perkongsian melalui rangkaian setempat boleh kekal aktif.</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · Semua platform</p>
@@ -900,7 +900,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Cara ia berfungsi</p>
         <h2 id="how-title">Berjalan pada komputer anda. <span class="h2-soft">Audio anda kekal di situ.</span></h2>
-        <p class="section-lede">Transkripsi berjalan pada komputer anda sendiri. Audio anda dimuat naik hanya jika anda mengaktifkan salah satu daripada dua enjin awan pilihan, dan teks transkripsi keluar hanya jika anda menyambungkan model AI jauh sendiri.</p>
+        <p class="section-lede">Secara lalai, transkripsi dilakukan pada komputer anda. Enjin awan menerima audio. Perkhidmatan AI jarak jauh boleh menerima teks. Jika anda mengaktifkan perkongsian transkrip, webhook juga boleh menerima teks apabila tugas selesai.</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Animasi: garis masa menjadi sari kata bermasa setiap perkataan, sari kata Inggeris dibuat luar talian dengan faster-whisper, whisper.cpp atau Parakeet, dan 14 format transkripsi tanpa akaun." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -909,12 +909,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Jatuhkan fail, atau tampal pautan</h3>
-          <p>Audio atau video dari cakera, atau apa sahaja yang <code>yt-dlp</code> boleh ambil. Antara muka Tk berjalan dalam proses utama dan mengatur tugas serta-merta.</p>
+          <p>Untuk satu fail, klik “Transkripsi”. Untuk beberapa fail, tetapkan pilihan sebelum melepaskan fail ke dalam tetingkap. Untuk pautan, gunakan <b>Muat Turun Video</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>Pekerja memegang model</h3>
-          <p>Setiap tugas berjalan dalam subproses pekerjanya sendiri yang bertahan lama, mengekalkan Whisper dalam ingatan dan menghantar kemajuan kembali melalui JSON yang dibatasi baris baharu — supaya tetingkap tidak pernah beku.</p>
+          <p>Proses latar belakang memuatkan model dan memaparkan kemajuan dalam tetingkap.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -936,7 +936,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Muat turun · <span data-auto="version">v2.5.0</span> · dikeluarkan <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">Muat turun. <span class="h2-soft">Transkripsi malam ini.</span></h2>
-        <p class="section-lede">Semua yang diperlukan telah dibungkus — masa jalan Python peribadi, ffmpeg, ffprobe dan yt-dlp. Hanya model pertuturan itu sendiri dimuat turun kemudian (kira-kira 1–3 GB, sekali); selepas itu, transkripsi berfungsi tanpa sambungan internet.</p>
+        <p class="section-lede">Pakej desktop merangkumi Python, ffmpeg, ffprobe dan yt-dlp. Muat turun model pengecaman pertuturan sebelum bekerja di luar talian.</p>
       </header>
 
       <div class="dl-grid">
@@ -1049,8 +1049,8 @@ python gui.py</code></pre>
         <p class="section-lede">Ada perkara lain dalam fikiran anda? Tanya di <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Adakah Whisper Transcriber Suite percuma?</h3><div class="faq-a"><p>Ya. Ia berlesen BSD-3-Clause, tanpa langganan dan tanpa kos seminit. Model Whisper itu sendiri dimuat turun sekali (kira-kira 1-3 GB) semasa pelancaran pertama; selepas itu, transkripsi berfungsi tanpa sambungan internet.</p></div></article>
-        <article class="qa"><h3>Adakah ia memuat naik audio atau video saya ke mana-mana?</h3><div class="faq-a"><p>Tidak, bukan secara lalai. Setiap bahagian belakang lalai — faster-whisper, whisper.cpp, NVIDIA Parakeet — berjalan secara tempatan pada mesin anda. Dua bahagian belakang adalah secara pilihan sahaja (bahagian belakang Gemini-API awan, dan Google Cloud Speech-to-Text), dan kedua-duanya kekal dimatikan sehingga anda membenarkannya sendiri dalam Advanced → Backend. Statistik penggunaan (tiada audio, tiada nama fail) diaktifkan secara lalai dan boleh dimatikan di bawah Bantuan → Statistik penggunaan, aplikasi menyemak GitHub sekali sehari untuk versi baharu, dan <b>File → Kerja luar talian</b> menghentikan semua penggunaan rangkaian.</p></div></article>
+        <article class="qa"><h3>Adakah Whisper Transcriber Suite percuma?</h3><div class="faq-a"><p>Ya. Aplikasi ini percuma di bawah lesen BSD-3-Clause. Muat turun model semasa penggunaan pertama, kemudian lakukan transkripsi di luar talian.</p></div></article>
+        <article class="qa"><h3>Adakah ia memuat naik audio atau video saya ke mana-mana?</h3><div class="faq-a"><p>Secara lalai, fail tidak dimuat naik. Transkripsi awan menghantar audio. <b>Fail → Kerja luar talian</b> menyekat ciri dalam talian dan permintaan automatik.</p></div></article>
         <article class="qa"><h3>Di platform mana ia boleh dijalankan?</h3><div class="faq-a"><p>Windows, macOS dan Linux. Muat turun yang diterbitkan ialah pemasang Windows, ZIP mudah alih Windows, dan DMG macOS; Linux dijalankan dari sumber.</p></div></article>
         <article class="qa"><h3>Apakah format transkripsi yang boleh dihasilkannya?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, serta oTranscribe, ELAN, InqScribe dan Express Scribe.</p></div></article>
         <article class="qa"><h3>Bolehkah ia melabel siapa yang sedang bercakap?</h3><div class="faq-a"><p>Ya — pembahagian penutur secara pilihan ("Kenal pasti penutur"), dengan setem masa setiap perkataan dan pemotongan julat masa.</p></div></article>
@@ -1062,7 +1062,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Bolehkah beberapa orang dalam rangkaian yang sama menggunakannya tanpa memasangnya pada setiap mesin?</h3><div class="faq-a"><p>Ya — mod akses Web/LAN mengubah mesin ini menjadi halaman transkripsi yang boleh digunakan oleh peranti lain dalam rangkaian.</p></div></article>
         <article class="qa"><h3>Apa yang baharu dalam versi 2.3?</h3><div class="faq-a"><p>Butang glob di atas tab membolehkan anda menukar bahasa antara muka. Bahasa Parsi, Arab dan Ibrani kini turut berfungsi pada macOS. Pada Mac dengan cip M-series, Whisper berjalan pada GPU melalui MLX Apple. Transkrip yang siap boleh disimpan sebagai nota Obsidian atau dihantar ke webhook seperti n8n. Pelayan terbina dalam melindungi pautan yang dimuat turunnya dan memperlahankan percubaan kata laluan yang salah. Muat turun tidak akan menulis ganti fail dengan nama yang sama, sari kata Langsung kekal tersimpan walaupun aplikasi ranap, dan Groq boleh diakses dengan satu klik di <em>Tetapan lanjutan → AI</em>. Lebih daripada 107 pepijat telah dibetulkan. Versi 2.2 memperkenalkan pilihan ketepatan Fast, Balanced atau Best, model yang dilatih untuk satu bahasa, akses melalui telefon menggunakan kod QR, tetingkap kanan ke kiri pada Windows dan <a href="/ms/try/">halaman untuk mentranskripsikan fail pendek dalam pelayar anda</a>. Versi 2.1 menambah antara muka dalam 42 bahasa, label penutur yang boleh dipercayai dan penyimpanan yang lebih selamat. Versi 2.0 pula menambah kelajuan dan baki masa giliran, video bersari kata daripada pautan, transkrip sebagai satu halaman web luar talian, mod Work offline yang boleh disemak dan terjemahan ke bahasa Inggeris. Lihat <a href="#whats-new">Apa yang baharu dalam 2.3</a> dan <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">log perubahan</a>.</p></div></article>
         <article class="qa"><h3>Bolehkah ia menukar pautan video kepada video dengan sari kata?</h3><div class="faq-a"><p>Ya. Pada tab Muat Turun Video, tanda <b>Buat video bersari kata</b>: aplikasi memuat turun video, mentranskripsikannya dengan Whisper dan membakar sari kata dengan ffmpeg, menghasilkan fail yang dinamakan sempena video dengan <code>-subbed.mp4</code>. Muat turun dan transkrip disimpan, dan <code>-subbed.mp4</code> sedia ada tidak akan diganti.</p></div></article>
-        <article class="qa"><h3>Bolehkah saya mengasingkan aplikasi ini dari rangkaian sepenuhnya?</h3><div class="faq-a"><p>Ya. <b>File → Kerja luar talian</b> menghentikan semakan kemas kini, statistik penggunaan, muat turun model dan penyedia AI jauh. Semasa ia diaktifkan, satu baris di bahagian bawah tetingkap menyatakan sama ada sambungan dibuka, dan <em>Sahkan luar talian sekarang</em> menunjukkan sambungan ujian ditolak. Apabila ia dimatikan, aplikasi menghubungi rangkaian hanya untuk tetapan dalam taliannya semasa permulaan, semakan kemas kini harian, statistik penggunaan (yang boleh dimatikan di bawah Bantuan → Statistik penggunaan) dan muat turun yang anda mulakan.</p></div></article>
+        <article class="qa"><h3>Bolehkah saya mengasingkan aplikasi ini dari rangkaian sepenuhnya?</h3><div class="faq-a"><p><b>Fail → Kerja luar talian</b> menyekat ciri dalam talian dan semakan automatik. Pilih <em>Sahkan luar talian sekarang</em> untuk memastikannya. Perkongsian melalui rangkaian setempat boleh kekal aktif. Apabila dalam talian, aplikasi secara lalai turut menyemak tetapan dan kemas kini serta menghantar statistik penggunaan (Bantuan → Statistik penggunaan).</p></div></article>
         <article class="qa"><h3>Bagaimana saya menghubungi projek ini?</h3><div class="faq-a"><p>Pepijat dan permintaan ciri pergi ke <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, soalan ke <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, dan apa-apa lagi melalui e-mel (alamat ditunjukkan atas permintaan di <a href="#contact">Bahagian hubungan</a>). Laporan keselamatan melalui pelaporan kerentanan peribadi GitHub.</p></div></article>
       </div>
     </div>

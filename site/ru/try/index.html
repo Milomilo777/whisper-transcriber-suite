@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Бесплатная транскрибация аудио онлайн, без загрузки (Whisper)</title>
-<meta name="description" content="Перетащите MP3, WAV, M4A или MP4 (до 10 мин) для получения транскрипта и SRT/VTT. Whisper работает в вашем браузере, поэтому аудио никогда не покидает ваше устройство. Бесплатно, без регистрации.">
+<meta name="description" content="Расшифровывайте аудио и видео в браузере без отправки файлов на сервер и регистрации. Получайте текст и файлы SRT и VTT. До 10 минут на компьютере или 5 на телефоне.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Бесплатная транскрибация аудио онлайн, без загрузки (Whisper)">
-<meta property="og:description" content="Перетащите MP3, WAV, M4A или MP4 (до 10 мин) для получения транскрипта и SRT/VTT. Whisper работает в вашем браузере, поэтому аудио никогда не покидает ваше устройство. Бесплатно, без регистрации.">
+<meta property="og:description" content="Расшифровывайте аудио и видео в браузере без отправки файлов на сервер и регистрации. Получайте текст и файлы SRT и VTT. До 10 минут на компьютере или 5 на телефоне.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ru/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="ru_RU">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Бесплатная транскрибация аудио онлайн, без загрузки (Whisper)">
-<meta name="twitter:description" content="Перетащите MP3, WAV, M4A или MP4 (до 10 мин) для получения транскрипта и SRT/VTT. Whisper работает в вашем браузере, поэтому аудио никогда не покидает ваше устройство. Бесплатно, без регистрации.">
+<meta name="twitter:description" content="Расшифровывайте аудио и видео в браузере без отправки файлов на сервер и регистрации. Получайте текст и файлы SRT и VTT. До 10 минут на компьютере или 5 на телефоне.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -149,7 +149,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Бесплатная транскрибация аудио онлайн без загрузки: Whisper работает внутри вашего браузера и превращает MP3, WAV, M4A или видеофайл до 10 минут в текст, SRT и VTT. Без регистрации. Аудио никогда не покидает ваше устройство.",
+      "description": "Расшифровывайте аудио и видео в браузере без отправки файлов на сервер и регистрации. Получайте текст и файлы SRT и VTT. До 10 минут на компьютере или 5 на телефоне.",
       "featureList": [
         "Транскрибируйте файл MP3, WAV, M4A, OGG или MP4 до 10 минут (5 на телефоне)",
         "Whisper Small (250 МБ) или Large v3 Turbo (730 МБ, WebGPU) работает во вкладке браузера",
@@ -202,15 +202,15 @@
           "name": "Мое аудио загружается на сервер?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Нет. Файл читается этой страницей и транскрибируется внутри вашего браузера. Единственная загрузка — это сама речевая модель с Hugging Face при первом использовании."
+            "text": "Нет. Аудио остаётся в браузере. Браузер загружает модель с Hugging Face, а среду выполнения — с jsDelivr."
           }
         },
         {
           "@type": "Question",
-          "name": "Почему это медленнее, чем настольное приложение?",
+          "name": "Когда стоит использовать приложение для компьютера?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Вкладка браузера имеет ограниченный доступ к вашему процессору и видеокарте. Настольное приложение запускает полные модели Whisper на полной скорости на файлах любой длины."
+            "text": "Используйте приложение для компьютера для длинных записей, пакетной обработки или разметки по говорящим. Скорость зависит от модели и оборудования."
           }
         },
         {
@@ -218,7 +218,7 @@
           "name": "Какие файлы подходят?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Большинство аудиофайлов (MP3, WAV, M4A, OGG) и видео MP4 или WebM со звуком, до 10 минут. То, что может открыть браузер, варьируется; настольное приложение открывает почти любой формат."
+            "text": "Попробуйте MP3, WAV, M4A, OGG, MP4 или WebM. Поддержка форматов зависит от браузера. До 10 минут на компьютере или 5 на телефоне."
           }
         },
         {
@@ -226,7 +226,7 @@
           "name": "Сохраняется ли модель и могу ли я ее удалить?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Она остается в этом браузере, поэтому для следующего файла загрузка не требуется. «Удалить скачанные модели» под шагом 2 удаляет ее; очистка данных этого сайта в браузере делает то же самое."
+            "text": "Браузер может сохранить модель в кеше. На шаге 2 выберите Удалить скачанные модели или очистите данные сайта."
           }
         },
         {
@@ -234,7 +234,7 @@
           "name": "В каких браузерах работает?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Текущие Chrome, Edge, Firefox и Safari запускают Small. Для Large нужен WebGPU: текущий Chrome или Edge на компьютере. На телефоне используйте Small и короткий файл."
+            "text": "Малая модель использует WebAssembly. Для большой нужен WebGPU."
           }
         }
       ]
@@ -321,9 +321,9 @@
     <nav class="crumbs" aria-label="Хлебные крошки"><a href="/ru/">Главная</a> › Попробовать в браузере</nav>
     <article>
       <h1>Транскрибация аудио в текст онлайн, бесплатно, без загрузки</h1>
-      <p class="guide-lede">Бесплатный онлайн-способ превратить MP3 в текст, без регистрации и установки. Перетащите аудио- или видеофайл, и Whisper превратит речь в текст прямо здесь, на этой вкладке браузера. Это конфиденциально: речевая модель скачивается один раз и работает на вашем устройстве, поэтому ваше аудио никогда не покидает его.</p>
+      <p class="guide-lede">Расшифровывайте аудио и видео в браузере без отправки файлов на сервер и регистрации. Получайте текст и файлы SRT и VTT.</p>
       <p class="guide-sub">MP3 в текст, WAV в текст, аудио или видео в субтитры SRT и VTT: одна страница, все на вашем устройстве.</p>
-      <p class="guide-sub">До 10 минут на файл (5 на телефоне). Для более длинных файлов, множества файлов одновременно, меток говорящих и гораздо более быстрых результатов используйте <a href="/ru/#download">бесплатное настольное приложение</a>.</p>
+      <p class="guide-sub">Перетащите сюда файл длительностью до 10 минут (на телефоне — до 5). Для более длинных файлов используйте <a href="/ru/#download">приложение для компьютера</a>.</p>
 
       <noscript><p class="try-err">Этой странице нужен JavaScript для запуска речевой модели в вашем браузере.</p></noscript>
 
@@ -340,10 +340,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Выберите речевую модель и язык</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: хорошая, работает везде (250 МБ)</label>
-            <label><input type="radio" name="model" value="large"> Large: лучшее качество (730 МБ, нужен WebGPU)</label>
+            <label><input type="radio" name="model" value="small" checked> Малая · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Большая · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Large нуждается в WebGPU, который этот браузер не предлагает. В текущих Chrome и Edge на компьютере он есть.</p>
+          <p class="try-note" data-large-note hidden>В этом браузере нет WebGPU, который нужен модели Large. Выберите Small.</p>
           <div class="try-row">
             <label>Язык, на котором говорят в файле
               <select data-language>
@@ -367,7 +367,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Модель скачивается один раз с Hugging Face и затем сохраняется в этом браузере.</p>
+          <p class="try-note" data-model-info>Браузер скачивает модель с Hugging Face и сохраняет её в кеше, если достаточно места.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Удалить скачанные модели</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Похоже, вы используете мобильные данные или режим экономии трафика. Загрузка модели большая; лучше использовать Wi-Fi.</p>
         </section>
@@ -399,17 +399,17 @@
 
       <div class="guide-cta-box">
         <h2>Более длинные файлы и лучшая точность</h2>
-        <p>Бесплатное настольное приложение запускает большие модели Whisper на вашем компьютере: файлы любой длины, очередь, метки говорящих, экспорт в Word и PDF, ссылки YouTube и живые субтитры. Там тоже нет аккаунта и загрузки в интернет.</p>
+        <p>Бесплатная расшифровка на компьютере с очередью задач, метками говорящих, экспортом в Word и PDF, поддержкой ссылок на YouTube и субтитрами в реальном времени. По умолчанию файлы никуда не отправляются.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Скачать бесплатное приложение</a>
       </div>
 
       <h2>Вопросы</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Мое аудио загружается на сервер?</h3><div class="faq-a"><p>Нет. Файл читается этой страницей и транскрибируется внутри вашего браузера. Единственная загрузка — это сама речевая модель с Hugging Face при первом использовании.</p></div></article>
-        <article class="qa"><h3>Почему это медленнее, чем настольное приложение?</h3><div class="faq-a"><p>Вкладка браузера имеет ограниченный доступ к вашему процессору и видеокарте. Настольное приложение запускает полные модели Whisper на полной скорости на файлах любой длины.</p></div></article>
-        <article class="qa"><h3>Какие файлы подходят?</h3><div class="faq-a"><p>Большинство аудиофайлов (MP3, WAV, M4A, OGG) и видео MP4 или WebM со звуком, до 10 минут. То, что может открыть браузер, варьируется; настольное приложение открывает почти любой формат.</p></div></article>
-        <article class="qa"><h3>Сохраняется ли модель и могу ли я ее удалить?</h3><div class="faq-a"><p>Она остается в этом браузере, поэтому для следующего файла загрузка не требуется. <strong>Удалить скачанные модели</strong> под шагом 2 удаляет ее; очистка данных этого сайта в браузере делает то же самое.</p></div></article>
-        <article class="qa"><h3>В каких браузерах работает?</h3><div class="faq-a"><p>Текущие Chrome, Edge, Firefox и Safari запускают Small. Для Large нужен WebGPU: текущий Chrome или Edge на компьютере. На телефоне используйте Small и короткий файл.</p></div></article>
+        <article class="qa"><h3>Мое аудио загружается на сервер?</h3><div class="faq-a"><p>Нет. Аудио остаётся в браузере. Браузер загружает модель с Hugging Face, а среду выполнения — с jsDelivr.</p></div></article>
+        <article class="qa"><h3>Когда стоит использовать приложение для компьютера?</h3><div class="faq-a"><p>Используйте приложение для компьютера для длинных записей, пакетной обработки или разметки по говорящим. Скорость зависит от модели и оборудования.</p></div></article>
+        <article class="qa"><h3>Какие файлы подходят?</h3><div class="faq-a"><p>Попробуйте MP3, WAV, M4A, OGG, MP4 или WebM. Поддержка форматов зависит от браузера. До 10 минут на компьютере или 5 на телефоне.</p></div></article>
+        <article class="qa"><h3>Сохраняется ли модель и могу ли я ее удалить?</h3><div class="faq-a"><p>Браузер может сохранить модель в кеше. На шаге 2 выберите <strong>Удалить скачанные модели</strong> или очистите данные сайта.</p></div></article>
+        <article class="qa"><h3>В каких браузерах работает?</h3><div class="faq-a"><p>Малая модель использует WebAssembly. Для большой нужен WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -448,12 +448,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Этот браузер не может прочитать звук этого файла. Попробуйте MP3, WAV или M4A, или настольное приложение.",
   "the worker stopped": "рабочий процесс остановлен",
   "Preparing the speech model…": "Подготовка речевой модели…",
-  "This model is already in this browser: no download needed.": "Эта модель уже есть в этом браузере: скачивание не требуется.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "Модель ({size}) скачивается один раз с Hugging Face, когда вы нажимаете «Транскрибировать», а затем сохраняется в этом браузере.",
+  "This browser may have cached the model.": "Возможно, этот браузер уже сохранил модель в кеше.",
+  "Download size for this model from Hugging Face: {size}.": "Размер этой модели для скачивания с Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Этот браузер не может запустить речевую модель. Попробуйте текущие Chrome, Edge, Firefox или Safari, или бесплатное настольное приложение."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

@@ -258,7 +258,7 @@
       <h1>Přepis videa z YouTube na text, zdarma a offline</h1>
       <p class="guide-sub">Bezplatná desktopová aplikace, kterou nainstalujete jen jednou (Windows, macOS, Linux). Stažení videa vyžaduje internet, samotný přepis běží na vašem počítači.</p>
       <p class="guide-lede">Chcete-li převést video z YouTube na text, vložte odkaz na něj na kartu Stáhnout videa, zvolte textový formát, zaškrtněte Po stažení přepsat a klikněte na Stáhnout. Aplikace video stáhne pomocí open-source stahovače yt-dlp, přepíše ho pomocí Whisper (model pro rozpoznávání řeči) na vašem vlastním počítači a uloží přepis ve formátu TXT, DOCX, PDF nebo SRT.</p>
-      <aside class="try-box"><p><b>Bez instalace?</b> <a href="/cs/try/">Vyzkoušejte to v prohlížeči</a>: bezplatná stránka přepíše krátký soubor (do 10 minut) přímo ve vašem zařízení, bez nahrávání a bez registrace. Delší soubory zvládne aplikace níže.</p></aside>
+      <aside class="try-box"><p><b>Bez instalace?</b> <a href="/cs/try/">Vyzkoušejte si přepis v prohlížeči</a> zdarma, bez nahrávání souborů a registrace. Až 10 minut na počítači nebo 5 na telefonu.</p></aside>
       <div class="guide-cta">
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Stáhnout bezplatnou aplikaci</a>
       </div>
@@ -272,8 +272,8 @@
         <li><b>Otevřete kartu Stáhnout videa</b> a vložte odkaz na YouTube do pole <b>Odkaz na video</b>. Aplikace si formáty i případné titulky najde sama.</li>
         <li><b>Vyberte režim.</b> Možnost <b>Zvuk</b> uloží pouze zvuk, což je menší a rychlejší, když chcete jen přepis. Možnost <b>Zvuk a video</b> zachová i obraz.</li>
         <li><b>Volitelně:</b> pod formulářem otevřete <b>Další možnosti</b> a v poli <b>Časový rozsah (volitelné)</b> určete, kterou část stáhnout a přepsat. Formát je H:MM:SS a 0:00:00 v obou polích znamená celé video. <b>Další možnosti</b> se samy otevřou, když je rozsah nastaven.</li>
-        <li><b>Vyberte typ souboru ještě před stažením.</b> Přepněte na kartu <b>Přepsat</b>, klikněte na <b>Pokročilá nastavení…</b> a v části <b>Výstupní formáty</b> zaškrtněte <b>TXT</b> (nebo <b>DOCX</b> či <b>PDF</b>). Výchozí je SRT a JSON, což jsou titulky, ne prostý textový soubor. JSON nechte zaškrtnutý: aplikace podle něj otevírá prohlížeč přepisu. <b>Jazyk</b> a úroveň <b>Přesnost</b> zvolené na této kartě platí i pro stahování.</li>
-        <li><b>Zpět na kartě Stáhnout videa zaškrtněte Po stažení přepsat</b> a poté klikněte na <b>Stáhnout</b>.</li>
+        <li><b>Vyberte formáty</b> v nabídce <b>Přepis</b> → <b>Pokročilá nastavení…</b> → <b>Výstupní formáty</b>. Po nové instalaci se soubory ukládají ve formátech SRT, JSON a <b>TXT</b>. Po aktualizaci zaškrtněte TXT. Podle potřeby přidejte <b>DOCX</b> nebo <b>PDF</b>. Pro prohlížeč přepisů ponechte JSON zapnutý.</li>
+        <li>Stáhnout videa — Pro automatický přepis zaškrtněte <b>Po stažení přepsat</b>. Pokud chcete jazyk nastavit sami nebo překládat do angličtiny, ponechte volbu nezaškrtnutou. V obou případech klikněte na <b>Stáhnout</b>. Pokud jste volbu nezaškrtli, nechte poté přepsat uložený soubor.</li>
         <li><b>Sledujte průběh.</b> Řádek v tabulce se zaplňuje a karta <b>Fronta přepisů</b> ukazuje rychlost a zbývající čas. Po dokončení najdete přepis vedle původního souboru a panel <b>Poslední výsledek</b> na kartě Přepsat nabídne možnosti <b>Otevřít</b>, <b>Zobrazit přepis</b> a <b>Uložit sdílitelnou stránku</b>.</li>
       </ol>
       <figure class="guide-fig">
@@ -299,8 +299,8 @@
       <h2>Otázky</h2>
       <div class="faq-list">
         <article class="qa"><h3>Je to opravdu zdarma?</h3><div class="faq-a"><p>Ano: zdarma a open source, žádný účet, žádné předplatné, žádné poplatky za minutu.</p></div></article>
-        <article class="qa"><h3>Nahrává se mé video nebo přepis někam?</h3><div class="faq-a"><p>S výchozími enginy nikoli: Whisper běží přímo na vašem počítači a síť využívá pouze stahování z webu s videem. Existují sice dva cloudové enginy, ty ale zůstávají vypnuté, dokud je sami nezapnete.</p></div></article>
-        <article class="qa"><h3>Dokáže přepsat video bez titulků nebo video v jiném jazyce?</h3><div class="faq-a"><p>Ano. Whisper poslouchá zvukovou stopu, takže titulky nejsou potřeba. Zvolte mluvený <b>Jazyk</b> nebo ponechte volbu <b>Auto</b>. Volba <b>Výstup: anglický překlad</b> převádí neanglickou řeč na anglický text; ve výchozím nastavení je vypnutá a nefunguje u každého enginu nebo modelu.</p></div></article>
+        <article class="qa"><h3>Nahrává se mé video nebo přepis někam?</h3><div class="faq-a"><p>Ve výchozím nastavení probíhá přepis na vašem počítači. Cloudové služby dostávají zvuk. Text mohou dostat vzdálené služby AI a po zapnutí sdílení přepisu také webhook při dokončení úlohy. Ve výchozím nastavení aplikace přes internet kontroluje nastavení a aktualizace a odesílá statistiky používání. Po stažení videa a modelu zablokujete online funkce volbou Soubor → Pracovat offline.</p></div></article>
+        <article class="qa"><h3>Dokáže přepsat video bez titulků nebo video v jiném jazyce?</h3><div class="faq-a"><p>Ano. Titulky nejsou potřeba. Stáhněte soubor bez automatického přepisu. Na kartě Přepsat soubor otevřete a vyberte <b>jazyk</b> nebo možnost <b>Automaticky</b>. Pro anglické titulky vyberte SRT a <b>Výstup: anglický překlad</b> a použijte kompatibilní model.</p></div></article>
         <article class="qa"><h3>Mohu přepsat jen část dlouhého videa?</h3><div class="faq-a"><p>Ano. Otevřete <b>Další možnosti</b> na kartě Stáhnout videa a do pole <b>Časový rozsah (volitelné)</b> zadejte začátek a konec ve formátu H:MM:SS. Stáhne se jen tato část a přepíše se, pokud jste zaškrtli Po stažení přepsat.</p></div></article>
         <article class="qa"><h3>Mohu vložit celý playlist?</h3><div class="faq-a"><p>Ne. Každá úloha zpracovává jedno video. Odkaz zkopírovaný z playlistu stáhne pouze dané video, nikoli celý seznam.</p></div></article>
       </div>

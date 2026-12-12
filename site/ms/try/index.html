@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Transkripsi Audio Dalam Talian Percuma, Tiada Muat Naik (Whisper)</title>
-<meta name="description" content="Letakkan MP3, WAV, M4A atau MP4 (sehingga 10 minit) untuk transkrip dan SRT/VTT. Whisper berjalan di penyemak imbas anda, jadi audio tidak pernah meninggalkan peranti anda. Percuma, tiada pendaftaran.">
+<meta name="description" content="Transkripsikan audio atau video dalam pelayar anda tanpa memuat naik fail atau mendaftar. Dapatkan teks, SRT dan VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Transkripsi Audio Dalam Talian Percuma, Tiada Muat Naik (Whisper)">
-<meta property="og:description" content="Letakkan MP3, WAV, M4A atau MP4 (sehingga 10 minit) untuk transkrip dan SRT/VTT. Whisper berjalan di penyemak imbas anda, jadi audio tidak pernah meninggalkan peranti anda. Percuma, tiada pendaftaran.">
+<meta property="og:description" content="Transkripsikan audio atau video dalam pelayar anda tanpa memuat naik fail atau mendaftar. Dapatkan teks, SRT dan VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ms/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="ms_MY">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Transkripsi Audio Dalam Talian Percuma, Tiada Muat Naik (Whisper)">
-<meta name="twitter:description" content="Letakkan MP3, WAV, M4A atau MP4 (sehingga 10 minit) untuk transkrip dan SRT/VTT. Whisper berjalan di penyemak imbas anda, jadi audio tidak pernah meninggalkan peranti anda. Percuma, tiada pendaftaran.">
+<meta name="twitter:description" content="Transkripsikan audio atau video dalam pelayar anda tanpa memuat naik fail atau mendaftar. Dapatkan teks, SRT dan VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,7 +151,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Transkripsi audio dalam talian percuma tanpa muat naik: Whisper berjalan di dalam penyemak imbas anda dan menukar fail MP3, WAV, M4A atau video sehingga 10 minit kepada teks, SRT dan VTT. Tiada pendaftaran. Audio tidak pernah meninggalkan peranti anda.",
+      "description": "Transkripsikan audio atau video dalam pelayar anda tanpa memuat naik fail atau mendaftar. Dapatkan teks, SRT dan VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.",
       "featureList": [
         "Transkripsikan fail MP3, WAV, M4A, OGG atau MP4 sehingga 10 minit (5 pada telefon)",
         "Whisper Small (250 MB) atau Large v3 Turbo (730 MB, WebGPU) berjalan di tab penyemak imbas",
@@ -204,15 +204,15 @@
           "name": "Adakah audio saya dimuat naik?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Tidak. Fail dibaca oleh halaman ini dan ditranskripsikan di dalam penyemak imbas anda. Satu-satunya muat turun ialah model pertuturan itu sendiri, dari Hugging Face, pada kali pertama anda menggunakannya."
+            "text": "Tidak. Audio kekal dalam pelayar anda. Pelayar memuat turun model daripada Hugging Face dan persekitaran masa jalan daripada jsDelivr."
           }
         },
         {
           "@type": "Question",
-          "name": "Mengapakah ia lebih perlahan daripada apl desktop?",
+          "name": "Bilakah saya patut menggunakan aplikasi desktop?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Tab penyemak imbas mempunyai akses terhad kepada pemproses dan kad grafik anda. Apl desktop menjalankan model Whisper penuh pada kelajuan penuh, pada fail dari sebarang panjang."
+            "text": "Gunakan aplikasi desktop untuk rakaman yang lebih panjang, pemprosesan secara kelompok atau pelabelan penutur. Kelajuan bergantung pada model dan perkakasan."
           }
         },
         {
@@ -220,7 +220,7 @@
           "name": "Fail manakah yang berfungsi?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Kebanyakan fail audio (MP3, WAV, M4A, OGG) dan video MP4 atau WebM dengan bunyi, sehingga 10 minit. Perkara yang boleh dibuka oleh penyemak imbas adalah berbeza-beza; apl desktop membuka hampir mana-mana format."
+            "text": "Cuba MP3, WAV, M4A, OGG, MP4 atau WebM. Sokongan format bergantung pada pelayar. Sehingga 10 minit pada komputer atau 5 minit pada telefon."
           }
         },
         {
@@ -228,7 +228,7 @@
           "name": "Adakah model disimpan, dan bolehkah saya memadamkannya?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ia kekal dalam penyemak imbas ini, jadi fail seterusnya tidak memerlukan muat turun. Alih keluar model yang dimuat turun, di bawah langkah 2, memadamkannya; membersihkan data tapak ini dalam penyemak imbas juga memadamkannya."
+            "text": "Pelayar mungkin menyimpan model dalam cache. Pilih Alih keluar model yang dimuat turun pada langkah 2 atau kosongkan data laman."
           }
         },
         {
@@ -236,7 +236,7 @@
           "name": "Penyemak imbas manakah?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Chrome, Edge, Firefox dan Safari semasa menjalankan Small. Large memerlukan WebGPU: Chrome atau Edge semasa pada komputer. Pada telefon, gunakan Small dan fail pendek."
+            "text": "Model kecil menggunakan WebAssembly. Model besar memerlukan WebGPU."
           }
         }
       ]
@@ -323,9 +323,9 @@
     <nav class="crumbs" aria-label="Jejak navigasi"><a href="/ms/">Halaman Utama</a> › Cuba di penyemak imbas</nav>
     <article>
       <h1>Transkripsi audio kepada teks dalam talian, percuma, tanpa muat naik</h1>
-      <p class="guide-lede">Cara dalam talian percuma untuk menukar MP3 kepada teks, tanpa pendaftaran dan tiada apa-apa untuk dipasang. Masukkan fail audio atau video, dan Whisper menukar pertuturan kepada teks di sini dalam tab penyemak imbas ini. Ia peribadi: model pertuturan dimuat turun sekali dan berjalan pada peranti anda, jadi audio anda tidak pernah meninggalkannya.</p>
+      <p class="guide-lede">Transkripsikan audio atau video dalam pelayar anda tanpa memuat naik fail atau mendaftar. Dapatkan teks, SRT dan VTT.</p>
       <p class="guide-sub">MP3 kepada teks, WAV kepada teks, audio atau video kepada sari kata SRT dan VTT: satu halaman, semua pada peranti anda.</p>
-      <p class="guide-sub">Sehingga 10 minit untuk setiap fail (5 pada telefon). Untuk fail yang lebih panjang, banyak fail serentak, label pembesar suara dan hasil yang lebih pantas, gunakan <a href="/ms/#download">apl desktop percuma</a>.</p>
+      <p class="guide-sub">Lepaskan fail berdurasi sehingga 10 minit di sini (5 minit pada telefon). Untuk fail yang lebih panjang, gunakan <a href="/ms/#download">aplikasi desktop</a>.</p>
 
       <noscript><p class="try-err">Halaman ini memerlukan JavaScript untuk menjalankan model pertuturan di penyemak imbas anda.</p></noscript>
 
@@ -342,10 +342,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Pilih model pertuturan dan bahasa</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: baik, berfungsi di mana-mana (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: kualiti terbaik (730 MB, memerlukan WebGPU)</label>
+            <label><input type="radio" name="model" value="small" checked> Kecil · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Besar · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Large memerlukan WebGPU, yang tidak ditawarkan oleh penyemak imbas ini. Chrome dan Edge semasa pada komputer memilikinya.</p>
+          <p class="try-note" data-large-note hidden>Penyemak imbas ini tidak mempunyai WebGPU, yang mana model Large perlukan. Pilih Small.</p>
           <div class="try-row">
             <label>Bahasa yang dituturkan dalam fail
               <select data-language>
@@ -369,7 +369,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Model ini dimuat turun sekali dari Hugging Face dan kemudian disimpan dalam penyemak imbas ini.</p>
+          <p class="try-note" data-model-info>Pelayar anda memuat turun model daripada Hugging Face dan menyimpannya dalam cache jika ruang mencukupi.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Alih keluar model yang dimuat turun</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Anda nampaknya menggunakan data mudah alih atau dalam mod penjimat data. Muat turun model adalah besar; Wi-Fi adalah lebih baik.</p>
         </section>
@@ -401,17 +401,17 @@
 
       <div class="guide-cta-box">
         <h2>Fail yang lebih panjang dan ketepatan yang lebih baik</h2>
-        <p>Apl desktop percuma menjalankan model Whisper yang besar pada komputer anda: fail dari sebarang panjang, baris gilir, label pembesar suara, eksport Word dan PDF, pautan YouTube dan kapsyen langsung. Tiada akaun dan tiada muat naik di sana juga.</p>
+        <p>Transkripsi percuma pada komputer dengan baris gilir tugas, label penutur, eksport ke Word dan PDF, pautan YouTube dan sari kata langsung. Secara lalai, fail tidak dimuat naik.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Muat turun aplikasi percuma</a>
       </div>
 
       <h2>Soalan</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Adakah audio saya dimuat naik?</h3><div class="faq-a"><p>Tidak. Fail dibaca oleh halaman ini dan ditranskripsikan di dalam penyemak imbas anda. Satu-satunya muat turun ialah model pertuturan itu sendiri, dari Hugging Face, pada kali pertama anda menggunakannya.</p></div></article>
-        <article class="qa"><h3>Mengapakah ia lebih perlahan daripada apl desktop?</h3><div class="faq-a"><p>Tab penyemak imbas mempunyai akses terhad kepada pemproses dan kad grafik anda. Apl desktop menjalankan model Whisper penuh pada kelajuan penuh, pada fail dari sebarang panjang.</p></div></article>
-        <article class="qa"><h3>Fail manakah yang berfungsi?</h3><div class="faq-a"><p>Kebanyakan fail audio (MP3, WAV, M4A, OGG) dan video MP4 atau WebM dengan bunyi, sehingga 10 minit. Perkara yang boleh dibuka oleh penyemak imbas adalah berbeza-beza; apl desktop membuka hampir mana-mana format.</p></div></article>
-        <article class="qa"><h3>Adakah model disimpan, dan bolehkah saya memadamkannya?</h3><div class="faq-a"><p>Ia kekal dalam penyemak imbas ini, jadi fail seterusnya tidak memerlukan muat turun. <strong>Alih keluar model yang dimuat turun</strong>, di bawah langkah 2, memadamkannya; membersihkan data tapak ini dalam penyemak imbas juga memadamkannya.</p></div></article>
-        <article class="qa"><h3>Penyemak imbas manakah?</h3><div class="faq-a"><p>Chrome, Edge, Firefox dan Safari semasa menjalankan Small. Large memerlukan WebGPU: Chrome atau Edge semasa pada komputer. Pada telefon, gunakan Small dan fail pendek.</p></div></article>
+        <article class="qa"><h3>Adakah audio saya dimuat naik?</h3><div class="faq-a"><p>Tidak. Audio kekal dalam pelayar anda. Pelayar memuat turun model daripada Hugging Face dan persekitaran masa jalan daripada jsDelivr.</p></div></article>
+        <article class="qa"><h3>Bilakah saya patut menggunakan aplikasi desktop?</h3><div class="faq-a"><p>Gunakan aplikasi desktop untuk rakaman yang lebih panjang, pemprosesan secara kelompok atau pelabelan penutur. Kelajuan bergantung pada model dan perkakasan.</p></div></article>
+        <article class="qa"><h3>Fail manakah yang berfungsi?</h3><div class="faq-a"><p>Cuba MP3, WAV, M4A, OGG, MP4 atau WebM. Sokongan format bergantung pada pelayar. Sehingga 10 minit pada komputer atau 5 minit pada telefon.</p></div></article>
+        <article class="qa"><h3>Adakah model disimpan, dan bolehkah saya memadamkannya?</h3><div class="faq-a"><p>Pelayar mungkin menyimpan model dalam cache. Pilih <strong>Alih keluar model yang dimuat turun</strong> pada langkah 2 atau kosongkan data laman.</p></div></article>
+        <article class="qa"><h3>Penyemak imbas manakah?</h3><div class="faq-a"><p>Model kecil menggunakan WebAssembly. Model besar memerlukan WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -450,12 +450,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Penyemak imbas ini tidak dapat membaca bunyi fail ini. Cuba MP3, WAV atau M4A, atau apl desktop.",
   "the worker stopped": "proses latar belakang terhenti",
   "Preparing the speech model…": "Menyediakan model pertuturan...",
-  "This model is already in this browser: no download needed.": "Model ini sudah ada dalam penyemak imbas ini: tidak perlu memuat turun.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "Model ({size}) dimuat turun sekali dari Hugging Face apabila anda menekan Transkripsikan, kemudian disimpan dalam penyemak imbas ini.",
+  "This browser may have cached the model.": "Pelayar ini mungkin telah menyimpan model dalam cache.",
+  "Download size for this model from Hugging Face: {size}.": "Saiz muat turun model ini daripada Hugging Face ialah {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Penyemak imbas ini tidak dapat menjalankan model pertuturan. Cuba Chrome, Edge, Firefox atau Safari semasa, atau apl desktop percuma."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

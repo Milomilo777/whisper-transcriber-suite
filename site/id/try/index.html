@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Transkripsi Audio Online Gratis, Tanpa Unggahan (Whisper)</title>
-<meta name="description" content="Tarik dan lepas MP3, WAV, M4A atau MP4 (hingga 10 menit) untuk transkrip dan SRT/VTT. Whisper berjalan di browser Anda, sehingga audio tidak pernah meninggalkan perangkat Anda. Gratis, tanpa pendaftaran.">
+<meta name="description" content="Transkripsikan audio atau video di peramban tanpa mengunggah file atau mendaftar. Dapatkan teks, SRT, dan VTT. Maksimal 10 menit di komputer atau 5 menit di ponsel.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Transkripsi Audio Online Gratis, Tanpa Unggahan (Whisper)">
-<meta property="og:description" content="Tarik dan lepas MP3, WAV, M4A atau MP4 (hingga 10 menit) untuk transkrip dan SRT/VTT. Whisper berjalan di browser Anda, sehingga audio tidak pernah meninggalkan perangkat Anda. Gratis, tanpa pendaftaran.">
+<meta property="og:description" content="Transkripsikan audio atau video di peramban tanpa mengunggah file atau mendaftar. Dapatkan teks, SRT, dan VTT. Maksimal 10 menit di komputer atau 5 menit di ponsel.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/id/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="id_ID">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Transkripsi Audio Online Gratis, Tanpa Unggahan (Whisper)">
-<meta name="twitter:description" content="Tarik dan lepas MP3, WAV, M4A atau MP4 (hingga 10 menit) untuk transkrip dan SRT/VTT. Whisper berjalan di browser Anda, sehingga audio tidak pernah meninggalkan perangkat Anda. Gratis, tanpa pendaftaran.">
+<meta name="twitter:description" content="Transkripsikan audio atau video di peramban tanpa mengunggah file atau mendaftar. Dapatkan teks, SRT, dan VTT. Maksimal 10 menit di komputer atau 5 menit di ponsel.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,7 +151,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Transkripsi audio online gratis tanpa unggahan: Whisper berjalan di dalam browser Anda dan mengubah file MP3, WAV, M4A, atau video berdurasi hingga 10 menit menjadi teks, SRT, dan VTT. Tanpa pendaftaran. Audio tidak pernah meninggalkan perangkat Anda.",
+      "description": "Transkripsikan audio atau video di peramban tanpa mengunggah file atau mendaftar. Dapatkan teks, SRT, dan VTT. Maksimal 10 menit di komputer atau 5 menit di ponsel.",
       "featureList": [
         "Transkripsikan file MP3, WAV, M4A, OGG atau MP4 hingga 10 menit (5 di ponsel)",
         "Whisper Small (250 MB) atau Large v3 Turbo (730 MB, WebGPU) berjalan di tab browser",
@@ -204,15 +204,15 @@
           "name": "Apakah audio saya diunggah?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Tidak. File dibaca oleh halaman ini dan ditranskripsi di dalam browser Anda. Satu-satunya unduhan adalah model ucapan itu sendiri, dari Hugging Face, saat pertama kali Anda menggunakannya."
+            "text": "Tidak. Audio tetap di peramban Anda. Peramban mengunduh model dari Hugging Face dan runtime dari jsDelivr."
           }
         },
         {
           "@type": "Question",
-          "name": "Mengapa ini lebih lambat dari aplikasi desktop?",
+          "name": "Kapan sebaiknya saya menggunakan aplikasi desktop?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Tab browser memiliki akses terbatas ke prosesor dan kartu grafis Anda. Aplikasi desktop menjalankan model Whisper penuh dengan kecepatan penuh, pada file dengan panjang berapa pun."
+            "text": "Gunakan aplikasi desktop untuk rekaman yang lebih panjang, memproses beberapa file sekaligus, atau memberi label pembicara. Kecepatan bergantung pada model dan perangkat keras."
           }
         },
         {
@@ -220,7 +220,7 @@
           "name": "File mana yang berfungsi?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Sebagian besar file audio (MP3, WAV, M4A, OGG) dan video MP4 atau WebM dengan suara, hingga 10 menit. Apa yang dapat dibuka oleh browser bervariasi; aplikasi desktop membuka hampir semua format."
+            "text": "Coba MP3, WAV, M4A, OGG, MP4, atau WebM. Dukungan format bergantung pada peramban. Maksimal 10 menit di komputer atau 5 menit di ponsel."
           }
         },
         {
@@ -228,7 +228,7 @@
           "name": "Apakah model disimpan, dan bisakah saya menghapusnya?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Model tetap berada di browser ini, sehingga file berikutnya tidak perlu diunduh. Hapus model yang diunduh, di bawah langkah 2, akan menghapusnya; membersihkan data situs ini di browser juga akan menghapusnya."
+            "text": "Peramban mungkin menyimpan model di cache. Pilih Hapus model yang diunduh pada langkah 2 atau hapus data situs."
           }
         },
         {
@@ -236,7 +236,7 @@
           "name": "Browser mana?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Chrome, Edge, Firefox, dan Safari terbaru menjalankan Small. Large membutuhkan WebGPU: Chrome atau Edge terbaru di komputer. Di ponsel, gunakan Small dan file pendek."
+            "text": "Model kecil menggunakan WebAssembly. Model besar memerlukan WebGPU."
           }
         }
       ]
@@ -323,9 +323,9 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/id/">Beranda</a> › Coba di browser</nav>
     <article>
       <h1>Transkripsi audio ke teks online, gratis, tanpa unggahan</h1>
-      <p class="guide-lede">Cara online gratis untuk mengubah MP3 menjadi teks, tanpa pendaftaran dan tanpa instalasi. Tarik dan lepas file audio atau video, dan Whisper mengubah ucapan menjadi teks tepat di sini di tab browser ini. Ini bersifat pribadi: model ucapan diunduh sekali dan berjalan di perangkat Anda, sehingga audio Anda tidak pernah meninggalkan perangkat Anda.</p>
+      <p class="guide-lede">Transkripsikan audio atau video di peramban tanpa mengunggah file atau mendaftar. Dapatkan teks, SRT, dan VTT.</p>
       <p class="guide-sub">MP3 ke teks, WAV ke teks, audio atau video ke subtitle SRT dan VTT: satu halaman, semuanya di perangkat Anda.</p>
-      <p class="guide-sub">Hingga 10 menit per file (5 di ponsel). Untuk file yang lebih panjang, banyak file sekaligus, label pembicara dan hasil yang jauh lebih cepat, gunakan <a href="/id/#download">aplikasi desktop gratis</a>.</p>
+      <p class="guide-sub">Letakkan file berdurasi hingga 10 menit di sini (5 menit di ponsel). Untuk file yang lebih panjang, gunakan <a href="/id/#download">aplikasi desktop</a>.</p>
 
       <noscript><p class="try-err">Halaman ini memerlukan JavaScript untuk menjalankan model ucapan di browser Anda.</p></noscript>
 
@@ -342,10 +342,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Pilih model ucapan dan bahasa</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: bagus, berfungsi di mana saja (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: kualitas terbaik (730 MB, membutuhkan WebGPU)</label>
+            <label><input type="radio" name="model" value="small" checked> Kecil · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Besar · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Large membutuhkan WebGPU, yang tidak ditawarkan oleh browser ini. Chrome dan Edge terbaru di komputer memilikinya.</p>
+          <p class="try-note" data-large-note hidden>Browser ini tidak memiliki WebGPU, yang dibutuhkan model Large. Pilih Small.</p>
           <div class="try-row">
             <label>Bahasa yang diucapkan dalam file
               <select data-language>
@@ -369,7 +369,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Model diunduh sekali dari Hugging Face dan kemudian disimpan di browser ini.</p>
+          <p class="try-note" data-model-info>Peramban Anda mengunduh model dari Hugging Face dan menyimpannya di cache jika ruang tersedia.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Hapus model yang diunduh</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Anda sepertinya menggunakan data seluler atau mode penghemat data. Unduhan model berukuran besar; Wi-Fi lebih baik.</p>
         </section>
@@ -401,17 +401,17 @@
 
       <div class="guide-cta-box">
         <h2>File lebih panjang dan akurasi lebih baik</h2>
-        <p>Aplikasi desktop gratis menjalankan model Large Whisper di komputer Anda: file dengan panjang berapa pun, antrean, label pembicara, ekspor Word dan PDF, tautan YouTube dan keterangan langsung. Tidak ada akun dan tidak ada unggahan di sana juga.</p>
+        <p>Transkripsi gratis di komputer dengan antrean, label pembicara, ekspor ke Word dan PDF, tautan YouTube, dan teks langsung. Secara default, file tidak diunggah.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Unduh aplikasi gratis</a>
       </div>
 
       <h2>Pertanyaan</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Apakah audio saya diunggah?</h3><div class="faq-a"><p>Tidak. File dibaca oleh halaman ini dan ditranskripsi di dalam browser Anda. Satu-satunya unduhan adalah model ucapan itu sendiri, dari Hugging Face, saat pertama kali Anda menggunakannya.</p></div></article>
-        <article class="qa"><h3>Mengapa ini lebih lambat dari aplikasi desktop?</h3><div class="faq-a"><p>Tab browser memiliki akses terbatas ke prosesor dan kartu grafis Anda. Aplikasi desktop menjalankan model Whisper penuh dengan kecepatan penuh, pada file dengan panjang berapa pun.</p></div></article>
-        <article class="qa"><h3>File mana yang berfungsi?</h3><div class="faq-a"><p>Sebagian besar file audio (MP3, WAV, M4A, OGG) dan video MP4 atau WebM dengan suara, hingga 10 menit. Apa yang dapat dibuka oleh browser bervariasi; aplikasi desktop membuka hampir semua format.</p></div></article>
-        <article class="qa"><h3>Apakah model disimpan, dan bisakah saya menghapusnya?</h3><div class="faq-a"><p>Model tetap berada di browser ini, sehingga file berikutnya tidak perlu diunduh. <strong>Hapus model yang diunduh</strong>, di bawah langkah 2, akan menghapusnya; membersihkan data situs ini di browser juga akan menghapusnya.</p></div></article>
-        <article class="qa"><h3>Browser mana?</h3><div class="faq-a"><p>Chrome, Edge, Firefox, dan Safari terbaru menjalankan Small. Large membutuhkan WebGPU: Chrome atau Edge terbaru di komputer. Di ponsel, gunakan Small dan file pendek.</p></div></article>
+        <article class="qa"><h3>Apakah audio saya diunggah?</h3><div class="faq-a"><p>Tidak. Audio tetap di peramban Anda. Peramban mengunduh model dari Hugging Face dan runtime dari jsDelivr.</p></div></article>
+        <article class="qa"><h3>Kapan sebaiknya saya menggunakan aplikasi desktop?</h3><div class="faq-a"><p>Gunakan aplikasi desktop untuk rekaman yang lebih panjang, memproses beberapa file sekaligus, atau memberi label pembicara. Kecepatan bergantung pada model dan perangkat keras.</p></div></article>
+        <article class="qa"><h3>File mana yang berfungsi?</h3><div class="faq-a"><p>Coba MP3, WAV, M4A, OGG, MP4, atau WebM. Dukungan format bergantung pada peramban. Maksimal 10 menit di komputer atau 5 menit di ponsel.</p></div></article>
+        <article class="qa"><h3>Apakah model disimpan, dan bisakah saya menghapusnya?</h3><div class="faq-a"><p>Peramban mungkin menyimpan model di cache. Pilih <strong>Hapus model yang diunduh</strong> pada langkah 2 atau hapus data situs.</p></div></article>
+        <article class="qa"><h3>Browser mana?</h3><div class="faq-a"><p>Model kecil menggunakan WebAssembly. Model besar memerlukan WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -450,12 +450,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Browser ini tidak dapat membaca suara file ini. Coba MP3, WAV atau M4A, atau aplikasi desktop.",
   "the worker stopped": "proses latar belakang berhenti",
   "Preparing the speech model…": "Mempersiapkan model ucapan…",
-  "This model is already in this browser: no download needed.": "Model ini sudah ada di browser ini: tidak perlu diunduh.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "Model ({size}) diunduh sekali dari Hugging Face saat Anda menekan Transkripsi, kemudian disimpan di browser ini.",
+  "This browser may have cached the model.": "Peramban ini mungkin sudah menyimpan model di cache.",
+  "Download size for this model from Hugging Face: {size}.": "Ukuran unduhan model ini dari Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Browser ini tidak dapat menjalankan model ucapan. Coba Chrome, Edge, Firefox atau Safari versi terbaru, atau aplikasi desktop gratis."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

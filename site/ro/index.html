@@ -242,7 +242,7 @@
       "name": "Este Whisper Transcriber Suite gratuit?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Da. Este licențiat sub BSD-3-Clause, fără abonamente și fără costuri pe minut. Modelul Whisper se descarcă o singură dată (aproximativ 1-3 GB) la prima lansare; după aceea, transcrierea funcționează fără conexiune la internet."
+        "text": "Da. Aplicația este gratuită și distribuită sub licența BSD-3-Clause. Descărcați modelul la prima utilizare, apoi transcrieți offline."
       }
     },
     {
@@ -250,7 +250,7 @@
       "name": "Încarcă fișierele mele audio sau video undeva?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Nu, nu în mod implicit. Fiecare backend implicit — faster-whisper, whisper.cpp, NVIDIA Parakeet — rulează local pe computerul dumneavoastră. Două backend-uri sunt strict opționale (cloud_stt prin Gemini API și google_cloud_stt) și ambele rămân dezactivate până când le activați personal în Setări avansate → Backend. Statisticile de utilizare (fără conținut audio, fără nume de fișiere) sunt activate în mod implicit și pot fi dezactivate din Ajutor > Statistici de utilizare, aplicația verifică pe GitHub o dată pe zi dacă există o versiune nouă, iar Fișier > Lucru offline oprește complet utilizarea rețelei."
+        "text": "În mod implicit, fișierele nu sunt încărcate. La transcrierea în cloud se trimite sunetul. Fișier → Lucru offline blochează funcțiile online și solicitările automate."
       }
     },
     {
@@ -346,7 +346,7 @@
       "name": "Pot păstra aplicația complet deconectată de la rețea?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Da. Fișier > Lucru offline oprește verificarea actualizărilor, statisticile de utilizare, descărcarea modelelor și furnizorii externi de AI. Cât timp este activat, o linie din partea de jos a ferestrei indică dacă o conexiune este deschisă, iar Verificați offline acum arată conexiunile de testare ca fiind refuzate. Când este dezactivat, aplicația accesează rețeaua doar pentru setările sale online la pornire, verificarea zilnică a actualizărilor, statisticile de utilizare (care pot fi dezactivate din Ajutor > Statistici de utilizare) și descărcările pe care le inițiați."
+        "text": "Fișier → Lucru offline blochează funcțiile online și verificările automate. Pentru confirmare, alege Verificați offline acum. Partajarea în rețeaua locală poate rămâne activă. Când sunteți online, în mod implicit aplicația verifică și setările și actualizările și trimite statistici de utilizare (Ajutor → Statistici de utilizare)."
       }
     },
     {
@@ -567,7 +567,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">Fără instalare</p>
           <h2 id="try-strip-title">Încercați în browser</h2>
-          <p>Trageți aici un fișier audio sau video de cel mult 10 minute și primiți o transcriere. Gratuit, fără încărcare, fără cont: Whisper rulează chiar în fila browserului. Pentru fișiere mai lungi, folosiți <a href="#download">aplicația pentru desktop</a>.</p>
+          <p>Plasează aici un fișier de cel mult 10 minute (5 pe telefon). Pentru fișiere mai lungi, folosește <a href="#download">aplicația desktop</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/ro/try/">Încercați acum<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -763,7 +763,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · Toate platformele</p>
           <h3>Lucru offline, făcut vizibil</h3>
-          <p>Un singur comutator din meniul Fișier menține aplicația deconectată de la rețea. O linie din partea de jos a ferestrei indică dacă o conexiune este deschisă, iar <em>Verificați offline acum</em> arată cum conexiunile de test sunt respinse. Opțiunea Statistici de utilizare este activată în mod implicit și poate fi dezactivată din meniul Ajutor.</p>
+          <p>Fișier → Lucru offline blochează funcțiile online și verificările automate. Pentru confirmare, alege <em>Verificați offline acum</em>. Partajarea în rețeaua locală poate rămâne activă.</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · Toate platformele</p>
@@ -900,7 +900,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Cum funcționează</p>
         <h2 id="how-title">Rulează pe computerul dumneavoastră. <span class="h2-soft">Fișierele audio rămân acolo.</span></h2>
-        <p class="section-lede">Transcrierea rulează pe propriul computer. Fișierele audio sunt încărcate doar dacă activați unul dintre cele două motoare cloud opționale, iar textul transcrierii este transmis doar dacă conectați personal un model AI la distanță.</p>
+        <p class="section-lede">În mod implicit, transcrierea se face pe computerul dvs. Serviciile din cloud primesc sunetul. Serviciile de IA la distanță pot primi text. Dacă activați partajarea transcrierii, un webhook poate primi și el textul la încheierea activității.</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Animație: o cronologie devine subtitrări cu marcaje temporale pe cuvânt, subtitrări în engleză create offline cu faster-whisper, whisper.cpp sau Parakeet și 14 formate de transcriere fără cont." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -909,12 +909,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Trageți un fișier sau lipiți un link</h3>
-          <p>Fișiere audio sau video de pe disc sau orice poate prelua <code>yt-dlp</code>. Interfața Tk rulează în procesul principal și adaugă sarcina în coadă instantaneu.</p>
+          <p>Pentru un singur fișier, fă clic pe „Transcrieți”. Pentru mai multe fișiere, configurează opțiunile înainte să le plasezi în fereastră. Pentru linkuri, folosește <b>Descărcare videoclipuri</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>Un worker păstrează modelul</h3>
-          <p>Fiecare sarcină rulează în propriul subproces worker de lungă durată, care păstrează Whisper în memorie și transmite progresul prin JSON delimitat prin linii noi — astfel încât fereastra nu se blochează niciodată.</p>
+          <p>Un proces în fundal încarcă modelul și afișează progresul în fereastră.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -936,7 +936,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Descărcați · <span data-auto="version">v2.5.0</span> · lansat <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">Descărcați. <span class="h2-soft">Transcrieți diseară.</span></h2>
-        <p class="section-lede">Tot ce este necesar este inclus — un mediu de execuție Python privat, ffmpeg, ffprobe și yt-dlp. Doar modelul vocal se descarcă ulterior (aproximativ 1–3 GB, o singură dată); după aceea, transcrierea funcționează fără conexiune la internet.</p>
+        <p class="section-lede">Pachetele pentru desktop includ Python, ffmpeg, ffprobe și yt-dlp. Descarcă modelul de recunoaștere a vorbirii înainte să lucrezi offline.</p>
       </header>
 
       <div class="dl-grid">
@@ -1049,8 +1049,8 @@ python gui.py</code></pre>
         <p class="section-lede">Aveți și alte întrebări? Întrebați în <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Este Whisper Transcriber Suite gratuit?</h3><div class="faq-a"><p>Da. Este licențiat sub BSD-3-Clause, fără abonamente și fără costuri pe minut. Modelul Whisper se descarcă o singură dată (aproximativ 1-3 GB) la prima lansare; după aceea, transcrierea funcționează fără conexiune la internet.</p></div></article>
-        <article class="qa"><h3>Încarcă fișierele mele audio sau video undeva?</h3><div class="faq-a"><p>Nu, nu în mod implicit. Fiecare backend implicit — faster-whisper, whisper.cpp, NVIDIA Parakeet — rulează local pe computerul dvs. Două backend-uri sunt strict opționale (un backend cloud Gemini-API și Google Cloud Speech-to-Text), și ambele rămân dezactivate până când le activați dvs. în Advanced → Backend. Statisticile de utilizare (fără conținut audio, fără nume de fișiere) sunt activate în mod implicit și pot fi dezactivate din Ajutor → Statistici de utilizare; aplicația verifică pe GitHub o dată pe zi dacă există o versiune nouă, iar <b>Fișier → Lucru offline</b> oprește orice utilizare a rețelei.</p></div></article>
+        <article class="qa"><h3>Este Whisper Transcriber Suite gratuit?</h3><div class="faq-a"><p>Da. Aplicația este gratuită și distribuită sub licența BSD-3-Clause. Descărcați modelul la prima utilizare, apoi transcrieți offline.</p></div></article>
+        <article class="qa"><h3>Încarcă fișierele mele audio sau video undeva?</h3><div class="faq-a"><p>În mod implicit, fișierele nu sunt încărcate. La transcrierea în cloud se trimite sunetul. <b>Fișier → Lucru offline</b> blochează funcțiile online și solicitările automate.</p></div></article>
         <article class="qa"><h3>Pe ce platforme rulează?</h3><div class="faq-a"><p>Windows, macOS și Linux. Descărcările publicate sunt un program de instalare pentru Windows, o arhivă ZIP portabilă pentru Windows și un fișier DMG pentru macOS; Linux rulează din sursă.</p></div></article>
         <article class="qa"><h3>Ce formate de transcriere poate genera?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, plus oTranscribe, ELAN, InqScribe și Express Scribe.</p></div></article>
         <article class="qa"><h3>Poate eticheta cine vorbește?</h3><div class="faq-a"><p>Da — diarizare opțională a vorbitorilor („Identifică vorbitorii”), cu marcaje temporale pentru fiecare cuvânt și decupare pe intervale de timp.</p></div></article>
@@ -1062,7 +1062,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Pot mai multe persoane din aceeași rețea să o folosească fără a o instala pe fiecare computer?</h3><div class="faq-a"><p>Da — modul de acces Web/LAN transformă acest computer într-o pagină de transcriere pe care o pot utiliza și celelalte dispozitive din rețea.</p></div></article>
         <article class="qa"><h3>Ce este nou în versiunea 2.3?</h3><div class="faq-a"><p>Un buton cu glob deasupra filelor schimbă limba interfeței, iar persana, araba și ebraica funcționează acum și pe macOS. Pe Mac-urile cu cipuri din seria M, Whisper rulează pe GPU prin MLX de la Apple. Transcrierile finalizate pot fi salvate ca note în Obsidian sau trimise către un webhook precum n8n. Serverul integrat protejează descărcările din linkuri și încetinește încercările repetate cu parole greșite. O descărcare nu suprascrie niciodată un fișier cu același nume, subtitrările Live se păstrează după o blocare, iar Groq este disponibil cu un singur clic în <em>Avansate → AI</em>. Au fost corectate peste 107 erori. Versiunea 2.2 a adus nivelurile de precizie Fast, Balanced sau Best, modele antrenate pentru o singură limbă, acces de pe telefon prin cod QR, o fereastră orientată de la dreapta la stânga pe Windows și o <a href="/ro/try/">pagină care transcrie un fișier scurt direct în browser</a>. Versiunea 2.1 a adăugat interfața în 42 de limbi, identificarea fiabilă a vorbitorilor și salvarea mai sigură. Versiunea 2.0 a adăugat viteza și timpul rămas pentru coadă, videoclipuri subtitrate dintr-un link, transcrieri salvate ca o singură pagină web offline, un mod Lucru offline care poate fi verificat și traducerea în engleză. Vezi <a href="#whats-new">noutățile din 2.3</a> și <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">jurnalul modificărilor</a>.</p></div></article>
         <article class="qa"><h3>Poate transforma un link video într-un videoclip cu subtitrări?</h3><div class="faq-a"><p>Da. În fila Descărcare videoclipuri, bifați <b>Creează videoclip subtitrat</b>: aplicația descarcă videoclipul, îl transcrie cu Whisper și încorporează subtitrările cu ffmpeg, generând un fișier denumit după videoclip cu <code>-subbed.mp4</code>. Descărcarea și transcrierea sunt păstrate, iar un <code>-subbed.mp4</code> existent nu este înlocuit niciodată.</p></div></article>
-        <article class="qa"><h3>Pot păstra aplicația complet deconectată de la rețea?</h3><div class="faq-a"><p>Da. <b>Fișier → Lucru offline</b> oprește verificarea actualizărilor, statisticile de utilizare, descărcările de modele și furnizorii AI la distanță. Cât timp este activat, o linie din partea de jos a ferestrei indică dacă o conexiune este deschisă, iar <em>Verificați offline acum</em> arată cum conexiunile de test sunt refuzate. Când este dezactivat, aplicația accesează rețeaua doar pentru setările sale online la pornire, verificarea zilnică a actualizărilor, statisticile de utilizare (care pot fi dezactivate din Ajutor → Statistici de utilizare) și descărcările pe care le inițiați.</p></div></article>
+        <article class="qa"><h3>Pot păstra aplicația complet deconectată de la rețea?</h3><div class="faq-a"><p><b>Fișier → Lucru offline</b> blochează funcțiile online și verificările automate. Pentru confirmare, alege <em>Verificați offline acum</em>. Partajarea în rețeaua locală poate rămâne activă. Când sunteți online, în mod implicit aplicația verifică și setările și actualizările și trimite statistici de utilizare (Ajutor → Statistici de utilizare).</p></div></article>
         <article class="qa"><h3>Cum pot contacta proiectul?</h3><div class="faq-a"><p>Raportările de erori și propunerile de funcționalități se trimit pe <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, întrebările pe <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, iar orice altceva prin e-mail (adresa este afișată la cerere în <a href="#contact">secțiunea Contact</a>). Rapoartele de securitate se transmit prin sistemul privat de raportare a vulnerabilităților de pe GitHub.</p></div></article>
       </div>
     </div>

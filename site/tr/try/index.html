@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ücretsiz Çevrimiçi Ses Transkripsiyonu, Yükleme Yok (Whisper)</title>
-<meta name="description" content="Bir transkripsiyon ve SRT/VTT için bir MP3, WAV, M4A veya MP4 (10 dakikaya kadar) bırakın. Whisper tarayıcınızda çalışır, böylece ses cihazınızdan asla ayrılmaz. Ücretsiz, kayıt yok.">
+<meta name="description" content="Ses veya videoyu tarayıcınızda metne dönüştürün. Dosya yüklemeniz veya kaydolmanız gerekmez. Metin, SRT ve VTT çıktıları alın. Bilgisayarda en fazla 10 dakika, telefonda 5 dakika.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Ücretsiz Çevrimiçi Ses Transkripsiyonu, Yükleme Yok (Whisper)">
-<meta property="og:description" content="Bir transkripsiyon ve SRT/VTT için bir MP3, WAV, M4A veya MP4 (10 dakikaya kadar) bırakın. Whisper tarayıcınızda çalışır, böylece ses cihazınızdan asla ayrılmaz. Ücretsiz, kayıt yok.">
+<meta property="og:description" content="Ses veya videoyu tarayıcınızda metne dönüştürün. Dosya yüklemeniz veya kaydolmanız gerekmez. Metin, SRT ve VTT çıktıları alın. Bilgisayarda en fazla 10 dakika, telefonda 5 dakika.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/tr/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="tr_TR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Ücretsiz Çevrimiçi Ses Transkripsiyonu, Yükleme Yok (Whisper)">
-<meta name="twitter:description" content="Bir transkripsiyon ve SRT/VTT için bir MP3, WAV, M4A veya MP4 (10 dakikaya kadar) bırakın. Whisper tarayıcınızda çalışır, böylece ses cihazınızdan asla ayrılmaz. Ücretsiz, kayıt yok.">
+<meta name="twitter:description" content="Ses veya videoyu tarayıcınızda metne dönüştürün. Dosya yüklemeniz veya kaydolmanız gerekmez. Metin, SRT ve VTT çıktıları alın. Bilgisayarda en fazla 10 dakika, telefonda 5 dakika.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,7 +151,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Yükleme yapmadan ücretsiz çevrimiçi ses transkripsiyonu: Whisper tarayıcınızın içinde çalışır ve 10 dakikaya kadar olan bir MP3, WAV, M4A veya video dosyasını metne, SRT ve VTT'ye dönüştürür. Kayıt yok. Ses asla cihazınızdan ayrılmaz.",
+      "description": "Ses veya videoyu tarayıcınızda metne dönüştürün. Dosya yüklemeniz veya kaydolmanız gerekmez. Metin, SRT ve VTT çıktıları alın. Bilgisayarda en fazla 10 dakika, telefonda 5 dakika.",
       "featureList": [
         "10 dakikaya (telefonda 5) kadar olan bir MP3, WAV, M4A, OGG veya MP4 dosyasını transkribe edin",
         "Whisper Small (250 MB) veya Large v3 Turbo (730 MB, WebGPU) tarayıcı sekmesinde çalışır",
@@ -204,15 +204,15 @@
           "name": "Sesim yükleniyor mu?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Hayır. Dosya bu sayfa tarafından okunur ve tarayıcınızın içinde transkribe edilir. Tek indirme, ilk kullandığınızda Hugging Face'ten konuşma modelinin kendisidir."
+            "text": "Hayır. Ses tarayıcınızda kalır. Tarayıcı modeli Hugging Face’ten, çalışma ortamını ise jsDelivr’dan indirir."
           }
         },
         {
           "@type": "Question",
-          "name": "Neden masaüstü uygulamasından daha yavaş?",
+          "name": "Masaüstü uygulamasını ne zaman kullanmalıyım?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Bir tarayıcı sekmesinin işlemcinize ve ekran kartınıza sınırlı erişimi vardır. Masaüstü uygulaması, herhangi bir uzunluktaki dosyalarda tam Whisper modellerini tam hızda çalıştırır."
+            "text": "Uzun kayıtlar, toplu işleme veya konuşmacıları etiketlemek için masaüstü uygulamasını kullanın. Hız, modele ve donanıma bağlıdır."
           }
         },
         {
@@ -220,7 +220,7 @@
           "name": "Hangi dosyalar çalışır?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Çoğu ses dosyası (MP3, WAV, M4A, OGG) ve sesli MP4 veya WebM videoları, 10 dakikaya kadar. Bir tarayıcının neleri açabileceği değişir; masaüstü uygulaması neredeyse her formatı açar."
+            "text": "MP3, WAV, M4A, OGG, MP4 veya WebM deneyin. Desteklenen biçimler tarayıcıya göre değişir. Bilgisayarda en fazla 10 dakika, telefonda 5 dakika."
           }
         },
         {
@@ -228,7 +228,7 @@
           "name": "Model saklanıyor mu ve silebilir miyim?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Bu tarayıcıda kalır, bu yüzden sonraki dosya için indirmeye gerek yoktur. Adım 2 altındaki İndirilen modelleri kaldır onu siler; bu sitenin verilerini tarayıcıda temizlemek de öyle."
+            "text": "Tarayıcı modeli önbelleğe alabilir. 2. adımda İndirilen modelleri kaldır seçeneğini kullanın veya site verilerini temizleyin."
           }
         },
         {
@@ -236,7 +236,7 @@
           "name": "Hangi tarayıcılar?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Mevcut Chrome, Edge, Firefox ve Safari Small'u çalıştırır. Large için WebGPU gerekir: bilgisayarda mevcut Chrome veya Edge. Bir telefonda, Small ve kısa bir dosya kullanın."
+            "text": "Küçük model WebAssembly kullanır. Büyük model için WebGPU gerekir."
           }
         }
       ]
@@ -323,9 +323,9 @@
     <nav class="crumbs" aria-label="İçerik haritası"><a href="/tr/">Ana Sayfa</a> › Tarayıcıda deneyin</nav>
     <article>
       <h1>Sesi çevrimiçi, ücretsiz, yükleme yapmadan metne transkribe edin</h1>
-      <p class="guide-lede">Bir MP3'ü metne dönüştürmenin ücretsiz çevrimiçi yolu, kayıt yok ve kurulacak bir şey yok. Bir ses veya video dosyası bırakın ve Whisper konuşmayı tam burada, bu tarayıcı sekmesinde metne dönüştürsün. Gizlidir: konuşma modeli bir kez indirilir ve cihazınızda çalışır, böylece sesiniz asla cihazınızdan ayrılmaz.</p>
+      <p class="guide-lede">Ses veya videoyu tarayıcınızda metne dönüştürün. Dosya yüklemeniz veya kaydolmanız gerekmez. Metin, SRT ve VTT çıktıları alın.</p>
       <p class="guide-sub">MP3'ten metne, WAV'dan metne, sesten veya videodan SRT ve VTT altyazılarına: tek bir sayfa, hepsi cihazınızda.</p>
-      <p class="guide-sub">Dosya başına 10 dakikaya kadar (telefonda 5). Daha uzun dosyalar, aynı anda birçok dosya, konuşmacı etiketleri ve çok daha hızlı sonuçlar için <a href="/tr/#download">ücretsiz masaüstü uygulamasını</a> kullanın.</p>
+      <p class="guide-sub">En fazla 10 dakikalık bir dosyayı buraya bırakın (telefonda 5 dakika). Daha uzun dosyalar için <a href="/tr/#download">masaüstü uygulamasını</a> kullanın.</p>
 
       <noscript><p class="try-err">Bu sayfanın konuşma modelini tarayıcınızda çalıştırması için JavaScript'e ihtiyacı var.</p></noscript>
 
@@ -342,10 +342,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Konuşma modelini ve dili seçin</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: iyi, her yerde çalışır (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: en iyi kalite (730 MB, WebGPU gerektirir)</label>
+            <label><input type="radio" name="model" value="small" checked> Küçük · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Büyük · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Large, bu tarayıcının sunmadığı WebGPU'yu gerektirir. Bir bilgisayardaki mevcut Chrome ve Edge'de var.</p>
+          <p class="try-note" data-large-note hidden>Bu tarayıcıda Large modelinin ihtiyaç duyduğu WebGPU yok. Small'u seçin.</p>
           <div class="try-row">
             <label>Dosyada konuşulan dil
               <select data-language>
@@ -369,7 +369,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Model bir kez Hugging Face'ten indirilir ve ardından bu tarayıcıda tutulur.</p>
+          <p class="try-note" data-model-info>Tarayıcınız modeli Hugging Face’ten indirir ve yeterli alan varsa önbelleğe alır.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>İndirilen modelleri kaldır</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Mobil veride veya veri tasarrufu modunda görünüyorsunuz. Model indirmesi büyüktür; Wi-Fi daha iyidir.</p>
         </section>
@@ -401,17 +401,17 @@
 
       <div class="guide-cta-box">
         <h2>Daha uzun dosyalar ve daha iyi doğruluk</h2>
-        <p>Ücretsiz masaüstü uygulaması büyük Whisper modellerini bilgisayarınızda çalıştırır: herhangi bir uzunlukta dosyalar, bir sıra, konuşmacı etiketleri, Word ve PDF dışa aktarımı, YouTube bağlantıları ve canlı altyazılar. Orada da hesap veya yükleme yok.</p>
+        <p>Ücretsiz masaüstü uygulamasıyla sesi metne dönüştürün. İş kuyruğu, konuşmacı etiketleri, Word ve PDF’ye aktarma, YouTube bağlantıları ve canlı altyazı desteği sunar. Varsayılan olarak dosya yüklenmez.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Ücretsiz uygulamayı indirin</a>
       </div>
 
       <h2>Sorular</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Sesim yükleniyor mu?</h3><div class="faq-a"><p>Hayır. Dosya bu sayfa tarafından okunur ve tarayıcınızın içinde transkribe edilir. Tek indirme, ilk kullandığınızda Hugging Face'ten konuşma modelinin kendisidir.</p></div></article>
-        <article class="qa"><h3>Neden masaüstü uygulamasından daha yavaş?</h3><div class="faq-a"><p>Bir tarayıcı sekmesinin işlemcinize ve ekran kartınıza sınırlı erişimi vardır. Masaüstü uygulaması, herhangi bir uzunluktaki dosyalarda tam Whisper modellerini tam hızda çalıştırır.</p></div></article>
-        <article class="qa"><h3>Hangi dosyalar çalışır?</h3><div class="faq-a"><p>Çoğu ses dosyası (MP3, WAV, M4A, OGG) ve sesli MP4 veya WebM videoları, 10 dakikaya kadar. Bir tarayıcının neleri açabileceği değişir; masaüstü uygulaması neredeyse her formatı açar.</p></div></article>
-        <article class="qa"><h3>Model saklanıyor mu ve silebilir miyim?</h3><div class="faq-a"><p>Bu tarayıcıda kalır, bu yüzden sonraki dosya indirme gerektirmez. 2. adımın altındaki <strong>İndirilen modelleri kaldır</strong> onu siler; bu sitenin verilerini tarayıcıda temizlemek de öyle.</p></div></article>
-        <article class="qa"><h3>Hangi tarayıcılar?</h3><div class="faq-a"><p>Mevcut Chrome, Edge, Firefox ve Safari Small'u çalıştırır. Large için WebGPU gerekir: bilgisayarda mevcut Chrome veya Edge. Bir telefonda, Small ve kısa bir dosya kullanın.</p></div></article>
+        <article class="qa"><h3>Sesim yükleniyor mu?</h3><div class="faq-a"><p>Hayır. Ses tarayıcınızda kalır. Tarayıcı modeli Hugging Face’ten, çalışma ortamını ise jsDelivr’dan indirir.</p></div></article>
+        <article class="qa"><h3>Masaüstü uygulamasını ne zaman kullanmalıyım?</h3><div class="faq-a"><p>Uzun kayıtlar, toplu işleme veya konuşmacıları etiketlemek için masaüstü uygulamasını kullanın. Hız, modele ve donanıma bağlıdır.</p></div></article>
+        <article class="qa"><h3>Hangi dosyalar çalışır?</h3><div class="faq-a"><p>MP3, WAV, M4A, OGG, MP4 veya WebM deneyin. Desteklenen biçimler tarayıcıya göre değişir. Bilgisayarda en fazla 10 dakika, telefonda 5 dakika.</p></div></article>
+        <article class="qa"><h3>Model saklanıyor mu ve silebilir miyim?</h3><div class="faq-a"><p>Tarayıcı modeli önbelleğe alabilir. 2. adımda <strong>İndirilen modelleri kaldır</strong> seçeneğini kullanın veya site verilerini temizleyin.</p></div></article>
+        <article class="qa"><h3>Hangi tarayıcılar?</h3><div class="faq-a"><p>Küçük model WebAssembly kullanır. Büyük model için WebGPU gerekir.</p></div></article>
       </div>
     </article>
   </div>
@@ -450,12 +450,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Bu tarayıcı bu dosyanın sesini okuyamıyor. Bir MP3, WAV veya M4A, veya masaüstü uygulamasını deneyin.",
   "the worker stopped": "işlem durdu",
   "Preparing the speech model…": "Konuşma modeli hazırlanıyor…",
-  "This model is already in this browser: no download needed.": "Bu model zaten bu tarayıcıda: indirmeye gerek yok.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "Model ({size}) Transkribe et'e bastığınızda Hugging Face'ten bir kez indirilir, ardından bu tarayıcıda tutulur.",
+  "This browser may have cached the model.": "Bu tarayıcı modeli önbelleğe almış olabilir.",
+  "Download size for this model from Hugging Face: {size}.": "Bu modelin Hugging Face’ten indirme boyutu: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Bu tarayıcı konuşma modelini çalıştıramıyor. Güncel bir Chrome, Edge, Firefox veya Safari, veya ücretsiz masaüstü uygulamasını deneyin."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

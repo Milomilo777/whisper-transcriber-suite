@@ -258,7 +258,7 @@
       <h1>Kako besplatno pretvoriti videozapis u SRT podnaslove</h1>
       <p class="guide-sub">Besplatna desktop aplikacija koju instalirate jednom (Windows, macOS, Linux). Whisper, model za prepoznavanje govora unutar nje, radi na vašem računalu, tako da sa zadanim pogonima vaš videozapis se ne prenosi.</p>
       <p class="guide-lede">Da biste pretvorili videozapis u SRT podnaslove, otvorite karticu Transkribiraj, ubacite videozapis ili zvučnu datoteku, provjerite je li SRT označen pod Napredne postavke i kliknite Transkribiraj. Whisper zapisuje SRT, uobičajeni format datoteke podnaslova, pokraj izvorne datoteke, spreman za reproduktor, uređivač ili prijenos. Za poveznicu pogledajte <a href="/hr/youtube-to-text/">YouTube vodič</a>.</p>
-      <aside class="try-box"><p><b>Ne želite instalirati?</b> <a href="/hr/try/">Isprobajte u pregledniku</a>: besplatna stranica transkribira kratku datoteku (do 10 minuta) na vašem uređaju, bez slanja datoteka i bez registracije. Aplikacija ispod obrađuje dulje datoteke.</p></aside>
+      <aside class="try-box"><p><b>Bez instalacije?</b> <a href="/hr/try/">Isprobajte u pregledniku</a> besplatno, bez prijenosa datoteka ili registracije. Do 10 minuta na računalu ili 5 na mobitelu.</p></aside>
       <div class="guide-cta">
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Preuzmi besplatnu aplikaciju</a>
       </div>
@@ -268,21 +268,21 @@
 
       <h2>1. Stvaranje SRT-a</h2>
       <ol class="guide-steps">
-        <li><b>Otvorite karticu Transkribiraj</b> i povucite videozapis ili zvučnu datoteku na prozor ili kliknite <b>Pregledaj datoteke...</b>. Možete odabrati nekoliko datoteka odjednom.</li>
+        <li><b>Otvorite karticu Transkribiraj.</b> Jednu datoteku ispustite ovdje ili odaberite <b>Pregledaj datoteke...</b>. Za skupnu obradu postavite jezik, vremenski raspon i formate prije dodavanja datoteka.</li>
         <li><b>Postavite Jezik</b> ili ostavite <b>Auto</b> da ga aplikacija prepozna. Ako jezik odaberete sami, brže je, a kod kratkih ili bučnih snimki i točnije. Pokraj toga <b>Točnost</b> određuje model: <b>Brzo</b> za brzu skicu, <b>Uravnoteženo</b> ili <b>Najbolje</b> za najpažljiviji (ali sporiji) rezultat. Model odabran u <b>Naprednim postavkama</b> prikazuje se kao <b>Prilagođeno</b> i ostaje nepromijenjen.</li>
         <li><b>Neobavezno:</b> otvorite <b>Više opcija</b> i ispunite <b>Vremenski raspon</b> (H:MM:SS) ako želite transkribirati samo dio datoteke.</li>
-        <li><b>Odaberite formate podnaslova.</b> Kliknite <b>Napredne postavke…</b> i potražite <b>Izlazni formati</b>. SRT plus JSON je zadano. Označite <b>VTT</b> (format web podnaslova) za web video, ili <b>ASS (stilizirani podnaslovi / karaoke)</b> ako stilizirate podnaslove u uređivaču. Svaki označeni format zapisuje se za svaki zadatak. Ostavite JSON označen: to je JSON datoteka koju aplikacija koristi za otvaranje preglednika transkripcije.</li>
+        <li>U odjeljku <b>Napredne postavke…</b> <b>provjerite stavku Izlazni formati</b>. Nakon nove instalacije aplikacija sprema <b>SRT</b>, JSON i TXT datoteke. Nakon nadogradnje provjerite je li TXT označen. Dodajte <b>VTT</b> za videozapise na webu ili <b>ASS</b> za karaoke. Za preglednik prijepisa ostavite JSON označen.</li>
         <li><b>Neobavezno:</b> pod <b>Više opcija</b> označite <b>Vremenske oznake po riječi</b> da se spremi vrijeme početka i završetka svake riječi; datoteke postaju veće. SRT titlovi i dalje prate cijele dijelove govora, jedan titl po dijelu. Vrijeme riječi koriste VTT i ASS za isticanje u stilu karaokea.</li>
-        <li><b>Kliknite Transkribiraj.</b> Pratite zadatak na kartici <b>Red čekanja transkripcije</b>. Datoteka podnaslova završava pokraj vaše izvorne s istim imenom i novim nastavkom, na primjer talk.mp4 postaje talk.srt, a kartica <b>Posljednji rezultat</b> ima gumb <b>Otvori</b> za svaku datoteku.</li>
+        <li><b>Za jednu datoteku kliknite Transkribiraj.</b> Više datoteka ispustite ovdje ili ih odaberite i potvrdite odabir. Automatski se dodaju u red čekanja. Pratite napredak na kartici <b>Red čekanja transkripcije</b>. U odjeljku <b>Posljednji rezultat</b> kliknite <b>Otvori</b> da biste otvorili SRT datoteku.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Kartica „Transkribiraj“: područje za ispuštanje, odabir za „Jezik“ i „Točnost“, „Više opcija“" width="1180" height="668" loading="lazy" decoding="async">
-        <figcaption>Kartica „Transkribiraj“: odaberite jezik i razinu opcije „Točnost“, pa kliknite „Transkribiraj“.</figcaption>
+        <figcaption>Za jednu datoteku odaberite jezik i točnost, a zatim kliknite Transkribiraj.</figcaption>
       </figure>
 
       <h2>Podnaslovi na drugom jeziku</h2>
       <div class="guide-body">
-        <p>Za engleske titlove uz govor na drugom jeziku otvorite <b>Više opcija</b> i označite <b>Izlaz: prijevod na engleski</b>; datoteke dobivaju naziv s .en-translated. Zadano je isključeno i ne radi sa svakim mehanizmom ili modelom. Za druge jezike neobavezna kartica AI alati u pregledu transkripcije može napraviti dvojezični SRT nakon što postavite njezin AI sloj (lokalni model koji instalirate ili online davatelj po vašem izboru); zadano je isključena.</p>
+        <p>Za prijevod sadržaja s poveznice najprije ga preuzmite, a zatim transkribirajte spremljenu datoteku. Za engleske titlove uz govor na drugom jeziku otvorite <b>Više opcija</b> i označite <b>Izlaz: prijevod na engleski</b>; datoteke dobivaju naziv s .en-translated. Zadano je isključeno i ne radi sa svakim mehanizmom ili modelom. Za druge jezike neobavezna kartica AI alati u pregledu transkripcije može napraviti dvojezični SRT nakon što postavite njezin AI sloj (lokalni model koji instalirate ili online davatelj po vašem izboru); zadano je isključena.</p>
       </div>
       <h2>2. Ispravak (neobavezno)</h2>
       <div class="guide-body">
@@ -305,7 +305,7 @@
       <div class="faq-list">
         <article class="qa"><h3>Koje formate podnaslova zapisuje?</h3><div class="faq-a"><p>SRT, VTT i ASS, plus TSV, TXT, JSON, LRC, Markdown, DOCX i PDF, te formate oTranscribe, ELAN, InqScribe i Express Scribe.</p></div></article>
         <article class="qa"><h3>Kako dodam SRT na YouTube ili u video uređivač?</h3><div class="faq-a"><p>Prenesite ili uvezite .srt kao datoteku podnaslova (titlova). Aplikacija ga zapisuje pokraj vašeg videozapisa, s istim imenom i nastavkom .srt.</p></div></article>
-        <article class="qa"><h3>Prenosi li se moj videozapis?</h3><div class="faq-a"><p>Ne, ne sa zadanim pogonima. Postoje dva pogona u oblaku, ali ostaju isključeni dok ih sami ne uključite, a <b>Datoteka → Rad izvan mreže</b> zaustavlja svu upotrebu mreže.</p></div></article>
+        <article class="qa"><h3>Prenosi li se moj videozapis?</h3><div class="faq-a"><p>Prema zadanim postavkama audio- i videodatoteke ne prenose se na poslužitelj. Pri transkripciji u oblaku šalje se zvuk. <b>Datoteka → Rad izvan mreže</b> blokira mrežne funkcije i automatske zahtjeve.</p></div></article>
       </div>
 
       <h2>Više vodiča</h2>

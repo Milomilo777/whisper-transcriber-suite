@@ -258,7 +258,7 @@
       <h1>Hogyan konvertálhatsz ingyen videót SRT-felirattá</h1>
       <p class="guide-sub">Ingyenes asztali alkalmazás, amelyet csak egyszer kell telepítened (Windows, macOS, Linux). A benne található Whisper beszédfelismerő modell a saját számítógépeden fut, így az alapértelmezett motorokkal a videód nem töltődik fel sehova.</p>
       <p class="guide-lede">Videó SRT-felirattá alakításához nyisd meg az Átírás lapot, dobd be a videó- vagy hangfájlt, ellenőrizd a Speciális beállítások alatt, hogy be van-e jelölve az SRT, majd kattints az Átírás gombra. A Whisper közvetlenül az eredeti fájl mellé menti az elterjedt SRT feliratformátumot, amely azonnal készen áll lejátszóhoz, szerkesztőhöz vagy feltöltéshez. Hivatkozások esetén lásd a <a href="/hu/youtube-to-text/">YouTube-útmutatót</a>.</p>
-      <aside class="try-box"><p><b>Nem akarsz telepíteni?</b> <a href="/hu/try/">Próbáld ki a böngészőben</a>: egy ingyenes oldal, amely a te eszközödön ír át egy rövid fájlt (legfeljebb 10 perc), feltöltés és regisztráció nélkül. A hosszabb fájlokat az alábbi alkalmazás kezeli.</p></aside>
+      <aside class="try-box"><p><b>Telepítés nélkül?</b> <a href="/hu/try/">Próbálja ki a böngészőben</a> ingyen, fájlfeltöltés és regisztráció nélkül. Számítógépen legfeljebb 10, telefonon 5 perc.</p></aside>
       <div class="guide-cta">
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Töltsd le az ingyenes alkalmazást</a>
       </div>
@@ -268,21 +268,21 @@
 
       <h2>1. Az SRT létrehozása</h2>
       <ol class="guide-steps">
-        <li><b>Nyisd meg az Átírás lapot</b>, és húzd a videó- vagy hangfájlodat az ablakra, vagy kattints a <b>Fájlok tallózása...</b> gombra. Egyszerre több fájlt is kiválaszthatsz.</li>
+        <li><b>Nyisd meg az Átírás lapot.</b> Egy fájl esetén húzd ide a fájlt, vagy kattints a <b>Fájlok tallózása...</b> gombra. Több fájl esetén még a hozzáadásuk előtt állítsd be a nyelvet, az időtartományt és a formátumokat.</li>
         <li><b>Állítsd be a Nyelvet</b>, vagy hagyd az <b>Automatikus</b> beállítást, hogy felismerje. Ha te választod ki, gyorsabb, és rövid vagy zajos felvételeknél pontosabb is lehet. Mellette a <b>Pontosság</b> választja ki a modellt: <b>Gyors</b> egy gyors vázlathoz, <b>Kiegyensúlyozott</b>, vagy <b>Legjobb</b> a legalaposabb eredményhez (lassabb). A <b>Speciális beállításokban</b> kiválasztott modell <b>Egyéni</b> néven jelenik meg, és békén marad.</li>
         <li><b>Opcionális:</b> nyisd meg a <b>További lehetőségek</b> részt, és az <b>Időtartomány</b> mezővel (H:MM:SS) csak a fájl egy részét írd át.</li>
-        <li><b>Válaszd ki a feliratformátumokat.</b> Kattints a <b>Speciális beállítások…</b> lehetőségre, és keresd meg a <b>Kimeneti formátumok</b> szakaszt. Az alapértelmezett az SRT és a JSON. Webes videókhoz jelöld be a <b>VTT</b> formátumot (internetes feliratformátum), ha pedig szerkesztőben formázod a feliratokat, válaszd az <b>ASS (formázott feliratok / karaoke)</b> opciót. Minden bejelölt formátum elkészül minden egyes feladathoz. A JSON maradjon bejelölve: az alkalmazás ezt a JSON-fájlt használja az átiratmegtekintő megnyitásához.</li>
+        <li>A <b>Speciális beállítások…</b> alatt <b>ellenőrizd a Kimeneti formátumok beállításait</b>. Új telepítéskor az alkalmazás <b>SRT</b>-, JSON- és TXT-fájlokat ment. Frissítés után ellenőrizd, hogy a TXT be van-e jelölve. Webes videóhoz válaszd ki a <b>VTT</b>, karaokéhoz az <b>ASS</b> formátumot is. A megjelenítőhöz hagyd bejelölve a JSON formátumot.</li>
         <li><b>Opcionális:</b> a <b>További lehetőségek</b> alatt jelöld be a <b>Szónkénti időbélyegek</b> opciót, hogy minden szóhoz tárolódjon kezdő és záró időpont; a fájlok nagyobbak lesznek. Az SRT-feliratsoraid továbbra is egész szegmenseket követnek, beszédszegmensenként egy sort. A szóidőzítést a VTT és az ASS használja karaoke-szerű kiemeléshez.</li>
-        <li><b>Kattints az Átírás gombra.</b> A feladatot az <b>Átírási várólista</b> lapon követheted nyomon. A feliratfájl közvetlenül az eredeti fájl mellé kerül azonos néven, de új kiterjesztéssel (például a talk.mp4 fájlból talk.srt lesz), az <b>Utolsó eredmény</b> kártyán pedig minden fájl mellett megjelenik egy <b>Megnyitás</b> gomb.</li>
+        <li><b>Egy fájl esetén kattints az Átírás gombra.</b> Több fájlt húzz ide, vagy jelöld ki őket, és erősítsd meg a választást. A fájlok automatikusan várólistára kerülnek. Az <b>Átírási várólista</b> lapon követheted a folyamatot. Az SRT-fájl megnyitásához kattints az <b>Utolsó eredmény</b> résznél a <b>Megnyitás</b> gombra.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="„Átírás” lap: ejtési terület, „Nyelv”- és „Pontosság”-választó, „További lehetőségek”" width="1180" height="668" loading="lazy" decoding="async">
-        <figcaption>„Átírás” lap: válasszon nyelvet és „Pontosság”-szintet, majd kattintson ide: „Átírás”.</figcaption>
+        <figcaption>Egy fájl esetén válaszd ki a nyelvet és a pontosságot, majd kattints az Átírás gombra.</figcaption>
       </figure>
 
       <h2>Feliratok más nyelven</h2>
       <div class="guide-body">
-        <p>Ha angol feliratot szeretnél nem angol beszédből, nyisd meg a <b>További lehetőségek</b> részt, és jelöld be a <b>Kimenet: angol fordítás</b> opciót; a fájlok nevébe bekerül az .en-translated. Alapértelmezés szerint ki van kapcsolva, és nem működik minden motorral vagy modellel. Más nyelvekhez az átirat megjelenítőjének opcionális AI-eszközök lapja kétnyelvű SRT-t tud írni, miután beállítottad az AI-rétegét (egy helyi modellt, amelyet te telepítesz, vagy egy online szolgáltatót, amelyet te választasz); alapértelmezés szerint ki van kapcsolva.</p>
+        <p>Ha egy hivatkozás tartalmát szeretné lefordítani, először töltse le, majd írassa át a mentett fájlt. Ha angol feliratot szeretnél nem angol beszédből, nyisd meg a <b>További lehetőségek</b> részt, és jelöld be a <b>Kimenet: angol fordítás</b> opciót; a fájlok nevébe bekerül az .en-translated. Alapértelmezés szerint ki van kapcsolva, és nem működik minden motorral vagy modellel. Más nyelvekhez az átirat megjelenítőjének opcionális AI-eszközök lapja kétnyelvű SRT-t tud írni, miután beállítottad az AI-rétegét (egy helyi modellt, amelyet te telepítesz, vagy egy online szolgáltatót, amelyet te választasz); alapértelmezés szerint ki van kapcsolva.</p>
       </div>
       <h2>2. Javítás (nem kötelező)</h2>
       <div class="guide-body">
@@ -305,7 +305,7 @@
       <div class="faq-list">
         <article class="qa"><h3>Milyen feliratformátumokat készít?</h3><div class="faq-a"><p>SRT, VTT és ASS, valamint TSV, TXT, JSON, LRC, Markdown, DOCX és PDF, továbbá az oTranscribe, ELAN, InqScribe és Express Scribe formátumok.</p></div></article>
         <article class="qa"><h3>Hogyan adhatom hozzá az SRT-t a YouTube-hoz vagy egy videószerkesztőhöz?</h3><div class="faq-a"><p>Töltsd fel vagy importáld az .srt fájlt feliratfájlként. Az alkalmazás a videód mellé menti, azonos néven, .srt kiterjesztéssel.</p></div></article>
-        <article class="qa"><h3>Feltöltődik a videóm?</h3><div class="faq-a"><p>Nem, az alapértelmezett motorokkal nem. Létezik két felhőalapú motor is, de ezek mindaddig kikapcsolva maradnak, amíg magad be nem kapcsolod őket, a <b>Fájl → Offline munka</b> menüpont pedig minden hálózati forgalmat leállít.</p></div></article>
+        <article class="qa"><h3>Feltöltődik a videóm?</h3><div class="faq-a"><p>Alapértelmezés szerint nem tölt fel fájlokat. Felhőalapú átíráskor az alkalmazás elküldi a hanganyagot. A(z) <b>Fájl → Offline munka</b> menüpont letiltja az online funkciókat és az automatikus kéréseket.</p></div></article>
       </div>
 
       <h2>További útmutatók</h2>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bezmaksas tiešsaistes audio transkripcija, bez augšupielādes (Whisper)</title>
-<meta name="description" content="Ievelciet MP3, WAV, M4A vai MP4 (līdz 10 min), lai iegūtu transkriptu un SRT/VTT. Whisper darbojas jūsu pārlūkprogrammā, tāpēc audio nekad nepamet jūsu ierīci. Bez maksas, bez reģistrēšanās.">
+<meta name="description" content="Transkribējiet audio vai video pārlūkprogrammā bez failu augšupielādes vai reģistrācijas. Iegūstiet tekstu, SRT un VTT failus. Līdz 10 minūtēm datorā vai 5 minūtēm tālrunī.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Bezmaksas tiešsaistes audio transkripcija, bez augšupielādes (Whisper)">
-<meta property="og:description" content="Ievelciet MP3, WAV, M4A vai MP4 (līdz 10 min), lai iegūtu transkriptu un SRT/VTT. Whisper darbojas jūsu pārlūkprogrammā, tāpēc audio nekad nepamet jūsu ierīci. Bez maksas, bez reģistrēšanās.">
+<meta property="og:description" content="Transkribējiet audio vai video pārlūkprogrammā bez failu augšupielādes vai reģistrācijas. Iegūstiet tekstu, SRT un VTT failus. Līdz 10 minūtēm datorā vai 5 minūtēm tālrunī.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/lv/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="lv_LV">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Bezmaksas tiešsaistes audio transkripcija, bez augšupielādes (Whisper)">
-<meta name="twitter:description" content="Ievelciet MP3, WAV, M4A vai MP4 (līdz 10 min), lai iegūtu transkriptu un SRT/VTT. Whisper darbojas jūsu pārlūkprogrammā, tāpēc audio nekad nepamet jūsu ierīci. Bez maksas, bez reģistrēšanās.">
+<meta name="twitter:description" content="Transkribējiet audio vai video pārlūkprogrammā bez failu augšupielādes vai reģistrācijas. Iegūstiet tekstu, SRT un VTT failus. Līdz 10 minūtēm datorā vai 5 minūtēm tālrunī.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,7 +151,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Bezmaksas tiešsaistes audio transkripcija bez augšupielādes: Whisper darbojas jūsu pārlūkprogrammā un pārvērš MP3, WAV, M4A vai video failu līdz 10 minūtēm tekstā, SRT un VTT formātā. Bez reģistrēšanās. Audio nekad nepamet jūsu ierīci.",
+      "description": "Transkribējiet audio vai video pārlūkprogrammā bez failu augšupielādes vai reģistrācijas. Iegūstiet tekstu, SRT un VTT failus. Līdz 10 minūtēm datorā vai 5 minūtēm tālrunī.",
       "featureList": [
         "Transkribējiet MP3, WAV, M4A, OGG vai MP4 failu, kura garums ir līdz 10 minūtēm (5 tālrunī)",
         "Whisper Small (250 MB) vai Large v3 Turbo (730 MB, WebGPU) darbojas pārlūkprogrammas cilnē",
@@ -204,15 +204,15 @@
           "name": "Vai mans audio tiek augšupielādēts?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nē. Fails tiek lasīts šajā lapā un transkribēts jūsu pārlūkprogrammā. Vienīgā lejupielāde ir pats runas modelis no Hugging Face pirmajā lietošanas reizē."
+            "text": "Nē. Audio paliek pārlūkprogrammā. Tā lejupielādē modeli no Hugging Face un izpildvidi no jsDelivr."
           }
         },
         {
           "@type": "Question",
-          "name": "Kāpēc tas ir lēnāks nekā darbvirsmas lietotne?",
+          "name": "Kad izmantot darbvirsmas lietotni?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Pārlūkprogrammas cilnei ir ierobežota piekļuve jūsu procesoram un grafikas kartei. Darbvirsmas lietotne darbina pilnos Whisper modeļus pilnā ātrumā ar jebkura garuma failiem."
+            "text": "Izmantojiet darbvirsmas lietotni garākiem ierakstiem, failu pakešapstrādei vai runātāju marķēšanai. Ātrums ir atkarīgs no modeļa un aparatūras."
           }
         },
         {
@@ -220,7 +220,7 @@
           "name": "Kuri faili darbojas?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Vairums audio failu (MP3, WAV, M4A, OGG) un MP4 vai WebM video ar skaņu, līdz 10 minūtēm. Tas, ko pārlūkprogramma var atvērt, atšķiras; darbvirsmas lietotne atver gandrīz jebkuru formātu."
+            "text": "Izmēģiniet MP3, WAV, M4A, OGG, MP4 vai WebM. Atbalstītie formāti ir atkarīgi no pārlūkprogrammas. Līdz 10 minūtēm datorā vai 5 minūtēm tālrunī."
           }
         },
         {
@@ -228,7 +228,7 @@
           "name": "Vai modelis tiek saglabāts, un vai es varu to izdzēst?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Tas paliek šajā pārlūkprogrammā, tāpēc nākamajam failam nav nepieciešama lejupielāde. Opcija \"Noņemt lejupielādētos modeļus\" 2. solī to izdzēš; tāpat darbojas arī šīs vietnes datu notīrīšana pārlūkprogrammā."
+            "text": "Pārlūkprogramma var saglabāt modeli kešatmiņā. 2. darbībā izvēlieties Noņemt lejupielādētos modeļus vai notīriet vietnes datus."
           }
         },
         {
@@ -236,7 +236,7 @@
           "name": "Kuras pārlūkprogrammas?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Jaunākās Chrome, Edge, Firefox un Safari versijas darbina Small. Large modelim nepieciešams WebGPU: jaunākā Chrome vai Edge versija datorā. Tālrunī izmantojiet Small un īsu failu."
+            "text": "Mazais modelis izmanto WebAssembly. Lielajam ir nepieciešams WebGPU."
           }
         }
       ]
@@ -323,9 +323,9 @@
     <nav class="crumbs" aria-label="Atpakaļceļš"><a href="/lv/">Sākums</a> › Izmēģiniet pārlūkprogrammā</nav>
     <article>
       <h1>Transkribējiet audio tekstā tiešsaistē, bez maksas, bez augšupielādes</h1>
-      <p class="guide-lede">Bezmaksas tiešsaistes veids, kā pārvērst MP3 tekstā, bez reģistrēšanās un nekas nav jāinstalē. Ievelciet audio vai video failu, un Whisper pārvērš runu tekstā tieši šeit, šajā pārlūkprogrammas cilnē. Tas ir privāti: runas modelis tiek lejupielādēts vienreiz un darbojas jūsu ierīcē, tāpēc jūsu audio nekad to nepamet.</p>
+      <p class="guide-lede">Transkribējiet audio vai video pārlūkprogrammā bez failu augšupielādes vai reģistrācijas. Iegūstiet tekstu, SRT un VTT failus.</p>
       <p class="guide-sub">MP3 uz tekstu, WAV uz tekstu, audio vai video uz SRT un VTT subtitriem: viena lapa, viss jūsu ierīcē.</p>
-      <p class="guide-sub">Līdz 10 minūtēm vienam failam (5 tālrunī). Garākiem failiem, daudziem failiem vienlaikus, runātāju etiķetēm un daudz ātrākiem rezultātiem izmantojiet <a href="/lv/#download">bezmaksas darbvirsmas lietotni</a>.</p>
+      <p class="guide-sub">Ievelciet šeit līdz 10 minūtēm ilgu failu (tālrunī līdz 5 minūtēm). Garākiem failiem izmantojiet <a href="/lv/#download">datora lietotni</a>.</p>
 
       <noscript><p class="try-err">Šai lapai nepieciešams JavaScript, lai palaistu runas modeli jūsu pārlūkprogrammā.</p></noscript>
 
@@ -342,10 +342,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Izvēlieties runas modeli un valodu</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: labs, darbojas visur (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: labākā kvalitāte (730 MB, nepieciešams WebGPU)</label>
+            <label><input type="radio" name="model" value="small" checked> Mazais · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Lielais · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Large modelim nepieciešams WebGPU, ko šī pārlūkprogramma nepiedāvā. Jaunākajās Chrome un Edge versijās datorā tas ir.</p>
+          <p class="try-note" data-large-note hidden>Šai pārlūkprogrammai nav WebGPU, kas ir nepieciešams Large modelim. Izvēlieties Small.</p>
           <div class="try-row">
             <label>Failā runātā valoda
               <select data-language>
@@ -369,7 +369,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Modelis tiek lejupielādēts vienreiz no Hugging Face un pēc tam tiek saglabāts šajā pārlūkprogrammā.</p>
+          <p class="try-note" data-model-info>Pārlūkprogramma lejupielādē modeli no Hugging Face un saglabā to kešatmiņā, ja pietiek vietas.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Noņemt lejupielādētos modeļus</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Šķiet, ka izmantojat mobilos datus vai datu taupīšanas režīmu. Modeļa lejupielāde ir liela; labāk izmantot Wi-Fi.</p>
         </section>
@@ -401,17 +401,17 @@
 
       <div class="guide-cta-box">
         <h2>Garāki faili un labāka precizitāte</h2>
-        <p>Bezmaksas darbvirsmas lietotne jūsu datorā darbina Large Whisper modeļus: jebkura garuma faili, rinda, runātāju etiķetes, Word un PDF eksports, YouTube saites un reāllaika subtitri. Turklāt arī tajā nav nepieciešams konts un netiek veikta augšupielāde.</p>
+        <p>Bezmaksas transkripcija datorā ar uzdevumu rindu, runātāju norādēm, eksportu uz Word un PDF, YouTube saitēm un subtitriem reāllaikā. Pēc noklusējuma faili netiek augšupielādēti.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Lejupielādēt bezmaksas lietotni</a>
       </div>
 
       <h2>Jautājumi</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Vai mans audio tiek augšupielādēts?</h3><div class="faq-a"><p>Nē. Fails tiek lasīts šajā lapā un transkribēts jūsu pārlūkprogrammā. Vienīgā lejupielāde ir pats runas modelis no Hugging Face pirmajā lietošanas reizē.</p></div></article>
-        <article class="qa"><h3>Kāpēc tas ir lēnāks nekā darbvirsmas lietotne?</h3><div class="faq-a"><p>Pārlūkprogrammas cilnei ir ierobežota piekļuve jūsu procesoram un grafikas kartei. Darbvirsmas lietotne darbina pilnos Whisper modeļus pilnā ātrumā ar jebkura garuma failiem.</p></div></article>
-        <article class="qa"><h3>Kuri faili darbojas?</h3><div class="faq-a"><p>Vairums audio failu (MP3, WAV, M4A, OGG) un MP4 vai WebM video ar skaņu, līdz 10 minūtēm. Tas, ko pārlūkprogramma var atvērt, atšķiras; darbvirsmas lietotne atver gandrīz jebkuru formātu.</p></div></article>
-        <article class="qa"><h3>Vai modelis tiek saglabāts, un vai es varu to izdzēst?</h3><div class="faq-a"><p>Tas paliek šajā pārlūkprogrammā, tāpēc nākamajam failam nav nepieciešama lejupielāde. Noklikšķinot uz <strong>Noņemt lejupielādētos modeļus</strong> 2. solī, tas tiek izdzēsts; tāpat darbojas arī šīs vietnes datu notīrīšana pārlūkprogrammā.</p></div></article>
-        <article class="qa"><h3>Kuras pārlūkprogrammas?</h3><div class="faq-a"><p>Jaunākās Chrome, Edge, Firefox un Safari versijas darbina Small. Large modelim nepieciešams WebGPU: jaunākā Chrome vai Edge versija datorā. Tālrunī izmantojiet Small un īsu failu.</p></div></article>
+        <article class="qa"><h3>Vai mans audio tiek augšupielādēts?</h3><div class="faq-a"><p>Nē. Audio paliek pārlūkprogrammā. Tā lejupielādē modeli no Hugging Face un izpildvidi no jsDelivr.</p></div></article>
+        <article class="qa"><h3>Kad izmantot darbvirsmas lietotni?</h3><div class="faq-a"><p>Izmantojiet darbvirsmas lietotni garākiem ierakstiem, failu pakešapstrādei vai runātāju marķēšanai. Ātrums ir atkarīgs no modeļa un aparatūras.</p></div></article>
+        <article class="qa"><h3>Kuri faili darbojas?</h3><div class="faq-a"><p>Izmēģiniet MP3, WAV, M4A, OGG, MP4 vai WebM. Atbalstītie formāti ir atkarīgi no pārlūkprogrammas. Līdz 10 minūtēm datorā vai 5 minūtēm tālrunī.</p></div></article>
+        <article class="qa"><h3>Vai modelis tiek saglabāts, un vai es varu to izdzēst?</h3><div class="faq-a"><p>Pārlūkprogramma var saglabāt modeli kešatmiņā. 2. darbībā izvēlieties <strong>Noņemt lejupielādētos modeļus</strong> vai notīriet vietnes datus.</p></div></article>
+        <article class="qa"><h3>Kuras pārlūkprogrammas?</h3><div class="faq-a"><p>Mazais modelis izmanto WebAssembly. Lielajam ir nepieciešams WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -450,12 +450,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Šī pārlūkprogramma nevar nolasīt šī faila skaņu. Izmēģiniet MP3, WAV vai M4A, vai darbvirsmas lietotni.",
   "the worker stopped": "fona process apstājās",
   "Preparing the speech model…": "Sagatavo runas modeli…",
-  "This model is already in this browser: no download needed.": "Šis modelis jau ir šajā pārlūkprogrammā: lejupielāde nav nepieciešama.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "Modelis ({size}) tiek lejupielādēts vienreiz no Hugging Face, kad nospiežat Transkribēt, un pēc tam tas tiek saglabāts šajā pārlūkprogrammā.",
+  "This browser may have cached the model.": "Iespējams, šī pārlūkprogramma ir saglabājusi modeli kešatmiņā.",
+  "Download size for this model from Hugging Face: {size}.": "Šī modeļa lejupielādes lielums no Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Šī pārlūkprogramma nevar palaist runas modeli. Izmēģiniet jaunāko Chrome, Edge, Firefox vai Safari versiju, vai bezmaksas darbvirsmas lietotni."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

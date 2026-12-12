@@ -242,7 +242,7 @@
       "name": "Ar Whisper Transcriber Suite yra nemokama?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Taip. Ji licencijuota pagal BSD-3-Clause licenciją, be jokios prenumeratos ir mokesčio už minutes. Pats Whisper modelis atsisiunčiamas vieną kartą (apie 1-3 GB) pirmojo paleidimo metu; po to transkripcija veikia be interneto ryšio."
+        "text": "Taip. Programa nemokama ir platinama pagal BSD-3-Clause licenciją. Pirmą kartą naudodami programą atsisiųskite modelį, tada galėsite transkribuoti neprisijungę prie interneto."
       }
     },
     {
@@ -250,7 +250,7 @@
       "name": "Ar ji kur nors įkelia mano garso ar vaizdo įrašus?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ne, pagal numatytuosius nustatymus ne. Kiekviena numatytoji posistemė — faster-whisper, whisper.cpp, NVIDIA Parakeet — veikia lokaliai jūsų kompiuteryje. Dvi posistemės yra tik pasirenkamos (cloud_stt per Gemini API ir google_cloud_stt), ir abi lieka išjungtos, kol patys jų neįjungsite skiltyje Išplėstiniai nustatymai → Backend. Naudojimo statistika (be garso, be failų pavadinimų) pagal numatytuosius nustatymus yra įjungta ir gali būti išjungta skiltyje Žinynas > Naudojimo statistika, programa kartą per dieną tikrina GitHub, ar nėra naujos versijos, o Failas > Dirbti neprisijungus sustabdo bet kokį tinklo naudojimą."
+        "text": "Pagal numatytąsias nuostatas failai neįkeliami. Transkribuojant debesijoje siunčiamas garso įrašas. Failas → Dirbti neprisijungus blokuoja internetines funkcijas ir automatines užklausas."
       }
     },
     {
@@ -346,7 +346,7 @@
       "name": "Ar galiu visiškai neleisti programai pasiekti tinklo?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Taip. Failas > Dirbti neprisijungus sustabdo atnaujinimų tikrinimą, naudojimo statistiką, modelių atsisiuntimus ir nuotolinius DI teikėjus. Kol ši funkcija įjungta, lango apačioje esanti eilutė rodo, ar yra atviras ryšys, o „Patikrinti neprisijungus dabar“ rodo, kad bandomieji ryšiai yra atmetami. Kai ji išjungta, programa prie tinklo jungiasi tik dėl internetinių nustatymų paleidimo metu, kasdienio atnaujinimų tikrinimo, naudojimo statistikos (kurią galima išjungti skiltyje Žinynas > Naudojimo statistika) ir jūsų pradėtų atsisiuntimų."
+        "text": "Pasirinkus Failas → Dirbti neprisijungus, blokuojamos internetinės funkcijos ir automatinės patikros. Norėdami įsitikinti, pasirinkite Patikrinti neprisijungus dabar. Bendrinimas vietiniame tinkle gali likti įjungtas. Kai yra interneto ryšys, programa pagal numatytąsias nuostatas taip pat tikrina nuostatas bei naujinius ir siunčia naudojimo statistiką (Žinynas → Naudojimo statistika)."
       }
     },
     {
@@ -567,7 +567,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">Be diegimo</p>
           <h2 id="try-strip-title">Išbandykite naršyklėje</h2>
-          <p>Įmeskite garso ar vaizdo failą iki 10 minučių ir gaukite transkripciją. Nemokamai, be įkėlimo, be registracijos: Whisper veikia jūsų naršyklės skirtuke. Ilgesniems failams naudokite <a href="#download">kompiuterio programą</a>.</p>
+          <p>Nuvilkite čia iki 10 minučių trukmės failą (telefone iki 5 minučių). Ilgesniems failams naudokite <a href="#download">kompiuteriui skirtą programą</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/lt/try/">Išbandykite dabar<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -763,7 +763,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · Visos platformos</p>
           <h3>Dirbti neprisijungus: aiškiai matoma</h3>
-          <p>Vienas jungiklis meniu „Failas“ atjungia programą nuo tinklo. Eilutė lango apačioje nurodo, ar ryšys yra atidarytas, o <em>Patikrinti neprisijungus dabar</em> parodo, kaip atmetami bandomieji prisijungimai. Naudojimo statistika yra įjungta pagal numatytuosius nustatymus ir ją galima išjungti meniu „Žinynas“.</p>
+          <p>Pasirinkus Failas → Dirbti neprisijungus, blokuojamos internetinės funkcijos ir automatinės patikros. Norėdami įsitikinti, pasirinkite <em>Patikrinti neprisijungus dabar</em>. Bendrinimas vietiniame tinkle gali likti įjungtas.</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · Visos platformos</p>
@@ -900,7 +900,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Kaip tai veikia</p>
         <h2 id="how-title">Veikia jūsų kompiuteryje. <span class="h2-soft">Jūsų garsas lieka jame.</span></h2>
-        <p class="section-lede">Transkribavimas vyksta jūsų pačių kompiuteryje. Jūsų garsas įkeliamas tik tada, jei įjungiate vieną iš dviejų pasirenkamų debesijos variklių, o transkripcijos tekstas kompiuterį palieka tik tada, jei patys prijungiate nuotolinį DI modelį.</p>
+        <p class="section-lede">Pagal numatytąsias nuostatas kalba į tekstą verčiama jūsų kompiuteryje. Debesijos paslaugos gauna garso įrašą. Nuotolinės DI paslaugos gali gauti tekstą. Jei įjungsite transkripcijos bendrinimą, baigus užduotį tekstą galės gauti ir „webhook“.</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Animacija: laiko juosta virsta subtitrais su žodžių laiko žymomis, anglų kalbos subtitrais, sukurtais be interneto su „faster-whisper“, „whisper.cpp“ ar „Parakeet“, ir 14 transkripcijos formatų nereikalaujant paskyros." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -909,12 +909,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Užtempkite failą arba įklijuokite nuorodą</h3>
-          <p>Garso ar vaizdo failai iš disko arba bet kas, ką gali atsiųsti <code>yt-dlp</code>. „Tk“ sąsaja veikia pagrindiniame procese ir akimirksniu įtraukia užduotį į eilę.</p>
+          <p>Jei turite vieną failą, spustelėkite „Transkribuoti“. Jei turite kelis, nustatykite parinktis prieš nuvilkdami failus į langą. Nuorodoms naudokite <b>Atsisiųsti vaizdo įrašus</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>Vykdytojas laiko modelį atmintyje</h3>
-          <p>Kiekviena užduotis vykdoma atskirame ilgai veikiančiame pagalbiniame procese, kuris laiko „Whisper“ atmintyje ir perduoda eigą naujomis eilutėmis atskirtu JSON srautu — todėl langas niekada neužstringa.</p>
+          <p>Foninis procesas įkelia modelį ir lange rodo darbo eigą.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -936,7 +936,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Atsisiųsti · <span data-auto="version">v2.5.0</span> · išleista <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">Atsisiųskite. <span class="h2-soft">Transkribuokite šį vakarą.</span></h2>
-        <p class="section-lede">Viskas, ko reikia, jau yra programoje — privati Python vykdymo aplinka, ffmpeg, ffprobe ir yt-dlp. Tik pats kalbos modelis atsisiunčiamas vėliau (apie 1–3 GB, vieną kartą); po to transkribavimas veikia be interneto ryšio.</p>
+        <p class="section-lede">Kompiuteriams skirtuose paketuose yra Python, ffmpeg, ffprobe ir yt-dlp. Prieš dirbdami neprisijungę atsisiųskite kalbos atpažinimo modelį.</p>
       </header>
 
       <div class="dl-grid">
@@ -1049,8 +1049,8 @@ python gui.py</code></pre>
         <p class="section-lede">Turite kitų klausimų? Klauskite <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Ar Whisper Transcriber Suite yra nemokama?</h3><div class="faq-a"><p>Taip. Ji licencijuota pagal BSD-3-Clause licenciją, be jokios prenumeratos ir mokesčio už minutes. Pats Whisper modelis atsisiunčiamas vieną kartą (apie 1-3 GB) pirmojo paleidimo metu; po to transkripcija veikia be interneto ryšio.</p></div></article>
-        <article class="qa"><h3>Ar ji kur nors įkelia mano garso ar vaizdo įrašus?</h3><div class="faq-a"><p>Ne, pagal numatytuosius nustatymus — ne. Kiekviena numatytoji posistemė — faster-whisper, whisper.cpp, NVIDIA Parakeet — veikia vietiškai jūsų kompiuteryje. Dvi posistemės įjungiamos tik pasirinktinai (debesijos Gemini-API posistemė ir Google Cloud Speech-to-Text), ir abi lieka išjungtos, kol patys jų neįjungsite skiltyje Išplėstiniai nustatymai → Posistemė. Naudojimo statistika (be garso įrašų, be failų pavadinimų) pagal numatytuosius nustatymus yra įjungta ir gali būti išjungta pasirinkus Žinynas → Naudojimo statistika; programa kartą per dieną tikrina GitHub, ar nėra naujos versijos, o <b>Failas → Dirbti neprisijungus</b> sustabdo bet kokį tinklo naudojimą.</p></div></article>
+        <article class="qa"><h3>Ar Whisper Transcriber Suite yra nemokama?</h3><div class="faq-a"><p>Taip. Programa nemokama ir platinama pagal BSD-3-Clause licenciją. Pirmą kartą naudodami programą atsisiųskite modelį, tada galėsite transkribuoti neprisijungę prie interneto.</p></div></article>
+        <article class="qa"><h3>Ar ji kur nors įkelia mano garso ar vaizdo įrašus?</h3><div class="faq-a"><p>Pagal numatytąsias nuostatas failai neįkeliami. Transkribuojant debesijoje siunčiamas garso įrašas. <b>Failas → Dirbti neprisijungus</b> blokuoja internetines funkcijas ir automatines užklausas.</p></div></article>
         <article class="qa"><h3>Kokiose platformose ji veikia?</h3><div class="faq-a"><p>Windows, macOS ir Linux. Paskelbti atsisiuntimai yra Windows diegimo programa, Windows nešiojamasis ZIP paketas ir macOS DMG failas; Linux paleidžiama iš išeities kodo.</p></div></article>
         <article class="qa"><h3>Kokius transkripcijos formatus ji gali sukurti?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, taip pat oTranscribe, ELAN, InqScribe ir Express Scribe.</p></div></article>
         <article class="qa"><h3>Ar ji gali nurodyti, kas kalba?</h3><div class="faq-a"><p>Taip — pasirenkama kalbėtojų diarizacija („Atpažinti kalbėtojus“), su atskirų žodžių laiko žymomis ir laiko intervalų apkarpymu.</p></div></article>
@@ -1062,7 +1062,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Ar keli žmonės tame pačiame tinkle gali ja naudotis neįdiegdami jos kiekviename kompiuteryje?</h3><div class="faq-a"><p>Taip — Žiniatinklio / LAN prieigos režimas paverčia šį kompiuterį transkripcijos puslapiu, kuriuo gali naudotis kiti tinkle esantys įrenginiai.</p></div></article>
         <article class="qa"><h3>Kas naujo 2.3 versijoje?</h3><div class="faq-a"><p>Gaublio mygtuku virš skirtukų galima pakeisti sąsajos kalbą, o persų, arabų ir hebrajų kalbos dabar veikia ir macOS. Mac kompiuteriuose su M serijos lustais Whisper veikia GPU per Apple MLX. Baigtas transkripcijas galima išsaugoti kaip Obsidian užrašus arba išsiųsti į žiniatinklio sąsają, pavyzdžiui, n8n. Integruotas serveris saugiai tikrina atsisiunčiamas nuorodas ir lėtina neteisingų slaptažodžių bandymus. Atsisiunčiant niekada neperrašomas failas tokiu pačiu pavadinimu, Tiesiogiai subtitrai išlieka net programai užstrigus, o Groq pasiekiamas vienu spustelėjimu per <em>Išplėstiniai → AI</em>. Ištaisyta daugiau kaip 107 klaidos. 2.2 versijoje atsirado greito, subalansuoto arba tiksliausio atpažinimo parinktys, vienai kalbai išmokyti modeliai, prieiga telefonu naudojant QR kodą, iš dešinės į kairę rodoma Windows sąsaja ir <a href="/lt/try/">puslapis, kuriame galima transkribuoti trumpą failą naršyklėje</a>. 2.1 versijoje pridėta sąsaja 42 kalbomis, patikimas kalbėtojų žymėjimas ir saugesnis išsaugojimas. 2.0 versijoje pridėtas eilės apdorojimo greičio ir likusio laiko rodymas, subtitruotų vaizdo įrašų kūrimas iš nuorodos, transkripcijų išsaugojimas viename neprisijungus veikiančiame tinklalapyje, patikrinamas darbo neprisijungus režimas ir vertimas į anglų kalbą. Žr. <a href="#whats-new">2.3 versijos naujoves</a> ir <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">pakeitimų žurnalą</a>.</p></div></article>
         <article class="qa"><h3>Ar programa gali paversti vaizdo įrašo nuorodą vaizdo įrašu su subtitrais?</h3><div class="faq-a"><p>Taip. Skirtuke „Atsisiųsti vaizdo įrašus“ pažymėkite <b>Sukurti vaizdo įrašą su subtitrais</b>: programa atsisiunčia vaizdo įrašą, transkribuoja jį naudodama Whisper ir įrašo subtitrus į vaizdą su ffmpeg, sukurdama failą, pavadintą pagal vaizdo įrašą su <code>-subbed.mp4</code>. Atsisiųstas failas ir transkripcija yra išsaugomi, o esamas <code>-subbed.mp4</code> niekada neperrašomas.</p></div></article>
-        <article class="qa"><h3>Ar galiu visiškai neleisti programai pasiekti tinklo?</h3><div class="faq-a"><p>Taip. <b>Failas → Dirbti neprisijungus</b> sustabdo atnaujinimų tikrinimą, naudojimo statistiką, modelių atsisiuntimus ir nuotolinius DI teikėjus. Kol režimas įjungtas, lango apačioje esanti eilutė nurodo, ar yra atviras ryšys, o <em>Patikrinti neprisijungus dabar</em> rodo, kad bandomieji ryšiai yra atmetami. Jam esant išjungtam, programa su tinklu susisiekia tik dėl internetinių nustatymų paleidimo metu, kasdienio atnaujinimų tikrinimo, naudojimo statistikos (kurią galima išjungti pasirinkus Žinynas → Naudojimo statistika) ir jūsų pradėtų atsisiuntimų.</p></div></article>
+        <article class="qa"><h3>Ar galiu visiškai neleisti programai pasiekti tinklo?</h3><div class="faq-a"><p>Pasirinkus <b>Failas → Dirbti neprisijungus</b>, blokuojamos internetinės funkcijos ir automatinės patikros. Norėdami įsitikinti, pasirinkite <em>Patikrinti neprisijungus dabar</em>. Bendrinimas vietiniame tinkle gali likti įjungtas. Kai yra interneto ryšys, programa pagal numatytąsias nuostatas taip pat tikrina nuostatas bei naujinius ir siunčia naudojimo statistiką (Žinynas → Naudojimo statistika).</p></div></article>
         <article class="qa"><h3>Kaip susisiekti su projektu?</h3><div class="faq-a"><p>Pranešimai apie klaidas ir pageidavimai naujoms funkcijoms teikiami <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, klausimai — <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, o visa kita — el. paštu (adresas parodomas paprašius <a href="#contact">Kontaktų skiltyje</a>). Saugumo pranešimai teikiami per GitHub privačią pažeidžiamumų pranešimo sistemą.</p></div></article>
       </div>
     </div>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Libreng Online Audio Transcription, Walang Upload (Whisper)</title>
-<meta name="description" content="Mag-drop ng MP3, WAV, M4A o MP4 (hanggang 10 min) para sa transcript at SRT/VTT. Gumagana ang Whisper sa iyong browser, kaya hindi kailanman umaalis ang audio sa iyong device. Libre, walang pag-sign up.">
+<meta name="description" content="I-transcribe ang audio o video sa browser mo. Hindi kailangang mag-upload o magrehistro. Makakakuha ka ng teksto, SRT at VTT. Hanggang 10 minuto sa computer o 5 sa telepono.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Libreng Online Audio Transcription, Walang Upload (Whisper)">
-<meta property="og:description" content="Mag-drop ng MP3, WAV, M4A o MP4 (hanggang 10 min) para sa transcript at SRT/VTT. Gumagana ang Whisper sa iyong browser, kaya hindi kailanman umaalis ang audio sa iyong device. Libre, walang pag-sign up.">
+<meta property="og:description" content="I-transcribe ang audio o video sa browser mo. Hindi kailangang mag-upload o magrehistro. Makakakuha ka ng teksto, SRT at VTT. Hanggang 10 minuto sa computer o 5 sa telepono.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/fil/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="fil_PH">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Libreng Online Audio Transcription, Walang Upload (Whisper)">
-<meta name="twitter:description" content="Mag-drop ng MP3, WAV, M4A o MP4 (hanggang 10 min) para sa transcript at SRT/VTT. Gumagana ang Whisper sa iyong browser, kaya hindi kailanman umaalis ang audio sa iyong device. Libre, walang pag-sign up.">
+<meta name="twitter:description" content="I-transcribe ang audio o video sa browser mo. Hindi kailangang mag-upload o magrehistro. Makakakuha ka ng teksto, SRT at VTT. Hanggang 10 minuto sa computer o 5 sa telepono.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,7 +151,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Libreng online audio transcription nang walang upload: Gumagana ang Whisper sa loob ng iyong browser at ginagawang text, SRT at VTT ang isang MP3, WAV, M4A o video file na hanggang 10 minuto. Walang pag-sign up. Hindi kailanman umaalis ang audio sa iyong device.",
+      "description": "I-transcribe ang audio o video sa browser mo. Hindi kailangang mag-upload o magrehistro. Makakakuha ka ng teksto, SRT at VTT. Hanggang 10 minuto sa computer o 5 sa telepono.",
       "featureList": [
         "I-transcribe ang isang MP3, WAV, M4A, OGG o MP4 file na hanggang 10 minuto (5 sa isang telepono)",
         "Gumagana ang Whisper Small (250 MB) o Large v3 Turbo (730 MB, WebGPU) sa tab ng browser",
@@ -204,15 +204,15 @@
           "name": "Ina-upload ba ang aking audio?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Hindi. Binabasa ang file ng page na ito at tina-transcribe sa loob ng iyong browser. Ang tanging dina-download ay ang speech model mismo, mula sa Hugging Face, sa unang pagkakataon na gamitin mo ito."
+            "text": "Hindi. Nananatili ang audio sa browser mo. Dina-download nito ang modelo mula sa Hugging Face at ang runtime mula sa jsDelivr."
           }
         },
         {
           "@type": "Question",
-          "name": "Bakit mas mabagal ito kaysa sa desktop app?",
+          "name": "Kailan ko dapat gamitin ang desktop app?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Limitado ang access ng tab ng browser sa iyong processor at graphics card. Pinapatakbo ng desktop app ang mga buong Whisper model sa buong bilis, sa mga file na anumang haba."
+            "text": "Gamitin ang desktop app para sa mas mahahabang recording, sabay-sabay na pagproseso ng mga file o paglalagay ng label sa mga nagsasalita. Depende sa modelo at hardware ang bilis."
           }
         },
         {
@@ -220,7 +220,7 @@
           "name": "Aling mga file ang gumagana?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Karamihan sa mga audio file (MP3, WAV, M4A, OGG) at MP4 o WebM na video na may tunog, hanggang 10 minuto. Iba-iba ang kung ano ang mabubuksan ng browser; nabubuksan ng desktop app ang halos anumang format."
+            "text": "Subukan ang MP3, WAV, M4A, OGG, MP4 o WebM. Depende sa browser ang mga format na puwede. Hanggang 10 minuto sa computer o 5 sa telepono."
           }
         },
         {
@@ -228,7 +228,7 @@
           "name": "Pinapanatili ba ang model, at maaari ko ba itong tanggalin?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nananatili ito sa browser na ito, kaya walang kinakailangang download sa susunod na file. Tatanggalin ito gamit ang Alisin ang mga na-download na model, sa ilalim ng hakbang 2; magagawa rin ito sa pamamagitan ng pag-clear ng data ng site na ito sa browser."
+            "text": "Puwedeng i-cache ng browser ang modelo. Piliin ang Alisin ang mga na-download na model sa hakbang 2 o burahin ang data ng site."
           }
         },
         {
@@ -236,7 +236,7 @@
           "name": "Aling mga browser?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Gumagana sa Small ang mga kasalukuyang Chrome, Edge, Firefox at Safari. Kailangan ng Large ang WebGPU: kasalukuyang Chrome o Edge sa isang computer. Sa isang telepono, gamitin ang Small at isang maikling file."
+            "text": "Gumagamit ng WebAssembly ang maliit na modelo. Kailangan ng malaking modelo ang WebGPU."
           }
         }
       ]
@@ -323,9 +323,9 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/fil/">Home</a> › Subukan sa browser</nav>
     <article>
       <h1>I-transcribe ang audio sa text online, libre, nang walang upload</h1>
-      <p class="guide-lede">Isang libreng online na paraan upang gawing text ang isang MP3, nang walang pag-sign up at walang ii-install. Mag-drop ng audio o video file, at gagawing text ng Whisper ang pananalita mismong rito sa tab ng browser na ito. Pribado ito: dina-download nang minsan ang speech model at pinapatakbo sa iyong device, kaya hindi kailanman iniiwan ng iyong audio ang iyong device.</p>
+      <p class="guide-lede">I-transcribe ang audio o video sa browser mo. Hindi kailangang mag-upload o magrehistro. Makakakuha ka ng teksto, SRT at VTT.</p>
       <p class="guide-sub">MP3 sa text, WAV sa text, audio o video sa mga SRT at VTT na subtitle: isang page, lahat ay nasa iyong device.</p>
-      <p class="guide-sub">Hanggang 10 minuto bawat file (5 sa isang telepono). Para sa mga mas mahahabang file, maraming file nang sabay-sabay, mga speaker label at mas mabilis na resulta, gamitin ang <a href="/fil/#download">libreng desktop app</a>.</p>
+      <p class="guide-sub">Mag-drop dito ng file na hanggang 10 minuto ang haba (5 sa telepono). Para sa mas mahahabang file, gamitin ang <a href="/fil/#download">desktop app</a>.</p>
 
       <noscript><p class="try-err">Kailangan ng page na ito ng JavaScript upang patakbuhin ang speech model sa iyong browser.</p></noscript>
 
@@ -342,10 +342,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Piliin ang speech model at wika</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: mahusay, gumagana kahit saan (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: pinakamahusay na kalidad (730 MB, kailangan ng WebGPU)</label>
+            <label><input type="radio" name="model" value="small" checked> Maliit · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Malaki · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Kailangan ng Large ang WebGPU, na hindi inaalok ng browser na ito. Mayroon nito ang mga kasalukuyang Chrome at Edge sa isang computer.</p>
+          <p class="try-note" data-large-note hidden>Ang browser na ito ay walang WebGPU, na kailangan ng model na Large. Piliin ang Small.</p>
           <div class="try-row">
             <label>Wikang sinasalita sa file
               <select data-language>
@@ -369,7 +369,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Minsang dina-download ang model mula sa Hugging Face at pagkatapos ay pinapanatili sa browser na ito.</p>
+          <p class="try-note" data-model-info>Dina-download ng browser mo ang modelo mula sa Hugging Face at inilalagay ito sa cache kung may sapat na espasyo.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Alisin ang mga na-download na model</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Mukhang nasa mobile data o nasa data-saver mode ka. Malaki ang download ng model; mas mahusay ang Wi-Fi.</p>
         </section>
@@ -401,17 +401,17 @@
 
       <div class="guide-cta-box">
         <h2>Mas mahahabang file at mas mahusay na accuracy</h2>
-        <p>Pinapatakbo ng libreng desktop app ang malalaking Whisper model sa iyong computer: mga file na anumang haba, isang queue, mga speaker label, Word at PDF export, mga YouTube link at mga live na caption. Wala ring account at walang upload doon.</p>
+        <p>Libreng transkripsyon sa computer na may pila ng mga gawain, mga label para sa nagsasalita, pag-export sa Word at PDF, mga link sa YouTube at live na caption. Walang ina-upload bilang default.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>I-download ang libreng app</a>
       </div>
 
       <h2>Mga tanong</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Ina-upload ba ang aking audio?</h3><div class="faq-a"><p>Hindi. Binabasa ang file ng page na ito at tina-transcribe sa loob ng iyong browser. Ang tanging dina-download ay ang speech model mismo, mula sa Hugging Face, sa unang pagkakataon na gamitin mo ito.</p></div></article>
-        <article class="qa"><h3>Bakit mas mabagal ito kaysa sa desktop app?</h3><div class="faq-a"><p>Limitado ang access ng tab ng browser sa iyong processor at graphics card. Pinapatakbo ng desktop app ang mga buong Whisper model sa buong bilis, sa mga file na anumang haba.</p></div></article>
-        <article class="qa"><h3>Aling mga file ang gumagana?</h3><div class="faq-a"><p>Karamihan sa mga audio file (MP3, WAV, M4A, OGG) at MP4 o WebM na video na may tunog, hanggang 10 minuto. Iba-iba ang kung ano ang mabubuksan ng browser; nabubuksan ng desktop app ang halos anumang format.</p></div></article>
-        <article class="qa"><h3>Pinapanatili ba ang model, at maaari ko ba itong tanggalin?</h3><div class="faq-a"><p>Nananatili ito sa browser na ito, kaya walang kinakailangang download sa susunod na file. Tatanggalin ito ng <strong>Alisin ang mga na-download na model</strong>, sa ilalim ng hakbang 2; magagawa rin ito sa pamamagitan ng pag-clear ng data ng site na ito sa browser.</p></div></article>
-        <article class="qa"><h3>Aling mga browser?</h3><div class="faq-a"><p>Gumagana sa Small ang mga kasalukuyang Chrome, Edge, Firefox at Safari. Kailangan ng Large ang WebGPU: kasalukuyang Chrome o Edge sa isang computer. Sa isang telepono, gamitin ang Small at isang maikling file.</p></div></article>
+        <article class="qa"><h3>Ina-upload ba ang aking audio?</h3><div class="faq-a"><p>Hindi. Nananatili ang audio sa browser mo. Dina-download nito ang modelo mula sa Hugging Face at ang runtime mula sa jsDelivr.</p></div></article>
+        <article class="qa"><h3>Kailan ko dapat gamitin ang desktop app?</h3><div class="faq-a"><p>Gamitin ang desktop app para sa mas mahahabang recording, sabay-sabay na pagproseso ng mga file o paglalagay ng label sa mga nagsasalita. Depende sa modelo at hardware ang bilis.</p></div></article>
+        <article class="qa"><h3>Aling mga file ang gumagana?</h3><div class="faq-a"><p>Subukan ang MP3, WAV, M4A, OGG, MP4 o WebM. Depende sa browser ang mga format na puwede. Hanggang 10 minuto sa computer o 5 sa telepono.</p></div></article>
+        <article class="qa"><h3>Pinapanatili ba ang model, at maaari ko ba itong tanggalin?</h3><div class="faq-a"><p>Puwedeng i-cache ng browser ang modelo. Piliin ang <strong>Alisin ang mga na-download na model</strong> sa hakbang 2 o burahin ang data ng site.</p></div></article>
+        <article class="qa"><h3>Aling mga browser?</h3><div class="faq-a"><p>Gumagamit ng WebAssembly ang maliit na modelo. Kailangan ng malaking modelo ang WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -450,12 +450,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Hindi mabasa ng browser na ito ang tunog ng file na ito. Subukan ang isang MP3, WAV o M4A, o ang desktop app.",
   "the worker stopped": "huminto ang proseso sa background",
   "Preparing the speech model…": "Inihahanda ang speech model…",
-  "This model is already in this browser: no download needed.": "Nasa browser na ito na ang model na ito: walang kinakailangang download.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "Ang model ({size}) ay dina-download nang minsan mula sa Hugging Face kapag pinindot mo ang I-transcribe, pagkatapos ay pinapanatili sa browser na ito.",
+  "This browser may have cached the model.": "Posibleng nasa cache na ng browser na ito ang modelo.",
+  "Download size for this model from Hugging Face: {size}.": "Laki ng ida-download na modelo mula sa Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Hindi mapatakbo ng browser na ito ang speech model. Subukan ang kasalukuyang Chrome, Edge, Firefox o Safari, o ang libreng desktop app."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

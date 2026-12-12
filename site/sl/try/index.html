@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Brezplačna spletna transkripcija zvoka, brez nalaganja (Whisper)</title>
-<meta name="description" content="Povlecite MP3, WAV, M4A ali MP4 (do 10 min) za transkript in SRT/VTT. Whisper se izvaja v vašem brskalniku, zato zvok nikoli ne zapusti vaše naprave. Brezplačno, brez registracije.">
+<meta name="description" content="Prepišite zvočni ali videoposnetek v brskalniku brez nalaganja datotek ali registracije. Dobite besedilo ter datoteki SRT in VTT. Do 10 minut v računalniku ali 5 na telefonu.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Brezplačna spletna transkripcija zvoka, brez nalaganja (Whisper)">
-<meta property="og:description" content="Povlecite MP3, WAV, M4A ali MP4 (do 10 min) za transkript in SRT/VTT. Whisper se izvaja v vašem brskalniku, zato zvok nikoli ne zapusti vaše naprave. Brezplačno, brez registracije.">
+<meta property="og:description" content="Prepišite zvočni ali videoposnetek v brskalniku brez nalaganja datotek ali registracije. Dobite besedilo ter datoteki SRT in VTT. Do 10 minut v računalniku ali 5 na telefonu.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/sl/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="sl_SI">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Brezplačna spletna transkripcija zvoka, brez nalaganja (Whisper)">
-<meta name="twitter:description" content="Povlecite MP3, WAV, M4A ali MP4 (do 10 min) za transkript in SRT/VTT. Whisper se izvaja v vašem brskalniku, zato zvok nikoli ne zapusti vaše naprave. Brezplačno, brez registracije.">
+<meta name="twitter:description" content="Prepišite zvočni ali videoposnetek v brskalniku brez nalaganja datotek ali registracije. Dobite besedilo ter datoteki SRT in VTT. Do 10 minut v računalniku ali 5 na telefonu.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,7 +151,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Brezplačna spletna transkripcija zvoka brez nalaganja: Whisper se izvaja v vašem brskalniku in pretvori MP3, WAV, M4A ali video datoteko do 10 minut v besedilo, SRT in VTT. Brez registracije. Zvok nikoli ne zapusti vaše naprave.",
+      "description": "Prepišite zvočni ali videoposnetek v brskalniku brez nalaganja datotek ali registracije. Dobite besedilo ter datoteki SRT in VTT. Do 10 minut v računalniku ali 5 na telefonu.",
       "featureList": [
         "Prepiši datoteko MP3, WAV, M4A, OGG ali MP4 do 10 minut (5 na telefonu)",
         "Whisper Small (250 MB) ali Large v3 Turbo (730 MB, WebGPU) se izvaja v zavihku brskalnika",
@@ -204,15 +204,15 @@
           "name": "Ali se moj zvok naloži?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ne. Datoteko prebere ta stran in prepiše v vašem brskalniku. Edini prenos je sam govorni model s Hugging Face, ko ga prvič uporabite."
+            "text": "Ne. Zvok ostane v brskalniku. Ta prenese model s spletnega mesta Hugging Face in izvajalno okolje iz storitve jsDelivr."
           }
         },
         {
           "@type": "Question",
-          "name": "Zakaj je počasnejši od namizne aplikacije?",
+          "name": "Kdaj naj uporabim namizno aplikacijo?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Zavihek brskalnika ima omejen dostop do vašega procesorja in grafične kartice. Namizna aplikacija izvaja celotne modele Whisper pri polni hitrosti na datotekah katere koli dolžine."
+            "text": "Namizno aplikacijo uporabite za daljše posnetke, paketno obdelavo ali označevanje govorcev. Hitrost je odvisna od modela in strojne opreme."
           }
         },
         {
@@ -220,7 +220,7 @@
           "name": "Katere datoteke delujejo?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Večina zvočnih datotek (MP3, WAV, M4A, OGG) in video posnetkov MP4 ali WebM z zvokom, do 10 minut. Kaj lahko odpre brskalnik, se razlikuje; namizna aplikacija odpre skoraj vsak format."
+            "text": "Poskusite MP3, WAV, M4A, OGG, MP4 ali WebM. Podpora je odvisna od brskalnika. Do 10 minut v računalniku ali 5 na telefonu."
           }
         },
         {
@@ -228,7 +228,7 @@
           "name": "Ali se model ohrani in ali ga lahko izbrišem?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ostane v tem brskalniku, zato za naslednjo datoteko ni potreben prenos. Odstrani prenesene modele pod korakom 2 ga izbriše; to stori tudi brisanje podatkov tega mesta v brskalniku."
+            "text": "Brskalnik lahko model shrani v predpomnilnik. V 2. koraku izberite Odstrani prenesene modele ali počistite podatke spletnega mesta."
           }
         },
         {
@@ -236,7 +236,7 @@
           "name": "Kateri brskalniki?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Trenutni Chrome, Edge, Firefox in Safari izvajajo Small. Large potrebuje WebGPU: trenutni Chrome ali Edge v računalniku. V telefonu uporabite Small in kratko datoteko."
+            "text": "Mali model uporablja WebAssembly. Veliki potrebuje WebGPU."
           }
         }
       ]
@@ -323,9 +323,9 @@
     <nav class="crumbs" aria-label="Drobtinice"><a href="/sl/">Domov</a> › Poskusite v brskalniku</nav>
     <article>
       <h1>Prepiši zvok v besedilo na spletu, brezplačno, brez nalaganja</h1>
-      <p class="guide-lede">Brezplačen spletni način za pretvorbo MP3 v besedilo, brez registracije in brez namestitve. Povlecite zvočno ali video datoteko in Whisper pretvori govor v besedilo kar tukaj v tem zavihku brskalnika. Je zasebno: govorni model se prenese enkrat in se izvaja v vaši napravi, tako da zvok nikoli ne zapusti naprave.</p>
+      <p class="guide-lede">Prepišite zvočni ali videoposnetek v brskalniku brez nalaganja datotek ali registracije. Dobite besedilo ter datoteki SRT in VTT.</p>
       <p class="guide-sub">MP3 v besedilo, WAV v besedilo, zvok ali video v podnapise SRT in VTT: ena stran, vse v vaši napravi.</p>
-      <p class="guide-sub">Do 10 minut na datoteko (5 na telefonu). Za daljše datoteke, veliko datotek hkrati, oznake govornikov in veliko hitrejše rezultate uporabite <a href="/sl/#download">brezplačno namizno aplikacijo</a>.</p>
+      <p class="guide-sub">Sem spustite datoteko, dolgo do 10 minut (5 na telefonu). Za daljše datoteke uporabite <a href="/sl/#download">namizno aplikacijo</a>.</p>
 
       <noscript><p class="try-err">Ta stran potrebuje JavaScript za izvajanje govornega modela v vašem brskalniku.</p></noscript>
 
@@ -342,10 +342,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Izberite govorni model in jezik</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: dober, deluje povsod (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: najboljša kakovost (730 MB, potrebuje WebGPU)</label>
+            <label><input type="radio" name="model" value="small" checked> Mali · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Veliki · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Large potrebuje WebGPU, ki ga ta brskalnik ne ponuja. Trenutni Chrome in Edge v računalniku ga imata.</p>
+          <p class="try-note" data-large-note hidden>Ta brskalnik nima WebGPU, ki ga potrebuje model Large. Izberite Small.</p>
           <div class="try-row">
             <label>Jezik, ki se govori v datoteki
               <select data-language>
@@ -369,7 +369,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Model se enkrat prenese s Hugging Face in se nato shrani v tem brskalniku.</p>
+          <p class="try-note" data-model-info>Brskalnik prenese model s spletnega mesta Hugging Face in ga shrani v predpomnilnik, če je dovolj prostora.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Odstrani prenesene modele</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Zdi se, da uporabljate mobilne podatke ali način varčevanja s podatki. Prenos modela je velik; Wi-Fi je boljši.</p>
         </section>
@@ -401,17 +401,17 @@
 
       <div class="guide-cta-box">
         <h2>Daljše datoteke in boljša natančnost</h2>
-        <p>Brezplačna namizna aplikacija izvaja velike modele Whisper v vašem računalniku: datoteke katere koli dolžine, čakalna vrsta, oznake govornikov, izvoz v Word in PDF, povezave do YouTuba in podnapisi v živo. Tudi tam ni računa in nalaganja.</p>
+        <p>Brezplačen prepis v računalniku s čakalno vrsto, oznakami govorcev, izvozom v Word in PDF, povezavami do videoposnetkov na platformi YouTube in podnapisi v živo. Privzeto se datoteke ne nalagajo na strežnik.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Prenesi brezplačno aplikacijo</a>
       </div>
 
       <h2>Vprašanja</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Ali se moj zvok naloži?</h3><div class="faq-a"><p>Ne. Datoteko prebere ta stran in prepiše v vašem brskalniku. Edini prenos je sam govorni model s Hugging Face, ko ga prvič uporabite.</p></div></article>
-        <article class="qa"><h3>Zakaj je počasnejši od namizne aplikacije?</h3><div class="faq-a"><p>Zavihek brskalnika ima omejen dostop do vašega procesorja in grafične kartice. Namizna aplikacija izvaja celotne modele Whisper pri polni hitrosti na datotekah katere koli dolžine.</p></div></article>
-        <article class="qa"><h3>Katere datoteke delujejo?</h3><div class="faq-a"><p>Večina zvočnih datotek (MP3, WAV, M4A, OGG) in video posnetkov MP4 ali WebM z zvokom, do 10 minut. Kaj lahko odpre brskalnik, se razlikuje; namizna aplikacija odpre skoraj vsak format.</p></div></article>
-        <article class="qa"><h3>Ali se model ohrani in ali ga lahko izbrišem?</h3><div class="faq-a"><p>Ostane v tem brskalniku, zato za naslednjo datoteko ni potreben prenos. <strong>Odstrani prenesene modele</strong> pod korakom 2 ga izbriše; to stori tudi brisanje podatkov tega mesta v brskalniku.</p></div></article>
-        <article class="qa"><h3>Kateri brskalniki?</h3><div class="faq-a"><p>Trenutni Chrome, Edge, Firefox in Safari izvajajo Small. Large potrebuje WebGPU: trenutni Chrome ali Edge v računalniku. V telefonu uporabite Small in kratko datoteko.</p></div></article>
+        <article class="qa"><h3>Ali se moj zvok naloži?</h3><div class="faq-a"><p>Ne. Zvok ostane v brskalniku. Ta prenese model s spletnega mesta Hugging Face in izvajalno okolje iz storitve jsDelivr.</p></div></article>
+        <article class="qa"><h3>Kdaj naj uporabim namizno aplikacijo?</h3><div class="faq-a"><p>Namizno aplikacijo uporabite za daljše posnetke, paketno obdelavo ali označevanje govorcev. Hitrost je odvisna od modela in strojne opreme.</p></div></article>
+        <article class="qa"><h3>Katere datoteke delujejo?</h3><div class="faq-a"><p>Poskusite MP3, WAV, M4A, OGG, MP4 ali WebM. Podpora je odvisna od brskalnika. Do 10 minut v računalniku ali 5 na telefonu.</p></div></article>
+        <article class="qa"><h3>Ali se model ohrani in ali ga lahko izbrišem?</h3><div class="faq-a"><p>Brskalnik lahko model shrani v predpomnilnik. V 2. koraku izberite <strong>Odstrani prenesene modele</strong> ali počistite podatke spletnega mesta.</p></div></article>
+        <article class="qa"><h3>Kateri brskalniki?</h3><div class="faq-a"><p>Mali model uporablja WebAssembly. Veliki potrebuje WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -450,12 +450,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Ta brskalnik ne more prebrati zvoka te datoteke. Poskusite z MP3, WAV ali M4A ali pa z namizno aplikacijo.",
   "the worker stopped": "proces v ozadju se je ustavil",
   "Preparing the speech model…": "Priprava govornega modela…",
-  "This model is already in this browser: no download needed.": "Ta model je že v tem brskalniku: prenos ni potreben.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "Model ({size}) se enkrat prenese s Hugging Face, ko pritisnete Prepiši, in se nato shrani v tem brskalniku.",
+  "This browser may have cached the model.": "Ta brskalnik je morda shranil model v predpomnilnik.",
+  "Download size for this model from Hugging Face: {size}.": "Velikost modela za prenos s spletnega mesta Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Ta brskalnik ne more izvajati govornega modela. Poskusite s trenutnim Chromom, Edgeom, Firefoxom ali Safarijem ali z brezplačno namizno aplikacijo."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

@@ -258,7 +258,7 @@
       <h1>Cómo convertir un video a subtítulos SRT gratis</h1>
       <p class="guide-sub">Una aplicación de escritorio gratuita que se instala una sola vez (Windows, macOS, Linux). Whisper, el modelo de reconocimiento de voz integrado, se ejecuta en tu ordenador, por lo que con los motores predeterminados tu video no se sube a ninguna parte.</p>
       <p class="guide-lede">Para convertir un video a subtítulos SRT, abre la pestaña Transcribir, arrastra un archivo de video o audio, comprueba que SRT esté marcado en Configuración avanzada y pulsa Transcribir. Whisper guardará el SRT, el formato habitual de subtítulos, junto al archivo original, listo para un reproductor, un editor o para subirlo a la red. Si se trata de un enlace, consulta la <a href="/es/youtube-to-text/">guía de YouTube</a>.</p>
-      <aside class="try-box"><p><b>¿Sin instalar?</b> <a href="/es/try/">Pruébalo en tu navegador</a>: una página gratuita que transcribe un archivo corto (hasta 10 minutos) en tu dispositivo, sin subir nada y sin registrarte. La aplicación de abajo se encarga de los archivos más largos.</p></aside>
+      <aside class="try-box"><p><b>¿Sin instalar nada?</b> <a href="/es/try/">Pruébalo en tu navegador</a> gratis, sin subir archivos ni registrarte. Hasta 10 minutos en un ordenador o 5 en un móvil.</p></aside>
       <div class="guide-cta">
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Descargar la aplicación gratuita</a>
       </div>
@@ -268,21 +268,21 @@
 
       <h2>1. Crear el SRT</h2>
       <ol class="guide-steps">
-        <li><b>Abre la pestaña Transcribir</b> y arrastra tu archivo de video o audio a la ventana, o haz clic en <b>Examinar archivos...</b>. Puedes elegir varios archivos a la vez.</li>
+        <li><b>Abre la pestaña Transcribir.</b> Si solo tienes un archivo, suéltalo aquí o usa <b>Examinar archivos...</b>. Para procesar varios a la vez, elige el idioma, el intervalo de tiempo y los formatos antes de añadirlos.</li>
         <li><b>Elige el idioma</b>, o deja <b>Auto</b> para detectarlo. Elegirlo tú mismo es más rápido y puede ser más preciso en clips cortos o con ruido. Al lado, <b>Precisión</b> elige el modelo: <b>Rápido</b> para un borrador veloz, <b>Equilibrado</b>, o <b>Mejor</b> para el resultado más cuidadoso (más lento). Un modelo que elijas en <b>Configuración avanzada</b> aparece como <b>Personalizado</b> y no se toca.</li>
         <li><b>Opcional:</b> abre <b>Más opciones</b> y rellena <b>Intervalo de tiempo</b> (H:MM:SS) para transcribir solo una parte del archivo.</li>
-        <li><b>Elige los formatos de subtítulos.</b> Haz clic en <b>Configuración avanzada…</b> y busca <b>Formatos de salida</b>. La opción predeterminada es SRT y JSON. Marca <b>VTT</b> (el formato de subtítulos web) para video web, o <b>ASS (subtítulos con estilo / karaoke)</b> si vas a darles estilo en un editor. Todos los formatos marcados se crearán para cada tarea. Mantén marcado JSON: es un archivo JSON que la aplicación usa para abrir el visor de transcripciones.</li>
+        <li><b>Revisa los Formatos de salida</b> en <b>Configuración avanzada…</b>. En una instalación nueva, la aplicación guarda archivos <b>SRT</b>, JSON y TXT. Tras una actualización, comprueba que TXT esté marcado. Añade <b>VTT</b> para videos en la web o <b>ASS</b> para karaoke. Deja JSON marcado para el visor.</li>
         <li><b>Opcional:</b> en <b>Más opciones</b>, marca <b>Marcas de tiempo por palabra</b> para guardar un inicio y un final de cada palabra; los archivos son más grandes. Tus subtítulos SRT siguen segmentos completos, uno por cada tramo de habla. Las marcas de las palabras las usan VTT y ASS para resaltar al estilo karaoke.</li>
-        <li><b>Haz clic en Transcribir.</b> Sigue la tarea en la pestaña <b>Cola de transcripción</b>. El archivo de subtítulos se guarda junto al original con el mismo nombre y una nueva extensión; por ejemplo, talk.mp4 se convierte en talk.srt, y la tarjeta <b>Último resultado</b> ofrece un botón <b>Abrir</b> para cada archivo.</li>
+        <li><b>Para un solo archivo, haz clic en Transcribir.</b> Si tienes varios, suéltalos o selecciónalos y confirma la selección. Se añaden automáticamente a la cola. Sigue el progreso en <b>Cola de transcripción</b>. En <b>Último resultado</b>, haz clic en <b>Abrir</b> para abrir el SRT.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Pestaña «Transcribir»: zona para soltar, selectores de «Idioma» y «Precisión», «Más opciones»" width="1180" height="668" loading="lazy" decoding="async">
-        <figcaption>La pestaña «Transcribir»: elige el idioma y un nivel de «Precisión», y haz clic en «Transcribir».</figcaption>
+        <figcaption>Para un solo archivo, elige el idioma y la precisión y haz clic en Transcribir.</figcaption>
       </figure>
 
       <h2>Subtítulos en otro idioma</h2>
       <div class="guide-body">
-        <p>Para obtener subtítulos en inglés a partir de habla en otro idioma, abre <b>Más opciones</b> y marca <b>Salida: traducción al inglés</b>; los archivos reciben un nombre con .en-translated. Está desactivado por defecto y no funciona con todos los motores o modelos. Para otros idiomas, una pestaña opcional de Herramientas de IA en el visor de transcripciones puede escribir un SRT bilingüe cuando configures su capa de IA (un modelo local que instalas, o un proveedor en línea que elijas); está desactivada por defecto.</p>
+        <p>Para traducir el contenido de un enlace, primero descárgalo y luego transcribe el archivo guardado. Para obtener subtítulos en inglés a partir de habla en otro idioma, abre <b>Más opciones</b> y marca <b>Salida: traducción al inglés</b>; los archivos reciben un nombre con .en-translated. Está desactivado por defecto y no funciona con todos los motores o modelos. Para otros idiomas, una pestaña opcional de Herramientas de IA en el visor de transcripciones puede escribir un SRT bilingüe cuando configures su capa de IA (un modelo local que instalas, o un proveedor en línea que elijas); está desactivada por defecto.</p>
       </div>
       <h2>2. Corregirlo (opcional)</h2>
       <div class="guide-body">
@@ -305,7 +305,7 @@
       <div class="faq-list">
         <article class="qa"><h3>¿Qué formatos de subtítulos genera?</h3><div class="faq-a"><p>SRT, VTT y ASS, además de TSV, TXT, JSON, LRC, Markdown, DOCX y PDF, y los formatos de oTranscribe, ELAN, InqScribe y Express Scribe.</p></div></article>
         <article class="qa"><h3>¿Cómo añado el SRT a YouTube o a un editor de video?</h3><div class="faq-a"><p>Sube o importa el .srt como archivo de subtítulos. La aplicación lo guarda junto a tu video, con el mismo nombre y la terminación .srt.</p></div></article>
-        <article class="qa"><h3>¿Se sube mi video?</h3><div class="faq-a"><p>No, con los motores predeterminados no. Existen dos motores en la nube, pero permanecen desactivados hasta que los enciendas tú mismo, y <b>Archivo → Trabajar sin conexión</b> detiene cualquier uso de la red.</p></div></article>
+        <article class="qa"><h3>¿Se sube mi video?</h3><div class="faq-a"><p>Por defecto, no se suben archivos. La transcripción en la nube envía el audio. <b>Archivo → Trabajar sin conexión</b> bloquea las funciones en línea y las solicitudes automáticas.</p></div></article>
       </div>
 
       <h2>Más guías</h2>

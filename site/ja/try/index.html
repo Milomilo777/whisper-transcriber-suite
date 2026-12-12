@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>無料オンライン音声文字起こし、アップロード不要 (Whisper)</title>
-<meta name="description" content="文字起こしやSRT/VTTの作成には、MP3、WAV、M4A、またはMP4（最大10分）をドロップしてください。Whisperはブラウザで実行されるため、音声がデバイスの外部に送信されることはありません。無料で登録は不要です。">
+<meta name="description" content="ブラウザで音声や動画を文字起こし。アップロードも登録も不要です。テキスト、SRT、VTT で出力できます。パソコンでは最長 10 分、スマートフォンでは最長 5 分です。">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="無料オンライン音声文字起こし、アップロード不要 (Whisper)">
-<meta property="og:description" content="文字起こしやSRT/VTTの作成には、MP3、WAV、M4A、またはMP4（最大10分）をドロップしてください。Whisperはブラウザで実行されるため、音声がデバイスの外部に送信されることはありません。無料で登録は不要です。">
+<meta property="og:description" content="ブラウザで音声や動画を文字起こし。アップロードも登録も不要です。テキスト、SRT、VTT で出力できます。パソコンでは最長 10 分、スマートフォンでは最長 5 分です。">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ja/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="無料オンライン音声文字起こし、アップロード不要 (Whisper)">
-<meta name="twitter:description" content="文字起こしやSRT/VTTの作成には、MP3、WAV、M4A、またはMP4（最大10分）をドロップしてください。Whisperはブラウザで実行されるため、音声がデバイスの外部に送信されることはありません。無料で登録は不要です。">
+<meta name="twitter:description" content="ブラウザで音声や動画を文字起こし。アップロードも登録も不要です。テキスト、SRT、VTT で出力できます。パソコンでは最長 10 分、スマートフォンでは最長 5 分です。">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -149,7 +149,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "アップロード不要の無料オンライン音声文字起こし：Whisperがブラウザ内で実行され、最大10分のMP3、WAV、M4A、または動画ファイルをテキスト、SRT、VTTに変換します。登録は不要です。音声がデバイスの外部に送信されることはありません。",
+      "description": "ブラウザで音声や動画を文字起こし。アップロードも登録も不要です。テキスト、SRT、VTT で出力できます。パソコンでは最長 10 分、スマートフォンでは最長 5 分です。",
       "featureList": [
         "最大10分（スマートフォンでは5分）のMP3、WAV、M4A、OGG、またはMP4ファイルの文字起こし",
         "Whisper Small（250 MB）またはLarge v3 Turbo（730 MB、WebGPU）がブラウザのタブ内で実行されます",
@@ -202,15 +202,15 @@
           "name": "音声はアップロードされますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "いいえ。ファイルはこのページで読み込まれ、ブラウザ内で文字起こしされます。初回のみ、Hugging Faceから音声モデル自体がダウンロードされます。"
+            "text": "いいえ。音声はブラウザ内に留まります。ブラウザは Hugging Face からモデルを、jsDelivr から実行環境をダウンロードします。"
           }
         },
         {
           "@type": "Question",
-          "name": "なぜデスクトップアプリより遅いのですか？",
+          "name": "デスクトップ版はどんなときに使うとよいですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "ブラウザのタブでは、プロセッサとグラフィックカードへのアクセスが制限されているためです。デスクトップアプリでは、あらゆる長さのファイルに対してWhisperのフルモデルがフルスピードで実行されます。"
+            "text": "長時間の録音、複数ファイルの一括処理、話者ラベルの追加にはデスクトップ版をお使いください。処理速度はモデルとハードウェアによって異なります。"
           }
         },
         {
@@ -218,7 +218,7 @@
           "name": "どのファイルが使えますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "最大10分までの、ほとんどの音声ファイル（MP3、WAV、M4A、OGG）および音声付きのMP4またはWebM動画です。ブラウザで開ける形式は異なりますが、デスクトップアプリではほぼすべての形式を開くことができます。"
+            "text": "MP3、WAV、M4A、OGG、MP4、WebM をお試しください。対応形式はブラウザによって異なります。パソコンでは最長 10 分、スマートフォンでは最長 5 分です。"
           }
         },
         {
@@ -226,7 +226,7 @@
           "name": "モデルは保存されますか？削除はできますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "このブラウザに保存されるため、次のファイルではダウンロードは不要です。ステップ2の下にある「ダウンロードしたモデルを削除」で削除できます。ブラウザでこのサイトのデータを消去しても削除されます。"
+            "text": "ブラウザがモデルをキャッシュすることがあります。手順 2 でダウンロードしたモデルを削除を選ぶか、サイトデータを消去してください。"
           }
         },
         {
@@ -234,7 +234,7 @@
           "name": "どのブラウザが対応していますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "最新のChrome、Edge、Firefox、SafariでSmallが動きます。LargeはWebGPUが必要です：パソコンの最新のChromeまたはEdge。スマートフォンではSmallと短いファイルを使用してください。"
+            "text": "小型モデルは WebAssembly を使用します。大型モデルには WebGPU が必要です。"
           }
         }
       ]
@@ -321,9 +321,9 @@
     <nav class="crumbs" aria-label="パンくずリスト"><a href="/ja/">ホーム</a> › ブラウザで試す</nav>
     <article>
       <h1>無料のオンライン音声文字起こし、アップロード不要</h1>
-      <p class="guide-lede">MP3をテキストに変換する無料のオンラインツールです。登録やインストールの必要はありません。音声や動画ファイルをドロップするだけで、Whisperがこのブラウザタブ内で音声をテキストに変換します。プライバシーは保護されています：音声モデルは一度ダウンロードされ、デバイス上で実行されるため、音声が外部に送信されることはありません。</p>
+      <p class="guide-lede">ブラウザで音声や動画を文字起こし。アップロードも登録も不要です。テキスト、SRT、VTT で出力できます。</p>
       <p class="guide-sub">MP3からテキストへ、WAVからテキストへ、音声または動画をSRTやVTT字幕へ：このページだけで、すべてお使いのデバイス上で完了します。</p>
-      <p class="guide-sub">1ファイルにつき最大10分（スマートフォンでは5分）。さらに長いファイル、複数のファイルの一括処理、話者のラベル付け、高速な結果が必要な場合は、<a href="/ja/#download">無料のデスクトップアプリ</a>をご利用ください。</p>
+      <p class="guide-sub">10分以内（スマートフォンでは5分以内）のファイルをここにドロップしてください。それより長いファイルには<a href="/ja/#download">デスクトップアプリ</a>をお使いください。</p>
 
       <noscript><p class="try-err">ブラウザで音声モデルを実行するには、このページでJavaScriptを有効にする必要があります。</p></noscript>
 
@@ -340,10 +340,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. 音声モデルと言語を選択</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: 高品質、どこでも動作（250 MB）</label>
-            <label><input type="radio" name="model" value="large"> Large: 最高品質（730 MB、WebGPUが必要）</label>
+            <label><input type="radio" name="model" value="small" checked> 小型 · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> 大型 · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>LargeにはWebGPUが必要ですが、このブラウザは対応していません。パソコンの最新のChromeおよびEdgeには搭載されています。</p>
+          <p class="try-note" data-large-note hidden>このブラウザはLargeモデルに必要なWebGPUに対応していません。Smallを選択してください。</p>
           <div class="try-row">
             <label>ファイルで話されている言語
               <select data-language>
@@ -367,7 +367,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>モデルはHugging Faceから一度だけダウンロードされ、その後はこのブラウザに保存されます。</p>
+          <p class="try-note" data-model-info>ブラウザは Hugging Face からモデルをダウンロードし、空き容量があればキャッシュに保存します。</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>ダウンロードしたモデルを削除</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>モバイルデータ通信またはデータセーバーモードを使用しているようです。モデルのダウンロードには大きなデータ通信が必要なため、Wi-Fi環境をおすすめします。</p>
         </section>
@@ -399,17 +399,17 @@
 
       <div class="guide-cta-box">
         <h2>より長いファイルと高い精度</h2>
-        <p>無料のデスクトップアプリなら、パソコン上でWhisperのLargeモデルを実行できます：無制限の長さ、キュー機能、話者ラベル、WordおよびPDFへのエクスポート、YouTubeリンク、ライブ字幕に対応。アカウントもアップロードも不要です。</p>
+        <p>パソコンで使える無料の文字起こしアプリ。処理キュー、話者ラベル、Word と PDF への出力、YouTube リンク、リアルタイム字幕に対応。初期設定ではファイルをアップロードしません。</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>無料アプリをダウンロード</a>
       </div>
 
       <h2>よくある質問</h2>
       <div class="faq-list">
-        <article class="qa"><h3>音声はアップロードされますか？</h3><div class="faq-a"><p>いいえ。ファイルはこのページで読み込まれ、ブラウザ内で文字起こしされます。初回のみ、Hugging Faceから音声モデル自体がダウンロードされます。</p></div></article>
-        <article class="qa"><h3>なぜデスクトップアプリより遅いのですか？</h3><div class="faq-a"><p>ブラウザのタブでは、プロセッサとグラフィックカードへのアクセスが制限されているためです。デスクトップアプリでは、あらゆる長さのファイルに対してWhisperのフルモデルがフルスピードで実行されます。</p></div></article>
-        <article class="qa"><h3>どのファイルが使えますか？</h3><div class="faq-a"><p>最大10分までの、ほとんどの音声ファイル（MP3、WAV、M4A、OGG）および音声付きのMP4またはWebM動画です。ブラウザで開ける形式は異なりますが、デスクトップアプリではほぼすべての形式を開くことができます。</p></div></article>
-        <article class="qa"><h3>モデルは保存されますか？削除はできますか？</h3><div class="faq-a"><p>このブラウザに保存されるため、次のファイルではダウンロードは不要です。ステップ2の下にある<strong>ダウンロードしたモデルを削除</strong>で削除できます。ブラウザでこのサイトのデータを消去しても削除されます。</p></div></article>
-        <article class="qa"><h3>どのブラウザが対応していますか？</h3><div class="faq-a"><p>最新のChrome、Edge、Firefox、SafariでSmallが動きます。LargeはWebGPUが必要です：パソコンの最新のChromeまたはEdge。スマートフォンではSmallと短いファイルを使用してください。</p></div></article>
+        <article class="qa"><h3>音声はアップロードされますか？</h3><div class="faq-a"><p>いいえ。音声はブラウザ内に留まります。ブラウザは Hugging Face からモデルを、jsDelivr から実行環境をダウンロードします。</p></div></article>
+        <article class="qa"><h3>デスクトップ版はどんなときに使うとよいですか？</h3><div class="faq-a"><p>長時間の録音、複数ファイルの一括処理、話者ラベルの追加にはデスクトップ版をお使いください。処理速度はモデルとハードウェアによって異なります。</p></div></article>
+        <article class="qa"><h3>どのファイルが使えますか？</h3><div class="faq-a"><p>MP3、WAV、M4A、OGG、MP4、WebM をお試しください。対応形式はブラウザによって異なります。パソコンでは最長 10 分、スマートフォンでは最長 5 分です。</p></div></article>
+        <article class="qa"><h3>モデルは保存されますか？削除はできますか？</h3><div class="faq-a"><p>ブラウザがモデルをキャッシュすることがあります。手順 2 で<strong>ダウンロードしたモデルを削除</strong>を選ぶか、サイトデータを消去してください。</p></div></article>
+        <article class="qa"><h3>どのブラウザが対応していますか？</h3><div class="faq-a"><p>小型モデルは WebAssembly を使用します。大型モデルには WebGPU が必要です。</p></div></article>
       </div>
     </article>
   </div>
@@ -448,12 +448,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "このブラウザはこのファイルの音声を読み込むことができません。MP3、WAV、M4A、またはデスクトップアプリをお試しください。",
   "the worker stopped": "バックグラウンドプロセスが停止しました",
   "Preparing the speech model…": "音声モデルを準備しています…",
-  "This model is already in this browser: no download needed.": "このモデルはすでにこのブラウザにあります：ダウンロードは不要です。",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "モデル（{size}）は「文字起こし」を押したときにHugging Faceから一度だけダウンロードされ、その後はこのブラウザに保存されます。",
+  "This browser may have cached the model.": "このブラウザにモデルがキャッシュされている可能性があります。",
+  "Download size for this model from Hugging Face: {size}.": "このモデルを Hugging Face からダウンロードする際のサイズは {size} です。",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "このブラウザでは音声モデルを実行できません。最新のChrome、Edge、Firefox、Safari、または無料のデスクトップアプリをお試しください。"
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

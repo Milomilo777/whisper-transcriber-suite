@@ -240,7 +240,7 @@
       "name": "Whisper Transcriber Suite 是免费的吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "是的。它采用 BSD-3-Clause 许可，无需订阅，也没有按分钟计费。Whisper 模型本身会在首次启动时下载一次（约 1-3 GB）；此后，转录无需互联网连接即可工作。"
+        "text": "是的。本应用采用 BSD-3-Clause 许可证，可免费使用。首次使用时下载模型，之后即可离线转录。"
       }
     },
     {
@@ -248,7 +248,7 @@
       "name": "它会把我的音频或视频上传到任何地方吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "默认情况下不会。每个默认后端——faster-whisper、whisper.cpp、NVIDIA Parakeet——都在您的机器上本地运行。两个后端仅在选择加入时启用（通过 Gemini API 的 cloud_stt 和 google_cloud_stt），并且两者都保持关闭，直到您自己在 Advanced settings → Backend 中开启它们。使用统计（不含音频和文件名）默认开启，可在 Help > Usage statistics 下关闭；应用每天检查一次 GitHub 以获取新版本；File > Work offline 会停止所有网络使用。"
+        "text": "默认不上传文件。使用云端转录时会发送音频。选择文件 → 离线工作可禁用联网功能并阻止自动请求。"
       }
     },
     {
@@ -344,7 +344,7 @@
       "name": "我可以让应用完全断开网络吗？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "可以。File > Work offline 会停止更新检查、使用统计、模型下载和远程 AI 提供商。当它开启时，窗口底部的一行会显示连接是否打开，并且 Verify offline 现在会显示测试连接被拒绝。当它关闭时，应用仅在启动时为其在线设置、每日更新检查、使用统计（可在 Help > Usage statistics 下关闭）以及您开始的下载联系网络。"
+        "text": "选择文件 → 离线工作会阻止在线功能和自动检查。选择立即验证离线状态即可确认。局域网共享可以保持开启。联网时，应用默认还会检查设置和更新，并发送使用统计数据(帮助 → 使用统计)。"
       }
     },
     {
@@ -565,7 +565,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">无需安装</p>
           <h2 id="try-strip-title">在浏览器中试用</h2>
-          <p>放入最长 10 分钟的音频或视频文件，即可得到转录文本。免费，无需上传，无需注册：Whisper 就在你的浏览器标签页里运行。更长的文件请使用<a href="#download">桌面应用</a>。</p>
+          <p>将时长不超过 10 分钟的文件拖放到此处（手机上限为 5 分钟）。如需处理更长的文件，请使用<a href="#download">桌面应用</a>。</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/zh-cn/try/">立即试用<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -761,7 +761,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · 全平台</p>
           <h3>离线工作，一目了然</h3>
-          <p>文件下的一个开关可使应用保持离线状态。窗口底部的一行文字会显示连接是否已打开，并且<em>立即验证离线状态</em>会显示测试连接被拒绝。默认情况下会收集使用统计信息，可以在帮助下将其关闭。</p>
+          <p>选择文件 → 离线工作会阻止在线功能和自动检查。选择<em>立即验证离线状态</em>即可确认。局域网共享可以保持开启。</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · 全平台</p>
@@ -898,7 +898,7 @@
       <header class="section-head sr">
         <p class="eyebrow">工作原理</p>
         <h2 id="how-title">在您的电脑上运行。<span class="h2-soft">您的音频文件将保留在本地。</span></h2>
-        <p class="section-lede">转录在您自己的电脑上运行。只有在您开启两个可选的云引擎之一时，音频才会上传；只有在您自行连接远程 AI 模型时，转录文本才会发出。</p>
+        <p class="section-lede">默认情况下，转录在你的电脑上完成。云端引擎会收到音频。远程 AI 服务可能会收到文本。如果你启用了转录文本共享，任务完成时 Webhook 也可能会收到文本。</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="动画：时间轴变为逐词时间轴字幕，展示使用 faster-whisper、whisper.cpp 或 Parakeet 离线生成的英文字幕，以及无需账号的 14 种转录格式。" width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -907,12 +907,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>拖入文件，或粘贴链接</h3>
-          <p>来自磁盘的音频或视频，或任何 <code>yt-dlp</code> 可以获取的内容。Tk 界面在主进程中运行并立即将任务加入队列。</p>
+          <p>只有一个文件时，点击“转录”。有多个文件时，请先设置选项，再将文件拖入窗口。处理链接时，请使用<b>下载视频</b>。</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>工作进程持有模型</h3>
-          <p>每个任务都在其专属的长期工作进程中运行，该进程将 Whisper 保留在内存中，并通过换行符分隔的 JSON 流式传回进度——因此窗口绝不会卡死。</p>
+          <p>后台进程会加载模型，并在窗口中显示处理进度。</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -934,7 +934,7 @@
       <header class="section-head sr">
         <p class="eyebrow">下载 · <span data-auto="version">v2.5.0</span> · 发布于 <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">立即下载。<span class="h2-soft">今晚就开始转录。</span></h2>
-        <p class="section-lede">所有必需组件均已打包——私密的 Python 运行时、ffmpeg、ffprobe 和 yt-dlp。只有语音模型本身会在之后下载（约 1–3 GB，仅需一次）；此后，无需互联网连接即可进行转录。</p>
+        <p class="section-lede">桌面版安装包包含 Python、ffmpeg、ffprobe 和 yt-dlp。请在脱机工作前下载语音识别模型。</p>
       </header>
 
       <div class="dl-grid">
@@ -1047,8 +1047,8 @@ python gui.py</code></pre>
         <p class="section-lede">还有其他问题？在 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a> 中提问。</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Whisper Transcriber Suite 是免费的吗？</h3><div class="faq-a"><p>是的。它采用 BSD-3-Clause 许可，无需订阅，也没有按分钟计费。Whisper 模型本身会在首次启动时下载一次（约 1-3 GB）；此后，转录无需互联网连接即可工作。</p></div></article>
-        <article class="qa"><h3>它会把我的音频或视频上传到任何地方吗？</h3><div class="faq-a"><p>默认情况下不会。每个默认后端 —— faster-whisper、whisper.cpp、NVIDIA Parakeet —— 都在你的本机上运行。两个后端是可选的（云端 Gemini-API 后端和 Google Cloud Speech-to-Text），在你自行在“高级” → “后端”中启用之前，它们都会保持关闭。使用情况统计（不含音频和文件名）默认开启，可在“帮助” → “使用情况统计”下关闭；应用每天检查一次 GitHub 以获取新版本，而 <b>文件 → 离线工作</b> 会停止所有网络使用。</p></div></article>
+        <article class="qa"><h3>Whisper Transcriber Suite 是免费的吗？</h3><div class="faq-a"><p>是的。本应用采用 BSD-3-Clause 许可证，可免费使用。首次使用时下载模型，之后即可离线转录。</p></div></article>
+        <article class="qa"><h3>它会把我的音频或视频上传到任何地方吗？</h3><div class="faq-a"><p>默认不上传文件。使用云端转录时会发送音频。选择<b>文件 → 离线工作</b>可禁用联网功能并阻止自动请求。</p></div></article>
         <article class="qa"><h3>它可以在哪些平台上运行？</h3><div class="faq-a"><p>Windows、macOS 和 Linux。已发布的下载包括 Windows 安装程序、Windows 便携版 ZIP 和 macOS DMG；Linux 从源码运行。</p></div></article>
         <article class="qa"><h3>它可以生成哪些转录格式？</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>，以及 oTranscribe、ELAN、InqScribe 和 Express Scribe。</p></div></article>
         <article class="qa"><h3>它可以标记谁在说话吗？</h3><div class="faq-a"><p>是 —— 可选的说话人分离（“识别说话人”），带有逐词时间戳和时间范围裁剪。</p></div></article>
@@ -1060,7 +1060,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>同一网络上的几个人能否在不将其安装到每台机器上的情况下使用它？</h3><div class="faq-a"><p>是 —— Web/局域网访问模式可将此设备变为一个转录页面，供网络上的其他设备使用。</p></div></article>
         <article class="qa"><h3>2.3 版本有哪些新功能？</h3><div class="faq-a"><p>标签页上方新增地球图标按钮，可切换界面语言。波斯语、阿拉伯语和希伯来语现在也能在 macOS 上使用。在搭载 M 系列芯片的 Mac 上，Whisper 可通过 Apple 的 MLX 使用 GPU 运行。完成的转录文本可以保存为 Obsidian 笔记，或发送到 n8n 等 webhook。内置服务器会检查下载链接的安全性，并在密码输入错误时延缓重试。下载不会覆盖同名文件，实时字幕在程序崩溃后仍可保留，还能在<em>高级 → AI</em>中一键使用 Groq。修复了超过 107 个错误。2.2 版本带来了快速、均衡或最佳准确度选项、针对单一语言训练的模型、通过 QR 码使用手机访问、Windows 上从右向左显示的窗口，以及<a href="/zh-cn/try/">可直接在浏览器中转录短文件的网页</a>。2.1 版本新增了 42 种界面语言、可靠的说话人标记和更安全的保存方式；2.0 版本新增了队列处理速度和剩余时间显示、通过链接制作带字幕视频、将转录文本保存为单个离线网页、可检查是否生效的离线工作模式，以及翻译成英语的功能。查看<a href="#whats-new">2.3 版本新功能</a>和<a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">更新日志</a>。</p></div></article>
         <article class="qa"><h3>它可以把视频链接变成带字幕的视频吗？</h3><div class="faq-a"><p>是。在“下载视频”选项卡上，勾选 <b>生成字幕视频</b>：应用下载视频，使用 Whisper 进行转录，并用 ffmpeg 将字幕烧录进去，生成一个以视频命名的文件，扩展名为 <code>-subbed.mp4</code>。下载的文件和转录文本会被保留，且永远不会替换已有的 <code>-subbed.mp4</code>。</p></div></article>
-        <article class="qa"><h3>我可以让应用完全断开网络吗？</h3><div class="faq-a"><p>是。<b>文件 → 离线工作</b> 会停止更新检查、使用情况统计、模型下载和远程 AI 提供商。开启此功能时，窗口底部会显示当前是否建立了连接，而 <em>立即验证离线状态</em> 会显示测试连接被拒绝的情况。关闭此功能时，应用仅在启动时获取在线设置、进行每日更新检查、收集使用情况统计（可在“帮助” → “使用情况统计”下关闭）以及你主动发起下载时连接网络。</p></div></article>
+        <article class="qa"><h3>我可以让应用完全断开网络吗？</h3><div class="faq-a"><p>选择<b>文件 → 离线工作</b>会阻止在线功能和自动检查。选择<em>立即验证离线状态</em>即可确认。局域网共享可以保持开启。联网时，应用默认还会检查设置和更新，并发送使用统计数据(帮助 → 使用统计)。</p></div></article>
         <article class="qa"><h3>我该如何联系该项目？</h3><div class="faq-a"><p>Bug 和功能请求请提交至 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>，问题请发至 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>，其他事宜请通过电子邮件联系（地址可在 <a href="#contact">联系部分</a> 中按需查看）。安全报告请通过 GitHub 的私有漏洞报告渠道提交。</p></div></article>
       </div>
     </div>

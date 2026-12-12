@@ -258,7 +258,7 @@
       <h1>Cara menukar video kepada sari kata SRT secara percuma</h1>
       <p class="guide-sub">Aplikasi desktop percuma yang anda pasang sekali (Windows, macOS, Linux). Whisper, model pengecaman pertuturan di dalamnya, berjalan pada komputer anda, jadi dengan enjin lalai video anda tidak dimuat naik.</p>
       <p class="guide-lede">Untuk menukar video kepada sari kata SRT, buka tab Transkripsi, masukkan fail video atau audio, pastikan SRT ditanda di bawah Tetapan lanjutan dan tekan Transkripsi. Whisper menulis SRT, format fail sari kata biasa, bersebelahan dengan fail asal, sedia untuk pemain, editor atau muat naik. Untuk pautan, lihat <a href="/ms/youtube-to-text/">panduan YouTube</a>.</p>
-      <aside class="try-box"><p><b>Tidak mahu memasang?</b> <a href="/ms/try/">Cuba dalam pelayar anda</a>: halaman percuma yang mentranskripsi fail pendek (sehingga 10 minit) pada peranti anda, tanpa muat naik dan tanpa daftar. Aplikasi di bawah mengendalikan fail yang lebih panjang.</p></aside>
+      <aside class="try-box"><p><b>Tanpa pemasangan?</b> <a href="/ms/try/">Cuba dalam pelayar anda</a> secara percuma tanpa memuat naik fail atau mendaftar. Sehingga 10 minit pada komputer atau 5 minit pada telefon.</p></aside>
       <div class="guide-cta">
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Muat turun aplikasi percuma</a>
       </div>
@@ -268,21 +268,21 @@
 
       <h2>1. Cipta SRT</h2>
       <ol class="guide-steps">
-        <li><b>Buka tab Transkripsi</b> dan seret fail video atau audio anda ke tetingkap, atau klik <b>Layari fail...</b>. Anda boleh memilih beberapa fail sekaligus.</li>
+        <li><b>Buka tab Transkripsi.</b> Untuk satu fail, lepaskannya di sini atau gunakan <b>Layari fail...</b>. Untuk beberapa fail serentak, tetapkan bahasa, julat masa dan format sebelum menambah fail.</li>
         <li><b>Tetapkan Bahasa</b>, atau biarkan <b>Automatik</b> untuk mengesannya. Memilih sendiri lebih pantas dan boleh lebih tepat untuk klip yang pendek atau bising. Di sebelahnya, <b>Ketepatan</b> memilih model: <b>Pantas</b> untuk draf cepat, <b>Seimbang</b>, atau <b>Terbaik</b> untuk hasil yang paling teliti (lebih perlahan). Model yang anda pilih dalam <b>Tetapan lanjutan</b> dipaparkan sebagai <b>Tersuai</b> dan tidak diusik.</li>
         <li><b>Pilihan:</b> buka <b>Lebih banyak pilihan</b> dan isi <b>Julat masa</b> (H:MM:SS) untuk mentranskripsi sebahagian fail sahaja.</li>
-        <li><b>Pilih format sari kata.</b> Klik <b>Tetapan lanjutan…</b> dan cari <b>Format output</b>. SRT bersama JSON ialah lalai. Tanda <b>VTT</b> (format sari kata web) untuk video web, atau <b>ASS (sari kata bergaya / karaoke)</b> jika anda menggayakan sari kata dalam editor. Setiap format yang ditanda akan ditulis untuk setiap tugas. Biarkan JSON ditanda: ia adalah fail JSON yang digunakan aplikasi untuk membuka pelihat transkrip.</li>
+        <li><b>Semak Format output</b> dalam <b>Tetapan lanjutan…</b>. Selepas pemasangan baharu, aplikasi menyimpan fail <b>SRT</b>, JSON dan TXT. Selepas naik taraf, pastikan TXT ditandakan. Tambahkan <b>VTT</b> untuk video web atau <b>ASS</b> untuk karaoke. Biarkan JSON ditandakan untuk pemapar transkrip.</li>
         <li><b>Pilihan:</b> di bawah <b>Lebih banyak pilihan</b>, tandakan <b>Cap masa setiap perkataan</b> untuk menyimpan masa mula dan tamat bagi setiap perkataan; fail menjadi lebih besar. Isyarat SRT anda masih mengikut keseluruhan segmen, satu isyarat bagi setiap segmen pertuturan. Masa perkataan digunakan oleh VTT dan ASS untuk penyerlahan gaya karaoke.</li>
-        <li><b>Klik Transkripsi.</b> Ikuti tugas dalam tab <b>Baris Gilir Transkripsi</b>. Fail sari kata akan berada di sebelah fail asal anda dengan nama yang sama dan sambungan baharu, contohnya talk.mp4 menjadi talk.srt, dan kad <b>Hasil terakhir</b> mempunyai butang <b>Buka</b> untuk setiap fail.</li>
+        <li><b>Untuk satu fail, klik Transkripsi.</b> Untuk beberapa fail, lepaskan fail di sini atau pilih fail dan sahkan pilihan. Fail akan masuk ke baris gilir secara automatik. Pantau kemajuan dalam <b>Baris Gilir Transkripsi</b>. Klik <b>Buka</b> dalam <b>Hasil terakhir</b> untuk membuka fail SRT.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Tab “Transkripsi”: kawasan seret dan lepas, pilihan “Bahasa” dan “Ketepatan”, “Lebih banyak pilihan”" width="1180" height="668" loading="lazy" decoding="async">
-        <figcaption>Tab “Transkripsi”: pilih bahasa dan tahap “Ketepatan”, kemudian klik “Transkripsi”.</figcaption>
+        <figcaption>Untuk satu fail, pilih bahasa dan tahap ketepatan, kemudian klik Transkripsi.</figcaption>
       </figure>
 
       <h2>Sari kata dalam bahasa lain</h2>
       <div class="guide-body">
-        <p>Untuk sari kata bahasa Inggeris daripada pertuturan bukan bahasa Inggeris, buka <b>Lebih banyak pilihan</b> dan tandakan <b>Output: terjemahan bahasa Inggeris</b>; fail mendapat nama .en-translated. Ia dimatikan secara lalai dan tidak berfungsi dengan setiap enjin atau model. Untuk bahasa lain, tab Alat AI pilihan dalam pemapar transkrip boleh menulis SRT dwibahasa setelah anda menyediakan lapisan AI-nya (model tempatan yang anda pasang, atau penyedia dalam talian pilihan anda); ia dimatikan secara lalai.</p>
+        <p>Untuk menterjemah kandungan pautan, muat turun kandungan itu dahulu, kemudian transkripsikan fail yang disimpan. Untuk sari kata bahasa Inggeris daripada pertuturan bukan bahasa Inggeris, buka <b>Lebih banyak pilihan</b> dan tandakan <b>Output: terjemahan bahasa Inggeris</b>; fail mendapat nama .en-translated. Ia dimatikan secara lalai dan tidak berfungsi dengan setiap enjin atau model. Untuk bahasa lain, tab Alat AI pilihan dalam pemapar transkrip boleh menulis SRT dwibahasa setelah anda menyediakan lapisan AI-nya (model tempatan yang anda pasang, atau penyedia dalam talian pilihan anda); ia dimatikan secara lalai.</p>
       </div>
       <h2>2. Betulkan ia (pilihan)</h2>
       <div class="guide-body">
@@ -305,7 +305,7 @@
       <div class="faq-list">
         <article class="qa"><h3>Format sari kata manakah yang ia tulis?</h3><div class="faq-a"><p>SRT, VTT dan ASS, serta TSV, TXT, JSON, LRC, Markdown, DOCX dan PDF, dan format oTranscribe, ELAN, InqScribe dan Express Scribe.</p></div></article>
         <article class="qa"><h3>Bagaimana saya menambah SRT ke YouTube atau editor video?</h3><div class="faq-a"><p>Muat naik atau import .srt sebagai fail sari kata (kapsyen). Aplikasi menulisnya di sebelah video anda, dengan nama yang sama dan berakhir dengan .srt.</p></div></article>
-        <article class="qa"><h3>Adakah video saya dimuat naik?</h3><div class="faq-a"><p>Tidak, bukan dengan enjin lalai. Terdapat dua enjin awan tetapi kekal dimatikan sehingga anda menghidupkannya sendiri, dan <b>Fail → Kerja luar talian</b> menghentikan semua penggunaan rangkaian.</p></div></article>
+        <article class="qa"><h3>Adakah video saya dimuat naik?</h3><div class="faq-a"><p>Secara lalai, fail tidak dimuat naik. Transkripsi awan menghantar audio. <b>Fail → Kerja luar talian</b> menyekat ciri dalam talian dan permintaan automatik.</p></div></article>
       </div>
 
       <h2>Lagi panduan</h2>

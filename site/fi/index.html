@@ -242,7 +242,7 @@
       "name": "Onko Whisper Transcriber Suite ilmainen?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Kyllä. Se on BSD-3-Clause-lisensoitu ilman tilausmaksua tai minuuttiveloitusta. Itse Whisper-malli ladataan kerran (noin 1-3 GB) ensimmäisellä käynnistyskerralla; sen jälkeen litterointi toimii ilman internetyhteyttä."
+        "text": "Kyllä. Sovellus on maksuton ja julkaistu BSD-3-Clause-lisenssillä. Lataa malli ensimmäisellä käyttökerralla ja litteroi sen jälkeen ilman verkkoyhteyttä."
       }
     },
     {
@@ -250,7 +250,7 @@
       "name": "Lähettääkö se ääntäni tai videotani minnekään?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ei, ei oletusarvoisesti. Jokainen oletustaustajärjestelmä — faster-whisper, whisper.cpp, NVIDIA Parakeet — toimii paikallisesti koneellasi. Kaksi taustajärjestelmää vaatii erillisen käyttöönoton (cloud_stt Gemini API:n kautta ja google_cloud_stt), ja molemmat pysyvät poissa päältä, kunnes kytket ne itse päälle kohdassa Lisäasetukset → Backend. Käyttötilastot (ei ääntä, ei tiedostonimiä) ovat oletuksena päällä ja ne voi poistaa käytöstä kohdasta Ohje > Käyttötilastot, sovellus tarkistaa GitHubista kerran päivässä uuden version saatavuuden, ja Tiedosto > Työskentele offline pysäyttää kaiken verkon käytön."
+        "text": "Oletuksena ääni- tai videotiedostoja ei lähetetä palvelimelle. Pilvilitteroinnissa ääni lähetetään palveluun. Tiedosto → Työskentele offline estää verkkotoiminnot ja automaattiset pyynnöt."
       }
     },
     {
@@ -346,7 +346,7 @@
       "name": "Voinko pitää sovelluksen kokonaan erossa verkosta?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Kyllä. Tiedosto > Työskentele offline estää päivitystarkistukset, käyttötilastot, mallien lataukset ja ulkoiset tekoälypalvelut. Tilan ollessa päällä ikkunan alalaidassa oleva rivi kertoo, onko yhteys auki, ja Varmista offline-tila nyt osoittaa testiyhteyksien tulevan hylätyiksi. Kun tila on pois päältä, sovellus käyttää verkkoa ainoastaan verkkoasetustensa noutamiseen käynnistyksen yhteydessä, kerran päivässä tapahtuvaan päivitystarkistukseen, käyttötilastoihin (jotka voi poistaa käytöstä kohdasta Ohje > Käyttötilastot) sekä itse aloittamiisi latauksiin."
+        "text": "Tiedosto → Työskentele offline estää verkkotoiminnot ja automaattiset tarkistukset. Varmista asia valitsemalla Varmista offline-tila nyt. Jakaminen lähiverkossa voi jäädä käyttöön. Kun verkkoyhteys on käytössä, sovellus tarkistaa oletuksena myös asetukset ja päivitykset ja lähettää käyttötilastoja (Ohje → Käyttötilastot)."
       }
     },
     {
@@ -567,7 +567,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">Ei asennusta</p>
           <h2 id="try-strip-title">Kokeile selaimessa</h2>
-          <p>Pudota sisään enintään 10 minuutin ääni- tai videotiedosto ja saat litteroinnin. Ilmainen, ei latausta palvelimelle, ei rekisteröitymistä: Whisper toimii selainvälilehdessäsi. Pidemmille tiedostoille käytä <a href="#download">työpöytäsovellusta</a>.</p>
+          <p>Pudota tähän enintään 10 minuutin tiedosto (puhelimella 5 minuuttia). Käytä pidempiin tiedostoihin <a href="#download">työpöytäsovellusta</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/fi/try/">Kokeile nyt<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -763,7 +763,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · Kaikki alustat</p>
           <h3>Työskentele offline, tehty näkyväksi</h3>
-          <p>Yksi kytkin Tiedosto-valikossa pitää sovelluksen erossa verkosta. Ikkunan alareunassa oleva rivi kertoo, onko yhteys auki, ja <em>Varmista offline-tila nyt</em> näyttää testiyhteyksien hylkäämisen. Käyttötilastot ovat oletuksena käytössä, ja ne voidaan poistaa käytöstä Ohje-valikosta.</p>
+          <p>Tiedosto → Työskentele offline estää verkkotoiminnot ja automaattiset tarkistukset. Varmista asia valitsemalla <em>Varmista offline-tila nyt</em>. Jakaminen lähiverkossa voi jäädä käyttöön.</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · Kaikki alustat</p>
@@ -900,7 +900,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Miten se toimii</p>
         <h2 id="how-title">Toimii omalla tietokoneellasi. <span class="h2-soft">Äänesi pysyy siellä.</span></h2>
-        <p class="section-lede">Litterointi suoritetaan omalla tietokoneellasi. Äänesi lähetetään verkkoon vain, jos otat käyttöön toisen kahdesta valinnaisesta pilvimoottorista, ja litteroitu teksti poistuu laitteeltasi vain, jos liität etätekoälymallin itse.</p>
+        <p class="section-lede">Oletuksena litterointi tapahtuu omalla tietokoneellasi. Pilvipalvelut vastaanottavat äänen. Etäpalvelimilla toimivat tekoälypalvelut voivat vastaanottaa tekstiä. Jos otat litteroinnin jakamisen käyttöön, myös webhook voi vastaanottaa tekstin työn valmistuessa.</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Animaatio: aikajanasta tulee sanakohtaisesti ajoitettuja tekstityksiä, offline-tilassa faster-whisper-, whisper.cpp- tai Parakeet-moottorilla tuotettuja englanninkielisiä tekstityksiä sekä 14 litterointimuotoa ilman käyttäjätiliä." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -909,12 +909,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Pudota tiedosto tai liitä linkki</h3>
-          <p>Ääni- tai videotiedosto levyltä tai mitä tahansa, mitä <code>yt-dlp</code> voi noutaa. Tk-käyttöliittymä toimii pääprosessissa ja asettaa työn jonoon välittömästi.</p>
+          <p>Jos tiedostoja on yksi, napsauta ”Litteroi”. Jos niitä on useita, valitse asetukset ennen kuin pudotat tiedostot ikkunaan. Käytä linkkeihin toimintoa <b>Lataa videoita</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>Työprosessi pitää mallin muistissa</h3>
-          <p>Jokainen työ suoritetaan omassa pitkäikäisessä aliprosessissaan, joka pitää Whisperin muistissa ja välittää edistymistiedot rivinvaihdoin eroteltuna JSON-datana — joten ikkuna ei koskaan jumiudu.</p>
+          <p>Taustaprosessi lataa mallin ja näyttää työn etenemisen ikkunassa.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -936,7 +936,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Lataa · <span data-auto="version">v2.5.0</span> · julkaistu <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">Lataa. <span class="h2-soft">Litteroi jo tänä iltana.</span></h2>
-        <p class="section-lede">Kaikki tarvittava tulee mukana — oma Python-ajoympäristö, ffmpeg, ffprobe ja yt-dlp. Vain itse puhemalli ladataan myöhemmin (noin 1–3 GB, kerran); tämän jälkeen litterointi toimii ilman internetyhteyttä.</p>
+        <p class="section-lede">Työpöytäversion paketit sisältävät Pythonin sekä ffmpeg-, ffprobe- ja yt-dlp-työkalut. Lataa puheentunnistusmalli ennen offline-työskentelyä.</p>
       </header>
 
       <div class="dl-grid">
@@ -1049,8 +1049,8 @@ python gui.py</code></pre>
         <p class="section-lede">Mielessä jotain muuta? Kysy osiossa <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Onko Whisper Transcriber Suite ilmainen?</h3><div class="faq-a"><p>Kyllä. Se on BSD-3-Clause-lisensoitu ilman tilausmaksua tai minuuttiveloitusta. Itse Whisper-malli ladataan kerran (noin 1-3 GB) ensimmäisellä käynnistyskerralla; sen jälkeen litterointi toimii ilman internetyhteyttä.</p></div></article>
-        <article class="qa"><h3>Lähettääkö se ääntäni tai videotani minnekään?</h3><div class="faq-a"><p>Ei oletusarvoisesti. Kaikki oletustaustajärjestelmät — faster-whisper, whisper.cpp, NVIDIA Parakeet — toimivat paikallisesti omalla koneellasi. Kaksi taustajärjestelmää vaatii erillisen käyttöönoton (pilvipohjainen Gemini-API-taustajärjestelmä ja Google Cloud Speech-to-Text), ja molemmat pysyvät pois päältä, kunnes otat ne itse käyttöön kohdassa Lisäasetukset → Taustajärjestelmä. Käyttötilastot (ei ääntä, ei tiedostonimiä) ovat oletuksena päällä, ja ne voi poistaa käytöstä kohdassa Ohje → Käyttötilastot. Sovellus tarkistaa GitHubista uuden version kerran päivässä, ja <b>Tiedosto → Työskentele offline</b> estää kaiken verkon käytön.</p></div></article>
+        <article class="qa"><h3>Onko Whisper Transcriber Suite ilmainen?</h3><div class="faq-a"><p>Kyllä. Sovellus on maksuton ja julkaistu BSD-3-Clause-lisenssillä. Lataa malli ensimmäisellä käyttökerralla ja litteroi sen jälkeen ilman verkkoyhteyttä.</p></div></article>
+        <article class="qa"><h3>Lähettääkö se ääntäni tai videotani minnekään?</h3><div class="faq-a"><p>Oletuksena ääni- tai videotiedostoja ei lähetetä palvelimelle. Pilvilitteroinnissa ääni lähetetään palveluun. <b>Tiedosto → Työskentele offline</b> estää verkkotoiminnot ja automaattiset pyynnöt.</p></div></article>
         <article class="qa"><h3>Millä alustoilla se toimii?</h3><div class="faq-a"><p>Windows, macOS ja Linux. Julkaistut lataukset ovat Windows-asennusohjelma, siirrettävä Windows ZIP -paketti ja macOS DMG; Linux toimii lähdekoodista.</p></div></article>
         <article class="qa"><h3>Mitä litterointimuotoja se voi tuottaa?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, sekä oTranscribe, ELAN, InqScribe ja Express Scribe.</p></div></article>
         <article class="qa"><h3>Voiko se merkitä, kuka puhuu?</h3><div class="faq-a"><p>Kyllä — valinnainen puhujien erottelu ("Tunnista puhujat"), sanakohtaiset aikaleimat ja aikavälin rajaus.</p></div></article>
@@ -1062,7 +1062,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Voivatko useat samassa verkossa olevat käyttää sitä asentamatta sitä jokaiseen koneeseen?</h3><div class="faq-a"><p>Kyllä — Verkko- / LAN-käyttötila muuttaa tämän koneen litterointisivuksi, jota muut verkon laitteet voivat käyttää.</p></div></article>
         <article class="qa"><h3>Mitä uutta versiossa 2.3 on?</h3><div class="faq-a"><p>Välilehtien yläpuolella olevalla maapallopainikkeella voi vaihtaa käyttöliittymän kieltä. Myös persia, arabia ja heprea toimivat nyt macOS-järjestelmässä. M-sarjan siruilla varustetuissa Mac-tietokoneissa Whisper käyttää GPU:ta Applen MLX:n kautta. Valmiit litteroinnit voi tallentaa Obsidian-muistiinpanoiksi tai lähettää webhook-osoitteeseen, kuten n8n:ään. Sisäänrakennettu palvelin suojaa latauslinkeiltä, jotka osoittavat turvattomiin kohteisiin, ja hidastaa toistuvia vääriä salasanayrityksiä. Lataukset eivät koskaan korvaa samannimisiä tiedostoja, reaaliaikaiset tekstitykset säilyvät kaatumisen jälkeen, ja Groq on vain yhden napsautuksen päässä kohdassa <em>Lisäasetukset → AI</em>. Yli 107 virhettä on korjattu. Versio 2.2 toi Nopea-, Tasapainoinen- ja Paras-tarkkuustasot, yhdelle kielelle koulutetut mallit, puhelinkäytön QR-koodilla, oikealta vasemmalle toimivan ikkunan Windows-järjestelmään ja <a href="/fi/try/">sivun, jolla voi litteroida lyhyen tiedoston selaimessa</a>. Versio 2.1 toi käyttöliittymän 42 kielellä, luotettavat puhujatunnisteet ja turvallisemman tallennuksen. Versio 2.0 toi jonon nopeuden ja jäljellä olevan ajan näytön, tekstitetyt videot linkistä, litteroinnit yhtenä ilman verkkoyhteyttä toimivana verkkosivuna, tarkistettavan Offline-tilan ja käännöksen englanniksi. Katso <a href="#whats-new">Mitä uutta versiossa 2.3 on?</a> ja <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">muutosloki</a>.</p></div></article>
         <article class="qa"><h3>Voiko se muuttaa videolinkin tekstitetyksi videoksi?</h3><div class="faq-a"><p>Kyllä. Valitse Lataa videoita -välilehdellä <b>Tee tekstitetty video</b>: sovellus lataa videon, litteroi sen Whisperillä ja polttaa tekstityksen kuvaan ffmpeg-työkalulla, jolloin syntyy videon mukaan nimetty tiedosto, jossa on <code>-subbed.mp4</code>. Ladattu tiedosto ja litterointi säilytetään, eikä olemassa olevaa tiedostoa <code>-subbed.mp4</code> koskaan korvata.</p></div></article>
-        <article class="qa"><h3>Voinko pitää sovelluksen kokonaan erossa verkosta?</h3><div class="faq-a"><p>Kyllä. <b>Tiedosto → Työskentele offline</b> pysäyttää päivitysten tarkistamisen, käyttötilastot, mallien lataukset ja etätekoälypalvelut. Sen ollessa päällä ikkunan alareunassa oleva rivi ilmoittaa, onko yhteys auki, ja <em>Varmista offline-tila nyt</em> näyttää testiyhteyksien tulevan hylätyiksi. Kun tila on pois päältä, sovellus ottaa yhteyden verkkoon ainoastaan käynnistyksen verkkoasetuksia, päivittäistä päivitystarkistusta, käyttötilastoja (jotka voi ottaa pois päältä kohdasta Ohje → Käyttötilastot) ja itse käynnistämiäsi latauksia varten.</p></div></article>
+        <article class="qa"><h3>Voinko pitää sovelluksen kokonaan erossa verkosta?</h3><div class="faq-a"><p><b>Tiedosto → Työskentele offline</b> estää verkkotoiminnot ja automaattiset tarkistukset. Varmista asia valitsemalla <em>Varmista offline-tila nyt</em>. Jakaminen lähiverkossa voi jäädä käyttöön. Kun verkkoyhteys on käytössä, sovellus tarkistaa oletuksena myös asetukset ja päivitykset ja lähettää käyttötilastoja (Ohje → Käyttötilastot).</p></div></article>
         <article class="qa"><h3>Miten voin ottaa yhteyttä projektiin?</h3><div class="faq-a"><p>Virheilmoitukset ja ominaisuuspyynnöt kuuluvat osioon <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, kysymykset osioon <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> ja kaikki muu sähköpostiin (osoite näytetään pyydettäessä <a href="#contact">Yhteystiedot-osiossa</a>). Tietoturvaraportit toimitetaan GitHubin yksityisen haavoittuvuusraportoinnin kautta.</p></div></article>
       </div>
     </div>

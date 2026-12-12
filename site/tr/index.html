@@ -242,7 +242,7 @@
       "name": "Whisper Transcriber Suite ücretsiz mi?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Evet. BSD-3-Clause lisanslıdır; abonelik veya dakika başına ücret yoktur. Whisper modelinin kendisi ilk başlatmada bir defaya mahsus indirilir (yaklaşık 1-3 GB); sonrasında yazıya dökme işlemi internet bağlantısı olmadan çalışır."
+        "text": "Evet. Uygulama BSD-3-Clause lisansıyla ücretsiz olarak sunulur. İlk kullanımda modeli indirin, ardından sesi çevrimdışı olarak metne dönüştürün."
       }
     },
     {
@@ -250,7 +250,7 @@
       "name": "Ses veya videolarımı herhangi bir yere yüklüyor mu?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Hayır, varsayılan olarak yüklemez. Varsayılan tüm arka uçlar — faster-whisper, whisper.cpp, NVIDIA Parakeet — yerel olarak makinenizde çalışır. İki arka uç yalnızca isteğe bağlıdır (Gemini API üzerinden cloud_stt ve google_cloud_stt) ve her ikisi de Gelişmiş ayarlar → Arka uç kısmından siz açana kadar kapalı kalır. Kullanım istatistikleri (ses veya dosya adı içermez) varsayılan olarak açıktır ve Yardım > Kullanım istatistikleri altından kapatılabilir; uygulama yeni bir sürüm için günde bir kez GitHub'ı kontrol eder ve Dosya > Çevrimdışı çalış seçeneği tüm ağ kullanımını durdurur."
+        "text": "Varsayılan olarak dosya yüklenmez. Bulutta metne dönüştürme sırasında ses gönderilir. Dosya → Çevrimdışı çalış çevrimiçi özellikleri ve otomatik istekleri engeller."
       }
     },
     {
@@ -346,7 +346,7 @@
       "name": "Uygulamanın ağ erişimini tamamen kapatabilir miyim?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Evet. Dosya > Çevrimdışı çalış seçeneği güncelleme denetimini, kullanım istatistiklerini, model indirmelerini ve uzak AI sağlayıcılarını durdurur. Bu seçenek etkinken pencerenin altındaki bir satır bir bağlantının açık olup olmadığını gösterir ve Çevrimdışını şimdi doğrula özelliği test bağlantılarının reddedildiğini gösterir. Bu seçenek devre dışıyken ise uygulama ağa yalnızca başlangıçtaki çevrimiçi ayarları, günlük güncelleme denetimi, kullanım istatistikleri (Yardım > Kullanım istatistikleri altından kapatılabilir) ve sizin başlattığınız indirmeler için bağlanır."
+        "text": "Dosya → Çevrimdışı çalış seçeneği çevrimiçi özellikleri ve otomatik denetimleri engeller. Doğrulamak için Çevrimdışını şimdi doğrula seçeneğini kullanın. Yerel ağda paylaşım açık kalabilir. Çevrimiçiyken uygulama varsayılan olarak ayarları ve güncellemeleri de kontrol eder ve kullanım istatistiklerini gönderir (Yardım → Kullanım istatistikleri)."
       }
     },
     {
@@ -567,7 +567,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">Kurulum yok</p>
           <h2 id="try-strip-title">Tarayıcınızda deneyin</h2>
-          <p>10 dakikaya kadar bir ses veya video dosyasını bırakın, transkriptinizi alın. Ücretsiz, yükleme yok, üyelik yok: Whisper tarayıcı sekmenizin içinde çalışır. Daha uzun dosyalar için <a href="#download">masaüstü uygulamasını</a> kullanın.</p>
+          <p>En fazla 10 dakikalık bir dosyayı buraya bırakın (telefonda 5 dakika). Daha uzun dosyalar için <a href="#download">masaüstü uygulamasını</a> kullanın.</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/tr/try/">Şimdi deneyin<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -763,7 +763,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · Tüm platformlar</p>
           <h3>Çevrimdışı çalış, artık görünür</h3>
-          <p>Dosya menüsü altındaki tek bir anahtar uygulamanın ağ bağlantısını keser. Pencerenin altındaki bir satır bir bağlantının açık olup olmadığını belirtir ve <em>Çevrimdışını şimdi doğrula</em> test bağlantılarının reddedildiğini gösterir. Kullanım istatistikleri varsayılan olarak açıktır ve Yardım altından kapatılabilir.</p>
+          <p>Dosya → Çevrimdışı çalış seçeneği çevrimiçi özellikleri ve otomatik denetimleri engeller. Doğrulamak için <em>Çevrimdışını şimdi doğrula</em> seçeneğini kullanın. Yerel ağda paylaşım açık kalabilir.</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · Tüm platformlar</p>
@@ -900,7 +900,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Nasıl çalışır</p>
         <h2 id="how-title">Bilgisayarınızda çalışır. <span class="h2-soft">Sesiniz orada kalır.</span></h2>
-        <p class="section-lede">Yazıya dökme işlemi kendi bilgisayarınızda çalışır. Sesiniz yalnızca iki isteğe bağlı bulut motorundan birini açarsanız karşıya yüklenir; transkript metni ise yalnızca uzak bir yapay zekâ modelini kendiniz bağlarsanız dışarı çıkar.</p>
+        <p class="section-lede">Varsayılan olarak ses bilgisayarınızda metne dönüştürülür. Bulut hizmetleri sesi alır. Uzaktaki yapay zekâ hizmetleri metin alabilir. Döküm paylaşımını açarsanız işlem bittiğinde bir webhook da metni alabilir.</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Animasyon: Bir zaman çizelgesi; kelime başına zaman damgalı altyazılara, faster-whisper, whisper.cpp veya Parakeet ile çevrimdışı oluşturulan İngilizce altyazılara ve hiçbir hesap gerektirmeyen 14 döküm formatına dönüşür." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -909,12 +909,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Bir dosya bırakın veya bir bağlantı yapıştırın</h3>
-          <p>Diskten ses veya video ya da <code>yt-dlp</code> aracılığıyla alınabilecek herhangi bir şey. Tk arayüzü ana işlemde çalışır ve işlemi anında sıraya alır.</p>
+          <p>Tek dosya için “Yazıya dök”e tıklayın. Birden fazla dosya varsa dosyaları pencereye bırakmadan önce seçenekleri ayarlayın. Bağlantılar için <b>Video İndir</b> seçeneğini kullanın.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>Modeli çalışan bir süreç barındırır</h3>
-          <p>Her işlem, Whisper'ı bellekte tutan ve ilerleme durumunu yeni satırla ayrılmış JSON üzerinden aktaran kendine ait uzun ömürlü bir çalışan alt süreçte yürütülür — böylece pencere asla donmaz.</p>
+          <p>Arka plandaki bir işlem modeli yükler ve ilerlemeyi pencerede gösterir.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -936,7 +936,7 @@
       <header class="section-head sr">
         <p class="eyebrow">İndir · <span data-auto="version">v2.5.0</span> · yayınlanma: <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">İndir. <span class="h2-soft">Bu akşam yazıya dökün.</span></h2>
-        <p class="section-lede">Gereken her şey pakete dahildir — özel bir Python çalışma zamanı, ffmpeg, ffprobe ve yt-dlp. Yalnızca konuşma modelinin kendisi daha sonra indirilir (yaklaşık 1–3 GB, tek seferlik); sonrasında deşifre işlemi internet bağlantısı olmadan çalışır.</p>
+        <p class="section-lede">Masaüstü paketleri Python, ffmpeg, ffprobe ve yt-dlp içerir. Çevrimdışı çalışmadan önce konuşma tanıma modelinizi indirin.</p>
       </header>
 
       <div class="dl-grid">
@@ -1049,8 +1049,8 @@ python gui.py</code></pre>
         <p class="section-lede">Aklınıza takılan başka bir şey mi var? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a> üzerinden sorun.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Whisper Transcriber Suite ücretsiz mi?</h3><div class="faq-a"><p>Evet. BSD-3-Clause lisanslıdır; abonelik veya dakika başına ücret yoktur. Whisper modelinin kendisi ilk başlatmada bir defaya mahsus indirilir (yaklaşık 1-3 GB); sonrasında yazıya dökme işlemi internet bağlantısı olmadan çalışır.</p></div></article>
-        <article class="qa"><h3>Ses veya videolarımı herhangi bir yere yüklüyor mu?</h3><div class="faq-a"><p>Hayır, varsayılan olarak değil. Varsayılan her arka uç — faster-whisper, whisper.cpp, NVIDIA Parakeet — makinenizde yerel olarak çalışır. İki arka uç yalnızca isteğe bağlıdır (bir bulut Gemini-API arka ucu ve Google Cloud Speech-to-Text) ve her ikisi de siz Gelişmiş → Arka Uç bölümünden kendiniz etkinleştirene kadar kapalı kalır. Kullanım istatistikleri (ses yok, dosya adı yok) varsayılan olarak açıktır ve Yardım → Kullanım istatistikleri altından kapatılabilir; uygulama günde bir kez yeni sürüm için GitHub'ı kontrol eder ve <b>Dosya → Çevrimdışı çalış</b> tüm ağ kullanımını durdurur.</p></div></article>
+        <article class="qa"><h3>Whisper Transcriber Suite ücretsiz mi?</h3><div class="faq-a"><p>Evet. Uygulama BSD-3-Clause lisansıyla ücretsiz olarak sunulur. İlk kullanımda modeli indirin, ardından sesi çevrimdışı olarak metne dönüştürün.</p></div></article>
+        <article class="qa"><h3>Ses veya videolarımı herhangi bir yere yüklüyor mu?</h3><div class="faq-a"><p>Varsayılan olarak dosya yüklenmez. Bulutta metne dönüştürme sırasında ses gönderilir. <b>Dosya → Çevrimdışı çalış</b> çevrimiçi özellikleri ve otomatik istekleri engeller.</p></div></article>
         <article class="qa"><h3>Hangi platformlarda çalışır?</h3><div class="faq-a"><p>Windows, macOS ve Linux. Yayınlanan indirmeler bir Windows yükleyicisi, taşınabilir bir Windows ZIP dosyası ve bir macOS DMG dosyasıdır; Linux kaynak koddan çalışır.</p></div></article>
         <article class="qa"><h3>Hangi transkript formatlarını üretebilir?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, ayrıca oTranscribe, ELAN, InqScribe ve Express Scribe.</p></div></article>
         <article class="qa"><h3>Kimin konuştuğunu etiketleyebilir mi?</h3><div class="faq-a"><p>Evet — kelime düzeyinde zaman damgaları ve zaman aralığı kırpma ile isteğe bağlı konuşmacı ayrımı ("Konuşmacıları belirle").</p></div></article>
@@ -1062,7 +1062,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Aynı ağdaki birden fazla kişi, uygulamayı her makineye yüklemek zorunda kalmadan kullanabilir mi?</h3><div class="faq-a"><p>Evet — Web/LAN erişim modu, bu makineyi ağdaki diğer cihazların kullanabileceği bir yazıya dökme sayfasına dönüştürür.</p></div></article>
         <article class="qa"><h3>2.3 sürümündeki yenilikler neler?</h3><div class="faq-a"><p>Sekmelerin üzerindeki dünya simgeli düğmeyle arayüz dilini değiştirebilirsiniz. Farsça, Arapça ve İbranice artık macOS üzerinde de çalışıyor. M serisi çipli Mac'lerde Whisper, Apple'ın MLX teknolojisiyle GPU üzerinde çalışıyor. Tamamlanan transkriptler Obsidian notu olarak kaydedilebilir veya n8n gibi bir webhook'a gönderilebilir. Yerleşik sunucu, indirdiği bağlantıları güvenlik kontrolünden geçirir ve yanlış parola denemelerini yavaşlatır. İndirmeler aynı adlı dosyaların üzerine asla yazmaz, Canlı altyazılar çökme sonrasında da korunur ve <em>Gelişmiş → AI</em> bölümünden Groq'a tek tıklamayla ulaşabilirsiniz. 107'den fazla hata düzeltildi. 2.2 sürümü Hızlı, Dengeli veya En İyi doğruluk seçeneklerini, tek dil için eğitilmiş modelleri, QR koduyla telefondan erişimi, Windows üzerinde sağdan sola pencere düzenini ve <a href="/tr/try/">kısa bir dosyayı tarayıcınızda yazıya döken bir sayfayı</a> getirdi. 2.1 sürümü 42 dilde arayüz, güvenilir konuşmacı etiketleri ve daha güvenli kaydetme özelliğini ekledi. 2.0 sürümü ise kuyruğun hızını ve kalan süresini gösterme, bağlantıdan altyazılı video oluşturma, transkriptleri tek bir çevrimdışı web sayfası olarak kaydetme, çalıştığı doğrulanabilen Çevrimdışı çalış modunu ve İngilizceye çeviri özelliklerini ekledi. <a href="#whats-new">2.3'teki yenilikler</a> ve <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">değişiklik günlüğüne</a> göz atın.</p></div></article>
         <article class="qa"><h3>Bir video bağlantısını altyazılı bir videoya dönüştürebilir mi?</h3><div class="faq-a"><p>Evet. Video İndir sekmesinde <b>Altyazılı video oluştur</b> seçeneğini işaretleyin: Uygulama videoyu indirir, Whisper ile yazıya döker ve ffmpeg ile altyazıları videoya gömerek videoyla aynı adı taşıyan <code>-subbed.mp4</code> ekli bir dosya oluşturur. İndirilen dosya ve transkript saklanır, mevcut bir <code>-subbed.mp4</code> ise asla değiştirilmez.</p></div></article>
-        <article class="qa"><h3>Uygulamanın ağ erişimini tamamen kapatabilir miyim?</h3><div class="faq-a"><p>Evet. <b>Dosya → Çevrimdışı çalış</b> güncelleme kontrolünü, kullanım istatistiklerini, model indirmelerini ve uzak AI sağlayıcılarını durdurur. Bu mod açıkken pencerenin altındaki bir satır bir bağlantının açık olup olmadığını gösterir ve <em>Çevrimdışını şimdi doğrula</em> test bağlantılarının reddedildiğini gösterir. Kapalıyken ise uygulama ağa yalnızca başlangıçtaki çevrim içi ayarları, günlük güncelleme denetimi, kullanım istatistikleri (Yardım → Kullanım istatistikleri altından kapatılabilir) ve başlattığınız indirmeler için bağlanır.</p></div></article>
+        <article class="qa"><h3>Uygulamanın ağ erişimini tamamen kapatabilir miyim?</h3><div class="faq-a"><p><b>Dosya → Çevrimdışı çalış</b> seçeneği çevrimiçi özellikleri ve otomatik denetimleri engeller. Doğrulamak için <em>Çevrimdışını şimdi doğrula</em> seçeneğini kullanın. Yerel ağda paylaşım açık kalabilir. Çevrimiçiyken uygulama varsayılan olarak ayarları ve güncellemeleri de kontrol eder ve kullanım istatistiklerini gönderir (Yardım → Kullanım istatistikleri).</p></div></article>
         <article class="qa"><h3>Projeyle nasıl iletişime geçebilirim?</h3><div class="faq-a"><p>Hata bildirimleri ve özellik istekleri <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a> sayfasına, sorular <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> bölümüne, diğer her şey ise e-posta ile iletilir (adres, <a href="#contact">İletişim bölümünde</a> istek üzerine gösterilir). Güvenlik bildirimleri GitHub'ın gizli güvenlik açığı bildirimi üzerinden yapılır.</p></div></article>
       </div>
     </div>

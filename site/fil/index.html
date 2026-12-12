@@ -242,7 +242,7 @@
       "name": "Libre ba ang Whisper Transcriber Suite?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Oo. Ito ay may lisensyang BSD-3-Clause, walang subscription at walang bayad kada minuto. Ang modelong Whisper mismo ay magda-download nang isang beses (mga 1-3 GB) sa unang paglunsad; pagkatapos nito, gumagana ang transcription nang walang koneksyon sa internet."
+        "text": "Oo. Libre ang app sa ilalim ng lisensyang BSD-3-Clause. I-download ang modelo sa unang paggamit, pagkatapos ay mag-transcribe offline."
       }
     },
     {
@@ -250,7 +250,7 @@
       "name": "Nag-a-upload ba ito ng aking audio o video kahit saan?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Hindi, hindi bilang default. Bawat default na backend — faster-whisper, whisper.cpp, NVIDIA Parakeet — ay tumatakbo nang lokal sa iyong makina. Dalawang backend ay opt-in lamang (cloud_stt sa pamamagitan ng Gemini API, at google_cloud_stt), at parehong nananatili naka-off hanggang ikaw mismo ang bumukas nito sa Mga advanced na setting → Backend. Ang mga istatistika ng paggamit (walang audio, walang mga pangalan ng file) ay naka-on bilang default at maaaring i-off sa ilalim ng Tulong > Mga istatistika ng paggamit, sinusuri ng app ang GitHub isang beses sa isang araw para sa bagong bersyon, at ang File > Gumana nang offline ay humahinto sa lahat ng paggamit ng network."
+        "text": "Walang file na ina-upload bilang default. Ipinapadala ang audio para sa transkripsyon sa cloud. Hinaharangan ng File → Gumana nang offline ang mga online na feature at awtomatikong kahilingan."
       }
     },
     {
@@ -346,7 +346,7 @@
       "name": "Maaari ko bang panatilihing buong naka-off ang app mula sa network?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Oo. Ang File > Gumana nang offline ay humahinto sa pagsusuri ng update, mga istatistika ng paggamit, mga download ng modelo at mga remote na provider ng AI. Habang ito ay naka-on, isang linya sa ibaba ng window ang magsasabi kung bukas ang isang koneksyon, at ang Suriin ang offline ngayon ay nagpapakita ng mga sinusubukang koneksyon na tinatanggihan. Kapag naka-off ito, nakikipag-ugnayan lang ang app sa network para sa mga online na setting nito sa startup, ang pang-araw-araw na pagsusuri ng update, mga istatistika ng paggamit (na maaaring i-off sa ilalim ng Tulong > Mga istatistika ng paggamit) at mga download na simulan mo."
+        "text": "Hinaharangan ng File → Gumana nang offline ang mga online na feature at awtomatikong pagsusuri. Piliin ang Suriin ang offline ngayon para makasiguro. Puwedeng manatiling aktibo ang pagbabahagi sa lokal na network. Kapag online, bilang default ay sinusuri rin ng app ang mga setting at update at nagpapadala ito ng mga istatistika ng paggamit (Tulong → Usage statistics)."
       }
     },
     {
@@ -567,7 +567,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">Walang install</p>
           <h2 id="try-strip-title">Subukan sa browser mo</h2>
-          <p>Mag-drop ng audio o video file na hanggang 10 minuto at makakuha ng transcript. Libre, walang upload, walang sign-up: tumatakbo ang Whisper sa loob mismo ng tab ng browser mo. Para sa mas mahahabang file, gamitin ang <a href="#download">desktop app</a>.</p>
+          <p>Mag-drop dito ng file na hanggang 10 minuto ang haba (5 sa telepono). Para sa mas mahahabang file, gamitin ang <a href="#download">desktop app</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/fil/try/">Subukan ngayon<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -763,7 +763,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · Lahat ng platform</p>
           <h3>Gumana nang offline, ginawang nakikita</h3>
-          <p>Isang switch sa ilalim ng File ang nagpapanatili sa app na wala sa network. Isang linya sa ibaba ng window ang nagsasabi kung bukas ang isang connection, at ang <em>Suriin ang offline ngayon</em> ay nagpapakita ng mga connection na sinusubok na tinatanggihan. Ang usage statistics ay naka-on bilang default at maaaring i-off sa ilalim ng Tulong.</p>
+          <p>Hinaharangan ng File → Gumana nang offline ang mga online na feature at awtomatikong pagsusuri. Piliin ang <em>Suriin ang offline ngayon</em> para makasiguro. Puwedeng manatiling aktibo ang pagbabahagi sa lokal na network.</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · Lahat ng platform</p>
@@ -900,7 +900,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Paano ito gumagana</p>
         <h2 id="how-title">Tumatakbo sa iyong computer. <span class="h2-soft">Nandoon lang ang iyong audio.</span></h2>
-        <p class="section-lede">Tumatakbo ang transcription sa sarili mong computer. Ang iyong audio ay naa-upload lamang kung bubuhayin mo ang isa sa dalawang opsyonal na cloud engine, at ang text ng transcript ay lalabas lamang kung ikaw mismo ang kumonekta ng isang remote AI model.</p>
+        <p class="section-lede">Bilang default, sa computer mo ginagawa ang transkripsyon. Tumatanggap ng audio ang mga cloud engine. Maaaring makatanggap ng teksto ang mga remote na serbisyo ng AI. Kung papayagan mong ibahagi ang transkripsyon, maaari ring matanggap ng webhook ang teksto kapag tapos na ang gawain.</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Animasyon: nagiging per-word timed subtitles ang time line, mga subtitle sa Ingles na ginawa offline gamit ang faster-whisper, whisper.cpp o Parakeet, at 14 format ng transcript na walang account." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -909,12 +909,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>I-drop ang file, o mag-paste ng link</h3>
-          <p>Audio o video mula sa disk, o anumang makuha ng <code>yt-dlp</code>. Tumatakbo ang Tk interface sa main process at nagpapila ng trabaho agad-agad.</p>
+          <p>Kung iisa ang file, i-click ang “I-transcribe”. Kung marami, itakda ang mga opsyon bago i-drop ang mga file. Para sa mga link, gamitin ang <b>Mag-download ng Video</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>Hawak ng worker ang model</h3>
-          <p>Tumatakbo ang bawat trabaho sa sarili nitong long-lived worker subprocess na nag-iingat sa Whisper sa memory at nag-stream ng progreso pabalik sa pamamagitan ng newline-delimited JSON — kaya hindi kailanman na-freeze ang window.</p>
+          <p>Isang proseso sa background ang naglo-load ng modelo at nagpapakita ng progreso sa window.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -936,7 +936,7 @@
       <header class="section-head sr">
         <p class="eyebrow">I-download · <span data-auto="version">v2.5.0</span> · inilabas noong <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">I-download. <span class="h2-soft">I-transcribe ngayong gabi.</span></h2>
-        <p class="section-lede">Lahat ng kailangan ay naka-bundle na — isang pribadong Python runtime, ffmpeg, ffprobe at yt-dlp. Ang model ng pananalita lamang ang magda-download mamaya (mga 1–3 GB, nang isang beses); pagkatapos nito, gagana ang transcription nang walang internet connection.</p>
+        <p class="section-lede">Kasama sa mga desktop package ang Python, ffmpeg, ffprobe at yt-dlp. I-download ang modelo para sa pagkilala ng pananalita bago magtrabaho nang offline.</p>
       </header>
 
       <div class="dl-grid">
@@ -1049,8 +1049,8 @@ python gui.py</code></pre>
         <p class="section-lede">May iba ka pang naisip? Magtanong sa <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Libre ba ang Whisper Transcriber Suite?</h3><div class="faq-a"><p>Oo. Ito ay may lisensyang BSD-3-Clause, walang subscription at walang bayad kada minuto. Ang modelong Whisper mismo ay magda-download nang isang beses (mga 1-3 GB) sa unang paglunsad; pagkatapos nito, gumagana ang transcription nang walang koneksyon sa internet.</p></div></article>
-        <article class="qa"><h3>Nag-a-upload ba ito ng aking audio o video kahit saan?</h3><div class="faq-a"><p>Hindi, hindi bilang default. Bawat default na backend — faster-whisper, whisper.cpp, NVIDIA Parakeet — ay tumatakbo nang lokal sa iyong makina. Dalawang backend ay opt-in lamang (isang cloud Gemini-API backend, at Google Cloud Speech-to-Text), at parehong nananatiling nakapatay hanggang i-enable mo ito sa Advanced → Backend. Ang mga istatistika ng paggamit (walang audio, walang mga pangalan ng file) ay naka-on bilang default at maaaring i-off sa ilalim ng Tulong → Mga istatistika ng paggamit, sinusuri ng app ang GitHub minsan sa isang araw para sa bagong bersyon, at <b>File → Gumana nang offline</b> ang pumipigil sa lahat ng paggamit ng network.</p></div></article>
+        <article class="qa"><h3>Libre ba ang Whisper Transcriber Suite?</h3><div class="faq-a"><p>Oo. Libre ang app sa ilalim ng lisensyang BSD-3-Clause. I-download ang modelo sa unang paggamit, pagkatapos ay mag-transcribe offline.</p></div></article>
+        <article class="qa"><h3>Nag-a-upload ba ito ng aking audio o video kahit saan?</h3><div class="faq-a"><p>Walang file na ina-upload bilang default. Ipinapadala ang audio para sa transkripsyon sa cloud. Hinaharangan ng <b>File → Gumana nang offline</b> ang mga online na feature at awtomatikong kahilingan.</p></div></article>
         <article class="qa"><h3>Anong mga platform ito?</h3><div class="faq-a"><p>Windows, macOS at Linux. Ang mga nai-publish na download ay isang installer ng Windows, isang portable na ZIP ng Windows, at isang DMG ng macOS; ang Linux ay tumatakbo mula sa source.</p></div></article>
         <article class="qa"><h3>Anong mga format ng transcript ang maaaring nito'y gawin?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, plus oTranscribe, ELAN, InqScribe at Express Scribe.</p></div></article>
         <article class="qa"><h3>Maaari ba nitong i-label kung sino ang nagsasalita?</h3><div class="faq-a"><p>Oo — opsyonal na speaker diarisation ("Tukuyin ang mga speaker"), na may per-word na timestamps at time-range clipping.</p></div></article>
@@ -1062,7 +1062,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Maaari bang gamitin ng ilang tao sa parehong network ito nang walang pag-install nito sa bawat makina?</h3><div class="faq-a"><p>Oo — ang Web/LAN access mode ay ginagawang pahina ng transcription ang makinang ito na magagamit ng iba pang mga device sa network.</p></div></article>
         <article class="qa"><h3>Ano ang bago sa bersyon 2.3?</h3><div class="faq-a"><p>May globe button sa itaas ng mga tab para palitan ang wika ng interface, at gumagana na rin sa macOS ang Persian, Arabic, at Hebrew. Sa mga Mac na may M-series chip, tumatakbo ang Whisper sa GPU gamit ang MLX ng Apple. Puwedeng i-save ang mga natapos na transcript bilang mga note sa Obsidian o ipadala sa webhook tulad ng n8n. Pinoprotektahan ng built-in na server ang mga download mula sa mga link at pinapabagal ang paulit-ulit na maling password. Hindi kailanman pinapalitan ng download ang file na may kaparehong pangalan, hindi nawawala ang mga Live caption kahit mag-crash ang app, at isang click lang ang Groq sa <em>Advanced → AI</em>. Mahigit 107 bug ang naayos. Sa bersyon 2.2, idinagdag ang Fast, Balanced, o Best na accuracy, mga model na sinanay para sa isang wika, access mula sa phone gamit ang QR code, window na kanan-pakaliwa sa Windows, at <a href="/fil/try/">page na nagta-transcribe ng maikling file sa iyong browser</a>. Sa bersyon 2.1, idinagdag ang interface sa 42 wika, maaasahang mga label ng speaker, at mas ligtas na pag-save. Sa bersyon 2.0, idinagdag ang bilis at natitirang oras ng queue, video na may subtitle mula sa link, mga transcript bilang isang offline web page, Work offline mode na puwedeng suriin, at pagsasalin sa English. Tingnan ang <a href="#whats-new">Mga bago sa 2.3</a> at ang <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">listahan ng mga pagbabago</a>.</p></div></article>
         <article class="qa"><h3>Maaari ba nitong gawing video na may subtitle ang isang link ng video?</h3><div class="faq-a"><p>Oo. Sa tab na Mag-download ng Video, lagyan ng tsek ang <b>Gumawa ng video na may subtitle</b>: ida-download ng app ang video, i-transcribe ito gamit ang Whisper at i-burn ang subtitle gamit ang ffmpeg, na lumilikha ng file na ipinangalan sa video na may <code>-subbed.mp4</code>. Pinapanatili ang download at transcript, at ang umiiral na <code>-subbed.mp4</code> ay hindi kailanman pinapalitan.</p></div></article>
-        <article class="qa"><h3>Maaari ko bang panatilihing buong naka-off ang app mula sa network?</h3><div class="faq-a"><p>Oo. <b>File → Gumana nang offline</b> ang pumipigil sa pag-check ng update, mga istatistika ng paggamit, mga pag-download ng modelo at mga remote AI provider. Habang naka-on ito, isang linya sa ibaba ng window ang nagsasabi kung bukas ang isang koneksyon, at <em>Suriin ang offline ngayon</em> ay nagpapakita ng mga sinusubukang koneksyon na tinatanggihan. Kapag naka-off ito, nakikipag-ugnayan lang ang app sa network para sa mga online setting nito sa startup, ang pang-araw-araw na pag-check ng update, mga istatistika ng paggamit (na maaaring i-off sa ilalim ng Tulong → Mga istatistika ng paggamit) at mga download na sinimulan mo.</p></div></article>
+        <article class="qa"><h3>Maaari ko bang panatilihing buong naka-off ang app mula sa network?</h3><div class="faq-a"><p>Hinaharangan ng <b>File → Gumana nang offline</b> ang mga online na feature at awtomatikong pagsusuri. Piliin ang <em>Suriin ang offline ngayon</em> para makasiguro. Puwedeng manatiling aktibo ang pagbabahagi sa lokal na network. Kapag online, bilang default ay sinusuri rin ng app ang mga setting at update at nagpapadala ito ng mga istatistika ng paggamit (Tulong → Usage statistics).</p></div></article>
         <article class="qa"><h3>Paano ako makikipag-ugnayan sa proyekto?</h3><div class="faq-a"><p>Ang mga bug at kahilingan ng feature ay pupunta sa <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, ang mga tanong sa <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, at anumang iba pa sa pamamagitan ng email (ang address ay ipinapakita kapag hiniiling sa <a href="#contact">Contact section</a>). Ang mga ulat ng seguridad ay dadaan sa pribadong pag-uulat ng vulnerability ng GitHub.</p></div></article>
       </div>
     </div>

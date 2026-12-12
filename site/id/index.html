@@ -242,7 +242,7 @@
       "name": "Apakah Whisper Transcriber Suite gratis?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ya. Dilisensikan BSD-3-Clause, tanpa berlangganan dan tanpa biaya per menit. Model Whisper itu sendiri diunduh sekali (sekitar 1-3 GB) saat peluncuran pertama; setelah itu, transkripsi berfungsi tanpa koneksi internet."
+        "text": "Ya. Aplikasi ini gratis dengan lisensi BSD-3-Clause. Unduh model saat pertama kali menggunakan aplikasi, lalu lakukan transkripsi secara offline."
       }
     },
     {
@@ -250,7 +250,7 @@
       "name": "Apakah ia mengunggah audio atau video saya ke mana pun?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Tidak, tidak secara default. Setiap backend default — faster-whisper, whisper.cpp, NVIDIA Parakeet — berjalan secara lokal di mesin Anda. Dua backend bersifat opt-in (cloud_stt melalui Gemini API, dan google_cloud_stt), dan keduanya tetap nonaktif sampai Anda menyalakannya sendiri di Pengaturan lanjutan → Backend. Statistik pemakaian (tanpa audio, tanpa nama file) aktif secara default dan dapat dimatikan di Bantuan > Statistik pemakaian, aplikasi memeriksa GitHub sekali sehari untuk versi baru, dan Berkas > Kerja luring menghentikan semua penggunaan jaringan."
+        "text": "Secara default, file tidak diunggah. Transkripsi di cloud mengirimkan audio. Berkas → Kerja luring memblokir fitur online dan permintaan otomatis."
       }
     },
     {
@@ -346,7 +346,7 @@
       "name": "Bisakah saya menjaga aplikasi tetap di luar jaringan sepenuhnya?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ya. Berkas > Kerja luring menghentikan pemeriksaan pembaruan, statistik pemakaian, unduhan model, dan penyedia AI jarak jauh. Saat aktif, baris di bagian bawah jendela menyatakan apakah koneksi terbuka, dan Verifikasi luring sekarang menampilkan koneksi uji yang ditolak. Saat nonaktif, aplikasi menghubungi jaringan hanya untuk pengaturan daringnya saat mulai, pemeriksaan pembaruan harian, statistik pemakaian (yang dapat dimatikan di Bantuan > Statistik pemakaian) dan unduhan yang Anda mulai."
+        "text": "Berkas → Kerja luring memblokir fitur online dan pemeriksaan otomatis. Pilih Verifikasi luring sekarang untuk memastikannya. Berbagi melalui jaringan lokal bisa tetap aktif. Saat online, aplikasi secara default juga memeriksa pengaturan dan pembaruan serta mengirim statistik penggunaan (Bantuan → Statistik pemakaian)."
       }
     },
     {
@@ -567,7 +567,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">Tanpa instal</p>
           <h2 id="try-strip-title">Coba di browser Anda</h2>
-          <p>Masukkan file audio atau video hingga 10 menit dan dapatkan transkrip. Gratis, tanpa unggah, tanpa daftar: Whisper berjalan di dalam tab browser Anda. Untuk file yang lebih panjang, gunakan <a href="#download">aplikasi desktop</a>.</p>
+          <p>Letakkan file berdurasi hingga 10 menit di sini (5 menit di ponsel). Untuk file yang lebih panjang, gunakan <a href="#download">aplikasi desktop</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/id/try/">Coba sekarang<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -763,7 +763,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · Semua platform</p>
           <h3>Kerja luring, dibuat terlihat</h3>
-          <p>Satu sakelar di bawah Berkas menjaga aplikasi tetap luring. Sebuah baris di bagian bawah jendela menyatakan apakah ada koneksi yang terbuka, dan <em>Verifikasi luring sekarang</em> menunjukkan koneksi pengujian yang ditolak. Statistik pemakaian diaktifkan secara default dan dapat dimatikan di bawah Bantuan.</p>
+          <p>Berkas → Kerja luring memblokir fitur online dan pemeriksaan otomatis. Pilih <em>Verifikasi luring sekarang</em> untuk memastikannya. Berbagi melalui jaringan lokal bisa tetap aktif.</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · Semua platform</p>
@@ -900,7 +900,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Cara kerjanya</p>
         <h2 id="how-title">Berjalan di komputer Anda. <span class="h2-soft">Audio Anda tetap di sana.</span></h2>
-        <p class="section-lede">Transkripsi berjalan di komputer Anda sendiri. Audio Anda hanya diunggah jika Anda mengaktifkan salah satu dari dua mesin cloud opsional, dan teks transkrip hanya keluar jika Anda sendiri yang menyambungkan model AI jarak jauh.</p>
+        <p class="section-lede">Secara default, transkripsi dilakukan di komputer Anda. Mesin berbasis cloud menerima audio. Layanan AI jarak jauh dapat menerima teks. Jika Anda mengaktifkan berbagi transkrip, webhook juga dapat menerima teks saat tugas selesai.</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Animasi: garis waktu menjadi subtitle berwaktu per kata, subtitle Inggris yang dibuat luring dengan faster-whisper, whisper.cpp, atau Parakeet, dan 14 format transkrip tanpa akun." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -909,12 +909,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Jatuhkan file, atau tempel tautan</h3>
-          <p>Audio atau video dari disk, atau apa pun yang dapat diambil <code>yt-dlp</code>. Antarmuka Tk berjalan di proses utama dan mengantrekan tugas secara instan.</p>
+          <p>Untuk satu file, klik “Transkripsikan”. Untuk beberapa file, atur opsi sebelum meletakkan file di jendela. Untuk tautan, gunakan <b>Unduh Video</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>Pekerja menampung model</h3>
-          <p>Setiap tugas berjalan dalam subproses pekerja yang berumur panjangnya sendiri yang menyimpan Whisper di memori dan mengalirkan kemajuan kembali melalui JSON yang dibatasi baris baru — sehingga jendela tidak pernah membeku.</p>
+          <p>Proses latar belakang memuat model dan menampilkan progres di jendela.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -936,7 +936,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Unduh · <span data-auto="version">v2.5.0</span> · dirilis <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">Unduh. <span class="h2-soft">Transkripsikan malam ini.</span></h2>
-        <p class="section-lede">Semua yang dibutuhkan sudah dibundel — runtime Python pribadi, ffmpeg, ffprobe, dan yt-dlp. Hanya model ucapan itu sendiri yang diunduh nanti (sekitar 1–3 GB, sekali); setelah itu, transkripsi berfungsi tanpa koneksi internet.</p>
+        <p class="section-lede">Paket desktop menyertakan Python, ffmpeg, ffprobe, dan yt-dlp. Unduh model pengenalan ucapan sebelum bekerja secara offline.</p>
       </header>
 
       <div class="dl-grid">
@@ -1049,8 +1049,8 @@ python gui.py</code></pre>
         <p class="section-lede">Ada hal lain di pikiran Anda? Tanyakan di <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Diskusi GitHub</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Apakah Whisper Transcriber Suite gratis?</h3><div class="faq-a"><p>Ya. Dilisensikan BSD-3-Clause, tanpa berlangganan dan tanpa biaya per menit. Model Whisper itu sendiri diunduh sekali (sekitar 1-3 GB) saat peluncuran pertama; setelah itu, transkripsi berfungsi tanpa koneksi internet.</p></div></article>
-        <article class="qa"><h3>Apakah ia mengunggah audio atau video saya ke mana pun?</h3><div class="faq-a"><p>Tidak, tidak secara default. Setiap backend default — faster-whisper, whisper.cpp, NVIDIA Parakeet — berjalan secara lokal di mesin Anda. Dua backend bersifat opt-in saja (backend cloud Gemini-API, dan Google Cloud Speech-to-Text), dan keduanya tetap mati sampai Anda mengaktifkannya sendiri di Advanced → Backend. Statistik pemakaian (tanpa audio, tanpa nama berkas) aktif secara default dan dapat dimatikan di Bantuan → Statistik pemakaian, aplikasi memeriksa GitHub sekali sehari untuk versi baru, dan <b>File → Kerja luring</b> menghentikan semua penggunaan jaringan.</p></div></article>
+        <article class="qa"><h3>Apakah Whisper Transcriber Suite gratis?</h3><div class="faq-a"><p>Ya. Aplikasi ini gratis dengan lisensi BSD-3-Clause. Unduh model saat pertama kali menggunakan aplikasi, lalu lakukan transkripsi secara offline.</p></div></article>
+        <article class="qa"><h3>Apakah ia mengunggah audio atau video saya ke mana pun?</h3><div class="faq-a"><p>Secara default, file tidak diunggah. Transkripsi di cloud mengirimkan audio. <b>Berkas → Kerja luring</b> memblokir fitur online dan permintaan otomatis.</p></div></article>
         <article class="qa"><h3>Di platform apa aplikasi ini berjalan?</h3><div class="faq-a"><p>Windows, macOS dan Linux. Unduhan yang dipublikasikan adalah penginstal Windows, ZIP portabel Windows, dan DMG macOS; Linux berjalan dari sumber.</p></div></article>
         <article class="qa"><h3>Format transkripsi apa saja yang bisa dihasilkan?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, plus oTranscribe, ELAN, InqScribe, dan Express Scribe.</p></div></article>
         <article class="qa"><h3>Bisakah aplikasi menandai siapa yang sedang berbicara?</h3><div class="faq-a"><p>Ya — diarisasi pembicara opsional ("Identifikasi pembicara"), dengan stempel waktu per kata dan pemotongan rentang waktu.</p></div></article>
@@ -1062,7 +1062,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Bisakah beberapa orang di jaringan yang sama menggunakannya tanpa memasangnya di setiap mesin?</h3><div class="faq-a"><p>Ya — mode akses Web/LAN mengubah mesin ini menjadi halaman transkripsi yang dapat digunakan oleh perangkat lain di jaringan.</p></div></article>
         <article class="qa"><h3>Apa yang baru di versi 2.3?</h3><div class="faq-a"><p>Tombol globe di atas tab memungkinkan Anda mengganti bahasa antarmuka. Bahasa Persia, Arab, dan Ibrani kini juga berfungsi di macOS. Di Mac dengan chip M-series, Whisper berjalan di GPU melalui MLX dari Apple. Transkrip yang sudah selesai dapat disimpan sebagai catatan Obsidian atau dikirim ke webhook seperti n8n. Server bawaan melindungi proses pengunduhan tautan dan memperlambat percobaan kata sandi yang salah. Unduhan tidak pernah menimpa file dengan nama yang sama, teks Langsung tetap tersimpan meski aplikasi mengalami crash, dan Groq dapat diakses dengan satu klik di <em>Pengaturan lanjutan → AI</em>. Lebih dari 107 bug telah diperbaiki. Versi 2.2 menghadirkan pilihan akurasi Fast, Balanced, atau Best, model yang dilatih untuk satu bahasa, akses dari ponsel melalui kode QR, jendela kanan-ke-kiri di Windows, dan <a href="/id/try/">halaman untuk mentranskripsikan file pendek di browser Anda</a>. Versi 2.1 menambahkan antarmuka dalam 42 bahasa, label pembicara yang lebih andal, dan penyimpanan yang lebih aman. Versi 2.0 menambahkan kecepatan dan sisa waktu antrean, pembuatan video bersubtitel dari tautan, transkrip sebagai satu halaman web offline, mode Work offline yang dapat diperiksa, dan terjemahan ke bahasa Inggris. Lihat <a href="#whats-new">Apa yang baru di 2.3</a> dan <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">catatan perubahan</a>.</p></div></article>
         <article class="qa"><h3>Bisakah aplikasi ini mengubah tautan video menjadi video bersubtitel?</h3><div class="faq-a"><p>Ya. Di tab Unduh Video, centang <b>Buat video bersubtitel</b>: aplikasi mengunduh video, mentranskripsinya dengan Whisper dan membakar subtitel menggunakan ffmpeg, menghasilkan berkas bernama sama dengan video beserta <code>-subbed.mp4</code>. Unduhan dan transkrip disimpan, dan <code>-subbed.mp4</code> yang ada tidak pernah diganti.</p></div></article>
-        <article class="qa"><h3>Bisakah saya menjaga aplikasi tetap di luar jaringan sepenuhnya?</h3><div class="faq-a"><p>Ya. <b>File → Kerja luring</b> menghentikan pemeriksaan pembaruan, statistik pemakaian, unduhan model, dan penyedia AI jarak jauh. Saat aktif, baris di bagian bawah jendela menyatakan apakah koneksi terbuka, dan <em>Verifikasi luring sekarang</em> menunjukkan koneksi uji sedang ditolak. Saat dimatikan, aplikasi menghubungi jaringan hanya untuk pengaturan daringnya saat mulai, pemeriksaan pembaruan harian, statistik pemakaian (yang dapat dimatikan di Bantuan → Statistik pemakaian), dan unduhan yang Anda mulai.</p></div></article>
+        <article class="qa"><h3>Bisakah saya menjaga aplikasi tetap di luar jaringan sepenuhnya?</h3><div class="faq-a"><p><b>Berkas → Kerja luring</b> memblokir fitur online dan pemeriksaan otomatis. Pilih <em>Verifikasi luring sekarang</em> untuk memastikannya. Berbagi melalui jaringan lokal bisa tetap aktif. Saat online, aplikasi secara default juga memeriksa pengaturan dan pembaruan serta mengirim statistik penggunaan (Bantuan → Statistik pemakaian).</p></div></article>
         <article class="qa"><h3>Bagaimana cara saya menghubungi proyek?</h3><div class="faq-a"><p>Bug dan permintaan fitur ditujukan ke <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, pertanyaan ke <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, dan lainnya melalui email (alamatnya ditampilkan jika diminta di <a href="#contact">bagian Kontak</a>). Laporan keamanan melalui pelaporan kerentanan pribadi GitHub.</p></div></article>
       </div>
     </div>

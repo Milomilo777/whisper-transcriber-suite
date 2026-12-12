@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gratis online lydtranskripsjon, ingen opplasting (Whisper)</title>
-<meta name="description" content="Slipp en MP3, WAV, M4A eller MP4 (opptil 10 min) for en transkripsjon og SRT/VTT. Whisper kjører i nettleseren din, så lyden forlater aldri enheten din. Gratis, ingen registrering.">
+<meta name="description" content="Transkriber lyd eller video i nettleseren uten å laste opp filer eller registrere deg. Få tekst, SRT og VTT. Opptil 10 minutter på datamaskin eller 5 på mobil.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Gratis online lydtranskripsjon, ingen opplasting (Whisper)">
-<meta property="og:description" content="Slipp en MP3, WAV, M4A eller MP4 (opptil 10 min) for en transkripsjon og SRT/VTT. Whisper kjører i nettleseren din, så lyden forlater aldri enheten din. Gratis, ingen registrering.">
+<meta property="og:description" content="Transkriber lyd eller video i nettleseren uten å laste opp filer eller registrere deg. Få tekst, SRT og VTT. Opptil 10 minutter på datamaskin eller 5 på mobil.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/nb/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="nb_NO">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Gratis online lydtranskripsjon, ingen opplasting (Whisper)">
-<meta name="twitter:description" content="Slipp en MP3, WAV, M4A eller MP4 (opptil 10 min) for en transkripsjon og SRT/VTT. Whisper kjører i nettleseren din, så lyden forlater aldri enheten din. Gratis, ingen registrering.">
+<meta name="twitter:description" content="Transkriber lyd eller video i nettleseren uten å laste opp filer eller registrere deg. Få tekst, SRT og VTT. Opptil 10 minutter på datamaskin eller 5 på mobil.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,7 +151,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Gratis online lydtranskripsjon uten opplasting: Whisper kjører i nettleseren din og gjør om en MP3-, WAV-, M4A- eller videofil på opptil 10 minutter til tekst, SRT og VTT. Ingen registrering. Lyden forlater aldri enheten din.",
+      "description": "Transkriber lyd eller video i nettleseren uten å laste opp filer eller registrere deg. Få tekst, SRT og VTT. Opptil 10 minutter på datamaskin eller 5 på mobil.",
       "featureList": [
         "Transkriber en MP3-, WAV-, M4A-, OGG- eller MP4-fil på opptil 10 minutter (5 på en telefon)",
         "Whisper Small (250 MB) eller Large v3 Turbo (730 MB, WebGPU) kjører i nettleserfanen",
@@ -204,15 +204,15 @@
           "name": "Blir lyden min lastet opp?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nei. Filen leses av denne siden og transkriberes i nettleseren din. Den eneste nedlastingen er selve talemodellen, fra Hugging Face, den første gangen du bruker den."
+            "text": "Nei. Lyden blir i nettleseren din. Den laster ned modellen fra Hugging Face og kjøremiljøet fra jsDelivr."
           }
         },
         {
           "@type": "Question",
-          "name": "Hvorfor er det tregere enn skrivebordsappen?",
+          "name": "Når bør jeg bruke skrivebordsappen?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "En nettleserfane har begrenset tilgang til prosessoren og skjermkortet ditt. Skrivebordsappen kjører de fulle Whisper-modellene på full hastighet, på filer av enhver lengde."
+            "text": "Bruk skrivebordsappen for lengre opptak, satsvis behandling eller merking av hvem som snakker. Hastigheten avhenger av modellen og maskinvaren."
           }
         },
         {
@@ -220,7 +220,7 @@
           "name": "Hvilke filer fungerer?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "De fleste lydfiler (MP3, WAV, M4A, OGG) og MP4- eller WebM-videoer med lyd, opptil 10 minutter. Hva en nettleser kan åpne varierer; skrivebordsappen åpner nesten alle formater."
+            "text": "Prøv MP3, WAV, M4A, OGG, MP4 eller WebM. Støtten varierer fra nettleser til nettleser. Opptil 10 minutter på datamaskin eller 5 på mobil."
           }
         },
         {
@@ -228,7 +228,7 @@
           "name": "Beholdes modellen, og kan jeg slette den?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Den blir værende i denne nettleseren, så den neste filen trenger ingen nedlasting. Fjern nedlastede modeller, under trinn 2, sletter den; å tømme dette nettstedets data i nettleseren gjør det også."
+            "text": "Nettleseren kan lagre modellen i hurtigbufferen. Velg Fjern nedlastede modeller i trinn 2 eller slett nettstedsdata."
           }
         },
         {
@@ -236,7 +236,7 @@
           "name": "Hvilke nettlesere?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nyeste Chrome, Edge, Firefox og Safari kjører Small. Large trenger WebGPU: nyeste Chrome eller Edge på en datamaskin. På en telefon, bruk Small og en kort fil."
+            "text": "Den lille modellen bruker WebAssembly. Den store krever WebGPU."
           }
         }
       ]
@@ -323,9 +323,9 @@
     <nav class="crumbs" aria-label="Brødsmulesti"><a href="/nb/">Hjem</a> › Prøv i nettleseren</nav>
     <article>
       <h1>Transkriber lyd til tekst online, gratis, uten opplasting</h1>
-      <p class="guide-lede">En gratis online måte å gjøre en MP3 om til tekst på, uten registrering og ingenting å installere. Slipp inn en lyd- eller videofil, og Whisper gjør talen om til tekst rett her i denne nettleserfanen. Det er privat: talemodellen lastes ned én gang og kjører på enheten din, så lyden forlater den aldri.</p>
+      <p class="guide-lede">Transkriber lyd eller video i nettleseren uten å laste opp filer eller registrere deg. Få tekst, SRT og VTT.</p>
       <p class="guide-sub">MP3 til tekst, WAV til tekst, lyd eller video til SRT- og VTT-undertekster: én side, alt på enheten din.</p>
-      <p class="guide-sub">Opptil 10 minutter per fil (5 på en telefon). For lengre filer, mange filer på en gang, taleretiketter og mye raskere resultater, bruk den <a href="/nb/#download">gratis skrivebordsappen</a>.</p>
+      <p class="guide-sub">Slipp en fil på opptil 10 minutter her (5 på mobil). Bruk <a href="/nb/#download">skrivebordsappen</a> til lengre filer.</p>
 
       <noscript><p class="try-err">Denne siden trenger JavaScript for å kjøre talemodellen i nettleseren din.</p></noscript>
 
@@ -342,10 +342,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Velg talemodell og språk</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: bra, fungerer overalt (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: beste kvalitet (730 MB, trenger WebGPU)</label>
+            <label><input type="radio" name="model" value="small" checked> Liten · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Stor · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Large trenger WebGPU, noe denne nettleseren ikke tilbyr. Nyeste Chrome og Edge på en datamaskin har det.</p>
+          <p class="try-note" data-large-note hidden>Denne nettleseren har ikke WebGPU, som Large-modellen trenger. Velg Small.</p>
           <div class="try-row">
             <label>Språk som snakkes i filen
               <select data-language>
@@ -369,7 +369,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Modellen lastes ned én gang fra Hugging Face og beholdes deretter i denne nettleseren.</p>
+          <p class="try-note" data-model-info>Nettleseren laster ned modellen fra Hugging Face og lagrer den i hurtigbufferen hvis det er plass.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Fjern nedlastede modeller</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Du ser ut til å være på mobildata eller i datasparingsmodus. Modellnedlastingen er stor; Wi-Fi er bedre.</p>
         </section>
@@ -401,17 +401,17 @@
 
       <div class="guide-cta-box">
         <h2>Lengre filer og bedre nøyaktighet</h2>
-        <p>Den gratis skrivebordsappen kjører de store Whisper-modellene på datamaskinen din: filer av enhver lengde, en kø, taleretiketter, Word- og PDF-eksport, YouTube-lenker og direkteteksting. Ingen konto og ingen opplasting der heller.</p>
+        <p>Gratis transkripsjon på datamaskin med oppgavekø, merking av talere, eksport til Word og PDF, YouTube-lenker og direkteteksting. Som standard lastes ingen filer opp.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Last ned gratisappen</a>
       </div>
 
       <h2>Spørsmål</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Blir lyden min lastet opp?</h3><div class="faq-a"><p>Nei. Filen leses av denne siden og transkriberes i nettleseren din. Den eneste nedlastingen er selve talemodellen, fra Hugging Face, den første gangen du bruker den.</p></div></article>
-        <article class="qa"><h3>Hvorfor er det tregere enn skrivebordsappen?</h3><div class="faq-a"><p>En nettleserfane har begrenset tilgang til prosessoren og skjermkortet ditt. Skrivebordsappen kjører de fulle Whisper-modellene på full hastighet, på filer av enhver lengde.</p></div></article>
-        <article class="qa"><h3>Hvilke filer fungerer?</h3><div class="faq-a"><p>De fleste lydfiler (MP3, WAV, M4A, OGG) og MP4- eller WebM-videoer med lyd, opptil 10 minutter. Hva en nettleser kan åpne varierer; skrivebordsappen åpner nesten alle formater.</p></div></article>
-        <article class="qa"><h3>Beholdes modellen, og kan jeg slette den?</h3><div class="faq-a"><p>Den blir værende i denne nettleseren, så den neste filen trenger ingen nedlasting. <strong>Fjern nedlastede modeller</strong>, under trinn 2, sletter den; å tømme dette nettstedets data i nettleseren gjør det også.</p></div></article>
-        <article class="qa"><h3>Hvilke nettlesere?</h3><div class="faq-a"><p>Nyeste Chrome, Edge, Firefox og Safari kjører Small. Large trenger WebGPU: nyeste Chrome eller Edge på en datamaskin. På en telefon, bruk Small og en kort fil.</p></div></article>
+        <article class="qa"><h3>Blir lyden min lastet opp?</h3><div class="faq-a"><p>Nei. Lyden blir i nettleseren din. Den laster ned modellen fra Hugging Face og kjøremiljøet fra jsDelivr.</p></div></article>
+        <article class="qa"><h3>Når bør jeg bruke skrivebordsappen?</h3><div class="faq-a"><p>Bruk skrivebordsappen for lengre opptak, satsvis behandling eller merking av hvem som snakker. Hastigheten avhenger av modellen og maskinvaren.</p></div></article>
+        <article class="qa"><h3>Hvilke filer fungerer?</h3><div class="faq-a"><p>Prøv MP3, WAV, M4A, OGG, MP4 eller WebM. Støtten varierer fra nettleser til nettleser. Opptil 10 minutter på datamaskin eller 5 på mobil.</p></div></article>
+        <article class="qa"><h3>Beholdes modellen, og kan jeg slette den?</h3><div class="faq-a"><p>Nettleseren kan lagre modellen i hurtigbufferen. Velg <strong>Fjern nedlastede modeller</strong> i trinn 2 eller slett nettstedsdata.</p></div></article>
+        <article class="qa"><h3>Hvilke nettlesere?</h3><div class="faq-a"><p>Den lille modellen bruker WebAssembly. Den store krever WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -450,12 +450,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Denne nettleseren kan ikke lese lyden i denne filen. Prøv en MP3, WAV eller M4A, eller skrivebordsappen.",
   "the worker stopped": "prosessen stoppet",
   "Preparing the speech model…": "Forbereder talemodellen…",
-  "This model is already in this browser: no download needed.": "Denne modellen er allerede i denne nettleseren: ingen nedlasting nødvendig.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "Modellen ({size}) lastes ned én gang fra Hugging Face når du trykker på Transkriber, og beholdes deretter i denne nettleseren.",
+  "This browser may have cached the model.": "Nettleseren kan ha lagret modellen i hurtigbufferen.",
+  "Download size for this model from Hugging Face: {size}.": "Nedlastingsstørrelse for denne modellen fra Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Denne nettleseren kan ikke kjøre talemodellen. Prøv en nyere Chrome, Edge, Firefox eller Safari, eller den gratis skrivebordsappen."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

@@ -242,7 +242,7 @@
       "name": "Whisper Transcriber Suite est-il gratuit ?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Oui. Il est publié sous licence BSD-3-Clause, sans abonnement et sans frais à la minute. Le modèle Whisper lui-même est téléchargé une seule fois (environ 1-3 GB) au premier lancement ; après cela, la transcription fonctionne sans connexion Internet."
+        "text": "Oui. L’application est gratuite et distribuée sous licence BSD-3-Clause. Téléchargez le modèle à la première utilisation, puis transcrivez hors connexion."
       }
     },
     {
@@ -250,7 +250,7 @@
       "name": "Mes fichiers audio ou vidéo sont-ils envoyés quelque part ?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Non, pas par défaut. Tous les moteurs par défaut — faster-whisper, whisper.cpp, NVIDIA Parakeet — s'exécutent localement sur votre machine. Deux moteurs sont disponibles uniquement sur activation explicite (cloud_stt via l'API Gemini, et google_cloud_stt), et tous deux restent désactivés tant que vous ne les activez pas vous-même dans Paramètres avancés → Backend. Les statistiques d'utilisation (sans données audio ni noms de fichiers) sont activées par défaut et peuvent être désactivées dans Aide > Statistiques d'utilisation ; l'application vérifie la présence d'une nouvelle version sur GitHub une fois par jour, et Fichier > Travailler hors ligne coupe tout accès réseau."
+        "text": "Par défaut, aucun fichier n’est envoyé. La transcription dans le cloud envoie l’audio au service. Fichier → Travailler hors ligne bloque les fonctions en ligne et les requêtes automatiques."
       }
     },
     {
@@ -346,7 +346,7 @@
       "name": "Puis-je couper complètement l'accès réseau de l'application ?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Oui. Fichier > Travailler hors ligne désactive la vérification des mises à jour, les statistiques d'utilisation, le téléchargement des modèles et les fournisseurs d'IA distants. Lorsqu'il est activé, une ligne en bas de la fenêtre indique si une connexion est ouverte, et Vérifier le mode hors ligne montre que les connexions de test sont refusées. Lorsqu'il est désactivé, l'application ne contacte le réseau que pour ses paramètres en ligne au démarrage, la vérification quotidienne des mises à jour, les statistiques d'utilisation (qui peuvent être désactivées dans Aide > Statistiques d'utilisation) et les téléchargements que vous lancez."
+        "text": "Fichier → Travailler hors ligne bloque les fonctions en ligne et les vérifications automatiques. Pour vous en assurer, choisissez Vérifier le mode hors ligne. Le partage sur le réseau local peut rester actif. Lorsque vous êtes en ligne, l’application vérifie aussi les paramètres et les mises à jour et envoie des statistiques d’utilisation par défaut (Aide → Statistiques d'utilisation)."
       }
     },
     {
@@ -567,7 +567,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">Sans installation</p>
           <h2 id="try-strip-title">Essayez dans votre navigateur</h2>
-          <p>Déposez un fichier audio ou vidéo de 10 minutes maximum et obtenez une transcription. Gratuit, sans envoi de fichier, sans inscription : Whisper tourne dans l'onglet de votre navigateur. Pour des fichiers plus longs, utilisez l'<a href="#download">application de bureau</a>.</p>
+          <p>Déposez ici un fichier de 10 minutes maximum (5 sur téléphone). Pour les fichiers plus longs, utilisez l’<a href="#download">application de bureau</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/fr/try/">Essayer maintenant<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -763,7 +763,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · Toutes les plateformes</p>
           <h3>Le mode Travailler hors ligne, en toute visibilité</h3>
-          <p>Un simple interrupteur dans Fichier coupe la connexion réseau de l'application. Une ligne en bas de la fenêtre indique si une connexion est ouverte, et <em>Vérifier le mode hors ligne</em> montre que les connexions de test sont refusées. Les statistiques d'utilisation sont activées par défaut et peuvent être désactivées dans Aide.</p>
+          <p>Fichier → Travailler hors ligne bloque les fonctions en ligne et les vérifications automatiques. Pour vous en assurer, choisissez <em>Vérifier le mode hors ligne</em>. Le partage sur le réseau local peut rester actif.</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · Toutes les plateformes</p>
@@ -900,7 +900,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Comment ça marche</p>
         <h2 id="how-title">Fonctionne sur votre ordinateur. <span class="h2-soft">Votre audio y reste.</span></h2>
-        <p class="section-lede">La transcription s'exécute sur votre propre ordinateur. Vos fichiers audio ne sont envoyés que si vous activez l'un des deux moteurs cloud optionnels, et le texte transcrit ne quitte votre machine que si vous connectez vous-même un modèle d'IA distant.</p>
+        <p class="section-lede">Par défaut, la transcription s’effectue sur votre ordinateur. Les moteurs dans le cloud reçoivent l’audio. Les services d’IA distants peuvent recevoir du texte. Si vous activez le partage de la transcription, un webhook peut aussi recevoir le texte à la fin de la tâche.</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Animation : une ligne temporelle devient des sous-titres horodatés par mot, des sous-titres en anglais créés hors ligne avec faster-whisper, whisper.cpp ou Parakeet, et 14 formats de transcription sans aucun compte." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -909,12 +909,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Déposez un fichier ou collez un lien</h3>
-          <p>Fichiers audio ou vidéo depuis votre disque, ou tout ce que <code>yt-dlp</code> peut récupérer. L'interface Tk s'exécute dans le processus principal et met la tâche en file d'attente instantanément.</p>
+          <p>Pour un seul fichier, cliquez sur «Transcrire». Si vous en avez plusieurs, réglez les options avant de les déposer dans la fenêtre. Pour les liens, utilisez <b>Télécharger des vidéos</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>Un processus dédié conserve le modèle</h3>
-          <p>Chaque tâche s'exécute dans son propre sous-processus persistant qui conserve Whisper en mémoire et transmet la progression sous forme de flux JSON délimité par des sauts de ligne — ainsi, la fenêtre ne se bloque jamais.</p>
+          <p>Un processus en arrière-plan charge le modèle et affiche la progression dans la fenêtre.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -936,7 +936,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Télécharger · <span data-auto="version">v2.5.0</span> · publié le <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">Téléchargez. <span class="h2-soft">Transcrivez dès ce soir.</span></h2>
-        <p class="section-lede">Tout le nécessaire est inclus — un environnement d'exécution Python privé, ffmpeg, ffprobe et yt-dlp. Seul le modèle vocal lui-même est téléchargé ultérieurement (environ 1–3 GB, une seule fois) ; ensuite, la transcription fonctionne sans connexion Internet.</p>
+        <p class="section-lede">Les versions pour ordinateur incluent Python, ffmpeg, ffprobe et yt-dlp. Téléchargez votre modèle de reconnaissance vocale avant de travailler hors connexion.</p>
       </header>
 
       <div class="dl-grid">
@@ -1049,8 +1049,8 @@ python gui.py</code></pre>
         <p class="section-lede">Une autre question ? Posez-la sur <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Whisper Transcriber Suite est-il gratuit ?</h3><div class="faq-a"><p>Oui. Il est publié sous licence BSD-3-Clause, sans abonnement et sans frais à la minute. Le modèle Whisper lui-même est téléchargé une seule fois (environ 1-3 GB) au premier lancement ; après cela, la transcription fonctionne sans connexion Internet.</p></div></article>
-        <article class="qa"><h3>Mes fichiers audio ou vidéo sont-ils envoyés quelque part ?</h3><div class="faq-a"><p>Non, pas par défaut. Tous les moteurs par défaut — faster-whisper, whisper.cpp, NVIDIA Parakeet — s'exécutent localement sur votre machine. Deux moteurs sont strictement optionnels (un moteur cloud basé sur l'API Gemini et Google Cloud Speech-to-Text), et restent tous deux désactivés tant que vous ne les activez pas vous-même dans Paramètres avancés → Backend. Les statistiques d'utilisation (sans aucun fichier audio ni nom de fichier) sont activées par défaut et peuvent être désactivées dans Aide → Statistiques d'utilisation ; l'application vérifie une fois par jour sur GitHub si une nouvelle version est disponible, et <b>Fichier → Travailler hors ligne</b> interrompt toute activité réseau.</p></div></article>
+        <article class="qa"><h3>Whisper Transcriber Suite est-il gratuit ?</h3><div class="faq-a"><p>Oui. L’application est gratuite et distribuée sous licence BSD-3-Clause. Téléchargez le modèle à la première utilisation, puis transcrivez hors connexion.</p></div></article>
+        <article class="qa"><h3>Mes fichiers audio ou vidéo sont-ils envoyés quelque part ?</h3><div class="faq-a"><p>Par défaut, aucun fichier n’est envoyé. La transcription dans le cloud envoie l’audio au service. <b>Fichier → Travailler hors ligne</b> bloque les fonctions en ligne et les requêtes automatiques.</p></div></article>
         <article class="qa"><h3>Sur quelles plateformes fonctionne-t-il ?</h3><div class="faq-a"><p>Windows, macOS et Linux. Les téléchargements publiés comprennent un programme d'installation Windows, une archive ZIP portable pour Windows et un fichier DMG pour macOS ; Linux fonctionne à partir du code source.</p></div></article>
         <article class="qa"><h3>Quels formats de transcription peut-il générer ?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, ainsi que oTranscribe, ELAN, InqScribe et Express Scribe.</p></div></article>
         <article class="qa"><h3>Peut-il identifier qui parle ?</h3><div class="faq-a"><p>Oui — diarisation des locuteurs facultative (« Identifier les locuteurs »), avec horodatage par mot et découpage par intervalle de temps.</p></div></article>
@@ -1062,7 +1062,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Plusieurs personnes sur le même réseau peuvent-elles l'utiliser sans avoir à l'installer sur chaque poste ?</h3><div class="faq-a"><p>Oui — le mode Accès web / LAN transforme cette machine en une page de transcription utilisable par les autres appareils du réseau.</p></div></article>
         <article class="qa"><h3>Quoi de neuf dans la version 2.3 ?</h3><div class="faq-a"><p>Un bouton en forme de globe au-dessus des onglets permet de changer la langue de l'interface. Le persan, l'arabe et l'hébreu fonctionnent désormais aussi sur macOS. Sur les Mac équipés d'une puce de série M, Whisper utilise le GPU grâce à MLX d'Apple. Les transcriptions terminées peuvent être enregistrées comme notes dans Obsidian ou envoyées à un webhook comme n8n. Le serveur intégré bloque les liens de téléchargement dangereux et ralentit les tentatives avec un mauvais mot de passe. Les téléchargements n'écrasent plus les fichiers du même nom, les sous-titres en direct sont conservés après un plantage et Groq est accessible en un clic dans <em>Paramètres avancés → AI</em>. Plus de 107 bugs ont été corrigés. La version 2.2 a ajouté les niveaux de précision Rapide, Équilibré et Meilleure qualité, des modèles entraînés pour une seule langue, l'accès depuis un téléphone par code QR, une fenêtre de droite à gauche sur Windows et une <a href="/fr/try/">page permettant de transcrire un court fichier directement dans votre navigateur</a>. La version 2.1 a apporté l'interface en 42 langues, des étiquettes de locuteurs fiables et un enregistrement plus sûr. La version 2.0 a ajouté la vitesse et le temps restant dans la file d'attente, la création de vidéos sous-titrées à partir d'un lien, les transcriptions sous forme d'une seule page web hors ligne, un mode hors ligne vérifiable et la traduction en anglais. Consultez les <a href="#whats-new">nouveautés de la version 2.3</a> et le <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">journal des modifications</a>.</p></div></article>
         <article class="qa"><h3>Peut-il transformer un lien vidéo en vidéo sous-titrée ?</h3><div class="faq-a"><p>Oui. Dans l'onglet Télécharger des vidéos, cochez <b>Créer une vidéo sous-titrée</b> : l'application télécharge la vidéo, la transcrit avec Whisper et incruste les sous-titres avec ffmpeg, produisant un fichier nommé d'après la vidéo avec <code>-subbed.mp4</code>. Le téléchargement et la transcription sont conservés, et un fichier <code>-subbed.mp4</code> existant n'est jamais remplacé.</p></div></article>
-        <article class="qa"><h3>Puis-je couper complètement l'accès réseau de l'application ?</h3><div class="faq-a"><p>Oui. <b>Fichier → Travailler hors ligne</b> interrompt la recherche de mises à jour, les statistiques d'utilisation, les téléchargements de modèles et les fournisseurs d'IA distants. Lorsqu'il est activé, une ligne au bas de la fenêtre indique si une connexion est ouverte, et <em>Vérifier le mode hors ligne</em> montre le refus des connexions de test. Lorsqu'il est désactivé, l'application ne contacte le réseau que pour ses réglages en ligne au démarrage, la vérification quotidienne des mises à jour, les statistiques d'utilisation (désactivables sous Aide → Statistiques d'utilisation) et les téléchargements que vous lancez.</p></div></article>
+        <article class="qa"><h3>Puis-je couper complètement l'accès réseau de l'application ?</h3><div class="faq-a"><p><b>Fichier → Travailler hors ligne</b> bloque les fonctions en ligne et les vérifications automatiques. Pour vous en assurer, choisissez <em>Vérifier le mode hors ligne</em>. Le partage sur le réseau local peut rester actif. Lorsque vous êtes en ligne, l’application vérifie aussi les paramètres et les mises à jour et envoie des statistiques d’utilisation par défaut (Aide → Statistiques d'utilisation).</p></div></article>
         <article class="qa"><h3>Comment contacter l'équipe du projet ?</h3><div class="faq-a"><p>Les bugs et demandes de fonctionnalités sont à signaler sur <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, les questions sur <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, et tout le reste par e-mail (l'adresse est affichée sur demande dans la <a href="#contact">section Contact</a>). Les rapports de sécurité passent par le signalement privé de vulnérabilités de GitHub.</p></div></article>
       </div>
     </div>

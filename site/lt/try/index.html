@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nemokama internetinė garso transkripcija, be įkėlimo (Whisper)</title>
-<meta name="description" content="Nutempkite MP3, WAV, M4A arba MP4 (iki 10 min.) transkripcijai ir SRT/VTT. Whisper veikia jūsų naršyklėje, todėl garsas niekada nepalieka jūsų įrenginio. Nemokamai, be registracijos.">
+<meta name="description" content="Transkribuokite garso ar vaizdo įrašus naršyklėje be failų įkėlimo ar registracijos. Gausite tekstą bei SRT ir VTT failus. Iki 10 minučių kompiuteryje arba 5 minučių telefone.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Nemokama internetinė garso transkripcija, be įkėlimo (Whisper)">
-<meta property="og:description" content="Nutempkite MP3, WAV, M4A arba MP4 (iki 10 min.) transkripcijai ir SRT/VTT. Whisper veikia jūsų naršyklėje, todėl garsas niekada nepalieka jūsų įrenginio. Nemokamai, be registracijos.">
+<meta property="og:description" content="Transkribuokite garso ar vaizdo įrašus naršyklėje be failų įkėlimo ar registracijos. Gausite tekstą bei SRT ir VTT failus. Iki 10 minučių kompiuteryje arba 5 minučių telefone.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/lt/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="lt_LT">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Nemokama internetinė garso transkripcija, be įkėlimo (Whisper)">
-<meta name="twitter:description" content="Nutempkite MP3, WAV, M4A arba MP4 (iki 10 min.) transkripcijai ir SRT/VTT. Whisper veikia jūsų naršyklėje, todėl garsas niekada nepalieka jūsų įrenginio. Nemokamai, be registracijos.">
+<meta name="twitter:description" content="Transkribuokite garso ar vaizdo įrašus naršyklėje be failų įkėlimo ar registracijos. Gausite tekstą bei SRT ir VTT failus. Iki 10 minučių kompiuteryje arba 5 minučių telefone.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,7 +151,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Nemokama internetinė garso transkripcija be įkėlimo: Whisper veikia jūsų naršyklėje ir paverčia MP3, WAV, M4A ar vaizdo įrašą iki 10 minučių į tekstą, SRT ir VTT. Be registracijos. Garsas niekada nepalieka jūsų įrenginio.",
+      "description": "Transkribuokite garso ar vaizdo įrašus naršyklėje be failų įkėlimo ar registracijos. Gausite tekstą bei SRT ir VTT failus. Iki 10 minučių kompiuteryje arba 5 minučių telefone.",
       "featureList": [
         "Transkribuokite MP3, WAV, M4A, OGG arba MP4 failą iki 10 minučių (5 telefone)",
         "Whisper Small (250 MB) arba Large v3 Turbo (730 MB, WebGPU) veikia naršyklės skirtuke",
@@ -204,15 +204,15 @@
           "name": "Ar mano garsas įkeliamas?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ne. Šis puslapis nuskaito failą ir jį transkribuoja jūsų naršyklėje. Vienintelis atsisiuntimas yra pats kalbos modelis iš Hugging Face, kai naudojate jį pirmą kartą."
+            "text": "Ne. Garsas lieka naršyklėje. Ji atsisiunčia modelį iš „Hugging Face“, o vykdymo aplinką iš „jsDelivr“."
           }
         },
         {
           "@type": "Question",
-          "name": "Kodėl tai lėčiau nei darbalaukio programa?",
+          "name": "Kada verta naudoti kompiuteriams skirtą programą?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Naršyklės skirtukas turi ribotą prieigą prie jūsų procesoriaus ir vaizdo plokštės. Darbalaukio programa paleidžia pilnus Whisper modelius visu greičiu ir apdoroja bet kokio ilgio failus."
+            "text": "Kompiuteriams skirtą programą naudokite ilgesniems įrašams, keliems failams iš karto apdoroti arba kalbėtojams pažymėti. Greitis priklauso nuo modelio ir aparatinės įrangos."
           }
         },
         {
@@ -220,7 +220,7 @@
           "name": "Kokie failai tinka?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Dauguma garso failų (MP3, WAV, M4A, OGG) bei MP4 arba WebM vaizdo įrašai su garsu, iki 10 minučių. Ką naršyklė gali atidaryti, priklauso nuo jos; darbalaukio programa atidaro beveik bet kokį formatą."
+            "text": "Išbandykite MP3, WAV, M4A, OGG, MP4 arba WebM. Palaikomi formatai priklauso nuo naršyklės. Iki 10 minučių kompiuteryje arba 5 minučių telefone."
           }
         },
         {
@@ -228,7 +228,7 @@
           "name": "Ar modelis išsaugomas, ir ar galiu jį ištrinti?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Jis lieka šioje naršyklėje, todėl kitam failui nereikia nieko siųstis. Mygtukas Pašalinti atsisiųstus modelius po 2 žingsniu jį ištrina; šios svetainės duomenų išvalymas naršyklėje taip pat tai padaro."
+            "text": "Naršyklė gali išsaugoti modelį podėlyje. Atlikdami 2 veiksmą pasirinkite Pašalinti atsisiųstus modelius arba išvalykite svetainės duomenis."
           }
         },
         {
@@ -236,7 +236,7 @@
           "name": "Kokios naršyklės tinka?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Dabartinės Chrome, Edge, Firefox ir Safari versijos palaiko Small. Large reikalauja WebGPU: dabartinių Chrome arba Edge kompiuteryje. Telefone naudokite Small ir trumpą failą."
+            "text": "Mažasis modelis naudoja „WebAssembly“. Didžiajam reikia „WebGPU“."
           }
         }
       ]
@@ -323,9 +323,9 @@
     <nav class="crumbs" aria-label="Navigacijos kelias"><a href="/lt/">Pradžia</a> › Išbandyti naršyklėje</nav>
     <article>
       <h1>Transkribuoti garsą į tekstą internete, nemokamai, be įkėlimo</h1>
-      <p class="guide-lede">Nemokamas būdas paversti MP3 į tekstą internete, be registracijos ir nieko neįdiegiant. Nutempkite garso ar vaizdo failą, ir Whisper pavers kalbą į tekstą čia pat, šiame naršyklės skirtuke. Tai privatu: kalbos modelis atsisiunčiamas kartą ir veikia jūsų įrenginyje, todėl jūsų garsas niekada jo nepalieka.</p>
+      <p class="guide-lede">Transkribuokite garso ar vaizdo įrašus naršyklėje be failų įkėlimo ar registracijos. Gausite tekstą bei SRT ir VTT failus.</p>
       <p class="guide-sub">MP3 į tekstą, WAV į tekstą, garsas ar vaizdas į SRT ir VTT subtitrus: vienas puslapis, viskas jūsų įrenginyje.</p>
-      <p class="guide-sub">Iki 10 minučių vienam failui (5 telefone). Ilgesniems failams, daugeliui failų vienu metu, kalbėtojų žymoms ir daug greitesniems rezultatams gauti naudokite <a href="/lt/#download">nemokamą darbalaukio programą</a>.</p>
+      <p class="guide-sub">Nuvilkite čia iki 10 minučių trukmės failą (telefone iki 5 minučių). Ilgesniems failams naudokite <a href="/lt/#download">kompiuteriui skirtą programą</a>.</p>
 
       <noscript><p class="try-err">Šiam puslapiui reikia JavaScript, kad kalbos modelis veiktų jūsų naršyklėje.</p></noscript>
 
@@ -342,10 +342,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Pasirinkite kalbos modelį ir kalbą</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: geras, veikia visur (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: geriausia kokybė (730 MB, reikalauja WebGPU)</label>
+            <label><input type="radio" name="model" value="small" checked> Mažasis · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Didysis · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Large reikalauja WebGPU, kurio ši naršyklė nepalaiko. Dabartinės Chrome ir Edge versijos kompiuteryje jį turi.</p>
+          <p class="try-note" data-large-note hidden>Ši naršyklė neturi WebGPU, kurio reikia Large modeliui. Pasirinkite Small.</p>
           <div class="try-row">
             <label>Faile kalbama kalba
               <select data-language>
@@ -369,7 +369,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Modelis atsisiunčiamas vieną kartą iš Hugging Face ir tada saugomas šioje naršyklėje.</p>
+          <p class="try-note" data-model-info>Naršyklė atsisiunčia modelį iš „Hugging Face“ ir, jei pakanka vietos, išsaugo jį podėlyje.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Pašalinti atsisiųstus modelius</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Atrodo, kad naudojate mobiliuosius duomenis arba duomenų taupymo režimą. Modelio atsisiuntimas yra didelis; Wi-Fi yra geriau.</p>
         </section>
@@ -401,17 +401,17 @@
 
       <div class="guide-cta-box">
         <h2>Ilgesni failai ir didesnis tikslumas</h2>
-        <p>Nemokama darbalaukio programa paleidžia didelius Whisper modelius jūsų kompiuteryje: bet kokio ilgio failai, eilė, kalbėtojų žymos, Word ir PDF eksportas, YouTube nuorodos ir tiesioginiai subtitrai. Ten taip pat nereikia paskyros ir jokio įkėlimo.</p>
+        <p>Nemokama transkribavimo programa kompiuteriui su užduočių eile, kalbėtojų žymomis, eksportu į „Word“ ir PDF, „YouTube“ nuorodomis ir subtitrais realiuoju laiku. Pagal numatytąsias nuostatas failai neįkeliami.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Atsisiųsti nemokamą programą</a>
       </div>
 
       <h2>Klausimai</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Ar mano garsas įkeliamas?</h3><div class="faq-a"><p>Ne. Šis puslapis nuskaito failą ir jį transkribuoja jūsų naršyklėje. Vienintelis atsisiuntimas yra pats kalbos modelis iš Hugging Face, kai naudojate jį pirmą kartą.</p></div></article>
-        <article class="qa"><h3>Kodėl tai lėčiau nei darbalaukio programa?</h3><div class="faq-a"><p>Naršyklės skirtukas turi ribotą prieigą prie jūsų procesoriaus ir vaizdo plokštės. Darbalaukio programa paleidžia pilnus Whisper modelius visu greičiu ir apdoroja bet kokio ilgio failus.</p></div></article>
-        <article class="qa"><h3>Kokie failai tinka?</h3><div class="faq-a"><p>Dauguma garso failų (MP3, WAV, M4A, OGG) bei MP4 arba WebM vaizdo įrašai su garsu, iki 10 minučių. Ką naršyklė gali atidaryti, priklauso nuo jos; darbalaukio programa atidaro beveik bet kokį formatą.</p></div></article>
-        <article class="qa"><h3>Ar modelis išsaugomas, ir ar galiu jį ištrinti?</h3><div class="faq-a"><p>Jis lieka šioje naršyklėje, todėl kitam failui nereikia nieko siųstis. <strong>Pašalinti atsisiųstus modelius</strong> po 2 žingsniu jį ištrina; šios svetainės duomenų išvalymas naršyklėje taip pat tai padaro.</p></div></article>
-        <article class="qa"><h3>Kokios naršyklės tinka?</h3><div class="faq-a"><p>Dabartinės Chrome, Edge, Firefox ir Safari versijos palaiko Small. Large reikalauja WebGPU: dabartinių Chrome arba Edge kompiuteryje. Telefone naudokite Small ir trumpą failą.</p></div></article>
+        <article class="qa"><h3>Ar mano garsas įkeliamas?</h3><div class="faq-a"><p>Ne. Garsas lieka naršyklėje. Ji atsisiunčia modelį iš „Hugging Face“, o vykdymo aplinką iš „jsDelivr“.</p></div></article>
+        <article class="qa"><h3>Kada verta naudoti kompiuteriams skirtą programą?</h3><div class="faq-a"><p>Kompiuteriams skirtą programą naudokite ilgesniems įrašams, keliems failams iš karto apdoroti arba kalbėtojams pažymėti. Greitis priklauso nuo modelio ir aparatinės įrangos.</p></div></article>
+        <article class="qa"><h3>Kokie failai tinka?</h3><div class="faq-a"><p>Išbandykite MP3, WAV, M4A, OGG, MP4 arba WebM. Palaikomi formatai priklauso nuo naršyklės. Iki 10 minučių kompiuteryje arba 5 minučių telefone.</p></div></article>
+        <article class="qa"><h3>Ar modelis išsaugomas, ir ar galiu jį ištrinti?</h3><div class="faq-a"><p>Naršyklė gali išsaugoti modelį podėlyje. Atlikdami 2 veiksmą pasirinkite <strong>Pašalinti atsisiųstus modelius</strong> arba išvalykite svetainės duomenis.</p></div></article>
+        <article class="qa"><h3>Kokios naršyklės tinka?</h3><div class="faq-a"><p>Mažasis modelis naudoja „WebAssembly“. Didžiajam reikia „WebGPU“.</p></div></article>
       </div>
     </article>
   </div>
@@ -450,12 +450,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Ši naršyklė negali nuskaityti šio failo garso. Išbandykite MP3, WAV ar M4A, arba darbalaukio programą.",
   "the worker stopped": "foninis procesas sustojo",
   "Preparing the speech model…": "Ruošiamas kalbos modelis…",
-  "This model is already in this browser: no download needed.": "Šis modelis jau yra šioje naršyklėje: atsisiųsti nereikia.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "Modelis ({size}) atsisiunčiamas vieną kartą iš Hugging Face, kai paspaudžiate Transkribuoti, o tada saugomas šioje naršyklėje.",
+  "This browser may have cached the model.": "Ši naršyklė galėjo išsaugoti modelį podėlyje.",
+  "Download size for this model from Hugging Face: {size}.": "Iš „Hugging Face“ atsisiunčiamo modelio dydis: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Ši naršyklė negali paleisti kalbos modelio. Išbandykite dabartinę Chrome, Edge, Firefox ar Safari, arba nemokamą darbalaukio programą."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

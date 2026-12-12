@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bezplatný online prepis zvuku, bez nahrávania (Whisper)</title>
-<meta name="description" content="Presuňte sem súbor MP3, WAV, M4A alebo MP4 (do 10 min.) pre prepis a SRT/VTT. Whisper beží vo vašom prehliadači, takže zvuk nikdy neopustí vaše zariadenie. Zadarmo, bez registrácie.">
+<meta name="description" content="Prepisujte zvuk alebo video v prehliadači bez odosielania súborov a registrácie. Získate text a súbory SRT a VTT. Až 10 minút na počítači alebo 5 na telefóne.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Bezplatný online prepis zvuku, bez nahrávania (Whisper)">
-<meta property="og:description" content="Presuňte sem súbor MP3, WAV, M4A alebo MP4 (do 10 min.) pre prepis a SRT/VTT. Whisper beží vo vašom prehliadači, takže zvuk nikdy neopustí vaše zariadenie. Zadarmo, bez registrácie.">
+<meta property="og:description" content="Prepisujte zvuk alebo video v prehliadači bez odosielania súborov a registrácie. Získate text a súbory SRT a VTT. Až 10 minút na počítači alebo 5 na telefóne.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/sk/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="sk_SK">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Bezplatný online prepis zvuku, bez nahrávania (Whisper)">
-<meta name="twitter:description" content="Presuňte sem súbor MP3, WAV, M4A alebo MP4 (do 10 min.) pre prepis a SRT/VTT. Whisper beží vo vašom prehliadači, takže zvuk nikdy neopustí vaše zariadenie. Zadarmo, bez registrácie.">
+<meta name="twitter:description" content="Prepisujte zvuk alebo video v prehliadači bez odosielania súborov a registrácie. Získate text a súbory SRT a VTT. Až 10 minút na počítači alebo 5 na telefóne.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,7 +151,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Bezplatný online prepis zvuku bez nahrávania: Whisper beží priamo vo vašom prehliadači a zmení MP3, WAV, M4A alebo video súbor s dĺžkou do 10 minút na text, SRT a VTT. Bez registrácie. Zvuk nikdy neopustí vaše zariadenie.",
+      "description": "Prepisujte zvuk alebo video v prehliadači bez odosielania súborov a registrácie. Získate text a súbory SRT a VTT. Až 10 minút na počítači alebo 5 na telefóne.",
       "featureList": [
         "Prepíšte súbor MP3, WAV, M4A, OGG alebo MP4 s dĺžkou do 10 minút (5 na telefóne)",
         "Whisper Small (250 MB) alebo Large v3 Turbo (730 MB, WebGPU) beží na karte prehliadača",
@@ -204,15 +204,15 @@
           "name": "Nahráva sa môj zvuk na server?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nie. Súbor načíta táto stránka a prepis prebehne vo vašom prehliadači. Pri prvom použití sa sťahuje len samotný rečový model z Hugging Face."
+            "text": "Nie. Zvuk zostáva v prehliadači. Prehliadač stiahne model z Hugging Face a prostredie na jeho spustenie z jsDelivr."
           }
         },
         {
           "@type": "Question",
-          "name": "Prečo je to pomalšie ako desktopová aplikácia?",
+          "name": "Kedy mám použiť počítačovú aplikáciu?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Karta prehliadača má obmedzený prístup k vášmu procesoru a grafickej karte. Desktopová aplikácia spúšťa plné modely Whisper plnou rýchlosťou a na súboroch akejkoľvek dĺžky."
+            "text": "Počítačovú aplikáciu použite na dlhšie nahrávky, dávkové spracovanie alebo označenie rečníkov. Rýchlosť závisí od modelu a hardvéru."
           }
         },
         {
@@ -220,7 +220,7 @@
           "name": "Ktoré súbory fungujú?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Väčšina zvukových súborov (MP3, WAV, M4A, OGG) a videí MP4 alebo WebM so zvukom, s dĺžkou do 10 minút. To, čo prehliadač dokáže otvoriť, sa líši; desktopová aplikácia otvorí takmer akýkoľvek formát."
+            "text": "Vyskúšajte MP3, WAV, M4A, OGG, MP4 alebo WebM. Podpora závisí od prehliadača. Až 10 minút na počítači alebo 5 na telefóne."
           }
         },
         {
@@ -228,7 +228,7 @@
           "name": "Uchováva sa model a môžem ho odstrániť?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Zostáva v tomto prehliadači, takže pre ďalší súbor nie je potrebné žiadne sťahovanie. Tlačidlo „Odstrániť stiahnuté modely“ v kroku 2 ho vymaže; vymazanie údajov tejto stránky v prehliadači urobí to isté."
+            "text": "Prehliadač môže uložiť model do vyrovnávacej pamäte. V kroku 2 vyberte Odstrániť stiahnuté modely alebo vymažte údaje webu."
           }
         },
         {
@@ -236,7 +236,7 @@
           "name": "Aké prehliadače?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Súčasné verzie Chrome, Edge, Firefox a Safari dokážu spustiť model Small. Model Large potrebuje WebGPU: aktuálny Chrome alebo Edge na počítači. Na telefóne použite model Small a krátky súbor."
+            "text": "Malý model používa WebAssembly. Veľký vyžaduje WebGPU."
           }
         }
       ]
@@ -323,9 +323,9 @@
     <nav class="crumbs" aria-label="Navigačná cesta"><a href="/sk/">Domov</a> › Vyskúšať v prehliadači</nav>
     <article>
       <h1>Prepis zvuku na text online, zadarmo a bez nahrávania na server</h1>
-      <p class="guide-lede">Bezplatný online spôsob, ako premeniť súbor MP3 na text, bez registrácie a inštalácie. Presuňte sem zvukový alebo video súbor a Whisper premení reč na text priamo tu, na tejto karte prehliadača. Je to súkromné: rečový model sa stiahne iba raz a beží na vašom zariadení, takže ho váš zvuk nikdy neopustí.</p>
+      <p class="guide-lede">Prepisujte zvuk alebo video v prehliadači bez odosielania súborov a registrácie. Získate text a súbory SRT a VTT.</p>
       <p class="guide-sub">Z MP3 na text, WAV na text, zvuk alebo video do titulkov SRT a VTT: jedna stránka, všetko na vašom zariadení.</p>
-      <p class="guide-sub">Až 10 minút na súbor (5 na telefóne). Pre dlhšie súbory, viacero súborov naraz, menovky hovoriacich a oveľa rýchlejšie výsledky použite <a href="/sk/#download">bezplatnú desktopovú aplikáciu</a>.</p>
+      <p class="guide-sub">Presuňte sem súbor s dĺžkou do 10 minút (5 na telefóne). Na dlhšie súbory použite <a href="/sk/#download">počítačovú aplikáciu</a>.</p>
 
       <noscript><p class="try-err">Táto stránka potrebuje JavaScript na spustenie rečového modelu vo vašom prehliadači.</p></noscript>
 
@@ -342,10 +342,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Vyberte rečový model a jazyk</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: dobrý, funguje všade (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: najlepšia kvalita (730 MB, potrebuje WebGPU)</label>
+            <label><input type="radio" name="model" value="small" checked> Malý · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Veľký · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Model Large potrebuje WebGPU, ktoré tento prehliadač neponúka. Aktuálne verzie Chrome a Edge na počítači ho majú.</p>
+          <p class="try-note" data-large-note hidden>Tento prehliadač nemá WebGPU, ktoré potrebuje model Large. Zvoľte model Small.</p>
           <div class="try-row">
             <label>Jazyk hovorený v súbore
               <select data-language>
@@ -369,7 +369,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Model sa raz stiahne z Hugging Face a potom sa uchováva v tomto prehliadači.</p>
+          <p class="try-note" data-model-info>Prehliadač stiahne model z Hugging Face a ak má dosť miesta, uloží ho do vyrovnávacej pamäte.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Odstrániť stiahnuté modely</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Zdá sa, že používate mobilné dáta alebo šetrič dát. Sťahovanie modelu je veľké; lepšie je použiť Wi-Fi.</p>
         </section>
@@ -401,17 +401,17 @@
 
       <div class="guide-cta-box">
         <h2>Dlhšie súbory a lepšia presnosť</h2>
-        <p>Bezplatná desktopová aplikácia spúšťa veľké modely Whisper priamo na vašom počítači: súbory akejkoľvek dĺžky, poradovník, menovky hovoriacich, export do Wordu a PDF, odkazy na YouTube a živé titulky. Žiadny účet ani nahrávanie sa nevyžaduje ani tam.</p>
+        <p>Bezplatný prepis na počítači s radom úloh, označením hovoriacich, exportom do Wordu a PDF, podporou odkazov na YouTube a živými titulkami. V predvolenom nastavení sa súbory nikam neodosielajú.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Stiahnuť bezplatnú aplikáciu</a>
       </div>
 
       <h2>Otázky</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Nahráva sa môj zvuk na server?</h3><div class="faq-a"><p>Nie. Súbor načíta táto stránka a prepis prebehne vo vašom prehliadači. Pri prvom použití sa sťahuje len samotný rečový model z Hugging Face.</p></div></article>
-        <article class="qa"><h3>Prečo je to pomalšie ako desktopová aplikácia?</h3><div class="faq-a"><p>Karta prehliadača má obmedzený prístup k vášmu procesoru a grafickej karte. Desktopová aplikácia spúšťa plné modely Whisper plnou rýchlosťou a na súboroch akejkoľvek dĺžky.</p></div></article>
-        <article class="qa"><h3>Ktoré súbory fungujú?</h3><div class="faq-a"><p>Väčšina zvukových súborov (MP3, WAV, M4A, OGG) a videí MP4 alebo WebM so zvukom, s dĺžkou do 10 minút. To, čo prehliadač dokáže otvoriť, sa líši; desktopová aplikácia otvorí takmer akýkoľvek formát.</p></div></article>
-        <article class="qa"><h3>Uchováva sa model a môžem ho odstrániť?</h3><div class="faq-a"><p>Zostáva v tomto prehliadači, takže pre ďalší súbor nie je potrebné žiadne sťahovanie. Kliknutie na <strong>Odstrániť stiahnuté modely</strong> v kroku 2 ho vymaže; vymazanie údajov tejto stránky v prehliadači urobí to isté.</p></div></article>
-        <article class="qa"><h3>Aké prehliadače?</h3><div class="faq-a"><p>Súčasné verzie Chrome, Edge, Firefox a Safari dokážu spustiť model Small. Model Large potrebuje WebGPU: aktuálny Chrome alebo Edge na počítači. Na telefóne použite model Small a krátky súbor.</p></div></article>
+        <article class="qa"><h3>Nahráva sa môj zvuk na server?</h3><div class="faq-a"><p>Nie. Zvuk zostáva v prehliadači. Prehliadač stiahne model z Hugging Face a prostredie na jeho spustenie z jsDelivr.</p></div></article>
+        <article class="qa"><h3>Kedy mám použiť počítačovú aplikáciu?</h3><div class="faq-a"><p>Počítačovú aplikáciu použite na dlhšie nahrávky, dávkové spracovanie alebo označenie rečníkov. Rýchlosť závisí od modelu a hardvéru.</p></div></article>
+        <article class="qa"><h3>Ktoré súbory fungujú?</h3><div class="faq-a"><p>Vyskúšajte MP3, WAV, M4A, OGG, MP4 alebo WebM. Podpora závisí od prehliadača. Až 10 minút na počítači alebo 5 na telefóne.</p></div></article>
+        <article class="qa"><h3>Uchováva sa model a môžem ho odstrániť?</h3><div class="faq-a"><p>Prehliadač môže uložiť model do vyrovnávacej pamäte. V kroku 2 vyberte <strong>Odstrániť stiahnuté modely</strong> alebo vymažte údaje webu.</p></div></article>
+        <article class="qa"><h3>Aké prehliadače?</h3><div class="faq-a"><p>Malý model používa WebAssembly. Veľký vyžaduje WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -450,12 +450,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Tento prehliadač nedokáže prečítať zvuk tohto súboru. Skúste súbor MP3, WAV alebo M4A, alebo desktopovú aplikáciu.",
   "the worker stopped": "proces na pozadí sa zastavil",
   "Preparing the speech model…": "Príprava rečového modelu…",
-  "This model is already in this browser: no download needed.": "Tento model už je v tomto prehliadači: nie je potrebné žiadne sťahovanie.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "Model ({size}) sa pri kliknutí na tlačidlo Prepis stiahne raz z Hugging Face a potom sa uchováva v tomto prehliadači.",
+  "This browser may have cached the model.": "Tento prehliadač už možno uložil model do vyrovnávacej pamäte.",
+  "Download size for this model from Hugging Face: {size}.": "Veľkosť modelu na stiahnutie z Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Tento prehliadač nedokáže spustiť rečový model. Skúste aktuálny Chrome, Edge, Firefox alebo Safari, alebo bezplatnú desktopovú aplikáciu."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

@@ -240,7 +240,7 @@
       "name": "Whisper Transcriber Suite は無料ですか？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "はい。BSD-3-Clause ライセンスで提供されており、サブスクリプションや分単位の利用料は一切かかりません。Whisper モデル自体は初回起動時に一度ダウンロード（約 1〜3 GB）されますが、それ以降はインターネット接続なしで文字起こしが可能です。"
+        "text": "はい。アプリは BSD-3-Clause ライセンスで無料で利用できます。初回にモデルをダウンロードすれば、その後はオフラインで文字起こしができます。"
       }
     },
     {
@@ -248,7 +248,7 @@
       "name": "音声や動画がどこかにアップロードされることはありますか？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "いいえ、デフォルトではありません。すべての標準バックエンド（faster-whisper、whisper.cpp、NVIDIA Parakeet）はお使いのコンピューター上でローカルに動作します。2つのバックエンド（Gemini API を介した cloud_stt と google_cloud_stt）は完全オプトイン方式であり、詳細設定 → Backend でご自身で有効にしない限り無効のままです。使用統計（音声やファイル名は含まれません）はデフォルトでオンになっていますが、ヘルプ > 使用統計 から無効化できます。アプリは新しいバージョンがないか GitHub を1日1回確認しますが、ファイル > オフラインで作業 を選択すればすべてのネットワーク通信が停止します。"
+        "text": "初期設定ではファイルをアップロードしません。クラウドで文字起こしを行う場合は音声を送信します。ファイル → オフラインで作業を選ぶと、オンライン機能と自動リクエストがブロックされます。"
       }
     },
     {
@@ -344,7 +344,7 @@
       "name": "アプリをネットワークから完全に切り離した状態に保つことはできますか？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "はい。ファイル > オフラインで作業 により、アップデート確認、使用統計、モデルのダウンロード、リモート AI プロバイダーがすべて停止します。これが有効な間は、ウィンドウ下部に接続が開いているかどうかが表示され、「今すぐオフラインを確認」でテスト接続が拒否されていることを確認できます。無効の場合、アプリがネットワークと通信するのは、起動時のオンライン設定、1日1回のアップデート確認、使用統計（ヘルプ > 使用統計 からオフにできます）、およびユーザーが開始したダウンロードのみです。"
+        "text": "ファイル → オフラインで作業を選ぶと、オンライン機能と自動チェックが無効になります。今すぐオフラインを確認で状態を確認できます。ローカルネットワークでの共有は有効なままにできます。オンライン時は、既定でアプリが設定と更新の有無も確認し、利用統計を送信します(ヘルプ → 使用統計)。"
       }
     },
     {
@@ -565,7 +565,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">インストール不要</p>
           <h2 id="try-strip-title">ブラウザで試す</h2>
-          <p>最長10分の音声または動画ファイルを入れるだけで、文字起こしができます。無料、アップロードなし、登録不要。Whisper はブラウザのタブの中で動きます。もっと長いファイルは<a href="#download">デスクトップアプリ</a>をお使いください。</p>
+          <p>10分以内（スマートフォンでは5分以内）のファイルをここにドロップしてください。それより長いファイルには<a href="#download">デスクトップアプリ</a>をお使いください。</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/ja/try/">今すぐ試す<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -761,7 +761,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · 全プラットフォーム</p>
           <h3>「オフラインで作業」を可視化</h3>
-          <p>「ファイル」メニューにあるスイッチ1つで、アプリをネットワークから完全に遮断できます。ウィンドウ下部の表示で接続が開いているかを確認でき、<em>今すぐオフラインを確認</em>ではテスト接続が拒否される様子を確認できます。使用統計はデフォルトで有効ですが、「ヘルプ」メニューから無効にできます。</p>
+          <p>ファイル → オフラインで作業を選ぶと、オンライン機能と自動チェックが無効になります。<em>今すぐオフラインを確認</em>で状態を確認できます。ローカルネットワークでの共有は有効なままにできます。</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · 全プラットフォーム</p>
@@ -898,7 +898,7 @@
       <header class="section-head sr">
         <p class="eyebrow">仕組み</p>
         <h2 id="how-title">お使いのコンピューター上で動作。<span class="h2-soft">音声データは手元にとどまります。</span></h2>
-        <p class="section-lede">文字起こしはお使いのコンピューター上で実行されます。音声データがアップロードされるのは、2つのオプションであるクラウドエンジンのいずれかを有効にした場合のみです。また、文字起こしテキストが外部に送信されるのも、ご自身でリモートAIモデルを接続した場合に限られます。</p>
+        <p class="section-lede">既定では、文字起こしはお使いのパソコン内で行われます。クラウドエンジンには音声が送信されます。外部の AI サービスにはテキストが送信される場合があります。文字起こし結果の共有を有効にすると、処理完了時に Webhook にもテキストが送信されることがあります。</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="アニメーション：タイムラインから単語ごとのタイムスタンプ付き字幕が生成され、faster-whisper、whisper.cpp、またはParakeetによりオフラインで英語字幕を作成、そしてアカウント登録不要で14種類の文字起こし形式へと書き出される様子。" width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -907,12 +907,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>ファイルをドロップ、またはリンクを貼り付け</h3>
-          <p>ローカルディスク上の音声や動画、または<code>yt-dlp</code>が取得できるあらゆるメディアに対応。メインプロセスで動作するTkインターフェースにより、瞬時にジョブがキューに追加されます。</p>
+          <p>ファイルが 1 つなら「文字起こし」をクリックします。複数ある場合は、ドロップする前にオプションを設定します。リンクには<b>動画のダウンロード</b>を使います。</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>専用ワーカーがモデルを保持</h3>
-          <p>すべてのジョブは独立した常駐ワーカーサブプロセスで実行されます。Whisperをメモリ上に保持し、改行区切りのJSONで進捗をストリーミング送信するため、ウィンドウがフリーズすることはありません。</p>
+          <p>バックグラウンドの処理がモデルを読み込み、ウィンドウに進捗状況を表示します。</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -934,7 +934,7 @@
       <header class="section-head sr">
         <p class="eyebrow">ダウンロード · <span data-auto="version">v2.5.0</span> · <span data-auto="released">2026-11-26</span> リリース</p>
         <h2 id="download-title">ダウンロード。<span class="h2-soft">今夜すぐ文字起こし。</span></h2>
-        <p class="section-lede">専用のPythonランタイム、ffmpeg、ffprobe、yt-dlpなど、必要なものはすべて同梱されています。後からダウンロードが必要なのは音声モデル本体のみ（初回に約1–3 GB）で、完了後はインターネット接続なしで文字起こしが可能です。</p>
+        <p class="section-lede">デスクトップ版には Python、ffmpeg、ffprobe、yt-dlp が含まれています。オフラインで作業する前に音声認識モデルをダウンロードしてください。</p>
       </header>
 
       <div class="dl-grid">
@@ -1047,8 +1047,8 @@ python gui.py</code></pre>
         <p class="section-lede">他にご不明な点がありますか？<a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a> でご質問ください。</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Whisper Transcriber Suite は無料ですか？</h3><div class="faq-a"><p>はい。BSD-3-Clause ライセンスで提供されており、サブスクリプションや分単位の利用料は一切かかりません。Whisper モデル自体は初回起動時に一度ダウンロード（約 1〜3 GB）されますが、それ以降はインターネット接続なしで文字起こしが可能です。</p></div></article>
-        <article class="qa"><h3>音声や動画がどこかにアップロードされることはありますか？</h3><div class="faq-a"><p>いいえ、デフォルトではありません。すべての標準バックエンド — faster-whisper、whisper.cpp、NVIDIA Parakeet — はお使いの端末上でローカルに実行されます。2つのバックエンド（クラウド Gemini-API バックエンドと Google Cloud Speech-to-Text）はオプトイン方式であり、Advanced → Backend でご自身で有効にしない限りオフのままです。使用統計（音声やファイル名は収集されません）はデフォルトで有効ですが、ヘルプ → 使用統計 でオフにできます。アプリは新しいバージョンの有無を1日1回 GitHub で確認しますが、<b>ファイル → オフラインで作業</b> を有効にすれば、すべてのネットワーク通信を停止できます。</p></div></article>
+        <article class="qa"><h3>Whisper Transcriber Suite は無料ですか？</h3><div class="faq-a"><p>はい。アプリは BSD-3-Clause ライセンスで無料で利用できます。初回にモデルをダウンロードすれば、その後はオフラインで文字起こしができます。</p></div></article>
+        <article class="qa"><h3>音声や動画がどこかにアップロードされることはありますか？</h3><div class="faq-a"><p>初期設定ではファイルをアップロードしません。クラウドで文字起こしを行う場合は音声を送信します。<b>ファイル → オフラインで作業</b>を選ぶと、オンライン機能と自動リクエストがブロックされます。</p></div></article>
         <article class="qa"><h3>どのプラットフォームで動作しますか？</h3><div class="faq-a"><p>Windows、macOS、Linux です。公開されているダウンロードファイルには、Windows インストーラー、Windows ポータブル ZIP、macOS DMG があります。Linux ではソースから実行します。</p></div></article>
         <article class="qa"><h3>どのような文字起こし形式を出力できますか？</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>、さらに oTranscribe、ELAN、InqScribe、Express Scribe。</p></div></article>
         <article class="qa"><h3>誰が話しているかを識別（ラベル付け）できますか？</h3><div class="faq-a"><p>はい — オプションの話者分離（「話者を識別」）に対応し、単語単位のタイムスタンプや時間範囲の切り出しが可能です。</p></div></article>
@@ -1060,7 +1060,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>すべてのコンピューターにインストールすることなく、同一ネットワーク上の複数人で利用できますか？</h3><div class="faq-a"><p>はい — Web/LAN アクセスモードにより、このコンピューターをネットワーク上の他のデバイスから利用できる文字起こしページにすることができます。</p></div></article>
         <article class="qa"><h3>バージョン 2.3 の新機能は？</h3><div class="faq-a"><p>タブの上にある地球儀ボタンで画面の言語を切り替えられます。ペルシャ語、アラビア語、ヘブライ語は macOS でも使えるようになりました。M シリーズチップ搭載の Mac では、Apple の MLX を通じて Whisper が GPU で動作します。文字起こし結果を Obsidian のノートとして保存したり、n8n などの webhook に送信したりできます。内蔵サーバーはダウンロードするリンクを安全にチェックし、パスワードの入力を間違えた場合は再試行を遅らせます。ダウンロード時に同名のファイルを上書きすることはなく、ライブ字幕はクラッシュ後も残ります。<em>詳細 → AI</em>からワンクリックで Groq を利用できます。107 件を超える不具合を修正しました。バージョン 2.2 では、高速・バランス・最高精度の選択肢、単一言語専用モデル、QR コードによるスマートフォンからのアクセス、Windows での右から左に表示するウィンドウ、<a href="/ja/try/">ブラウザーで短いファイルを文字起こしできるページ</a>が追加されました。2.1 では 42 言語の画面表示、信頼性の高い話者ラベル、より安全な保存機能が追加されました。2.0 では、キューの処理速度と残り時間の表示、リンクからの字幕付き動画作成、文字起こし結果を単一のオフライン Web ページとして保存する機能、動作を確認できるオフライン作業モード、英語への翻訳が追加されました。<a href="#whats-new">2.3 の新機能</a>と<a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">変更履歴</a>をご覧ください。</p></div></article>
         <article class="qa"><h3>動画リンクから字幕付き動画を作成できますか？</h3><div class="faq-a"><p>はい。「動画のダウンロード」タブで <b>字幕付き動画を作成</b> にチェックを入れると、アプリが動画をダウンロードし、Whisper で文字起こしを行い、ffmpeg で字幕を焼き付けて、動画名に <code>-subbed.mp4</code> を付けたファイルを生成します。ダウンロードした動画と文字起こしデータは保持され、既存の <code>-subbed.mp4</code> が上書きされることはありません。</p></div></article>
-        <article class="qa"><h3>アプリをネットワークから完全に切り離した状態に保つことはできますか？</h3><div class="faq-a"><p>はい。<b>ファイル → オフラインで作業</b> を選択すると、アップデート確認、使用統計、モデルのダウンロード、リモート AI プロバイダーへの通信が停止します。このモードがオンの間は、ウィンドウ下部のステータス行で接続が開かれているかどうかが表示され、<em>今すぐオフラインを確認</em> でテスト接続が拒否される様子を確認できます。オフの場合でも、アプリがネットワークに接続するのは、起動時のオンライン設定、毎日のアップデート確認、使用統計（ヘルプ → 使用統計 でオフに設定可能）、およびユーザーが開始したダウンロード時のみです。</p></div></article>
+        <article class="qa"><h3>アプリをネットワークから完全に切り離した状態に保つことはできますか？</h3><div class="faq-a"><p><b>ファイル → オフラインで作業</b>を選ぶと、オンライン機能と自動チェックが無効になります。<em>今すぐオフラインを確認</em>で状態を確認できます。ローカルネットワークでの共有は有効なままにできます。オンライン時は、既定でアプリが設定と更新の有無も確認し、利用統計を送信します(ヘルプ → 使用統計)。</p></div></article>
         <article class="qa"><h3>プロジェクトへはどのように問い合わせればよいですか？</h3><div class="faq-a"><p>バグ報告や機能リクエストは <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a> へ、質問は <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> へ、その他の要件はメールでお送りください（アドレスは <a href="#contact">お問い合わせセクション</a> でリクエストに応じて表示されます）。セキュリティに関する報告は、GitHub の非公開の脆弱性報告機能をご利用ください。</p></div></article>
       </div>
     </div>

@@ -258,7 +258,7 @@
       <h1>Kaip nemokamai konvertuoti vaizdo įrašą į SRT subtitrus</h1>
       <p class="guide-sub">Nemokama darbalaukio programa, kurią įdiegiate vieną kartą (Windows, macOS, Linux). Joje esantis kalbos atpažinimo modelis Whisper veikia jūsų kompiuteryje, todėl naudojant numatytuosius variklius jūsų vaizdo įrašas niekur neįkeliamas.</p>
       <p class="guide-lede">Norėdami konvertuoti vaizdo įrašą į SRT subtitrus, atidarykite skirtuką „Transkribuoti“, įtempkite vaizdo ar garso failą, patikrinkite, ar skyriuje „Išplėstiniai nustatymai“ pažymėtas SRT, ir paspauskite „Transkribuoti“. Whisper įrašo SRT – įprastą subtitrų failo formatą – šalia pradinio failo, paruoštą leistuvei, redagavimo programai ar įkėlimui. Jei naudojate nuorodą, žiūrėkite <a href="/lt/youtube-to-text/">„YouTube“ vadovą</a>.</p>
-      <aside class="try-box"><p><b>Nenorite diegti?</b> <a href="/lt/try/">Išbandykite naršyklėje</a>: nemokamas puslapis, kuris jūsų įrenginyje transkribuoja trumpą failą (iki 10 minučių), be įkėlimo ir be registracijos. Ilgesnius failus apdoroja žemiau esanti programa.</p></aside>
+      <aside class="try-box"><p><b>Be diegimo?</b> <a href="/lt/try/">Išbandykite naršyklėje</a> nemokamai, neįkeldami failų ir nesiregistruodami. Iki 10 minučių kompiuteryje arba 5 telefone.</p></aside>
       <div class="guide-cta">
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Atsisiųsti nemokamą programą</a>
       </div>
@@ -268,21 +268,21 @@
 
       <h2>1. Sukurkite SRT</h2>
       <ol class="guide-steps">
-        <li><b>Atidarykite skirtuką „Transkribuoti“</b> ir nuvilkite vaizdo ar garso failą į langą arba spustelėkite <b>Naršyti failus...</b>. Vienu metu galite pasirinkti kelis failus.</li>
+        <li><b>Atidarykite skirtuką „Transkribuoti“.</b> Vieną failą nuvilkite čia arba spustelėkite „<b>Naršyti failus...</b>“. Jei apdorosite kelis failus iš karto, prieš juos pridėdami nustatykite kalbą, laiko intervalą ir formatus.</li>
         <li><b>Nustatykite Kalbą</b> arba palikite <b>Automatinė</b>, kad ji būtų aptikta. Pasirinkus pačiam, veikia greičiau ir trumpiems ar triukšmingiems įrašams gali būti tikslesnis rezultatas. Šalia <b>Tikslumas</b> parenka modelį: <b>Greitas</b> greitam juodraščiui, <b>Subalansuotas</b> arba <b>Geriausias</b> kruopščiausiam rezultatui (lėčiau). Skiltyje <b>Išplėstiniai nustatymai</b> pasirinktas modelis rodomas kaip <b>Pasirinktinis</b> ir nekeičiamas.</li>
         <li><b>Neprivaloma:</b> atidarykite <b>Daugiau parinkčių</b> ir užpildykite <b>Laiko intervalas</b> (H:MM:SS), kad transkribuotumėte tik dalį failo.</li>
-        <li><b>Pasirinkite subtitrų formatus.</b> Spustelėkite <b>Išplėstiniai nustatymai…</b> ir ieškokite <b>Išvesties formatai</b>. SRT kartu su JSON yra numatytasis pasirinkimas. Pažymėkite <b>VTT</b> (žiniatinklio subtitrų formatą) vaizdo įrašams internete arba <b>ASS (stilizuoti subtitrai / karaokė)</b>, jei stilizuojate subtitrus redaktoriuje. Kiekvienas pažymėtas formatas įrašomas kiekvienai užduočiai. Palikite pažymėtą JSON: tai yra JSON failas, kurį programa naudoja transkripcijos peržiūros programai atidaryti.</li>
+        <li>Skiltyje „<b>Išplėstiniai nustatymai…</b>“ <b>patikrinkite nuostatą „Išvesties formatai“</b>. Naujai įdiegta programa įrašo <b>SRT</b>, JSON ir TXT failus. Atnaujinę patikrinkite, ar pažymėtas TXT. Internetiniams vaizdo įrašams papildomai pasirinkite <b>VTT</b>, o karaokė – <b>ASS</b>. Kad veiktų peržiūros priemonė, palikite pažymėtą JSON.</li>
         <li><b>Neprivaloma:</b> skiltyje <b>Daugiau parinkčių</b> pažymėkite <b>Žodžių laiko žymos</b>, kad būtų išsaugotas kiekvieno žodžio pradžios ir pabaigos laikas; failai tampa didesni. SRT eilutės tebeseka ištisus segmentus, po vieną eilutę kiekvienam kalbos segmentui. Žodžių laiką naudoja VTT ir ASS karaokės stiliaus paryškinimui.</li>
-        <li><b>Spustelėkite „Transkribuoti“.</b> Stebėkite užduotį skirtuke <b>Transkribavimo eilė</b>. Subtitrų failas išsaugomas šalia pradinio failo tokiu pačiu pavadinimu ir nauju plėtiniu, pavyzdžiui, talk.mp4 tampa talk.srt, o kortelėje <b>Paskutinis rezultatas</b> yra mygtukas <b>Atidaryti</b> kiekvienam failui.</li>
+        <li><b>Jei failas vienas, spustelėkite „Transkribuoti“.</b> Kelis failus nuvilkite čia arba juos pasirinkite ir patvirtinkite. Jie automatiškai įtraukiami į eilę. Eigą stebėkite skirtuke „<b>Transkribavimo eilė</b>“. Norėdami atidaryti SRT failą, skiltyje „<b>Paskutinis rezultatas</b>“ spustelėkite „<b>Atidaryti</b>“.</li>
       </ol>
       <figure class="guide-fig">
         <img src="/assets/shots/transcribe.webp" alt="Skirtukas „Transkribavimas“: nuvilkimo sritis, „Kalba“ ir „Tikslumas“ pasirinkimai, „Daugiau parinkčių“" width="1180" height="668" loading="lazy" decoding="async">
-        <figcaption>Skirtukas „Transkribavimas“: pasirinkite kalbą ir „Tikslumas“ lygį, tada spustelėkite „Transkribuoti“.</figcaption>
+        <figcaption>Jei failas vienas, pasirinkite kalbą ir tikslumą, tada spustelėkite „Transkribuoti“.</figcaption>
       </figure>
 
       <h2>Subtitrai kita kalba</h2>
       <div class="guide-body">
-        <p>Norėdami gauti subtitrus anglų kalba iš kitos kalbos kalbos, atidarykite <b>Daugiau parinkčių</b> ir pažymėkite <b>Išvestis: vertimas į anglų kalbą</b>; failų pavadinimuose atsiranda .en-translated. Pagal numatymą tai išjungta ir veikia ne su visais varikliais ar modeliais. Kitoms kalboms pasirenkamas skirtukas DI įrankiai transkripcijos peržiūros lange gali sukurti dvikalbį SRT, kai nustatysite jo DI sluoksnį (jūsų įdiegtą vietinį modelį arba jūsų pasirinktą internetinį teikėją); pagal numatymą jis išjungtas.</p>
+        <p>Norėdami išversti nuorodos turinį, pirmiausia jį atsisiųskite, tada transkribuokite išsaugotą failą. Norėdami gauti subtitrus anglų kalba iš kitos kalbos kalbos, atidarykite <b>Daugiau parinkčių</b> ir pažymėkite <b>Išvestis: vertimas į anglų kalbą</b>; failų pavadinimuose atsiranda .en-translated. Pagal numatymą tai išjungta ir veikia ne su visais varikliais ar modeliais. Kitoms kalboms pasirenkamas skirtukas DI įrankiai transkripcijos peržiūros lange gali sukurti dvikalbį SRT, kai nustatysite jo DI sluoksnį (jūsų įdiegtą vietinį modelį arba jūsų pasirinktą internetinį teikėją); pagal numatymą jis išjungtas.</p>
       </div>
       <h2>2. Pataisykite (neprivaloma)</h2>
       <div class="guide-body">
@@ -305,7 +305,7 @@
       <div class="faq-list">
         <article class="qa"><h3>Kokius subtitrų formatus programa įrašo?</h3><div class="faq-a"><p>SRT, VTT ir ASS, taip pat TSV, TXT, JSON, LRC, Markdown, DOCX ir PDF bei oTranscribe, ELAN, InqScribe ir Express Scribe formatai.</p></div></article>
         <article class="qa"><h3>Kaip pridėti SRT prie „YouTube“ arba vaizdo įrašų redagavimo programos?</h3><div class="faq-a"><p>Įkelkite arba importuokite .srt kaip subtitrų failą. Programa jį įrašo šalia jūsų vaizdo įrašo tokiu pat pavadinimu ir galūne .srt.</p></div></article>
-        <article class="qa"><h3>Ar mano vaizdo įrašas kur nors įkeliamas?</h3><div class="faq-a"><p>Ne, naudojant numatytuosius variklius – ne. Egzistuoja du debesijos varikliai, tačiau jie lieka išjungti, kol patys jų neįjungsite, o parinktis <b>Failas → Dirbti neprisijungus</b> sustabdo bet kokį tinklo naudojimą.</p></div></article>
+        <article class="qa"><h3>Ar mano vaizdo įrašas kur nors įkeliamas?</h3><div class="faq-a"><p>Pagal numatytąsias nuostatas failai neįkeliami. Transkribuojant debesijoje siunčiamas garso įrašas. <b>Failas → Dirbti neprisijungus</b> blokuoja internetines funkcijas ir automatines užklausas.</p></div></article>
       </div>
 
       <h2>Daugiau vadovų</h2>

@@ -242,7 +242,7 @@
       "name": "Ist Whisper Transcriber Suite kostenlos?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ja. Sie ist unter BSD-3-Clause lizenziert, ohne Abonnement und ohne Kosten pro Minute. Das Whisper-Modell selbst wird beim ersten Start einmalig heruntergeladen (ca. 1–3 GB); danach funktioniert die Transkription ohne Internetverbindung."
+        "text": "Ja. Die App ist kostenlos und steht unter der Lizenz BSD-3-Clause. Laden Sie das Modell bei der ersten Nutzung herunter. Danach können Sie offline transkribieren."
       }
     },
     {
@@ -250,7 +250,7 @@
       "name": "Werden meine Audio- oder Videodaten irgendwohin hochgeladen?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Nein, standardmäßig nicht. Jedes Standard-Backend — faster-whisper, whisper.cpp, NVIDIA Parakeet — läuft lokal auf Ihrem Rechner. Zwei Backends sind nur per Opt-in aktivierbar (cloud_stt über die Gemini API und google_cloud_stt) und beide bleiben deaktiviert, bis Sie sie selbst unter Erweiterte Einstellungen → Backend aktivieren. Nutzungsstatistiken (keine Audiodaten, keine Dateinamen) sind standardmäßig aktiviert und können unter Hilfe > Nutzungsstatistiken deaktiviert werden, die App sucht einmal täglich auf GitHub nach einer neuen Version, und Datei > Offline arbeiten unterbindet jegliche Netzwerknutzung."
+        "text": "Standardmäßig werden keine Dateien hochgeladen. Bei der Transkription in der Cloud werden Audiodaten übertragen. Datei → Offline arbeiten sperrt Onlinefunktionen und automatische Anfragen."
       }
     },
     {
@@ -346,7 +346,7 @@
       "name": "Kann ich die App vollständig vom Netzwerk fernhalten?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ja. Datei > Offline arbeiten stoppt die Update-Prüfung, Nutzungsstatistiken, Modell-Downloads und entfernte KI-Anbieter. Während dies aktiv ist, zeigt eine Zeile am unteren Fensterrand an, ob eine Verbindung offen ist, und „Offline jetzt prüfen“ zeigt, dass Testverbindungen abgelehnt werden. Ist es deaktiviert, greift die App nur für ihre Online-Einstellungen beim Start, die tägliche Update-Prüfung, Nutzungsstatistiken (die unter Hilfe > Nutzungsstatistiken deaktiviert werden können) und von Ihnen gestartete Downloads auf das Netzwerk zu."
+        "text": "Datei → Offline arbeiten blockiert Onlinefunktionen und automatische Prüfungen. Wählen Sie zur Kontrolle Offline jetzt prüfen. Die Freigabe im lokalen Netzwerk kann aktiv bleiben. Im Onlinebetrieb prüft die App standardmäßig auch Einstellungen und Updates und sendet Nutzungsstatistiken (Hilfe → Nutzungsstatistiken)."
       }
     },
     {
@@ -567,7 +567,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">Ohne Installation</p>
           <h2 id="try-strip-title">Im Browser testen</h2>
-          <p>Ziehen Sie eine Audio- oder Videodatei von bis zu 10 Minuten hinein und erhalten Sie ein Transkript. Kostenlos, ohne Upload, ohne Anmeldung: Whisper läuft direkt in Ihrem Browser-Tab. Für längere Dateien nutzen Sie die <a href="#download">Desktop-App</a>.</p>
+          <p>Ziehen Sie eine Datei von bis zu 10 Minuten hierher (5 am Smartphone). Verwenden Sie für längere Dateien die <a href="#download">Desktop-App</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/de/try/">Jetzt testen<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -763,7 +763,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · Alle Plattformen</p>
           <h3>Offline arbeiten, sichtbar gemacht</h3>
-          <p>Ein Schalter unter „Datei“ hält die App vom Netzwerk fern. Eine Zeile am unteren Fensterrand zeigt an, ob eine Verbindung offen ist, und <em>Offline jetzt prüfen</em> zeigt, dass Testverbindungen abgelehnt werden. Nutzungsstatistiken sind standardmäßig aktiviert und können unter Hilfe deaktiviert werden.</p>
+          <p>Datei → Offline arbeiten blockiert Onlinefunktionen und automatische Prüfungen. Wählen Sie zur Kontrolle <em>Offline jetzt prüfen</em>. Die Freigabe im lokalen Netzwerk kann aktiv bleiben.</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · Alle Plattformen</p>
@@ -900,7 +900,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Funktionsweise</p>
         <h2 id="how-title">Läuft auf Ihrem Computer. <span class="h2-soft">Ihre Audiodaten bleiben dort.</span></h2>
-        <p class="section-lede">Die Transkription läuft auf Ihrem eigenen Computer. Ihre Audiodaten werden nur hochgeladen, wenn Sie eine der beiden optionalen Cloud-Engines aktivieren, und Transkripttext verlässt Ihren Rechner nur, wenn Sie selbst ein entferntes KI-Modell anbinden.</p>
+        <p class="section-lede">Standardmäßig erfolgt die Transkription auf Ihrem Computer. Cloud-Dienste erhalten die Audiodaten. Externe KI-Dienste können Text erhalten. Wenn Sie die Freigabe des Transkripts aktivieren, kann auch ein Webhook bei Abschluss den Text erhalten.</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Animation: Eine Zeitleiste wird zu wortgenau getimten Untertiteln, englische Untertitel offline erstellt mit faster-whisper, whisper.cpp oder Parakeet und 14 Transkriptformate ohne Benutzerkonto." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -909,12 +909,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Datei ablegen oder Link einfügen</h3>
-          <p>Audio oder Video von der Festplatte oder alles, was <code>yt-dlp</code> abrufen kann. Die Tk-Oberfläche läuft im Hauptprozess und reiht den Auftrag sofort ein.</p>
+          <p>Klicken Sie bei einer einzelnen Datei auf „Transkribieren“. Wählen Sie bei mehreren Dateien die Einstellungen aus, bevor Sie die Dateien ins Fenster ziehen. Verwenden Sie für Links <b>Videos herunterladen</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>Ein Worker hält das Modell</h3>
-          <p>Jeder Auftrag läuft in einem eigenen langlebigen Worker-Subprozess, der Whisper im Speicher hält und den Fortschritt über zeilengetrenntes JSON zurückmeldet — so friert das Fenster nie ein.</p>
+          <p>Ein Hintergrundprozess lädt das Modell und zeigt den Fortschritt im Fenster an.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -936,7 +936,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Download · <span data-auto="version">v2.5.0</span> · veröffentlicht <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">Herunterladen. <span class="h2-soft">Heute noch transkribieren.</span></h2>
-        <p class="section-lede">Alles Notwendige ist bereits enthalten — eine private Python-Laufzeitumgebung, ffmpeg, ffprobe und yt-dlp. Nur das Sprachmodell selbst wird später heruntergeladen (etwa 1–3 GB, einmalig); danach funktioniert die Transkription ohne Internetverbindung.</p>
+        <p class="section-lede">Die Desktop-Pakete enthalten Python, ffmpeg, ffprobe und yt-dlp. Laden Sie das Spracherkennungsmodell herunter, bevor Sie offline arbeiten.</p>
       </header>
 
       <div class="dl-grid">
@@ -1049,8 +1049,8 @@ python gui.py</code></pre>
         <p class="section-lede">Haben Sie weitere Fragen? Fragen Sie in den <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Ist Whisper Transcriber Suite kostenlos?</h3><div class="faq-a"><p>Ja. Sie ist unter BSD-3-Clause lizenziert, ohne Abonnement und ohne Kosten pro Minute. Das Whisper-Modell selbst wird beim ersten Start einmalig heruntergeladen (ca. 1–3 GB); danach funktioniert die Transkription ohne Internetverbindung.</p></div></article>
-        <article class="qa"><h3>Werden meine Audio- oder Videodaten irgendwohin hochgeladen?</h3><div class="faq-a"><p>Nein, standardmäßig nicht. Jedes Standard-Backend — faster-whisper, whisper.cpp, NVIDIA Parakeet — läuft lokal auf Ihrem Rechner. Zwei Backends sind rein optional (ein Cloud-Gemini-API-Backend und Google Cloud Speech-to-Text), und beide bleiben deaktiviert, bis Sie sie selbst unter Erweitert → Backend aktivieren. Nutzungsstatistiken (keine Audiodaten, keine Dateinamen) sind standardmäßig aktiviert und können unter Hilfe → Nutzungsstatistiken deaktiviert werden; die App sucht einmal täglich auf GitHub nach einer neuen Version, und <b>Datei → Offline arbeiten</b> stoppt jegliche Netzwerknutzung.</p></div></article>
+        <article class="qa"><h3>Ist Whisper Transcriber Suite kostenlos?</h3><div class="faq-a"><p>Ja. Die App ist kostenlos und steht unter der Lizenz BSD-3-Clause. Laden Sie das Modell bei der ersten Nutzung herunter. Danach können Sie offline transkribieren.</p></div></article>
+        <article class="qa"><h3>Werden meine Audio- oder Videodaten irgendwohin hochgeladen?</h3><div class="faq-a"><p>Standardmäßig werden keine Dateien hochgeladen. Bei der Transkription in der Cloud werden Audiodaten übertragen. <b>Datei → Offline arbeiten</b> sperrt Onlinefunktionen und automatische Anfragen.</p></div></article>
         <article class="qa"><h3>Auf welchen Plattformen läuft es?</h3><div class="faq-a"><p>Windows, macOS und Linux. Veröffentlichte Downloads sind ein Windows-Installer, eine portable Windows-ZIP-Datei und ein macOS-DMG; Linux läuft aus dem Quellcode.</p></div></article>
         <article class="qa"><h3>Welche Transkriptformate kann es erstellen?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, plus oTranscribe, ELAN, InqScribe und Express Scribe.</p></div></article>
         <article class="qa"><h3>Kann es kennzeichnen, wer spricht?</h3><div class="faq-a"><p>Ja — optionale Sprecher-Diarisierung („Sprecher erkennen“), mit Zeitstempeln pro Wort und Zeitbereichs-Zuschnitt.</p></div></article>
@@ -1062,7 +1062,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Können mehrere Personen im selben Netzwerk es nutzen, ohne es auf jedem Rechner zu installieren?</h3><div class="faq-a"><p>Ja — der Web-/LAN-Zugriffsmodus verwandelt diesen Rechner in eine Transkriptionsseite, die andere Geräte im Netzwerk nutzen können.</p></div></article>
         <article class="qa"><h3>Was ist neu in Version 2.3?</h3><div class="faq-a"><p>Über den Tabs gibt es jetzt eine Globus-Schaltfläche zum Wechseln der Oberflächensprache. Persisch, Arabisch und Hebräisch funktionieren nun auch unter macOS. Auf Macs mit M-Chips nutzt Whisper die GPU über Apples MLX. Fertige Transkripte lassen sich als Notizen in Obsidian speichern oder an einen Webhook wie n8n senden. Der integrierte Server schützt vor unsicheren Download-Links und bremst falsche Passworteingaben. Downloads überschreiben keine gleichnamigen Dateien mehr, Live-Untertitel bleiben nach einem Absturz erhalten und Groq ist unter <em>Erweiterte Einstellungen → AI</em> mit einem Klick erreichbar. Mehr als 107 Fehler wurden behoben. Version 2.2 brachte die Genauigkeitsstufen Schnell, Ausgewogen und Beste Qualität, Modelle für einzelne Sprachen, den Smartphone-Zugriff per QR-Code, eine von rechts nach links ausgerichtete Oberfläche unter Windows und eine <a href="/de/try/">Webseite, die kurze Dateien direkt im Browser transkribiert</a>. Version 2.1 ergänzte die Oberfläche in 42 Sprachen, zuverlässige Sprecherkennzeichnungen und sichereres Speichern. Version 2.0 brachte die Anzeige von Geschwindigkeit und Restzeit in der Warteschlange, untertitelte Videos aus Links, Transkripte als einzelne Offline-Webseite, einen überprüfbaren Offline-Modus und die Übersetzung ins Englische. Mehr dazu unter <a href="#whats-new">Neu in 2.3</a> und im <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">Änderungsprotokoll</a>.</p></div></article>
         <article class="qa"><h3>Kann es einen Video-Link in ein Video mit Untertiteln verwandeln?</h3><div class="faq-a"><p>Ja. Setzen Sie auf dem Reiter „Videos herunterladen“ ein Häkchen bei <b>Untertiteltes Video erstellen</b>: Die App lädt das Video herunter, transkribiert es mit Whisper und brennt die Untertitel mit ffmpeg ein, wodurch eine nach dem Video benannte Datei mit <code>-subbed.mp4</code> entsteht. Der Download und das Transkript bleiben erhalten, und ein bestehendes <code>-subbed.mp4</code> wird niemals überschrieben.</p></div></article>
-        <article class="qa"><h3>Kann ich die App vollständig vom Netzwerk fernhalten?</h3><div class="faq-a"><p>Ja. <b>Datei → Offline arbeiten</b> stoppt die Update-Prüfung, Nutzungsstatistiken, Modell-Downloads und entfernte KI-Anbieter. Während dies aktiv ist, zeigt eine Zeile am unteren Fensterrand an, ob eine Verbindung offen ist, und <em>Offline jetzt prüfen</em> zeigt, dass Testverbindungen abgelehnt werden. Ist es deaktiviert, greift die App nur für ihre Online-Einstellungen beim Start, die tägliche Update-Prüfung, Nutzungsstatistiken (die unter Hilfe → Nutzungsstatistiken deaktiviert werden können) und von Ihnen gestartete Downloads auf das Netzwerk zu.</p></div></article>
+        <article class="qa"><h3>Kann ich die App vollständig vom Netzwerk fernhalten?</h3><div class="faq-a"><p><b>Datei → Offline arbeiten</b> blockiert Onlinefunktionen und automatische Prüfungen. Wählen Sie zur Kontrolle <em>Offline jetzt prüfen</em>. Die Freigabe im lokalen Netzwerk kann aktiv bleiben. Im Onlinebetrieb prüft die App standardmäßig auch Einstellungen und Updates und sendet Nutzungsstatistiken (Hilfe → Nutzungsstatistiken).</p></div></article>
         <article class="qa"><h3>Wie kann ich das Projekt kontaktieren?</h3><div class="faq-a"><p>Fehlerberichte und Funktionsanfragen gehören in <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, Fragen in <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> und alles andere per E-Mail (die Adresse wird auf Anfrage im <a href="#contact">Abschnitt „Kontakt“</a> angezeigt). Sicherheitsberichte erfolgen über GitHubs private Schwachstellenmeldung.</p></div></article>
       </div>
     </div>

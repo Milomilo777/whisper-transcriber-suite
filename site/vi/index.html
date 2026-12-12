@@ -242,7 +242,7 @@
       "name": "Whisper Transcriber Suite có miễn phí không?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Có. Nó được cấp phép BSD-3-Clause, không có gói đăng ký và không tính phí theo phút. Bản thân Mô hình Whisper chỉ tải xuống một lần (khoảng 1-3 GB) khi khởi chạy lần đầu; sau đó, việc chép lời sẽ hoạt động mà không cần kết nối Internet."
+        "text": "Có. Ứng dụng miễn phí theo giấy phép BSD-3-Clause. Hãy tải mô hình về trong lần sử dụng đầu tiên, sau đó bạn có thể chép lời ngoại tuyến."
       }
     },
     {
@@ -250,7 +250,7 @@
       "name": "Nó có tải âm thanh hoặc video của tôi lên đâu đó không?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Không, không theo mặc định. Mọi backend mặc định — faster-whisper, whisper.cpp, NVIDIA Parakeet — đều chạy cục bộ trên máy của bạn. Hai backend chỉ bật khi chọn (cloud_stt qua Gemini API và google_cloud_stt), và cả hai đều tắt cho đến khi bạn tự bật chúng trong Cài đặt nâng cao → Backend. Thống kê sử dụng (không có âm thanh, không có tên tệp) được bật theo mặc định và có thể tắt trong Trợ giúp > Thống kê sử dụng, ứng dụng kiểm tra GitHub một lần mỗi ngày để tìm phiên bản mới, và Tệp > Làm việc ngoại tuyến sẽ dừng mọi sử dụng mạng."
+        "text": "Theo mặc định, ứng dụng không tải tệp lên. Khi chép lời trên đám mây, ứng dụng sẽ gửi âm thanh. Tệp → Làm việc ngoại tuyến chặn các tính năng trực tuyến và yêu cầu tự động."
       }
     },
     {
@@ -346,7 +346,7 @@
       "name": "Tôi có thể giữ ứng dụng hoàn toàn ngoại tuyến không?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Có. Tệp > Làm việc ngoại tuyến dừng kiểm tra bản cập nhật, thống kê sử dụng, tải xuống mô hình và các nhà cung cấp AI từ xa. Khi bật, một dòng ở dưới cùng cửa sổ sẽ cho biết liệu kết nối có đang mở hay không, và Kiểm tra ngoại tuyến ngay sẽ hiển thị các kết nối thử nghiệm bị từ chối. Khi tắt, ứng dụng chỉ kết nối mạng cho các cài đặt trực tuyến khi khởi động, kiểm tra cập nhật hàng ngày, thống kê sử dụng (có thể tắt trong Trợ giúp > Thống kê sử dụng) và các bản tải xuống mà bạn bắt đầu."
+        "text": "Tệp → Làm việc ngoại tuyến chặn các tính năng trực tuyến và hoạt động kiểm tra tự động. Để xác nhận, chọn Kiểm tra ngoại tuyến ngay. Bạn vẫn có thể bật tính năng chia sẻ qua mạng cục bộ. Khi có kết nối mạng, theo mặc định ứng dụng cũng kiểm tra cài đặt và bản cập nhật, đồng thời gửi số liệu thống kê sử dụng (Trợ giúp → Thống kê sử dụng)."
       }
     },
     {
@@ -567,7 +567,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">Không cần cài đặt</p>
           <h2 id="try-strip-title">Dùng thử ngay trên trình duyệt</h2>
-          <p>Thả vào một tệp âm thanh hoặc video dài tối đa 10 phút để nhận bản chép lời. Miễn phí, không tải lên, không cần đăng ký: Whisper chạy ngay trong tab trình duyệt của bạn. Với tệp dài hơn, hãy dùng <a href="#download">ứng dụng máy tính</a>.</p>
+          <p>Thả tệp dài tối đa 10 phút vào đây (5 phút trên điện thoại). Với tệp dài hơn, hãy dùng <a href="#download">ứng dụng máy tính</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/vi/try/">Dùng thử ngay<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -763,7 +763,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · Tất cả nền tảng</p>
           <h3>Làm việc ngoại tuyến, hiển thị rõ ràng</h3>
-          <p>Một công tắc trong File giữ ứng dụng ngoài mạng. Một dòng ở cuối cửa sổ cho biết kết nối có đang mở hay không, và <em>Kiểm tra ngoại tuyến ngay</em> hiển thị các kết nối thử nghiệm bị từ chối. Thống kê sử dụng bật mặc định và có thể tắt trong Trợ giúp.</p>
+          <p>Tệp → Làm việc ngoại tuyến chặn các tính năng trực tuyến và hoạt động kiểm tra tự động. Để xác nhận, chọn <em>Kiểm tra ngoại tuyến ngay</em>. Bạn vẫn có thể bật tính năng chia sẻ qua mạng cục bộ.</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · Tất cả nền tảng</p>
@@ -900,7 +900,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Cách hoạt động</p>
         <h2 id="how-title">Chạy trên máy của bạn. <span class="h2-soft">Âm thanh của bạn luôn nằm lại đó.</span></h2>
-        <p class="section-lede">Việc chép lời chạy trên máy tính của chính bạn. Âm thanh của bạn chỉ được tải lên nếu bạn bật một trong hai engine đám mây tùy chọn, và văn bản chép lời chỉ rời đi nếu bạn tự kết nối một mô hình AI từ xa.</p>
+        <p class="section-lede">Theo mặc định, quá trình chuyển giọng nói thành văn bản diễn ra trên máy tính của bạn. Các dịch vụ đám mây nhận âm thanh. Các dịch vụ AI từ xa có thể nhận văn bản. Nếu bạn bật tính năng chia sẻ bản chép lời, webhook cũng có thể nhận văn bản khi tác vụ hoàn tất.</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Hoạt ảnh: một dòng thời gian trở thành phụ đề định thời từng từ, phụ đề Tiếng Anh được tạo ngoại tuyến bằng faster-whisper, whisper.cpp hoặc Parakeet, và 14 định dạng chép lời mà không cần tài khoản." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -909,12 +909,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Thả một tệp, hoặc dán một liên kết</h3>
-          <p>Âm thanh hoặc video từ ổ đĩa, hoặc bất cứ thứ gì <code>yt-dlp</code> có thể lấy. Giao diện Tk chạy trong tiến trình chính và đưa tác vụ vào hàng đợi ngay lập tức.</p>
+          <p>Nếu chỉ có một tệp, hãy nhấp vào “Chép lời”. Nếu có nhiều tệp, hãy đặt các tùy chọn trước khi thả tệp vào cửa sổ. Với đường liên kết, hãy dùng <b>Tải video</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>Một worker giữ mô hình</h3>
-          <p>Mọi tác vụ chạy trong tiến trình con worker tồn tại lâu dài của riêng nó, giữ Whisper trong bộ nhớ và truyền tiến trình trở lại qua JSON phân tách bằng dấu xuống dòng — để cửa sổ không bao giờ bị đóng băng.</p>
+          <p>Một tiến trình chạy nền tải mô hình và hiển thị tiến độ trong cửa sổ.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -936,7 +936,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Tải xuống · <span data-auto="version">v2.5.0</span> · phát hành <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">Tải xuống. <span class="h2-soft">Chép lời ngay tối nay.</span></h2>
-        <p class="section-lede">Mọi thứ cần thiết đã được đóng gói — một môi trường Python riêng tư, ffmpeg, ffprobe và yt-dlp. Chỉ bản thân mô hình giọng nói mới được tải xuống sau (khoảng 1–3 GB, một lần); sau đó, việc chép lời hoạt động mà không cần kết nối internet.</p>
+        <p class="section-lede">Các gói cài đặt cho máy tính có sẵn Python, ffmpeg, ffprobe và yt-dlp. Hãy tải mô hình nhận dạng giọng nói xuống trước khi làm việc ngoại tuyến.</p>
       </header>
 
       <div class="dl-grid">
@@ -1049,8 +1049,8 @@ python gui.py</code></pre>
         <p class="section-lede">Còn thắc mắc khác? Hỏi trong <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Whisper Transcriber Suite có miễn phí không?</h3><div class="faq-a"><p>Có. Nó được cấp phép BSD-3-Clause, không có gói đăng ký và không tính phí theo phút. Bản thân Mô hình Whisper chỉ tải xuống một lần (khoảng 1-3 GB) khi khởi chạy lần đầu; sau đó, việc chép lời sẽ hoạt động mà không cần kết nối Internet.</p></div></article>
-        <article class="qa"><h3>Nó có tải âm thanh hoặc video của tôi lên đâu đó không?</h3><div class="faq-a"><p>Không, không theo mặc định. Mọi backend mặc định — faster-whisper, whisper.cpp, NVIDIA Parakeet — đều chạy cục bộ trên máy của bạn. Hai backend chỉ bật khi chọn (một backend đám mây Gemini-API, và Google Cloud Speech-to-Text), và cả hai đều tắt cho đến khi bạn tự bật trong Advanced → Backend. Thống kê sử dụng (không có âm thanh, không có tên tệp) được bật mặc định và có thể tắt trong Trợ giúp → Thống kê sử dụng, ứng dụng kiểm tra GitHub hàng ngày để tìm phiên bản mới, và <b>File → Làm việc ngoại tuyến</b> dừng mọi kết nối mạng.</p></div></article>
+        <article class="qa"><h3>Whisper Transcriber Suite có miễn phí không?</h3><div class="faq-a"><p>Có. Ứng dụng miễn phí theo giấy phép BSD-3-Clause. Hãy tải mô hình về trong lần sử dụng đầu tiên, sau đó bạn có thể chép lời ngoại tuyến.</p></div></article>
+        <article class="qa"><h3>Nó có tải âm thanh hoặc video của tôi lên đâu đó không?</h3><div class="faq-a"><p>Theo mặc định, ứng dụng không tải tệp lên. Khi chép lời trên đám mây, ứng dụng sẽ gửi âm thanh. <b>Tệp → Làm việc ngoại tuyến</b> chặn các tính năng trực tuyến và yêu cầu tự động.</p></div></article>
         <article class="qa"><h3>Nó chạy trên những nền tảng nào?</h3><div class="faq-a"><p>Windows, macOS và Linux. Các bản tải xuống được phát hành là bộ cài đặt Windows, tệp ZIP di động Windows và tệp DMG cho macOS; Linux chạy từ mã nguồn.</p></div></article>
         <article class="qa"><h3>Nó có thể tạo ra những định dạng bản chép lời nào?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, cùng với oTranscribe, ELAN, InqScribe và Express Scribe.</p></div></article>
         <article class="qa"><h3>Nó có thể gắn nhãn người đang nói không?</h3><div class="faq-a"><p>Có — phân biệt người nói tùy chọn ("Nhận diện người nói"), kèm thời gian từng từ và cắt theo khoảng thời gian.</p></div></article>
@@ -1062,7 +1062,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Nhiều người trên cùng một mạng có thể sử dụng nó mà không cần cài đặt trên mọi máy không?</h3><div class="faq-a"><p>Có — chế độ truy cập Web/LAN biến máy này thành trang phiên âm để các thiết bị khác trên mạng dùng.</p></div></article>
         <article class="qa"><h3>Có gì mới trong phiên bản 2.3?</h3><div class="faq-a"><p>Nút hình quả địa cầu phía trên các thẻ giúp đổi ngôn ngữ giao diện. Tiếng Ba Tư, tiếng Ả Rập và tiếng Do Thái giờ cũng hoạt động trên macOS. Trên máy Mac dùng chip dòng M, Whisper chạy trên GPU thông qua MLX của Apple. Bản chép lời hoàn tất có thể được lưu thành ghi chú Obsidian hoặc gửi đến webhook như n8n. Máy chủ tích hợp kiểm tra an toàn các liên kết tải xuống và làm chậm các lần thử sai mật khẩu. Tải xuống không bao giờ ghi đè tệp trùng tên, phụ đề Trực tiếp vẫn được giữ lại nếu ứng dụng gặp sự cố, và bạn có thể dùng Groq chỉ với một cú nhấp trong <em>Nâng cao → AI</em>. Đã sửa hơn 107 lỗi. Phiên bản 2.2 bổ sung các lựa chọn độ chính xác Nhanh, Cân bằng hoặc Tốt nhất, các mô hình được huấn luyện cho một ngôn ngữ, truy cập bằng điện thoại qua mã QR, cửa sổ hiển thị từ phải sang trái trên Windows và <a href="/vi/try/">trang cho phép chép lời một tệp ngắn ngay trong trình duyệt</a>. Phiên bản 2.1 bổ sung giao diện bằng 42 ngôn ngữ, nhãn người nói đáng tin cậy và cách lưu an toàn hơn. Phiên bản 2.0 bổ sung tốc độ xử lý và thời gian còn lại của hàng đợi, tạo video có phụ đề từ liên kết, lưu bản chép lời thành một trang web dùng ngoại tuyến, chế độ Làm việc ngoại tuyến có thể kiểm tra và dịch sang tiếng Anh. Xem <a href="#whats-new">Điểm mới trong 2.3</a> và <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">nhật ký thay đổi</a>.</p></div></article>
         <article class="qa"><h3>Nó có thể biến một liên kết video thành video có phụ đề không?</h3><div class="faq-a"><p>Có. Trong tab Tải video, đánh dấu <b>Tạo video có phụ đề</b>: ứng dụng Tải xuống video, phiên âm bằng Whisper và ghi phụ đề vào bằng ffmpeg, tạo tệp đặt theo tên video với <code>-subbed.mp4</code>. Bản Tải xuống và bản ghi được giữ lại, và <code>-subbed.mp4</code> sẵn có không bao giờ bị thay.</p></div></article>
-        <article class="qa"><h3>Tôi có thể giữ ứng dụng hoàn toàn ngoại tuyến không?</h3><div class="faq-a"><p>Có. <b>File → Làm việc ngoại tuyến</b> dừng kiểm tra cập nhật, thống kê sử dụng, tải mô hình và nhà cung cấp AI từ xa. Khi bật, một dòng dưới cửa sổ cho biết kết nối có đang mở hay không, và <em>Kiểm tra ngoại tuyến ngay</em> cho thấy các kết nối thử bị từ chối. Khi tắt, ứng dụng chỉ kết nối mạng cho cài đặt trực tuyến khi khởi động, kiểm tra cập nhật hàng ngày, thống kê sử dụng (có thể tắt trong Trợ giúp → Thống kê sử dụng) và các lượt tải bạn khởi tạo.</p></div></article>
+        <article class="qa"><h3>Tôi có thể giữ ứng dụng hoàn toàn ngoại tuyến không?</h3><div class="faq-a"><p><b>Tệp → Làm việc ngoại tuyến</b> chặn các tính năng trực tuyến và hoạt động kiểm tra tự động. Để xác nhận, chọn <em>Kiểm tra ngoại tuyến ngay</em>. Bạn vẫn có thể bật tính năng chia sẻ qua mạng cục bộ. Khi có kết nối mạng, theo mặc định ứng dụng cũng kiểm tra cài đặt và bản cập nhật, đồng thời gửi số liệu thống kê sử dụng (Trợ giúp → Thống kê sử dụng).</p></div></article>
         <article class="qa"><h3>Tôi có thể liên hệ với dự án như thế nào?</h3><div class="faq-a"><p>Lỗi và yêu cầu tính năng gửi đến <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, câu hỏi đến <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, và còn lại qua email (địa chỉ hiện khi yêu cầu trong <a href="#contact">phần Liên hệ</a>). Báo cáo bảo mật gửi qua tính năng báo lỗ hổng riêng tư của GitHub.</p></div></article>
       </div>
     </div>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gratis online audiotranscriptie, geen upload (Whisper)</title>
-<meta name="description" content="Sleep een MP3, WAV, M4A of MP4 (max. 10 min.) hierheen voor een transcriptie en SRT/VTT. Whisper draait in uw browser, dus de audio verlaat uw apparaat nooit. Gratis, geen registratie.">
+<meta name="description" content="Transcribeer audio of video in je browser zonder bestanden te uploaden of je te registreren. Je krijgt tekst, SRT en VTT. Maximaal 10 minuten op een computer of 5 op een telefoon.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Gratis online audiotranscriptie, geen upload (Whisper)">
-<meta property="og:description" content="Sleep een MP3, WAV, M4A of MP4 (max. 10 min.) hierheen voor een transcriptie en SRT/VTT. Whisper draait in uw browser, dus de audio verlaat uw apparaat nooit. Gratis, geen registratie.">
+<meta property="og:description" content="Transcribeer audio of video in je browser zonder bestanden te uploaden of je te registreren. Je krijgt tekst, SRT en VTT. Maximaal 10 minuten op een computer of 5 op een telefoon.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/nl/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="nl_NL">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Gratis online audiotranscriptie, geen upload (Whisper)">
-<meta name="twitter:description" content="Sleep een MP3, WAV, M4A of MP4 (max. 10 min.) hierheen voor een transcriptie en SRT/VTT. Whisper draait in uw browser, dus de audio verlaat uw apparaat nooit. Gratis, geen registratie.">
+<meta name="twitter:description" content="Transcribeer audio of video in je browser zonder bestanden te uploaden of je te registreren. Je krijgt tekst, SRT en VTT. Maximaal 10 minuten op een computer of 5 op een telefoon.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,7 +151,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Gratis online audiotranscriptie zonder upload: Whisper draait in uw browser en zet een MP3, WAV, M4A of videobestand van maximaal 10 minuten om in tekst, SRT en VTT. Geen registratie. De audio verlaat uw apparaat nooit.",
+      "description": "Transcribeer audio of video in je browser zonder bestanden te uploaden of je te registreren. Je krijgt tekst, SRT en VTT. Maximaal 10 minuten op een computer of 5 op een telefoon.",
       "featureList": [
         "Transcribeer een MP3, WAV, M4A, OGG of MP4-bestand van maximaal 10 minuten (5 op een telefoon)",
         "Whisper Small (250 MB) of Large v3 Turbo (730 MB, WebGPU) draait in het browsertabblad",
@@ -204,15 +204,15 @@
           "name": "Wordt mijn audio geüpload?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nee. Het bestand wordt door deze pagina gelezen en binnen uw browser getranscribeerd. De enige download is het spraakmodel zelf, van Hugging Face, de eerste keer dat u het gebruikt."
+            "text": "Nee. De audio blijft in je browser. Die downloadt het model van Hugging Face en de runtime van jsDelivr."
           }
         },
         {
           "@type": "Question",
-          "name": "Waarom is het langzamer dan de desktop-app?",
+          "name": "Wanneer kan ik het beste de desktopapp gebruiken?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Een browsertabblad heeft beperkte toegang tot uw processor en videokaart. De desktop-app draait de volledige Whisper-modellen op volle snelheid, op bestanden van elke lengte."
+            "text": "Gebruik de desktopapp voor langere opnamen, batchverwerking of sprekerlabels. De snelheid hangt af van het model en de hardware."
           }
         },
         {
@@ -220,7 +220,7 @@
           "name": "Welke bestanden werken?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "De meeste audiobestanden (MP3, WAV, M4A, OGG) en MP4- of WebM-video's met geluid, tot 10 minuten. Wat een browser kan openen varieert; de desktop-app opent bijna elk formaat."
+            "text": "Probeer MP3, WAV, M4A, OGG, MP4 of WebM. De ondersteuning verschilt per browser. Maximaal 10 minuten op een computer of 5 op een telefoon."
           }
         },
         {
@@ -228,7 +228,7 @@
           "name": "Wordt het model bewaard, en kan ik het verwijderen?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Het blijft in deze browser, dus voor het volgende bestand is geen download nodig. Gedownloade modellen verwijderen, onder stap 2, verwijdert het; de gegevens van deze site in de browser wissen doet dit ook."
+            "text": "De browser kan het model in de cache opslaan. Kies in stap 2 Gedownloade modellen verwijderen of wis de sitegegevens."
           }
         },
         {
@@ -236,7 +236,7 @@
           "name": "Welke browsers?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Huidige Chrome, Edge, Firefox en Safari draaien Small. Large heeft WebGPU nodig: huidige Chrome of Edge op een computer. Gebruik op een telefoon Small en een kort bestand."
+            "text": "Het kleine model gebruikt WebAssembly. Het grote heeft WebGPU nodig."
           }
         }
       ]
@@ -323,9 +323,9 @@
     <nav class="crumbs" aria-label="Kruimelpad"><a href="/nl/">Home</a> › Probeer in de browser</nav>
     <article>
       <h1>Transcribeer audio online naar tekst, gratis, zonder upload</h1>
-      <p class="guide-lede">Een gratis online manier om een MP3 om te zetten in tekst, zonder registratie en niets om te installeren. Sleep hier een audio- of videobestand, en Whisper zet de spraak om in tekst in dit browsertabblad. Het is privé: het spraakmodel wordt eenmalig gedownload en draait op uw apparaat, dus uw audio verlaat het nooit.</p>
+      <p class="guide-lede">Transcribeer audio of video in je browser zonder bestanden te uploaden of je te registreren. Je krijgt tekst, SRT en VTT.</p>
       <p class="guide-sub">MP3 naar tekst, WAV naar tekst, audio of video naar SRT- en VTT-ondertitels: één pagina, allemaal op uw apparaat.</p>
-      <p class="guide-sub">Tot 10 minuten per bestand (5 op een telefoon). Gebruik voor langere bestanden, meerdere bestanden tegelijk, sprekerlabels en veel snellere resultaten de <a href="/nl/#download">gratis desktop-app</a>.</p>
+      <p class="guide-sub">Sleep hier een bestand van maximaal 10 minuten naartoe (5 op een telefoon). Gebruik voor langere bestanden de <a href="/nl/#download">desktopapp</a>.</p>
 
       <noscript><p class="try-err">Deze pagina heeft JavaScript nodig om het spraakmodel in uw browser te draaien.</p></noscript>
 
@@ -342,10 +342,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Kies het spraakmodel en de taal</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: goed, werkt overal (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: beste kwaliteit (730 MB, heeft WebGPU nodig)</label>
+            <label><input type="radio" name="model" value="small" checked> Klein · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Groot · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Large heeft WebGPU nodig, wat deze browser niet biedt. Huidige Chrome en Edge op een computer hebben dit wel.</p>
+          <p class="try-note" data-large-note hidden>Deze browser heeft geen WebGPU, wat het Large-model nodig heeft. Kies Small.</p>
           <div class="try-row">
             <label>Gesproken taal in het bestand
               <select data-language>
@@ -369,7 +369,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Het model wordt eenmalig gedownload van Hugging Face en vervolgens in deze browser bewaard.</p>
+          <p class="try-note" data-model-info>Je browser downloadt het model van Hugging Face en slaat het op in de cache als er genoeg ruimte is.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Gedownloade modellen verwijderen</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>U lijkt op mobiele data of in databesparende modus te zijn. De modeldownload is groot; wifi is beter.</p>
         </section>
@@ -401,17 +401,17 @@
 
       <div class="guide-cta-box">
         <h2>Langere bestanden en betere nauwkeurigheid</h2>
-        <p>De gratis desktop-app draait de grote Whisper-modellen op uw computer: bestanden van elke lengte, een wachtrij, sprekerlabels, Word- en PDF-export, YouTube-links en live ondertiteling. Ook daar geen account en geen upload.</p>
+        <p>Gratis transcriptie op je computer met een wachtrij, sprekerlabels, export naar Word en PDF, YouTube-links en live ondertiteling. Standaard worden er geen bestanden geüpload.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download de gratis app</a>
       </div>
 
       <h2>Vragen</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Wordt mijn audio geüpload?</h3><div class="faq-a"><p>Nee. Het bestand wordt door deze pagina gelezen en binnen uw browser getranscribeerd. De enige download is het spraakmodel zelf, van Hugging Face, de eerste keer dat u het gebruikt.</p></div></article>
-        <article class="qa"><h3>Waarom is het langzamer dan de desktop-app?</h3><div class="faq-a"><p>Een browsertabblad heeft beperkte toegang tot uw processor en videokaart. De desktop-app draait de volledige Whisper-modellen op volle snelheid, op bestanden van elke lengte.</p></div></article>
-        <article class="qa"><h3>Welke bestanden werken?</h3><div class="faq-a"><p>De meeste audiobestanden (MP3, WAV, M4A, OGG) en MP4- of WebM-video's met geluid, tot 10 minuten. Wat een browser kan openen varieert; de desktop-app opent bijna elk formaat.</p></div></article>
-        <article class="qa"><h3>Wordt het model bewaard, en kan ik het verwijderen?</h3><div class="faq-a"><p>Het blijft in deze browser, dus voor het volgende bestand is geen download nodig. <strong>Gedownloade modellen verwijderen</strong>, onder stap 2, verwijdert het; de gegevens van deze site in de browser wissen doet dit ook.</p></div></article>
-        <article class="qa"><h3>Welke browsers?</h3><div class="faq-a"><p>Huidige Chrome, Edge, Firefox en Safari draaien Small. Large heeft WebGPU nodig: huidige Chrome of Edge op een computer. Gebruik op een telefoon Small en een kort bestand.</p></div></article>
+        <article class="qa"><h3>Wordt mijn audio geüpload?</h3><div class="faq-a"><p>Nee. De audio blijft in je browser. Die downloadt het model van Hugging Face en de runtime van jsDelivr.</p></div></article>
+        <article class="qa"><h3>Wanneer kan ik het beste de desktopapp gebruiken?</h3><div class="faq-a"><p>Gebruik de desktopapp voor langere opnamen, batchverwerking of sprekerlabels. De snelheid hangt af van het model en de hardware.</p></div></article>
+        <article class="qa"><h3>Welke bestanden werken?</h3><div class="faq-a"><p>Probeer MP3, WAV, M4A, OGG, MP4 of WebM. De ondersteuning verschilt per browser. Maximaal 10 minuten op een computer of 5 op een telefoon.</p></div></article>
+        <article class="qa"><h3>Wordt het model bewaard, en kan ik het verwijderen?</h3><div class="faq-a"><p>De browser kan het model in de cache opslaan. Kies in stap 2 <strong>Gedownloade modellen verwijderen</strong> of wis de sitegegevens.</p></div></article>
+        <article class="qa"><h3>Welke browsers?</h3><div class="faq-a"><p>Het kleine model gebruikt WebAssembly. Het grote heeft WebGPU nodig.</p></div></article>
       </div>
     </article>
   </div>
@@ -450,12 +450,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Deze browser kan het geluid van dit bestand niet lezen. Probeer een MP3, WAV of M4A, of de desktop-app.",
   "the worker stopped": "het achtergrondproces is gestopt",
   "Preparing the speech model…": "Spraakmodel wordt voorbereid…",
-  "This model is already in this browser: no download needed.": "Dit model is al in deze browser aanwezig: geen download nodig.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "Het model ({size}) wordt eenmalig gedownload van Hugging Face wanneer u op Transcriberen drukt, en wordt vervolgens in deze browser bewaard.",
+  "This browser may have cached the model.": "Deze browser heeft het model mogelijk in de cache opgeslagen.",
+  "Download size for this model from Hugging Face: {size}.": "Downloadgrootte van dit model via Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Deze browser kan het spraakmodel niet draaien. Probeer een huidige Chrome, Edge, Firefox of Safari, of de gratis desktop-app."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>
