@@ -108,6 +108,42 @@ def test_changed_second_clip_never_publishes_the_first(tmp_path, monkeypatch):
     assert not list(dest.iterdir())
 
 
+@pytest.mark.parametrize("failure", ["replaced", "cancelled", "newer", "conflict"])
+def test_restart_checks_references_before_discarding_any_progress(tmp_path, failure):
+    clip = tmp_path / "voice.wav"
+    _write_wav(clip, 10)
+    paths = [str(clip)]
+    voice = {"references": [synthetic_audio.sha256_file(clip)]}
+    text = "Long speech. " * 100
+    job = tts_job.open_job("omnivoice", text, voice, 1.0, root=tmp_path)
+    [kept] = job.keep_references(paths)
+    job.parts_dir.mkdir(exist_ok=True)
+    _write_wav(job.piece_path(0), 10)
+    job.record(0, 1.0)
+    cancel = threading.Event()
+    error = tts_job.ReferenceChanged
+    if failure == "replaced":
+        Path(kept).unlink()
+        _write_wav(clip, 11)
+    elif failure == "cancelled":
+        cancel.set()
+        error = tts_job.Cancelled
+    elif failure == "newer":
+        later = tts_job.open_job("omnivoice", text, voice, 1.0, root=tmp_path)
+        later.record(0, 2.0)
+        error = tts_job.JobChanged
+    else:
+        _write_wav(kept, 12)
+    previous = job.progress_path.read_bytes()
+    with pytest.raises(error):
+        with job.clone_session(paths, failure != "conflict", cancel):
+            pytest.fail("unverified voice reached synthesis")
+    assert job.progress_path.read_bytes() == previous
+    assert job.piece_path(0).is_file()
+    if failure == "conflict":
+        assert Path(kept).read_bytes() != clip.read_bytes()
+
+
 def test_busy_job_keeps_its_reference_until_the_lock_is_free(tmp_path, monkeypatch):
     monkeypatch.setattr(tts_plan, "output_root", lambda: tmp_path)
     monkeypatch.setattr(voice_clone, "is_available", lambda: False)

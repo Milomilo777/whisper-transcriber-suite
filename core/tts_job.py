@@ -652,7 +652,33 @@ class Job:
         scratch folder is swept after a week and the clip list is not saved
         between sessions, so only these copies let the job continue later."""
         with self.claimed():
+            if self.done:
+                # An older release could have spoken pieces using a different
+                # clip under this key. Do not hide that evidence by replacing it.
+                for n, digest in enumerate(self.reference_hashes, 1):
+                    for clip in (self.folder / REFERENCES_DIR).glob(f"ref-{n}.*"):
+                        if clip.is_symlink() or synthetic_audio.sha256_file(clip) != digest:
+                            raise ReferenceChanged("The kept recording changed. Start over to replace it.")
             return stage_references(self.folder / REFERENCES_DIR, paths, self.reference_hashes)
+
+    @contextlib.contextmanager
+    def clone_session(self, paths: list[str], restart: bool,
+                      cancel: threading.Event) -> Generator[list[str], None, None]:
+        """Keep the claim from reference checks through the last spoken piece."""
+        expected = (self._revision, self.finished, self.done.copy())
+        with self.claimed():
+            if restart:
+                if self.read_error or expected != (self._revision, self.finished, self.done):
+                    raise JobChanged("The saved job changed. Review it again before starting over.")
+                if cancel.is_set():
+                    raise Cancelled()
+                paths = stage_references(self.folder / REFERENCES_DIR, paths, self.reference_hashes)
+                if cancel.is_set():
+                    raise Cancelled()
+                self.discard()
+            elif not self.finished:
+                paths = self.keep_references(paths)
+            yield paths
 
     def _drop(self, index: int) -> None:
         """Forget piece *index* (damaged on disk) so the next run redoes it."""

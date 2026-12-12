@@ -198,6 +198,7 @@ class _JobPlan:
     #: the controls show by the time Start is pressed.
     settings: "dict[str, Any] | None" = None
     reference_hashes: tuple[str, ...] = ()
+    restart_clone: bool = False
 
 
 def _sweep_scratch_dirs() -> None:
@@ -1544,6 +1545,13 @@ def _confirm_restart(app: Any) -> None:
         app.vc_status_var.set(_("Not enough free disk space to start over; the finished "
                                 "work is kept."))
         return
+    if plan.reference_hashes:
+        # Installation, validation and cancellation can still fail. Keep the
+        # old pieces until the worker has claimed the job and staged the clips.
+        plan.restart_clone = True
+        _close_confirm(app)
+        _start(app)
+        return
     try:
         plan.job.discard()
     except tts_job.JobChanged:
@@ -1995,9 +2003,7 @@ def _run_omnivoice_job(app: Any, plan: _JobPlan, samples: "list[str]", consent: 
             warning.append(f"The local consent record could not be saved: {e}")
 
     # Hold the same job claim through staging, speech and the consent record.
-    with plan.job.claimed():
-        if not plan.job.finished:
-            samples = plan.job.keep_references(samples)
+    with plan.job.clone_session(samples, plan.restart_clone, cancel_event) as samples:
         payload = _run_job(app, plan, speak, cancel_event, None,
                            on_joined=record_consent if samples else None)
     if warning:
