@@ -392,6 +392,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Leave Word exports with edited document properties untouched when saving corrections.
 - Ask before saving over a transcript whose file details were unavailable when it opened.
 - Keep a different recording with the same name from replacing a translated Word document.
+- Clearing completed jobs keeps repaired audio needed to resume a saved transcript after an export error.
 - Removing a repaired task now leaves a different recording restored at the same location alone.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
