@@ -5422,34 +5422,44 @@ class App(tk.Tk):
         """Validate and prepare the Browse or drop batch before starting a worker."""
         from core.watcher import is_transcribable
 
-        def collect() -> tuple[list[str], list[str]]:
-            files, skipped = [], []
-            for path in paths:
+        if not paths or self._closing or not self._confirm_english_only_model() or self._closing:
+            return
+        # Read the controls before returning to the event loop. While the
+        # files are checked the user can prepare a different selection.
+        pending = []
+        for path in paths:
+            task = TranscriptionTask(path)
+            if self._apply_task_options(task) is False:
+                return
+            task.output_formats = output_formats_for(task, self.app_config.get("output_formats"))
+            pending.append(task)
+
+        def collect() -> tuple[list[TranscriptionTask], list[str]]:
+            tasks, skipped = [], []
+            for task in pending:
+                path = task.file_path
                 if path and os.path.isfile(path):
-                    (files if is_transcribable(path) else skipped).append(path)
-            return files, skipped
+                    if is_transcribable(path):
+                        tasks.append(task)
+                    else:
+                        skipped.append(path)
+            return tasks, skipped
 
         self._run_input_check(collect, lambda result: self._prepare_batch(*result))
 
-    def _prepare_batch(self, files: list[str], skipped: list[str]) -> None:
+    def _prepare_batch(self, tasks: list[TranscriptionTask], skipped: list[str]) -> None:
         if skipped:
             names = ", ".join(os.path.basename(p) for p in skipped[:5])
             more = f" (+{len(skipped) - 5} more)" if len(skipped) > 5 else ""
             self.log(f"Not queued, not audio or video: {names}{more}")
-            if not files:
+            if not tasks:
                 show_error(
                     self, _("Cannot transcribe these files"),
                     _("None of the chosen files is audio or video."),
                     detail="\n".join(os.path.basename(p) for p in skipped),
                 )
-        if not files or not self._confirm_english_only_model() or self._closing:
+        if not tasks or self._closing:
             return
-        tasks = []
-        for path in files:
-            task = TranscriptionTask(path)
-            if self._apply_task_options(task) is False:
-                return
-            tasks.append(task)
         self._check_task_destinations(tasks, lambda: self._enqueue_checked_batch(tasks))
 
     def _check_task_destinations(

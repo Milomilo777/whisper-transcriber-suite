@@ -20,6 +20,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Batches keep the selected time range, languages, translation and formats even if you change them while files are being checked.
 - Resume stays available if the transcription stops again before saving more progress.
 - Reopening a window while another is working no longer marks live downloads and transcriptions as interrupted.
 - Cancelling and immediately quitting now keeps the links to a transcript that finished just before the cancellation.
