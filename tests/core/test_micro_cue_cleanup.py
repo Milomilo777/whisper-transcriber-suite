@@ -46,6 +46,17 @@ def test_a_correction_is_not_part_of_a_contraction(negative):
     assert loop_guard.collapse_micro_cues([first, dict(answer, text="Can't!")]) == [first]
 
 
+def test_shared_spelling_across_languages_is_not_an_echo():
+    from types import SimpleNamespace
+
+    cues = [{"start": 0, "end": 1, "text": "Say pie", "language": "en"},
+            {"start": 1, "end": 1.2, "text": "pie", "language": "es"}]
+    assert loop_guard.collapse_micro_cues(cues) == cues
+    lines = [SimpleNamespace(start=i, end=i + 1, text="pie", decoded_language=lang)
+             for i, lang in enumerate(["en", "es"] * 4)]
+    assert list(loop_guard.guard_repeats(lines, limit=3)) == lines
+
+
 def test_standalone_run_covers_span_and_keeps_metadata():
     cues = lesson_burst()[1:-1]
     cues[0]["speaker"] = "A"

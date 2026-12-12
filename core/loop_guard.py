@@ -172,6 +172,7 @@ def collapse_micro_cues(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
     def adjacent(left: tuple, right: tuple, gap: float) -> bool:
         return (left[0].get("speaker") == right[0].get("speaker")
+                and left[0].get("language") == right[0].get("language")
                 and 0 <= round(right[1] - left[2], 6) <= gap)
 
     def contains(neighbour: tuple, cue: tuple) -> bool:
@@ -385,6 +386,7 @@ def guard_repeats(
             key = tuple(repeat_words(text))
             tight = (
                 bool(key) and key == anchor_key and prev_copy is not None
+                and getattr(prev_copy, "decoded_language", None) == getattr(seg, "decoded_language", None)
                 and _is_tight(prev_copy, seg)
             )
             if tight:
