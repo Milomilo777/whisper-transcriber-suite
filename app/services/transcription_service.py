@@ -29,7 +29,9 @@ from core._errors import OUT_OF_MEMORY_NOTE
 from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs
 from core._proc import stop_transcription_tree as kill_process_tree
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
-from core.task import TranscriptionTask, apply_run_options, source_unchanged, task_output_stem, task_run_options
+from core.task import (
+    NO_SPEECH_NOTE, TranscriptionTask, apply_run_options, source_unchanged, task_output_stem, task_run_options,
+)
 from core.media_audio import audio_ordinal
 from core.paths import same_existing_file
 from core.translate_task import TRANSLATED_SUFFIX
@@ -140,9 +142,6 @@ def output_formats_for(
         formats.append("srt")
     return formats
 
-
-# History note for a finished run that recognised no speech (empty outputs).
-NO_SPEECH_NOTE = "No speech recognised (check the audio track, or the file may be music only)"
 
 # History note for a job stopped because its transcription process stopped
 # responding (no progress or heartbeat for too long) and was restarted.

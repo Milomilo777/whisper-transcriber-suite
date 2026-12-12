@@ -4,6 +4,8 @@ import os
 import uuid
 from typing import Any
 
+NO_SPEECH_NOTE = "No speech recognised (check the audio track, or the file may be music only)"
+
 
 class TranscriptionTask:
     def __init__(self, file_path: str) -> None:

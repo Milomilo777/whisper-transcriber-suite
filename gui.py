@@ -51,7 +51,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     import os
     import time
     from core.config import ConfigSaveError, load_config, save_config
-    from core.task import TranscriptionTask, task_run_options
+    from core.task import NO_SPEECH_NOTE, TranscriptionTask, task_run_options
     from core import transcriber as _trans
     from core.hub import model_weights_present
 
@@ -206,12 +206,13 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
                     resume_language=task.language or "",
                     resume_settings=task_settings.history_snapshot(cfg),
                 )
+            silent = status == "finished" and task.no_speech
             history_db.finish_transcription(
                 history_id, status,
                 output_paths=written,
                 duration_seconds=duration_s,
-                language=getattr(task, "detected_language", "") or args.language or "",
-                error=error_msg,
+                language="" if silent else (task.detected_language or args.language or ""),
+                error=NO_SPEECH_NOTE if silent else error_msg,
                 **({"run_options": options} if options else {}),
             )
         except Exception as e:  # noqa: BLE001

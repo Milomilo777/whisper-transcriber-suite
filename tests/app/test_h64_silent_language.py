@@ -29,6 +29,10 @@ def test_cli_silence_does_not_vote_in_the_next_auto_detection(tmp_path, monkeypa
         args = gui._build_argparser().parse_args(["transcribe", str(source)])
         assert gui._cli_transcribe(args) == 0
     assert len(files) == 2
+    with db(path) as reopened:
+        rows = reopened.list_transcriptions()
+        assert len(rows) == 2
+        assert all(not row["language"] and "No speech" in row["error"] for row in rows)
 
     def ambiguous(duration, plausible, *args, **kw):
         return language_prior.choose_language(

@@ -35,6 +35,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Quitting just after Cancel keeps files reported by a late worker error in History.
 - Answering a whole-file restart prompt keeps other interrupted time ranges available.
 - A subtitle recovered after a decoding error stays available without marking the recording complete.
+- Silent command-line runs no longer contribute a guessed language to later automatic detection.
 - Queue Resume keeps the original comparison and its export formats, including JSON.
 - The command line rejects a model choice that the selected engine would ignore.
 - Transcribing with an independent engine no longer requires a separate Whisper model download.
