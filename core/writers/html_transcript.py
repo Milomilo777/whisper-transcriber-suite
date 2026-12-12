@@ -41,6 +41,7 @@ import json
 import os
 import re
 import urllib.parse
+from bisect import bisect_left
 from pathlib import PurePath
 from typing import Any
 
@@ -205,8 +206,12 @@ def build_page(
     ]
     seg_html: list[str] = []
     island_segs: list[list[Any]] = []
+    first_at_time: dict[float, int] = {}
     for index, (_orig, seg) in enumerate(shown):
         start, end = _times(seg)
+        if chapters:
+            # Index cue times once, before word alignment expands the playback range.
+            first_at_time.setdefault(start, index)
         markup, timings = _segment_html(index, seg, start)
         seg_html.append(markup)
         if timings:
@@ -223,7 +228,7 @@ def build_page(
         if not isinstance(chapter, dict):
             continue
         c_start, _c_end = _times(chapter)
-        target = _chapter_target(chapter, c_start, shown, island_segs)
+        target = _chapter_target(chapter, c_start, shown, island_segs, first_at_time)
         if target is None:
             continue
         c_index = len(chapter_starts)
@@ -292,33 +297,29 @@ def build_page(
 
 
 def _chapter_target(
-    chapter: dict, c_start: float, shown: list[tuple[int, dict]], island: list[list[Any]]
+    chapter: dict, c_start: float, shown: list[tuple[int, dict]], island: list[list[Any]],
+    first_at_time: dict[float, int],
 ) -> int | None:
     """Resolve a chapter against the edited cues, keeping index-only sidecars usable."""
     first = chapter.get("segment_start")
-    valid_index = isinstance(first, int) and not isinstance(first, bool) and first >= 0
+    indexed = None
+    if isinstance(first, int) and not isinstance(first, bool) and first >= 0:
+        # Original indices stay ordered even if a timestamp was edited.
+        pos = bisect_left(shown, first, key=lambda item: item[0])
+        if pos < len(shown):
+            indexed = pos
+            if shown[pos][0] == first and coerce_seconds(shown[pos][1].get("start"), -1.0) == c_start:
+                return pos  # The saved index disambiguates simultaneous speakers.
+    elif shown and c_start == 0:
+        indexed = 0
     if coerce_seconds(chapter.get("start"), -1.0) >= 0:
-        # Joins and splits shift the saved index. Match the cue's own start
-        # before considering overlaps or the extended word playback range.
-        exact = None
-        for index, (orig, seg) in enumerate(shown):
-            if coerce_seconds(seg.get("start"), -1.0) == c_start:
-                if valid_index and orig == first:
-                    return index
-                if exact is None:
-                    exact = index
-        if exact is not None:
-            return exact
+        # A join or split may have shifted the saved index.
+        if c_start in first_at_time:
+            return first_at_time[c_start]
         for index, row in enumerate(island):
             if row[1] > c_start or row[0] >= c_start:
                 return index
-    if valid_index:
-        for index, (orig, _seg) in enumerate(shown):
-            if orig >= first:
-                return index
-    elif shown and c_start == 0:
-        return 0
-    return None
+    return indexed
 
 
 def write_page(

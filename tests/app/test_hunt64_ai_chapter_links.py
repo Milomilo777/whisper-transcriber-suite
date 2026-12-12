@@ -57,3 +57,20 @@ def test_chapter_prefers_exact_cue_start_and_keeps_index_only_markers():
     ])
     for index in range(3):
         assert f'href="#s1" data-c="{index}"' in html
+
+
+def test_duplicate_chapter_time_prefers_matching_index_after_hidden_cue():
+    from core.writers.html_transcript import build_page
+
+    html = build_page([
+        {"start": 0., "end": 1., "text": ""},
+        {"start": 2., "end": 3., "text": "First speaker"},
+        {"start": 2., "end": 4., "text": "Second speaker"},
+    ], audio_href=None, chapters=[
+        {"start": 2., "segment_start": 2, "title": "Second"},
+        {"start": 2., "segment_start": 7, "title": "Stale index"},
+        {"segment_start": 0, "title": "Hidden"},
+    ])
+    assert 'href="#s1" data-c="0"' in html
+    assert 'href="#s0" data-c="1"' in html
+    assert 'href="#s0" data-c="2"' in html
