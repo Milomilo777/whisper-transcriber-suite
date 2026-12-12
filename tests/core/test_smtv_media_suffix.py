@@ -17,3 +17,4 @@ def test_long_cdn_names_still_identify_the_media(stem, suffix, quality, mode):
     assert name.endswith(suffix)
     assert is_media_file(name)
     assert len(name.encode("utf-8")) <= 255
+    assert smtv.transcript_filename(episode).endswith(".txt")
