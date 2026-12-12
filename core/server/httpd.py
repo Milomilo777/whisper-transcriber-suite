@@ -761,6 +761,13 @@ def _engine_config() -> dict[str, Any]:
     return transcriber.config
 
 
+def running_backend() -> str:
+    """The engine serving this queue, independent of later desktop edits."""
+    from core.backends.availability import normalise_engine
+
+    return normalise_engine(_engine_config().get("transcribe_backend"))
+
+
 def english_only_problem(language: str) -> str | None:
     """A client-facing message when the server's model cannot do ``language``.
 
@@ -2000,6 +2007,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             # over the web (cloud engines need keys + upload audio; an
             # alt-backend switch is a heavy server-global reload).
             "backend_switchable": False,
+            "backend": running_backend(),
         }
 
     def _start_language_model_download(self, language: str) -> None:

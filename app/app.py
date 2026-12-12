@@ -2629,6 +2629,14 @@ class App(tk.Tk):
 
     def _refresh_network_log_window(self) -> None:
         """Refresh an open Network log window after a privacy setting changes."""
+        handle = _inst_attr(self, "_server_handle")
+        if handle is not None and handle.is_running():
+            from core.backends.availability import normalise_engine
+            from core.server.httpd import running_backend
+
+            serving = running_backend()
+            if serving != normalise_engine(self.app_config.get("transcribe_backend")):
+                self.log(f"Web access still uses {serving}. Restart web access to use the new engine.")
         win = _inst_attr(self, "_network_log_window")
         if win is not None:
             win.refresh()
@@ -2665,12 +2673,20 @@ class App(tk.Tk):
             handle = _inst_attr(self, "_server_handle")
             return bool(handle is not None and handle.is_running() and handle.webhook_url)
 
+        def _server_backend() -> str:
+            handle = _inst_attr(self, "_server_handle")
+            if handle is None or not handle.is_running():
+                return ""
+            from core.server.httpd import running_backend
+            return running_backend()
+
         win = NetworkLogWindow(
             parent if parent is not None else self,
             get_check=_current_check,
             post_to_main=self.post_to_main,
             get_config=lambda: self.app_config,
             get_server_webhook_enabled=_server_webhook_enabled,
+            get_server_backend=_server_backend,
         )
         rtl_layout.mirror_tree(win)
         if parent is not None:

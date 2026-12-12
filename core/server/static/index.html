@@ -164,7 +164,7 @@
       </label>
       <p class="note hidden" id="lang_note"></p>
       <button type="button" id="lang_dl" class="mini ghost hidden"></button>
-      <label id="mixed_row"><input type="checkbox" id="mixed"> Two languages in this file (experimental)
+      <label id="mixed_row"><input type="checkbox" id="mixed" disabled> Two languages in this file (experimental)
         <span class="help" tabindex="0">?<span class="tip">For a recording where people switch between two languages, for example a class in Chinese with English terms. Pick the main language above and the other one below; each stretch is then written in one of the two. Leave it off for one-language audio.</span></span>
       </label>
       <label id="lang2_row" class="hidden">Second language<br>
@@ -205,7 +205,8 @@
       </fieldset>
     </details>
 
-    <button id="start">Start transcription</button>
+    <p id="engineNotice" role="status">Checking the server's transcription engine…</p>
+    <button id="start" disabled>Start transcription</button>
     <button id="reset" class="ghost">Reset</button>
     <div id="submitStatus"></div>
     <p class="note" id="caveat"></p>
@@ -291,7 +292,14 @@
       try { box.value = sessionStorage.getItem(TOKEN_KEY) || box.value; } catch (e) { /* storage disabled */ }
     }
     rememberToken();
-    box.addEventListener("input", rememberToken);
+    box.addEventListener("input", function () {
+      rememberToken();
+      if (!optionsReady) {
+        optionsVersion++;
+        clearTimeout(optionsRetry);
+        optionsRetry = setTimeout(loadOptions, 400);
+      }
+    });
   }
 
   // ---- view routing (hash based) ----
@@ -440,10 +448,26 @@
 
   var wordTimestampsDefault = false;
   var wordTimestampsLoaded = false;
+  var optionsVersion = 0, optionsRetry = null, optionsReady = false;
+  var engineNotice = document.getElementById("engineNotice");
   function loadOptions() {
+    var version = ++optionsVersion;
+    startBtn.disabled = mixedBox.disabled = true;
     fetch("/api/options", { headers: authHeaders() })
-      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (r) {
+        if (!r.ok) { throw new Error("Options unavailable"); }
+        return r.json();
+      })
       .then(function (d) {
+        if (version !== optionsVersion) { return; }
+        if (!Array.isArray(d.languages) || !Array.isArray(d.formats)) {
+          throw new Error("Incomplete server options");
+        }
+        var provider = d.backend === "cloud_stt" ? "Google Gemini" :
+          d.backend === "google_cloud_stt" ? "Google Cloud Speech-to-Text" : "";
+        engineNotice.textContent = provider ? "This server sends your audio to " + provider +
+          " for transcription." : d.backend ? "The server processes your audio on the host computer." :
+          "Check with the host whether this server uses cloud transcription.";
         if (d.defaults && typeof d.defaults.word_timestamps === "boolean") {
           wordTimestampsDefault = d.defaults.word_timestamps;
           document.getElementById("o_word_timestamps").checked = wordTimestampsDefault;
@@ -473,7 +497,8 @@
         languageModels = d.language_models || {};
         syncLangNote();
         pollLanguageModels();
-        if (d.mixed_language_available === false) {
+        mixedBox.disabled = d.mixed_language_available !== true;
+        if (mixedBox.disabled) {
           mixedBox.checked = false;
           mixedBox.disabled = true;
           document.getElementById("mixed_row").appendChild(
@@ -485,8 +510,14 @@
           document.getElementById("o_diarization_enabled").disabled = true;
           dr.appendChild(document.createTextNode(" (unavailable on this server)"));
         }
+        optionsReady = true;
+        startBtn.disabled = false;
       })
-      .catch(function () { fmtBox.textContent = "Could not reach the server."; });
+      .catch(function () {
+        if (version !== optionsVersion) { return; }
+        engineNotice.textContent = "Could not load options. Check the password. Retrying…";
+        optionsRetry = setTimeout(loadOptions, 3000);
+      });
   }
 
   function chosenFormats() {
@@ -537,6 +568,7 @@
   }
 
   function start() {
+    if (!optionsReady || startBtn.disabled) { return; }
     var file = document.getElementById("file").files[0];
     var url = document.getElementById("url").value.trim();
     var formats = chosenFormats();
@@ -545,8 +577,8 @@
     if (file && url) { setSubmitStatus('<p class="err">Choose just one file or link.</p>'); return; }
     if (!formats.length) { setSubmitStatus('<p class="err">Choose at least one format.</p>'); return; }
     var lang2 = mixedBox.checked ? lang2Sel.value : "";
-    if (lang2 && !lang) {
-      setSubmitStatus('<p class="err">For two languages, pick the main spoken language first (not Auto-detect).</p>');
+    if (mixedBox.checked && (mixedBox.disabled || !lang2 || !lang)) {
+      setSubmitStatus('<p class="err">Pick both spoken languages. Auto-detect cannot be used here.</p>');
       return;
     }
     if (lang2 && lang2 === lang) {

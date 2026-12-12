@@ -7,7 +7,7 @@ import subprocess
 import pytest
 
 
-def run_page(scenario):
+def run_page(scenario, *, load_options=True):
     node = shutil.which("node")
     if not node:
         pytest.skip("Node.js is required to exercise the web form")
@@ -25,7 +25,7 @@ function element() {
     addEventListener(event, handler) { listeners[event] = handler; },
     dispatch(type) { if (listeners[type]) listeners[type].call(this, {type, target:this}); },
     click() { listeners.click(); },
-    appendChild() {}, querySelector() { return null; },
+    appendChild() {}, querySelector() { return null; }, cloneNode() { return element(); },
     querySelectorAll(selector) { return selector === "input:checked" ? [{value:"json"}] : []; }
   };
 }
@@ -33,7 +33,7 @@ function el(id) {
   if (!elements.has(id)) elements.set(id, element());
   return elements.get(id);
 }
-const document = {getElementById: el, createElement: element,
+const document = {getElementById: el, createElement: element, createTextNode: text => ({textContent:text}),
                   querySelectorAll: () => [], addEventListener() {}};
 const location = {search:"", hash:"#result"};
 const window = {isSecureContext: true, addEventListener() {}};
@@ -51,6 +51,11 @@ async function reply(path, data, status = 200) {
   await new Promise(resolve => setImmediate(resolve));
 }
 """
+    if load_options:
+        scenario = """
+    await reply("/api/options", {formats:["txt","json"], languages:["","en","fr"],
+          mixed_language_available:true, backend:"faster_whisper"});
+""" + scenario
     code = harness + script + "\n(async () => {\n" + scenario + """
 })().catch(error => {console.error(error); process.exitCode = 1;});
 """

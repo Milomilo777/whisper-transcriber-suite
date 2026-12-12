@@ -117,6 +117,15 @@ def _wait_finished(srv, job_id, timeout=30):
 
 # --- GET /api/options ---------------------------------------------------------
 
+def test_options_reports_the_running_cloud_engine(tmp_path, monkeypatch):
+    from core import transcriber
+
+    monkeypatch.setitem(transcriber.config, "transcribe_backend", "cloud_stt")
+    with _RunningServer(tmp_path) as srv:
+        status, body = _get_json(srv, "/api/options")
+        assert status == 200 and body["backend"] == "cloud_stt"
+
+
 def test_options_endpoint_shape(tmp_path):
     with _RunningServer(tmp_path) as srv:
         status, body = _get_json(srv, "/api/options")

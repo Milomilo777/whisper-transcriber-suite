@@ -143,7 +143,8 @@ def _has_web_endpoint(value: object) -> bool:
         return False
 
 
-def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = False) -> list[str]:
+def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = False,
+                      server_backend: str = "") -> list[str]:
     """Describe network use allowed by the current settings when online."""
     cloud_label = _CLOUD_BACKENDS.get(normalise_engine(config.get("transcribe_backend")))
     lines: list[str] = []
@@ -152,6 +153,12 @@ def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = 
     else:
         lines.append(_("- Optional cloud engine ({engine}): sends audio to that service.",
                        engine=translate(cloud_label)))
+    if server_backend:
+        server_cloud = _CLOUD_BACKENDS.get(normalise_engine(server_backend))
+        detail = (_("- Optional cloud engine ({engine}): sends audio to that service.",
+                    engine=translate(server_cloud)) if server_cloud
+                  else _("- One-time model download: each local model downloads if it is missing."))
+        lines.append(_("Web / LAN access") + " " + detail)
     if _has_web_endpoint(config.get("config_url", DEFAULT_CONFIG["config_url"])):
         lines.append(_("- App configuration: fetched automatically."))
     if updates.automatic_check_enabled(config):
@@ -192,12 +199,14 @@ def log_text(
     offline_on: bool = True,
     now: float | None = None,
     server_webhook_enabled: bool = False,
+    server_backend: str = "",
 ) -> str:
     """The Network log as plain, copyable text."""
     lines: list[str] = []
     if config is not None:
         lines += [_("What may use the network"),
-                  *network_use_lines(config, server_webhook_enabled=server_webhook_enabled), ""]
+                  *network_use_lines(config, server_webhook_enabled=server_webhook_enabled,
+                                     server_backend=server_backend), ""]
     lines += [
         _("Work offline: Network log of this window since {time}", time=_clock(act.since)),
         _("Refused: {refused}    Automatic requests not sent: {skipped}    Connections allowed "
@@ -265,6 +274,7 @@ class NetworkLogWindow(tk.Toplevel):
         post_to_main: Callable[[Callable[[], None]], None],
         get_config: Callable[[], dict[str, Any]] | None = None,
         get_server_webhook_enabled: Callable[[], bool] | None = None,
+        get_server_backend: Callable[[], str] | None = None,
     ) -> None:
         super().__init__(master)
         self.title(_("Network log (Work offline)"))
@@ -273,6 +283,7 @@ class NetworkLogWindow(tk.Toplevel):
         self._post = post_to_main
         self._get_config = get_config
         self._get_server_webhook_enabled = get_server_webhook_enabled
+        self._get_server_backend = get_server_backend
         self._probes: list[offline.ProbeResult] = []
         self._probes_when: float | None = None
         self._probes_since: float | None = None
@@ -300,6 +311,7 @@ class NetworkLogWindow(tk.Toplevel):
         activity = offline.activity()
         offline_on = offline.is_offline()
         show_probes = offline_on and self._probes_since == activity.since
+        get_server_backend = getattr(self, "_get_server_backend", None)
         return log_text(
             activity,
             self._get_check(),
@@ -309,6 +321,7 @@ class NetworkLogWindow(tk.Toplevel):
             offline_on=offline_on,
             server_webhook_enabled=(self._get_server_webhook_enabled()
                                     if self._get_server_webhook_enabled is not None else False),
+            server_backend=get_server_backend() if get_server_backend else "",
         )
 
     def refresh(self) -> None:

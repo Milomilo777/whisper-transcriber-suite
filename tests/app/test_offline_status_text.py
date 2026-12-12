@@ -263,3 +263,8 @@ def test_empty_config_and_none_check_render_safely():
     assert "Optional usage statistics:" not in text
     for line in osm.LIMITS:
         assert translate(line) in text
+
+
+def test_privacy_shows_running_cloud_server_with_local_desktop():
+    lines = osm.network_use_lines({"transcribe_backend": "faster_whisper"}, server_backend="cloud_stt")
+    assert any("Web / LAN access" in line and "Google Gemini API" in line for line in lines)
