@@ -37,9 +37,9 @@ def test_chapter_publication_preserves_a_late_restore(tmp_path, monkeypatch):
     target = tmp_path / "talk.chapters.json"
     original = tr._write_chapter_sidecar
 
-    def restore(path, chapters):
+    def restore(path, chapters, **kwargs):
         target.write_bytes(b"corrected chapters")
-        return original(path, chapters)
+        return original(path, chapters, **kwargs)
 
     monkeypatch.setattr(tr, "_write_chapter_sidecar", restore)
     written = tr._write_outputs(

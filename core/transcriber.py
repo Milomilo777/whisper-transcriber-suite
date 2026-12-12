@@ -2458,12 +2458,14 @@ def _write_outputs_impl(
         # Auto-chapter sidecar: same set, same index. A sidecar failure is
         # non-fatal (chapters are an optional extra, never worth failing the
         # transcript over) — _write_chapter_sidecar returns None on error.
-        if want_sidecar and sidecar_path and (
-            (json_stamp is not None and json_stamp == _output_stamp(json_path))
-            or ("json" not in requested_known and not os.path.lexists(json_path))
-        ):
+        def partner_unchanged() -> bool:
+            if "json" not in requested_known:
+                return not os.path.lexists(json_path)
+            return json_stamp is not None and json_stamp == _output_stamp(json_path)
+
+        if want_sidecar and sidecar_path and partner_unchanged():
             written_sidecar = _write_chapter_sidecar(
-                sidecar_path, chapters or []
+                sidecar_path, chapters or [], can_publish=partner_unchanged,
             )
             if written_sidecar:
                 written.append(written_sidecar)
@@ -3050,7 +3052,9 @@ def _maybe_get_llm_runner() -> Any | None:
         return None
 
 
-def _write_chapter_sidecar(path: str, chapters: list[dict[str, Any]]) -> str | None:
+def _write_chapter_sidecar(
+    path: str, chapters: list[dict[str, Any]], *, can_publish: Callable[[], bool] = lambda: True,
+) -> str | None:
     """Write the auto-chapter sidecar atomically. Returns *path* or None.
 
     *path* is the full target derived from the indexed JSON path.
@@ -3068,6 +3072,11 @@ def _write_chapter_sidecar(path: str, chapters: list[dict[str, Any]]) -> str | N
             yield b"\n"
 
         part = _stage_output_chunks(path, chunks())
+        # A long chapter list can take time to stream and sync. Check its
+        # partner again immediately before publishing the finished file.
+        if not can_publish():
+            _remove_staging(part)
+            return None
         if not _install_new_output(part, path):
             _remove_staging(part)
     except Exception:

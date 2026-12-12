@@ -48,3 +48,27 @@ def test_restored_json_does_not_acquire_new_chapters(tmp_path, monkeypatch, form
     )
     assert restored.read_text(encoding="utf-8") == "older transcript"
     assert not (tmp_path / "talk.chapters.json").exists()
+
+
+def test_json_restored_while_chapters_are_staged(tmp_path, monkeypatch):
+    from core import convert
+
+    stage = convert._stage_output_chunks
+    transcript = tmp_path / "talk.json"
+
+    def restore(path, chunks):
+        part = stage(path, chunks)
+        if path.endswith(".chapters.json"):
+            other = tmp_path / "old.json"
+            other.write_text("restored transcript", encoding="utf-8")
+            other.replace(transcript)
+        return part
+
+    monkeypatch.setattr(convert, "_stage_output_chunks", restore)
+    written = tr._write_outputs(
+        str(tmp_path / "talk"), [], "talk.wav", ["json"],
+        chapters=[{"title": "New", "start": 0.0}], template="{base}.{ext}",
+    )
+    assert transcript.read_text(encoding="utf-8") == "restored transcript"
+    assert not any(path.endswith(".chapters.json") for path in written)
+    assert list(tmp_path.iterdir()) == [transcript]
