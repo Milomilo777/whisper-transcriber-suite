@@ -51,6 +51,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Quick start, Transcribe and Live now offer only spoken languages Whisper can use when a Whisper engine is selected.
 - The first-run guide now explains default usage statistics and how to turn on Work offline before opening a private recording.
 - The transcript viewer’s search filter keeps matching a phrase after a subtitle line break splits it.
+- Find and Replace now matches phrases across subtitle line breaks and keeps breaks outside the match. Match case still searches the exact text.
 - Transcribe again keeps the original clip range when comparing a transcript from the queue or history.
 - Remove fillers leaves cues tagged with a different language alone, so English cleanup keeps German words such as “Er” and “um”.
 - Opening Subtitle Edit keeps an SRT created by another program while the transcript viewer was exporting.

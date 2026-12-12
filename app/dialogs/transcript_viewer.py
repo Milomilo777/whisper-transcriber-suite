@@ -43,6 +43,8 @@ import threading
 import time
 import tkinter as tk
 import unicodedata
+from bisect import bisect_left
+from collections.abc import Iterator
 from tkinter import font as tkfont
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from typing import TYPE_CHECKING, Any, Callable, Collection, Optional
@@ -63,7 +65,7 @@ from app.widgets.tooltip import help_icon
 from core import segment_ops, subtitle_edit, subtitle_qc
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key
-from core.search import find_folded_span, folded_contains, replace_folded
+from core.search import find_folded_span, folded_contains
 from core.writers.base import karaoke_tokens_with_breaks, words_match_text
 
 if TYPE_CHECKING:
@@ -4001,6 +4003,25 @@ class EditTimestampDialog(tk.Toplevel):
         self.destroy()
 
 
+def _cue_matches(
+    text: str, needle: str, start: int, exact: bool,
+) -> Iterator[tuple[int, int]]:
+    """Match the displayed phrase but return offsets in the original cue."""
+    offsets = None
+    if not exact:
+        # Only CRLF changes the length. Each displayed space starts at the
+        # CR, and the next displayed character starts after the LF.
+        if "\r\n" in text:
+            offsets = [i for i, ch in enumerate(text) if not (ch == "\n" and i and text[i - 1] == "\r")]
+            offsets.append(len(text))
+            start = bisect_left(offsets, start)
+        text = text.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+        needle = needle.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+    while (span := find_folded_span(text, needle, start, exact=exact)) is not None:
+        start = span[1]
+        yield span if offsets is None else (offsets[span[0]], offsets[span[1]])
+
+
 class FindReplaceDialog(tk.Toplevel):
     """Compact Ctrl+F dialog.
 
@@ -4093,7 +4114,7 @@ class FindReplaceDialog(tk.Toplevel):
         every fold off: a plain, exact substring search. Replace rewrites the
         returned span, so the text around it is never touched by the folding.
         """
-        return find_folded_span(haystack, needle, start, exact=self.case_var.get())
+        return next(_cue_matches(haystack, needle, start, self.case_var.get()), None)
 
     def find_next(self) -> bool:
         """Select the next match: later in the same segment first, then the
@@ -4152,7 +4173,13 @@ class FindReplaceDialog(tk.Toplevel):
         as regex syntax (an earlier version read ``\\1`` as group 1 and
         either crashed or mangled the segment text).
         """
-        return replace_folded(text, needle, replacement, exact=case_sensitive)[0]
+        parts = []
+        last = 0
+        for begin, end in _cue_matches(text, needle, 0, case_sensitive):
+            parts.extend((text[last:begin], replacement))
+            last = end
+        parts.append(text[last:])
+        return "".join(parts)
 
     def replace_current(self) -> None:
         """Replace the selected occurrence only, then select the next one."""

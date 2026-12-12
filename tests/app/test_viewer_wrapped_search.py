@@ -1,0 +1,96 @@
+"""Single-line viewer searches should still work after applying a QC suggestion."""
+import json
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
+from app.dialogs import transcript_viewer as tv
+from core import subtitle_qc
+from core.writers import json_writer
+
+
+def _open_viewer(path, query=""):
+    viewer = tv.TranscriptViewer.__new__(tv.TranscriptViewer)
+    viewer.json_path = str(path)
+    viewer._active_segment_idx = None
+    viewer._closing = False
+    viewer._find_dialog = None
+    viewer.tree = Mock()
+    viewer.tree.get_children.return_value = ()
+    viewer.search_var = SimpleNamespace(get=lambda: query)
+    viewer._tags_for = lambda index: ()
+    viewer._load_segments()
+    viewer._qc_issues = subtitle_qc.check_segments(viewer.segments)
+    viewer._populate_listbox()
+    return viewer
+
+
+@pytest.fixture
+def wrapped(tmp_path, monkeypatch):
+    path = tmp_path / "meeting.json"
+    # Only the separator in "final numbers" gives two lines of at most 42 characters.
+    original = [
+        {"start": 0, "end": 5,
+         "text": "Please check that you have the final numbers from our last meeting on Friday."},
+        {"start": 6, "end": 8, "text": "Check the final numbers."},
+    ]
+    path.write_text(json_writer.write(original), encoding="utf-8")
+    viewer = _open_viewer(path, "final numbers")
+    assert viewer.filtered_indices == [0, 1]
+    suggestion = viewer._qc_suggestion_for_cue(0)
+    assert suggestion is not None
+    assert viewer._apply_cue_line_break(0, suggestion)
+    viewer._undo_edit()
+    assert viewer.filtered_indices == [0, 1]
+    viewer._redo_edit()
+    monkeypatch.setattr(tv, "notify", lambda *_: None)
+    viewer._save_changes()
+    assert not viewer._dirty
+    assert "final\nnumbers" in json.loads(path.read_bytes())[0]["text"]
+    return _open_viewer(path)
+
+
+def test_replace_all_corrects_the_wrapped_occurrence_too(wrapped, monkeypatch):
+    viewer = wrapped
+    dialog = tv.FindReplaceDialog.__new__(tv.FindReplaceDialog)
+    dialog.viewer = viewer
+    dialog.find_var = SimpleNamespace(get=lambda: "final numbers")
+    dialog.replace_var = SimpleNamespace(get=lambda: "totals")
+    dialog.case_var = SimpleNamespace(get=lambda: False)
+    monkeypatch.setattr(tv.messagebox, "showinfo", lambda *a, **kw: None)
+    dialog.replace_all()
+    viewer._save_changes()
+    with open(viewer.json_path, encoding="utf-8") as stream:
+        saved = json.load(stream)
+    assert [cue["text"] for cue in saved] == [
+        "Please check that you have the totals from our last meeting on Friday.", "Check the totals."
+    ]
+
+
+@pytest.mark.parametrize("separator", ["\r\n", "\n", "\r"])
+def test_find_then_replace_uses_original_offsets_and_keeps_other_breaks(separator):
+    dialog = tv.FindReplaceDialog.__new__(tv.FindReplaceDialog)
+    text = "Intro\r\nStra\u00dfe" + separator + "Zwei.\r\nSTRASSE Zwei."
+    cues = [{"text": text}]
+    dialog.viewer = SimpleNamespace(segments=cues, _apply_cue_text=lambda i, t, _: cues[i].update(text=t))
+    dialog._reveal = lambda idx: None
+    dialog.find_var = SimpleNamespace(get=lambda: "STRASSE Zwei")
+    dialog.replace_var = SimpleNamespace(get=lambda: "Replaced")
+    dialog.case_var = SimpleNamespace(get=lambda: False)
+    dialog._forget_match()
+    assert dialog.find_next()
+    assert dialog.last_match_pos == len("Intro\r\n")
+    dialog.replace_current()
+    assert cues[0]["text"] == "Intro\r\nReplaced.\r\nSTRASSE Zwei."
+    assert dialog.last_match_pos == cues[0]["text"].index("STRASSE")
+
+
+def test_wrapped_replace_folds_spelling_and_does_not_reflow_other_text():
+    replace = tv.FindReplaceDialog._safe_replace
+    text = "a\r\n\u0643\u064e\r\n\u06f2\n\u06a9 2\rz"
+    assert replace(text, "\u06a9 2", "x", False) == "a\r\nx\nx\rz"
+    assert replace(text, "\u06a9 2", "x", True) == "a\r\n\u0643\u064e\r\n\u06f2\nx\rz"
+    assert replace("a\r\nb a b", "a b", "x", True) == "a\r\nb x"
+    assert replace("a\r\nb a b", "a\r\nb", "x", False) == "x x"
+    assert replace("a\r\nb a b", "a\r\nb", "x", True) == "x a b"
