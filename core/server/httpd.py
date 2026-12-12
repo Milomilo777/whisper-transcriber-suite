@@ -92,6 +92,7 @@ from core.server.jobs import (
     JobManager,
     QueueFull,
     redact_paths,
+    read_output,
 )
 from core.server import auth_session, mcp
 from core.server.auth_throttle import AuthThrottle
@@ -2017,20 +2018,10 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         copy second. Raises ``FileNotFoundError`` when no copy exists and the last
         ``OSError`` when copies exist but none can be read.
         """
-        failure: OSError | None = None
-        for path in self._srv.manager.output_candidates(job, fmt):
-            if not os.path.isfile(path):
-                continue
-            try:
-                with open(path, "rb") as f:
-                    return path, f.read()
-            except FileNotFoundError:
-                continue  # evicted between the check and the read
-            except OSError as e:
-                failure = e
-        if failure is not None:
-            raise failure
-        raise FileNotFoundError(fmt)
+        def candidates() -> list[str]:
+            return self._srv.manager.output_candidates(job, fmt)
+
+        return read_output(job, candidates(), refresh=candidates)
 
     def _serve_result(self, route: Route) -> None:
         fmt = route.query.get("fmt", "")

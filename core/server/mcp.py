@@ -22,7 +22,7 @@ import logging
 import math
 from typing import Any, Callable
 
-from core.server.jobs import STATUS_ERROR, STATUS_FINISHED, QueueFull, public_error_text
+from core.server.jobs import STATUS_ERROR, STATUS_FINISHED, QueueFull, public_error_text, read_output
 from core.writers import BINARY_WRITERS, extension_for, supported_formats
 
 logger = logging.getLogger(__name__)
@@ -347,23 +347,11 @@ def _get_result(args: dict[str, Any], manager: Any) -> dict[str, Any]:
     if not paths:
         raise _ToolError(f"job {job_id} has no '{fmt}' output; ask for one "
                          "of the formats job_status lists")
-    data: bytes | None = None
-    path = paths[0]
     try:
-        for path in paths:
-            try:
-                with open(path, "rb") as f:
-                    data = f.read()
-                break
-            except FileNotFoundError:
-                if path == paths[-1]:
-                    raise
+        _, data = read_output(job, paths, refresh=lambda: manager.output_candidates(job, fmt))
     except OSError as exc:
-        logger.warning("mcp: cannot read %s: %s", path, exc)
         raise _ToolError(f"the '{fmt}' output of job {job_id} cannot be "
                          f"read: {exc.strerror or exc}") from None
-    if data is None:  # unreachable: the loop either read a copy or raised
-        raise _ToolError(f"the '{fmt}' output of job {job_id} cannot be read")
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:

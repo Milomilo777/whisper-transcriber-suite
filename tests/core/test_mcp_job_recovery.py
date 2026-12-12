@@ -57,3 +57,104 @@ def test_get_result_after_local_export_failed(tmp_path):
         assert result["content"][0]["text"] == "complete transcript"
     finally:
         manager.stop()
+
+
+def test_get_result_with_legacy_manager_and_job(tmp_path):
+    from types import SimpleNamespace
+
+    path = tmp_path / "talk.txt"
+    path.write_bytes(b"completed")
+    manager = SimpleNamespace(get=lambda key: SimpleNamespace(status=STATUS_FINISHED),
+                              output_path=lambda key, fmt: str(path))
+    result = _call(manager, "get_result", "legacy")
+    assert result["content"][0]["text"] == "completed"
+
+
+def test_get_result_uses_original_if_evicted_during_read(tmp_path, monkeypatch):
+    from core import history
+    monkeypatch.setattr(history, "default_db_path", lambda: tmp_path / "history.db")
+    manager = JobManager(_write_transcript, jobs_root=str(tmp_path / "jobs"), max_jobs=1)
+    try:
+        job_id = manager.submit_upload("talk.wav", b"audio", ["txt"])
+        job = manager.get(job_id)
+        manager._run_one(job)
+        live, archive = manager.output_candidates(job, "txt")
+        Path(archive).write_text("private edit", encoding="utf-8")
+        real_open = open
+
+        def evict(path, *args, **kwargs):
+            if path == live:
+                monkeypatch.setattr("builtins.open", real_open)
+                manager.submit_upload("next.wav", b"audio", ["txt"])
+            return real_open(path, *args, **kwargs)
+
+        monkeypatch.setattr("builtins.open", evict)
+        result = _call(manager, "get_result", job_id)
+        assert manager.get(job_id) is None
+        assert result["content"][0]["text"] == "complete transcript"
+        assert Path(archive).read_text(encoding="utf-8") == "private edit"
+    finally:
+        manager.stop()
+
+
+def test_locked_live_output_never_exposes_history_edits(tmp_path, monkeypatch):
+    from core import history
+    monkeypatch.setattr(history, "default_db_path", lambda: tmp_path / "history.db")
+    manager = JobManager(_write_transcript, jobs_root=str(tmp_path / "jobs"))
+    try:
+        job_id = manager.submit_upload("talk.wav", b"audio", ["txt"])
+        job = manager.get(job_id)
+        manager._run_one(job)
+        live, archive = manager.output_candidates(job, "txt")
+        real_open = open
+
+        def locked(path, *args, **kwargs):
+            if path == live:
+                raise PermissionError("live copy in use")
+            return real_open(path, *args, **kwargs)
+
+        monkeypatch.setattr("builtins.open", locked)
+        assert not _call(manager, "get_result", job_id)["isError"]
+        Path(archive).write_text("private edit", encoding="utf-8")
+        result = _call(manager, "get_result", job_id)
+        assert result["isError"] and "private edit" not in str(result)
+    finally:
+        manager.stop()
+
+
+def test_get_result_uses_archive_if_live_copy_is_locked(tmp_path, monkeypatch):
+    manager = JobManager(_write_transcript, jobs_root=str(tmp_path / "jobs"),
+                         outputs_root=str(tmp_path / "archive"), record_history=False)
+    try:
+        job_id = manager.submit_upload("talk.wav", b"audio", ["txt"])
+        job = manager.get(job_id)
+        manager._run_one(job)
+        assert job.status == STATUS_FINISHED
+        live, archive = map(Path, manager.output_candidates(job, "txt"))
+        assert archive.read_text(encoding="utf-8") == "complete transcript"
+        real_open = open
+        reads = []
+
+        def locked(path, *args, **kwargs):
+            if not isinstance(path, int) and Path(path) in (live, archive):
+                reads.append(Path(path))
+            if not isinstance(path, int) and Path(path) == live:
+                raise PermissionError("live copy in use")
+            return real_open(path, *args, **kwargs)
+
+        with monkeypatch.context() as patch:
+            patch.setattr("builtins.open", locked)
+            patch.setattr("io.open", locked)
+            result = _call(manager, "get_result", job_id)
+        assert live in reads
+        assert not result["isError"], result["content"]
+        assert archive in reads
+        assert result["content"][0]["text"] == "complete transcript"
+
+        archive.unlink()
+        with monkeypatch.context() as patch:
+            patch.setattr("builtins.open", locked)
+            failed = _call(manager, "get_result", job_id)
+        assert failed["isError"] and "live copy in use" in failed["content"][0]["text"]
+    finally:
+        manager.stop()

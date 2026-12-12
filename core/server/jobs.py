@@ -185,6 +185,41 @@ def _copy_output_atomic(source: str, destination: str, *, exclusive: bool = Fals
                 logger.exception("server: could not remove staged output")
 
 
+def read_output(job: Job, paths: list[str], *, refresh: Callable[[], list[str]]) -> tuple[str, bytes]:
+    """Read a held job's live output, then its current archive after any read failure.
+
+    Eviction can move the original away from an editable History path
+    between lookup and open. Refresh only when falling back.
+    """
+    failure: OSError | None = None
+    for index, path in enumerate(paths):
+        if index == 1:
+            current = refresh()
+            if len(current) < 2:
+                break
+            path = current[1]
+        try:
+            if not os.path.isfile(path):
+                os.stat(path)  # Surface a permission error hidden by isfile.
+                continue
+            with open(path, "rb") as stream:
+                data = stream.read()
+            # A locked live file must not expose a later local edit to a client.
+            shared = getattr(job, "shared_history", {})
+            if path in shared and hashlib.sha256(data).digest() != shared[path]:
+                logger.warning("server: a History result changed after transcription")
+                continue
+            return path, data
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            logger.warning("server: cannot read result %s: %s", os.path.basename(path), exc)
+            failure = exc
+    if failure is not None:
+        raise failure
+    raise FileNotFoundError("Result file not found")
+
+
 # --- public types ------------------------------------------------------------
 
 # Status values a job moves through. Terminal states are "finished",
@@ -414,7 +449,7 @@ class Job:
     no_speech: bool = False
     # A published copy can be edited independently of the running server.
     archived_outputs: dict[str, str] = field(default_factory=dict)
-    shared_history: set[str] = field(default_factory=set)
+    shared_history: dict[str, bytes | None] = field(default_factory=dict)
     # A failed local export changes the job status after transcription succeeded.
     export_failed_after_completion: bool = False
 
@@ -1513,7 +1548,14 @@ class JobManager:
                 # Even a matching archive may be replaced by the viewer
                 # between comparison and deletion. Keep an independent
                 # original for readers holding this job through eviction.
-                job.shared_history.update(kept)
+                for path in kept:
+                    if path in job.archived_outputs.values():
+                        job.shared_history[path] = None
+                        try:
+                            with open(path, "rb") as stream:
+                                job.shared_history[path] = hashlib.file_digest(stream, "sha256").digest()
+                        except OSError:
+                            logger.warning("server: cannot verify the original for History fallback")
             self._finish_history(db, rid, job, duration_s, language,
                                  error=error, status=status, output_paths=kept)
         except Exception:  # noqa: BLE001
