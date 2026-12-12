@@ -8737,6 +8737,13 @@ class App(tk.Tk):
 
     def _maybe_offer_crash_resume(self) -> None:
         """Offer to resume interrupted jobs and failures with saved checkpoints."""
+        def clipped(row: dict[str, Any]) -> bool:
+            options = row.get("run_options")
+            return isinstance(options, dict) and any(
+                isinstance(bound, (int, float)) and not isinstance(bound, bool) and 0 < bound < float("inf")
+                for bound in (options.get("clip_start"), options.get("clip_end"))
+            )
+
         history = getattr(self, "history", None)
         if history is None or getattr(self, "_history_owner", True) is False:
             return
@@ -8749,7 +8756,7 @@ class App(tk.Tk):
 
             failed = [
                 r for r in history.list_resumable_transcription_failures()
-                if _checkpoint.has_resume_checkpoint(
+                if not clipped(r) and _checkpoint.has_resume_checkpoint(
                     r["file_path"], r["run_options"].get("resume_checkpoint_id", ""),
                 )
             ]
@@ -8768,13 +8775,13 @@ class App(tk.Tk):
             interrupted = [
                 r for r in interrupted
                 if not r.get("has_matching_finished_run")
-                or _checkpoint.has_checkpoint(r["file_path"])
+                or (not clipped(r) and _checkpoint.has_checkpoint(r["file_path"]))
             ]
         except Exception:
             logger.debug("Could not check for remaining interrupted work", exc_info=True)
         # The failed row identifies the saved generation. An older interrupted
         # row for that file must not claim or quarantine the same checkpoint.
-        candidates = [r for r in failed if os.path.isfile(r["file_path"])] + interrupted
+        candidates = [r for r in failed if os.path.isfile(r["file_path"])] + sorted(interrupted, key=clipped)
         if not candidates:
             return
         seen: set[str] = set()
@@ -8814,7 +8821,7 @@ class App(tk.Tk):
                 logger.debug("Checkpoint module unavailable", exc_info=True)
                 return
             for r in unique:
-                if r["status"] == "error":
+                if r["status"] == "error" or clipped(r):
                     continue
                 try:
                     if not _checkpoint.has_checkpoint(r["file_path"]):
@@ -8865,7 +8872,7 @@ class App(tk.Tk):
                         has_checkpoint = _checkpoint.has_resume_checkpoint(r["file_path"], selected)
                     else:
                         selected = ""
-                        has_checkpoint = has_resumable_checkpoint(r["file_path"])
+                        has_checkpoint = not clipped(r) and has_resumable_checkpoint(r["file_path"])
                 except Exception:
                     has_checkpoint = False
                     selected = ""

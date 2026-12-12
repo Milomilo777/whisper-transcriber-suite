@@ -998,8 +998,15 @@ class HistoryDB:
                 "AND CASE WHEN json_valid(failed.run_options) "
                 "THEN json_type(failed.run_options, '$.resume_checkpoint_id')='text' END "
                 "AND NOT EXISTS (SELECT 1 FROM transcriptions AS newer "
-                "WHERE newer.file_path=failed.file_path AND newer.id>failed.id) "
-                "ORDER BY failed.id DESC LIMIT ?", (limit,),
+                "WHERE newer.file_path=failed.file_path AND newer.id>failed.id "
+                # Only a whole-file run can replace a whole-file checkpoint.
+                # Legacy or malformed options count as whole-file attempts.
+                "AND CASE WHEN json_valid(newer.run_options) THEN NOT EXISTS ("
+                "SELECT 1 FROM json_each(newer.run_options) "
+                "WHERE key IN ('clip_start','clip_end') AND type IN ('integer','real') "
+                "AND value>0 AND value<=?"
+                ") ELSE 1 END) "
+                "ORDER BY failed.id DESC LIMIT ?", (sys.float_info.max, limit),
             ).fetchall()
             return [_row_to_dict(row, ("output_paths", "run_options")) for row in rows]
 

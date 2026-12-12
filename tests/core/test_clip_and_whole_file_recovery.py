@@ -2,6 +2,9 @@
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import pytest
+
+from app import app as ui
 from app.services.transcription_service import TranscriptionService
 from core import _checkpoint as cp, transcriber as tr
 from core.history import HistoryDB
@@ -93,3 +96,88 @@ def test_old_export_reappearing_under_an_alias_cannot_be_claimed(tmp_path):
         db.finish_transcription(previous, "finished", [str(old)])
         current = db.insert_transcription(str(tmp_path / "talk.wav"))
         assert not db.can_infer_outputs(current, [str(path)], ())
+
+
+def test_restart_still_offers_whole_file_after_a_later_clip(endpoint_case, monkeypatch, tmp_path):
+    case = endpoint_case
+    worker = output_task(case)
+    receipt = _save(worker)
+    whole = _app_task(case, worker.run_id)
+    path = tmp_path / "history.db"
+    with HistoryDB(path) as db:
+        whole.history_id = db.insert_transcription(whole.file_path)
+        _kill(monkeypatch, whole, history=db)
+        assert whole.resume_checkpoint_id == receipt
+        assert db.list_resumable_transcription_failures()
+        _finish_clip(case, db, monkeypatch)
+    with HistoryDB(path) as reopened:
+        assert cp.has_resume_checkpoint(whole.file_path, receipt)
+        app = _app(history=reopened, _when_worker_ready=lambda enqueue, **kw: enqueue())
+        monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: True)
+        ui.App._maybe_offer_crash_resume(app)
+        assert [t.resume_from_checkpoint for t in app.queue] == [receipt]
+
+
+def test_declining_an_interrupted_clip_cannot_archive_the_whole_file_checkpoint(
+    endpoint_case, monkeypatch, tmp_path,
+):
+    worker = output_task(endpoint_case)
+    receipt = _save(worker)
+    whole = _app_task(endpoint_case, worker.run_id)
+    path = tmp_path / "history.db"
+    with HistoryDB(path) as db:
+        whole.history_id = db.insert_transcription(whole.file_path)
+        _kill(monkeypatch, whole, history=db)
+        assert whole.resume_checkpoint_id == receipt
+        clip = output_task(endpoint_case)
+        clip.clip_end = 1.
+        row = db.insert_transcription(clip.file_path, run_options=task_run_options(clip))
+        db.mark_transcriptions_closed_by_user([row])
+
+    with HistoryDB(path) as reopened:
+        assert cp.has_resume_checkpoint(whole.file_path, receipt)
+        app = _app(history=reopened)
+        monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: False)
+        ui.App._maybe_offer_crash_resume(app)
+        assert cp.has_resume_checkpoint(whole.file_path, receipt), "declining a clip moved whole-file progress"
+
+
+@pytest.mark.parametrize("answer", [True, False])
+def test_interrupted_clip_alone_never_uses_whole_file_progress(endpoint_case, monkeypatch, tmp_path, answer):
+    worker = output_task(endpoint_case)
+    receipt = _save(worker)
+    with HistoryDB(tmp_path / "history.db") as db:
+        row = db.insert_transcription(worker.file_path, run_options={"clip_start": 1.5})
+        db.mark_transcriptions_closed_by_user([row])
+        app = _app(history=db, _when_worker_ready=lambda enqueue, **kw: enqueue())
+        monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: answer)
+        ui.App._maybe_offer_crash_resume(app)
+        if answer:
+            task, = app.queue
+            assert task.clip_start == 1.5 and not task.resume
+        assert cp.has_resume_checkpoint(worker.file_path, receipt)
+
+
+def test_later_whole_run_still_supersedes_resume_after_clip(tmp_path):
+    with HistoryDB(tmp_path / "history.db") as db:
+        row = db.insert_transcription("talk.wav")
+        db.finish_transcription(row, "error", run_options={"resume_checkpoint_id": "a" * 32})
+        db.insert_transcription("talk.wav", run_options={"clip_end": 10.0})
+        assert db.list_resumable_transcription_failures()
+        db.insert_transcription("talk.wav", run_options={"clip_start": 0})
+        assert not db.list_resumable_transcription_failures()
+
+
+def test_interrupted_whole_file_with_progress_precedes_a_newer_clip(endpoint_case, monkeypatch, tmp_path):
+    worker = output_task(endpoint_case)
+    receipt = _save(worker)
+    with HistoryDB(tmp_path / "history.db") as db:
+        db.insert_transcription(worker.file_path)
+        db.insert_transcription(worker.file_path, run_options={"clip_end": 1.0})
+        db.mark_interrupted()
+        app = _app(history=db, _when_worker_ready=lambda enqueue, **kw: enqueue())
+        monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: True)
+        ui.App._maybe_offer_crash_resume(app)
+        task, = app.queue
+        assert task.resume and task.clip_end is None
+        assert cp.has_resume_checkpoint(worker.file_path, receipt)
