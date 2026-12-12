@@ -9228,6 +9228,17 @@ class App(tk.Tk):
                 interrupted_ids.setdefault(choice["id"], []).append(r["id"])
         unique = list(by_source.values())
         n = len(unique)
+        # An intervening run may replace the checkpoint while the prompt is
+        # open, even when this is again the only window by the time it closes.
+        try:
+            from core import _checkpoint
+        except ImportError:
+            logger.warning("Cannot identify recovery files", exc_info=True)
+            return
+        offered_receipts = {
+            r["id"]: _checkpoint.current_resume_receipt(r["file_path"])
+            for r in unique if r["status"] == "interrupted" and not clipped(r)
+        }
         if not still_solo():
             return
         accepted = messagebox.askyesno(
@@ -9267,11 +9278,15 @@ class App(tk.Tk):
                 try:
                     if not _checkpoint.has_checkpoint(r["file_path"]):
                         continue
+                    offered_id = offered_receipts.get(r["id"])
+                    if offered_id is None:
+                        continue
                     receipt = _interrupted_checkpoint(r)
-                    if receipt == "":
+                    if receipt is not None and (not receipt or receipt != offered_id):
                         continue
                     kept = _checkpoint.quarantine_checkpoint(
-                        r["file_path"], "resume declined by the user", expected_resume_id=receipt or "",
+                        r["file_path"], "resume declined by the user", expected_resume_id=offered_id,
+                        unreceipted_only=not offered_id,
                     )
                     if kept is not None:
                         self.log(f"Resume declined: partial transcript kept at {kept}")
@@ -9340,6 +9355,11 @@ class App(tk.Tk):
                         selected = r["run_options"]["resume_checkpoint_id"]
                         has_checkpoint = _checkpoint.has_resume_checkpoint(r["file_path"], selected)
                     else:
+                        offered_id = offered_receipts.get(r["id"], "")
+                        if not clipped(r) and (
+                            offered_id is None or _checkpoint.current_resume_receipt(r["file_path"]) != offered_id
+                        ):
+                            continue
                         # Also restores settings for separate runs, even
                         # when a clip must start without a checkpoint.
                         receipt = _interrupted_checkpoint(r, task)
@@ -9348,6 +9368,8 @@ class App(tk.Tk):
                         selected = receipt or ""
                         has_checkpoint = (has_resumable_checkpoint(r["file_path"])
                                           if receipt is None else bool(receipt))
+                        if receipt is None and has_checkpoint and offered_id:
+                            task.resume_predecessor_id = offered_id
                 except Exception:
                     logger.warning("Could not verify saved progress for restart", exc_info=True)
                     continue

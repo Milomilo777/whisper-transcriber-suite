@@ -22,6 +22,65 @@ def _accept_offer(history):
     return app.queue
 
 
+@pytest.mark.parametrize("accept", [True, False])
+def test_prompt_never_consumes_a_later_receipt(endpoint_case, monkeypatch, tmp_path, accept):
+    original = output_task(endpoint_case)
+    before = _save(original)
+    other = output_task(endpoint_case)
+
+    def replace_during_prompt(*args, **kwargs):
+        assert _save(other) != before
+        return accept
+
+    monkeypatch.setattr("app.app.messagebox.askyesno", replace_during_prompt)
+    with HistoryDB(tmp_path / "history.db") as history:
+        history.insert_transcription(original.file_path)
+        history.mark_interrupted()
+        assert not _accept_offer(history)
+        assert cp.has_resume_checkpoint(other.file_path, other.resume_checkpoint_id)
+        if accept:
+            assert len(history.list_interrupted_transcriptions()) == 1
+
+
+@pytest.mark.parametrize("change", ["none", "replaced", "new-write", "media"])
+def test_interrupted_resume_survives_an_early_worker_exit(endpoint_case, monkeypatch, tmp_path, change):
+    from tests.core.test_task_settings import _service_with
+
+    monkeypatch.setattr("app.app.messagebox.askyesno", lambda *a, **kw: True)
+    original = output_task(endpoint_case)
+    receipt = _save(original)
+    assert receipt
+    path = tmp_path / "history.db"
+    with HistoryDB(path) as history:
+        history.insert_transcription(original.file_path)
+        history.mark_interrupted()
+        resumed, = _accept_offer(history)
+        service, worker, sent = _service_with({}, [resumed], monkeypatch)
+        service.app.history = history
+        service.dispatch_waiting()
+        assert worker["task"] is resumed and sent[0]["resume"]
+        assert not sent[0].get("resume_from_checkpoint")  # Ordinary restart rules still apply.
+        assert not history.list_interrupted_transcriptions()
+        expected = receipt
+        if change in ("replaced", "new-write"):
+            replacement = output_task(endpoint_case)
+            if change == "new-write":
+                replacement.run_id = resumed.run_id
+            latest = _save(replacement)
+            assert latest and latest != receipt
+            expected = latest if change == "new-write" else ""
+        elif change == "media":
+            endpoint_case.audio.write_bytes(b"changed")
+            expected = ""
+        app = _kill(monkeypatch, resumed, history=history)
+        assert resumed.status == "error"
+        assert resumed.resume_checkpoint_id == expected
+        assert _resume_enabled(app, resumed) == bool(expected)
+
+    with HistoryDB(path) as history:
+        assert [t.resume_from_checkpoint for t in _accept_offer(history)] == ([expected] if expected else [])
+
+
 def test_kill_before_next_checkpoint_keeps_selected_progress(endpoint_case, monkeypatch, tmp_path):
     monkeypatch.setattr("app.app.messagebox.askyesno", lambda *a, **kw: True)
     original = output_task(endpoint_case)

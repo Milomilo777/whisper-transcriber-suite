@@ -74,6 +74,9 @@ class TranscriptionTask:
         # A failed attempt offers only the checkpoint generation it can resume.
         self.resume_checkpoint_id: str = ""
         self.resume_from_checkpoint: str = ""
+        # Parent-only fallback if a startup resume loses its worker before
+        # the first save. Ordinary restarts keep the worker's legacy rules.
+        self.resume_predecessor_id: str = ""
         # Progress observed before this run's first write (receipt or legacy digest).
         self.checkpoint_guard: tuple[str, bytes] | None = None
         self.preserve_existing_run: bool = False

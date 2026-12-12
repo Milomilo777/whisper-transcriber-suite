@@ -197,6 +197,18 @@ def has_resume_checkpoint(source_path: str, checkpoint_id: str) -> bool:
     return _has_resume_id(checkpoint_path(source_path), checkpoint_id)
 
 
+def current_resume_receipt(source_path: str) -> str | None:
+    """Snapshot only the receipt. Missing and legacy files have none. I/O errors are uncertain."""
+    try:
+        with checkpoint_path(source_path).open("rb") as stream:
+            match = re.match(rb'\{"resume_id": "([0-9a-f]{32})"', stream.read(64))
+    except FileNotFoundError:
+        return ""
+    except OSError:
+        return None
+    return match.group(1).decode("ascii") if match else ""
+
+
 def _has_resume_id(path: Path, checkpoint_id: str) -> bool:
     if not resume_checkpoint_id(checkpoint_id):
         return False
@@ -615,7 +627,7 @@ def _copy_aside(path: Path, why: OSError) -> tuple[Path | None, bool]:
 
 def quarantine_checkpoint(
     source_path: str, reason: str = "", *, expected_resume_id: str = "",
-    require_match: bool = False, expected_owner: str = "",
+    require_match: bool = False, expected_owner: str = "", unreceipted_only: bool = False,
 ) -> Path | None:
     """Keep the checkpoint aside; return the kept path (None = nothing to keep).
 
@@ -638,6 +650,8 @@ def quarantine_checkpoint(
     if not require_match and not path.exists():
         return None
     with _checkpoint_lock(path):
+        if unreceipted_only and current_resume_receipt(source_path) != "":
+            return None
         if (expected_resume_id or require_match) and not _has_resume_id(path, expected_resume_id):
             if require_match:
                 if _has_checkpoint_owner(path, expected_owner):

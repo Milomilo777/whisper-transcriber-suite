@@ -1756,7 +1756,9 @@ class TranscriptionService:
 
             data = load_owned_checkpoint(task.file_path, getattr(task, "run_id", ""))
             if data is None and getattr(task, "resume", False):
-                data = load_selected_checkpoint(task.file_path, getattr(task, "resume_from_checkpoint", ""))
+                predecessor = (getattr(task, "resume_from_checkpoint", "")
+                               or getattr(task, "resume_predecessor_id", ""))
+                data = load_selected_checkpoint(task.file_path, predecessor)
             if data is None:
                 return
             task.resume_checkpoint_id = resume_checkpoint_id(data.get("resume_id"))
