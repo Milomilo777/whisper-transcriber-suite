@@ -694,6 +694,9 @@ def _parse_recognize_results(
         _flush_words()
         seg_start = prev_end
         seg_end = _offset_to_seconds(getattr(result, "result_end_offset", None))
+        if word_dicts and (not math.isfinite(seg_end) or seg_end <= seg_start):
+            # No result interval to rescue a zero-length word fragment.
+            continue
         if seg_end <= seg_start:
             seg_end = seg_start
         seg: dict[str, Any] = {
