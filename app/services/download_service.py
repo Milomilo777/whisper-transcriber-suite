@@ -25,6 +25,7 @@ import uuid
 import weakref
 import urllib.error
 import urllib.request
+from collections.abc import Container
 
 from core import distribution, download_guard, offline
 from core.keep_awake import keep_awake
@@ -1272,6 +1273,13 @@ def _changed_download(task: Any, path: str) -> bool:
     return bool(completed) and completed.get(download_guard.norm(path)) != _media_stamp(path)
 
 
+def _claim_stem(path: str, stems: Container[str]) -> str:
+    """Prefer a planned title like Talk.f1 over a possible stream of Talk."""
+    base = re.sub(r"\.(?:part-Frag\d+|part|ytdl)$", "", path, flags=re.I)
+    exact = download_guard.norm(os.path.splitext(base)[0])
+    return exact if exact in stems else download_guard.path_stem(path)
+
+
 def _resume_paths(
     task: Any, created: list[str], claims: dict[str, dict[str, Any]], owned: set[str],
 ) -> dict[str, list[int]]:
@@ -1281,7 +1289,7 @@ def _resume_paths(
     if not (created or owned or completed):
         return known
     for path in _listing(str(task.folder)):
-        stem = download_guard.path_stem(path)
+        stem = _claim_stem(path, claims)
         record = claims.get(stem)
         if record is not None:
             if stem not in owned:
@@ -1290,7 +1298,7 @@ def _resume_paths(
             if isinstance(identities, dict):
                 if path in identities and (stamp := _media_stamp(path)) is not None and identities[path] == stamp:
                     known[path] = stamp
-            elif download_guard.is_partial(path):
+            elif download_guard.is_partial(path) and stem != download_guard.norm(os.path.splitext(path)[0]):
                 # Legacy claims can resume a partial. A complete recording
                 # can have been restored under a name listed by an older run.
                 if (stamp := _media_stamp(path)) is not None:
@@ -1319,7 +1327,7 @@ def _note_claim_files(task: Any, files: list[str]) -> None:
             if download_guard.is_own(p, files) and (stamp := _media_stamp(p)) is not None
         }
         for stem, rec in mine.items():
-            identities = {p: stamp for p, stamp in existing.items() if download_guard.path_stem(p) == stem}
+            identities = {p: stamp for p, stamp in existing.items() if _claim_stem(p, claims) == stem}
             rec["files"] = list(identities)
             rec["identities"] = identities
         _save_claims(claims)
@@ -3662,7 +3670,7 @@ class DownloadService:
             resume_stamps = _resume_paths(task, created, claims, owned)
             resume_paths = set(resume_stamps)
             if not items and resume_paths:
-                busy = _hold_run_names({download_guard.path_stem(p) for p in resume_paths}, token)
+                busy = _hold_run_names({_claim_stem(p, claims) for p in resume_paths}, token)
                 if busy is not None:
                     raise DownloadRefused(_taken_message(busy))
             if items:
@@ -3682,10 +3690,10 @@ class DownloadService:
                     # They select among already valid claims, never establish ownership.
                     if not mine:
                         paths = getattr(task, "partial_paths", None) or []
-                        mine = resumable.intersection(download_guard.path_stem(p) for p in paths)
+                        mine = resumable.intersection(_claim_stem(p, claims) for p in paths)
                     verified_sources = {
                         p for p in resume_stamps
-                        if isinstance(claims.get(download_guard.path_stem(p), {}).get("identities"), dict)
+                        if isinstance(claims.get(_claim_stem(p, claims), {}).get("identities"), dict)
                     }
                     preferred = download_guard.resume_number(
                         items, mine or resumable, held, verified_sources=verified_sources,
@@ -3732,7 +3740,7 @@ class DownloadService:
                         # Going offline or failing to spawn leaves these
                         # files untouched. Keep their proof through launch.
                         retained = {p: stamp for p, stamp in resume_stamps.items()
-                                    if download_guard.path_stem(p) == k}
+                                    if _claim_stem(p, {k}) == k}
                         claims[k]["identities"] = retained
                         claims[k]["files"] = list(retained)
                     if not reserve and hasattr(task, "claimed_stems") and k not in task.claimed_stems:
@@ -3811,7 +3819,7 @@ class DownloadService:
         # can mistake a restored file for a source from a previous attempt.
         if items:
             current_stems = {download_guard.stem_key(item) for item in items}
-            resumed_paths = {p for p in resumed_paths if download_guard.path_stem(p) in current_stems}
+            resumed_paths = {p for p in resumed_paths if _claim_stem(p, current_stems) in current_stems}
         created[:] = [
             p for p in created if download_guard.norm(p) in resumed_paths or (
                 download_guard.norm(p) not in before and any(download_guard.is_own(r, [p]) for r in resumed_paths)
@@ -4012,6 +4020,9 @@ class DownloadService:
                     }
                 task.source_snapshots = {}
                 created.clear()
+                task.partial_paths = []
+                task.merge_temps = set()
+                task.stream_format_ids = set()
                 _forget_claims(task, release_names=False)
                 try:
                     # Keep foreign pre-existing files out of filename recovery.
@@ -4387,7 +4398,7 @@ class DownloadService:
             claims = _load_claims()
 
         def protected(path: str) -> bool:
-            record = claims.get(download_guard.path_stem(path))
+            record = claims.get(_claim_stem(path, claims))
             if record is None:
                 return False
             if _held_by_another(record, task, self.app):
@@ -4430,8 +4441,10 @@ class DownloadService:
                     snapshot = getattr(task, "source_snapshots", {}).get(source)
                     if snapshot is None or not _unchanged_file(source, snapshot):
                         continue
-                    os.unlink(source)
-                    removed.append(source)
+                    from core.convert import _retire_unchanged
+                    _retire_unchanged(source, snapshot)
+                    if not os.path.lexists(source):
+                        removed.append(source)
                 except OSError as e:
                     self.app.download_events.put(
                         ("log", task, f"Could not remove the partial file {source}: {e}")

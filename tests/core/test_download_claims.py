@@ -530,6 +530,30 @@ def test_cancel_keeps_a_replaced_source_after_failed_audio_extraction(env, monke
     assert source.read_bytes() == b"replacement"
 
 
+def test_numbered_stream_suffix_in_real_title_keeps_source_identity(env, monkeypatch):
+    svc, folder, _ = env
+    task = _task(folder, url="https://x.test/v/Talk.f1")
+    monkeypatch.setenv("FAKE_YTDLP_FAIL_BEFORE_OUTPUT", "Talk.f1")
+    assert _run(svc, task)[0] == 1
+    source = folder / "Talk.f1.webm"
+    record = ds._load_claims()[ds.download_guard.norm(str(folder / "Talk.f1"))]
+    assert record["identities"][ds.download_guard.norm(str(source))] == ds._media_stamp(str(source))
+    source.write_bytes(b"restored")
+    svc.remove_partial_files(task)
+    assert source.read_bytes() == b"restored"
+
+
+def test_finished_title_does_not_pass_deletion_paths_to_waiting_retry(env):
+    svc, folder, _ = env
+    task = _video(folder, url="https://x.test/v/Talk.temp")
+    assert _run(svc, task)[0] == 0
+    task.status = "finished"
+    retry = _retry_copy(task)
+    assert retry.partial_paths == [] and not retry.merge_temps
+    svc.remove_partial_files(retry)
+    assert (folder / "Talk.temp.mp4").read_bytes().startswith(b"video:")
+
+
 def test_failed_extraction_does_not_remove_a_restored_audio_output(env, monkeypatch):
     from types import SimpleNamespace
 
