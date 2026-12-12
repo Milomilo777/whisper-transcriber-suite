@@ -193,6 +193,16 @@ def _render_sibling(fmt: str, segments: list[dict[str, Any]]) -> str:
     return get_writer(fmt)(segments, "")
 
 
+def _start_export_thread(work: Callable[[], None], name: str, *, daemon: bool = False) -> None:
+    try:
+        threading.Thread(target=work, name=name, daemon=daemon).start()
+    except (RuntimeError, OSError):
+        # A Save can already be waiting for the scan or registered for exit.
+        # Finish this pass inline so its usual completion signals still fire.
+        logger.warning("Running %s synchronously after thread launch failed", name, exc_info=True)
+        work()
+
+
 def _write_text_atomically(
     path: str, text: str, expect_stamp: viewer_exports.FileStamp | None = None,
     *, check_missing: bool = False, create_only: bool = False,
@@ -2580,8 +2590,7 @@ class TranscriptViewer(tk.Toplevel):
 
         # Started once the window is built (a busy thread slows every Tk call the window
         # makes while it fills its list); anything that needs the result starts it at once.
-        self._scan_start = lambda: threading.Thread(
-            target=work, name="viewer-export-scan", daemon=True).start()
+        self._scan_start = lambda: _start_export_thread(work, "viewer-export-scan", daemon=True)
         try:
             self._scan_start_id = self.after(100, self._start_scan)
         except tk.TclError:
@@ -3167,7 +3176,7 @@ class TranscriptViewer(tk.Toplevel):
                 self._export_running = True
                 self._export_idle.clear()
         if start:
-            threading.Thread(target=self._export_worker, name="viewer-export-update").start()
+            _start_export_thread(self._export_worker, "viewer-export-update")
         self._set_busy(True)
         self._schedule_export_poll()
 

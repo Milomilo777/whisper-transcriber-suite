@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Transcript saves still update matching exports if a background thread cannot start. The window may pause during that save.
 - The Windows taskbar keeps a download visible while its transcription model loads.
 - The language picker can load a temporarily locked translation file when reopened.
 - Automatic language selection respects an explicit Simplified Chinese preference in regions that default to Traditional Chinese.
