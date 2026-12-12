@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subtitle Edit vs Whisper Transcriber Suite for subtitles</title>
+<meta name="description" content="Compare Subtitle Edit vs Whisper Transcriber Suite for local Whisper subtitles: waveform timing vs batch queues, speaker labels, DOCX/PDF and YouTube input.">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/compare/subtitle-edit/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Subtitle Edit vs Whisper Transcriber Suite for subtitles">
+<meta property="og:description" content="Compare Subtitle Edit vs Whisper Transcriber Suite for local Whisper subtitles: waveform timing vs batch queues, speaker labels, DOCX/PDF and YouTube input.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/compare/subtitle-edit/">
+<meta property="og:site_name" content="Whisper Transcriber Suite">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://whisper-transcriber-suite.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Compare",
+          "item": "https://whisper-transcriber-suite.com/compare/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "Subtitle Edit vs Whisper Transcriber Suite",
+          "item": "https://whisper-transcriber-suite.com/compare/subtitle-edit/"
+        }
+      ]
+    },
+    {
+      "@type": "WebPage",
+      "name": "Subtitle Edit vs Whisper Transcriber Suite for subtitles",
+      "url": "https://whisper-transcriber-suite.com/compare/subtitle-edit/",
+      "inLanguage": "en"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Can I use Whisper Transcriber Suite and Subtitle Edit together?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Generate an SRT in Whisper Transcriber Suite, then fine-tune the line breaks and timing in Subtitle Edit. On Windows, with Subtitle Edit installed, use Open in Subtitle Edit on the Last result card."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Whisper Transcriber Suite have a waveform timeline like Subtitle Edit?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Whisper Transcriber Suite includes a transcript viewer with VLC playback, single-segment timestamp editing, find and replace, and an advisory subtitle quality panel, but it does not have a waveform editor. If you spend most of your time adjusting subtitle cue boundaries by eye and ear, Subtitle Edit is purpose-built for that work."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which app is better for turning YouTube videos into subtitles or documents?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Whisper Transcriber Suite bundles yt-dlp so you can paste a video link, download the media, transcribe it locally to SRT, VTT, ASS, DOCX or PDF, and optionally burn the subtitles into a new MP4 in one queued job. Subtitle Edit can open supported video URLs in its player with mpv and yt-dlp, and has its own subtitle editing and burn-in tools."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does Whisper Transcriber Suite upload my videos to the cloud?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "With local engines, your audio and transcripts stay on your computer. Anonymous usage statistics are on by default and contain no file names, audio or transcript text. Turn them off under Help → Usage statistics. Use File → Work offline to stop automatic requests and block online app features."
+          }
+        }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header plain-guide-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/?lang=en">Whisper Transcriber Suite</a>
+    <a class="btn btn-primary btn-sm" href="/?lang=en#download">Download</a>
+  </div>
+</header>
+
+<main id="main" class="wrap plain-guide">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/?lang=en">Home</a> &rsaquo; <a href="/compare/">Compare</a> &rsaquo; Subtitle Edit vs Whisper Transcriber Suite</nav>
+  <article>
+    <h1>Subtitle Edit vs Whisper Transcriber Suite for Whisper subtitles</h1>
+    <p class="plain-lede">Choose Subtitle Edit if your main job is timing and polishing subtitles on a waveform with a wide choice of speech engines, or if you need Windows ARM64 and Linux packages. Choose Whisper Transcriber Suite if you want a resumable batch queue, built-in YouTube downloading, offline speaker labels, DOCX and PDF export, or a local HTTP API.</p>
+    <p>We make Whisper Transcriber Suite. Both apps were checked on <time datetime="2026-12-12">12 December 2026</time> against each project's own website, docs and downloads. Both apps are free, open source, and capable of generating local SRT and VTT subtitles with Whisper. On Windows you can generate a first-pass SRT in Whisper Transcriber Suite and open it directly in Subtitle Edit.</p>
+
+    <div class="table-wrap" role="region" aria-label="Whisper Transcriber Suite vs Subtitle Edit feature comparison" tabindex="0">
+      <table class="compare-table">
+        <caption>Side-by-side comparison of Whisper Transcriber Suite and Subtitle Edit</caption>
+        <thead>
+          <tr>
+            <th scope="col">Feature</th>
+            <th scope="col">Whisper Transcriber Suite</th>
+            <th scope="col">Subtitle Edit</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Price and app licence</th><td>Free · BSD-3-Clause</td><td>Free · MIT</td></tr>
+          <tr><th scope="row">Windows installer</th><td>Windows 10/11 x64</td><td>x64</td></tr>
+          <tr><th scope="row">Windows portable ZIP</th><td>x64</td><td>x64 and ARM64</td></tr>
+          <tr><th scope="row">Mac, Apple Silicon</th><td>macOS 14+</td><td>DMG; macOS 13+ (14+ recommended in current docs)</td></tr>
+          <tr><th scope="row">Mac, Intel</th><td>macOS 12+</td><td>DMG; macOS 12+ (14+ recommended)</td></tr>
+          <tr><th scope="row">Linux</th><td>From source (install script)</td><td>Flatpak or tarball</td></tr>
+          <tr><th scope="row">Offline file transcription</th><td>After model setup</td><td>With a local engine and model</td></tr>
+          <tr><th scope="row">Batch transcription</th><td>Multi-file queue with pause, resume and checkpoint recovery</td><td>Video batch to SRT</td></tr>
+          <tr><th scope="row">NVIDIA acceleration</th><td>CUDA where supported</td><td>CUDA, depending on engine</td></tr>
+          <tr><th scope="row">Apple Silicon acceleration</th><td>MLX for supported models</td><td>Metal with supported engines</td></tr>
+          <tr><th scope="row">Automatic speaker labels</th><td>Yes (offline via sherpa-onnx, no account)</td><td>Select engines</td></tr>
+          <tr><th scope="row">SRT</th><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">VTT</th><td>Yes</td><td>Yes</td></tr>
+          <tr><th scope="row">DOCX</th><td>Yes</td><td>—</td></tr>
+          <tr><th scope="row">PDF export</th><td>Yes</td><td>—</td></tr>
+          <tr><th scope="row">YouTube input</th><td>Download and transcribe (yt-dlp bundled)</td><td>Stream URL in video player via mpv and yt-dlp</td></tr>
+          <tr><th scope="row">Subtitle editing focus</th><td>Transcript viewer, single-cue timestamp edit, advisory quality panel</td><td>Full subtitle timing and waveform editor</td></tr>
+          <tr><th scope="row">Local HTTP API and MCP</th><td>JSON API, OpenAI-compatible route, LAN web UI and MCP endpoint</td><td>SeConv CLI for subtitle conversion</td></tr>
+          <tr><th scope="row">Live audio</th><td>Microphone (all platforms) and system audio (Windows)</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="compare-note">An em dash marks a feature we could not verify in the official docs.</p>
+
+    <h2>When Subtitle Edit is the better choice</h2>
+    <p>Subtitle Edit is an MIT-licensed subtitle editor with dedicated timing and synchronization tools.</p>
+    <ul>
+      <li><strong>Waveform editing and fine timing.</strong> Subtitle Edit is designed from the ground up for creating, synchronizing, splitting, and adjusting subtitle cues against an audio waveform and video preview. Whisper Transcriber Suite does not try to replace a waveform timeline.</li>
+      <li><strong>A broader choice of speech engines.</strong> Subtitle Edit lets you pick across multiple Whisper builds and additional speech engines from inside one subtitle environment, with CUDA or Metal acceleration depending on the engine you choose.</li>
+      <li><strong>Broader desktop packaging.</strong> Subtitle Edit ships portable ZIP builds for both Windows x64 and Windows ARM64, macOS DMGs for Apple Silicon and Intel (the current docs list macOS 13+ and 12+ respectively, with 14+ recommended), and Linux Flatpak and tarball downloads.</li>
+      <li><strong>Pure subtitle-to-subtitle production.</strong> Subtitle Edit provides subtitle format conversion, image-based exports such as Blu-ray SUP, and tools to create a video with burned-in subtitles.</li>
+    </ul>
+
+    <h2>When Whisper Transcriber Suite fits better</h2>
+    <p>Whisper Transcriber Suite focuses on fast, dependable local transcription for long batches, online videos, and document deliverables—and hands off cleanly to Subtitle Edit when you want waveform polish:</p>
+    <ul>
+      <li><strong>Resumable batch queue and watched folder.</strong> Queue many recordings or a folder with pause, resume, live speed and time-left readouts, and automatic checkpoint recovery if a <code>faster-whisper</code> job is interrupted. Named presets are built in too.</li>
+      <li><strong>Built-in YouTube download and subtitle burn-in.</strong> Paste a YouTube or other <code>yt-dlp</code> link to download and transcribe locally, reuse existing subtitles when available, or tick <strong>Make subtitled video</strong> to write a burned-in MP4 in one queued job.</li>
+      <li><strong>14 subtitle, document, and research formats.</strong> Export SRT, VTT, ASS (with karaoke word timing), TXT, TSV, JSON, LRC, Markdown, DOCX, PDF, oTranscribe, ELAN, InqScribe, and Express Scribe—plus an offline HTML transcript page.</li>
+      <li><strong>Offline speaker labels and advisory subtitle QC.</strong> Tick <strong>Identify speakers</strong> (Auto or 2 to 10 speakers via <code>sherpa-onnx</code>, no Hugging Face account), review cues in the transcript viewer with the advisory subtitle quality panel (reading speed, line length, overlaps; General and CJK profiles), and on Windows click <strong>Open in Subtitle Edit</strong> for waveform timing.</li>
+      <li><strong>Local HTTP API, phone upload, MCP, and live audio.</strong> Share a local browser page over Wi-Fi via QR code, call the OpenAI-compatible <code>/v1/audio/transcriptions</code> route or MCP endpoint, and transcribe a live microphone or Windows system audio on the <strong>Live</strong> tab.</li>
+      <li><strong>42 interface languages and Windows Portable ZIP.</strong> Menus come in 42 languages, with both a Windows installer and a Portable ZIP.</li>
+    </ul>
+    <p>Trade-offs to note: Whisper Transcriber Suite's Windows builds are unsigned and its Mac builds are not notarized (first launch prompts a warning), Linux installs from source via a script, and GPU acceleration is NVIDIA CUDA or Apple Silicon MLX (AMD and Intel GPUs run on CPU).</p>
+
+    <h2>Privacy and offline use</h2>
+    <p>With local engines, your audio and transcripts stay on your computer. The desktop app sends anonymous usage statistics by default, including a random install ID and run metrics. You can turn them off under <strong>Help → Usage statistics</strong>. See <a href="/privacy/">what the app sends and how Work offline works</a>.</p>
+
+    <h2>Switching from Subtitle Edit (or pairing both)</h2>
+    <ol>
+      <li><strong>Download the app.</strong> Get the Windows x64 installer or Portable ZIP (or macOS DMG / Linux source script) from the <a href="/#download">download section</a>.</li>
+      <li><strong>Pick a language and Accuracy level.</strong> Choose <strong>Fast</strong> (Small), <strong>Balanced</strong> (Large v3 Turbo), or <strong>Best</strong> (Large v3 or Turbo). The model downloads once.</li>
+      <li><strong>Queue videos or links.</strong> Drop files onto <strong>Transcribe</strong> or paste a video link, and tick <strong>Identify speakers</strong> or <strong>Per-word timestamps</strong> under <strong>More options</strong> if needed.</li>
+      <li><strong>Choose formats and review.</strong> Tick SRT, VTT, ASS, DOCX, or PDF in <strong>Advanced settings → Output formats</strong> (keep JSON for the viewer), then inspect cues in the subtitle quality panel or click <strong>Open in Subtitle Edit</strong> on Windows.</li>
+    </ol>
+    <p><a class="btn btn-primary" href="/#download">Download Whisper Transcriber Suite</a></p>
+
+    <h2>Frequently asked questions</h2>
+    <div class="faq-list">
+      <article class="qa">
+        <h3>Can I use Whisper Transcriber Suite and Subtitle Edit together?</h3>
+        <div class="faq-a"><p>Yes. Generate an SRT in Whisper Transcriber Suite, then fine-tune the line breaks and timing in Subtitle Edit. On Windows, with Subtitle Edit installed, use Open in Subtitle Edit on the Last result card.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Does Whisper Transcriber Suite have a waveform timeline like Subtitle Edit?</h3>
+        <div class="faq-a"><p>No. Whisper Transcriber Suite includes a transcript viewer with VLC playback, single-segment timestamp editing, find and replace, and an advisory subtitle quality panel, but it does not have a waveform editor. If you spend most of your time adjusting subtitle cue boundaries by eye and ear, Subtitle Edit is purpose-built for that work.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Which app is better for turning YouTube videos into subtitles or documents?</h3>
+        <div class="faq-a"><p>Whisper Transcriber Suite bundles yt-dlp so you can paste a video link, download the media, transcribe it locally to SRT, VTT, ASS, DOCX or PDF, and optionally burn the subtitles into a new MP4 in one queued job. Subtitle Edit can open supported video URLs in its player with mpv and yt-dlp, and has its own subtitle editing and burn-in tools.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Does Whisper Transcriber Suite upload my videos to the cloud?</h3>
+        <div class="faq-a"><p>With local engines, your audio and transcripts stay on your computer. Anonymous usage statistics are on by default and contain no file names, audio or transcript text. Turn them off under Help → Usage statistics. Use File → Work offline to stop automatic requests and block online app features.</p></div>
+      </article>
+    </div>
+
+    <h2>Official sources and related guides</h2>
+    <ul>
+      <li><strong>Subtitle Edit official links:</strong> <a data-official-source="true" href="https://github.com/SubtitleEdit/subtitleedit/releases/latest">Download</a>, <a href="https://github.com/SubtitleEdit/subtitleedit">system requirements and licence</a>, <a href="https://subtitleedit.github.io/subtitleedit/features/speech-to-text.html">speech engines and batch</a>, <a href="https://github.com/SubtitleEdit/subtitleedit/blob/main/docs/third-party-components.md">online video</a>, <a href="https://github.com/SubtitleEdit/subtitleedit/blob/main/docs/reference/supported-formats.md">output formats</a>.</li>
+      <li><strong>More comparisons:</strong> <a href="/compare/">All seven offline Whisper apps</a>, <a href="/compare/buzz/">Buzz</a>, <a href="/compare/macwhisper/">MacWhisper</a>, <a href="/compare/vibe/">Vibe</a>.</li>
+      <li><strong>Guides:</strong> <a href="/video-to-srt/">Convert video to SRT</a>, <a href="/youtube-to-text/">Transcribe a YouTube video</a>, <a href="/windows-offline-transcription/">Offline Whisper transcription on Windows</a>, <a href="/speaker-labels/">Transcribe with speaker labels</a>.</li>
+    </ul>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="/?lang=en">Home</a>
+      <a href="/compare/">Compare</a>
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE">License</a>
+      <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
