@@ -530,7 +530,10 @@ def build_subtitle_command(
     number: int = 0,
 ) -> list[str]:
     # ``number``: the video is saved as "Title (N)" (ADR 0019), so its captions carry that name.
-    title = title_template(task.folder)
+    clip_tag = _section_name_suffix(_download_sections_arg(
+        getattr(task, "section_start", None), getattr(task, "section_end", None)
+    ))
+    title = title_template(task.folder, clip_tag) + clip_tag
     stem = f"{title} ({number})" if number > 0 else title
     output = os.path.join(task.folder, stem + ".%(ext)s")
     sub_langs = subtitle_lang_patterns(lang)
@@ -543,6 +546,8 @@ def build_subtitle_command(
     command += ["--newline", *_YT_DLP_UTF8_ARGS]
     command.extend(js_runtime_args or [])
     command.extend(_cookies_from_browser_args(cookies_from_browser))
+    if clip_tag:
+        command.extend(["--sub-format", "vtt/srt"])
     command.extend([
         "--skip-download",
         "--write-auto-subs",
@@ -575,6 +580,25 @@ def _caption_stage_parent(folder: str, *, windows: bool | None = None) -> str:
     if folder.startswith("\\\\"):
         return "\\\\?\\UNC\\" + folder[2:]
     return "\\\\?\\" + folder
+
+
+def _clip_caption(path: str, start: float | None, end: float | None) -> str | None:
+    """Render only the intersecting cues, relative to the media seek point."""
+    from core import convert
+
+    fmt = os.path.splitext(path)[1].lower()
+    if fmt not in _CONVERTIBLE_SUB_EXTS:
+        return None
+    left = round(start or 0.0, 2)
+    right = round(end, 2) if end is not None else math.inf
+    clipped = []
+    for cue in convert.parse_to_segments(path):
+        begin, finish = max(left, cue["start"]), min(right, cue["end"])
+        if finish > begin:
+            clipped.append({**cue, "start": begin - left, "end": finish - left})
+    if not clipped:
+        return None
+    return convert.convert_file(path, fmt.lstrip("."), segments=clipped, overwrite=False)
 
 
 def _unchanged_file(path: str, owned: os.stat_result) -> bool:
@@ -2904,6 +2928,23 @@ class DownloadService:
                             or os.path.islink(path) or not _is_nonempty_file(path)):
                         continue
                     target = os.path.join(task.folder, os.path.basename(path))
+                    start, end = getattr(task, "section_start", None), getattr(task, "section_end", None)
+                    if start is not None or end is not None:
+                        # Keep the full-length fetch private. The public file
+                        # and every companion use the same clipped timeline.
+                        try:
+                            clipped = _clip_caption(path, start, end)
+                        except (OSError, ValueError, RuntimeError) as exc:
+                            warning = True
+                            self.app.download_events.put(("log", task, f"Could not trim captions: {exc}"))
+                            continue
+                        if not clipped:
+                            warning = True
+                            continue
+                        if _stop_requested(task, run_generation):
+                            self._remove_owned_subtitles(task, published)
+                            return [], warning, rc, error
+                        path = clipped
                     # Repeating the caption phase on resume need not duplicate
                     # an identical, unchanged track from this same task.
                     previous = task.subtitle_files.get(target)
