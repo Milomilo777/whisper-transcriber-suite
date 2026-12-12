@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -161,6 +162,21 @@ def test_viewer_comparison_reruns_the_original_audio_track(
 
     assert selected == [track, track]
     assert transcribe_command(app.queue[-1])["audio_track"] == track
+
+
+def test_comparison_vote_cannot_follow_a_reused_result_name(tmp_path):
+    original, result = (str(tmp_path / name) for name in ("talk.json", "talk (1).json"))
+    for path in (original, result):
+        Path(path).write_text("[]", encoding="utf-8")
+    with HistoryDB(tmp_path / "history.db") as history:
+        history.record_transcript_comparison(original, result)
+        generation = history.comparison_generation(original, result)
+        history.prefer_transcript(original, result, original, generation=generation)
+        row = history.insert_transcription(str(tmp_path / "talk.wav"))
+        history.finish_transcription(row, "finished", output_paths=[result])
+        with pytest.raises(LookupError):
+            history.prefer_transcript(original, result, result, generation=generation)
+        assert history.transcript_comparison_for(result) == (original, result, None)
 
 
 def test_preference_persists_without_deleting_either_file(tmp_path):

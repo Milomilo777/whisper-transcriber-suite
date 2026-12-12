@@ -1294,12 +1294,23 @@ class HistoryDB:
                  and _matches_transcript(result, row["result_path"], other_form=True)]
         return found[0] if len(found) == 1 else None
 
-    def prefer_transcript(self, original: str, result: str, preferred: str | None) -> None:
+    def comparison_generation(self, original: str, result: str) -> int:
+        """A reused result path receives a new row ID at publication."""
+        with self._write_lock:
+            row = self._comparison_for_pair(self._conn, original, result)
+            if row is None:
+                raise LookupError("The comparison no longer exists")
+            return int(row["id"])
+
+    def prefer_transcript(self, original: str, result: str, preferred: str | None,
+                          *, generation: int | None = None) -> None:
         """Set or clear a preference. Both files and their history rows are retained."""
         with self._txn() as conn:
             row = self._comparison_for_pair(conn, original, result)
             if row is None:
                 raise LookupError("The comparison no longer exists")
+            if generation is not None and generation != row["id"]:
+                raise LookupError("This comparison has changed. Reopen it before choosing a transcript.")
             if preferred is not None:
                 pair = (row["original_path"], row["result_path"])
                 matches = [path for path in pair if _matches_transcript(preferred, path)]

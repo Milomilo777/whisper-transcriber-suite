@@ -107,6 +107,8 @@ def test_vote_refuses_a_changed_transcript(tmp_path, monkeypatch):
     dialog = tv.TranscriptComparison.__new__(tv.TranscriptComparison)
     dialog.paths = paths
     dialog.snapshots = ([], [])
+    dialog.on_disk = ([], [])
+    dialog.generation = 3
     dialog.history = Mock()
     dialog.preference = Mock()
     dialog.preference.get.return_value = paths[0]
@@ -117,4 +119,7 @@ def test_vote_refuses_a_changed_transcript(tmp_path, monkeypatch):
     dialog.history.prefer_transcript.assert_not_called()
     dialog.preference.get.return_value = paths[1]
     dialog._save_preference()
-    dialog.history.prefer_transcript.assert_called_once_with(*paths, paths[1])
+    dialog.history.prefer_transcript.assert_not_called()
+    Path(paths[0]).write_text("[]", encoding="utf-8")
+    dialog._save_preference()
+    dialog.history.prefer_transcript.assert_called_once_with(*paths, paths[1], generation=3)

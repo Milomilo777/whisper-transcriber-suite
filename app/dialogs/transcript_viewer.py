@@ -4159,12 +4159,15 @@ def show_transcript_comparison(
     preferred: str | None = None,
 ) -> None:
     try:
-        snapshots = (_segments_for_comparison(original), _segments_for_comparison(result))
+        generation = history.comparison_generation(original, result)
+        on_disk = (share_page.load_transcript(original), share_page.load_transcript(result))
+        snapshots = (copy.deepcopy(_segments_for_comparison(original)),
+                     copy.deepcopy(_segments_for_comparison(result)))
         blocks = segment_ops.compare_time_blocks(*snapshots)
-    except (OSError, ValueError, RecursionError) as exc:
+    except (OSError, ValueError, RecursionError, LookupError, sqlite3.Error) as exc:
         show_error(parent, _("Compare transcripts"), _("Could not read both transcripts."), detail=str(exc))
         return
-    TranscriptComparison(parent, (original, result), history, preferred, blocks, snapshots)
+    TranscriptComparison(parent, (original, result), history, preferred, blocks, snapshots, generation, on_disk)
 
 
 class TranscriptComparison(tk.Toplevel):
@@ -4174,10 +4177,14 @@ class TranscriptComparison(tk.Toplevel):
         self, parent: tk.Tk | tk.Toplevel, paths: tuple[str, str], history: HistoryDB,
         preferred: str | None, blocks: list[segment_ops.ComparisonBlock],
         snapshots: tuple[list[dict[str, Any]], list[dict[str, Any]]],
+        generation: int,
+        on_disk: tuple[list[dict[str, Any]], list[dict[str, Any]]],
     ) -> None:
         super().__init__(parent)
         self.paths = paths
         self.snapshots = snapshots
+        self.generation = generation
+        self.on_disk = on_disk
         self.history = history
         self.blocks = blocks
         self.title(_("Compare transcripts"))
@@ -4266,14 +4273,14 @@ class TranscriptComparison(tk.Toplevel):
     def _save_preference(self) -> None:
         preferred = self.preference.get() or None
         try:
-            if preferred:
-                snapshot = self.snapshots[self.paths.index(preferred)]
-                if (snapshot != _segments_for_comparison(preferred)
-                        or snapshot != share_page.load_transcript(preferred)):
+            for path, snapshot, saved in zip(self.paths, self.snapshots, self.on_disk):
+                if (snapshot != _segments_for_comparison(path)
+                        or saved != share_page.load_transcript(path)
+                        or (path == preferred and saved != snapshot)):
                     self.preference.set(self.preferred or "")
                     notify(self, _("Transcript changed on disk"), "warning")
                     return
-            self.history.prefer_transcript(*self.paths, preferred)
+            self.history.prefer_transcript(*self.paths, preferred, generation=self.generation)
         except (sqlite3.Error, LookupError, ValueError, OSError, RecursionError) as exc:
             self.preference.set(self.preferred or "")
             show_error(self, _("Save failed"), _("Could not save the preferred transcript."), detail=str(exc))
