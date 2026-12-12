@@ -40,3 +40,16 @@ def test_saving_held_session_preserves_independent_file(tmp_path, monkeypatch, f
     assert live_tab._save(app)
     assert export.read_text(encoding="utf-8") == "original words\n"
     assert target.is_file() and target.read_bytes() == expected
+
+
+def test_live_journal_replaced_while_listening_is_left_alone(tmp_path):
+    session = live.LiveSession(lambda path: "live words", str(tmp_path / "run"))
+    pcm = b"\x00\x10" * 16000
+    session._consume_one((1, pcm, 0.0, 16000))
+    other = tmp_path / "other.txt"
+    other.write_text("editor copy", encoding="utf-8")
+    target = other.replace(session.journal_path)
+    session._consume_one((2, pcm, 1.0, 16000))
+    session.transcript_saved = True
+    session.finish_recording()
+    assert target.read_text(encoding="utf-8") == "editor copy"

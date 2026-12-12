@@ -34,11 +34,16 @@ def test_clear_after_temporary_journal_failure_preserves_finished_text(tmp_path,
     with monkeypatch.context() as disk:
         disk.setattr(builtins, "open", full)
         session._consume_one((2, pcm, 1.0, 16000))
+        live_tab._poll_once(app)
+        live_tab._clear(app)
+        assert app.live_lines == ["saved prefix", "missed sentence"]
 
     live_tab._poll_once(app)
     assert journal.read_text(encoding="utf-8") == "saved prefix\n"
     assert app.live_lines == ["saved prefix", "missed sentence"]
     live_tab._clear(app)
+    assert app.live_lines == []
+    assert journal.read_text(encoding="utf-8") == "saved prefix\nmissed sentence\n"
     session.stop()
     live_tab._stopped(app, live_tab._finish_recording(session, False))
     live_tab.stop_live_session(app)

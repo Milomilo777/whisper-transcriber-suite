@@ -491,6 +491,7 @@ class LiveSession:
     # Keep the last known version across Stop and the eventual Save.
     _owned: dict[str, os.stat_result | None] = field(default_factory=dict, repr=False)
     _journal_path: str = field(default="", init=False, repr=False)
+    _pending_lines: list[str] = field(default_factory=list, init=False, repr=False)
     _discarded_chunks: int = 0
     #: The window removed finished sentences before they could be saved.
     cleared_unsaved_text: bool = field(default=False, init=False)
@@ -755,6 +756,8 @@ class LiveSession:
 
     def _finish_now(self) -> str:
         work = self.work_dir
+        if self.unsaved_text:
+            self.retry_journal()
         self._remember_recording()
         with self._artifact_lock:
             for path in list(self._owned):
@@ -1114,25 +1117,55 @@ class LiveSession:
         if not line:
             return
         with self._artifact_lock:
-            self._append_journal(line)
+            self._pending_lines.append(line)
+            self.retry_journal()
 
-    def _append_journal(self, line: str) -> None:
-        try:
-            with open(self.journal_path, "a", encoding="utf-8",
-                      errors="replace", newline="\n") as fp:
-                fp.write(line + "\n")
-                fp.flush()
+    def retry_journal(self) -> bool:
+        """Keep failed lines in order until the recovery file accepts them."""
+        with self._artifact_lock:
+            if self._pending_lines:
                 try:
-                    os.fsync(fp.fileno())
-                except OSError:
-                    pass  # flushed to the OS; a failed fsync is not a lost line
-                identity = os.fstat(fp.fileno())
-            stamp = os.stat(self.journal_path, follow_symlinks=False)
-            if os.path.samestat(identity, stamp):
-                self._owned[self.journal_path] = stamp
-        except OSError as e:
-            logger.warning("Could not write the live journal %s: %s",
-                           self.journal_path, e)
+                    self._append_journal()
+                except OSError as error:
+                    logger.warning("Could not write the live journal %s: %s",
+                                   self.journal_path, error)
+                    return False
+                self._pending_lines.clear()
+            return True
+
+    def _append_journal(self) -> None:
+        from ._checkpoint import _strict_sync
+
+        path = self.journal_path
+        previous = self._owned.get(path)
+        try:
+            current = os.stat(path, follow_symlinks=False)
+        except FileNotFoundError:
+            current = None
+        if current is not None and (previous is None or not _same_version(previous, current)):
+            # An editor replaced the journal or a failed append left a
+            # partial line. Preserve those bytes and restart on a fresh file.
+            with tempfile.NamedTemporaryFile(
+                dir=self.work_dir, prefix="live-journal-", suffix=".txt", delete=False,
+            ) as fresh:
+                identity = os.fstat(fresh.fileno())
+            current = os.stat(fresh.name, follow_symlinks=False)
+            if not os.path.samestat(identity, current):
+                raise OSError("The new live journal was replaced")
+            self._owned.pop(path, None)
+            path = self._journal_path = fresh.name
+            self._owned[path] = current
+        with open(path, "a" if current else "x", encoding="utf-8",
+                  errors="replace", newline="\n") as fp:
+            identity = os.fstat(fp.fileno())
+            if current is not None and not os.path.samestat(identity, current):
+                raise OSError("The live journal changed before writing")
+            fp.writelines(line + "\n" for line in self._pending_lines)
+            _strict_sync(fp)
+        stamp = os.stat(path, follow_symlinks=False)
+        if not os.path.samestat(identity, stamp):
+            raise OSError("The live journal changed while writing")
+        self._owned[path] = stamp
 
     def _chunk_failed(self, detail: str) -> None:
         """Report one failed chunk; after too many in a row, report death.

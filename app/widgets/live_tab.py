@@ -1930,6 +1930,14 @@ def _clear(app: Any) -> None:
     # Clearing only changes the visible transcript. Keep the journal for
     # unsaved lines removed here, even if a later save covers newer lines.
     session = getattr(app, "live_session", None)
+    sessions = [session, *(s for s, _mark in getattr(app, "_live_held", []) or [])]
+    for candidate in sessions:
+        retry = getattr(candidate, "retry_journal", None)
+        if callable(retry) and not retry():
+            # The displayed sentences may still be the only complete copy.
+            app.log("Live: could not write the recovery journal. Save the transcript before clearing.")
+            app.live_status_var.set(_("Could not save the transcript"))
+            return
     if session is not None:
         visible_start = getattr(app, "_live_session_start_line", 0)
         saved_count = getattr(app, "_live_saved_count", 0)
