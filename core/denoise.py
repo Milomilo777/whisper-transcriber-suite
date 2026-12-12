@@ -72,7 +72,7 @@ from ._liveness_tick import liveness_tick
 from ._proc import new_session_kwargs
 from .config import user_cache_dir
 from .storage import cache_root
-from .paths import audio_cache_key, bundled_binary, truncated_wave
+from .paths import audio_cache_key, audio_input_guard, bundled_binary, truncated_wave
 
 logger = logging.getLogger(__name__)
 
@@ -850,9 +850,11 @@ def _denoise_audio_inner(
     # A cache hit short-circuits the analysis pass too, but only for an
     # explicit level: under "auto" the level is not known until after the
     # measurement, so there is nothing to look up yet.
+    check_input = audio_input_guard(audio_path)
     if cache and requested in LEVELS:
         hit = _cached_path(audio_path, requested)
         if _cache_hit(hit):
+            check_input()
             if log:
                 log(f"Denoise cache hit ({requested}) -> {hit}")
             return str(hit)
@@ -873,6 +875,7 @@ def _denoise_audio_inner(
     if cache:
         target = _cached_path(audio_path, effective)
         if _cache_hit(target):
+            check_input()
             if log:
                 log(f"Denoise cache hit ({effective}) -> {target}")
             return str(target)
@@ -929,6 +932,7 @@ def _denoise_audio_inner(
                 log(f"Denoise reverted — {reason}. Using the original audio.")
             return audio_path
 
+        check_input()
         try:
             from core import _checkpoint
             with open(str(staging), "r+b") as f:

@@ -40,7 +40,7 @@ from ._gc_import_guard import gc_disabled_import
 from ._liveness_tick import liveness_tick
 from .config import user_cache_dir
 from .storage import cache_root
-from .paths import audio_cache_key, truncated_wave
+from .paths import audio_cache_key, audio_input_guard, truncated_wave
 
 logger = logging.getLogger(__name__)
 
@@ -255,6 +255,7 @@ def _separate_vocals_inner(
     log: Callable[[str], None] | None,
 ) -> str:
     """Separate + cache. Raises on runtime failure; the caller falls back."""
+    check_input = audio_input_guard(audio_path)
     cached = _cached_vocals_path(audio_path, model)
     hit = False
     try:
@@ -264,6 +265,7 @@ def _separate_vocals_inner(
         # stat() -- treat as a miss and regenerate it.
         hit = False
     if hit:
+        check_input()
         # Count the hit as use: refresh mtime so LRU eviction and
         # the in-use grace period treat this stem as active.
         try:
@@ -325,6 +327,7 @@ def _separate_vocals_inner(
                     "using original audio.")
             return audio_path
 
+        check_input()
         try:
             os.replace(str(found), str(cached))
         except OSError:

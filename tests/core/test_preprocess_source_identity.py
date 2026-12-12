@@ -87,6 +87,26 @@ def test_reject_a_truncated_wave_even_above_the_size_threshold(tmp_path, monkeyp
         assert not list((tmp_path / "cache").rglob("*.wav"))
 
 
+@pytest.mark.parametrize("kind", ["denoise", "demucs"])
+def test_render_cannot_publish_a_replacement_under_the_old_key(tmp_path, monkeypatch, kind):
+    process = _processor(monkeypatch, tmp_path, kind)
+    source = tmp_path / "lecture.wav"
+    _record(source, b"\x10\x00", 1_700_000_000_100_000_000)
+    copy = shutil.copyfile
+    calls = []
+
+    def render(src, dst):
+        calls.append(src)
+        _record(source, b"\x20\x00", 1_700_000_002_100_000_000)
+        return copy(src, dst)
+
+    monkeypatch.setattr(shutil, "copyfile", render)
+    assert Path(process(str(source))) == source
+    assert calls
+    assert not list((tmp_path / "cache").rglob("*.wav"))
+    assert not list((tmp_path / "cache").rglob("*.part"))
+
+
 @pytest.mark.parametrize("kind, change", [
     ("denoise", "distinct_names"),
     ("denoise", "replaced"),
