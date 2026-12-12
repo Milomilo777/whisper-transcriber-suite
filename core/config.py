@@ -1847,8 +1847,10 @@ def _privacy_evidence_lost() -> bool:
 
 
 def _closed_switches(data: dict[str, Any]) -> dict[str, Any]:
-    """``data`` with every privacy switch closed."""
-    return {**data, **_PRIVACY_CLOSED}
+    """Close every privacy switch without reviving an old statistics ID."""
+    closed = {**data, **_PRIVACY_CLOSED}
+    closed.pop("install_id", None)
+    return closed
 
 
 def _mtime(path: str) -> float:
@@ -2248,13 +2250,11 @@ def load_config(*, fetch_online: bool = True) -> dict[str, Any]:
     # clearly off reads as offline / no statistics / no update check, and so
     # does a switch whose saved choice was lost with a damaged file.
     for key, closed in _PRIVACY_CLOSED.items():
-        if read_closed:
-            # Not a change of this process: a repair already wrote it, and a
-            # failed read must not turn into a saved choice over the file.
+        if read_closed or (key not in local and evidence_lost):
+            # The user sees this value. Only a later edit should count as a
+            # choice, even if a repair left just some switches missing.
             merged[key] = closed
             baseline[key] = closed
-        elif key not in local and evidence_lost:
-            merged[key] = closed
         elif key in merged:
             merged[key] = offline.coerce_flag(merged[key], closed)
     # A config.json written before the quick start existed belongs to someone
@@ -2698,7 +2698,8 @@ def save_config(config: dict[str, Any]) -> None:
     A dict from ``load_config`` (a LoadedConfig) writes only what it changed
     since it was loaded or last saved (per leaf of a nested object, see
     _leaf_changes) over the file as it is NOW; a plain dict, or a missing
-    file, writes the whole dict as before. Either way the derived /
+    file, writes the whole dict except for lost privacy choices. A plain
+    dict cannot reopen a switch after damage. Either way the derived /
     online-only keys are left out (see _NON_PERSISTED_KEYS, _DISK_ONLY_KEYS).
     A file that cannot be read or repaired is never written over. Serialised
     against other threads (_SAVE_LOCK; the Advanced dialog, the tray and
@@ -2758,19 +2759,18 @@ def save_config(config: dict[str, Any]) -> None:
                 del to_persist["config_url"]
             for key in _NON_PERSISTED_KEYS:
                 to_persist.pop(key, None)
-            if ("telemetry_opt_in" in changed and to_persist.get("telemetry_opt_in") is False
-                    and "install_id" in to_persist):
-                # The opt-out also revokes an identity saved by another instance.
-                to_persist["install_id"] = ""
             if os.path.exists(path + ".corrupt"):
-                # The saved privacy choices were lost with a damaged file:
-                # write every switch the file does not hold yet explicitly,
-                # so the next read does not depend on the default. A switch
-                # already in the file follows the normal merge, so a stale
-                # copy never reverts another process's choice.
+                # A full snapshot can predate the damage. Compare effective
+                # values so converting an old spelling to bool is not consent.
+                # Without a baseline a caller can only tighten privacy.
+                saved = on_disk or {}
                 for key, closed in _PRIVACY_CLOSED.items():
-                    if key in snapshot and (on_disk is None or key not in on_disk):
-                        to_persist[key] = offline.coerce_flag(snapshot[key], closed)
+                    value = offline.coerce_flag(snapshot.get(key), closed)
+                    if baseline is None:
+                        edited = key in snapshot and value == closed
+                    else:
+                        edited = key in baseline and value != offline.coerce_flag(baseline[key], closed)
+                    to_persist[key] = value if edited else offline.coerce_flag(saved.get(key), closed)
             elif (
                 "telemetry_opt_in" in to_persist
                 and to_persist["telemetry_opt_in"] == DEFAULT_CONFIG["telemetry_opt_in"]
@@ -2781,6 +2781,9 @@ def save_config(config: dict[str, Any]) -> None:
                 # later change of the default still reaches users who never
                 # made a choice.
                 del to_persist["telemetry_opt_in"]
+            if to_persist.get("telemetry_opt_in") is False and "install_id" in to_persist:
+                # An opt-out also revokes an identity sent by a stale window.
+                to_persist["install_id"] = ""
 
             # Guard + backup (2026-08-15, after a real incident: config.json
             # was found silently reduced from ~90 keys to 3 during ordinary
