@@ -56,6 +56,16 @@ def test_late_failure_preserves_both_subtitles(endpoint_case, monkeypatch, previ
     monkeypatch.setattr(worker, "_try_emit_failure", lambda event, data: errors.append(data) or True)
     worker._report_error(RuntimeError("failed"), failed)
     assert errors[0]["outputs"] == [str(recovered)]
+    assert errors[0]["recovery_only"] is True
+    monkeypatch.setattr(worker, "_try_emit_failure", lambda *a: False)
+    monkeypatch.setattr(worker, "_emit_stderr_failure", lambda event, data: errors.append(data) or True)
+    worker._report_error(RuntimeError("failed"), failed)
+    assert errors[1]["recovery_only"] is True
+    failed.cancelled = True
+    monkeypatch.setattr(worker, "emit", lambda event, **data: errors.append(data))
+    worker._emit_done(failed, failed.file_path, "stop")
+    assert errors[-1]["outputs"] == [str(recovered)]
+    assert errors[-1]["recovery_only"] is True
 
 
 def test_empty_recovery_does_not_infer_old_partial(endpoint_case):

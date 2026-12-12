@@ -211,6 +211,15 @@ def _speed_fields(task: "TranscriptionTask") -> dict[str, Any]:
     return fields
 
 
+def _output_fields(written: Any) -> dict[str, Any]:
+    """Keep a recovered prefix distinguishable from a complete SRT."""
+    fields: dict[str, Any] = {"outputs": [str(p) for p in (written or [])]}
+    by_format = getattr(written, "by_format", None)
+    if isinstance(by_format, dict) and "partial_srt" in by_format:
+        fields["recovery_only"] = True
+    return fields
+
+
 def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str) -> None:
     """Send the ``done`` event that ends a task (also a cancelled one)."""
     from .failure_clue import sanitise_clue
@@ -225,7 +234,7 @@ def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str) -> None:
         "done",
         file_path=file_path,
         task_id=task_id,
-        outputs=[str(p) for p in (getattr(task, "output_paths", None) or [])],
+        **_output_fields(getattr(task, "output_paths", None)),
         # Added fields (protocol is add-only): transcript stats
         # computed from the in-memory segments, so the parent
         # never needs a machine-readable output file to know
@@ -1012,7 +1021,7 @@ def _report_error(
             payload["resume_checkpoint_id"] = checkpoint_id
         written = getattr(task, "output_paths", None)
         if written:
-            payload["outputs"] = [str(p) for p in written]
+            payload.update(_output_fields(written))
         if _try_emit_failure(event, payload):
             return
     except BaseException:
@@ -1037,7 +1046,7 @@ def _report_error(
                 fallback["id"] = chunk_id
             written = getattr(task, "output_paths", None)
             if written:
-                fallback["outputs"] = [str(p) for p in written]
+                fallback.update(_output_fields(written))
         except BaseException:
             pass
         if _emit_stderr_failure(event, fallback):

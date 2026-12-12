@@ -12,6 +12,28 @@ from core.task import TranscriptionTask
 from tests.core.test_worker_lifecycle_c251b import _app
 
 
+@pytest.mark.parametrize("kind", ["done", "error"])
+@pytest.mark.parametrize("cancelled", [False, True])
+def test_exit_keeps_partial_speech_without_promoting_it(tmp_path, kind, cancelled):
+    task = TranscriptionTask(str(tmp_path / "talk.wav"))
+    task.output_formats = ["srt"]
+    task.status = "cancelled" if cancelled else "running"
+    task.cancelled = cancelled
+    output = tmp_path / "talk.partial.srt"
+    output.write_text("first minute", encoding="utf-8")
+    with HistoryDB(tmp_path / "history.db") as db:
+        task.history_id = db.insert_transcription(task.file_path)
+        db.mark_transcriptions_closed_by_user([task.history_id])
+        app = _app(history=db, workers=[{"id": 1, "task": task}])
+        app.worker_events.put({"event": kind, "_worker_id": 1, "task_id": task_correlation_id(task),
+                               "outputs": [str(output)], "cancelled": True, "recovery_only": True})
+        app.worker_events.put({"event": "worker_exit", "_worker_id": 1})
+        assert TranscriptionService(app).settle_done_on_exit() == 0
+        row, = db.list_transcriptions()
+        assert row["status"] == ("cancelled" if cancelled else "interrupted")
+        assert row["output_paths"] == [str(output)]
+
+
 def test_cancel_then_quit_keeps_the_workers_complete_result(tmp_path, monkeypatch):
     source = tmp_path / "talk.wav"
     source.touch()

@@ -1625,7 +1625,7 @@ class TranscriptionService:
             if wid not in by_worker:
                 continue
             kind = event.get("event")
-            if kind == "done":
+            if kind == "done" or (kind == "error" and event.get("recovery_only") is True):
                 worker, _task = by_worker[wid]
                 if not self._is_stale_task_event(worker, event):
                     done[wid] = event
@@ -1644,6 +1644,10 @@ class TranscriptionService:
                     history.mark_transcription_cancelled_after_exit(
                         int(task.history_id), [p for p in outputs if isinstance(p, str)],
                     )
+                elif event.get("recovery_only") is True and isinstance(event.get("outputs"), list):
+                    history.record_interrupted_outputs(
+                        int(task.history_id), [p for p in event["outputs"] if isinstance(p, str)],
+                    )
             except Exception:  # noqa: BLE001 - the exit must go on
                 logger.exception("Could not record the finished job %r on exit",
                                  getattr(task, "file_path", "?"))
@@ -1661,6 +1665,8 @@ class TranscriptionService:
         when the task was finished here.
         """
         outs = event.get("outputs")
+        if event.get("recovery_only") is True:
+            return False
         if not (isinstance(outs, list) and outs) or getattr(failed, "status", None) != "running":
             return False
         previous = getattr(failed, "output_paths", None)
@@ -1824,6 +1830,8 @@ class TranscriptionService:
             return None
 
     def _settle_one_done(self, history: Any, task: Any, event: dict[str, Any]) -> bool:
+        if event.get("recovery_only") is True:
+            return False
         outputs = event.get("outputs")
         no_speech = bool(event.get("no_speech"))
         if not isinstance(outputs, list) or (not outputs and not no_speech):
@@ -2484,14 +2492,15 @@ class TranscriptionService:
                                 and not getattr(worker["task"], "output_paths", None)
                                 and not worker["task"].no_speech
                             )
-                            if (event.get("cancelled") is True or old_stop_ack) and not _user_cancelled(worker["task"]):
+                            partial = event.get("recovery_only") is True
+                            if (partial or event.get("cancelled") is True or old_stop_ack) and not _user_cancelled(worker["task"]):
                                 _mark_stopped_by_app(worker["task"])
                             try:
                                 from core.failure_clue import sanitise_clue
                                 worker["task"].failure_clue = sanitise_clue(event, status="finished")
                             except Exception:  # noqa: BLE001
                                 logger.debug("Could not remember recovery", exc_info=True)
-                            self.finish_task(worker)
+                            self.finish_task(worker, keep_status=partial)
                     else:
                         self.finish_task(worker)
                 elif event_type == "error":
@@ -2530,7 +2539,7 @@ class TranscriptionService:
                                     # rule as a cancel followed by "done" decides
                                     # (all formats written -> finished, else cancelled).
                                     failed.output_paths = [str(p) for p in outs]
-                                    self.finish_task(worker)
+                                    self.finish_task(worker, keep_status=event.get("recovery_only") is True)
                                 else:
                                     self.finish_task(worker, keep_status=True)
                             # A late failure after every output file was written must

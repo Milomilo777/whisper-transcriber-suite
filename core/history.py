@@ -1138,6 +1138,15 @@ class HistoryDB:
             ).rowcount
         return int(n)
 
+    def record_interrupted_outputs(self, row_id: int, output_paths: list[str]) -> None:
+        """Attach recovered text without retiring a pending restart or changing a settled row."""
+        with self._txn() as conn:
+            conn.execute(
+                "UPDATE transcriptions SET output_paths=? "
+                "WHERE id=? AND status IN ('running','waiting','interrupted')",
+                (json.dumps(output_paths), row_id),
+            )
+
     def mark_transcription_cancelled_after_exit(self, row_id: int, output_paths: list[str]) -> None:
         """Keep a user's cancellation and any partial exports if Quit beat the next poll."""
         with self._txn() as conn:
