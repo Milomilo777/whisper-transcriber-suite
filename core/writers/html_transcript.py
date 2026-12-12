@@ -294,17 +294,30 @@ def build_page(
 def _chapter_target(
     chapter: dict, c_start: float, shown: list[tuple[int, dict]], island: list[list[Any]]
 ) -> int | None:
-    """Index of the first shown segment at or after the chapter's first
-    segment (by ``segment_start`` when it is a usable int, else by time)."""
+    """Resolve a chapter against the edited cues, keeping index-only sidecars usable."""
     first = chapter.get("segment_start")
-    if isinstance(first, int) and not isinstance(first, bool) and first >= 0:
+    valid_index = isinstance(first, int) and not isinstance(first, bool) and first >= 0
+    if coerce_seconds(chapter.get("start"), -1.0) >= 0:
+        # Joins and splits shift the saved index. Match the cue's own start
+        # before considering overlaps or the extended word playback range.
+        exact = None
+        for index, (orig, seg) in enumerate(shown):
+            if coerce_seconds(seg.get("start"), -1.0) == c_start:
+                if valid_index and orig == first:
+                    return index
+                if exact is None:
+                    exact = index
+        if exact is not None:
+            return exact
+        for index, row in enumerate(island):
+            if row[1] > c_start or row[0] >= c_start:
+                return index
+    if valid_index:
         for index, (orig, _seg) in enumerate(shown):
             if orig >= first:
                 return index
-        return None
-    for index, row in enumerate(island):
-        if row[1] >= c_start:
-            return index
+    elif shown and c_start == 0:
+        return 0
     return None
 
 

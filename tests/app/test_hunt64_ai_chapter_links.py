@@ -41,3 +41,19 @@ def test_share_keeps_chapter_after_earlier_edit(operation, expected_index, tmp_p
     html = page.read_text(encoding="utf-8")
     assert 'href="#s0" data-c="0"' in html
     assert f'href="#s{expected_index}" data-c="1"' in html
+
+
+def test_chapter_prefers_exact_cue_start_and_keeps_index_only_markers():
+    from core.writers.html_transcript import build_page
+
+    segments = [
+        {"start": 0., "end": 3., "text": "Before"},
+        {"start": 3., "end": 6., "text": "After"},
+    ]
+    html = build_page(segments, audio_href=None, chapters=[
+        {"segment_start": 0, "start": 3., "title": "Contiguous"},
+        {"segment_start": 1, "title": "Legacy"},
+        {"segment_start": 4, "start": 4., "title": "Inside merged cue"},
+    ])
+    for index in range(3):
+        assert f'href="#s1" data-c="{index}"' in html
