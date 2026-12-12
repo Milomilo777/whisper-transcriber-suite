@@ -159,7 +159,7 @@ def test_exit_during_publication_retry_preserves_the_finished_video(tmp_path, mo
         on_process(proc)
         Path(cmd[-1]).write_bytes(b"finished encode")
 
-    real_replace = os.replace
+    real_replace = burn_subs._publish_reserved
     attempts = []
 
     def replace(src, dst, *args, **kwargs):
@@ -171,7 +171,7 @@ def test_exit_during_publication_retry_preserves_the_finished_video(tmp_path, mo
         return real_replace(src, dst, *args, **kwargs)
 
     monkeypatch.setattr(burn_subs, "_run_ffmpeg", encode)
-    monkeypatch.setattr(os, "replace", replace)
+    monkeypatch.setattr(burn_subs, "_publish_reserved", replace)
     assert burn_subs.burn(video, srt, out, placeholder=out) == out
     assert Path(out).read_bytes() == b"finished encode"
     assert attempts == [out, out]
@@ -185,6 +185,7 @@ def test_sweep_after_an_exit_timeout_keeps_the_finished_encode(tmp_path, monkeyp
     def encode(cmd, **kwargs):
         Path(cmd[-1]).write_bytes(b"finished encode")
 
+    publish = burn_subs._publish_reserved
     real_replace = os.replace
     real_unlink = os.unlink
 
@@ -205,9 +206,11 @@ def test_sweep_after_an_exit_timeout_keeps_the_finished_encode(tmp_path, monkeyp
                 restart.setattr(burn_subs, "_record_owner_running", lambda record: False)
                 assert src not in burn_subs.sweep_stale_burns()
             assert Path(src).read_bytes() == b"finished encode"
+            return publish(src, dst)
         return real_replace(src, dst, *args, **kwargs)
 
     monkeypatch.setattr(burn_subs, "_run_ffmpeg", encode)
+    monkeypatch.setattr(burn_subs, "_publish_reserved", replace)
     monkeypatch.setattr(os, "replace", replace)
     monkeypatch.setattr(os, "unlink", unlink)
     assert burn_subs.burn(video, srt, out, placeholder=out) == out

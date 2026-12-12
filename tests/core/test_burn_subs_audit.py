@@ -154,12 +154,12 @@ def test_placeholder_leak_after_salvage(tmp_path, monkeypatch):
             f.write("finished_work")
     monkeypatch.setattr(burn_subs, "_run_ffmpeg", mock_run_ffmpeg)
 
-    real_replace = os.replace
+    real_replace = burn_subs._publish_reserved
     def mock_replace(src, dst):
         if str(dst) == out:
             raise PermissionError("Locked")
         return real_replace(src, dst)
-    monkeypatch.setattr(os, "replace", mock_replace)
+    monkeypatch.setattr(burn_subs, "_publish_reserved", mock_replace)
 
     t = [0.0]
     def mock_monotonic():
@@ -198,10 +198,15 @@ def test_salvage_atomicity(tmp_path, monkeypatch):
     def mock_replace(src, dst):
         if str(dst) == out:
             raise PermissionError("Locked")
+        return real_replace(src, dst)
+    publish = burn_subs._publish_reserved
+    def check_salvage(src, dst):
+        assert burn_subs.is_own_output(dst)
         assert os.path.exists(dst)
         assert os.path.getsize(dst) == 0
         assert burn_subs.is_reserved(dst) is True
-        return real_replace(src, dst)
+        return publish(src, dst)
+    monkeypatch.setattr(burn_subs, "_publish_reserved", check_salvage)
     monkeypatch.setattr(os, "replace", mock_replace)
 
     import time
@@ -294,6 +299,7 @@ def test_salvage_both_permissionerror(tmp_path, monkeypatch):
     def mock_replace(src, dst):
         raise PermissionError("Always locked")
     monkeypatch.setattr(os, "replace", mock_replace)
+    monkeypatch.setattr(burn_subs, "_publish_reserved", mock_replace)
 
     import time
     t = [0.0]

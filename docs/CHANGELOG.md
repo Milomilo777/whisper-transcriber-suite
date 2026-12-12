@@ -199,6 +199,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep the selected video quality and soundtrack when the picture already includes audio.
 - Extract audio on sites that offer sound only as part of a video.
 - Reject sign-in pages returned as successful direct or local network video downloads.
+- Keep a video restored during subtitle burning and save the finished encode under a free name.
 
 ## [2.5.1] - 2026-12-07
 
