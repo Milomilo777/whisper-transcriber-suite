@@ -186,7 +186,7 @@ def test_reindex_skips_a_history_row_with_unparseable_output_paths(
         def __exit__(self, *_exc):
             return False
 
-        def list_transcriptions(self, limit: int = 200):
+        def iter_transcription_outputs(self):
             return [
                 {"output_paths": "not a json string"},
                 {"output_paths": None},
@@ -216,7 +216,7 @@ def test_reindex_skips_a_history_row_whose_output_paths_is_not_a_list(
         def __exit__(self, *_exc):
             return False
 
-        def list_transcriptions(self, limit: int = 200):
+        def iter_transcription_outputs(self):
             return [{"output_paths": damaged}, {"output_paths": [str(good)]}]
 
     monkeypatch.setattr("core.history.HistoryDB", _FakeHistory)

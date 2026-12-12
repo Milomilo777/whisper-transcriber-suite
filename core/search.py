@@ -787,7 +787,7 @@ def reindex_all_history(
     db_conn = _open_db()
     try:
         with HistoryDB() as hist:
-            for row in hist.list_transcriptions(limit=10_000):
+            for row in hist.iter_transcription_outputs():
                 paths = row.get("output_paths") or []
                 if isinstance(paths, str):
                     try:

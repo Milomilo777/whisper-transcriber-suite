@@ -883,6 +883,23 @@ class HistoryDB:
             return False
         return not any(same_file(path, other) for other in matching for path in paths)
 
+    def iter_transcription_outputs(self) -> Iterable[dict[str, Any]]:
+        """Walk all output rows newest first, releasing the lock before yielding."""
+        before: int | None = None
+        while True:
+            with self._write_lock:
+                rows = self._conn.execute(
+                    "SELECT id, output_paths FROM transcriptions "
+                    + ("WHERE id < ? " if before is not None else "")
+                    + "ORDER BY id DESC LIMIT 512",
+                    (before,) if before is not None else (),
+                ).fetchall()
+            if not rows:
+                return
+            before = rows[-1]["id"]
+            for row in rows:
+                yield _row_to_dict(row, ("output_paths",))
+
     def audio_track_for_transcript(self, media_path: str, transcript_path: str) -> int | None:
         """Look up the track for this output, including JSON with no cues."""
         from .media_audio import audio_ordinal

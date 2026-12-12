@@ -39,7 +39,7 @@ def test_reindex_keeps_healthy_transcripts_after_json_resource_error(
         def __exit__(self, *_args):
             return False
 
-        def list_transcriptions(self, **_kwargs):
+        def iter_transcription_outputs(self):
             return [{"output_paths": [str(files[0])]}, {"output_paths": damaged},
                     {"output_paths": [str(files[1])]}]
 
