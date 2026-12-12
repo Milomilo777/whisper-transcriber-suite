@@ -697,7 +697,8 @@ class HistoryDB:
                              started_at: int | None = None,
                              language: str = "",
                              task: str = "transcribe",
-                             run_options: dict[str, Any] | None = None) -> int:
+                             run_options: dict[str, Any] | None = None,
+                             resume_interrupted_ids: Iterable[int] = ()) -> int:
         started_at = started_at if started_at is not None else int(time.time())
         with self._txn() as conn:
             cur = conn.execute(
@@ -707,6 +708,12 @@ class HistoryDB:
                 (file_path, model, started_at, language, task or "transcribe",
                  json.dumps(run_options) if run_options else ""),
             )
+            # Both operations must roll back together on a failed dispatch.
+            if resume_interrupted_ids:
+                conn.executemany(
+                    "UPDATE transcriptions SET status='cancelled' WHERE id=? AND status='interrupted'",
+                    ((row_id,) for row_id in resume_interrupted_ids),
+                )
             return int(cur.lastrowid or 0)
 
     def finish_transcription(self, row_id: int, status: str,

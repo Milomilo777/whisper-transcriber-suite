@@ -51,6 +51,8 @@ class TranscriptionTask:
         self.languages: tuple[str, str] | None = None
         # Phase 3a — primary key in core.history.HistoryDB.transcriptions
         self.history_id: int = 0
+        # Keep crash recovery available until dispatch commits a successor.
+        self.resume_interrupted_ids: tuple[int, ...] = ()
         # Correlation id for the JSON worker protocol (add-only field).
         # The parent stamps the same value on the ``transcribe`` command and
         # on every later cancel/pause/resume for this task, so the worker can

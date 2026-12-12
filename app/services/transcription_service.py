@@ -2886,7 +2886,9 @@ class TranscriptionService:
                         task=getattr(t, "whisper_task", "transcribe"),
                         # Time range + mixed languages, for a crash-resume.
                         run_options=task_run_options(t),
+                        resume_interrupted_ids=getattr(t, "resume_interrupted_ids", ()),
                     )
+                    t.resume_interrupted_ids = ()
                     # A retry gets a FRESH history_id but task_correlation_id
                     # caches task_id on first use — without this reset the
                     # second attempt would keep "h<old_id>", so a control

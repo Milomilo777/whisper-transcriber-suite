@@ -6652,12 +6652,24 @@ class App(tk.Tk):
         self.transcription_service.send_control(t, "resume")
         self.refresh()
 
+    def _dismiss_waiting_resume(self, task: TranscriptionTask, retries: int = 2) -> None:
+        ids = getattr(task, "resume_interrupted_ids", ())
+        if ids and self.history is not None:
+            try:
+                self.history.dismiss_interrupted_transcriptions(ids)
+                task.resume_interrupted_ids = ()
+            except Exception:
+                logger.warning("Could not dismiss cancelled resume", exc_info=True)
+                if retries and not _inst_attr(self, "_closing", False):
+                    self.after(1000, lambda: App._dismiss_waiting_resume(self, task, retries - 1))
+
     def cancel(self, t: TranscriptionTask) -> None:
         # Terminal-status guard (mirrors pause()/resume()): a right-click menu
         # left open while the task finished could otherwise flip a just-
         # completed task back to "cancelled".
         if getattr(t, "status", "") in ("finished", "cancelled", "error"):
             return
+        App._dismiss_waiting_resume(self, t)
         t.cancelled = True
         t.status = "cancelled"
         # Freeze the Elapsed column at the cancel moment so the user
@@ -6722,6 +6734,7 @@ class App(tk.Tk):
             )
             return
         if t.status == "waiting":
+            App._dismiss_waiting_resume(self, t)
             # Never started, so no worker reports it: release the Download row that waits on
             # it, as cancel() does, or that row stays "transcribing" for good (review, 2026-10-21).
             self._release_waiting_download(t)
@@ -8821,6 +8834,8 @@ class App(tk.Tk):
                 for bound in (options.get("clip_start"), options.get("clip_end"))
             )
 
+        if _inst_attr(self, "_accepted_crash_resume", False):
+            return
         history = getattr(self, "history", None)
         if history is None or getattr(self, "_history_owner", True) is False:
             return
@@ -8947,8 +8962,14 @@ class App(tk.Tk):
         # the rows stay flagged interrupted for a later attempt.
         def _do_resume() -> None:
             if not still_solo():
+                self._accepted_crash_resume = False
                 return
-            enqueued_paths: set[str] = set()
+            interrupted_ids: dict[str, list[int]] = {}
+            for row in interrupted:
+                key = os.path.normcase(os.path.abspath(row["file_path"]))
+                interrupted_ids.setdefault(key, []).append(row["id"])
+            dismiss: list[int] = []
+            enqueued = 0
             resumed = 0
             for r in unique:
                 if App._active_dup_in_queue(self, r["file_path"]):
@@ -8984,22 +9005,22 @@ class App(tk.Tk):
                     settings = r["run_options"].get("resume_settings")
                     if isinstance(settings, dict):
                         task.task_settings = task_settings.history_snapshot(settings) or None
+                ids = interrupted_ids.get(os.path.normcase(os.path.abspath(r["file_path"])), [])
                 if has_checkpoint:
                     task.resume = True
+                    task.resume_interrupted_ids = tuple(ids)
                     resumed += 1
+                else:
+                    dismiss.extend(ids)
                 self.queue.append(task)
-                enqueued_paths.add(os.path.normcase(os.path.abspath(r["file_path"])))
-            # A re-enqueued job gets its own history row. Leave the original
-            # offer in place when an active duplicate kept us from resuming.
+                enqueued += 1
+            # A checkpoint-backed task may wait hours for dispatch. Only
+            # retire immediate restarts before a replacement row exists.
             try:
-                history.dismiss_interrupted_transcriptions(
-                    [r["id"] for r in interrupted
-                     if os.path.normcase(os.path.abspath(r["file_path"])) in enqueued_paths]
-                )
+                history.dismiss_interrupted_transcriptions(dismiss)
             except Exception:  # noqa: BLE001
                 logger.warning("Failed to dismiss resumed interrupted rows", exc_info=True)
             self.refresh()
-            enqueued = len(enqueued_paths)
             if resumed:
                 self.log(
                     f"Re-enqueued {enqueued} interrupted transcription(s) "
@@ -9008,12 +9029,19 @@ class App(tk.Tk):
             else:
                 self.log(f"Re-enqueued {enqueued} interrupted transcription(s)")
 
-        self._when_worker_ready(
-            _do_resume,
-            on_timeout=lambda: self.log(
+        def _timeout() -> None:
+            self._accepted_crash_resume = False
+            self.log(
                 f"Crash-resume skipped: the model did not load "
                 f"({n} task(s) not re-enqueued)"
-            ),
+            )
+
+        # These rows remain eligible in History while the model loads and
+        # while tasks queue. Only prompt once for them in this window.
+        self._accepted_crash_resume = True
+        self._when_worker_ready(
+            _do_resume,
+            on_timeout=_timeout,
             loading_label=f"resuming {n} interrupted transcription(s) when ready.",
         )
 
