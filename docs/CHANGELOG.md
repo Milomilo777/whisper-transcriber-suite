@@ -20,6 +20,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Locate file, Re-run and pending file selections now check the job's language before using an English-only model.
 - Batches keep the selected time range, languages, translation and formats even if you change them while files are being checked.
 - Resume stays available if the transcription stops again before saving more progress.
 - Reopening a window while another is working no longer marks live downloads and transcriptions as interrupted.

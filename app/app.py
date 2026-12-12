@@ -349,6 +349,35 @@ def _inst_attr(obj: Any, name: str, default: Any = None) -> Any:
     return obj.__dict__.get(name, default)
 
 
+def _model_selection(app: App) -> tuple[str, str]:
+    cfg = _inst_attr(app, "app_config", {})
+    return str(cfg.get("transcribe_backend") or "faster_whisper"), str(cfg.get("whisper_model") or "")
+
+
+def _confirm_task_model(app: App, task: TranscriptionTask) -> bool:
+    """Check the submitted speech language, including the non-English half of a pair."""
+    if _inst_attr(app, "_closing", False):
+        return False
+    if not _model_selection(app)[1]:
+        return True  # The default Whisper model is multilingual.
+    pair = getattr(task, "languages", None)
+    language = next((code for code in pair if code != "en"), None) if pair else getattr(task, "language", None)
+    return (App._confirm_english_only_model(app, language_override=language)
+            and not _inst_attr(app, "_closing", False))
+
+
+def _model_still_ready(app: App, selection: tuple[str, str]) -> bool:
+    """A modal can return after the checked model has been replaced."""
+    if _inst_attr(app, "_closing", False):
+        return False
+    current = _model_selection(app)
+    if selection != current:
+        changed = 0 if selection[0] != current[0] else 1
+        app.log(f"{_('Cancelled.')} {selection[changed]} → {current[changed]}")
+        return False
+    return True
+
+
 #: How long an exit waits (window hidden) for a package install to leave its merge phase.
 INSTALL_EXIT_WAIT_S = 30.0
 
@@ -4868,8 +4897,6 @@ class App(tk.Tk):
                   "or paste a video link.", name=name),
             )
             return
-        if not self._confirm_english_only_model():
-            return
         # Per-task language override + optional clip range. The cleaned path,
         # never the raw field: quotes or a leading space would reach the worker.
         task = TranscriptionTask(text)
@@ -4880,13 +4907,14 @@ class App(tk.Tk):
     def _enqueue_checked_file(self, task: TranscriptionTask) -> None:
         from app.dialogs.media_audio import choose_queued_audio
 
-        if not self._ensure_transcribe_ready() or self._closing:
+        selection = _model_selection(self)
+        if not self._ensure_transcribe_ready() or not _model_still_ready(self, selection):
             return
         if not choose_queued_audio(self, task):
             return
         # The picker's wait_window can span the app teardown (the exit runs
         # inside it): queue nothing and touch no widget after that.
-        if getattr(self, "_closing", False):
+        if not _model_still_ready(self, selection):
             return
         if self._same_job_active(task):
             # A second click (the button showed no change) queued the same job twice
@@ -5273,7 +5301,7 @@ class App(tk.Tk):
 
         alt = multilingual_counterpart(self.app_config, slug)
         name = ""
-        lang_var = getattr(self, "transcribe_lang_var", None)
+        lang_var = _inst_attr(self, "transcribe_lang_var")
         if language:
             # The variable keeps the English name (the stored value); show it translated.
             from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label
@@ -5291,10 +5319,13 @@ class App(tk.Tk):
             downloaded=model_downloaded(self.app_config, alt),
         )
         self.__dict__["_english_only_asking"] = True
+        selection = _model_selection(self)
         try:
             choice = dlg.ask_english_only(self, prompt)
         finally:
             self.__dict__["_english_only_asking"] = False
+        if not _model_still_ready(self, selection):
+            return False
         if choice == dlg.CHOICE_SWITCH:
             if self._switch_transcribe_model(alt):
                 return True
@@ -5422,7 +5453,7 @@ class App(tk.Tk):
         """Validate and prepare the Browse or drop batch before starting a worker."""
         from core.watcher import is_transcribable
 
-        if not paths or self._closing or not self._confirm_english_only_model() or self._closing:
+        if not paths or self._closing:
             return
         # Read the controls before returning to the event loop. While the
         # files are checked the user can prepare a different selection.
@@ -5466,6 +5497,11 @@ class App(tk.Tk):
         self, tasks: list[TranscriptionTask], on_success: Callable[[], None],
         *, validate_source: Callable[[], bool] | None = None,
     ) -> None:
+        # Each submitted batch shares the language selection. A model
+        # switch here is allowed before we prepare a worker.
+        if not _confirm_task_model(self, tasks[0]):
+            return
+        selection = _model_selection(self)
         cfg = dict(self.app_config)
 
         def check() -> tuple[bool, str, str] | None:
@@ -5508,6 +5544,8 @@ class App(tk.Tk):
                     detail=detail,
                 )
                 return
+            if selection != _model_selection(self) and not _confirm_task_model(self, tasks[0]):
+                return
             on_success()
 
         self._run_input_check(check, checked)
@@ -5515,15 +5553,20 @@ class App(tk.Tk):
     def _enqueue_checked_batch(self, tasks: list[TranscriptionTask]) -> None:
         from app.dialogs.media_audio import choose_queued_audio
 
-        if not self._ensure_transcribe_ready() or self._closing:
+        selection = _model_selection(self)
+        if not self._ensure_transcribe_ready() or not _model_still_ready(self, selection):
             return
-        count = 0
+        # A later track picker can run the event loop again. Keep the whole
+        # batch out of the live queue until every selection is settled.
+        selected = []
         for task in tasks:
             accepted = choose_queued_audio(self, task)
-            if self._closing:
-                break
-            if not accepted:
-                continue
+            if not _model_still_ready(self, selection):
+                return
+            if accepted:
+                selected.append(task)
+        count = 0
+        for task in selected:
             if self._same_job_active(task):
                 self.log(f"Already in the queue: {os.path.basename(task.file_path)}")
                 continue
@@ -5918,8 +5961,13 @@ class App(tk.Tk):
         return False
 
     def _bulk_rerun(self, tasks: list[Any]) -> None:
+        if not all(_confirm_task_model(self, task) for task in tasks):
+            return
+        selection = _model_selection(self)
         if not self.transcription_service.ensure_worker_ready(self):
             self.log("Re-run cancelled: model load was cancelled")
+            return
+        if not _model_still_ready(self, selection):
             return
         for t in tasks:
             if self._active_dup_in_queue(t.file_path):
@@ -6023,28 +6071,7 @@ class App(tk.Tk):
         _open_folder_helper(folder, parent=self, select=select)
 
     def _rerun_task(self, task: TranscriptionTask) -> None:
-        # Right-click re-run is an interactive action: show the
-        # lazy-load modal if no worker is alive yet.
-        if not self.transcription_service.ensure_worker_ready(self):
-            self.log("Re-run cancelled: model load was cancelled")
-            return
-        if self._active_dup_in_queue(task.file_path):
-            self.log(
-                f"Re-run skipped: {os.path.basename(task.file_path)} is "
-                f"already in the queue."
-            )
-            return
-        new_task = TranscriptionTask(task.file_path)
-        new_task.audio_track = getattr(task, "audio_track", None)
-        new_task.repair_name = getattr(task, "repair_name", None)
-        if getattr(task, "language", None):
-            new_task.language = task.language
-        new_task.languages = getattr(task, "languages", None)
-        new_task.clip_start = getattr(task, "clip_start", None)
-        new_task.clip_end = getattr(task, "clip_end", None)
-        new_task.whisper_task = getattr(task, "whisper_task", "transcribe")
-        self.queue.append(new_task)
-        self.refresh()
+        App._bulk_rerun(self, [task])
 
     def _locate_task_file(self, task: TranscriptionTask) -> None:
         """Let the user pick a replacement for a failed task's missing input."""
@@ -6127,8 +6154,8 @@ class App(tk.Tk):
         ) or self._closing:
             return
 
-        def enqueue_if_unchanged(valid: bool) -> None:
-            if not current():
+        def enqueue_if_unchanged(valid: bool, selection: tuple[str, str]) -> None:
+            if not current() or not _model_still_ready(self, selection):
                 return
             if valid:
                 self.queue.append(fresh)
@@ -6146,8 +6173,9 @@ class App(tk.Tk):
                 return False
 
         def enqueue() -> None:
+            selection = _model_selection(self)
             if current() and self._ensure_transcribe_ready() and current():
-                self._run_input_check(unchanged, enqueue_if_unchanged)
+                self._run_input_check(unchanged, lambda valid: enqueue_if_unchanged(valid, selection))
 
         if current():
             self._check_task_destinations([fresh], enqueue, validate_source=unchanged)

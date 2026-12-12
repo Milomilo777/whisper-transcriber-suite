@@ -1,9 +1,11 @@
 """Changes made for the next file while an earlier file check is pending."""
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import pytest
 
 from app.app import App
+from app.dialogs import english_only_model
 
 
 @pytest.fixture
@@ -73,3 +75,79 @@ def test_drop_keeps_language_pair_translation_and_formats(picker, tmp_path, mixe
         assert task.whisper_task == ("transcribe" if mixed else "translate")
         assert task.languages == (("fa", "en") if mixed else None)
         assert (task.clip_start, task.clip_end) == (10, 20)
+
+
+def test_model_change_during_folder_check_cannot_bypass_language_warning(picker, tmp_path, monkeypatch):
+    app, fields, drain = picker
+    source = tmp_path / "talk.wav"
+    source.touch()
+    app.fv = SimpleNamespace(get=lambda: str(source))
+    monkeypatch.setattr("core.model_manager.model_downloaded", lambda *a: True)
+    monkeypatch.setattr(english_only_model, "ask_english_only", lambda *a: english_only_model.CHOICE_CANCEL)
+    app.add()
+    # The new model fits the next file, but cannot handle the pending Persian file.
+    fields["language"] = "English"
+    app.transcribe_model_var = SimpleNamespace(get=lambda: "Tiny EN")
+    app._transcribe_model_label_to_slug = {"Tiny EN": "tiny.en"}
+    app.transcription_service = SimpleNamespace(active_workers=lambda: [], stop_all=lambda: None)
+    monkeypatch.setattr("app.app.save_config", lambda cfg: None)
+    app._refresh_model_status = app._sync_translate_option = lambda: None
+    app._refresh_language_model_hint = app._refresh_accuracy_row = lambda: None
+    app._on_model_selected()
+    assert app.app_config["whisper_model"] == "tiny.en"
+    drain()
+
+    assert [(t.file_path, t.language) for t in app.queue] == []
+
+
+def test_batch_rechecks_the_captured_language_after_collection(picker, tmp_path, monkeypatch):
+    app, fields, drain = picker
+    source = tmp_path / "talk.wav"
+    source.touch()
+    ask = Mock(return_value=english_only_model.CHOICE_CANCEL)
+    monkeypatch.setattr("core.model_manager.model_downloaded", lambda *a: True)
+    monkeypatch.setattr(english_only_model, "ask_english_only", ask)
+    app._bulk_enqueue([str(source)])
+    fields["language"] = "English"
+    app.app_config["whisper_model"] = "tiny.en"
+    drain()
+    ask.assert_called_once()
+    assert not app.queue
+
+
+@pytest.mark.parametrize("batch", [False, True])
+def test_model_change_during_audio_selection_requires_resubmission(picker, tmp_path, monkeypatch, batch):
+    app, fields, drain = picker
+    source = tmp_path / "talk.wav"
+    source.touch()
+
+    def choose(parent, task):
+        app.app_config["whisper_model"] = "tiny.en"
+        return True
+
+    monkeypatch.setattr("app.dialogs.media_audio.choose_queued_audio", choose)
+    if batch:
+        app._bulk_enqueue([str(source)])
+    else:
+        app.fv = SimpleNamespace(get=lambda: str(source))
+        app.add()
+    drain()
+    assert not app.queue
+
+
+def test_second_track_picker_cannot_dispatch_a_partly_checked_batch(picker, tmp_path, monkeypatch):
+    app, fields, drain = picker
+    paths = [tmp_path / "one.wav", tmp_path / "two.wav"]
+    for path in paths:
+        path.touch()
+
+    def choose(parent, task):
+        if task.file_path == str(paths[1]):
+            assert not app.queue
+            app.app_config["whisper_model"] = "tiny.en"
+        return True
+
+    monkeypatch.setattr("app.dialogs.media_audio.choose_queued_audio", choose)
+    app._bulk_enqueue([str(path) for path in paths])
+    drain()
+    assert not app.queue
