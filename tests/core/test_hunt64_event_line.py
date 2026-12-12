@@ -10,7 +10,7 @@ from core import worker
 from core.task import TranscriptionTask
 
 
-@pytest.mark.parametrize("event", ["ready", "done"])
+@pytest.mark.parametrize("event", ["ready", "done", "live_result"])
 def test_worker_transition_survives_unterminated_diagnostic(monkeypatch, event):
     merged = io.StringIO()
     monkeypatch.setattr(sys, "stdout", merged)
@@ -18,7 +18,9 @@ def test_worker_transition_survives_unterminated_diagnostic(monkeypatch, event):
     monkeypatch.setattr(worker, "_report_gpu_fallback", lambda: None)
     monkeypatch.setattr(worker, "record", lambda: None)
     merged.write("native progress 100%")
-    if event == "ready":
+    if event == "live_result":
+        worker.emit(event, id="chunk", text="word")
+    elif event == "ready":
         worker.emit("ready", device="cpu")
     else:
         task = TranscriptionTask("talk.wav")

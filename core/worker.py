@@ -643,6 +643,9 @@ def _clear_parked_controls() -> None:
         _parked_order.clear()
 
 
+_TRANSITIONS = frozenset({"ready", "done", "live_result", "error", "startup_error", "live_error"})
+
+
 def emit(event: str, **payload: Any) -> None:
     """Write a single JSON event line to stdout.
 
@@ -679,8 +682,8 @@ def emit(event: str, **payload: Any) -> None:
     try:
         with _emit_lock:
             # Native libraries can leave an unterminated line on the merged
-            # pipe. Keep a terminal failure on its own protocol line.
-            if event in {"error", "startup_error", "live_error"} and _stdout_is_process_fd1():
+            # pipe. Start every dispatch or completion on a fresh line.
+            if event in _TRANSITIONS and _stdout_is_process_fd1():
                 line = "\n" + line
             print(line, flush=True)
     except OSError as e:
