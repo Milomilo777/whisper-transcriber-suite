@@ -2900,7 +2900,12 @@ class TranscriptionService:
         active_count = len(self.active_workers())
         idle_count = len(self.idle_workers())
         limit = self.worker_limit()
-        needed = min(len(waiting), limit) - idle_count
+        # A device fallback can lower the limit while extra workers are
+        # still loaded. Limit assignments as well as new processes.
+        waiting = waiting[:max(0, limit - len(occupied))]
+        if not waiting:
+            return
+        needed = len(waiting) - idle_count
         import time as _t
         for _ in range(max(0, needed)):
             if active_count >= limit:
