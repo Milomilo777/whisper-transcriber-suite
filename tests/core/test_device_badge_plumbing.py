@@ -76,6 +76,15 @@ def _settle(app, svc):
         app.after_calls.pop(0)()
 
 
+def test_apple_gpu_is_not_a_cpu_fallback(monkeypatch):
+    app = _FakeApp([_worker(device="mlx")])
+    svc = _svc(app)
+    monkeypatch.setattr(svc, "_maybe_warn_cpu", lambda *a: app.warn_calls.append(True))
+    svc.update_model_state()
+    text, kind = app.badge_calls[-1]
+    assert kind == "gpu" and "MLX" in text and not app.warn_calls
+
+
 def test_gpu_worker_sets_green_badge(monkeypatch):
     app = _FakeApp([_worker(device="cuda", compute_type="float16")])
     svc = _svc(app)

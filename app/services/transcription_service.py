@@ -892,6 +892,12 @@ class TranscriptionService:
             kind = "gpu"
             text = (_("GPU - CUDA {compute_type}", compute_type=compute_type.strip())
                     if compute_type.strip() else _("GPU - CUDA"))
+        elif device == "mlx":
+            kind = "gpu"
+            text = "GPU - MLX"
+        elif device != "cpu":
+            kind = "unknown"
+            text = device.upper()
         # The CPU texts leave the compute type ("int8_float32") to the hover text: on screen
         # it was jargon to most users (screenshot review, 2026-10-21).
         elif downgraded:
@@ -911,7 +917,7 @@ class TranscriptionService:
         # One-time CPU warning: only when on CPU AND either a real downgrade
         # happened OR a GPU tier was detected-but-unusable. Never nag on a
         # genuine CPU-only box (nothing the user can act on).
-        if device != "cuda" and warn:
+        if device == "cpu" and warn:
             self._maybe_warn_cpu(downgraded, chosen)
 
     def _handle_worker_warning(self, worker: dict[str, Any], event: dict[str, Any]) -> None:
