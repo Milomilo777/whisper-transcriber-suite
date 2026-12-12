@@ -21,6 +21,7 @@ def test_explicit_cli_model_is_not_misattributed_to_whisper_cpp(cli, tmp_path, m
     code = cli["run"]("--model", "tiny")
     if code:
         # Refusing an incompatible request before decoding is also safe.
+        assert code == 2 and not cli["saved"] and not cli["calls"]
         assert not used
         return
 

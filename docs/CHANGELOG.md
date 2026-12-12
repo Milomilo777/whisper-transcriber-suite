@@ -35,6 +35,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Quitting just after Cancel keeps files reported by a late worker error in History.
 - Answering a whole-file restart prompt keeps other interrupted time ranges available.
 - A subtitle recovered after a decoding error stays available without marking the recording complete.
+- The command line rejects a model choice that the selected engine would ignore.
 - Transcribing with an independent engine no longer requires a separate Whisper model download.
 - Re-run selected and startup recovery keep separate time ranges of the same recording.
 - If saving a model or engine choice fails, the picker returns to the previous choice and the current worker keeps running.

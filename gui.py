@@ -63,6 +63,11 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     cfg = load_config()
     model_slug = (getattr(args, "model", "") or "").strip()
     if model_slug:
+        backend = str(cfg.get("transcribe_backend") or "faster_whisper").strip().lower()
+        if backend not in ("", "faster_whisper", "mlx_whisper"):
+            print(f"error: {backend} uses its own model. Omit --model or select a Whisper "
+                  "catalog engine in the app.", file=sys.stderr)
+            return 2
         from core.model_manager import catalog_models, catalog_resolve_entry
         entry = catalog_resolve_entry(cfg, model_slug)
         if entry is None:
@@ -407,7 +412,7 @@ def _build_argparser() -> argparse.ArgumentParser:
         help="Whisper model, e.g. tiny, small, medium, large-v3, "
              "large-v3-turbo (default: the app's current model). Downloaded "
              "on first use and saved as the app's model, like picking it in "
-             "the app",
+             "the app. Only for Faster-Whisper and Apple-silicon MLX",
     )
 
     sv = sub.add_parser(
