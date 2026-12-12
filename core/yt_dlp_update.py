@@ -1420,6 +1420,14 @@ def _install_locked(
         have = max(installed_v, bundled_v)
         latest = _tag_version(tag)
         if latest and have and latest <= have:
+            if previous is not None and installed_v:
+                # A successful retry can repair an earlier empty probe even
+                # when the file itself has not changed since startup.
+                with _state_lock:
+                    _record_mac_versions(
+                        state, bundled, bundled_v, folder / previous["dir"] / ONEDIR_EXE, installed_v,
+                    )
+                    _save_state(state)
             return UpdateResult("current", before=have, after=have, completed=True)
         url = (
             f"{RELEASE_DOWNLOADS_URL}download/{tag}/{BOOTSTRAP_ASSET}"
