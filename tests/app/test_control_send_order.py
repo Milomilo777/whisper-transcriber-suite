@@ -168,6 +168,10 @@ def test_delayed_sends_cannot_write_to_a_restarted_worker(monkeypatch):
     assert [json.loads(line) for line in new_stdin.getvalue().splitlines()] == [
         {"action": "resume", "task_id": "h8"},
     ]
+    delivered = service.app.worker_events.get_nowait()
+    assert delivered["event"] == "control_sent" and delivered["action"] == "resume"
+    assert delivered["task_id"] == "h8" and delivered["_token"] == worker["token"]
+    assert service.worker_for_event(delivered) is worker
     while not service.app.worker_events.empty():
         event = service.app.worker_events.get_nowait()
         assert event["task_id"] == "h7" and event["_token"] == "old-token"

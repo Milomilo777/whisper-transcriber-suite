@@ -2638,10 +2638,11 @@ class TranscriptionService:
                 elif event_type == "control_send_failed":
                     task = worker.get("task")
                     states = worker.get("pause_requests", {})
-                    states.pop(event["ticket"], None)
                     if (task is not None and not self._is_stale_task_event(worker, event)
-                            and states and worker.get("pause_task_id") == event.get("task_id")
+                            and worker.get("pause_task_id") == event.get("task_id")
+                            and event["ticket"] in states
                             and task.status in ("running", "paused")):
+                        del states[event["ticket"]]
                         task.paused = states[max(states)]
                         task.status = "paused" if task.paused else "running"
                         app.log(event["message"])
@@ -3316,7 +3317,7 @@ class TranscriptionService:
                     "_worker_id": worker_id, "_pid": getattr(target["process"], "pid", None),
                     "_token": target["token"], "ticket": ticket,
                     "task_id": command.get("task_id"), "action": command["action"],
-                    "message": f"Could not send {command['action']}: {error}",
+                    "message": f"Could not send {command['action']}: {error}" if error else "",
                 })
 
         def _send() -> None:
