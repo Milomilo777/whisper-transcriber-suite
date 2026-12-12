@@ -3350,7 +3350,7 @@ class DownloadService:
                 )
                 written.append(out_path)
                 seen_defaults.add(default_key)
-            except (OSError, _convert.ConvertError) as e:
+            except (OSError, RuntimeError, _convert.ConvertError) as e:
                 failures.append(f"{fmt_lower}: {e}")
                 app.download_events.put(
                     ("log", task, f"Caption conversion to {fmt_lower} failed: {e}")

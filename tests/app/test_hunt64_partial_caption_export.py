@@ -8,28 +8,32 @@ from core import convert
 from tests.core.test_caption_only_shortcut import ROLLING_VTT, _app, _drain, _popen_factory, _svc, _task
 
 
-def test_caption_job_reports_disk_failure_after_writing_srt(tmp_path, monkeypatch):
+@pytest.mark.parametrize("failed, exception", [
+    ("txt", OSError("disk full")),
+    ("smtv_docx", RuntimeError("template unavailable")),
+])
+def test_caption_job_reports_disk_failure_after_writing_srt(tmp_path, monkeypatch, failed, exception):
     raw = tmp_path / "video.en.vtt"
     raw.write_text(ROLLING_VTT, encoding="utf-8")
     calls = _popen_factory(monkeypatch, [f"Writing video subtitles to: {raw}"])
-    app = _app(output_formats=["srt", "txt"])
+    app = _app(output_formats=["srt", failed])
     convert_file = convert.convert_file
 
-    def out_of_space(path, fmt, *args, **kwargs):
-        if fmt == "txt":
-            raise OSError("disk full")
+    def failing_export(path, fmt, *args, **kwargs):
+        if fmt == failed:
+            raise exception
         return convert_file(path, fmt, *args, **kwargs)
 
-    monkeypatch.setattr(convert, "convert_file", out_of_space)
+    monkeypatch.setattr(convert, "convert_file", failing_export)
     _svc(app)._run_caption_only_task(_task(tmp_path))
 
     command, = calls
     assert Path(command[command.index("-o") + 1]).parent.parent == tmp_path
     assert raw.with_suffix(".srt").is_file()
-    assert not raw.with_suffix(".txt").exists()
+    assert not raw.with_suffix("." + convert.output_extension_for(failed)).exists()
     terminal, = [event for event in _drain(app) if event[0] in {"error", "done_full"}]
     assert terminal[0] == "error"
-    assert "txt" in str(terminal[2]).lower()
+    assert failed in str(terminal[2]).lower()
     assert terminal.output_paths == [str(raw.with_suffix(".srt"))]
 
 
@@ -62,3 +66,4 @@ def test_history_lists_all_completed_caption_exports(tmp_path, monkeypatch, fail
     assert saved["output_paths"] == [str(raw.with_suffix(ext)) for ext in ([".srt"] if fail else [".srt", ".txt"])]
     if fail:
         assert "txt" in saved["error"]
+        assert task.transcript_paths == saved["output_paths"]
