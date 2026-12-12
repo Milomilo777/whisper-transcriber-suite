@@ -30,7 +30,10 @@ def hf_repos(root: Path = ROOT) -> dict[str, str]:
     found: dict[str, str] = {}
     for rel in ("core/model_manager.py", "core/language_models.py"):
         text = (root / rel).read_text(encoding="utf-8")
-        for repo in re.findall(r'"hf_repo"\s*:\s*"([^"]+/[^"]+)"', text):
+        # LanguageModel uses a model keyword for both local catalog slugs
+        # and direct repository IDs. Only the latter contain a slash.
+        pattern = r"""(?:["']hf_repo["']\s*:|\bmodel\s*=)\s*["']([\w.-]+/[\w.-]+)["']"""
+        for repo in re.findall(pattern, text):
             found.setdefault(repo, rel)
     worker = (root / "site/try/try-worker.js").read_text(encoding="utf-8")
     for repo in re.findall(r"'([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)'", worker):
