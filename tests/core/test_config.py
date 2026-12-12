@@ -48,6 +48,16 @@ def isolated_dirs(tmp_path, monkeypatch):
     return tmp_path
 
 
+@pytest.mark.parametrize("url", ["", "https://example.invalid/slow-startup"])
+def test_startup_reads_only_the_permitted_cache(isolated_dirs, monkeypatch, url):
+    path = isolated_dirs / "config" / "config.json"
+    path.write_text(json.dumps({"config_url": url}), encoding="utf-8")
+    calls = []
+    monkeypatch.setattr(cfg, "fetch_online_config", lambda address: calls.append(address) or {})
+    cfg.load_cached_config()
+    assert calls == ([""] if url else [])
+
+
 def test_load_returns_defaults_when_missing(isolated_dirs, monkeypatch):
     monkeypatch.setattr(cfg, "_legacy_config_path", lambda: str(isolated_dirs / "no_legacy.json"))
     config = cfg.load_config()

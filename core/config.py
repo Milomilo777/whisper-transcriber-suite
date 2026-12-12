@@ -2228,7 +2228,12 @@ def effective_word_timestamps(config: Mapping[str, Any]) -> bool:
     return bool(config.get("word_timestamps", config.get("word_timestamps_profile_default", False)))
 
 
-def load_config(*, fetch_online: bool = True) -> dict[str, Any]:
+def load_cached_config() -> dict[str, Any]:
+    """Desktop initialization must not wait for an HTTP response."""
+    return load_config(cached_only=True)
+
+
+def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict[str, Any]:
     """Return the effective config from the three merged layers.
 
     Precedence: ``local config.json`` > ``online app config`` > hard-coded
@@ -2285,6 +2290,10 @@ def load_config(*, fetch_online: bool = True) -> dict[str, Any]:
             cached = _ONLINE_MEMO.get(config_url)
         if cached is not None:
             online = cached
+        elif cached_only:
+            # Keep the memo free for the background refresh. An explicitly
+            # blank URL has already disabled both the network and its cache.
+            online = fetch_online_config("")
         else:
             online = fetch_online_config(config_url)
             with _ONLINE_MEMO_LOCK:

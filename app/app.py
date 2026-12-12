@@ -94,7 +94,7 @@ from core._proc import kill_download_tree
 from core.config import (
     LoadedConfig,
     _PROJECT_KEY_RANGES,
-    load_config,
+    load_cached_config as load_config,
     parse_download_rate_limit,
     log_effective_stats_url,
     save_config,
@@ -1546,7 +1546,8 @@ class App(tk.Tk):
         # Restore the user's saved window geometry if any; falls back
         # to a sensible default. _save_window_geometry persists it on
         # the WM_DELETE_WINDOW exit path.
-        saved_geom = load_config().get("window_geometry") or ""
+        startup_config = load_config()
+        saved_geom = startup_config.get("window_geometry") or ""
         # "960x640..." was the old fixed default, not a size the user chose;
         # the tabs have outgrown it (labels were truncated, lists cut off),
         # so treat it like "no saved size" and fit the screen instead.
@@ -1606,7 +1607,7 @@ class App(tk.Tk):
         # before this queue existed -> AttributeError in that thread and
         # the result silently lost.
         self._main_thread_calls: Queue = Queue(maxsize=2000)
-        self.app_config = load_config()
+        self.app_config = startup_config
         # Work offline, held in memory from here on (before the crash
         # reporter and the launch ping, which both ask it).
         offline.set_offline(offline.flag_from(self.app_config))
@@ -1813,6 +1814,7 @@ class App(tk.Tk):
 
         self.after(100, self._on_start)
         self.after(300, self.loop)
+        self.after(1200, self._refresh_online_config)
 
         # GitHub update check (on by default). Fired ~4 s after launch
         # so it never competes with first-paint / model-setup work. The
@@ -1829,6 +1831,17 @@ class App(tk.Tk):
         self.after(6000, self._refresh_yt_dlp_versions)
 
         self._start_optional_telemetry()
+
+    def _refresh_online_config(self) -> None:
+        """Warm the cache without replacing choices already edited in this window."""
+        if self._closing or not self.app_config.get("config_url") or offline.is_offline():
+            return
+        from core import config
+        from core._threads import safe_thread
+        try:
+            safe_thread(config.load_config, name="settings-refresh")
+        except (RuntimeError, OSError):
+            logger.debug("Settings refresh could not start", exc_info=True)
 
     def _start_optional_telemetry(self) -> None:
         """Start configured optional senders after application initialization."""
