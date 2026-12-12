@@ -61,6 +61,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - View, export and burn actions no longer substitute an older transcript when a rerun lacks the requested file.
 - Transcribing a short clip no longer hides saved progress for the full recording after a restart.
 - A stopped transcription can no longer show another window's short clip as the finished recording.
+- Repair an empty model file when you accept the download offer.
 - Count completed Gemini chunks in local usage even if a later chunk fails.
 - Stop sending empty cloud requests when a selected clip ends beyond the recording.
 - Omit empty timestamps and formatting from silent Gemini passages.

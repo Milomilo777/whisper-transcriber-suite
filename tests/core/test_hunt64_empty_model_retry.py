@@ -12,6 +12,7 @@ def test_pinned_download_repairs_empty_weights(tmp_path, monkeypatch):
     weights = tmp_path / "model.bin"
     weights.touch()
     assert not model_weights_present(tmp_path)
+    assert md.downloaded_bytes(tmp_path, manifest) == 2  # config.json only
     monkeypatch.setattr(md, "load_manifest", lambda: {REPO: manifest})
     with Server() as server:
         local = downloader(server.url)

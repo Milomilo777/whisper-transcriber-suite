@@ -157,8 +157,27 @@ def model_complete(folder: Path, entry: ManifestEntry) -> bool:
     """Weights install last; older installs need not match today's file list."""
     if any((folder / (name + ".part")).exists() for name in entry.files):
         return False
-    return (mm.model_weights_present(folder)
-            or all((folder / name).is_file() for name in entry.files))
+    if "model.bin" in entry.files:
+        return mm.model_weights_present(folder)
+    return all((folder / name).is_file() for name in entry.files)
+
+
+def _installed_file(path: Path) -> bool:
+    return path.is_file() and (path.name != "model.bin" or path.stat().st_size > 0)
+
+
+def _retire_empty_weights(path: Path) -> None:
+    # Move the placeholder before downloading. A restore that wins the
+    # race to this name must survive both this step and final publication.
+    def move_empty(source: Path, saved: Path) -> None:
+        os.rename(source, saved)
+        info = saved.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_size:
+            _publish_model_file(saved, source)
+            raise FileExistsError(source)
+
+    with verified.retire_part(path, verified.partial_fingerprint(path), rename=move_empty):
+        pass
 
 
 def downloaded_bytes(folder: Path, entry: ManifestEntry) -> int:
@@ -167,7 +186,7 @@ def downloaded_bytes(folder: Path, entry: ManifestEntry) -> int:
     for name, info in entry.files.items():
         final = folder / name
         try:
-            if final.is_file():
+            if _installed_file(final):
                 # Existing finals are reused even if they are an older revision.
                 total += info.size
                 continue
@@ -175,7 +194,7 @@ def downloaded_bytes(folder: Path, entry: ManifestEntry) -> int:
             partial = verified.part_stat(_FRESH_PARTS.get(part.absolute(), part))
             if partial is None:
                 # A concurrent promotion can move the part after the first check.
-                if final.is_file():
+                if _installed_file(final):
                     total += info.size
             elif partial.st_size <= info.size:
                 total += partial.st_size
@@ -780,7 +799,9 @@ class ModelDownloader:
             if final.exists():
                 if not final.is_file():
                     raise mm.ModelDestinationNotWritable(folder)
-                continue
+                if _installed_file(final):
+                    continue
+                _retire_empty_weights(final)
             verified.sweep_fresh_parts(part, lock_name=_DOWNLOAD_LOCK_NAME)
             part_info = verified.part_stat(part, recover=True)
             have = part_info.st_size if part_info is not None else 0
