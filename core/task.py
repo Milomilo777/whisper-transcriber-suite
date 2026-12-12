@@ -81,6 +81,7 @@ class TranscriptionTask:
         self.resume_offer_token: str = ""
         # Progress observed before this run's first write (receipt or legacy digest).
         self.checkpoint_guard: tuple[str, bytes] | None = None
+        self.keep_previous_checkpoint = False
         self.preserve_existing_run: bool = False
         self.checked_output_template: str | None = None
         # Consecutive failed checkpoint writes in this run (reset by a

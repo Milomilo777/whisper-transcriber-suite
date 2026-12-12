@@ -1627,12 +1627,13 @@ def _protect_existing_checkpoint(
     check, so this runs at the start of every fresh route. Only the media
     identity is judged: a checkpoint that is unreadable or not verified to
     belong to the media now at the path is kept aside (with its text copy);
-    one for the same unchanged media stays and is regenerated as before, also
-    when only the backend, model or settings differ. Clipped runs never touch
+    one for the same unchanged media stays until the first successful save,
+    which keeps an independent copy before replacing it. Clipped runs never touch
     the checkpoint and are skipped. A failure to keep it aside propagates and
     stops the task.
     """
     task.checkpoint_guard = ("", b"")
+    task.keep_previous_checkpoint = False
     if _clip_timestamps_arg(task) is not None or getattr(task, "retry_output_id", ""):
         return
     if not _checkpoint.has_checkpoint(task.file_path):
@@ -1649,6 +1650,7 @@ def _protect_existing_checkpoint(
     else:
         reason = _checkpoint.media_identity_problem(data) or _checkpoint_track_problem(task, data)
         if not reason:
+            task.keep_previous_checkpoint = True
             return
     kept = _keep_checkpoint_aside(task, reason, log_cb)
     log(
@@ -1793,6 +1795,7 @@ def _write_periodic_checkpoint(
             resume_id=resume_id,
             owner_run_id=getattr(task, "run_id", ""),
             protect_foreign=guard is not None or _preserves_earlier_run(task),
+            keep_previous=getattr(task, "keep_previous_checkpoint", False),
             requested_language=getattr(task, "language", None) or "",
             expected_resume_id=receipt,
             expected_legacy=legacy if not receipt else b"",
@@ -1803,6 +1806,7 @@ def _write_periodic_checkpoint(
         # reading the new file may suppress a UI offer but must never make
         # the next write expect the predecessor we just replaced.
         task.published_checkpoint_id = published[0] if published else ""
+        task.keep_previous_checkpoint = False
         task.checkpoint_guard = ("", b"")
         # A source without a file ID is saved with only the run owner.
         # Never offer a generated receipt that the writer did not persist.

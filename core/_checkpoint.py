@@ -779,6 +779,7 @@ def write_checkpoint(
     allow_missing: bool = False,
     owner_run_id: str = "",
     protect_foreign: bool = False,
+    keep_previous: bool = False,
     published_receipts: list[str] | None = None,
     source_identity: os.stat_result | None | Literal["auto"] = "auto",
 ) -> Path:
@@ -897,6 +898,15 @@ def write_checkpoint(
                     pass
                 else:
                     raise OSError("Another run created a checkpoint for this file.")
+            if keep_previous and (expected_resume_id or expected_legacy):
+                # The receipt proves which bytes were seen. A fresh run has
+                # not consumed those words, so preserve them independently.
+                why = OSError("a new transcription is saving its first checkpoint")
+                copy, created = _copy_aside(path, why)
+                if copy is None:
+                    raise CheckpointNotKeptError("The previous checkpoint could not be verified.")
+                if created:
+                    _write_recovery_sidecar(copy, abs_path, str(why))
             while True:
                 try:
                     os.replace(tmp, path)

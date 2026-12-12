@@ -65,6 +65,26 @@ def test_selected_resume_advances_even_if_receipt_probe_fails(endpoint_case, mon
     assert cp.has_checkpoint(resumed.file_path) == competing
 
 
+@pytest.mark.parametrize("complete", [True, False])
+def test_fresh_write_preserves_the_foreign_transcript(endpoint_case, complete):
+    first, second = output_task(endpoint_case), output_task(endpoint_case)
+    first.whisper_task = "translate"
+    _save(first, "finished elsewhere", complete=complete)
+    path = cp.checkpoint_path(first.file_path)
+    original = path.read_bytes()
+    tr._protect_existing_checkpoint(second, None)
+    assert path.read_bytes() == original
+    _save(second, "new partial")
+    assert cp.load_owned_checkpoint(second.file_path, second.run_id)
+    _save(second, "final", complete=True)
+    tr._clear_finished_checkpoint(second)
+    assert not path.exists()
+    kept, = [
+        p for p in path.parent.glob(f"{path.name}.unverified-*") if p.read_bytes() == original
+    ]
+    assert "finished elsewhere" in cp.recovery_text_path(kept).read_text(encoding="utf-8")
+
+
 @pytest.mark.parametrize("prior", [False, True])
 def test_late_periodic_write_cannot_replace_a_concurrent_run(endpoint_case, prior):
     first, second = output_task(endpoint_case), output_task(endpoint_case)
