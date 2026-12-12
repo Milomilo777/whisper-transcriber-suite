@@ -1831,9 +1831,20 @@ class TranscriptionService:
                 except OSError:
                     return False  # a missing file: the set is not complete
             if derived:
+                from core.paths import output_claim_path
+
+                # An exclusive copy can be visible before the last byte.
+                # A crash during publication leaves its reservation intact.
+                for path in paths:
+                    try:
+                        os.lstat(output_claim_path(path))
+                    except FileNotFoundError:
+                        continue
+                    return False
                 history = getattr(self.app, "history", None)
                 row_id = getattr(task, "history_id", 0)
-                if history is not None and row_id and not history.can_infer_outputs(row_id, paths, previous or ()):
+                check = getattr(history, "can_infer_outputs", None)
+                if row_id and callable(check) and not check(row_id, paths, previous or ()):
                     return False
                 # finish_task's own fallback derives names from the CONFIG formats only; hand it
                 # the files this task really wrote so history records all of them.
@@ -2720,7 +2731,11 @@ class TranscriptionService:
                             # wrote its files before dying (e.g. crash after writing outputs
                             # but before emitting 'done'). If so, treat it as a success so 
                             # the work isn't discarded.
-                            if getattr(worker["task"], "status", None) == "running" and self._are_outputs_complete(worker["task"]):
+                            lost = worker["task"]
+                            identifiable = getattr(lost, "output_paths", None) or (
+                                getattr(app, "history", None) is not None and getattr(lost, "history_id", 0)
+                            )
+                            if identifiable and getattr(lost, "status", None) == "running" and self._are_outputs_complete(lost):
                                 worker["task"].status = "finished"
                                 note = f"Worker exited with code {event.get('return_code')} after writing all outputs"
                                 worker["task"].recovery_note = note

@@ -145,6 +145,15 @@ def same_file(a: str, b: str, *, protect_existing: bool = False) -> bool:
     return path_key(a) == path_key(b)
 
 
+def output_claim_path(path: str) -> str:
+    """The writer keeps this reservation until the complete set is published."""
+    import hashlib
+
+    name = os.path.normcase(os.path.basename(path))
+    key = hashlib.blake2b(os.fsencode(name), digest_size=16).hexdigest()
+    return os.path.join(os.path.dirname(path), f".wts-{key}.claim")
+
+
 def windows_io_path(path: str) -> str:
     """Use an extended path for long Windows file operations only.
 

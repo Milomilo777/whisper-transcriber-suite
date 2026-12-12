@@ -2119,11 +2119,8 @@ def _keep_output_recovery(
 
 def _output_claim_path(path: str) -> str:
     """Reserve a name without leaving a public file to replace or unlink."""
-    import hashlib
-
-    name = os.path.normcase(os.path.basename(path))
-    key = hashlib.blake2b(os.fsencode(name), digest_size=16).hexdigest()
-    return os.path.join(os.path.dirname(path), f".wts-{key}.claim")
+    from .paths import output_claim_path
+    return output_claim_path(path)
 
 
 def _write_outputs_impl(

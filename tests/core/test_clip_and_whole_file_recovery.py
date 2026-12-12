@@ -50,6 +50,34 @@ def test_killed_worker_cannot_claim_a_second_windows_finished_clip(endpoint_case
         assert whole.resume_checkpoint_id == receipt
 
 
+def test_worker_exit_without_history_does_not_promote_a_second_windows_clip(endpoint_case, monkeypatch, tmp_path):
+    worker = output_task(endpoint_case)
+    receipt = _save(worker)
+    whole = _app_task(endpoint_case, worker.run_id)
+    whole._pre_dispatch_outputs = ()
+    with HistoryDB(tmp_path / "other.db") as other:
+        _finish_clip(endpoint_case, other, monkeypatch)
+    _kill(monkeypatch, whole, history=None, note_job_success=Mock(), offer_first_file_result=Mock())
+    assert whole.status == "error" and whole.resume_checkpoint_id == receipt
+    assert not whole.output_paths
+
+
+def test_held_output_claim_is_not_a_finished_copy(tmp_path):
+    from pathlib import Path
+
+    source = tmp_path / "talk.wav"
+    source.touch()
+    task = _app_task(SimpleNamespace(audio=source), "0123456789abcdef")
+    task.output_formats = ["json"]
+    output = source.with_suffix(".json")
+    output.write_bytes(b'[{"text": "unfinished')
+    Path(tr._output_claim_path(str(output))).touch()
+    with HistoryDB(tmp_path / "history.db") as db:
+        task.history_id = db.insert_transcription(str(source))
+        assert not TranscriptionService(_app(history=db))._are_outputs_complete(task)
+    assert task.output_paths is None
+
+
 def test_inference_excludes_an_earlier_still_running_writer_but_accepts_reported_files(tmp_path):
     source = tmp_path / "talk.wav"
     source.touch()
