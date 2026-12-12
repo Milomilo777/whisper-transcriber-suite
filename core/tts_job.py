@@ -127,7 +127,7 @@ _LEADING_VOWELS = frozenset("\u0e40\u0e41\u0e42\u0e43\u0e44\u0ec0\u0ec1\u0ec2\u0
 _FOLLOWING_VOWELS = frozenset("\u0e30\u0e32\u0e33\u0e45\u0eb0\u0eb2\u0eb3")
 
 
-def _hard_cut(rest: str, lead: int, limit: int) -> int:
+def _hard_cut(rest: str, lead: int, limit: int, *, legacy: bool = False) -> int:
     """The last position in (lead, limit] to cut a run with no space at.
 
     Thai and Lao are written without spaces between words, so the best cut
@@ -136,15 +136,19 @@ def _hard_cut(rest: str, lead: int, limit: int) -> int:
     syllable; then one that at least starts no piece with a mark; else
     *limit* (nothing but marks).
     """
+    def adjacent(ch: str) -> bool:
+        return ch.isdecimal() or ch in "_.,:+/-" or (ch.isascii() and ch.isalpha())
+
     def clean(i: int) -> bool:
         # A per-piece number reader needs the whole amount, including
         # context that distinguishes a decimal, a sign or an identifier.
         left, right = rest[i - 1], rest[i]
-        if ((left.isdecimal() and (right.isdecimal() or right in "_.,:+/-"
-                                   or (right.isascii() and right.isalpha())))
-                or (right.isdecimal() and (left in "_.,:+/-"
-                                           or (left.isascii() and left.isalpha())))):
-            return False
+        if not legacy:
+            if ((left.isdecimal() and adjacent(right))
+                    or (right.isdecimal() and adjacent(left))
+                    or (left in ".," and i >= 2 and rest[i - 2].isdecimal()
+                        and right.isascii() and (right.isalnum() or right == "_"))):
+                return False
         return (not _continues_cluster(rest[i]) and rest[i] not in _FOLLOWING_VOWELS
                 and not _joins_next(rest[i - 1]) and not _flag_second_half[i - lead])
 
@@ -173,7 +177,7 @@ def _hard_cut(rest: str, lead: int, limit: int) -> int:
     return limit
 
 
-def _split_long(seg: str, max_chars: int) -> "list[str]":
+def _split_long(seg: str, max_chars: int, *, legacy: bool = False) -> "list[str]":
     """Cut one over-long segment after clause punctuation, else after a
     space, else (no space at all) at *max_chars* without splitting a
     character from its marks."""
@@ -191,7 +195,7 @@ def _split_long(seg: str, max_chars: int) -> "list[str]":
                     cut = j
                     break
         if not cut:
-            cut = _hard_cut(rest, lead, limit)
+            cut = _hard_cut(rest, lead, limit, legacy=legacy)
         while cut < len(rest) and rest[cut].isspace():
             cut += 1  # spaces stay with the piece before them
         out.append(rest[:cut])
@@ -201,7 +205,7 @@ def _split_long(seg: str, max_chars: int) -> "list[str]":
     return out
 
 
-def split_text(text: str, max_chars: int) -> "list[str]":
+def split_text(text: str, max_chars: int, *, legacy: bool = False) -> "list[str]":
     """Split *text* into pieces of at most *max_chars* characters each
     (outer spaces not counted), cut at sentence ends where possible.
 
@@ -213,7 +217,7 @@ def split_text(text: str, max_chars: int) -> "list[str]":
         raise ValueError("max_chars must be at least 1")
     parts: list[str] = []
     for seg in _segments(text):
-        parts.extend(_split_long(seg, max_chars))
+        parts.extend(_split_long(seg, max_chars, legacy=legacy))
     pieces: list[str] = []
     cur = ""
     for part in parts:
@@ -392,19 +396,13 @@ class Job:
         self.key = key
         self.reference_hashes = reference_hashes
         self.engine = engine
-        self.pieces = list(pieces)
-        #: Pieces with no letter or digit (scene breaks): never sent to the
-        #: engine, which would fail on them, and left out of the join.
-        self.silent = frozenset(i for i, p in enumerate(self.pieces) if not has_speech(p))
-        if len(self.silent) == len(self.pieces):
-            raise ValueError("The text has nothing to speak (no letters or digits).")
+        self._new_pieces = list(pieces)
+        self._set_pieces(self._new_pieces)
         self.folder = Path(root) / f"job-{key[:16]}"
         self.parts_dir = self.folder / PARTS_DIR
         self.progress_path = self.parts_dir / PROGRESS_FILE
         self.output_path = self.folder / OUTPUT_FILE
         self.finished_path = self.folder / FINISHED_FILE
-        self.units = [0.0 if i in self.silent else tts_plan.speech_units(p)
-                      for i, p in enumerate(self.pieces)]
         self.done: dict[int, PieceDone] = {}
         #: True when an earlier run already joined and checked output.wav.
         self.finished = False
@@ -448,16 +446,42 @@ class Job:
         return self.parts_dir / f"piece-{index + 1:04d}.wav"
 
     def _reload(self) -> None:
+        if self.pieces is not self._new_pieces:
+            self._set_pieces(self._new_pieces)
         self.read_error = None
         self._revision = ""
         self.done.clear()
         self.finished = False
         self.finished_audio_seconds = 0.0
         if not self._load_finished():
+            if self.pieces is not self._new_pieces:
+                self._set_pieces(self._new_pieces)
             self._load()
 
     def _piece_hashes(self) -> "list[str]":
         return [_text_hash(p) for p in self.pieces]
+
+    def _set_pieces(self, pieces: list[str]) -> None:
+        self.pieces = pieces
+        # Scene breaks produce no audio and are left out of the join.
+        self.silent = frozenset(i for i, p in enumerate(pieces) if not has_speech(p))
+        if len(self.silent) == len(pieces):
+            raise ValueError("The text has nothing to speak (no letters or digits).")
+        self.units = [0.0 if i in self.silent else tts_plan.speech_units(p)
+                      for i, p in enumerate(pieces)]
+
+    def _matches_split(self, hashes: object) -> bool:
+        if hashes == self._piece_hashes():
+            return True
+        # A job saved before numeric boundaries were protected still owns
+        # its pieces. Accept only a complete match to that exact old split.
+        if self.engine not in PIECE_CHARS:
+            return False
+        old = split_text("".join(self._new_pieces), PIECE_CHARS[self.engine], legacy=True)
+        if hashes != [_text_hash(p) for p in old]:
+            return False
+        self._set_pieces(old)
+        return True
 
     def _load_finished(self) -> bool:
         """True (and :attr:`finished` set) when an earlier run joined this
@@ -472,7 +496,7 @@ class Job:
         try:
             ok = (isinstance(data, dict) and data.get("version") == _PROGRESS_VERSION
                   and data.get("key") == self.key
-                  and data.get("pieces") == self._piece_hashes()
+                  and self._matches_split(data.get("pieces"))
                   and _wav_complete(self.output_path, int(data["frames"]), data.get("sha256", "")))
             seconds = float(data["audio_seconds"]) if ok else 0.0
         except (KeyError, TypeError, ValueError):
@@ -496,7 +520,7 @@ class Job:
             return
         if (not isinstance(data, dict) or data.get("version") != _PROGRESS_VERSION
                 or data.get("key") != self.key
-                or data.get("pieces") != self._piece_hashes()):
+                or not self._matches_split(data.get("pieces"))):
             return
         done = data.get("done")
         if not isinstance(done, dict):
@@ -593,6 +617,7 @@ class Job:
             self.done.clear()
             self._revision = ""
             self.finished = False
+            self._set_pieces(self._new_pieces)
 
     def reuse_finished(self) -> None:
         """Check the offered recording again and renew its scratch retention."""
