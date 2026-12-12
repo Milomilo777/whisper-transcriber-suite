@@ -40,3 +40,25 @@ def test_save_and_download_is_disabled_for_installed_model():
     )
     advanced.AdvancedDialog._sync_model_picker_engine_state(dialog)
     dialog._download_button.configure.assert_called_once_with(state="disabled")
+
+
+def test_offline_save_precedes_restart_and_suppresses_download(tmp_path, monkeypatch):
+    monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path))
+    cfg = config.load_config(fetch_online=False)
+    cfg["work_offline"] = False
+    app = _fake_app(cfg)
+    app.transcription_service.restart_when_idle = Mock()
+    app.after = Mock()
+    events = []
+    app._sync_offline_menu = lambda: events.append(("offline", cfg["work_offline"]))
+    dialog = _fake_dialog(
+        app, _model_display=_V("Medium"), _model_label_to_slug={"Medium": "medium"},
+        _model_downloaded=lambda slug: False, _work_offline=_V(True),
+        _ui_language_display=_V("Deutsch"), _ui_language_value=lambda name: "de",
+        _notify_ui_language_restart=lambda value: events.append(("restart", value)),
+        grab_release=Mock(), destroy=Mock(),
+    )
+    advanced.AdvancedDialog._download_selected_model(dialog)
+    assert events == [("offline", True), ("restart", "de")]
+    app.after.assert_not_called()
+    assert config.load_config(fetch_online=False)["work_offline"]

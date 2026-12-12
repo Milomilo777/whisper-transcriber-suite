@@ -2736,6 +2736,14 @@ class AdvancedDialog(tk.Toplevel):
                 parent=self,
             )
             return
+        # A restart question or another modal can run scheduled downloads
+        # before the caller's wait_window returns. Apply the saved switch now.
+        sync_offline = getattr(self.app, "_sync_offline_menu", None)
+        if callable(sync_offline):
+            sync_offline()
+        if download and offline.flag_from(cfg):
+            download = False
+            self.app.log(offline.message("downloading the model"))
         from app.dialogs.transcript_viewer import refresh_ai_status
         refresh_ai_status(self.app)
         if turned_stats_off:
@@ -2839,8 +2847,16 @@ class AdvancedDialog(tk.Toplevel):
         self._teardown_mousewheel()
         self.destroy()
         if download:
-            # Force the modal even if another model was already ready.
-            self.app.after(0, lambda: self.app.download_model_now())
+            def download_then_offer_restart() -> None:
+                if getattr(self.app, "_closing", False):
+                    return
+                if not offline.is_offline():
+                    self.app.download_model_now()
+                if ui_language_changed and not getattr(self.app, "_closing", False):
+                    self._notify_ui_language_restart(str(cfg["ui_language"]))
+
+            self.app.after(0, download_then_offer_restart)
+            return
         # After the dialog is gone: "Restart now" closes the whole app.
         if ui_language_changed:
             self._notify_ui_language_restart(str(cfg["ui_language"]))
