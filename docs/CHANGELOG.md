@@ -305,6 +305,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Avoid starting a cloud request after Stop during audio preparation.
 - Keep model files restored from backup while a download is running.
 - Stop cloud transcription and keep earlier text if the recording changes between chunks.
+- Preserve the settings backup if another program temporarily locks it during recovery.
 - Keep settings repaired in another editor while the app is copying a damaged profile.
 - Stop adding files from the old watched folder when watching is disabled or switched to another folder.
 - Apply changed cloud settings and the selected NVIDIA model to the next recording, even when the engine stays the same.

@@ -1896,6 +1896,10 @@ def _recover_locked(path: str) -> tuple[str, dict[str, Any] | None, bool]:
     corrupt = path + ".corrupt"
     # A short retry: a sharing blip must not cost the backup.
     bak_status, bak = _read_config_file(path + ".bak", retry_seconds=0.3)
+    if bak_status == "unreadable" and (status != "missing" or os.path.exists(corrupt)):
+        # Leave recovery pending. Otherwise a save of defaults could rotate
+        # over the last usable profile before the next launch can retry.
+        return "unreadable", None, True
     usable_bak = bak if bak_status == "ok" and bak is not None else None
     if status == "missing":
         if not os.path.exists(corrupt):
