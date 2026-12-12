@@ -525,7 +525,10 @@ class FormatService:
                 )
                 if label not in app.video_format_map:
                     video_values.append(label)
-                    app.video_format_map[label] = {"kind": "format_id", "format_id": format_id}
+                    app.video_format_map[label] = {
+                        "kind": "format_id", "format_id": format_id,
+                        "has_audio": acodec != "none" if acodec else None,
+                    }
 
         app.audio_format_combo["values"] = audio_values
         app.video_format_combo["values"] = video_values

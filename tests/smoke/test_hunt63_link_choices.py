@@ -47,6 +47,51 @@ def replay(tmp_path, monkeypatch):
     return service, task, info, offline
 
 
+def _selection(replay, *, audio_id=None):
+    service, task, info, offline = replay
+    field = SimpleNamespace(set=lambda _: None)
+    app = SimpleNamespace(
+        download_url_var=SimpleNamespace(get=lambda: task.url),
+        audio_format_combo={}, video_format_combo={}, audio_format_var=field,
+        video_format_var=field, format_status_var=field, update_download_mode=lambda: None,
+        update_caption_shortcut_state=lambda: None,
+    )
+    FormatService(app)._handle_event("formats", task.url, info)
+    task.format_info["audio"] = next(
+        a for a in app.audio_format_map.values() if a.get("format_id") == audio_id
+    )
+    if task.format_info["mode"] != "Audio":
+        task.format_info["video"] = next(
+            v for v in app.video_format_map.values() if v.get("format_id") == "18"
+        )
+    args = offline(service.build_download_command(task))
+    return subprocess.run(
+        [*args, "--simulate", "--print", "%(format_id)s"], capture_output=True,
+        text=True, encoding="utf-8", timeout=60,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+
+
+def test_chosen_muxed_quality_survives_without_separate_audio(replay):
+    _, _, info, _ = replay
+    info["formats"].append(dict(info["formats"][0], format_id="22", height=720,
+                                url="http://127.0.0.1:1/hd.mp4"))
+    result = _selection(replay)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "18"
+
+
+def test_chosen_audio_survives_muxed_video_selection(replay):
+    _, _, info, _ = replay
+    info["formats"].append(dict(
+        format_id="140", url="http://127.0.0.1:1/en.m4a", ext="m4a",
+        acodec="mp4a.40.2", vcodec="none", language="en",
+    ))
+    result = _selection(replay, audio_id="140")
+    assert result.returncode == 0, result.stderr
+    assert set(result.stdout.strip().split("+")) == {"18", "140"}
+
+
 def _caption_result(replay, monkeypatch):
     service, task, info, offline = replay
     task.format_info = {"mode": "Captions", "output": ""}

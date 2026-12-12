@@ -744,7 +744,31 @@ def build_download_command(
         else:
             audio_selector = audio["format_id"]
 
-        format_selector = f"({video_selector})+({audio_selector})/best"
+        auto_video = video["kind"] == "best_video"
+        auto_audio = audio["kind"] == "best_audio"
+        if not auto_video and video["kind"] == "format_id":
+            video_selector += "[vcodec!=none]"
+        if auto_video and auto_audio:
+            format_selector = f"({video_selector})+({audio_selector})/best"
+        elif auto_audio:
+            # A combined quality is already complete. If stream metadata
+            # was unavailable, let the fresh lookup decide for this ID only.
+            combined = f"{video_selector}[acodec!=none]"
+            separate = f"({video_selector}[acodec=none])+({audio_selector})"
+            if video.get("has_audio") is True:
+                format_selector = combined
+            elif video.get("has_audio") is False:
+                format_selector = separate
+            else:
+                format_selector = f"{combined}/{separate}"
+        else:
+            if audio["kind"] == "format_id":
+                audio_selector += "[vcodec=none]"
+            format_selector = f"({video_selector})+({audio_selector})"
+            # Otherwise a combined video silently displaces the requested
+            # audio. Keep both inputs, then exclude the picture's own audio.
+            command.extend(["--audio-multistreams", "--postprocessor-args",
+                            "Merger+ffmpeg_o:-map -0:a?"])
 
         command.extend([
             "-f",

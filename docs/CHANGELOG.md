@@ -196,6 +196,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Save a download and its subtitles under a new name if another recording arrives during caption lookup.
 - Keep the transcribed soundtrack in subtitled downloads even when another dub has more channels.
 - Keep finished audio files when a later playlist item fails or is cancelled.
+- Keep the selected video quality and soundtrack when the picture already includes audio.
 
 ## [2.5.1] - 2026-12-07
 

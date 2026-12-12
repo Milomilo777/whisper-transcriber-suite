@@ -147,13 +147,35 @@ def test_build_download_command_groups_video_audio_selectors_webm():
 
 
 def test_build_download_command_groups_specific_format_ids():
-    """Explicit per-stream format ids must still be grouped so the
-    trailing '/best' fallback can't silently drop the audio stream."""
+    """Explicit ids must be grouped and never fall back to an unrelated stream."""
     task = _task(output="mp4", audio_kind="specific", audio_id="251",
                  video_kind="specific", video_id="137")
     cmd = build_download_command(task, yt_dlp_path="ytdlp", bin_path="bin")
     f = cmd[cmd.index("-f") + 1]
-    assert f == "(137)+(251)/best"
+    assert f == "(137)+(251)"
+
+
+def test_muxed_choice_maps_only_the_requested_soundtrack():
+    task = _task(audio_kind="format_id", video_kind="format_id", video_id="18")
+    task.format_info["video"]["has_audio"] = True
+    cmd = build_download_command(task, yt_dlp_path="yt-dlp", bin_path="")
+    assert cmd[cmd.index("-f") + 1] == "(18[vcodec!=none])+(140[vcodec=none])"
+    assert "--audio-multistreams" in cmd
+    assert "Merger+ffmpeg_o:-map -0:a?" in cmd
+
+
+def test_fixed_audio_with_automatic_picture_has_no_unrestricted_fallback():
+    cmd = build_download_command(_task(audio_kind="format_id"), yt_dlp_path="yt-dlp", bin_path="")
+    assert cmd[cmd.index("-f") + 1].endswith("+(140[vcodec=none])")
+    assert "--audio-multistreams" in cmd
+
+
+def test_video_only_quality_cannot_fall_back_to_another_quality():
+    task = _task(video_kind="format_id")
+    task.format_info["video"]["has_audio"] = False
+    cmd = build_download_command(task, yt_dlp_path="yt-dlp", bin_path="")
+    assert cmd[cmd.index("-f") + 1].startswith("(137[vcodec!=none][acodec=none])+")
+    assert not cmd[cmd.index("-f") + 1].endswith("/best")
 
 
 # --- browser-cookie support (yt-dlp --cookies-from-browser) -----------------
