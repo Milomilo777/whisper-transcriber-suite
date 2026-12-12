@@ -582,13 +582,13 @@ def test_download_button_fetches_the_selected_model(app, root, monkeypatch, tmp_
 
 
 def test_prepare_live_model_uses_main_model_on_gpu(built, monkeypatch):
-    monkeypatch.setattr("core.hardware.detect_device_for", lambda cfg: ("cuda", "float16"))
+    monkeypatch.setattr(live_tab, "_live_device", lambda cfg: "cuda")
     built.app_config["live_model"] = "auto"
     assert live_tab._prepare_live_model(built, "fa") is None
 
 
 def test_prepare_live_model_falls_back_when_download_fails(built, monkeypatch, tmp_path):
-    monkeypatch.setattr("core.hardware.detect_device_for", lambda cfg: ("cpu", "int8"))
+    monkeypatch.setattr(live_tab, "_live_device", lambda cfg: "cpu")
 
     def boom(cfg, *a, **kw):
         raise OSError("offline")
@@ -1059,7 +1059,7 @@ def ask(built, monkeypatch):
     """Answer the English-only dialog with ``ask.answer``; record each prompt."""
     from app.dialogs import english_only_model as dlg
 
-    monkeypatch.setattr("core.hardware.detect_device_for", lambda config: ("cpu", "int8"))
+    monkeypatch.setattr(live_tab, "_live_device", lambda config: "cpu")
     monkeypatch.setattr("core.config.save_config", lambda cfg: None)
     prompts: list = []
 
@@ -1240,9 +1240,9 @@ def test_live_language_callback_returns_during_device_probe(built, ask, root, mo
         entered.set()
         if threading.current_thread() is not threading.main_thread():
             release.wait(5)
-        return "cuda", "float16"
+        return "cuda"
 
-    monkeypatch.setattr("core.hardware.detect_device_for", device)
+    monkeypatch.setattr(live_tab, "_live_device", device)
     try:
         built.live_lang_combo.event_generate("<<ComboboxSelected>>")
         root.update()

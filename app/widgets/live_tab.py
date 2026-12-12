@@ -364,10 +364,10 @@ def _on_live_model_selected(app: Any) -> None:
 
 def _live_device(config: dict[str, Any]) -> str:
     try:
-        from core.hardware import detect_device_for
+        from core.hardware_probe import query
 
-        device, _ct = detect_device_for(config)
-        return str(device or "cpu")
+        request = {key: config.get(key) for key in ("device", "compute_type")}
+        return str(query("device", request=request).get("device") or "cpu")
     except Exception:  # noqa: BLE001
         return "cpu"
 

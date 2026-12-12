@@ -121,10 +121,20 @@ def test_live_detects_alternate_model_change(monkeypatch, engine, key):
         live_model.prepare_worker_model(config)
 
 
+def test_live_probe_only_sends_device_choices_to_the_child(monkeypatch):
+    from core import hardware_probe
+
+    query = Mock(return_value={"device": "cuda"})
+    monkeypatch.setattr(hardware_probe, "query", query)
+    monkeypatch.setattr(hardware, "detect_device_for", lambda cfg: pytest.fail("native desktop probe"))
+    assert live_tab._live_device({"device": "auto", "compute_type": "int8", "other": 1}) == "cuda"
+    query.assert_called_once_with("device", request={"device": "auto", "compute_type": "int8"})
+
+
 def test_live_device_change_cannot_bypass_language_check(monkeypatch):
     app = SimpleNamespace(app_config={"live_model": "auto", "whisper_model": "tiny.en"})
     assert live_tab._english_only_slug(app, "fr", "cpu") is None
-    monkeypatch.setattr(hardware, "detect_device_for", lambda config: ("cuda", "float16"))
+    monkeypatch.setattr(live_tab, "_live_device", lambda config: "cuda")
     with pytest.raises(RuntimeError, match="Live model"):
         live_tab._prepare_live_model(app, "fr")
     app._live_en_only_kept = {("tiny.en", "fr")}

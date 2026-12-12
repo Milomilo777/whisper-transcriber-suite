@@ -91,7 +91,7 @@ def query(
     operation: str, *, timeout: float = PROBE_TIMEOUT_S, request: dict[str, Any] | None = None,
     current: Callable[[], bool] | None = None,
 ) -> dict[str, Any]:
-    if operation not in ("cuda", "snapshot", "diagnostics", "engine"):
+    if operation not in ("cuda", "snapshot", "diagnostics", "engine", "device"):
         raise ValueError("Unknown hardware probe operation")
     engine = operation == "engine"
     lock = _ENGINE_PROBE_LOCK if engine else _PROBE_LOCK
@@ -138,7 +138,7 @@ def _native_component_report() -> dict[str, Any]:
 
 def worker_main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", choices=("cuda", "snapshot", "diagnostics", "native-components", "engine"))
+    parser.add_argument("operation", choices=("cuda", "snapshot", "diagnostics", "native-components", "engine", "device"))
     parser.add_argument("result", type=Path)
     args = parser.parse_args()
     from dataclasses import asdict
@@ -148,6 +148,12 @@ def worker_main() -> None:
         with gc_disabled_import():
             if args.operation == "native-components":
                 value: dict[str, Any] = _native_component_report()
+            elif args.operation == "device":
+                from .hardware import detect_device_for
+
+                request = json.loads(args.result.with_name("request.json").read_text(encoding="utf-8"))
+                device, _compute = detect_device_for(request)
+                value = {"device": device}
             elif args.operation == "engine":
                 from . import optional_deps
                 from .backends.availability import engine_status, google_cloud_runtime_status

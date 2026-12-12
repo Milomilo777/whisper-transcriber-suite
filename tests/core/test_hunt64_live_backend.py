@@ -15,7 +15,7 @@ def test_ready_main_engine_can_decode_live_chunks(tmp_path, monkeypatch, choice,
     cfg = dict(live_model=choice, whisper_model="tiny", transcribe_backend="whisper_cpp",
                hub_folder=str(tmp_path))
     app = SimpleNamespace(app_config=cfg)
-    monkeypatch.setattr(hardware, "detect_device_for", lambda config: (device, "int8"))
+    monkeypatch.setattr(live_tab, "_live_device", lambda config: device)
     slug = live_tab._prepare_live_model(app, "en")
     if slug:
         monkeypatch.setenv(live_model.LIVE_MODEL_ENV, slug)
