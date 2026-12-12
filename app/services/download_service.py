@@ -1981,10 +1981,16 @@ class DownloadService:
             return
         app.app_config["download_rate_limit_kib"] = rate
         app.app_config["download_folder"] = folder
+        # The saved caption choice can skip the question on the next launch.
+        # Persist the language it was made for, just as a media download does.
+        app.app_config["download_subtitle_lang"] = sub_lang_name
+        subtitles_var = app.__dict__.get("download_subtitles_var")
+        if subtitles_var is not None:
+            app.app_config["download_subtitles_enabled"] = bool(subtitles_var.get())
         try:
             save_config(app.app_config)
         except OSError:
-            logger.exception("Failed to persist download folder preference")
+            logger.exception("Failed to persist caption download preferences")
 
         title = app.current_video_title or url
         display_lang = (

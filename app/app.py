@@ -4396,7 +4396,8 @@ class App(tk.Tk):
         self.output_format_combo["values"] = outputs
 
     def update_subtitle_state(self) -> None:
-        if self.download_subtitles_var.get():
+        # The caption-only shortcut uses the same language as companion subtitles.
+        if self.download_subtitles_var.get() or self.auto_transcribe_var.get():
             self.subtitle_lang_combo.configure(state="readonly")
         else:
             self.subtitle_lang_combo.configure(state="disabled")

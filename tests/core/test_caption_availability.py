@@ -403,6 +403,42 @@ def test_caption_shortcut_cannot_replace_a_clip_or_burn(
     assert len(app.download_queue) == 1 and app.download_queue[0].caption_only
 
 
+def test_shortcut_remembers_the_last_selected_language_after_restart(tmp_path, asked, svc_factory):
+    tracks = {"de": "manual", "fr": "manual"}
+    app = _form_app(tmp_path, subtitle_lang="German", caption_langs=tracks,
+                    config={"download_subtitle_lang": "French", "download_subtitles_enabled": True})
+    app.download_subtitles_var = _Var(False)
+    asked.answer = (cc.CHOICE_CAPTIONS, True)
+    service = svc_factory(app)
+    assert service._caption_choice() == "captions"
+    DownloadService.enqueue_caption_only_from_form(service)
+    saved = svc_factory.saved[-1]
+    assert saved["download_subtitles_enabled"] is False
+    assert app.download_queue[0].subtitle_lang == "de"
+
+    tomorrow = _form_app(tmp_path, subtitle_lang=saved["download_subtitle_lang"],
+                         caption_langs=tracks, config=saved)
+    next_service = svc_factory(tomorrow)
+    assert next_service._caption_choice() == "captions"
+    assert len(asked.calls) == 1
+    DownloadService.enqueue_caption_only_from_form(next_service)
+    assert tomorrow.download_queue[0].subtitle_lang == "de"
+
+
+def test_caption_language_can_be_changed_without_requesting_sidecars(tmp_path):
+    app = _form_app(tmp_path)
+    app.download_subtitles_var = _Var(False)
+    app.subtitle_status_var = _Var()
+    app.subtitle_lang_combo = types.SimpleNamespace(configure=lambda **kw: states.append(kw["state"]))
+    states = []
+    App.update_subtitle_state(app)
+    app.auto_transcribe_var.set(False)
+    App.update_subtitle_state(app)
+    app.download_subtitles_var.set(True)
+    App.update_subtitle_state(app)
+    assert states == ["readonly", "disabled", "readonly"]
+
+
 def test_no_question_while_a_lookup_is_pending(tmp_path, asked, svc_factory):
     app = _form_app(tmp_path, config={"download_caption_choice": "captions"})
     app.format_lookup_after = "after#1"  # the link changed; its lookup has not run yet

@@ -2414,6 +2414,7 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     )
 
     app.update_download_mode()
+    app.auto_transcribe_var.trace_add("write", lambda *_args: app.update_subtitle_state())
     app.update_subtitle_state()
     app.after(200, app.format_service.poll)
     app.after(300, app.download_service.poll)
