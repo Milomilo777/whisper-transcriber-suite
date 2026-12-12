@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import logging
 import os
+import tempfile
 import threading
 import tkinter as tk
 from dataclasses import dataclass
@@ -181,6 +182,7 @@ class _JobPlan:
     #: language, design, consent): the job is spoken with these, whatever
     #: the controls show by the time Start is pressed.
     settings: "dict[str, Any] | None" = None
+    reference_hashes: tuple[str, ...] = ()
 
 
 def _sweep_scratch_dirs() -> None:
@@ -1098,13 +1100,15 @@ def _make_plan(engine: str, text: str, speed: float,
     plan = _JobPlan(engine=engine, text=text, speed=speed, device=device,
                     version="", hardware="", installed=installed,
                     calibration=None, estimate=None, disk=None, voice=voice)
-    if voice is not None and len(tts_job.split_text(text, tts_job.PIECE_CHARS[engine])) > 1:
+    if voice is not None:
         identity = dict(voice)
         if "references" in identity:
             # The clips' contents, not their paths, identify the voice.
-            identity["references"] = [sha256_file(p) for p in identity["references"]]
-        plan.job = tts_job.open_job(engine, text, identity, speed)
-        plan.resume_done = len(plan.job.done)
+            plan.reference_hashes = tuple(sha256_file(p) for p in identity["references"])
+            identity["references"] = list(plan.reference_hashes)
+        if len(tts_job.split_text(text, tts_job.PIECE_CHARS[engine])) > 1:
+            plan.job = tts_job.open_job(engine, text, identity, speed)
+            plan.resume_done = len(plan.job.done)
     _replan(plan)
     return plan
 
@@ -1632,7 +1636,7 @@ def _generate_kokoro(app: Any, text: str, play_when_done: bool = False) -> None:
 
 
 def _generate_omnivoice(app: Any, text: str) -> None:
-    from core import voice_clone
+    from core import tts_job, voice_clone
 
     plan = app.vc_plan
     if plan is None or not plan.settings:
@@ -1721,15 +1725,19 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                 app.post_to_main(lambda: _generate_done(app, payload))
                 return
 
-            output_path = os.path.join(voice_clone.session_work_dir(), "output.wav")
-            result = app.vc_worker.generate(
-                text, samples, output_path,
-                consent_accepted=consent, device=device,
-                on_model_loading=_on_model_loading,
-                instruct=instruct, language=language, speed=speed,
-                # Generous: 3x the high estimate, never below the default.
-                timeout_s=(time_high or 0.0) * 3,
-            )
+            work_dir = voice_clone.session_work_dir()
+            with tempfile.TemporaryDirectory(dir=work_dir, ignore_cleanup_errors=True) as scratch:
+                references = samples
+                if plan is not None and plan.reference_hashes:
+                    references = tts_job.stage_references(Path(scratch), samples, plan.reference_hashes)
+                result = app.vc_worker.generate(
+                    text, references, os.path.join(work_dir, "output.wav"),
+                    consent_accepted=consent, device=device,
+                    on_model_loading=_on_model_loading,
+                    instruct=instruct, language=language, speed=speed,
+                    # Generous: 3x the high estimate, never below the default.
+                    timeout_s=(time_high or 0.0) * 3,
+                )
             app.post_to_main(lambda: _generate_done(app, result))
         except Exception as e:  # noqa: BLE001
             kept = _kept(plan)
@@ -1741,7 +1749,8 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                 # Capture the message now, not `e` itself: Python deletes
                 # the `except ... as e` name when this block exits (PEP
                 # 3110), before post_to_main's queued lambda runs.
-                message = str(e)
+                message = (_("The selected file changed. Choose it again.")
+                           if isinstance(e, tts_job.ReferenceChanged) else str(e))
                 busy = _is_job_busy(e)
                 app.post_to_main(lambda: _generate_failed(app, message, kept, busy))
 
@@ -1760,8 +1769,6 @@ def _run_omnivoice_job(app: Any, plan: _JobPlan, samples: "list[str]", consent: 
     with exactly the same voice, and the consent record names files that
     still exist."""
     from core import synthetic_audio, tts_plan, voice_clone
-
-    samples = plan.job.keep_references(samples)
 
     def speak(piece: str, path: str, _on_fraction: Any) -> float:
         est = tts_plan.estimate(piece, plan.engine, plan.device, plan.calibration, speed)
@@ -1787,8 +1794,12 @@ def _run_omnivoice_job(app: Any, plan: _JobPlan, samples: "list[str]", consent: 
             logger.exception("Could not write the voice-clone consent record")
             warning.append(f"The local consent record could not be saved: {e}")
 
-    payload = _run_job(app, plan, speak, cancel_event, None,
-                       on_joined=record_consent if samples else None)
+    # Hold the same job claim through staging, speech and the consent record.
+    with plan.job.claimed():
+        if not plan.job.finished:
+            samples = plan.job.keep_references(samples)
+        payload = _run_job(app, plan, speak, cancel_event, None,
+                           on_joined=record_consent if samples else None)
     if warning:
         payload["warning"] = warning[0]
     return payload

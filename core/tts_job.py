@@ -370,10 +370,11 @@ class Job:
     """One long text, its pieces and which of them are already on disk."""
 
     def __init__(self, root: "str | os.PathLike[str]", key: str, engine: str,
-                 pieces: "list[str]") -> None:
+                 pieces: "list[str]", *, reference_hashes: tuple[str, ...] = ()) -> None:
         if not pieces:
             raise ValueError("a job needs at least one piece")
         self.key = key
+        self.reference_hashes = reference_hashes
         self.engine = engine
         self.pieces = list(pieces)
         #: Pieces with no letter or digit (scene breaks): never sent to the
@@ -556,27 +557,8 @@ class Job:
         contents, so the copies stand for the same voice; a recorded clip's
         scratch folder is swept after a week and the clip list is not saved
         between sessions, so only these copies let the job continue later."""
-        dest = self.folder / REFERENCES_DIR
-        dest.mkdir(parents=True, exist_ok=True)
-        kept: list[str] = []
-        for n, src in enumerate(paths, 1):
-            target = dest / f"ref-{n}{Path(src).suffix.lower() or '.wav'}"
-            if os.path.abspath(src) != os.path.abspath(target) and not (
-                    target.is_file()
-                    and synthetic_audio.sha256_file(target) == synthetic_audio.sha256_file(src)):
-                fd, tmp = tempfile.mkstemp(prefix=".ref-", suffix=".tmp", dir=dest)
-                os.close(fd)
-                try:
-                    shutil.copyfile(src, tmp)
-                    _fsync_file(tmp)
-                    synthetic_audio._replace_with_retry(tmp, str(target))
-                finally:
-                    try:
-                        os.remove(tmp)
-                    except OSError:
-                        pass
-            kept.append(str(target))
-        return kept
+        with self.claimed():
+            return stage_references(self.folder / REFERENCES_DIR, paths, self.reference_hashes)
 
     def _drop(self, index: int) -> None:
         """Forget piece *index* (damaged on disk) so the next run redoes it."""
@@ -663,13 +645,48 @@ class Job:
         return self.output_path
 
 
+class ReferenceChanged(ValueError):
+    """A reference clip no longer matches the confirmed voice."""
+
+
+def stage_references(dest: Path, paths: list[str], expected: tuple[str, ...]) -> list[str]:
+    """Verify every staged clip before publishing any, in the planned order."""
+    if len(paths) != len(expected):
+        raise ReferenceChanged("The reference list changed.")
+    dest.mkdir(parents=True, exist_ok=True)
+    kept: list[str] = []
+    staged: list[tuple[str, str]] = []
+    with tempfile.TemporaryDirectory(prefix=".refs-", dir=dest) as scratch:
+        for n, (src, digest) in enumerate(zip(paths, expected), 1):
+            # A clip may have moved or changed extension since the last run.
+            existing = next((p for p in dest.glob(f"ref-{n}.*")
+                             if p.is_file() and not p.is_symlink()
+                             and synthetic_audio.sha256_file(p) == digest), None)
+            if existing is not None:
+                kept.append(str(existing))
+                continue
+            target = dest / f"ref-{n}{Path(src).suffix.lower() or '.wav'}"
+            tmp = os.path.join(scratch, target.name)
+            shutil.copyfile(src, tmp)
+            if synthetic_audio.sha256_file(tmp) != digest:
+                raise ReferenceChanged("The reference recording changed.")
+            _fsync_file(tmp)
+            staged.append((tmp, str(target)))
+            kept.append(str(target))
+        for tmp, target_path in staged:
+            synthetic_audio._replace_with_retry(tmp, target_path)
+    return kept
+
+
 def open_job(engine: str, text: str, voice: "dict[str, object]", speed: float,
              root: "str | os.PathLike[str] | None" = None) -> Job:
     """The job for this text, voice and speed, with the pieces an earlier run
     already finished (none for a new job)."""
     key = job_key(engine, text, voice, speed)
+    refs = voice.get("references")
     return Job(root if root is not None else tts_plan.output_root(), key, engine,
-               split_text(text, PIECE_CHARS[engine]))
+               split_text(text, PIECE_CHARS[engine]),
+               reference_hashes=tuple(refs) if isinstance(refs, (list, tuple)) else ())
 
 
 def is_unfinished_job_dir(folder: Path) -> bool:

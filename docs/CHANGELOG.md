@@ -46,6 +46,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep corrections saved in History when the server clears older jobs to make room for new ones.
 - Burning subtitles into a video now keeps the audio track selected for transcription.
 - Saving a transcript leaves subtitle files alone if their lines were joined in another editor.
+- Voice cloning keeps the confirmed recording even if the source changes before a job starts or resumes.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.

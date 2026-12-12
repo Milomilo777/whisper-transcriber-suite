@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import types
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -90,7 +91,8 @@ def fakes(monkeypatch, tmp_path):
             self.running = False
 
         def generate(self, text: str, samples: list, output_path: str, **kwargs: Any) -> dict:
-            calls["generate"].append({"text": text, "samples": list(samples), **kwargs})
+            calls["generate"].append({"text": text, "samples": list(samples),
+                                      "clips": [Path(p).read_bytes() for p in samples], **kwargs})
             _write_wav(output_path, calls["omni_result"]["audio_seconds"])
             return {"output_path": output_path, **calls["omni_result"]}
 
@@ -192,16 +194,20 @@ def test_no_tick_needed_without_reference_audio(root, fakes, engine, mode):
     assert _state(app) == "normal"
 
 
-def test_tick_reaches_the_worker_and_no_dialog_opens(root, fakes, no_dialogs):
+def test_tick_reaches_the_worker_and_no_dialog_opens(root, fakes, no_dialogs, tmp_path):
     app = _build(root, fakes)
-    _clone_mode(app, ["a.wav", "b.wav"])
+    clips = [tmp_path / "a.wav", tmp_path / "b.wav"]
+    for n, clip in enumerate(clips, 1):
+        _write_wav(str(clip), n)
+    _clone_mode(app, [str(p) for p in clips])
     _tick(app)
     app.vc_generate_btn.invoke()  # first clone of this profile
     assert no_dialogs == []
     assert len(fakes["generate"]) == 1
     call = fakes["generate"][0]
     assert call["consent_accepted"] is True
-    assert call["samples"] == ["a.wav", "b.wav"]
+    assert call["clips"] == [p.read_bytes() for p in clips]
+    assert all(not Path(p).exists() for p in call["samples"])
     assert app.vc_status_var.get().startswith("Done")
     assert "consent_accepted" not in app.app_config.get("voice_clone", {})
 
