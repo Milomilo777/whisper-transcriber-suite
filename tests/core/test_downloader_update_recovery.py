@@ -130,6 +130,23 @@ def test_one_unreadable_state_does_not_prune_active_mac_copy(mac_copy, monkeypat
     assert Path(updater.resolve_yt_dlp_path()) == mac_copy
 
 
+def test_failed_mac_candidate_keeps_state_from_before_probe(mac_copy, monkeypatch):
+    monkeypatch.setattr(updater, "_fetch_checksum", lambda *_: ("2026.10.30", "a" * 64))
+    monkeypatch.setattr(updater, "_download_checked", lambda *_: None)
+
+    def extract(archive, dest):
+        (dest / updater.ONEDIR_EXE).write_bytes(b"broken")
+        # Any new best-effort read while recording the refusal would be empty.
+        monkeypatch.setattr(updater, "load_state", lambda: {})
+
+    monkeypatch.setattr(updater, "_extract_onedir", extract)
+    result = updater.update_cached_copy(version_of=lambda _: ())
+    assert result.status == "failed"
+    state = updater._read_state()
+    assert state["onedir"]["dir"] == mac_copy.parent.name
+    assert "bootstrap_refused" in state
+
+
 def test_startup_probe_cannot_reverse_another_mac_install(copies, mac_copy, monkeypatch):
     copies.write_bytes(b"2026.9.1")  # force the startup refresh
     new = "2026.10.30"

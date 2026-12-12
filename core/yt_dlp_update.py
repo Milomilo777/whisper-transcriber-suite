@@ -1121,10 +1121,9 @@ def _download_checked(url: str, out: IO[bytes], expected: str, deadline: float) 
         )
 
 
-def _remember_refusal() -> None:
-    """Record that a verified download did not start on this macOS."""
+def _remember_refusal(state: dict[str, Any]) -> None:
+    """Record the failure in the snapshot protected by the install lock."""
     with _state_lock:
-        state = load_state()
         state["bootstrap_refused"] = {
             "macos": list(macos_version()),
             "until": (now_utc() + timedelta(days=REFUSAL_DAYS)).isoformat(),
@@ -1459,7 +1458,7 @@ def _install_locked(
         # out (dyld checks them once), which must not stick as "does not run here".
         if not version_of(str(program)) and not version_of(str(program)):
             if not installed_v:  # a working install keeps the updates available
-                _remember_refusal()
+                _remember_refusal(state)
             raise _BootstrapFailed(
                 "The downloaded video downloader does not start on this Mac, so it is not used.",
                 completed=True,
