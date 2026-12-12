@@ -52,6 +52,7 @@ from typing import Any, Callable, Iterator, cast
 
 from .._liveness_tick import liveness_tick
 from ..config import load_config
+from ..paths import audio_input_guard
 from .base import Backend, LanguageInfo, PartialResultError
 from .cloud_stt import offset_segments, plan_chunks
 
@@ -876,6 +877,7 @@ class NvidiaAsrBackend(Backend):
                 f"({language or 'Auto'}) does not change that."
             )
 
+        check_input = audio_input_guard(audio_path)
         effective_duration = duration
         if effective_duration <= 0 or not math.isfinite(effective_duration):
             try:
@@ -919,7 +921,9 @@ class NvidiaAsrBackend(Backend):
                 break
 
             try:
+                check_input()
                 audio = _decode_window(audio_path, chunk_start, chunk_end)
+                check_input()
             except Exception as e:  # noqa: BLE001 - classified below
                 # A decode failure on window idx+1 (source file went
                 # unreadable / corrupt mid-run) must not discard the windows
