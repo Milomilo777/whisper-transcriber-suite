@@ -1745,7 +1745,7 @@ def _config_file_lock(
             fh.close()
 
 
-def _write_text_atomic(path: Path, text: str) -> None:
+def _write_text_atomic(path: Path, text: str, newline: str | None = None) -> None:
     """Write ``text`` to ``path`` through a temp file (fsync + replace), so a
     crash leaves the old file or the new one, never half of it. Raises OSError
     (the temp file is removed)."""
@@ -1753,7 +1753,7 @@ def _write_text_atomic(path: Path, text: str) -> None:
         prefix=".online-", suffix=".tmp", dir=str(path.parent) or "."
     )
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "w", encoding="utf-8", newline=newline) as f:
             f.write(text)
             f.flush()
             os.fsync(f.fileno())

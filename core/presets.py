@@ -79,11 +79,16 @@ class PresetStore:
     def load(self) -> dict[str, dict[str, Any]]:
         try:
             with self.path.open("rb") as stream:
-                raw = stream.read(MAX_BYTES + 1)
+                # Older Windows saves counted LF but wrote CRLF. Even if
+                # every byte were LF, translation could at most double it.
+                raw = stream.read(2 * MAX_BYTES + 1)
         except FileNotFoundError:
             return {}
         if len(raw) > MAX_BYTES:
-            raise ValueError("The preset file is too large.")
+            # The writer uses UTF-8. In UTF-16/32 the same bytes can be
+            # part of a character, and JSON punctuation contains NULs.
+            if b"\x00" in raw or len(raw) - raw.count(b"\r\n") > MAX_BYTES:
+                raise ValueError("The preset file is too large.")
         try:
             data = json.loads(raw)
             if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("presets"), dict):
@@ -101,7 +106,8 @@ class PresetStore:
         body = json.dumps({"version": 1, "presets": presets}, ensure_ascii=False, indent=2)
         if len(body.encode("utf-8")) > MAX_BYTES:
             raise ValueError("The preset file is full; delete an unused preset first.")
-        _write_text_atomic(self.path, body)
+        # Keep the exact line endings counted above, including on Windows.
+        _write_text_atomic(self.path, body, "\n")
 
     def save(self, name: str, settings: Mapping[str, Any], *, replace: bool = False) -> None:
         name = valid_name(name)
