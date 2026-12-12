@@ -21,4 +21,39 @@ test('two tabs opened before the first response count only one visit', async () 
   replies.resolve({ ok: true, json: async () => ({ visits: 1351, downloads: 120 }) });
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(requests.filter(method => method === 'POST').length, 1);
+  assert.equal(requests.filter(method => method === 'GET').length, 1);
+});
+
+test('tabs claim the daily visit under the same lock before fetching', async () => {
+  let held = false, marker;
+  const methods = [], names = [];
+  const locks = { async request(name, callback) {
+    names.push(name);
+    held = true;
+    try { return callback(); } finally { held = false; }
+  } };
+  const localStorage = {
+    getItem() { assert.ok(held); return marker; },
+    setItem(key, value) { assert.ok(held); marker = value; },
+  };
+  const tab = () => home({
+    nodes: { '[data-auto="downloads"]': {} }, navigator: { locks }, localStorage,
+    async fetch(url, options) { methods.push(options.method); return { ok: false }; },
+  });
+  await Promise.all([tab(), tab()]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(names.length, 2);
+  assert.equal(names[0], names[1]);
+  assert.deepEqual(methods.sort(), ['GET', 'POST']);
+});
+
+test('read-only storage never causes a visit on every reload', async () => {
+  const methods = [];
+  await home({
+    nodes: { '[data-auto="downloads"]': {} },
+    localStorage: { getItem() { return null; }, setItem() { throw new Error('read-only'); } },
+    async fetch(url, options) { methods.push(options.method); return { ok: false }; },
+  });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(methods, ['GET']);
 });

@@ -122,6 +122,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep corrections saved in History when the server clears older jobs, including when it retries a failed archive.
   If a file in use survives cleanup, the viewer asks you to reopen the archived result before saving.
 - Archive server results on Mac and Linux drives that do not support hard links.
+- Avoid counting the same daily website visit again when two tabs open before the first reply.
 - Stop retrying a broken homepage banner when its still image also fails to load.
 - Keep contact and carousel controls working when the browser cannot draw the homepage background.
 - Keep download cards and Mac instructions visible if the homepage script fails to load.

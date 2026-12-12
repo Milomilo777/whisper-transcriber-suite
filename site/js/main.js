@@ -434,14 +434,27 @@
   const stats = $('[data-site-stats]');
   const heroDownloads = $('[data-auto="downloads"]');
   if ((stats || heroDownloads) && 'fetch' in window) {
-    const today = new Date().toISOString().slice(0, 10);
-    let counted = false;
-    try { counted = localStorage.getItem('wts-visit-day') === today; } catch (e) { counted = true; }
-    fetch('/api/stats', { method: counted ? 'GET' : 'POST' })
+    const key = 'wts-visit-day';
+    const claimVisit = () => {
+      const today = new Date().toISOString().slice(0, 10);
+      try {
+        if (localStorage.getItem(key) === today) return false;
+        // The server may have counted a POST even if its response never reaches this tab.
+        localStorage.setItem(key, today);
+        return true;
+      } catch (e) { return false; }
+    };
+    const loadStats = async () => {
+      let count = false;
+      try {
+        count = navigator.locks ? await navigator.locks.request(key, claimVisit) : claimVisit();
+      } catch (e) { /* storage or locking denied: read only */ }
+      return fetch('/api/stats', { method: count ? 'POST' : 'GET' });
+    };
+    loadStats()
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!d) return;
-        if (!counted) { try { localStorage.setItem('wts-visit-day', today); } catch (e) { /* storage unavailable */ } }
         if (heroDownloads && typeof d.downloads === 'number') heroDownloads.textContent = d.downloads.toLocaleString('en-US');
         if (!stats) return;
         let shown = false;
