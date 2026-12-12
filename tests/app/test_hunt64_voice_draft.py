@@ -14,6 +14,8 @@ def test_start_matches_the_draft_shown_at_confirmation(root, fakes, monkeypatch)
         planning.setattr(_threads, "safe_thread", lambda fn, **kwargs: plans.append(fn))
         app.vc_generate_btn.invoke()
         assert app.vc_planning and len(plans) == 1
+        assert str(app.vc_text.cget("state")) == "disabled"
+        assert app.vc_speed_scale.instate(["disabled"])
         if str(app.vc_text.cget("state")) == "normal":
             app.vc_text.delete("1.0", "2.0")
         if not app.vc_speed_scale.instate(["disabled"]):
@@ -26,3 +28,5 @@ def test_start_matches_the_draft_shown_at_confirmation(root, fakes, monkeypatch)
     app.vc_confirm_start_btn.invoke()
     request, = fakes["generate"]
     assert (request["text"], request["speed"]) == shown
+    assert str(app.vc_text.cget("state")) == "normal"
+    assert not app.vc_speed_scale.instate(["disabled"])

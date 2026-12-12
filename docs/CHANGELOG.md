@@ -90,6 +90,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Resume and finished-file offers now detect a different recording of the same length in newly saved speech jobs.
 - When the disk fills, the speech progress notice counts only pieces that Resume can recover.
 - Long speech jobs can now save progress on drives that do not support file sync.
+- Text and speed stay fixed while the speech estimate is prepared, so Start speaks the draft shown.
 - Voice cloning keeps the confirmed recording even if the source changes before a job starts or resumes.
 - The Windows build check can no longer mistake an open copy for a successful launch or close that copy.
 - Quick start, Transcribe and Live now offer only spoken languages Whisper can use when a Whisper engine is selected.

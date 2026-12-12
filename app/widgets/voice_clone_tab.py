@@ -1043,6 +1043,7 @@ def _generate(app: Any) -> None:
     cancel_event = threading.Event()
     app.vc_cancel_event = cancel_event
     app.vc_planning = True
+    _lock_draft(app, True)
     app.vc_status_var.set(_("Estimating the time..."))
 
     def worker() -> None:
@@ -1055,6 +1056,7 @@ def _generate(app: Any) -> None:
 
             def failed() -> None:
                 app.vc_planning = False
+                _lock_draft(app, False)
                 _generate_failed(app, message)
             app.post_to_main(failed)
             return
@@ -1174,6 +1176,8 @@ def _can_start(plan: _JobPlan) -> bool:
 def _on_plan(app: Any, plan: _JobPlan, cancel_event: threading.Event) -> None:
     from core import tts_plan
 
+    if getattr(app, "vc_planning", False):
+        _lock_draft(app, False)
     app.vc_planning = False
     if cancel_event.is_set():
         _generate_cancelled(app)
@@ -1304,6 +1308,12 @@ def _confirm_text(plan: _JobPlan) -> str:
     return "\n".join(lines)
 
 
+def _lock_draft(app: Any, locked: bool) -> None:
+    """Keep the visible text and speed aligned with the estimate."""
+    app.vc_text.configure(state="disabled" if locked else "normal")
+    app.vc_speed_scale.state(["disabled" if locked else "!disabled"])
+
+
 def _show_confirm(app: Any) -> None:
     """Show (or refresh) the confirm step for ``app.vc_plan``."""
     plan = app.vc_plan
@@ -1327,8 +1337,7 @@ def _show_confirm(app: Any) -> None:
     app.vc_confirm_cancel_btn.configure(state="normal")
     app.vc_confirm_frame.grid()
     # The plan is for this exact text and speed.
-    app.vc_text.configure(state="disabled")
-    app.vc_speed_scale.state(["disabled"])
+    _lock_draft(app, True)
     app.vc_confirm_open = True
     _sync_lock(app)
     if getattr(plan.job, "read_error", None):
@@ -1347,8 +1356,7 @@ def _show_confirm(app: Any) -> None:
 
 def _close_confirm(app: Any) -> None:
     app.vc_confirm_frame.grid_remove()
-    app.vc_text.configure(state="normal")
-    app.vc_speed_scale.state(["!disabled"])
+    _lock_draft(app, False)
     app.vc_confirm_open = False
     app.vc_measuring = False
     _sync_lock(app)
