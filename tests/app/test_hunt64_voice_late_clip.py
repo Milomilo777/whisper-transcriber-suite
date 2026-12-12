@@ -41,3 +41,5 @@ def test_late_clip_cannot_change_locked_selection_under_start(
     request = fakes["generate"][0]
     used = [synthetic_audio.sha256_file(path) for path in request["samples"]]
     assert (used, request["consent_accepted"]) == (shown, accepted)
+    assert app.vc_samples == [a, b]
+    assert not app.vc_consent_var.get()

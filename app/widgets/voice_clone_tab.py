@@ -745,6 +745,12 @@ def _validate_and_add_sample(app: Any, path: str) -> None:
 def _finish_adding_sample(app: Any, path: str, issue: "Any") -> None:
     from core.voice_clone import MAX_REFERENCE_SAMPLES
 
+    # A recording or a slow validation can finish after Generate locked
+    # the list. Keep the clip for the next draft without changing consent.
+    if app.vc_busy or app.vc_confirm_open:
+        vars(app).setdefault("vc_deferred_samples", []).append((path, issue))
+        return
+
     # Re-check the limit here (not just in _validate_and_add_sample): two
     # validations can be in flight at once (e.g. a Record in progress and
     # a Load dialog started while it runs), and this is the only point
@@ -1859,6 +1865,8 @@ def _ensure_worker(app: Any) -> None:
 def _finish(app: Any) -> None:
     _set_busy(app, False)
     app.vc_cancel_event = None
+    for path, issue in vars(app).pop("vc_deferred_samples", []):
+        _finish_adding_sample(app, path, issue)
     try:
         app.vc_progress.stop()
         app.vc_progress.configure(mode="determinate")
