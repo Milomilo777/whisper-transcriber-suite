@@ -19,7 +19,8 @@ def test_replace_keeps_long_text_or_reports_failure(tmp_path, monkeypatch, key):
     text = "term " * 2000 + "X"
     app.app_config[key] = text
     dialog = SimpleNamespace(
-        store=store, app=app, name_var=Mock(), _refresh=Mock(), _show_details=Mock(), _error=Mock(),
+        store=store, _entries=store.load(), app=app, name_var=Mock(),
+        _refresh=Mock(), _show_details=Mock(), _error=Mock(),
     )
     dialog.name_var.get.return_value = "Terms"
     monkeypatch.setattr(presets.messagebox, "askyesno", lambda *a, **k: True)
