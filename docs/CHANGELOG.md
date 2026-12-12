@@ -49,6 +49,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Voice cloning keeps the confirmed recording even if the source changes before a job starts or resumes.
 - The Windows build check can no longer mistake an open copy for a successful launch or close that copy.
 - Quick start, Transcribe and Live now offer only spoken languages Whisper can use when a Whisper engine is selected.
+- The first-run guide now explains default usage statistics and how to turn on Work offline before opening a private recording.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.

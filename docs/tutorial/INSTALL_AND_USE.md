@@ -3,8 +3,9 @@
 A plain-English, step-by-step guide for new users. It doubles as the
 outline for a video tutorial.
 
-> Whisper Transcriber Suite turns audio/video into text and subtitles — **offline**,
-> on your own computer. No account, no API key, nothing uploaded.
+> The default local Whisper engine turns recordings into text and subtitles on your
+> computer. It keeps your audio on the device and needs no account or API key.
+> Optional cloud engines send audio to their provider.
 
 ---
 
@@ -36,9 +37,14 @@ desktop launcher plus a headless `whisper-transcribe` command for servers.
 
 ### First launch — one-time model download
 
-The first time you transcribe, the app downloads the Whisper speech model
-(**~3 GB, once**). You'll see a "Downloading model…" progress dialog. After
-that it's fully offline.
+The first time you use a local model, the app downloads it if needed. The size
+depends on the model. You can then transcribe local files without internet access.
+
+The desktop app sends usage statistics by default and can check for updates.
+You can turn off statistics under **Help → Usage statistics**.
+To work offline with a private recording, download the model first using a
+sample file. Then turn on **File → Work offline** before opening your recording.
+See [Work offline](../WORK_OFFLINE.md) for ways to check network activity.
 
 ---
 
