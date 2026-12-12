@@ -2667,6 +2667,19 @@ class AdvancedDialog(tk.Toplevel):
                         f"{what}; the current worker keeps running its active job "
                         "and is replaced once it's free."
                     )
+        else:
+            # These engines cache their options at load. Let active work finish
+            # but retire the old instance before handing it another recording.
+            cached_keys = {
+                "google_cloud_stt": (
+                    "gcloud_stt_credentials_json", "gcloud_stt_bucket",
+                    "gcloud_stt_batch_mode", "gcloud_stt_diarization",
+                ),
+                "cloud_stt": ("cloud_stt_model", "cloud_stt_api_key"),
+                "nvidia_asr": ("nvidia_asr_model_id",),
+            }.get(cfg["transcribe_backend"], ())
+            if any(before.get(key) != cfg[key] for key in cached_keys):
+                self.app.transcription_service.restart_when_idle()
         # Refresh the Transcribe-tab engine + model pickers to match what was
         # just saved (backend, model, and/or model folder may have changed).
         _refresh = getattr(self.app, "_refresh_engine_selector", None)
