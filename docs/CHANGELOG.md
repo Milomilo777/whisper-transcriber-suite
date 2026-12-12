@@ -180,6 +180,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep completed bilingual cues when Work offline interrupts translation.
 - Keep a shareable page from showing chapter titles from another recording with the same name.
 - Keep chapter and transcript files restored or edited while an export is running.
+- Apply changes to Keep the audio while Live is still transcribing the last sentences.
 - Use the selected local Transcribe engine for Live captions instead of failing on every chunk.
 - Stop Live startup if the checked model vanishes or another window changes the main model before loading.
 - Retry failed Live journal writes before Clear and keep the text visible if recovery is still unavailable.

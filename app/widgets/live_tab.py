@@ -1142,7 +1142,7 @@ def _started(app: Any, transcriber: Any, session: Any) -> None:
         app.live_transcriber = transcriber
         app.live_session = session
         app.log("Live transcription started then immediately stopped (cancelled during load).")
-        keep = _keep_recording(app)
+        complete_stop = _stop_completion(app, session)
 
         def worker() -> None:
             try:
@@ -1153,8 +1153,7 @@ def _started(app: Any, transcriber: Any, session: Any) -> None:
                 transcriber.stop()
             except Exception:  # noqa: BLE001
                 logger.exception("Stopping the live worker failed")
-            kept = _finish_recording(session, keep)
-            app.post_to_main(lambda: _stopped(app, kept))
+            complete_stop()
 
         _launch_stop(app, session, worker, "live-start-cancel")
         return
@@ -1247,7 +1246,7 @@ def _stop(app: Any) -> None:
     except Exception:  # noqa: BLE001
         logger.debug("Could not update live controls", exc_info=True)
     app.live_status_var.set(_("Microphone off — transcribing what was already said…"))
-    keep = _keep_recording(app)
+    complete_stop = _stop_completion(app, session)
 
     def worker() -> None:
         try:
@@ -1260,10 +1259,30 @@ def _stop(app: Any) -> None:
                 transcriber.stop()
         except Exception as e:  # noqa: BLE001
             logger.exception("Stopping the live worker failed: %s", e)
-        kept = _finish_recording(session, keep)
-        app.post_to_main(lambda: _stopped(app, kept))
+        complete_stop()
 
     _launch_stop(app, session, worker, "live-stop")
+
+
+def _stop_completion(app: Any, session: Any) -> Callable[[], None]:
+    """Apply the still-enabled Keep choice on Tk once the backlog is done."""
+    done = threading.Event()
+
+    def finish() -> None:
+        if app.live_session is not session:
+            return  # already completed, or exit claimed this session
+        if not done.is_set():
+            app.after(_POLL_MS, finish)
+            return
+        _stopped(app, _finish_recording(session, _keep_recording(app)))
+
+    def complete() -> None:
+        done.set()
+        app.post_to_main(finish)
+
+    if hasattr(app, "after"):
+        app.after(_POLL_MS, finish)  # also finish if the callback queue fills
+    return complete
 
 
 def _launch_stop(app: Any, session: Any, worker: Callable[[], None], name: str) -> None:
