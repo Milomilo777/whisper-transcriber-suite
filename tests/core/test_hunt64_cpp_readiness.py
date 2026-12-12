@@ -12,3 +12,8 @@ def test_deep_probe_requires_the_model_the_worker_will_open(tmp_path, monkeypatc
     assert not backend.load()
     assert "missing" in backend.get_error().lower()
     assert not status.ready, availability.format_engine_status(status)
+    assert status.blocked
+    assert not availability.engine_status("whisper_cpp", {}, deep=False).ready
+    monkeypatch.setattr(whisper_cpp, "DEFAULT_MODEL_SIZE_BYTES", 4)
+    whisper_cpp.default_model_path().write_bytes(b"done")
+    assert availability.engine_status("whisper_cpp", {}, deep=True).ready

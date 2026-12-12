@@ -245,15 +245,17 @@ def _mlx_status_deep(cfg: Mapping[str, Any]) -> EngineStatus:
     return st
 
 
-def _whisper_cpp_status(cfg: Mapping[str, Any]) -> EngineStatus:
+def _whisper_cpp_status(cfg: Mapping[str, Any], *, deep: bool = True) -> EngineStatus:
     try:
         from . import whisper_cpp
 
-        if whisper_cpp.is_available():
-            return EngineStatus("whisper_cpp", True, "")
-        return EngineStatus(
-            "whisper_cpp", False, whisper_cpp.availability_reason(), blocked=True
-        )
+        if deep and not whisper_cpp.is_available():
+            return EngineStatus(
+                "whisper_cpp", False, whisper_cpp.availability_reason(), blocked=True
+            )
+        if not whisper_cpp.default_model_present():
+            return EngineStatus("whisper_cpp", False, "Model not downloaded yet", blocked=True)
+        return EngineStatus("whisper_cpp", True, "")
     except Exception as e:  # noqa: BLE001
         return EngineStatus("whisper_cpp", False, str(e) or "unavailable", blocked=True)
 
@@ -394,9 +396,8 @@ def engine_status(value: Any, cfg: Mapping[str, Any], *, deep: bool = True) -> E
     ``deep=True`` runs the honest import-based probes (used by the Advanced
     dialog + tests). ``deep=False`` is the cheap path for the always-on
     Transcribe-tab status line: it does NO heavy import at startup — cloud
-    readiness keys off the credential, offline whisper.cpp is assumed
-    present (a run surfaces any gap), faster-whisper keeps its
-    filesystem check.
+    readiness keys off the credential, whisper.cpp and Faster-Whisper
+    check their model files.
     """
     engine = normalise_engine(value)
     if not deep:
@@ -413,6 +414,8 @@ def engine_status(value: Any, cfg: Mapping[str, Any], *, deep: bool = True) -> E
             return _cloud_stt_status(cfg)
         if engine == "faster_whisper":
             return _faster_whisper_status(cfg)
+        if engine == "whisper_cpp":
+            return _whisper_cpp_status(cfg, deep=False)
         if engine == "nvidia_asr":
             return _nvidia_asr_light_status()
         if engine == "mlx_whisper":

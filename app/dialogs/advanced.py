@@ -2875,6 +2875,14 @@ class AdvancedDialog(tk.Toplevel):
             self.app.log(f"whisper.cpp backend unavailable: {e}")
             return
 
+        def _refresh() -> None:
+            if self.winfo_exists():
+                self._engine_deep_statuses.pop("whisper_cpp", None)
+                self._refresh_engine_combo_values()
+                if self._selected_backend() == "whisper_cpp":
+                    self._refresh_engine_warning()
+                    self._probe_selected_engine()
+
         def _worker() -> None:
             try:
                 self.app.log_threadsafe("Downloading whisper.cpp model (~1.1 GB)…")
@@ -2883,6 +2891,8 @@ class AdvancedDialog(tk.Toplevel):
             except Exception as e:  # noqa: BLE001
                 logger.exception("whisper.cpp model download failed")
                 self.app.log_threadsafe(f"whisper.cpp model download failed: {e}")
+            else:
+                self.app.post_to_main(_refresh)
 
         from core._threads import safe_thread
         safe_thread(_worker, name="whispercpp-model-download")
