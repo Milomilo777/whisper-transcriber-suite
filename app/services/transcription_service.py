@@ -23,7 +23,7 @@ from queue import Empty
 from typing import TYPE_CHECKING, Any, Literal
 
 from app import desktop_alert
-from app.domain.task_outputs import is_sidecar_json, task_transcript_json
+from app.domain.task_outputs import is_sidecar_json, pick_transcript_json, task_transcript_json
 from core import task_settings
 from core._errors import OUT_OF_MEMORY_NOTE
 from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs
@@ -3637,10 +3637,11 @@ class TranscriptionService:
                 formats = self.app.app_config.get("output_formats") or ["srt", "json"]
             from core.writers import extension_for
             wanted = Counter(extension_for(f) for f in {str(f) for f in formats})
+            transcript = pick_transcript_json(written, getattr(task, "file_path", None))
             got = Counter(
                 os.path.splitext(p)[1].lower().lstrip(".")
                 for p in {os.path.normcase(p) for p in written}
-                if not is_sidecar_json(p)
+                if not is_sidecar_json(p) or (transcript and p == os.path.normcase(transcript))
             )
             if not wanted <= got:
                 return False
