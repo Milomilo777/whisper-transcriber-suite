@@ -423,7 +423,7 @@ class HardwareWizard(tk.Toplevel):
         # Tk 8.6 queues this event even for an unchanged selection. Do not
         # reselect the row here: the synchronous guard is already reset
         # when queued events arrive, creating an endless feedback loop.
-        if getattr(self, "_busy", False) or getattr(self, "_selecting", False):
+        if getattr(self, "_selecting", False):
             return
         sel = self.tree.focus()
         if not sel:
@@ -432,11 +432,13 @@ class HardwareWizard(tk.Toplevel):
             idx = int(sel)
         except ValueError:
             # The informational "NVIDIA CUDA — needs setup" row.
-            if sel == _CUDA_INFO_ROW and self._cuda_status is not None:
+            if sel == _CUDA_INFO_ROW and self._cuda_status is not None and not getattr(self, "_busy", False):
                 self.status_var.set(self._cuda_status.summary())
             return
         self._user_picked = True
         self._select_index(idx, set_widget_selection=False)
+        if getattr(self, "_busy", False):
+            return  # Keep the progress message while the tree is still interactive.
         if 0 <= idx < len(self._tiers):
             t = self._tiers[idx]
             if t.backend == "faster_whisper":

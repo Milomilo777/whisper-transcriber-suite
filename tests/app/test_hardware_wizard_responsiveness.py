@@ -65,6 +65,32 @@ def test_real_tree_selection_queue_drains(window):
     assert not wizard.save_btn.instate(["disabled"])
 
 
+def test_tier_selected_during_diagnostics_is_saved(window, monkeypatch):
+    root, wizard = window
+    done, saved = [], []
+    monkeypatch.setattr(wizard, "_run_in_background", lambda work, finish: done.append(finish))
+    monkeypatch.setattr(wizard, "clipboard_clear", lambda: None)
+    monkeypatch.setattr(wizard, "clipboard_append", lambda text: None)
+    monkeypatch.setattr(hw, "save_hardware_choice", saved.append)
+    wizard._select_index(1)
+    pump(root)
+    wizard._copy_diagnostics()
+    progress = wizard.status_var.get()
+    wizard.tree.insert("", "end", iid=ui._CUDA_INFO_ROW)
+    wizard.tree.focus(ui._CUDA_INFO_ROW)
+    wizard.tree.selection_set(ui._CUDA_INFO_ROW)
+    pump(root)
+    assert wizard.status_var.get() == progress
+    wizard.tree.focus("0")
+    wizard.tree.selection_set("0")
+    pump(root)
+    assert wizard.status_var.get() == progress
+    assert wizard.save_btn.instate(["disabled"])
+    done.pop()("diagnostics", None)
+    wizard.save_btn.invoke()
+    assert [tier.device for tier in saved] == ["cpu"]
+
+
 def test_repeated_selections_leave_timer_heartbeats_responsive(window):
     root, wizard = window
     ticks = []

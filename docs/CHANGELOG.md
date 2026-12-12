@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- The hardware wizard keeps a selection made while copying diagnostics.
 - A tray icon failure restores the hidden window even if the first notification is lost.
 - Work offline now marks delayed connection checks as stale and recovers missed updates.
 - Copy all in Network log now copies only the events shown at the last refresh.
