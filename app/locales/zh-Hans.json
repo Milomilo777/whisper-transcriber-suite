@@ -1380,6 +1380,7 @@
     "This folder was not found. No note is written until it exists.": "未找到此文件夹。文件夹存在之前不会写入任何笔记。",
     "This is the FULL Google Cloud Speech-to-Text service. It signs in with a service-account JSON file you download from the Google Cloud console (NOT the simple API key the separate Gemini engine uses). New Google Cloud customers get 60 free minutes every month plus a $300 / 90-day credit.\n\nIt is the only engine here that combines all three: real word-level timestamps, speaker diarization, and a cheap Batch mode for long files — Batch costs about $0.004/minute (~75% less than Standard's ~$0.016/minute) and is usually ready within 24 hours.": "这是完整的 Google Cloud Speech-to-Text 服务。它使用从 Google Cloud 控制台下载的服务账号 JSON 文件登录（不是独立的 Gemini 引擎所用的简单 API 密钥）。Google Cloud 新客户每月有 60 分钟免费额度，外加 300 美元 / 90 天的赠金。\n\n它是这里唯一同时具备三者的引擎：真实的逐词时间戳、说话人分离，以及适合长文件的低价批量模式——批量模式约 $0.004/分钟（比标准模式的约 $0.016/分钟便宜约 75%），通常 24 小时内完成。",
     "This job failed and no reason was recorded; try Re-run.": "此任务失败且未记录原因；请尝试“重新运行”。",
+    "This link opens several videos. Paste a link to one video.": "此链接会打开多个视频。请粘贴单个视频的链接。",
     "This looks like a credentials/config file, not a transcript JSON — pick the .json next to your audio/video.": "这看起来是凭据/配置文件，而不是转录 JSON——请选择音频/视频旁边的 .json。",
     "This model understands English only": "此模型只支持英语",
     "This needs the internet, and Work offline is on, so the app makes no network connection.\n\nTurn Work offline off now?": "此操作需要联网，但“离线工作”已开启，应用不会建立任何网络连接。\n\n现在关闭“离线工作”吗？",

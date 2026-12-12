@@ -154,6 +154,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Hide the whole-video caption shortcut when a time range or a subtitled video is requested.
 - Continue a numbered partial download even if an earlier copy was moved away before the restart.
 - Keep a recording restored beside an unfinished download out of the resumed job.
+- Ask for a single video when a link lists several videos. A link to one video in a playlist still works.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.

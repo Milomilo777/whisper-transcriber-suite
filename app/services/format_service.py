@@ -442,6 +442,23 @@ class FormatService:
         if url != smtv_mod.clean_url(app.download_url_var.get()):
             return
 
+        # A standalone playlist can expand even with --no-playlist. One row can
+        # only open, record and transcribe one result. A watch link inside a
+        # playlist has playlist metadata but no list of separate entries.
+        if kind == "formats" and isinstance(payload, dict):
+            entries = payload.get("entries")
+            if isinstance(entries, list) and len(entries) > 1:
+                app.audio_format_map = {}
+                app.video_format_map = {}
+                app.audio_format_combo["values"] = []
+                app.video_format_combo["values"] = []
+                app.audio_format_var.set("")
+                app.video_format_var.set("")
+                app.current_video_title = ""
+                app.current_video_language = ""
+                kind = "error"
+                payload = _("This link opens several videos. Paste a link to one video.")
+
         if kind == "error":
             cfg = getattr(app, "app_config", None) or {}
             cookie_setting = str(cfg.get("cookies_from_browser", "") or "").strip()
