@@ -203,7 +203,9 @@ def _normalize_text_for_repeated(text: str) -> str:
     res = []
     for i, ch in enumerate(nfc):
         cat = unicodedata.category(ch)
-        if not cat.startswith(('P', 'Z')) or is_number_punctuation(nfc, i):
+        if ch.isspace():
+            continue
+        if not cat.startswith('P') or is_number_punctuation(nfc, i):
             res.append(ch)
     return "".join(res)
 

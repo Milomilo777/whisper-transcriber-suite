@@ -325,6 +325,16 @@ def test_check_segments_repeated():
     assert issues[0].code == "repeated"
 
 
+def test_repeat_warning_survives_an_applied_break_in_only_one_copy():
+    text = "Please check the final numbers before the meeting on Friday."
+    cues = [{"start": 0, "end": 4, "text": text}, {"start": 5, "end": 9, "text": text}]
+    issues = subtitle_qc.check_segments(cues)
+    assert any(issue.code == "repeated" for issue in issues)
+    suggestion = next(issue.suggestion for issue in issues if issue.index == 0 and issue.suggestion)
+    wrapped = subtitle_qc.apply_line_break(cues, 0, suggestion)
+    assert [i.index for i in subtitle_qc.check_segments(wrapped) if i.code == "repeated"] == [1]
+
+
 def test_summarize():
     issues = [
         QcIssue(0, "repeated", "warning", "", None, None),
