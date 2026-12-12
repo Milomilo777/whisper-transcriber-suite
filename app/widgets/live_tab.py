@@ -265,12 +265,26 @@ def _download_live_model(app: Any) -> None:
     app.live_model_dl_btn.configure(state="disabled", text=_("Downloading\u2026"))
     app.live_model_dl_var.set(_("Starting\u2026"))
     app.live_start_btn.configure(state="disabled")
+    ticket = app._live_download_ticket = object()
+    completion: list[str | None] = []
+
+    def settle() -> None:
+        if app._live_download_ticket is not ticket or getattr(app, "_closing", False):
+            return
+        if not completion:
+            app.after(_POLL_MS, settle)
+            return
+        app._live_download_ticket = None
+        _download_finished(app, value, completion[0])
 
     def progress(payload: dict[str, Any]) -> None:
         pct = payload.get("percent")
         detail = payload.get("detail") or payload.get("status") or ""
         text = f"{pct}% \u2014 {detail}" if isinstance(pct, int) and pct else str(detail)
-        app.post_to_main(lambda: app.live_model_dl_var.set(text))
+        def update() -> None:
+            if app._live_download_ticket is ticket:
+                app.live_model_dl_var.set(text)
+        app.post_to_main(update)
 
     def worker() -> None:
         error: str | None = None
@@ -281,11 +295,19 @@ def _download_live_model(app: Any) -> None:
         except Exception as e:  # noqa: BLE001
             logger.exception("Live model download failed")
             error = str(e)
-        app.post_to_main(lambda: _download_finished(app, value, error))
+        completion.append(error)
+        app.post_to_main(settle)
 
     import threading
 
-    threading.Thread(target=worker, name="live-model-download", daemon=True).start()
+    try:
+        threading.Thread(target=worker, name="live-model-download", daemon=True).start()
+    except RuntimeError as error:
+        completion.append(str(error))
+        settle()
+        return
+    if hasattr(app, "after"):
+        app.after(_POLL_MS, settle)
 
 
 def _download_finished(app: Any, slug: str, error: str | None) -> None:
@@ -1309,7 +1331,14 @@ def _prepare_live_model(app: Any, language: str | None) -> str | None:
         ))
         return None
     if not _lm.is_downloaded(model_cfg):
-        app.post_to_main(lambda: app.live_status_var.set(
+        startup = getattr(app, "_live_startup", None)
+
+        def status(text: str) -> None:
+            if (getattr(app, "_live_startup", None) is startup
+                    and not getattr(app, "_live_cancel_pending", False)):
+                app.live_status_var.set(text)
+
+        app.post_to_main(lambda: status(
             _("Downloading the live model ({model}) — one time only…", model=slug)
         ))
         def progress(payload: dict[str, Any]) -> None:
@@ -1317,7 +1346,7 @@ def _prepare_live_model(app: Any, language: str | None) -> str | None:
             if isinstance(pct, int) and pct:
                 text = _("Downloading the live model ({model}) — {percent}%, one time only…",
                          model=slug, percent=pct)
-                app.post_to_main(lambda: app.live_status_var.set(text))
+                app.post_to_main(lambda: status(text))
 
         try:
             from core.model_manager import ensure_model
@@ -1331,7 +1360,7 @@ def _prepare_live_model(app: Any, language: str | None) -> str | None:
             return None
         def downloaded() -> None:
             if not getattr(app, "_closing", False):
-                app.live_status_var.set(_("Loading the speech model…"))
+                status(_("Loading the speech model…"))
                 _rebuild_model_menu(app)
                 _refresh_model_status(app)
 

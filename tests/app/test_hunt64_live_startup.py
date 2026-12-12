@@ -12,6 +12,31 @@ from app.widgets import live_tab
 from core import live
 
 
+@pytest.mark.parametrize("launch_error", [True, False])
+def test_download_restores_start_if_launch_or_delivery_fails(monkeypatch, launch_error):
+    app = SimpleNamespace(app_config={}, live_model_dl_btn=Mock(), live_model_dl_var=Mock(),
+                          live_start_btn=Mock(), after=Mock(), log=Mock(), post_to_main=Mock())
+    monkeypatch.setattr(live_tab, "_selected_live_value", lambda app: "tiny")
+    monkeypatch.setattr(live_tab, "_rebuild_model_menu", Mock())
+    monkeypatch.setattr(live_tab, "_refresh_model_status", Mock())
+    monkeypatch.setattr(live_tab, "show_error", Mock())
+    monkeypatch.setattr("core.model_manager.ensure_model", Mock())
+
+    def launch(thread):
+        if launch_error:
+            raise RuntimeError("out of threads")
+        thread.run()
+
+    monkeypatch.setattr(threading.Thread, "start", launch)
+    live_tab._download_live_model(app)
+    if not launch_error:
+        app.after.call_args.args[1]()
+        app.post_to_main.call_args.args[0]()
+    assert not app._live_model_downloading
+    app.live_start_btn.configure.assert_called_with(state="normal")
+    live_tab._rebuild_model_menu.assert_called_once()
+
+
 def test_stop_during_microphone_discovery_skips_stream(tmp_path, monkeypatch):
     import sys
     from core import recorder
