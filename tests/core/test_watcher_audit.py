@@ -57,5 +57,5 @@ def test_is_inside_matches_directory_identity_on_a_case_insensitive_volume(tmp_p
     monkeypatch.setattr(watcher.os.path, "realpath", lambda path: path)
     monkeypatch.setattr(watcher.os.path, "normcase", lambda path: path)
     monkeypatch.setattr(watcher.os.path, "exists", lambda path: path in (str(folder), str(variant)))
-    monkeypatch.setattr(watcher.os.path, "samefile", lambda a, b: {a, b} == {str(folder), str(variant)})
+    monkeypatch.setattr(watcher, "same_existing_file", lambda a, b: {a, b} == {str(folder), str(variant)})
     assert watcher._is_inside(str(folder), str(variant / "clip.mp4"))

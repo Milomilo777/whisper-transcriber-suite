@@ -114,15 +114,28 @@ def unique_other_form_key(key: str, stored: Iterable[str]) -> str | None:
     return next(iter(found)) if len(found) == 1 else None
 
 
-def same_file(a: str, b: str) -> bool:
+def same_existing_file(a: str, b: str) -> bool:
+    """Compare existing files, propagating errors to the caller.
+
+    Some volumes report zero for every file ID. There only trust identical
+    resolved names, without guessing at case or Unicode aliases.
+    """
+    first, second = os.stat(a), os.stat(b)
+    if not first.st_ino or not second.st_ino:
+        return os.path.realpath(a, strict=True) == os.path.realpath(b, strict=True)
+    return os.path.samestat(first, second)
+
+
+def same_file(a: str, b: str, *, protect_existing: bool = False) -> bool:
     """True when *a* and *b* name the same file (``b`` may not exist yet).
 
-    ``os.path.samefile`` asks the filesystem, so it is right on case-insensitive volumes
-    whatever the platform; the :func:`path_key` compare covers a name not on disk.
+    For overwrite guards, keep treating uncertain hard links as possible
+    aliases. The key comparison covers a name not on disk.
     """
     try:
-        if os.path.exists(a) and os.path.exists(b):
+        if protect_existing:
             return os.path.samefile(a, b)
+        return same_existing_file(a, b)
     except OSError:
         pass
     return path_key(a) == path_key(b)

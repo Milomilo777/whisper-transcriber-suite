@@ -174,7 +174,7 @@ def save_shareable_page(
         return None
     # "All files" lets any name through: never replace the transcript or the media.
     # Ask the filesystem (os.path.normcase folds no case on macOS, whose volumes do).
-    if any(same_file(path, p) for p in (json_path, media) if p):
+    if any(same_file(path, p, protect_existing=True) for p in (json_path, media) if p):
         messagebox.showerror(translate(BUTTON_TEXT), _("Choose another file name: this one is the "
                                                      "transcript or media file itself."),
                              parent=master)  # type: ignore[arg-type]

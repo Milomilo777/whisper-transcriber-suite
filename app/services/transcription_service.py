@@ -31,6 +31,7 @@ from core._proc import stop_transcription_tree as kill_process_tree
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
 from core.task import TranscriptionTask, apply_run_options, task_output_stem, task_run_options
 from core.media_audio import audio_ordinal
+from core.paths import same_existing_file
 from core.translate_task import TRANSLATED_SUFFIX
 
 from app.i18n import _, ngettext
@@ -294,8 +295,16 @@ def _path_exists(path: str) -> bool:
 def _same_file(a: str, b: str) -> bool:
     """True when both paths are the same physical file (stat identity); False on any error."""
     try:
-        return os.path.samefile(a, b)
+        return same_existing_file(a, b)
     except OSError:
+        return False
+
+
+def _may_alias(a: str, b: str) -> bool:
+    """A possible competing writer must veto recovery even with unknown IDs."""
+    try:
+        return os.path.samefile(a, b)
+    except FileNotFoundError:
         return False
 
 
@@ -351,7 +360,7 @@ def _existing_output_indices(paths: list[str], source: str | None) -> tuple[list
         # Only a lookup prefilter: native file identity decides case aliases below.
         folder, name = os.path.split(os.path.abspath(stem_path))
         return unicodedata.normalize("NFC", folder).casefold(), unicodedata.normalize("NFC", name).casefold()
-    source_key = os.path.normcase(os.path.abspath(source)) if source else None
+    source_key = os.path.abspath(source) if source else None
     source_ext = os.path.splitext(source)[1].lower() if source else None
     for folder, patterns in folders.items():
         with os.scandir(folder) as entries:
@@ -365,7 +374,7 @@ def _existing_output_indices(paths: list[str], source: str | None) -> tuple[list
                             candidate = _indexed_path(expected_path, index)
                             if os.path.basename(candidate) != entry.name:
                                 try:
-                                    if not os.path.samefile(candidate, entry.path):
+                                    if not same_existing_file(candidate, entry.path):
                                         continue
                                 except FileNotFoundError:
                                     continue
@@ -373,7 +382,7 @@ def _existing_output_indices(paths: list[str], source: str | None) -> tuple[list
                 if (source
                         and (is_media_file(entry.name) or os.path.splitext(entry.name)[1].lower() == source_ext)
                         and any(pattern.fullmatch(os.path.splitext(name)[0]) for pattern in neighbour_patterns)):
-                    if (os.path.normcase(os.path.abspath(entry.path)) != source_key
+                    if (os.path.abspath(entry.path) != source_key
                             and entry.is_file() and not _same_file(entry.path, source)):
                         key = stem_key(os.path.splitext(entry.path)[0])
                         neighbours.setdefault(key, []).append(entry.path)
@@ -381,11 +390,8 @@ def _existing_output_indices(paths: list[str], source: str | None) -> tuple[list
         for other in neighbours.get(stem_key(stem_path), []):
             if os.path.abspath(os.path.splitext(other)[0]) == os.path.abspath(stem_path):
                 return True
-            try:
-                if os.path.samefile(stem_path + os.path.splitext(other)[1], other):
-                    return True
-            except FileNotFoundError:
-                continue
+            if _may_alias(stem_path + os.path.splitext(other)[1], other):
+                return True
         return False
     common = {os.path.splitext(p)[0] for p in paths}
     if source:
@@ -399,7 +405,7 @@ def _existing_output_indices(paths: list[str], source: str | None) -> tuple[list
             stem, ext = os.path.splitext(candidate)
             for origin, rendered in _writer_input_stems(stem):
                 if has_neighbour(origin) and (
-                    rendered == stem or _same_file(rendered + ext, candidate)
+                    rendered == stem or _may_alias(rendered + ext, candidate)
                 ):
                     conflicts.add(index)
                     break
@@ -454,7 +460,7 @@ def _newest_output_set(
             fresh: tuple[int, list[str]] | None = None
             for index in indices:
                 candidate = [_indexed_path(p, index) for p in spelled]
-                if any(path == old or _same_file(path, old)
+                if any(path == old or _may_alias(path, old)
                        for path in candidate for old in previous_outputs):
                     continue
                 active = False
