@@ -29,3 +29,22 @@ def test_chapters_do_not_attach_to_another_recording(tmp_path, chapters_first):
     viewer._chapters_path = lambda: TranscriptViewer._chapters_path(viewer)
     TranscriptViewer._load_chapters(viewer)
     assert viewer.chapters == []
+    assert not list(tmp_path.glob("*.claim"))
+
+
+@pytest.mark.parametrize("formats", [["srt"], ["srt", "json"], ["json", "srt"]])
+def test_restored_json_does_not_acquire_new_chapters(tmp_path, monkeypatch, formats):
+    restored = tmp_path / "talk.json"
+    writer = tr.get_writer
+
+    def render(*args):
+        restored.write_text("older transcript", encoding="utf-8")
+        return "new subtitles"
+
+    monkeypatch.setattr(tr, "get_writer", lambda fmt: render if fmt == "srt" else writer(fmt))
+    tr._write_outputs(
+        str(tmp_path / "talk"), [], "talk.wav", formats,
+        chapters=[{"title": "New", "start": 0.0}], template="{base}.{ext}",
+    )
+    assert restored.read_text(encoding="utf-8") == "older transcript"
+    assert not (tmp_path / "talk.chapters.json").exists()

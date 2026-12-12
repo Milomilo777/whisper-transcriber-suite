@@ -2106,6 +2106,14 @@ def _output_claim_path(path: str) -> str:
     return os.path.join(os.path.dirname(path), f".wts-{key}.claim")
 
 
+def _output_stamp(path: str) -> tuple[int, int, int, int] | None:
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return None
+    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns
+
+
 def _write_outputs_impl(
     base: str,
     segments_data: list[dict[str, Any]],
@@ -2315,12 +2323,16 @@ def _write_outputs_impl(
         index = 0
         while True:
             candidates = [_final_path(f, p, index) for f, p in indexed_planned]
-            sidecar_path = ""
-            if want_sidecar and json_name is not None:
+            json_path = sidecar_path = ""
+            if json_name is not None:
                 # Match the viewer: only the final suffix changes, even
                 # when {ext} also appears in a directory or file stem.
                 json_path = _final_path("json", json_name, index)
                 sidecar_path = os.path.splitext(json_path)[0] + ".chapters.json"
+                # Reserve the pair even if only one half will be published.
+                # A later export with disjoint formats must skip this index.
+                if json_path not in candidates:
+                    candidates.append(json_path)
                 candidates.append(sidecar_path)
             taken = False
             for cand in candidates:
@@ -2338,6 +2350,7 @@ def _write_outputs_impl(
                 )
             index += 1
 
+        json_stamp = None
         for fmt_name, rendered in planned:
             path = (
                 rendered if fmt_name == "smtv_docx" and not smtv_moved
@@ -2381,6 +2394,8 @@ def _write_outputs_impl(
                     payload = get_writer(fmt_name)(format_segments, audio_path).encode("utf-8")
                 from .convert import _install_new_output, _publish_new_output, _remove_staging, _stage_output
                 part_path = _stage_output(path, payload)
+                if fmt_name == "json" and os.path.lexists(sidecar_path):
+                    raise FileExistsError(errno.EEXIST, "Chapters appeared during export", sidecar_path)
                 if fmt_name == "smtv_docx" and preserve_existing and not smtv_moved:
                     # The name may have been taken while the writer rendered.
                     # Only an exclusive publication can preserve that export.
@@ -2415,6 +2430,8 @@ def _write_outputs_impl(
                 continue
             written.append(path)
             written.by_format[fmt_name] = path
+            if fmt_name == "json" and want_sidecar:
+                json_stamp = _output_stamp(path)
         if planned and not written:
             last_format, last_detail = write_errors[-1]
             raise RuntimeError(
@@ -2425,7 +2442,10 @@ def _write_outputs_impl(
         # Auto-chapter sidecar: same set, same index. A sidecar failure is
         # non-fatal (chapters are an optional extra, never worth failing the
         # transcript over) — _write_chapter_sidecar returns None on error.
-        if sidecar_path:
+        if want_sidecar and sidecar_path and (
+            (json_stamp is not None and json_stamp == _output_stamp(json_path))
+            or ("json" not in requested_known and not os.path.lexists(json_path))
+        ):
             written_sidecar = _write_chapter_sidecar(
                 sidecar_path, chapters or []
             )
