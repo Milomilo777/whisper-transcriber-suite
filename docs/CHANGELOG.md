@@ -35,6 +35,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Quitting just after Cancel keeps files reported by a late worker error in History.
 - Answering a whole-file restart prompt keeps other interrupted time ranges available.
 - A subtitle recovered after a decoding error stays available without marking the recording complete.
+- A file returns to Recent files when it is transcribed again after Clear list.
 - Dragging in a file with spaces and an unmatched brace now preserves the escaped filename.
 - An early startup crash now opens the app log even when a launcher has already configured console logging.
 - The exit warning lists outdated exports and points to the saved JSON transcript for checking them.

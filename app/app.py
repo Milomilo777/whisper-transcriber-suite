@@ -267,6 +267,18 @@ def _set_enabled(button: "ttk.Button", enabled: bool) -> None:
         button.state(["!disabled"] if enabled else ["disabled"])
 
 
+def _migrate_recent_dismissals(config: dict[str, Any], history: HistoryDB) -> None:
+    """Bound older path-only dismissals before this session adds any jobs."""
+    if not config.get("recent_files_dismissed") or "recent_files_dismissed_through" in config:
+        return
+    try:
+        rows = history.list_transcriptions(limit=1)
+        config["recent_files_dismissed_through"] = rows[0]["id"] if rows else 0
+        save_config(config)
+    except Exception:
+        logger.warning("Could not update recent file preferences", exc_info=True)
+
+
 def _show_file_in_box(app: Any, path: str) -> None:
     """Put ``path`` in the File or video link box with its END in sight: an Entry shows the
     start of a long path, so the file name and extension were cut off (round-2 screenshot
@@ -1634,6 +1646,7 @@ class App(tk.Tk):
         # SQLite history (Phase 3a). Mark any pre-crash row as interrupted on launch.
         try:
             self.history = HistoryDB()
+            _migrate_recent_dismissals(self.app_config, self.history)
             interrupted = self.history.mark_interrupted_on_launch()
             # Only the owning instance offers crash resume: the other's
             # "interrupted" rows may be on offer (or re-queued) there.
@@ -2150,6 +2163,7 @@ class App(tk.Tk):
         # transcription re-adds them. Stored in config.json (the storage
         # this app manages) because HistoryDB has no clear method.
         dismissed: set[str] = set(self.app_config.get("recent_files_dismissed") or [])
+        through = self.app_config.get("recent_files_dismissed_through")
         if not rows:
             menu.add_command(label=_("(no recent files)"), state="disabled")
             return
@@ -2157,7 +2171,10 @@ class App(tk.Tk):
         added = 0
         for row in rows:
             path = row.get("file_path") if isinstance(row, dict) else None
-            if not path or path in seen or path in dismissed:
+            if not path or path in seen:
+                continue
+            row_id = row.get("id")
+            if path in dismissed and not (type(through) is int and type(row_id) is int and row_id > through):
                 continue
             seen.add(path)
             label = f"{os.path.basename(path)}  —  {os.path.dirname(path)[:48]}"
@@ -2372,14 +2389,15 @@ class App(tk.Tk):
         user sees, without touching the underlying history DB.
         """
         history = getattr(self, "history", None)
-        # Snapshot whatever the menu would currently show and add it to the
-        # dismissed set. New transcriptions (paths not in the set) reappear.
+        # Row IDs increase even when the same file is submitted twice in a second.
         paths: list[str] = []
         if history is not None:
             try:
                 rows = history.list_transcriptions(limit=10) or []
             except Exception:  # noqa: BLE001
                 rows = []
+            if rows and isinstance(rows[0], dict) and type(rows[0].get("id")) is int:
+                self.app_config["recent_files_dismissed_through"] = rows[0]["id"]
             for row in rows:
                 p = row.get("file_path") if isinstance(row, dict) else None
                 if isinstance(p, str) and p:
