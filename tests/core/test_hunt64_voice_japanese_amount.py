@@ -1,11 +1,14 @@
 """A number inside an unspaced sentence needs its place values across cuts."""
 from types import SimpleNamespace
 
+import pytest
+
 from core import tts_job, tts_kokoro
 
 
-def test_long_japanese_amount_reaches_engine_with_thousands_unit(tmp_path, monkeypatch):
-    text = "\u6587" * 1999 + "1234\u5186"
+@pytest.mark.parametrize("amount", ["1234", "1.25", "1,234", "A1234", "-1234"])
+def test_long_japanese_amount_reaches_engine_with_thousands_unit(tmp_path, monkeypatch, amount):
+    text = "\u6587" * 1999 + amount + "\u5186"
     voice = "jf_alpha"
     job = tts_job.open_job("kokoro", text, {"voice": voice}, 1.0, root=tmp_path)
     assert len(job.pieces) > 1 and "".join(job.pieces) == text

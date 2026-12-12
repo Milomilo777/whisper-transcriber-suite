@@ -137,6 +137,14 @@ def _hard_cut(rest: str, lead: int, limit: int) -> int:
     *limit* (nothing but marks).
     """
     def clean(i: int) -> bool:
+        # A per-piece number reader needs the whole amount, including
+        # context that distinguishes a decimal, a sign or an identifier.
+        left, right = rest[i - 1], rest[i]
+        if ((left.isdecimal() and (right.isdecimal() or right in "_.,:+/-"
+                                   or (right.isascii() and right.isalpha())))
+                or (right.isdecimal() and (left in "_.,:+/-"
+                                           or (left.isascii() and left.isalpha())))):
+            return False
         return (not _continues_cluster(rest[i]) and rest[i] not in _FOLLOWING_VOWELS
                 and not _joins_next(rest[i - 1]) and not _flag_second_half[i - lead])
 
