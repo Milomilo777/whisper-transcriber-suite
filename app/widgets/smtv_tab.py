@@ -450,6 +450,7 @@ class _TabState:
         self.has_more = False
         self.loading = False
         self._generation = 0
+        self._search_params: tuple[str, str, str, str] | None = None
         self._cards: list[dict[str, Any]] = []
         self._images: dict[str, Any] = {}   # url -> PhotoImage (keeps refs alive)
         self._pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="smtv-thumb")
@@ -486,8 +487,8 @@ class _TabState:
     def stats_text(self) -> str:
         from core.integrations import smtv_browse as sb
 
-        videos = f"{self.total:,} videos" if self.total and not self.query_var.get().strip() \
-            and self.program_var.get() == sb.PROGRAMS[0][0] else "Thousands of videos"
+        unfiltered = self._search_params is not None and self._search_params[1:] == ("", "all", "")
+        videos = f"{self.total:,} videos" if self.total and unfiltered else "Thousands of videos"
         return f"On air 24/7   ·   {len(sb.LANGUAGES)} languages   ·   {videos}"
 
     def show_program(self, label: str) -> None:
@@ -530,7 +531,8 @@ class _TabState:
         # the generation check in _on_page, so it must not block this one.
         self._generation += 1
         self.loading = False
-        self._rtl = self.lang_code() in _RTL_LANGS
+        self._search_params = self._params()
+        self._rtl = self._search_params[0] in _RTL_LANGS
         self.page = 0
         self.total = None
         self._clear_cards()
@@ -546,7 +548,7 @@ class _TabState:
         self.loading = True
         gen = self._generation
         page = self.page + 1
-        lang, query, type_, cat = self._params()
+        lang, query, type_, cat = self._search_params or self._params()
         self._set_status("Loading…" if page == 1 else "Loading more…")
         if self._more_btn is not None:
             self._more_btn.configure(state="disabled", text="Loading…")

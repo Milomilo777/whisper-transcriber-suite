@@ -88,6 +88,19 @@ def test_loads_first_page_and_pages_on(built):
     assert built.calls[-1][-1] == 2 and len(st._cards) == 4
 
 
+def test_load_more_uses_submitted_query(built):
+    built.pump()
+    st = built.smtv_state
+    st.query_var.set("draft")
+    st.load_more()
+    built.pump()
+    assert built.calls[-1] == ("en", "", "all", "", 2)
+    assert "45 videos" in st.stats_text()
+    st.new_search()
+    built.pump()
+    assert built.calls[-1] == ("en", "draft", "all", "", 1)
+
+
 def test_program_shortcut_and_language_drive_the_query(built):
     built.pump()
     st = built.smtv_state
