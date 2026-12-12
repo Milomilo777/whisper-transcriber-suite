@@ -131,6 +131,7 @@ class BookPanel(ttk.Frame):
         self.rowconfigure(1, weight=1)
         self.close_button = ttk.Button(self, text="←  Back to videos", command=self._close)
         self.close_button.grid(row=0, column=0, sticky="w", pady=(0, 14))
+        self.close_button.bind("<Escape>", lambda _e: self._close(), add="+")
 
         # The showcase scrolls when the window is too short to hold it (scrollbar only then).
         self._canvas = tk.Canvas(self, highlightthickness=0, borderwidth=0,
@@ -215,7 +216,6 @@ class BookPanel(ttk.Frame):
             button.grid(row=0, column=i, padx=(0, 10))
             button.bind("<Escape>", lambda _e: self._close(), add="+")
             self.link_buttons.append(button)
-        self.close_button.bind("<Escape>", lambda _e: self._close(), add="+")
 
     def _open(self, url: str) -> None:
         webbrowser.open(url)

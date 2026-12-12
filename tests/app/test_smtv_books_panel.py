@@ -120,6 +120,15 @@ def test_choosing_a_book_replaces_the_video_list_with_its_panel(built):
     assert st.explore is not None and st.explore.selected is None
 
 
+def test_switching_books_keeps_one_back_binding(built, monkeypatch):
+    st = built.smtv_state
+    monkeypatch.setattr(st.panel, "_show_cover", lambda book: None)
+    st.show_book(CRISIS.title)
+    first = st.panel.close_button.bind("<Escape>")
+    st.show_book(LOVE.title)
+    assert first and st.panel.close_button.bind("<Escape>") == first
+
+
 def test_second_book_swaps_the_content(built):
     st = built.smtv_state
     st.show_book(CRISIS.title)

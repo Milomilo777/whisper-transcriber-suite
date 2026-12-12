@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Switching books now keeps a single Escape shortcut on the Back button.
 - Moving across video results and book panels no longer accumulates mouse wheel handlers.
 - The Live meter shows short peaks even when a quieter block arrives before the next redraw.
 - Right-to-left tooltips stay on a monitor to the left of the primary display.
