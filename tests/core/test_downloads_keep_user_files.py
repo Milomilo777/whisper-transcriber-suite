@@ -463,3 +463,13 @@ def test_rerun_of_a_failed_download_continues_its_own_partial(env):
     rc, _e, _l, saved, _f = _run(svc, copy)
     assert rc == 0 and saved == str(folder / "Title A.mp4")
     assert (folder / "Title A.mp4").read_bytes().startswith(b"first half|video:")
+
+
+def test_playlist_item_failure_before_destination_keeps_finished_audio(env, monkeypatch):
+    svc, folder, _ = env
+    task = _task(folder, url="https://x.test/playlist/One,Missing")
+    monkeypatch.setenv("FAKE_YTDLP_MISSING_ITEM", "Missing")
+    rc, error, *_ = _run(svc, task)
+    assert rc and "404" in error
+    assert (folder / "One.mp3").read_bytes() == b"audio:" + task.url.encode()
+    assert _names(folder) == ["One.mp3"]

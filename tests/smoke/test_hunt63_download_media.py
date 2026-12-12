@@ -67,3 +67,43 @@ def test_burn_keeps_the_soundtrack_selected_for_transcription(tmp_path, monkeypa
     assert dl.status == "finished" and dl.burned_path
     actual = media_audio.probe_audio_tracks(dl.burned_path)
     assert [track.language for track in actual] == [inputs[tr.audio_track].language]
+
+
+def test_later_playlist_404_keeps_finished_mp3(tmp_path, monkeypatch):
+    binary = _binary("yt-dlp")
+    ffmpeg = Path(_binary("ffmpeg"))
+    _binary("ffprobe")
+    source, out = tmp_path / "src", tmp_path / "out"
+    source.mkdir()
+    out.mkdir()
+    _encode("-f", "lavfi", "-i", "sine=f=440:d=2", "-c:a", "aac", str(source / "one.m4a"))
+    (source / "list.html").write_text(
+        '<html><head><title>Lecture</title></head><body>'
+        '<audio controls src="one.m4a"></audio><audio controls src="missing.m4a"></audio>'
+        '</body></html>', encoding="utf-8",
+    )
+    monkeypatch.setenv("NO_PROXY", "*")
+    monkeypatch.setattr(download_service, "_claims_path", lambda: tmp_path / "claims.json")
+    app = SimpleNamespace(
+        entry_file=__file__, download_events=Queue(), app_config={},
+    )
+    service = download_service.DownloadService(app)
+    handler = partial(SimpleHTTPRequestHandler, directory=str(source))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            url = f"http://127.0.0.1:{server.server_port}/list.html"
+            task = VideoDownloadTask(url, str(out), "Audio", {"mode": "Audio", "output": "mp3"})
+            command = download_service.build_download_command(
+                task, yt_dlp_path=binary, bin_path=str(ffmpeg.parent),
+            )
+            command[1:1] = ["--ignore-config", "--no-cache-dir", "--retries", "0"]
+            rc, error, *_ = service._run_media_process(task, command)
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+
+    logs = [msg for kind, _, msg in app.download_events.queue if kind == "log"]
+    assert rc and "404" in error and any("[ExtractAudio]" in line for line in logs), logs
+    assert any(p.stat().st_size > 0 for p in out.glob("*.mp3")), logs

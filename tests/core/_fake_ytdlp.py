@@ -121,6 +121,9 @@ def main(argv: list[str]) -> int:
             print("wts-plan:" + _fill(template, t, src_ext), flush=True)
         return 0
     for t in titles:
+        if os.environ.get("FAKE_YTDLP_MISSING_ITEM") == t:
+            print("ERROR: HTTP 404", flush=True)
+            return 1
         src = _fill(template, t, src_ext)
         if os.path.exists(src):
             print(f"[download] {src} has already been downloaded", flush=True)
@@ -153,6 +156,8 @@ def main(argv: list[str]) -> int:
                 time.sleep(60)                     # a conversion the test stops from outside
             with open(final, "wb") as fh:
                 fh.write(b"audio:" + url.encode())
+            if "--print=after_move:wts-audio-done:%(filepath)s" in argv:
+                print("wts-audio-done:" + final, flush=True)
             if not keep:
                 print(f"Deleting original file {src} (pass -k to keep)", flush=True)
                 os.unlink(src)

@@ -3383,6 +3383,12 @@ class DownloadService:
 
         if _skip_network_launch(task, generation):
             return 1, "", "", None, False
+        # Only the real transfer prints this marker. The plan must remain
+        # a simulation and progress/destination messages must remain enabled.
+        done_prefix = "wts-audio-done:"
+        if audio:
+            index = command.index("--") if "--" in command else len(command)
+            command[index:index] = ["--no-quiet", f"--print=after_move:{done_prefix}%(filepath)s"]
         proc = subprocess.Popen(
             command,
             cwd=os.path.dirname(os.path.abspath(app.entry_file)),
@@ -3415,6 +3421,12 @@ class DownloadService:
         # download instead of this one.
         for line in proc.stdout:  # type: ignore[union-attr]
             line = line.rstrip()
+            if audio and line.startswith(done_prefix):
+                # A later item can fail before it announces any destination.
+                # Once this item is complete it can never be a partial again.
+                convert_open = None
+                last_source = None
+                continue
             parsed = parse_progress_line(line)
             if parsed and "percent" in parsed:
                 app.download_events.put(("progress", task, float(parsed["percent"])))
