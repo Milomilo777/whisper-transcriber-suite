@@ -2989,6 +2989,7 @@ def _run_post_pipeline(
     """
     speaker_count = 0
     task.speaker_labels_failed = False
+    task.speaker_labels_missing = False
     if config.get("diarization_enabled", False) and not task.cancelled:
         try:
             from . import diarization as _diar
@@ -3014,6 +3015,10 @@ def _run_post_pipeline(
                     cancelled=lambda: bool(task.cancelled),
                 )
                 _diar.assign_speakers_to_segments(segments_data, diar_segments)
+                task.speaker_labels_missing = (
+                    any(str(s.get("text") or "").strip() for s in segments_data)
+                    and not any(s.get("speaker") for s in segments_data)
+                )
                 speakers = sorted({s.speaker for s in diar_segments})
                 speaker_count = len(speakers)
                 log(f"Diarisation: {len(speakers)} speaker(s) — {', '.join(speakers)}",

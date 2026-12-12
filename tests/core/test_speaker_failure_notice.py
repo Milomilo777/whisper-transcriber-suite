@@ -80,6 +80,16 @@ def test_diarization_success_keeps_the_flag_off(transcriber, monkeypatch):
     assert task.speaker_labels_failed is False
 
 
+def test_diarization_without_overlap_warns_for_speech_only(transcriber, monkeypatch):
+    _stub_config(monkeypatch, transcriber)
+    _stub_diarization(monkeypatch, lambda *a, **k: [_t.SimpleNamespace(speaker="Speaker 01")])
+    task = transcriber.TranscriptionTask("talk.wav")
+    transcriber._run_post_pipeline(task, [{"start": 1, "end": 2, "text": "speech"}], "en", None)
+    assert task.speaker_labels_missing and not task.speaker_labels_failed
+    transcriber._run_post_pipeline(task, [], "en", None)
+    assert not task.speaker_labels_missing
+
+
 def test_diarization_disabled_keeps_the_flag_off(transcriber, monkeypatch):
     """Diarisation being switched off is a choice, not a failure."""
     _stub_config(monkeypatch, transcriber)

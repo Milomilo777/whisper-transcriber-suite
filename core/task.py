@@ -155,6 +155,7 @@ class TranscriptionTask:
         # saved without speaker labels. Carried on the worker's "done" event
         # and shown as one short notice on the result card (like no_speech).
         self.speaker_labels_failed: bool = False
+        self.speaker_labels_missing: bool = False
         # Why this attempt ended the way it did (a salvaged crash, a hung
         # worker), stored in its history row; cleared at every dispatch.
         self.recovery_note: str = ""

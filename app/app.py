@@ -8191,7 +8191,8 @@ class App(tk.Tk):
                        "another language, choose that language and transcribe it again."),
                 foreground=tokens.themed(tokens.WARNING_TEXT),
             ).pack(anchor="w")
-        if getattr(task, "speaker_labels_failed", False):
+        if not no_speech and (getattr(task, "speaker_labels_failed", False)
+                              or getattr(task, "speaker_labels_missing", False)):
             ttk.Label(
                 self.last_result_body,
                 text=_("Speaker detection failed — the transcript was saved without speaker labels."),

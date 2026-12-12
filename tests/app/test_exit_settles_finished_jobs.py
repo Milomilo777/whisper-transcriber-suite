@@ -65,6 +65,18 @@ def _write(path: Path, text: str = "1\n00:00:00,000 --> 00:00:01,000\nhi\n") -> 
     return str(path)
 
 
+@pytest.mark.parametrize("warning", ["speaker_labels_missing", "speaker_labels_failed"])
+def test_speaker_warning_survives_exit_and_reopen(tmp_path, warning):
+    svc, app, db, rid, task = _setup(tmp_path)
+    app.worker_events.put(_done(task, [_write(tmp_path / "talk.srt")], **{warning: True}))
+    app.worker_events.put(_exit())
+    assert svc.settle_done_on_exit(wait_s=2.0) == 1
+    db.close()
+    with HistoryDB(tmp_path / "history.db") as history:
+        row = _row(history, rid)
+        assert row["status"] == "finished" and "without speaker labels" in row["error"]
+
+
 def test_a_job_finished_inside_the_stop_window_is_recorded_as_finished(tmp_path: Path) -> None:
     svc, app, db, rid, task = _setup(tmp_path)
     srt = _write(tmp_path / "talk.srt")

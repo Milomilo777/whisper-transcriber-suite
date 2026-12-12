@@ -50,6 +50,8 @@ logger = logging.getLogger(__name__)
 
 def _apply_done_metadata(task: Any, event: dict[str, Any]) -> None:
     """Optional worker numbers must not prevent either completion path."""
+    task.speaker_labels_failed = bool(event.get("speaker_labels_failed"))
+    task.speaker_labels_missing = bool(event.get("speaker_labels_missing"))
     track = audio_ordinal(event.get("audio_track"))
     if track is not None:
         task.audio_track = track
@@ -68,6 +70,15 @@ def _apply_done_metadata(task: Any, event: dict[str, Any]) -> None:
         apply_final_speed(task, event)
     except Exception:  # noqa: BLE001 - optional metadata cannot withhold saved work
         logger.exception("Could not remember final speed; finishing saved task")
+
+
+def _finished_note(task: Any) -> str:
+    if getattr(task, "no_speech", False):
+        return NO_SPEECH_NOTE
+    note = str(getattr(task, "recovery_note", "") or "")
+    if getattr(task, "speaker_labels_failed", False) or getattr(task, "speaker_labels_missing", False):
+        return (note + " Transcript saved without speaker labels.").strip()
+    return note
 
 
 def _remember_failure_clue(
@@ -1935,7 +1946,7 @@ class TranscriptionService:
         # job ran (its row started with "" for Auto), speed, device and model.
         ok = bool(history.mark_transcription_finished_after_exit(
             int(task.history_id), paths, elapsed, word_count,
-            error=NO_SPEECH_NOTE if no_speech else "",
+            error=_finished_note(task),
             language=_reported_language(task),
             speed_x=float(getattr(task, "speed_x", 0.0) or 0.0),
             device=str(getattr(task, "speed_device", "") or ""),
@@ -2561,9 +2572,6 @@ class TranscriptionService:
                             # machine-readable output format was selected.
                             _apply_done_metadata(worker["task"], event)
                             worker["task"].no_speech = bool(event.get("no_speech"))
-                            worker["task"].speaker_labels_failed = bool(
-                                event.get("speaker_labels_failed")
-                            )
                             process = worker.get("process")
                             old_stop_ack = (
                                 process is not None
@@ -3526,8 +3534,8 @@ class TranscriptionService:
                     # run records its recovery_note (set during this attempt
                     # only: dispatch clears it), e.g. why a hung job failed.
                     error=(
-                        NO_SPEECH_NOTE
-                        if newly_finished and getattr(task, "no_speech", False)
+                        _finished_note(task)
+                        if newly_finished
                         else str(getattr(task, "recovery_note", "") or "")
                     ),
                     # How fast the run went, with what model on what device

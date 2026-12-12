@@ -372,6 +372,9 @@ def task_status_label(task: object) -> str:
     status = str(getattr(task, "status", "") or "")
     if status == "finished" and getattr(task, "no_speech", False):
         return "⚠ " + pgettext("task status", "no speech found")
+    if status == "finished" and (getattr(task, "speaker_labels_failed", False)
+                                 or getattr(task, "speaker_labels_missing", False)):
+        return "⚠ " + _status_text(status)
     return status_label(status)
 
 
@@ -414,6 +417,12 @@ def queue_failure_line(selected: list[Any]) -> str:
     Empty unless exactly one row is selected and it failed. A Treeview cell has no room
     for a reason, so the row says only "error" (click-through test, 2026-10-21). No Tk.
     """
+    if len(selected) == 1 and getattr(selected[0], "status", "") == "finished":
+        task = selected[0]
+        if not getattr(task, "no_speech", False) and (
+            getattr(task, "speaker_labels_failed", False) or getattr(task, "speaker_labels_missing", False)
+        ):
+            return _("Speaker detection failed — the transcript was saved without speaker labels.")
     if len(selected) != 1 or getattr(selected[0], "status", "") != "error":
         return ""
     reason = str(getattr(selected[0], "error_reason", "") or "")
