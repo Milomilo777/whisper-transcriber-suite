@@ -412,6 +412,39 @@ def _stop_installs_on_exit() -> None:
         logger.exception("Could not stop the package installs on exit")
 
 
+def _interrupted_checkpoint(row: dict[str, Any]) -> str | None:
+    """Return a separate run's verified receipt, '' for fresh, None for legacy lookup."""
+    from core import _checkpoint
+
+    options = row.get("run_options")
+    if not isinstance(options, dict) or not (
+        options.get("preserve_existing_run") or options.get("retry_output_id")
+    ):
+        return None
+    dispatch = options.get("checkpoint_dispatch")
+    if not isinstance(dispatch, dict) or options.get("clip_start") or options.get("clip_end"):
+        return ""
+    path = row["file_path"]
+    data = _checkpoint.load_owned_checkpoint(path, dispatch.get("owner", ""))
+    if data is None or _checkpoint.matching_resume_source(data, path) is None:
+        return ""
+    return _checkpoint.resume_checkpoint_id(data.get("resume_id"))
+
+
+def _restore_pending_retry(task: TranscriptionTask, options: Any) -> None:
+    """A retry interrupted before its first checkpoint still needs the worker's guard."""
+    if not task.retry_output_id or not isinstance(options, dict):
+        return
+    dispatch = options.get("checkpoint_dispatch")
+    if not isinstance(dispatch, dict):
+        return
+    model = dispatch.get("retry_model")
+    if isinstance(model, list) and len(model) == 2 and all(isinstance(part, str) for part in model):
+        task.retry_model = (model[0], model[1])
+        task.retry_checkpoint_id = dispatch.get("retry_checkpoint_id", "")
+        task.retry_checkpoint_owner = dispatch.get("retry_checkpoint_owner", "")
+
+
 def _resume_prompt_text(rows: list[dict[str, Any]]) -> str:
     question = _resume_question(rows)
     for row in rows:
@@ -8899,7 +8932,8 @@ class App(tk.Tk):
             interrupted = [
                 r for r in interrupted
                 if not r.get("has_matching_finished_run")
-                or (not clipped(r) and _checkpoint.has_checkpoint(r["file_path"]))
+                or (not clipped(r) and _checkpoint.has_checkpoint(r["file_path"])
+                    and _interrupted_checkpoint(r) != "")
             ]
         except Exception:
             logger.debug("Could not check for remaining interrupted work", exc_info=True)
@@ -8960,8 +8994,11 @@ class App(tk.Tk):
                 try:
                     if not _checkpoint.has_checkpoint(r["file_path"]):
                         continue
+                    receipt = _interrupted_checkpoint(r)
+                    if receipt == "":
+                        continue
                     kept = _checkpoint.quarantine_checkpoint(
-                        r["file_path"], "resume declined by the user"
+                        r["file_path"], "resume declined by the user", expected_resume_id=receipt or "",
                     )
                     if kept is not None:
                         self.log(f"Resume declined: partial transcript kept at {kept}")
@@ -9033,7 +9070,9 @@ class App(tk.Tk):
                         has_checkpoint = _checkpoint.has_resume_checkpoint(r["file_path"], selected)
                     else:
                         selected = ""
-                        has_checkpoint = not clipped(r) and has_resumable_checkpoint(r["file_path"])
+                        receipt = "" if clipped(r) else _interrupted_checkpoint(r)
+                        has_checkpoint = (has_resumable_checkpoint(r["file_path"])
+                                          if receipt is None else bool(receipt))
                 except Exception:
                     has_checkpoint = False
                     selected = ""
@@ -9058,8 +9097,13 @@ class App(tk.Tk):
                 ids = interrupted_ids.get(r["id"], [])
                 if has_checkpoint:
                     task.resume = True
-                    task.resume_interrupted_ids = tuple(ids)
                     resumed += 1
+                else:
+                    _restore_pending_retry(task, r.get("run_options"))
+                # A pending smaller-model retry still protects the earlier
+                # text, even before it owns a checkpoint of its own.
+                if has_checkpoint or task.retry_model is not None:
+                    task.resume_interrupted_ids = tuple(ids)
                 else:
                     dismiss.extend(ids)
                 self.queue.append(task)

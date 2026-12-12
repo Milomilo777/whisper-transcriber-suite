@@ -2879,6 +2879,13 @@ class TranscriptionService:
             return
         import time as _time
         for worker, t in zip(idle, waiting):
+            # History must identify the very same attempt as the worker, even
+            # if the app stops between the insert and delivery of the command.
+            try:
+                import uuid
+                t.run_id = uuid.uuid4().hex[:16]
+            except Exception:
+                logger.debug("Could not renew the run ID", exc_info=True)
             # Audit A3: insert the history row BEFORE marking the task
             # running and BEFORE telling the worker to start. If the
             # insert raises (locked DB, disk full), we abort the
@@ -2978,8 +2985,6 @@ class TranscriptionService:
                 t.failure_clue = None
                 t.resume_checkpoint_id = ""
                 t.failure_diag = None
-                import uuid
-                t.run_id = uuid.uuid4().hex[:16]
                 t._telemetry_recovery = "none"
             except Exception:  # noqa: BLE001 - unusual task objects must still dispatch
                 logger.debug("Could not reset failure clue", exc_info=True)

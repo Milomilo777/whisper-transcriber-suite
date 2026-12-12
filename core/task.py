@@ -200,6 +200,17 @@ def task_run_options(task: TranscriptionTask) -> dict[str, Any]:
         out["languages"] = [str(code) for code in languages]
     if retry_output_id := getattr(task, "retry_output_id", ""):
         out["retry_output_id"] = retry_output_id
+    if retry_output_id or out.get("preserve_existing_run"):
+        # A separate run can start with another job's partial at this path.
+        # Keep attempt-specific facts together, apart from comparable options.
+        dispatch = {"owner": getattr(task, "run_id", "")}
+        if model := getattr(task, "retry_model", None):
+            dispatch.update(
+                retry_model=list(model),
+                retry_checkpoint_id=task.retry_checkpoint_id,
+                retry_checkpoint_owner=task.retry_checkpoint_owner,
+            )
+        out["checkpoint_dispatch"] = dispatch
     source = getattr(task, "comparison_source", None)
     if source:
         from .task_settings import history_snapshot
