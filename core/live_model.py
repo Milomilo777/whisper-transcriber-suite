@@ -45,6 +45,12 @@ def main_model_identity(config: dict[str, Any]) -> str:
     ])
 
 
+def require_local_engine(name: str) -> None:
+    """Live microphone and system audio must stay on this computer."""
+    if name not in ("faster_whisper", "whisper_cpp", "mlx_whisper", "nvidia_asr"):
+        raise RuntimeError("Live needs a local speech model. Pick a model in the Live tab.")
+
+
 def prepare_worker_model(config: dict[str, Any]) -> str | None:
     """Reject a missing override or a main model changed by another window."""
     if os.environ.get(LIVE_MODEL_ENV):
@@ -55,6 +61,8 @@ def prepare_worker_model(config: dict[str, Any]) -> str | None:
     expected = os.environ.get(LIVE_MAIN_ENV)
     if expected and expected != main_model_identity(config):
         raise RuntimeError("Live model settings changed. Check the model and press Start again.")
+    if expected:
+        require_local_engine(str(config.get("transcribe_backend") or "faster_whisper").strip().lower())
     return None
 
 

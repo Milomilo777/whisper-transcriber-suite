@@ -587,7 +587,18 @@ def load_existing_model(status_cb: Callable[[str], None] | None = None) -> bool:
     if backend_name and backend_name != "faster_whisper":
         try:
             from .backends import get_backend
-            backend = get_backend(backend_name)
+            from .live_model import LIVE_MAIN_ENV
+
+            # Use the worker's checked selection for Live. These engines
+            # otherwise read settings again during load or decoding.
+            if os.environ.get(LIVE_MAIN_ENV) and backend_name == "mlx_whisper":
+                from .backends.mlx_whisper_be import MlxWhisperBackend
+                backend = MlxWhisperBackend(config)
+            elif os.environ.get(LIVE_MAIN_ENV) and backend_name == "nvidia_asr":
+                from .backends.nvidia_asr import NvidiaAsrBackend
+                backend = NvidiaAsrBackend(config)
+            else:
+                backend = get_backend(backend_name)
         except Exception as e:  # noqa: BLE001
             _remember_model_failure(e)
             MODEL_ERROR = f"Backend {backend_name} not available: {e}"
@@ -3646,28 +3657,37 @@ def transcribe_chunk_to_text(
             raise RuntimeError("Model is still loading; live transcription "
                                "cannot start yet.")
         time.sleep(0.1)
-    if MODEL is None:
-        raise RuntimeError("Model is not loaded.")
+    backend_name = str(config.get("transcribe_backend") or "faster_whisper").strip().lower()
+    if backend_name != "faster_whisper":
+        from .live_model import require_local_engine
 
-    task = TranscriptionTask(audio_path)
-    if language:
-        task.language = language
-    kwargs = _build_transcribe_kwargs(task)
-    # A live chunk is already a bounded utterance; word timestamps and
-    # batching only add latency here.
-    kwargs.pop("batch_size", None)
-    kwargs["word_timestamps"] = False
-
-    segments_iter, info = _whisper_runner(task, live_chunk=True).transcribe(audio_path, **kwargs)
+        require_local_engine(backend_name)
+        if _ALT_BACKEND is None or _ALT_BACKEND_NAME != backend_name:
+            raise RuntimeError("Model is not loaded.")
+        segments_iter, info = _ALT_BACKEND.transcribe_to_segments(
+            audio_path, language=_normalize_language(language), want_words=False,
+        )
+    else:
+        if MODEL is None:
+            raise RuntimeError("Model is not loaded.")
+        task = TranscriptionTask(audio_path)
+        if language:
+            task.language = language
+        kwargs = _build_transcribe_kwargs(task)
+        # A live chunk is already a bounded utterance; word timestamps and
+        # batching only add latency here.
+        kwargs.pop("batch_size", None)
+        kwargs["word_timestamps"] = False
+        segments_iter, info = _whisper_runner(task, live_chunk=True).transcribe(audio_path, **kwargs)
     out: list[dict[str, Any]] = []
     parts: list[str] = []
     for seg in segments_iter:
-        text = str(getattr(seg, "text", "") or "").strip()
+        text = str((seg.get("text") if isinstance(seg, dict) else getattr(seg, "text", "")) or "").strip()
         if not text:
             continue
         out.append({
-            "start": float(getattr(seg, "start", 0.0) or 0.0),
-            "end": float(getattr(seg, "end", 0.0) or 0.0),
+            "start": float((seg.get("start") if isinstance(seg, dict) else getattr(seg, "start", 0)) or 0.0),
+            "end": float((seg.get("end") if isinstance(seg, dict) else getattr(seg, "end", 0)) or 0.0),
             "text": text,
         })
         parts.append(text)
@@ -3676,7 +3696,7 @@ def transcribe_chunk_to_text(
         "segments": out,
         "language": str(getattr(info, "language", "") or ""),
         "language_probability": float(
-            getattr(info, "language_probability", 0.0) or 0.0
+            getattr(info, "language_probability", getattr(info, "probability", 0.0)) or 0.0
         ),
     }
 
