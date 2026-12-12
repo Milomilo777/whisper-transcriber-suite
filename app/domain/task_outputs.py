@@ -129,8 +129,9 @@ def output_folders_for_paths(
 
     known = supported_formats()
     extensions = [extension_for(fmt) for fmt in formats if fmt in known and fmt != "smtv_docx"]
-    if chapters:
-        extensions.append("chapters.json")
+    if chapters and "json" not in extensions:
+        # The sidecar changes only the suffix of the rendered JSON filename.
+        extensions.append("json")
     fixed_language = "en" if translated else normalize_whisper_language(language)
     folders: dict[str, str] = {}
     for path in paths:

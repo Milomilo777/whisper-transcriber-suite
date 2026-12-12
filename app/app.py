@@ -5576,7 +5576,7 @@ class App(tk.Tk):
             task = TranscriptionTask(path)
             if self._apply_task_options(task) is False:
                 return
-            task.output_formats = output_formats_for(task, self.app_config.get("output_formats"))
+            task.output_formats = output_formats_for(task, self.app_config.get("output_formats"), project={})
             pending.append(task)
 
         def collect() -> tuple[list[TranscriptionTask], list[str]]:
@@ -5629,16 +5629,20 @@ class App(tk.Tk):
                 template = str(settings["output_filename_template"] or "{base}.{ext}")
             else:
                 template = task_settings.output_template_for_preflight(cfg)
-            formats = output_formats_for(first, cfg.get("output_formats"))
+            from core.config import load_project_overrides
+            folders: list[str] = []
+            chapters = settings.get("auto_chapters_enabled", cfg.get("auto_chapters_enabled", True))
             for task in tasks:
+                project = load_project_overrides(task.file_path)
+                formats = output_formats_for(task, cfg.get("output_formats"), project=project)
                 task.checked_output_template = template
-                task.output_formats = list(formats)
-            folders = output_folders_for_paths(
-                [task.file_path for task in tasks], template, formats=formats,
-                translated=first.whisper_task == "translate",
-                language=None if first.languages else first.language,
-                chapters=bool(settings.get("auto_chapters_enabled", cfg.get("auto_chapters_enabled", True))),
-            )
+                task.output_formats = formats
+                folders.extend(output_folders_for_paths(
+                    [task.file_path], template, formats=formats,
+                    translated=task.whisper_task == "translate",
+                    language=None if task.languages else task.language,
+                    chapters=bool(project.get("auto_chapters_enabled", chapters)),
+                ))
             result = check_output_folders_writable(folders)
             if result[0] and validate_source is not None and not validate_source():
                 return None

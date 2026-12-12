@@ -109,10 +109,30 @@ _LATE_EVENTS = frozenset({"heartbeat", "worker_exit"})
 _MAX_HISTORY_INSERT_ATTEMPTS = 60
 
 
-def output_formats_for(task: Any, configured: Any) -> list[str]:
-    """The formats *task* writes: the current selection, plus ``srt`` when
-    a "Make subtitled video" download waits to burn this run's SRT."""
+def output_formats_for(
+    task: Any, configured: Any, *, project: dict[str, Any] | None = None,
+) -> list[str]:
+    """Resolve the desktop selection, folder override and required subtitles.
+
+    Pass the project read during preflight, or {} on the UI thread to
+    defer that read to the background check or dispatch thread.
+    """
     formats = list(getattr(task, "output_formats", None) or configured or ["srt", "json"])
+    if (getattr(task, "file_path", None) and not getattr(task, "comparison_source", None)
+            and not getattr(task, "preserve_existing_run", False)
+            and not getattr(task, "retry_output_id", "")):
+        if project is None:
+            from core.config import load_project_overrides
+            project = load_project_overrides(task.file_path)
+        selected = project.get("output_formats")
+        if isinstance(selected, list):
+            # A shared folder may select ordinary indexed writers, never
+            # enable a special fixed-name export that can replace a file.
+            from core.writers import WRITERS
+            allowed = WRITERS.keys() | {"docx", "pdf"}
+            formats = list(dict.fromkeys(
+                fmt for fmt in selected if isinstance(fmt, str) and fmt in allowed
+            )) or formats
     if (
         getattr(getattr(task, "source_download", None), "make_subbed_video", False)
         and "srt" not in formats
@@ -3011,7 +3031,7 @@ class TranscriptionService:
             # long-lived worker writes what the user has now (its import-time
             # config is stale). None-safe default mirrors core.config.
             t.output_formats = output_formats_for(
-                t, self.app.app_config.get("output_formats")
+                t, self.app.app_config.get("output_formats"), project={},
             )
             # Same for every other per-task option: snapshot the live
             # settings once, here, so this task runs with what the UI shows
@@ -3141,13 +3161,23 @@ class TranscriptionService:
         process = target["process"]
 
         def _worker_dispatch() -> None:
+            sending = False
             try:
+                outgoing = msg
                 if command.get("output_formats"):
+                    # Watch, download and resume jobs can bypass preflight.
+                    # Recovery must look for the same files we ask for.
+                    if getattr(task, "checked_output_template", None) is None:
+                        task.output_formats = output_formats_for(task, command["output_formats"])
+                        outgoing = json.dumps({**command, "output_formats": task.output_formats}) + "\n"
                     # The directory may be on a slow share. Snapshot before
                     # sending the command, without blocking the Tk thread.
                     task._pre_dispatch_outputs = self._snapshot_previous_outputs(task)
-                self._ordered_stdin_write(target, ticket, msg)
+                sending = True
+                self._ordered_stdin_write(target, ticket, outgoing)
             except Exception as e:
+                if not sending:
+                    self._pass_send_turn(target, ticket)
                 logger.exception(
                     "Failed to dispatch task to worker %s: %s",
                     worker_id, e,

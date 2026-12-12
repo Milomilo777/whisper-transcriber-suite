@@ -200,6 +200,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep Live Stop working when the window is too busy to receive the startup notification.
 - Keep another window’s Live transcript when an exit autosave cannot create its file.
 - Keep replacement recordings, edited journals and unrelated WAVs when saving a stopped Live session.
+- Use each folder’s requested export formats for desktop jobs, including batches spanning several folders.
 - Keep folder settings from changing later jobs when a project file is temporarily unreadable.
 - Show the speaker label warning on the result card when a required speaker model is missing.
 - Report a failed export if Cancel arrives during a save, and mark a silent recording complete only after its files are saved.
