@@ -670,11 +670,18 @@ and engine chosen in its settings ([docs/SERVER.md](docs/SERVER.md)).
 ### The API
 
 The same server offers a JSON job API, an **OpenAI-compatible** speech-to-text route and an **MCP** endpoint for
-AI assistants. Start it from the tab, or from the command line:
+AI assistants. Start it from the tab, or choose one of these two commands.
+For access from this computer only (no firewall prompt), run
 
 ```cmd
-python gui.py serve                       REM this computer only (no firewall prompt)
-python gui.py serve --lan --token SECRET  REM the whole local network, with a token
+python gui.py serve
+```
+
+For access over the local network, replace `mysecret` with your own password in the command
+and in the client examples below, then run
+
+```cmd
+python gui.py serve --lan --token mysecret
 ```
 
 | Route | Purpose |
