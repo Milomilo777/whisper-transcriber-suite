@@ -1359,9 +1359,10 @@ class DownloadService:
     def __init__(self, app: "App") -> None:
         self.app = app
 
-    def _refused_store_policy(self, task: "VideoDownloadTask | None" = None) -> bool:
+    def _refused_store_policy(
+        self, task: "VideoDownloadTask | None" = None, generation: int | None = None,
+    ) -> bool:
         """Fail excluded or unreadable policy through the existing error path."""
-        generation = getattr(task, "_run_generation", 0)
         try:
             distribution.require_feature("media_download")
         except (distribution.StoreFeatureUnavailable, distribution.StoreBuildError) as error:
@@ -2134,12 +2135,15 @@ class DownloadService:
         return True
 
     def _run_task(self, task: "VideoDownloadTask", generation: int | None = None) -> None:
-        if generation is not None and task._run_generation != generation:
+        initial = getattr(task, "_run_generation", 0)
+        if generation is not None and initial != generation:
             return
-        if self._refused_store_policy(task):
+        if self._refused_store_policy(task, initial):
             return
         app = self.app
-        if self._refused_offline(task) if generation is None else self._refused_offline(task, generation):
+        if self._refused_offline(task, initial):
+            return
+        if getattr(task, "_run_generation", 0) != initial:
             return
         app.download_events.put(("subtitle_status", task, ""))
         # Per-run generation token. Pause tree-kills the process but the old
@@ -2152,7 +2156,7 @@ class DownloadService:
         # task.process still belongs to THIS run. (Mirrors the per-worker
         # token the transcription side already uses.)
         if generation is None:
-            generation = getattr(task, "_run_generation", 0) + 1
+            generation = initial + 1
             task._run_generation = generation
         my_gen = generation
         if task._run_generation != my_gen:

@@ -47,7 +47,7 @@ def test_retained_download_uses_the_existing_worker_path(service, monkeypatch):
     task = object()
     service._run_task(task)
     policy.assert_called_once_with("media_download")
-    offline.assert_called_once_with(task)
+    offline.assert_called_once_with(task, 0)
     assert service.app.download_events.empty()
 
 
