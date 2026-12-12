@@ -209,3 +209,30 @@ def test_quarantine_cannot_move_progress_saved_after_inspection(endpoint_case, m
             tr._protect_existing_checkpoint(task, None)
     assert cp.has_resume_checkpoint(later.file_path, later.resume_checkpoint_id)
     assert not list(path.parent.glob(path.name + ".unverified-*"))
+
+
+@pytest.mark.parametrize("error", [PermissionError, FileNotFoundError])
+def test_failed_reread_is_not_proof_of_corrupt_progress(endpoint_case, monkeypatch, error):
+    import builtins
+
+    fresh, later = output_task(endpoint_case), output_task(endpoint_case)
+    path = cp.checkpoint_path(fresh.file_path)
+    path.write_bytes(b"{")
+    move = cp.quarantine_checkpoint
+    original_open = builtins.open
+
+    def deny_read(file, *a, **kw):
+        if file == path:
+            raise error("share unavailable")
+        return original_open(file, *a, **kw)
+
+    def interleave(*a, **kw):
+        _save(later, "still resumable")
+        with monkeypatch.context() as patch:
+            patch.setattr(builtins, "open", deny_read)
+            return move(*a, **kw)
+
+    monkeypatch.setattr(cp, "quarantine_checkpoint", interleave)
+    with pytest.raises(cp.CheckpointNotKeptError):
+        tr._protect_existing_checkpoint(fresh, None)
+    assert cp.has_resume_checkpoint(later.file_path, later.resume_checkpoint_id)

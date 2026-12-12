@@ -687,7 +687,10 @@ def quarantine_checkpoint(
                 matches = _matches_legacy(source_path, digest)
             else:
                 # A failed first read must not displace a newly valid save.
-                matches = load_checkpoint(source_path) is None
+                try:
+                    matches = load_checkpoint(source_path, strict_io=True) is None
+                except OSError as error:
+                    raise CheckpointNotKeptError("Saved progress could not be verified.") from error
             if not matches:
                 # A silent fallback would let a fresh run adopt the new
                 # generation and replace it on its first periodic write.
@@ -917,22 +920,29 @@ def write_checkpoint(
     return path
 
 
-def load_checkpoint(source_path: str) -> dict[str, Any] | None:
+def load_checkpoint(source_path: str, *, strict_io: bool = False) -> dict[str, Any] | None:
     """Return the on-disk checkpoint dict, or None if missing/corrupt.
 
     Catches ``ValueError`` (not just ``json.JSONDecodeError``) because a
     checkpoint file that is not valid UTF-8 raises ``UnicodeDecodeError``
     from the read itself — still "corrupt", and the resume path's
     contract is a silent fallback to a full re-transcribe, never an
-    exception out of the worker.
+    exception out of the worker. Before moving an unreadable record,
+    strict_io distinguishes a failed read from malformed JSON.
     """
     path = checkpoint_path(source_path)
-    if not path.exists():
+    if not strict_io and not path.exists():
         return None
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
+    except FileNotFoundError:
+        if strict_io:
+            raise
+        return None
     except (OSError, ValueError) as e:
+        if strict_io and isinstance(e, OSError):
+            raise
         logger.warning("Corrupt checkpoint at %s: %s", path, e)
         return None
     if not isinstance(data, dict):
