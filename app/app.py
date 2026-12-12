@@ -4090,7 +4090,7 @@ class App(tk.Tk):
         value = _eng.engine_value_for_label(label)
         if value is None:
             value = _eng.normalise_engine(self.app_config.get("transcribe_backend"))
-        return value in ("faster_whisper", "mlx_whisper")
+        return _eng.uses_whisper_catalog(value)
 
     def _model_picker_disabled_reason(self) -> str:
         """Hover text while the model picker is greyed out; "" when active.
@@ -5698,7 +5698,7 @@ class App(tk.Tk):
             self.refresh()
 
     def _model_bytes_present(self) -> bool:
-        """True when the Whisper model files are already on disk.
+        """True when no Whisper model download is needed for this engine.
 
         Cheap probe used by the lazy-load enqueue gate to decide
         whether to surface the model download dialog. The resolved model
@@ -5706,7 +5706,12 @@ class App(tk.Tk):
         killed download, which the worker then fails to load. Deeper
         corruption still surfaces via the worker's ``startup_error``.
         """
-        if str(self.app_config.get("transcribe_backend") or "").strip().lower() == "mlx_whisper":
+        from core.backends.availability import uses_whisper_catalog
+
+        engine = str(self.app_config.get("transcribe_backend") or "").strip().lower()
+        if not uses_whisper_catalog(engine):
+            return True
+        if engine == "mlx_whisper":
             # The Apple-silicon engine keeps its own copy of the model.
             from core.backends import mlx_whisper_be
 

@@ -68,6 +68,11 @@ def normalise_engine(value: Any) -> str:
     return name if name in KNOWN_ENGINES else FALLBACK_ENGINE
 
 
+def uses_whisper_catalog(value: Any) -> bool:
+    """Only these loaders need a model from the desktop Whisper picker."""
+    return normalise_engine(value) in ("faster_whisper", "mlx_whisper")
+
+
 # --------------------------------------------------------------- credentials
 
 

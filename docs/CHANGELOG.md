@@ -61,6 +61,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - View, export and burn actions no longer substitute an older transcript when a rerun lacks the requested file.
 - Transcribing a short clip no longer hides saved progress for the full recording after a restart.
 - A stopped transcription can no longer show another window's short clip as the finished recording.
+- Start cloud, NVIDIA and whisper.cpp jobs without asking for an unrelated Whisper download.
 - Show when whisper.cpp still needs its model and refresh its status after download.
 - Reject incomplete copies of the default whisper.cpp model even when larger than 100 MB.
 - Keep hardware settings saved by another window while an older damaged file is being read.

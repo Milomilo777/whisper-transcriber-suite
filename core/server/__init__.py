@@ -415,6 +415,7 @@ def _ensure_model_loaded(*, allow_download: bool = True) -> None:
     dialog and must not start a second transfer on this thread.
     """
     from core import transcriber as _trans
+    from core.backends.availability import uses_whisper_catalog
     from core.config import load_config
     from core.model_manager import ensure_model
 
@@ -438,7 +439,7 @@ def _ensure_model_loaded(*, allow_download: bool = True) -> None:
     _trans.release_default_model()
     _trans.release_alternate_backend()
     _trans.device, _trans.compute_type = _trans.detect_device()
-    if allow_download:
+    if allow_download and uses_whisper_catalog(cfg.get("transcribe_backend")):
         try:
             ensure_model(cfg, status_cb=lambda m: logger.info("server: %s", m))
         except Exception as e:  # noqa: BLE001
