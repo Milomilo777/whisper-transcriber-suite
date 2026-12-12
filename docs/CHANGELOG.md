@@ -305,6 +305,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Avoid starting a cloud request after Stop during audio preparation.
 - Keep model files restored from backup while a download is running.
 - Stop cloud transcription and keep earlier text if the recording changes between chunks.
+- Keep Advanced accessible when a cloud usage counter is malformed.
+- Use each project’s export formats for desktop jobs, including batches spanning several folders.
+- Prevent options from one project carrying over to the next job after a temporary read error.
 - Watched files now follow the selected language and English translation setting.
 - Show the matching preset summary when typing a name in the list.
 - Protect presets edited in another window while a Replace or Delete question is open.

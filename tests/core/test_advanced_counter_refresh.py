@@ -25,3 +25,7 @@ def test_hidden_cloud_usage_label_handles_a_malformed_counter(tmp_path, monkeypa
 
     dialog._gcloud_usage_text.set.assert_called_once()
     assert cfg["cloud_stt_minutes_used"] == 7.5
+    path.write_text('{"cloud_stt_minutes_used":"unknown","gcloud_stt_minutes_used":2}', encoding="utf-8")
+    config.sync_from_disk(cfg)
+    assert cfg["cloud_stt_minutes_used"] == 7.5
+    assert cfg["gcloud_stt_minutes_used"] == 2

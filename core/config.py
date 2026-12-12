@@ -2632,6 +2632,16 @@ def sync_from_disk(config: dict[str, Any], keys: tuple[str, ...] = WORKER_OWNED_
     baseline = config._config_baseline if isinstance(config, LoadedConfig) else None
     for key in keys:
         if key in disk:
+            # A raw refresh must not undo load_config's numeric repairs.
+            if key in WORKER_OWNED_KEYS and isinstance(DEFAULT_CONFIG.get(key), float):
+                value = disk[key]
+                if type(value) not in (int, float):
+                    continue
+                try:
+                    if not math.isfinite(value) or value < 0:
+                        continue
+                except OverflowError:
+                    continue
             config[key] = copy.deepcopy(disk[key])
             if baseline is not None:
                 baseline[key] = copy.deepcopy(disk[key])
