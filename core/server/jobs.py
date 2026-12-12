@@ -452,6 +452,8 @@ class Job:
     shared_history: dict[str, bytes | None] = field(default_factory=dict)
     # A failed local export changes the job status after transcription succeeded.
     export_failed_after_completion: bool = False
+    # Working files whose History row was committed entirely outside the job.
+    archived_history_sources: frozenset[str] = frozenset()
 
     def add_warning(self, text: str) -> None:
         """Add one note for the client; blank and repeated notes are ignored.
@@ -875,6 +877,7 @@ class JobManager:
         saved = True
         relocated: dict[str, str] = {}
         uncertain = False
+        record = None
         keep = os.path.join(work_dir, _KEEP_FILE)
         if os.path.exists(keep):
             record = _read_keep_record(keep)
@@ -929,11 +932,18 @@ class JobManager:
             saved = self._only_retained_files(work_dir, set(relocated))
         if saved and relocated:
             try:
-                from core.history import HistoryDB, default_db_path
+                from core.history import HistoryDB, default_db_path, has_transcript_comparison
                 path = default_db_path()
                 # Disabling NEW records does not invalidate rows an earlier
                 # server saved. An absent database needs no repair or creation.
                 if path.exists():
+                    # A normal live job published only archive paths. A restart,
+                    # extra partial, missing receipt or comparison still needs
+                    # the full transactional relocation before removal.
+                    if (job is not None and record == ([], False)
+                            and job.archived_history_sources == relocated.keys()
+                            and not has_transcript_comparison(path, relocated)):
+                        return True
                     with HistoryDB(path, recover_corrupt=False) as db:
                         db.relocate_transcription_outputs(relocated)
             except Exception as e:  # noqa: BLE001 - uncertainty keeps originals
@@ -1516,6 +1526,7 @@ class JobManager:
         status is always set, whatever a step above did.
         """
         job.settling = True
+        job.archived_history_sources = frozenset()
         try:
             kept = self._archive_outputs(job)
         except Exception:  # noqa: BLE001
@@ -1879,12 +1890,18 @@ class JobManager:
             STATUS_CANCELLED: "cancelled",
         }
         try:
-            db.finish_transcription(
+            written = db.finish_transcription(
                 rid, status_map.get(status or job.status, "error"),
                 output_paths=(output_paths if output_paths is not None
                               else self._archive_outputs(job)),
                 duration_seconds=duration_s, language=language, error=error,
             )
+            if (written is True and status == STATUS_FINISHED and output_paths
+                    and len(output_paths) == len(job.outputs)
+                    and all(_relative_output_path(self._outputs_root, path) is not None
+                            and _relative_output_path(job.work_dir, path, resolve_links=False) is None
+                            for path in output_paths)):
+                job.archived_history_sources = frozenset(src for _, src in job.outputs)
         except Exception as e:  # noqa: BLE001
             logger.warning("could not finish history row for job %s: %s",
                            job.job_id, e)

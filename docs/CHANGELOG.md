@@ -59,6 +59,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Remove fillers leaves cues tagged with a different language alone, so English cleanup keeps German words such as “Er” and “um”.
 - Opening Subtitle Edit keeps an SRT created by another program while the transcript viewer was exporting.
 - Protect changes made in another editor when saving a transcript, even if the file size and modification time stayed the same.
+- Keep the server responsive when a new job replaces an archived job in a large history.
 - Open the app faster when a large history contains many interrupted or failed transcriptions.
 - Include older transcripts and their edits when rebuilding search in histories with more than 10,000 entries.
 - Offer saved work again if the app closes while a resumed transcription is still waiting in the queue.

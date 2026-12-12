@@ -94,6 +94,20 @@ def default_db_path() -> Path:
     return user_data_dir() / "history.db"
 
 
+def has_transcript_comparison(path: Path, outputs: Iterable[str]) -> bool:
+    """Check indexed comparison keys without opening the History maintenance path."""
+    uri = _read_only_uri(str(path.absolute()))
+    with closing(sqlite3.connect(uri, uri=True, timeout=0.2)) as conn:
+        for output in outputs:
+            key = path_key(output)
+            if conn.execute(
+                "SELECT 1 FROM transcript_comparisons WHERE original_key=? OR result_key=? LIMIT 1",
+                (key, key),
+            ).fetchone():
+                return True
+    return False
+
+
 def import_legacy_history(source: Path, destination: Path, source_key: str) -> None:
     """Merge one legacy snapshot and its retry receipt in ONE transaction.
 
