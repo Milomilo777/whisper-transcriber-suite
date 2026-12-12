@@ -71,7 +71,7 @@ for media in sample.wav sample.mp4; do
   d="$WORK/run-${media##*.}"; mkdir -p "$d"; cp "$WORK/$media" "$d/"
   # PDF too: reportlab needs Pillow's native code, which failed to load on
   # macOS 10.15 once (a wrong liblzma) while SRT output still worked.
-  if env -i HOME="$HOME" PATH=/usr/bin:/bin "$BIN" transcribe "$d/$media" --formats srt pdf --language en \
+  if env -i HOME="$HOME" WTS_PROFILE_DIR="$WTS_PROFILE_DIR" PATH=/usr/bin:/bin "$BIN" transcribe "$d/$media" --formats srt pdf --language en \
        > "$WORK/$media.log" 2>&1; then
     srt="$d/${media%.*}.srt"
     pdf="$d/${media%.*}.pdf"

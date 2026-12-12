@@ -216,6 +216,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep one date for the whole export so chapters stay with the transcript when a save crosses midnight.
 - Keep finished cloud speech in the recovery folder if partial subtitles cannot be saved beside the recording. Report the saved location only after writing succeeds.
 - Keep transcripts and chapters restored while an export is running, even if a writer fails.
+- Keep sample transcriptions from Mac build checks out of History and usage totals.
 - Keep Mac settings intact if preparing the build check fails partway through.
 - Keep unrelated logs intact when resuming word timing checks and preserve a complete last line.
 - Keep Windows build cleanup in the right folder when its name contains an exclamation mark.
