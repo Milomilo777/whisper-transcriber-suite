@@ -37,3 +37,11 @@ def test_joining_earlier_cues_keeps_the_final_chapter_in_html(tmp_path, monkeypa
     viewer.segments.append({"start": 80, "end": 85, "text": "Goodbye."})
     TranscriptViewer._save_shareable_page(viewer)
     assert 'href="#s1" data-c="1"' in page.read_text(encoding="utf-8")
+
+
+def test_invalid_chapter_index_without_a_time_cannot_target_the_first_cue():
+    from core.writers.html_transcript import build_page
+
+    page = build_page([{"start": 0, "end": 2, "text": "Hello"}], audio_href=None,
+                      chapters=[{"segment_start": 8, "title": "Unplaced chapter"}])
+    assert "Unplaced chapter" not in page
