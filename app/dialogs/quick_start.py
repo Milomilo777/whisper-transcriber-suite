@@ -17,7 +17,9 @@ when ``quick_start_enabled`` is off.
 from __future__ import annotations
 
 import logging
+import math
 import os
+import shutil
 import threading
 import tkinter as tk
 from collections.abc import Mapping
@@ -33,6 +35,7 @@ from app.theme import tokens
 from core import hardware as _hw
 from core import hub as _hub
 from core import language_models as _lm
+from core import storage
 from core.language_defaults import recommended_model
 
 logger = logging.getLogger(__name__)
@@ -124,6 +127,7 @@ class QuickStartChoice:
     mode: str  # "fast" or "best"
     output_folder: str
     ram_gb: float = 0.0  # this computer's memory; 0 = unknown (no cap)
+    storage_folder: str = ""  # only an explicit choice changes the old cache layout
 
     @property
     def model_slug(self) -> str:
@@ -159,6 +163,10 @@ def apply_choice(config: dict[str, Any], choice: QuickStartResult) -> None:
         return
     from core.model_manager import catalog_resolve_entry
 
+    if choice.storage_folder:
+        config["storage_folder"] = choice.storage_folder
+        config["hub_folder"] = str(Path(choice.storage_folder) / "models")
+        config["model_path"] = ""
     entry = catalog_resolve_entry(config, choice.model_slug)
     if entry is None:
         logger.warning("Quick start: %r is not in the model catalog", choice.model_slug)
@@ -177,6 +185,51 @@ def apply_choice(config: dict[str, Any], choice: QuickStartResult) -> None:
 
 def _probe_hardware() -> tuple[_hw.CudaStatus, int, float]:
     return _hw.isolated_cuda_status(), _hw.physical_cpu_cores(), _hw.system_ram_gb()
+
+
+def probe_storage(
+    owner: tk.Misc, folder: Path, done: Callable[[int | Exception], None], *, existing: bool = True,
+) -> None:
+    """Check slow volumes away from Tk. Only the owner thread delivers the answer."""
+    from app.domain.task_outputs import probe_folder_writable
+
+    result: list[int | Exception] = []
+
+    def check() -> None:
+        try:
+            path = folder
+            if existing:
+                probe_folder_writable(str(path))
+            else:
+                # A first-run default cache may not have been created yet.
+                while path != path.parent and not path.exists():
+                    path = path.parent
+            result.append(shutil.disk_usage(path).free)
+        except Exception as error:
+            result.append(error)
+
+    def poll() -> None:
+        if result:
+            done(result[0])
+        else:
+            owner.after(75, poll)
+
+    threading.Thread(target=check, daemon=True, name="storage-space").start()
+    owner.after(75, poll)
+
+
+def space_text(folder: Path, free: int) -> str:
+    from core.tts_plan import format_size
+
+    return _("Free disk space: {free} on {drive}", free=format_size(free), drive=folder.anchor or folder)
+
+
+def storage_error(owner: tk.Misc, folder: Path, error: Exception) -> None:
+    messagebox.showwarning(
+        _("Folder unavailable"),
+        _("Cannot create or use this folder:\n{folder}\n\n{error}", folder=folder, error=error),
+        parent=owner,
+    )
 
 
 class QuickStartDialog(tk.Toplevel):
@@ -228,6 +281,9 @@ class QuickStartDialog(tk.Toplevel):
         self._ram_gb = _hw.system_ram_gb() if probe is None else 0.0
         self._force_cpu = False
         self._result: dict[str, Any] = {}
+        self._storage_folder = ""
+        self._space_request = 0
+        self._space = tk.StringVar(master=self, value=_("Checking…"))
 
         self._languages = language_options()
         self.language_var = tk.StringVar(master=self, value=self._languages[0][0])
@@ -298,16 +354,18 @@ class QuickStartDialog(tk.Toplevel):
         )
         ttk.Button(row, text=_("Browse…"), command=self._browse).pack(side="left", padx=(6, 0))
 
-        hub = str(self._config.get("hub_folder") or "").strip() or str(_hub.default_hub_folder())
+        storage_row = ttk.Frame(body)
+        storage_row.pack(fill="x")
+        ttk.Label(storage_row, text=_("Models, optional components and temporary media"),
+                  wraplength=px(390)).pack(side="left")
+        ttk.Button(storage_row, text=_("Browse…"), command=self._browse_storage).pack(side="right")
+        ttk.Label(body, textvariable=self._space, wraplength=px(500)).pack(anchor="w")
+        self._model_note = tk.StringVar(master=self)
         ttk.Label(
-            body,
-            text=_(
-                "Transcripts are saved next to the file they come from. The model "
-                "downloads the first time you transcribe and is kept in "
-                "{folder} (Advanced settings > Model folder can move it).", folder=hub,
-            ),
+            body, textvariable=self._model_note,
             foreground=tokens.themed(tokens.TEXT_MUTED), wraplength=px(500), justify="left",
-        ).pack(anchor="w", pady=(0, 12))
+        ).pack(anchor="w", pady=(0, 6))
+        self._check_space()
 
         check_privacy = self._on_check_privacy
         if check_privacy is not None:
@@ -354,6 +412,7 @@ class QuickStartDialog(tk.Toplevel):
             mode=self.mode_var.get(),
             output_folder=self.folder_var.get().strip(),
             ram_gb=self._ram_gb,
+            storage_folder=self._storage_folder,
         )
 
     def _refresh_details(self) -> None:
@@ -470,6 +529,74 @@ class QuickStartDialog(tk.Toplevel):
 
     # ---------- actions ----------------------------------------------------
 
+    def _browse_storage(self) -> None:
+        folder = filedialog.askdirectory(
+            parent=self, title=_("Models, optional components and temporary media"), mustexist=True,
+        )
+        if folder:
+            self._storage_folder = str(storage.new_folder(Path(folder).absolute()))
+            self._check_space()
+
+    def _check_space(self, finish: QuickStartChoice | None = None, try_sample: bool = False) -> None:
+        from core.model_manager import catalog_entry_info
+
+        self._space_request += 1
+        request = self._space_request
+        chosen = self._storage_folder
+        hub = (str(Path(chosen) / "models") if chosen else
+               str(self._config.get("hub_folder") or "").strip() or str(_hub.default_hub_folder()))
+        folder = Path(chosen).parent if chosen else Path(hub)
+        self._model_note.set(_(
+            "Transcripts are saved next to the file they come from. The model "
+            "downloads the first time you transcribe and is kept in "
+            "{folder} (Advanced settings > Model folder can move it).", folder=hub,
+        ))
+        self._space.set(_("Checking…"))
+
+        def ready(result: int | Exception) -> None:
+            if self._closed or request != self._space_request:
+                return
+            if isinstance(result, Exception):
+                self._space.set(_("Folder unavailable"))
+                if chosen:
+                    storage_error(self, folder, result)
+                return
+            self._space.set(space_text(folder, result))
+            if finish is None:
+                return
+            if self.choice() != finish:
+                # Options (including the hardware estimate) changed while checking.
+                self.finish(try_sample)
+                return
+            row = finish.language_model
+            if row:
+                gb = row.size_gb + (_lm.TRANSFORMERS_ENGINE_GB if row.engine == _lm.ENGINE_TRANSFORMERS else 0)
+            else:
+                info = catalog_entry_info(self._config, finish.model_slug) or {}
+                try:
+                    gb = float(info.get("approx_size_gb") or 0)
+                except (ValueError, TypeError, OverflowError):
+                    gb = 0
+            if result <= 0 or (math.isfinite(gb) and gb * 1e9 > result):
+                messagebox.showwarning(_("Folder unavailable"), self._space.get() + "\n" + _(
+                    "Free up disk space or choose another Model folder in Advanced settings."), parent=self)
+                return
+            root = Path(chosen)
+            try:
+                storage.reserve(root)
+            except OSError as error:
+                storage_error(self, root, error)
+                return
+            if not self._finish_choice(finish, try_sample):
+                # Failed saves never adopt the choice. Retry with a fresh directory.
+                try:
+                    root.rmdir()
+                except OSError:
+                    self._storage_folder = str(storage.new_folder(folder))
+                    self._check_space()
+
+        probe_storage(self, folder, ready, existing=bool(chosen))
+
     def _browse(self) -> None:
         initial = self.folder_var.get().strip()
         folder = filedialog.askdirectory(
@@ -504,15 +631,23 @@ class QuickStartDialog(tk.Toplevel):
                 parent=self,
             )
             return
+        if choice.storage_folder:
+            self.folder_var.set(folder)
+            self._check_space(choice, try_sample)
+            return
+        self._finish_choice(choice, try_sample)
+
+    def _finish_choice(self, choice: QuickStartChoice, try_sample: bool) -> bool:
         if not self._close(choice):
             if not self._closed:
                 messagebox.showwarning(
                     _("Save failed"),
                     _("Not saved, so the app stays open."), parent=self,
                 )
-            return
+            return False
         if try_sample and self._on_try_sample is not None:
             self._on_try_sample()
+        return True
 
     def skip(self) -> None:
         self._close(None)

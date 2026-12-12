@@ -870,7 +870,7 @@ def _loop_guard_restart(
     """
     def restart(at: float) -> Iterator[Any]:
         rel = max(0.0, float(at) - offset)
-        sliced = _slice_audio_from(audio_path, rel, _checkpoint.partials_dir())
+        sliced = _slice_audio_from(audio_path, rel, _checkpoint.scratch_dir())
         temp_files.append(sliced)
         kwargs = dict(transcribe_kwargs)
         kwargs["condition_on_previous_text"] = False
@@ -1712,7 +1712,7 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
     _clue_phase(task, "worker.prepare")
     try:
         path = media_audio.prepare_audio_track(
-            task.file_path, ordinal, _checkpoint.partials_dir(), lambda: task.cancelled,
+            task.file_path, ordinal, _checkpoint.scratch_dir(), lambda: task.cancelled,
         )
     except media_audio.AudioPreparationCancelled:
         return False
@@ -4138,7 +4138,7 @@ def transcribe(
                 else None
             )
             _clip_slice_path = _slice_audio_from(
-                audio_path, _clip_start_s, _checkpoint.partials_dir(),
+                audio_path, _clip_start_s, _checkpoint.scratch_dir(),
                 end_seconds=_clip_end_arg,
             )
             audio_path = _clip_slice_path
@@ -4543,7 +4543,7 @@ def _transcribe_via_alt_backend(
             slice_to_clean = _slice_audio_from(
                 audio_path,
                 clip_start_s,
-                _checkpoint.partials_dir(),
+                _checkpoint.scratch_dir(),
                 end_seconds=(clip_end_s if clip_end_s > clip_start_s else None),
             )
         except RuntimeError as e:
@@ -4813,7 +4813,7 @@ def _maybe_denoise(
             level=str(config.get("denoise_level", "auto") or "auto"),
             duration_s=duration,
             cache=not transient,
-            work_dir=_checkpoint.partials_dir() if transient else None,
+            work_dir=_checkpoint.scratch_dir() if transient else None,
             log=log_cb,
         )
     except Exception as e:  # noqa: BLE001
@@ -5333,11 +5333,10 @@ def resume_transcription(
         _ensure_default_backend_loaded(log_cb)
         _remember_task_device(task, whisper=True)
 
-        # Slice the source audio from last_end_time to end. Slices live
-        # under ``user_data_dir()/partials/`` next to the checkpoint
-        # JSON so a stray temp file is easy to garbage-collect later.
+        # Slice the source audio from last_end_time to end. Startup sweeps
+        # abandoned slices from both the default and selected scratch folders.
         _clue_phase(task, "worker.prepare")
-        slice_dir = _checkpoint.partials_dir()
+        slice_dir = _checkpoint.scratch_dir()
         try:
             slice_path = _slice_audio_from(
                 _audio_input(task), last_end_time, slice_dir

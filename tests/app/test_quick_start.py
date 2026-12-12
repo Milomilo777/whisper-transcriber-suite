@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import socket
 import time
+from pathlib import Path
 from tkinter import ttk
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -170,6 +171,31 @@ def test_finish_keeps_a_model_folder_that_is_already_set(tmp_path):
     config = {"hub_folder": str(tmp_path / "hub"), "whisper_model": "large-v3"}
     qs.apply_choice(config, qs.QuickStartChoice("fa", "fast", str(tmp_path)))
     assert config["hub_folder"] == str(tmp_path / "hub")
+
+
+def test_selected_storage_precedes_catalog_and_language_model(isolated_config, tmp_path, monkeypatch):
+    from core import model_manager, storage
+
+    config = _load()
+    config["hub_folder"] = str(tmp_path / "previous")
+    root = storage.new_folder(tmp_path)
+    storage.reserve(root)
+    real = model_manager.catalog_resolve_entry
+    seen = []
+
+    def resolve(staged, slug):
+        seen.append(staged["hub_folder"])
+        return real(staged, slug)
+
+    monkeypatch.setattr(model_manager, "catalog_resolve_entry", resolve)
+    choice = qs.QuickStartChoice("fa", "best", str(tmp_path), storage_folder=str(root))
+    qs.apply_choice(config, choice)
+    assert seen[0] == str(root / "models")
+    assert storage.selected_root() is None
+    cfg.save_config(config)
+    assert storage.selected_root() == root
+    assert _load()["hub_folder"] == str(root / "models")
+    assert config["download_folder"] == str(tmp_path)
 
 
 def test_a_model_missing_from_the_catalog_keeps_the_current_one(tmp_path, monkeypatch):
@@ -352,6 +378,72 @@ def test_finish_returns_the_choice_and_creates_the_folder(tk_root, tmp_path):
     assert results[0].model_slug == "large-v3"
     assert out.is_dir()
     assert not dialog.winfo_exists()
+
+
+def test_storage_picker_stages_until_finish(tk_root, tmp_path, monkeypatch):
+    monkeypatch.setattr(qs.shutil, "disk_usage", lambda path: SimpleNamespace(free=20 * 1024**3))
+    config = {"download_folder": str(tmp_path)}
+    dialog, results = _open(tk_root, config)
+    monkeypatch.setattr(qs.filedialog, "askdirectory", lambda **kw: str(tmp_path))
+    dialog._browse_storage()
+    root = Path(dialog.choice().storage_folder)
+    _pump(tk_root, lambda: "Free disk space" in dialog._space.get())
+    assert root.parent == tmp_path and not root.exists()
+    assert "storage_folder" not in config
+    dialog.finish()
+    _pump(tk_root, lambda: bool(results))
+    assert results[0].storage_folder == str(root) and root.is_dir()
+
+
+def test_stale_storage_probe_and_full_disk_cannot_save_or_start_sample(tk_root, tmp_path, monkeypatch):
+    probes, warnings, results = [], [], []
+    monkeypatch.setattr(qs, "probe_storage", lambda owner, path, done, **kw: probes.append(done))
+    monkeypatch.setattr(qs.filedialog, "askdirectory", lambda **kw: str(tmp_path))
+    monkeypatch.setattr(qs.messagebox, "showwarning", lambda *a, **kw: warnings.append(a))
+    sample = MagicMock()
+    dialog = qs.QuickStartDialog(tk_root, {"download_folder": str(tmp_path)}, on_done=results.append,
+                                 probe=lambda: (_CPU, 4), on_try_sample=sample)
+    dialog._browse_storage()
+    dialog.finish_and_try_sample()
+    probes[0](OSError("stale"))
+    probes[1](20 * 1024**3)
+    assert not warnings and dialog._space.get() == "Checking…"
+    probes[2](0)
+    assert warnings and not results and not Path(dialog.choice().storage_folder).exists()
+    sample.assert_not_called()
+    dialog.dismiss()
+
+
+def test_refused_save_releases_empty_storage_and_preserves_choice_for_retry(tk_root, tmp_path, monkeypatch):
+    monkeypatch.setattr(qs, "probe_storage", lambda owner, path, done, **kw: done(20 * 1024**3))
+    monkeypatch.setattr(qs.filedialog, "askdirectory", lambda **kw: str(tmp_path))
+    monkeypatch.setattr(qs.messagebox, "showwarning", MagicMock())
+    save = MagicMock(side_effect=[False, True])
+    dialog = qs.QuickStartDialog(tk_root, {"download_folder": str(tmp_path)}, on_done=save,
+                                 probe=lambda: (_CPU, 4))
+    dialog._browse_storage()
+    root = Path(dialog.choice().storage_folder)
+    dialog.finish()
+    assert not root.exists() and dialog.winfo_exists()
+    dialog.finish()
+    assert save.call_count == 2 and root.is_dir()
+
+
+def test_disconnected_storage_blocks_finish_but_not_skip(tk_root, tmp_path, monkeypatch):
+    parent = tmp_path / "external"
+    parent.mkdir()
+    dialog, results = _open(tk_root, {"download_folder": str(tmp_path)})
+    monkeypatch.setattr(qs.filedialog, "askdirectory", lambda **kw: str(parent))
+    warnings = []
+    monkeypatch.setattr(qs.messagebox, "showwarning", lambda *a, **kw: warnings.append(a))
+    dialog._browse_storage()
+    _pump(tk_root, lambda: "Free disk space" in dialog._space.get())
+    parent.rmdir()
+    dialog.finish()
+    _pump(tk_root, lambda: bool(warnings))
+    assert not results and not parent.exists()
+    dialog.skip()
+    assert results == [None]
 
 
 @pytest.mark.parametrize("how", ["skip", "close"])

@@ -107,6 +107,10 @@
    "Clear"
   ],
   [
+   ".!transcriptviewer.!frame.!frame2.!button2",
+   "Next flagged line"
+  ],
+  [
    ".!transcriptviewer.!frame.!frame2.!label3",
    "Media: (none found next to JSON)"
   ],
@@ -717,6 +721,10 @@
   [
    ".!transcriptviewer2.!frame.!frame2.!button",
    "Clear"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!frame2.!button2",
+   "Next flagged line"
   ],
   [
    ".!transcriptviewer2.!frame.!frame2.!label3",

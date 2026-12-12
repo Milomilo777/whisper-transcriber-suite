@@ -70,6 +70,7 @@ from typing import IO, Any, Callable, Generator, Mapping
 from . import offline
 from ._proc import kill_process_tree, new_session_kwargs
 from .config import user_cache_dir
+from .storage import cache_root
 from .js_runtime import find_deno, mentions_missing_js_runtime, yt_dlp_version
 from .paths import bundled_binary
 from .updates import RELEASES_PAGE_URL
@@ -185,7 +186,7 @@ def _exe_name() -> str:
 
 
 def cached_dir() -> Path:
-    return user_cache_dir() / "tools" / "yt-dlp"
+    return cache_root(user_cache_dir()) / "tools" / "yt-dlp"
 
 
 def cached_path() -> Path:

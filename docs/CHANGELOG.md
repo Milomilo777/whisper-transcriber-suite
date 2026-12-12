@@ -15,6 +15,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Choose a drive for models, optional components and temporary media in Quick start. **Move files…** in Advanced settings checks the copies before switching folders.
+- See why a transcript line is flagged by hovering over it or selecting it with the keyboard. **Next flagged line** (F8) follows the current search results.
 - Quick start now labels its second action **Save & try English sample** so you know which audio it will transcribe.
 - Preview, apply, and undo subtitle line breaks in the transcript viewer. SRT, WebVTT, and ASS exports
   keep the breaks and preserve timing.

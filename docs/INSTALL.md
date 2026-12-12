@@ -104,13 +104,27 @@ If the CDN download fails, you can install the model manually (see Troubleshooti
 Once the download finishes, the app is ready to use.
 
 #### Where the models live
-Models are stored in a per-user cache that is always writable,
-`%LOCALAPPDATA%\WhisperTranscriberSuite\Cache\models`, never the Program
-Files install folder. **Finish** in the quick start window uses it; after
-**Skip** the app asks where to store the model files (an external drive or
-a network share works too). The choice is saved as `hub_folder` in
-`config.json`, and **Advanced settings → Model folder → Change...** moves it
-later. To start over, open a Command Prompt in the app's folder
+In Quick start, use **Browse…** beside **Models, optional components and temporary media**
+to pick a drive before the first download. Check the free space against the model size.
+**Finish** creates a private subfolder there. The other **Browse…** sets where downloaded
+videos and audio go. Without a storage choice the existing locations stay in use, including
+the default Windows model folder at `%LOCALAPPDATA%\WhisperTranscriberSuite\Cache\models`.
+After **Skip**, you can still choose a model folder.
+
+To move existing files, finish your jobs, stop the local server and close other app windows.
+In **Advanced settings**, choose **Move files…**, pick a folder on a drive you trust and
+confirm the destination. Leave both drives connected. The app copies the managed files,
+checks them and saves the new location before clearing verified originals. Restart the app
+when prompted. A move takes effect independently of the other settings in this window.
+
+If interrupted, open Advanced settings to see which model folder is active. If the old one
+is still selected, you can repeat the move. A separate partial copy can remain on the new
+drive. Shared model folders, packages in use and files that changed can keep their originals.
+Settings, history, recordings and saved results stay where they are. Existing shared model
+caches and manually configured external files can still be used in place.
+**Model folder → Change...** points to an existing Whisper model collection without moving it.
+
+To start over, open a Command Prompt in the app's folder
 (the install folder, or the unzipped Portable folder) and launch it once
 with `--safe-mode`:
 
@@ -156,6 +170,13 @@ Keyboard: `Ctrl+O` browse · `Ctrl+Enter` transcribe · `Esc` cancel ·
 `Ctrl+Q` exit.
 In the transcript viewer, use `Ctrl+F` to find and replace, `Ctrl+S` to save, `Ctrl+Z` to undo a cue edit,
 and `Ctrl+Y` to redo it. On a Mac, use `Cmd` in place of `Ctrl`.
+
+In the viewer's list, hover over a line or select it with the arrow keys. The note below
+the list shows its number and all the reasons for a warning. A line may overlap the previous
+line, last less than one second, contain suspect text or have a word with low confidence.
+The confidence warning uses the lowest available word score (below 60% or below 85%).
+Missing scores add no warning. Use **Next flagged line** or `F8` to cycle through the
+visible warnings, including when you have filtered the list with a search.
 
 ### Download Videos (from YouTube and other sites)
 

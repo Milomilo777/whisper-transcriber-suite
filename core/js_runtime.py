@@ -37,6 +37,7 @@ from typing import Callable
 
 from . import distribution, offline
 from .config import user_cache_dir
+from .storage import cache_root
 from .paths import bundled_binary
 
 logger = logging.getLogger(__name__)
@@ -55,7 +56,7 @@ def _exe_name() -> str:
 
 def installed_deno_path() -> Path:
     """Where the on-demand install puts Deno (may not exist yet)."""
-    return user_cache_dir() / "tools" / "deno" / _exe_name()
+    return cache_root(user_cache_dir()) / "tools" / "deno" / _exe_name()
 
 
 def find_deno(*, include_path: bool = True) -> str | None:

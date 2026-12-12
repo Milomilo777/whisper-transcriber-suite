@@ -33,6 +33,7 @@ from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import Any, Literal
 
+from . import storage
 from .config import user_data_dir
 
 logger = logging.getLogger(__name__)
@@ -132,6 +133,12 @@ def partials_dir() -> Path:
     except OSError as e:
         logger.debug("Could not create partials dir %s: %s", p, e)
     return p
+
+
+def scratch_dir() -> Path:
+    """Disposable slices and selected tracks. Resumable repairs stay beside the JSON."""
+    selected = storage.temp_dir()
+    return Path(selected) if selected else partials_dir()
 
 
 def source_key(source_path: str) -> str:
@@ -1030,6 +1037,15 @@ def sweep_partials(
         entries = list(d.iterdir())
     except OSError:
         return 0
+    try:
+        scratch = scratch_dir()
+        if scratch != d and not scratch.is_symlink():
+            # Never apply the profile's checkpoint or repair retention policy
+            # to other files which happen to be in the scratch directory.
+            entries.extend(p for p in scratch.iterdir()
+                           if _SLICE_NAME.fullmatch(p.name) or PREPARED_NAME.fullmatch(p.name))
+    except OSError:
+        pass  # The removable drive can be offline.
     now = _time.time()
     json_cutoff = now - max(0.0, max_age_days) * 86400.0
     slice_cutoff = now - max(0.0, slice_max_age_minutes) * 60.0

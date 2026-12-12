@@ -71,6 +71,7 @@ from typing import Callable
 from ._liveness_tick import liveness_tick
 from ._proc import new_session_kwargs
 from .config import user_cache_dir
+from .storage import cache_root
 from .paths import audio_cache_key, bundled_binary
 
 logger = logging.getLogger(__name__)
@@ -456,7 +457,7 @@ def verdict(before: NoiseProfile, after: NoiseProfile) -> tuple[bool, str]:
 
 
 def cache_dir() -> Path:
-    return user_cache_dir() / "denoise"
+    return cache_root(user_cache_dir()) / "denoise"
 
 
 def _cache_budget_mb() -> int:

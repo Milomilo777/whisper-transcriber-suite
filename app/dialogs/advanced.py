@@ -12,9 +12,11 @@ import copy
 import logging
 import os
 import sys
+import threading
 import tkinter as tk
 import unicodedata
 from collections.abc import Collection
+from pathlib import Path
 from tkinter import font as tkfont
 from tkinter import ttk
 from typing import TYPE_CHECKING, Any
@@ -27,7 +29,7 @@ from core.backends.availability import (
     engine_value_for_label,
     format_engine_status,
 )
-from core import offline, subtitle_edit, tts_plan
+from core import offline, storage, subtitle_edit, tts_plan
 from core.config import (
     DEFAULT_CONFIG,
     LoadedConfig,
@@ -1252,6 +1254,12 @@ class AdvancedDialog(tk.Toplevel):
         ttk.Spinbox(temperature_row, from_=60, to=90, width=5,
                     textvariable=self._gpu_temperature_c).pack(side="left")
         ttk.Label(temperature_row, text=_("°C")).pack(side="left", padx=4)
+        storage_row = ttk.Frame(engine)
+        storage_row.grid(row=7, column=0, columnspan=4, sticky="ew", padx=8, pady=4)
+        ttk.Label(storage_row, text=_("Models, optional components and temporary media"),
+                  wraplength=px(410)).pack(side="left")
+        self._move_button = ttk.Button(storage_row, text=_("Move files…"), command=self._move_storage)
+        self._move_button.pack(side="right")
         engine.columnconfigure(1, weight=1)
         return engine
 
@@ -2384,6 +2392,123 @@ class AdvancedDialog(tk.Toplevel):
                     pass
 
         holder["dlg"] = HubSetupDialog(self, candidate, on_done=_on_done)
+
+    def _storage_ready(self) -> bool:
+        """Recheck on the UI thread before publishing, including newly opened windows."""
+        from core import optional_deps
+
+        app = self.app
+        history = app.history
+        return bool(
+            not app._jobs_active() and not app._server_is_running()
+            and not any(getattr(app, name, None) for name in (
+                "_closing", "_server_busy", "live_session", "vc_busy", "vc_recorder",
+                "_model_question_open",
+            ))
+            and optional_deps.wait_until_idle(0)
+            and history is not None and history.claim_instance_lock() and history._instance_lock is not None
+        )
+
+    def _move_storage(self) -> None:
+        from tkinter import filedialog, messagebox
+
+        from app.dialogs.quick_start import probe_storage, space_text, storage_error
+
+        title = _("Models, optional components and temporary media")
+        busy = _("Stop active jobs and close other app windows before moving files.")
+        if not self._storage_ready():
+            messagebox.showwarning(title, busy, parent=self)
+            return
+        folder = filedialog.askdirectory(parent=self, title=title, mustexist=True)
+        if not folder:
+            return
+        parent = Path(folder).absolute()
+        root = storage.new_folder(parent)
+        self._move_button.configure(text=_("Checking…"), state="disabled")
+
+        def confirm(free: int | Exception) -> None:
+            self._move_button.configure(text=_("Move files…"), state="normal")
+            if isinstance(free, Exception):
+                storage_error(self, parent, free)
+                return
+            question = _("Move these files to {folder}? Close other windows first.", folder=root)
+            if not messagebox.askyesno(title, title + "\n" + space_text(parent, free) + "\n\n" + question,
+                                       parent=self, default="no"):
+                return
+            if not self._storage_ready():
+                messagebox.showwarning(title, busy, parent=self)
+                return
+            self._run_storage_move(root, title, busy)
+
+        probe_storage(self, parent, confirm)
+
+    def _run_storage_move(self, root: Path, title: str, busy: str) -> None:
+        from tkinter import messagebox
+
+        from app.dialogs.quick_start import storage_error
+
+        progress = tk.Toplevel(self)
+        progress.title(title)
+        progress.transient(self)
+        progress.protocol("WM_DELETE_WINDOW", lambda: None)
+        ttk.Label(progress, text=_("Moving files…")).pack(padx=18, pady=10)
+        bar = ttk.Progressbar(progress, mode="indeterminate", length=px(280))
+        bar.pack(padx=18, pady=(0, 14))
+        bar.start()
+        take_grab_over(self, progress)
+        snapshot = copy.deepcopy(dict(self.app.app_config))
+        request = threading.Event()
+        reply = threading.Event()
+        approved = False
+        outcome: list[storage.MoveResult | Exception] = []
+
+        def ready() -> bool:
+            # A closed window cannot authorize removing any originals.
+            request.set()
+            return reply.wait(30) and approved
+
+        def work() -> None:
+            try:
+                outcome.append(storage.move_files(snapshot, root, ready))
+            except Exception as error:
+                outcome.append(error)
+
+        def poll() -> None:
+            nonlocal approved
+            if request.is_set() and not reply.is_set():
+                approved = self._storage_ready()
+                reply.set()
+            if not outcome:
+                progress.after(100, poll)
+                return
+            bar.stop()
+            progress.destroy()
+            result = outcome[0]
+            if isinstance(result, storage.StorageBusy):
+                messagebox.showwarning(title, busy, parent=self)
+            elif isinstance(result, Exception):
+                storage_error(self, root, result)
+            else:
+                self._adopt_move(result)
+                note = (_("Some originals were kept. Restart the app before using the new folder.")
+                        if result.kept else _("Files moved. Restart the app to finish."))
+                messagebox.showinfo(title, note + "\n\n" + str(root), parent=self)
+
+        threading.Thread(target=work, daemon=True, name="storage-move").start()
+        progress.after(100, poll)
+
+    def _adopt_move(self, result: storage.MoveResult) -> None:
+        from core import optional_deps
+        from core.config import LoadedConfig
+
+        cfg = self.app.app_config
+        cfg.update(result.changes)
+        if isinstance(cfg, LoadedConfig) and cfg._config_baseline is not None:
+            cfg._config_baseline.update(copy.deepcopy(result.changes))
+        optional_deps.activate()
+        self._hub_folder_display.set(result.changes["hub_folder"])
+        self._refresh_model_picker_labels()
+        self.app._refresh_model_selector()
 
     def _open_model_folder(self) -> None:
         """Reveal the current model folder in the OS file manager."""

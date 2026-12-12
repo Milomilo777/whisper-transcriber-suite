@@ -37,6 +37,7 @@ from typing import Callable
 
 from . import distribution, verified_download
 from .config import user_cache_dir
+from .storage import cache_root
 from .paths import resource_base
 
 logger = logging.getLogger(__name__)
@@ -151,7 +152,7 @@ def server_exe_name() -> str:
 
 
 def runtime_root() -> Path:
-    return user_cache_dir() / "tools" / "llama.cpp"
+    return cache_root(user_cache_dir()) / "tools" / "llama.cpp"
 
 
 def runtime_dir() -> Path:

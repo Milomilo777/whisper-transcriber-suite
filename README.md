@@ -123,6 +123,7 @@ Version 2.1 added the interface in 42 languages, reliable speaker labels and saf
    folder. Each choice shows the model, its download size and a rough time per minute of audio on your
    computer. **Skip** keeps the defaults. For Persian, Best quality picks a model trained for Persian
    (Nemotron ASR Persian).
+   You can also check free space and choose a drive for models, optional components and temporary media, then move them later with **Advanced settings → Move files…**.
 3. **Drop a file** (or paste a video link) on the Transcribe tab and press **Transcribe**. The first time, the
    speech model downloads once (about 0.5 to 3 GB, depending on the model).
 4. **Open the result:** the transcript files are written next to your file. The **Last result** card opens
@@ -514,6 +515,7 @@ Open a finished transcript with **View transcript** (or **Help → Open transcri
 - **Click a segment to play the media from there**, with the spoken word highlighted as it plays (playback uses
   VLC; without it an **Open in system player** button appears).
 - **Word-confidence colours** show the words the model was unsure of.
+- Hover over a flagged line or select it with the keyboard to see why it was marked, then press **F8** for the next one.
 - **Edit** the text, **find and replace** (`Ctrl+F`; Persian spelling variants such as the half-space,
   kaf/yeh and digit styles are matched), **remove fillers** (uh, um…), **edit a timestamp** (overlaps and very
   short segments are tinted) and **rename a speaker everywhere** (right-click the speaker).

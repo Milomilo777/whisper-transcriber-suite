@@ -43,11 +43,11 @@ import threading
 import time
 import tkinter as tk
 import unicodedata
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections.abc import Iterator
 from tkinter import font as tkfont
 from tkinter import filedialog, messagebox, simpledialog, ttk
-from typing import TYPE_CHECKING, Any, Callable, Collection, Optional
+from typing import TYPE_CHECKING, Any, Callable, Collection, NamedTuple, Optional
 
 from app.dialogs import share_page, viewer_exports
 from app.dialogs.media_audio import play_transcript_audio
@@ -453,28 +453,59 @@ def _parse_hms_ms(text: str) -> float | None:
     return total
 
 
-def _segment_has_timing_issue(segments: list[dict[str, Any]], idx: int) -> bool:
-    """True when segment ``idx`` overlaps the previous segment's end,
-    or its own duration is under 1 second.
+class _CueFlags(NamedTuple):
+    """The same checks drive the row colours, navigation and explanation."""
 
-    Purely a visual cue (light-orange row background) so a manual
-    timestamp edit that produces something odd is easy to spot — it
-    never blocks saving. Mirrors the same two conditions the reference
-    app (faster-whisper-GUI) flags after an in-place timestamp edit.
-    """
-    if idx < 0 or idx >= len(segments):
-        return False
+    suspect: bool
+    overlaps: bool
+    short: bool
+    confidence: str
+
+    def tags(self) -> tuple[str, ...]:
+        tags = []
+        if self.suspect:
+            tags.append("suspect")
+        if self.overlaps or self.short:
+            tags.append("ts_warn")
+        if self.confidence:
+            tags.append(self.confidence)
+        return tuple(tags)
+
+    def explanation(self, line: int) -> str:
+        reasons = []
+        if self.suspect:
+            reasons.append(_("Suspect text"))
+        if self.overlaps:
+            reasons.append(_("Overlaps previous line"))
+        if self.short:
+            reasons.append(_("under 1 s"))
+        if self.confidence in ("conf_low", "conf_med"):
+            reasons.append(_("Word confidence below {percent}%",
+                             percent=60 if self.confidence == "conf_low" else 85))
+        return display(" · ".join([f"#{line}", *reasons])) if reasons else ""
+
+
+def _cue_flags(segments: list[dict[str, Any]], idx: int) -> _CueFlags:
     seg = segments[idx]
     start = _seg_float(seg, "start")
     end = _seg_float(seg, "end", start)
-    if end - start < 1.0:
-        return True
+    overlaps = False
     if idx > 0:
         prev = segments[idx - 1]
-        prev_end = _seg_float(prev, "end", _seg_float(prev, "start"))
-        if start < prev_end:
-            return True
-    return False
+        overlaps = start < _seg_float(prev, "end", _seg_float(prev, "start"))
+    score = _segment_min_probability(seg)
+    confidence = ""
+    if score is not None:
+        confidence = "conf_high" if score >= 0.85 else "conf_med" if score >= 0.6 else "conf_low"
+    return _CueFlags(bool(seg.get("suspect")), overlaps, end - start < 1.0, confidence)
+
+
+def _segment_has_timing_issue(segments: list[dict[str, Any]], idx: int) -> bool:
+    """Visual warning only. Timing issues never block saving."""
+    if not 0 <= idx < len(segments):
+        return False
+    flags = _cue_flags(segments, idx)
+    return flags.overlaps or flags.short
 
 
 def _segment_min_probability(seg: dict[str, Any]) -> float | None:
@@ -496,12 +527,14 @@ def _segment_min_probability(seg: dict[str, Any]) -> float | None:
             continue
         # A word without a confidence value is unknown, not 0 %.
         raw = w.get("probability")
-        if raw is None:
+        if raw is None or isinstance(raw, bool):
             continue
         try:
-            probs.append(float(raw))
-        except (TypeError, ValueError):
+            probability = float(raw)
+        except (TypeError, ValueError, OverflowError):
             continue
+        if 0 <= probability <= 1:
+            probs.append(probability)
     if not probs:
         return None
     return min(probs)
@@ -998,6 +1031,15 @@ class TranscriptViewer(tk.Toplevel):
             searchbar, text=pgettext("button", "Clear"), command=lambda: self.search_var.set(""),
         )
         self._search_clear.pack(side="left", padx=(4, 0))
+        self._flagged_indices: list[int] = []
+        self._next_flag_btn = ttk.Button(
+            searchbar, text=_("Next flagged line"), command=self._next_flag, takefocus=True,
+        )
+        self._next_flag_btn.pack(side="left", padx=(4, 0))
+        # A button press must not also trigger the window's Space-to-play binding.
+        self._next_flag_btn.bind("<space>", self._next_flag)
+        self._next_flag_btn.bind("<Return>", self._next_flag)
+        self.bind("<F8>", self._next_flag)
 
         # Pack the file name last so a long name yields space to the search controls.
         self._media_label = ttk.Label(searchbar, foreground=tokens.themed(tokens.TEXT_MUTED))
@@ -1064,12 +1106,21 @@ class TranscriptViewer(tk.Toplevel):
         # tags earlier in the applied tuple win ties in ttk.Treeview.
         self.tree.tag_configure("ts_warn", background=tokens.themed(tokens.ROW_WARN))
         vsb = ttk.Scrollbar(left, orient="vertical", command=self.tree.yview)
-        self.tree.configure(yscrollcommand=vsb.set)
         self.tree.grid(row=0, column=0, sticky="nsew")
         vsb.grid(row=0, column=1, sticky="ns")
         left.rowconfigure(0, weight=1)
         left.columnconfigure(0, weight=1)
+        self._hover_y: int | None = None
+        self._flag_item = ""
+        self._flag_reason = ttk.Label(left, width=1, wraplength=px(400))
+        self._flag_reason.grid(row=1, column=0, columnspan=2, sticky="ew")
+        self._flag_reason.bind("<Configure>", lambda event: self._flag_reason.configure(
+            wraplength=max(1, event.width - 6),
+        ))
         self._build_reading_controls(left, vsb)
+        self.tree.configure(yscrollcommand=self._on_tree_scroll)
+        self.tree.bind("<Motion>", self._on_flag_hover)
+        self.tree.bind("<Leave>", self._on_flag_leave)
         self.tree.bind("<<TreeviewSelect>>", self._on_segment_select)
         self.tree.bind("<Double-Button-1>", self._on_segment_double_click)
         # Right-click menu — currently only the speaker rename entry,
@@ -1113,7 +1164,7 @@ class TranscriptViewer(tk.Toplevel):
         self._reading_text.bind("<Return>", self._seek_reading_caret)
         script_fonts.use_text_font(self._reading_text)
         bar = ttk.Frame(parent)
-        bar.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        bar.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         ttk.Checkbutton(bar, text=_("Reading view"), variable=self._reading_enabled,
                         command=self._toggle_reading).pack(side="left")
         export = ttk.Menubutton(bar, text=_("Export paragraphs"))
@@ -1138,13 +1189,16 @@ class TranscriptViewer(tk.Toplevel):
         reading = self._reading_enabled.get()
         for widget in (self._search_entry, self._search_clear):
             widget.state(["disabled" if reading else "!disabled"])
+        self._next_flag_btn.state(["disabled" if reading or not self._flagged_indices else "!disabled"])
         if reading:
+            self._flag_reason.grid_remove()
             self.tree.grid_remove()
             self._reading_text.grid(row=0, column=0, sticky="nsew")
             self._reading_scroll.configure(command=self._reading_text.yview)
             self._refresh_reading()
         else:
             self._reading_text.grid_remove()
+            self._flag_reason.grid()
             self.tree.grid()
             self._reading_scroll.configure(command=self.tree.yview)
             self._reading_scroll.set(*self.tree.yview())
@@ -2543,6 +2597,9 @@ class TranscriptViewer(tk.Toplevel):
     def _populate_listbox(self) -> None:
         self.tree.delete(*self.tree.get_children())
         self.filtered_indices = []
+        self._flagged_indices = []
+        self._hover_y = None
+        self._flag_item = ""
         query = _cue_row_text(self.search_var.get() if hasattr(self, "search_var") else "")
         active_idx = self._active_segment_idx
         for idx, seg in enumerate(self.segments):
@@ -2557,6 +2614,8 @@ class TranscriptViewer(tk.Toplevel):
             # font (see _tags_for). Re-layer the karaoke 'active' tag on top
             # when this row is the currently-playing segment.
             base_tags = self._tags_for(idx)
+            if any(tag in base_tags for tag in ("suspect", "ts_warn", "conf_low", "conf_med")):
+                self._flagged_indices.append(idx)
             if active_idx is not None and idx == active_idx:
                 tags = ("active",) + base_tags
             else:
@@ -2568,6 +2627,10 @@ class TranscriptViewer(tk.Toplevel):
                 values=(_fmt_hms(_seg_float(seg, "start")), speaker, row_text),
                 tags=tags,
             )
+        if "_flag_reason" in self.__dict__:
+            self._flag_reason.configure(text="")
+            enabled = bool(self._flagged_indices) and not self._reading_enabled.get()
+            self._next_flag_btn.state(["!disabled" if enabled else "disabled"])
         self._refresh_caption()
         self._refresh_quality()
         self._refresh_reading()
@@ -2597,8 +2660,53 @@ class TranscriptViewer(tk.Toplevel):
 
     # -- callbacks -------------------------------------------------------
 
+    def _show_flag_reason(self, item: str) -> None:
+        if self._flag_item == item:
+            return  # Mouse motion within one row need not rescan its words.
+        self._flag_item = item
+        text = ""
+        if item.isdecimal():
+            idx = int(item)
+            if 0 <= idx < len(self.segments):
+                text = _cue_flags(self.segments, idx).explanation(idx + 1)
+        self._flag_reason.configure(text=text)
+
+    def _on_flag_hover(self, event: tk.Event) -> None:
+        self._hover_y = event.y
+        self._show_flag_reason(self.tree.identify_row(event.y))
+
+    def _on_tree_scroll(self, first: str, last: str) -> None:
+        self._reading_scroll.set(float(first), float(last))
+        # Wheel or playback scrolling can move a different cue under a stationary pointer.
+        if self._hover_y is not None:
+            self._show_flag_reason(self.tree.identify_row(self._hover_y))
+
+    def _on_flag_leave(self, _event: tk.Event | None) -> None:
+        self._hover_y = None
+        self._show_flag_reason(self.tree.focus())
+
+    def _next_flag(self, _event: tk.Event | None = None) -> str:
+        if self._flagged_indices and not self._reading_enabled.get():
+            current = int(self.tree.focus() or -1)
+            pos = bisect_right(self._flagged_indices, current)
+            item = str(self._flagged_indices[pos % len(self._flagged_indices)])
+            self.tree.focus(item)
+            self.tree.selection_set(item)
+            self.tree.see(item)
+            self.tree.focus_set()
+            self._hover_y = None
+            self._show_flag_reason(item)
+        return "break"
+
     def _on_segment_select(self, _event: tk.Event) -> None:
         item = self.tree.focus()
+        selected = self.tree.selection()
+        if len(selected) == 1 and selected[0] != item:
+            # Right-click selects a row without updating the tree's keyboard focus.
+            item = selected[0]
+            self.tree.focus(item)
+        self._hover_y = None
+        self._show_flag_reason(item)
         if not item:
             return
         try:
@@ -2812,13 +2920,20 @@ class TranscriptViewer(tk.Toplevel):
         self._show_edit_revision(segments)
 
     def _show_edit_revision(self, segments: list[dict[str, Any]]) -> None:
+        focused = ""
         if len(segments) != len(self.segments):
             self._active_segment_idx = None
             if self._find_dialog is not None:
                 self._find_dialog._forget_match()
+        elif "_flag_reason" in self.__dict__:
+            focused = self.tree.focus()
         self.segments = segments
         self._dirty = segments is not self.__dict__.get("_saved_segments")
         self._populate_listbox()
+        if focused and self.tree.exists(focused):
+            self.tree.focus(focused)
+            self.tree.selection_set(focused)
+            self._show_flag_reason(focused)
 
     def _refresh_history_menu(self) -> None:
         history = self.__dict__.get("_edit_history")
@@ -3550,26 +3665,12 @@ class TranscriptViewer(tk.Toplevel):
         if idx < 0 or idx >= len(self.segments):
             return ()
         seg = self.segments[idx]
-        min_prob = _segment_min_probability(seg)
-        conf: tuple[str, ...] = ()
-        if min_prob is not None:
-            if min_prob >= 0.85:
-                conf = ("conf_high",)
-            elif min_prob >= 0.6:
-                conf = ("conf_med",)
-            else:
-                conf = ("conf_low",)
-        warn: tuple[str, ...] = (
-            ("ts_warn",) if _segment_has_timing_issue(self.segments, idx) else ()
-        )
         # A font that draws the segment's script in full (tall marks,
         # conjuncts); only the font, so it never competes with the colours.
         font = script_fonts.tree_row_tags(
             self.tree, _seg_text(seg), language=self.language,
         )
-        if seg.get("suspect"):
-            return ("suspect",) + warn + conf + font
-        return warn + conf + font
+        return _cue_flags(self.segments, idx).tags() + font
 
     def _update_karaoke(self, t_seconds: float) -> None:
         """Refresh the active segment + word highlight from the playhead.

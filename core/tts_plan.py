@@ -201,8 +201,9 @@ class Calibration:
 
 def calibration_path() -> Path:
     from .config import user_cache_dir
+    from .storage import cache_root
 
-    return user_cache_dir() / "tts" / "speed_calibration.json"
+    return cache_root(user_cache_dir()) / "tts" / "speed_calibration.json"
 
 
 def _key(engine: str, device: str) -> str:

@@ -626,6 +626,14 @@ def main() -> int:
     from core import offline
     offline.install_network_guard()
 
+    # Register GUI and command-line readers before either can hold a model
+    # path. A move in another window must keep their original downloads.
+    from core.storage import profile_reader
+    with profile_reader():
+        return _run_frontend(stdio_mcp)
+
+
+def _run_frontend(stdio_mcp: bool) -> int:
     # macOS app only: un-quarantine the bundled yt-dlp/ffmpeg/deno so
     # Gatekeeper does not block them after a browser download.
     from core.paths import clear_bundled_quarantine

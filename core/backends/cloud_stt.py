@@ -1347,8 +1347,9 @@ def _encode_chunk_flac(
     """
     import tempfile
     from ..paths import bundled_binary
+    from ..storage import temp_dir
 
-    fd, out_path = tempfile.mkstemp(prefix="cloudstt-", suffix=CHUNK_EXT)
+    fd, out_path = tempfile.mkstemp(prefix="cloudstt-", suffix=CHUNK_EXT, dir=temp_dir())
     os.close(fd)
 
     ffmpeg = bundled_binary("ffmpeg")

@@ -294,27 +294,14 @@ def installed_here(row: LanguageModel, cfg: dict[str, Any] | None = None) -> boo
         except Exception:  # noqa: BLE001 - a probe must never break a request
             return False
     try:
-        from pathlib import Path
-
-        from huggingface_hub import try_to_load_from_cache
-
         from . import optional_deps
         from .backends.nvidia_asr import _deps_available
+        from .language_model_fetch import transformer_snapshot
+        from .storage import selected_root
 
         if not _deps_available() or optional_deps.outdated(ENGINE_TRANSFORMERS):
             return False
-        config_file = try_to_load_from_cache(row.model, "config.json")
-        if not isinstance(config_file, str):
-            return False
-        snapshot = Path(config_file).parent
-        # A download still running (or cut off) parks its files as blobs/<hash>.incomplete.
-        if any((snapshot.parent.parent / "blobs").glob("*.incomplete")):
-            return False
-        return any(
-            path.is_file() and path.stat().st_size > 0
-            for pattern in ("*.safetensors", "*.bin")
-            for path in snapshot.glob(pattern)
-        )
+        return transformer_snapshot(row.model, selected_root()) is not None
     except Exception:  # noqa: BLE001 - a probe must never break a request
         return False
 

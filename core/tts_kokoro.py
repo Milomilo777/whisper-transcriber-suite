@@ -138,8 +138,9 @@ def voice_by_key(key: str) -> Voice:
 
 def model_dir() -> Path:
     from .config import user_cache_dir
+    from .storage import cache_root
 
-    return user_cache_dir() / "tts" / MODEL_NAME
+    return cache_root(user_cache_dir()) / "tts" / MODEL_NAME
 
 
 def _has_model_files(folder: Path) -> bool:
@@ -458,11 +459,12 @@ def measure_speed(cancel_event: "threading.Event | None" = None) -> KokoroResult
     """
     import tempfile
 
+    from .storage import temp_dir
     from .tts_plan import CALIBRATION_TEXT
 
     if not is_downloaded():
         raise RuntimeError("The Kokoro voice model is not downloaded yet.")
-    fd, tmp = tempfile.mkstemp(suffix=".wav", prefix="kokoro_speed_")
+    fd, tmp = tempfile.mkstemp(suffix=".wav", prefix="kokoro_speed_", dir=temp_dir())
     os.close(fd)
     try:
         return generate(CALIBRATION_TEXT, DEFAULT_VOICE, tmp, cancel_event=cancel_event)

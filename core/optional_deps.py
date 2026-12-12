@@ -28,7 +28,7 @@ import threading
 import time
 from typing import Callable, Generator, Literal
 
-from . import _proc, offline
+from . import _proc, offline, storage
 from .config import user_cache_dir
 
 logger = logging.getLogger(__name__)
@@ -400,7 +400,15 @@ def _merge_units(staging: str, final: str, *, depth: int = 0,
 
 def extras_dir() -> str:
     """User-writable dir where on-demand packages are installed."""
-    return os.path.join(str(user_cache_dir()), "pylibs")
+    return str(storage.cache_root(user_cache_dir()) / "pylibs")
+
+
+def _pip_environment() -> dict[str, str] | None:
+    """Keep the unpacked wheels off the system disk as well as the installed files."""
+    scratch = storage.temp_dir()
+    if scratch is None:
+        return None
+    return dict(os.environ, TMPDIR=scratch, TMP=scratch, TEMP=scratch, PIP_NO_CACHE_DIR="1")
 
 
 # What a cut install leaves behind: ``.<name>.bak-<pid>`` (the live package moved aside),
@@ -968,6 +976,7 @@ def _install_impl(
                 return False
             proc = subprocess.Popen(
                 cmd,
+                env=_pip_environment(),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,

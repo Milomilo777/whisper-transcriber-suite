@@ -65,6 +65,7 @@ from typing import Any, Callable, Iterator
 from . import APP_USER_AGENT, offline
 from ._gc_import_guard import gc_disabled_import
 from .config import user_cache_dir
+from .storage import cache_root
 from .text_metrics import count_words
 
 logger = logging.getLogger(__name__)
@@ -123,7 +124,7 @@ def runtime_availability_reason() -> str:
 
 
 def model_dir() -> Path:
-    return user_cache_dir() / "llm"
+    return cache_root(user_cache_dir()) / "llm"
 
 
 def default_model_path() -> Path:

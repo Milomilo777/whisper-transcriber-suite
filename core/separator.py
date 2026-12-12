@@ -39,6 +39,7 @@ from . import offline
 from ._gc_import_guard import gc_disabled_import
 from ._liveness_tick import liveness_tick
 from .config import user_cache_dir
+from .storage import cache_root
 from .paths import audio_cache_key
 
 logger = logging.getLogger(__name__)
@@ -93,7 +94,7 @@ def _cache_key(audio_path: str, model: str) -> str:
 
 
 def cache_dir() -> Path:
-    return user_cache_dir() / "demucs"
+    return cache_root(user_cache_dir()) / "demucs"
 
 
 def _cached_vocals_path(audio_path: str, model: str) -> Path:
@@ -431,9 +432,16 @@ def _run_demucs_cli(
         kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
     # Work offline: Demucs fetches its weights itself on first use, so its
     # proxy settings point at a closed local port; weights on disk still load.
-    if offline.is_offline():
-        kwargs["env"] = offline.child_env(os.environ)
-        if log:
+    from .storage import selected_root
+
+    root = selected_root()
+    offline_now = offline.is_offline()
+    if root is not None or offline_now:
+        env = offline.child_env(os.environ)
+        if root is not None:
+            env.setdefault("TORCH_HOME", str(root / "torch"))
+        kwargs["env"] = env
+        if offline_now and log:
             log("Offline mode is on: Demucs uses only weights already on this computer.")
     # The demucs CLI emits its own progress bar to stderr but we
     # capture stderr (PIPE) so the worker stdout sees nothing until

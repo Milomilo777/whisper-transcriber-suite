@@ -2393,6 +2393,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         failure; on success the caller owns ``tmp_path`` and must delete it.
         """
         import tempfile
+        from core.storage import temp_dir
 
         if ("chunked" in self.headers.get("Transfer-Encoding", "").lower()
                 or self.headers.get("Content-Length") is None):
@@ -2411,7 +2412,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             )
 
         try:
-            fd, tmp_path = tempfile.mkstemp(prefix="upload-", suffix=".part")
+            fd, tmp_path = tempfile.mkstemp(prefix="upload-", suffix=".part", dir=temp_dir())
         except OSError as e:
             logger.warning("server: could not create upload file: %s", e)
             self._drain_for_reject()

@@ -400,6 +400,9 @@ DEFAULT_CONFIG = {
     # with an existing config; new installs derive ``model_path`` from
     # ``hub_folder + model.name``.
     "hub_folder": "",
+    # Empty preserves the original per-feature cache and temporary paths.
+    # A chosen storage folder also gets a dedicated model hub in models/.
+    "storage_folder": "",
     # Quick start window (app.dialogs.quick_start): main language, Fast or
     # Best quality, output folder, shown once on a new install.
     #   quick_start_enabled — False switches the window off for good.
@@ -630,6 +633,7 @@ ONLINE_MODEL_OWNERS: frozenset[str] = frozenset({
 # Subtitle Edit path names a program the app starts, so only the user sets it. The interface
 # language is the user's own choice too.
 LOCAL_ONLY_KEYS: frozenset[str] = frozenset({
+    "storage_folder",
     "ui_language",
     "ui_language_hint_done",
     "first_file_guidance_done",
@@ -1101,7 +1105,13 @@ def _apply_runtime_fallbacks(config: dict[str, Any]) -> dict[str, Any]:
             )
 
     hub_mounted = bool(hub_folder) and _drive_is_mounted(hub_folder)
-    if hub_folder and not hub_mounted:
+    # An explicit large-file location can be on a removable drive precisely
+    # because the default disk is full. Keep that target so the downloader
+    # can offer to reconnect it. Preserve the legacy hub-only fallback.
+    storage_folder = config.get("storage_folder")
+    managed_hub = (isinstance(storage_folder, str) and bool(storage_folder)
+                   and Path(hub_folder) == Path(storage_folder) / "models")
+    if hub_folder and not hub_mounted and not managed_hub:
         fallback_hub = str(_hub.default_hub_folder())
         logger.warning("hub_folder %r is on an unmounted drive; using %s for this run",
                        hub_folder, fallback_hub)
@@ -1133,7 +1143,7 @@ def _apply_runtime_fallbacks(config: dict[str, Any]) -> dict[str, Any]:
         model_name = (raw_name.strip() if isinstance(raw_name, str) else "") \
             or "whisper-model"
         effective_hub = fallback_hub or str(_hub.default_hub_folder())
-        source = "hub_folder" if hub_mounted else "default_hub_fallback"
+        source = "hub_folder" if hub_mounted or managed_hub else "default_hub_fallback"
         try:
             fallback = _hub.model_folder_for(effective_hub, model_name)
         except ValueError:

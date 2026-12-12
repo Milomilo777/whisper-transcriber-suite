@@ -406,6 +406,7 @@ class NvidiaAsrBackend(Backend):
     def __init__(self, config: dict[str, Any] | None = None) -> None:
         self._config = config
         self._model_id: str = DEFAULT_MODEL_ID
+        self._model_source: str = DEFAULT_MODEL_ID
         self._device_cfg: str = "auto"
         self._dtype_cfg: str = "auto"
         self._chunk_seconds: float = DEFAULT_CHUNK_SECONDS
@@ -500,11 +501,16 @@ class NvidiaAsrBackend(Backend):
                 "(first run downloads the model)…"
             )
         try:
+            from ..language_model_fetch import transformer_source
+
+            # Keep the repository ID for recipes and diagnostics. A CPU retry
+            # must use the very same local files as the initial GPU load.
+            self._model_source = transformer_source(self._model_id)
             if self._recipe and self._recipe.get("kind") == "rnnt":
-                self._runner = _build_rnnt(self._model_id, self._device, torch_dtype, self._recipe)
+                self._runner = _build_rnnt(self._model_source, self._device, torch_dtype, self._recipe)
             else:
                 self._pipe = _build_pipeline(
-                    pipeline, self._model_id, device_arg, torch_dtype
+                    pipeline, self._model_source, device_arg, torch_dtype
                 )
         except Exception as e:  # noqa: BLE001
             self._error = friendly_load_error(e)
@@ -743,9 +749,9 @@ class NvidiaAsrBackend(Backend):
                 self._cuda_max_samples = 0
                 dtype = getattr(torch, "float32", None)
                 if rnnt:
-                    self._runner = _build_rnnt(self._model_id, "cpu", dtype, self._recipe or {})
+                    self._runner = _build_rnnt(self._model_source, "cpu", dtype, self._recipe or {})
                 else:
-                    self._pipe = _build_pipeline(pipeline, self._model_id, -1, dtype)
+                    self._pipe = _build_pipeline(pipeline, self._model_source, -1, dtype)
                 self._ready = True
                 # The headless warning (worker event, server job ``warnings``) reads these.
                 self._requested_device = self._requested_device or failed_device

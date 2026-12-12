@@ -237,6 +237,14 @@
    "°C"
   ],
   [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame4.!label",
+   "Models, optional components and temporary media"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame4.!button",
+   "Move files…"
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!frame.!label",
    "▸ Gemini cloud setup (optional — uploads audio to Google)"
   ],
