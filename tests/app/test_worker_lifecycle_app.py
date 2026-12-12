@@ -228,6 +228,11 @@ def test_answered_resume_prompt_is_not_offered_again(tmp_path: Path, monkeypatch
                              _when_worker_ready=lambda on_ready, **k: on_ready())
         App._maybe_offer_crash_resume(ns)  # type: ignore[arg-type]
         assert len(ns.queue) == (1 if answer else 0)
+        if answer:
+            task, = ns.queue
+            assert sorted(_offered(db)) == sorted(ids)
+            assert sorted(task.resume_interrupted_ids) == sorted(ids)
+            db.insert_transcription(task.file_path, resume_interrupted_ids=task.resume_interrupted_ids)
         assert _offered(db) == []  # the next launch has nothing to offer
         statuses = {r["id"]: r["status"] for r in db.list_transcriptions(200)}
         assert [statuses[i] for i in ids] == ["cancelled", "cancelled"]
@@ -282,7 +287,7 @@ def test_startup_resume_skips_a_file_queued_while_the_model_loads(tmp_path, monk
     with db:
         another = tmp_path / "another.wav"
         another.touch()
-        db.insert_transcription(str(another))
+        pending_id = db.insert_transcription(str(another))
         db.mark_interrupted()
         pending = []
         app = _ns_for_resume(db)
@@ -298,6 +303,9 @@ def test_startup_resume_skips_a_file_queued_while_the_model_loads(tmp_path, monk
         ready()
         assert [task.file_path for task in app.queue] == [manual.file_path, str(another)]
         assert any("Re-enqueued 1 " in msg for msg in logs)
+        assert app.queue[1].resume_interrupted_ids == (pending_id,)
+        assert sorted(_offered(db)) == sorted([*original_ids, pending_id])
+        db.insert_transcription(str(another), resume_interrupted_ids=app.queue[1].resume_interrupted_ids)
         # The duplicate may be removed or cancelled without processing the
         # saved work. Its original History entries must remain recoverable.
         assert sorted(_offered(db)) == sorted(original_ids)
@@ -451,6 +459,9 @@ def test_interrupted_job_older_than_the_last_200_rows_is_still_offered(tmp_path:
         ns = _ns_for_resume(db)
         App._maybe_offer_crash_resume(ns)  # type: ignore[arg-type]
         assert [t.file_path for t in ns.queue] == [str(media)]
+        assert ns.queue[0].resume_interrupted_ids == (old,)
+        assert {r["id"]: r["status"] for r in db.list_transcriptions(1000)}[old] == "interrupted"
+        db.insert_transcription(str(media), resume_interrupted_ids=ns.queue[0].resume_interrupted_ids)
         status = {r["id"]: r["status"] for r in db.list_transcriptions(1000)}[old]
         assert status == "cancelled"  # retired, so the next launch does not offer it again
     finally:
