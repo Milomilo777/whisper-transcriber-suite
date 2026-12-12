@@ -86,6 +86,20 @@ def test_playback_returns_to_longer_speech_after_an_interjection():
         assert viewer._active_segment_idx == expected
 
 
+def test_karaoke_respects_a_spacing_correction_between_timed_words():
+    from app.dialogs.transcript_viewer import _set_segment_text
+
+    cue = {"start": 0, "end": 2, "text": "to day",
+           "words": [{"word": "to", "start": 0, "end": 1},
+                     {"word": " day", "start": 1, "end": 2}]}
+    _set_segment_text(cue, "today")
+    viewer = _make_viewer([cue])
+    viewer._update_karaoke(0.5)
+    assert viewer._words_lbl.text == "[to]day"
+    viewer._update_karaoke(1.5)
+    assert viewer._words_lbl.text == "to[day]"
+
+
 def test_update_karaoke_survives_non_numeric_start_end():
     """A segment whose start/end are non-numeric must not raise during a
     playhead tick; the offending timestamps coerce to 0.0 rather than

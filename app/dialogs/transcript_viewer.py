@@ -3744,10 +3744,8 @@ class TranscriptViewer(tk.Toplevel):
         seg = self.segments[active_idx]
         text = _seg_text(seg, subtitle=True)
         words = _seg_words(seg)
-        multiline = "\n" in text or "\r" in text
-        aligned = karaoke_tokens_with_breaks(seg) if multiline else None
-        has_timing = aligned is not None if multiline else words_match_text(seg)
-        if not words or not has_timing:
+        aligned = karaoke_tokens_with_breaks(seg)
+        if aligned is None:
             self._words_lbl.configure(text=text.strip())
             return
         # Find the active word inside the segment. Non-dict entries are
@@ -3769,26 +3767,11 @@ class TranscriptViewer(tk.Toplevel):
         if active_w_idx == self._active_word_idx:
             return
         self._active_word_idx = active_w_idx
-        if aligned is not None:
-            active_word = words[active_w_idx] if active_w_idx is not None else None
-            self._words_lbl.configure(text="".join(
-                f"{sep}[{token}]" if word is active_word else sep + token
-                for word, token, sep in aligned
-            ))
-            return
-        # Build the karaoke string. Active word wrapped in […].
-        parts: list[str] = []
-        for w_idx, w in enumerate(words):
-            if not isinstance(w, dict):
-                continue
-            token = str(w.get("word", "") or "").strip()
-            if not token:
-                continue
-            if w_idx == active_w_idx:
-                parts.append(f"[{token}]")
-            else:
-                parts.append(token)
-        self._words_lbl.configure(text=" ".join(parts))
+        active_word = words[active_w_idx] if active_w_idx is not None else None
+        self._words_lbl.configure(text="".join(
+            f"{sep}[{token}]" if word is active_word else sep + token
+            for word, token, sep in aligned
+        ))
 
     # -- cleanup ---------------------------------------------------------
 
