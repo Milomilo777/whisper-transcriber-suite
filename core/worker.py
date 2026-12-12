@@ -336,7 +336,7 @@ def _output_pipe_still_works() -> bool:
     return True
 
 
-def _note_output_pipe_closed() -> None:
+def _note_output_pipe_closed(*, already_retried: bool = False) -> None:
     """First failed stdout write of a session: re-probe once; if the pipe is really
     dead, one line, then confirm the app is gone (which cancels the running task).
     Later events are dropped silently."""
@@ -345,7 +345,7 @@ def _note_output_pipe_closed() -> None:
         if _output_pipe_reported:
             return
         _output_pipe_reported = True
-    if _output_pipe_still_works():
+    if not already_retried and _output_pipe_still_works():
         with _state_lock:
             _output_pipe_reported = False  # a later, real closure is reported again
         logger.info("A write to the app's pipe failed once and then worked; carrying on")
@@ -678,14 +678,30 @@ def emit(event: str, **payload: Any) -> None:
             "coerced via repr()"
         )
         line = json.dumps(safe)
-    # Atomic write+flush against other threads' emits (see _emit_lock).
+    # Keep the retry under the same lock. For a transition the failed
+    # operation itself is the probe. A heartbeat cannot deliver a lost job.
+    transition = event in _TRANSITIONS and _stdout_is_process_fd1()
     try:
         with _emit_lock:
-            # Native libraries can leave an unterminated line on the merged
-            # pipe. Start every dispatch or completion on a fresh line.
-            if event in _TRANSITIONS and _stdout_is_process_fd1():
-                line = "\n" + line
-            print(line, flush=True)
+            if transition:
+                # Frame the whole record in one write, including the newline
+                # separating it from any unterminated native diagnostic.
+                line = "\n" + line + "\n"
+                try:
+                    print(line, end="")
+                except OSError as error:
+                    if not _is_output_pipe_closed(error):
+                        raise
+                    print(line, end="")
+                try:
+                    sys.stdout.flush()
+                except OSError as error:
+                    if not _is_output_pipe_closed(error):
+                        raise
+                    # The write was accepted. Do not enqueue it twice.
+                    sys.stdout.flush()
+            else:
+                print(line, flush=True)
     except OSError as e:
         # The app closed its end of the pipe (it quit, or died). Nobody can
         # read this event, and raising would only turn every later log line
@@ -693,7 +709,7 @@ def emit(event: str, **payload: Any) -> None:
         # error is a real one and still propagates.
         if not _is_output_pipe_closed(e):
             raise
-        _note_output_pipe_closed()
+        _note_output_pipe_closed(already_retried=transition)
 
 
 # What the last ``warning`` (gpu_fallback_cpu) event reported: (device, requested device, reason).

@@ -104,6 +104,9 @@ class _FakeStdout:
             raise OSError("no fileno")
         return self._fd
 
+    def flush(self) -> None:
+        pass
+
 
 def test_stdout_is_pointed_at_the_null_device_only_when_it_is_the_process_stdout(
     monkeypatch: pytest.MonkeyPatch,
