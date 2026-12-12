@@ -1468,20 +1468,14 @@ class GoogleCloudSttBackend(Backend):
                     probe: bool | None = True
                     if len(content) >= _EMPTY_FLAC_BYTES:
                         probe = probe_flac_slice(flac_path)
-                    if len(content) < _EMPTY_FLAC_BYTES or probe is not True:
+                    if probe is None:
+                        message = "Could not verify audio in the next slice (ffprobe failed)."
+                        if all_segments:
+                            raise PartialResultError(message, all_segments, detected)
+                        raise RuntimeError(message)
+                    if len(content) < _EMPTY_FLAC_BYTES or not probe:
                         if log_cb:
-                            if probe is None:
-                                log_cb(
-                                    "Google Cloud STT: could not verify audio "
-                                    f"in the next slice (ffprobe failed); "
-                                    f"stopping after {idx} chunk(s) to avoid "
-                                    "unbounded API cost."
-                                )
-                            else:
-                                log_cb(
-                                    "Google Cloud STT: reached end of file "
-                                    f"after {idx} chunk(s)."
-                                )
+                            log_cb(f"Google Cloud STT: reached end of file after {idx} chunk(s).")
                         break
                 request = cloud_speech.RecognizeRequest(
                     recognizer=recognizer,

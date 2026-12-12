@@ -798,20 +798,14 @@ class CloudSttBackend(Backend):
                     probe: bool | None = True
                     if size_bytes >= _EMPTY_FLAC_BYTES:
                         probe = probe_flac_slice(flac_path)
-                    if size_bytes < _EMPTY_FLAC_BYTES or probe is not True:
+                    if probe is None:
+                        message = "Could not verify audio in the next slice (ffprobe failed)."
+                        if all_segments:
+                            raise PartialResultError(message, all_segments, language or "")
+                        raise RuntimeError(message)
+                    if size_bytes < _EMPTY_FLAC_BYTES or not probe:
                         if log_cb:
-                            if probe is None:
-                                log_cb(
-                                    "Cloud STT: could not verify audio in "
-                                    f"the next slice (ffprobe failed); "
-                                    f"stopping after {idx} chunk(s) to avoid "
-                                    "unbounded API cost."
-                                )
-                            else:
-                                log_cb(
-                                    "Cloud STT: reached end of file "
-                                    f"after {idx} chunk(s)."
-                                )
+                            log_cb(f"Cloud STT: reached end of file after {idx} chunk(s).")
                         break
                 try:
                     with liveness_tick(
