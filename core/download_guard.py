@@ -237,6 +237,15 @@ def _stem_in_use(item: PlannedItem) -> bool:
     return any(n.casefold() == stem or n.casefold().startswith(stem + ".") for n in names)
 
 
+def conflicting_partials(items: Sequence[PlannedItem], owned: set[str]) -> set[str]:
+    """A source or final beside unfinished pieces may be a different recording."""
+    extensions = {os.path.splitext(path)[1] for item in items for path in (item.source, item.final)}
+    return {
+        stem for stem in owned
+        if any(os.path.lexists(stem + ext) for ext in extensions) and has_partial(stem)
+    }
+
+
 def resume_number(items: Sequence[PlannedItem], owned: set[str], held: set[str]) -> int:
     """Find an existing numbered partial before allocating a newly vacant name.
 

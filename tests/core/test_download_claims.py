@@ -124,20 +124,42 @@ def test_restart_prefers_the_claimed_partial_over_a_new_gap(env, monkeypatch, ga
     assert not part.exists()
 
 
-def test_free_plain_name_does_not_reuse_a_numbered_final_beside_a_part(env, monkeypatch):  # noqa: F811
+@pytest.mark.parametrize("plain_taken", [False, True])
+def test_never_reuse_a_numbered_final_beside_a_part(env, monkeypatch, plain_taken):  # noqa: F811
     svc, folder, _ = env
     plain = folder / "Title A.mp4"
     plain.write_bytes(b"old")
     monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
     assert _run(svc, _video(folder))[0] == 1
     monkeypatch.delenv("FAKE_YTDLP_DIE_PART")
-    plain.rename(folder / "Title A (1).mp4")
+    (folder / "Title A (1).mp4").write_bytes(b"old")
+    if not plain_taken:
+        plain.rename(folder / "Moved.mp4")
     monkeypatch.setattr(ds, "_SESSION", "next-launch")
 
     rc, _, _, saved, _ = _run(svc, _video(folder))
-    assert rc == 0 and saved == str(plain)
-    assert plain.read_bytes().startswith(b"video:")
+    expected = folder / "Title A (2).mp4" if plain_taken else plain
+    assert rc == 0 and saved == str(expected)
+    assert expected.read_bytes().startswith(b"video:")
+    if plain_taken:
+        assert plain.read_bytes() == b"old"
     assert (folder / "Title A (1).mp4").read_bytes() == b"old"
+    assert (folder / "Title A (1).mp4.part").read_bytes() == b"first half"
+
+
+def test_resume_keeps_its_number_when_an_earlier_row_is_removed(env, monkeypatch):  # noqa: F811
+    svc, folder, _ = env
+    (folder / "Title A.mp4").write_bytes(b"old")
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    first, second = _video(folder), _video(folder)
+    assert _run(svc, first)[0] == 1
+    first.paused, first.status = True, "paused"
+    assert _run(svc, second)[0] == 1
+    first.paused, first.status = False, "error"
+    monkeypatch.delenv("FAKE_YTDLP_DIE_PART")
+
+    rc, _, _, saved, _ = _run(svc, second)
+    assert rc == 0 and saved == str(folder / "Title A (2).mp4")
     assert (folder / "Title A (1).mp4.part").read_bytes() == b"first half"
 
 

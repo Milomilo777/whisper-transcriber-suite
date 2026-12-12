@@ -3378,10 +3378,16 @@ class DownloadService:
             if items:
                 held = {s for s, t in _RUN_CLAIMS.items() if t != token}
                 held |= {s for s, rec in claims.items() if _held_by_another(rec, task, app)}
+                # A partial proves nothing about a finished file restored beside it.
+                # Exclude that name from all three routes, including choose_number.
+                conflicts = download_guard.conflicting_partials(items, owned)
+                held.update(conflicts)
+                owned.difference_update(conflicts)
                 keys = [download_guard.stem_key(i) for i in items]
                 if not preferred:
                     resumable = {s for s in owned if s in claims and claims[s]["key"] == key}
-                    preferred = download_guard.resume_number(items, resumable, held)
+                    mine = {s for s in resumable if claims[s]["task"] == _task_token(task)}
+                    preferred = download_guard.resume_number(items, mine or resumable, held)
                 fixed = [download_guard.numbered(i, preferred) for i in items] if preferred > 0 else []
                 if fixed and not (
                     any(download_guard.stem_key(c) in held for c in fixed)
