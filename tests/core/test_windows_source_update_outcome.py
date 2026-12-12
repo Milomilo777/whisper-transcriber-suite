@@ -22,6 +22,8 @@ def test_failed_pull_is_not_a_successful_update(tmp_path):
     result = _run(source, update_command(source, sys_platform="win32"), env)
     calls = Path(env["WTS_FAKE_PY_LOG"]).read_text().splitlines()
     assert any(json.loads(line)[-2:] == ["pull", "--ff-only"] for line in calls)
+    assert len((source / "pip-calls.jsonl").read_text().splitlines()) == 2
+    assert (source / "sanity-call.json").is_file()
     assert result.returncode == 1, result.stdout
     assert b"update complete" not in result.stdout
 

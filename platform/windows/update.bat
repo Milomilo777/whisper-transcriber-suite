@@ -39,6 +39,7 @@ if not exist "%REPO_ROOT%\gui.py" (
 )
 
 REM --- 1. Update the source --------------------------------------------------
+set "PULL_FAILED="
 if exist "%REPO_ROOT%\.git" (
     where git >nul 2>&1
     if errorlevel 1 (
@@ -47,6 +48,7 @@ if exist "%REPO_ROOT%\.git" (
         echo [whisper] updating source ^(git pull --ff-only^)...
         git -C "%REPO_ROOT%" pull --ff-only
         if errorlevel 1 (
+            set "PULL_FAILED=1"
             echo [whisper] WARNING: git pull failed. You may have local changes,
             echo           or the branch may have diverged. The dependency
             echo           refresh below still runs against the current source.
@@ -125,6 +127,11 @@ if errorlevel 1 (
 )
 
 echo.
+if defined PULL_FAILED (
+    echo [whisper] Dependencies refreshed, but the source update failed.
+    popd
+    exit /b 1
+)
 echo [whisper] update complete. Launch with:  python gui.py
 popd
 endlocal
