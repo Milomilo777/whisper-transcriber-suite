@@ -97,8 +97,10 @@ def cache_dir() -> Path:
     return cache_root(user_cache_dir()) / "demucs"
 
 
-def _cached_vocals_path(audio_path: str, model: str) -> Path:
-    return cache_dir() / f"{_cache_key(audio_path, model) or uuid.uuid4().hex}_vocals.wav"
+def _cached_vocals_path(audio_path: str, model: str, *, key: str | None = None) -> Path:
+    if key is None:
+        key = _cache_key(audio_path, model)
+    return cache_dir() / f"{key or uuid.uuid4().hex}_vocals.wav"
 
 
 # Default cap on the demucs vocals cache. Each stem is roughly the size
@@ -255,7 +257,8 @@ def _separate_vocals_inner(
     log: Callable[[str], None] | None,
 ) -> str:
     """Separate + cache. Raises on runtime failure; the caller falls back."""
-    cached = _cached_vocals_path(audio_path, model)
+    key = _cache_key(audio_path, model)
+    cached = _cached_vocals_path(audio_path, model, key=key)
     hit = False
     try:
         hit = cached.exists() and cached.stat().st_size > _MIN_STEM_BYTES
@@ -264,6 +267,8 @@ def _separate_vocals_inner(
         # stat() -- treat as a miss and regenerate it.
         hit = False
     if hit:
+        if not key or key != _cache_key(audio_path, model):
+            return audio_path
         # Count the hit as use: refresh mtime so LRU eviction and
         # the in-use grace period treat this stem as active.
         try:
@@ -325,6 +330,9 @@ def _separate_vocals_inner(
                     "using original audio.")
             return audio_path
 
+        if key and key != _cache_key(audio_path, model):
+            logger.warning("Source changed while separating vocals. Discarding the render.")
+            return audio_path
         try:
             os.replace(str(found), str(cached))
         except OSError:

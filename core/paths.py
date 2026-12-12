@@ -18,7 +18,6 @@ import hashlib
 import os
 import sys
 import unicodedata
-import uuid
 from ntpath import normcase as _windows_normcase
 from pathlib import Path
 from typing import Iterable
@@ -55,12 +54,10 @@ def audio_cache_key(source: str, option: str) -> str:
         st = os.stat(source)
     except OSError:
         return ""
-    path = os.path.abspath(source)
-    if st.st_ino and st.st_mtime_ns is not None:
-        path = unicodedata.normalize("NFC", path)
-        identity = (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_ctime_ns)
-    else:
-        identity = uuid.uuid4().hex
+    if not st.st_ino or st.st_mtime_ns is None:
+        return ""  # The renderer supplies a unique, non-reusable name.
+    path = unicodedata.normalize("NFC", os.path.abspath(source))
+    identity = (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_ctime_ns)
     token = (path, identity, st.st_size, option)
     return hashlib.blake2b(ascii(token).encode("ascii"), digest_size=16).hexdigest()
 

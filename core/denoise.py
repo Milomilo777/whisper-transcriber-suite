@@ -473,8 +473,10 @@ def _cache_key(audio_path: str, level: str) -> str:
     return audio_cache_key(audio_path, level) or uuid.uuid4().hex
 
 
-def _cached_path(audio_path: str, level: str) -> Path:
-    return cache_dir() / f"{_cache_key(audio_path, level)}_denoised.wav"
+def _cached_path(audio_path: str, level: str, *, key: str | None = None) -> Path:
+    if key is None:
+        key = audio_cache_key(audio_path, level)
+    return cache_dir() / f"{key or uuid.uuid4().hex}_denoised.wav"
 
 
 def _cache_hit(path: Path) -> bool:
@@ -853,6 +855,8 @@ def _denoise_audio_inner(
     if cache and requested in LEVELS:
         hit = _cached_path(audio_path, requested)
         if _cache_hit(hit):
+            if hit != _cached_path(audio_path, requested):
+                return audio_path
             if log:
                 log(f"Denoise cache hit ({requested}) -> {hit}")
             return str(hit)
@@ -870,9 +874,12 @@ def _denoise_audio_inner(
             log("Denoise: audio is already clean enough; leaving it untouched.")
         return audio_path
 
+    key = audio_cache_key(audio_path, effective) if cache else ""
     if cache:
-        target = _cached_path(audio_path, effective)
+        target = _cached_path(audio_path, effective, key=key)
         if _cache_hit(target):
+            if not key or key != audio_cache_key(audio_path, effective):
+                return audio_path
             if log:
                 log(f"Denoise cache hit ({effective}) -> {target}")
             return str(target)
@@ -933,6 +940,9 @@ def _denoise_audio_inner(
             from core import _checkpoint
             with open(str(staging), "r+b") as f:
                 _checkpoint._flush_to_disk(f)
+            if key and key != audio_cache_key(audio_path, effective):
+                logger.warning("Source changed while removing noise. Discarding the render.")
+                return audio_path
             os.replace(str(staging), str(target))
         except OSError as e:
             logger.info("Could not move denoised render into place: %s", e)

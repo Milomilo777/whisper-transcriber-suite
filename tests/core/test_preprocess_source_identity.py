@@ -97,3 +97,41 @@ def test_cache_never_returns_another_recording(tmp_path, monkeypatch, kind, chan
     result = Path(process(str(current)))
     with wave.open(str(result), "rb") as audio:
         assert audio.readframes(1) == b"\x20\x00"
+
+
+@pytest.mark.parametrize("kind", ["denoise", "demucs"])
+@pytest.mark.parametrize("phase", ["render", "hit"])
+def test_source_replaced_during_preprocessing_never_returns_stale_audio(tmp_path, monkeypatch, kind, phase):
+    process = _processor(monkeypatch, tmp_path, kind)
+    source, replacement = tmp_path / "talk.wav", tmp_path / "new.wav"
+    stamp = 1_700_000_000_100_000_000
+    _record(source, b"\x10\x00", stamp)
+    _record(replacement, b"\x20\x00", stamp)
+    if phase == "render":
+        copy = shutil.copyfile
+
+        def copy_then_replace(src, dst, **kw):
+            result = copy(src, dst, **kw)
+            if Path(src) == source:
+                replacement.replace(source)
+            return result
+
+        monkeypatch.setattr(shutil, "copyfile", copy_then_replace)
+    else:
+        cached = Path(process(str(source)))
+        assert cached != source
+        stat = Path.stat
+
+        def stat_then_replace(path, *args, **kw):
+            result = stat(path, *args, **kw)
+            if path == cached and replacement.exists():
+                replacement.replace(source)
+            return result
+
+        monkeypatch.setattr(Path, "stat", stat_then_replace)
+    result = Path(process(str(source)))
+    assert not replacement.exists()
+    assert result.read_bytes() == source.read_bytes()
+    if phase == "render":
+        assert not list((tmp_path / "cache").glob("*.wav"))
+    assert not list((tmp_path / "cache").glob("*.part"))
