@@ -31,11 +31,11 @@ def test_downmix_to_mono_int16_downmixes_stereo():
     assert r._downmix_to_mono_int16(data, 2) == b"\x20\x00"
 
 def test_downmix_to_mono_int16_fallback_without_numpy(monkeypatch):
-    # The no-numpy fallback keeps channel 0 on purpose (core/recorder.py), unlike the numpy path that averages.
+    # Average both channels, truncating negative fractions toward zero.
     import sys
     monkeypatch.setitem(sys.modules, "numpy", None)
-    data = b"\x10\x00\x30\x00\x50\x00\x70\x00"
-    assert r._downmix_to_mono_int16(data, 2) == b"\x10\x00\x50\x00"
+    data = b"\x10\x00\x30\x00\x50\x00\x70\x00\xfd\xff\x00\x00"
+    assert r._downmix_to_mono_int16(data, 2) == b"\x20\x00\x60\x00\xff\xff"
 
 def test_list_mic_devices_returns_empty_when_unavailable(monkeypatch):
     monkeypatch.setattr(r, "mic_available", lambda: False)

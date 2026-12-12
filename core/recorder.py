@@ -27,6 +27,7 @@ Design notes:
 """
 from __future__ import annotations
 
+import array
 import logging
 import os
 import stat
@@ -646,12 +647,11 @@ def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
         if not isinstance(e, ImportError):
             logger.debug("numpy downmix failed; using pure-Python fallback",
                          exc_info=True)
-        # Fall back to interleaved pick of channel 0. Acceptable for
-        # transcription where exact loudness doesn't matter as much as
-        # content. Only a COMPLETE frame (all channels) counts — a
-        # trailing stub shorter than sample_bytes is a partial frame,
-        # not a valid sample, and must be dropped like the numpy path
-        # does, not fabricated from a fraction of a frame.
+        # Match the normal path, including truncation toward zero and
+        # dropping a partial frame. Speech can be isolated on any channel.
         sample_bytes = SAMPLE_WIDTH_BYTES * channels
-        frames = [data[i:i + sample_bytes] for i in range(0, len(data), sample_bytes)]
-        return b"".join(f[:SAMPLE_WIDTH_BYTES] for f in frames if len(f) >= sample_bytes)
+        samples = array.array("h", data[:len(data) // sample_bytes * sample_bytes])
+        return array.array("h", (
+            int(sum(samples[i:i + channels]) / channels)
+            for i in range(0, len(samples), channels)
+        )).tobytes()
