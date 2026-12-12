@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy: what stays on your computer — Offline Whisper</title>
+<meta name="description" content="Your audio and transcripts stay on your computer with local Whisper. See what anonymous usage statistics contain, how to turn them off and how to work offline.">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/privacy/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Privacy: what stays on your computer — Offline Whisper">
+<meta property="og:description" content="Your audio and transcripts stay on your computer with local Whisper. See what anonymous usage statistics contain, how to turn them off and how to work offline.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/privacy/">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://whisper-transcriber-suite.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Privacy",
+          "item": "https://whisper-transcriber-suite.com/privacy/"
+        }
+      ]
+    },
+    {
+      "@type": "WebPage",
+      "name": "Privacy: what stays on your computer",
+      "url": "https://whisper-transcriber-suite.com/privacy/",
+      "inLanguage": "en"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header plain-guide-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/?lang=en">Whisper Transcriber Suite</a>
+    <a class="btn btn-primary btn-sm" href="/?lang=en#download">Download</a>
+  </div>
+</header>
+
+<main id="main" class="wrap plain-guide">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/?lang=en">Home</a> &rsaquo; Privacy</nav>
+  <article>
+    <h1>Privacy: what stays on your computer</h1>
+    <p class="plain-lede">With local transcription engines, your audio and transcripts stay on your computer. The desktop app sends anonymous usage statistics by default, with a random ID that links runs from the same installation. They contain no audio, transcript text or file names. To turn them off, untick <strong>Help → Usage statistics</strong>.</p>
+
+    <h2>What usage statistics contain</h2>
+    <p>When a desktop transcription finishes, fails or is cancelled, the app can send a form-encoded usage record. The CLI, the Web / LAN server and the Live tab do not send these records. Automatic records contain no file names, paths, audio, transcript text or account names.</p>
+    <ul>
+      <li><strong>Run details.</strong> Model or engine name (a custom local model is reported as <code>local-model</code>, without its path), detected language, last segment’s end time, elapsed processing time, word count and run status. Failed or cancelled jobs report zero audio duration and zero words.</li>
+      <li><strong>App and system details.</strong> App version, operating system and build, CPU architecture and processor description, logical CPU count, a rounded RAM class between 2 and 128 GiB (or a category above 128 GiB), and the country code from the system’s region settings if available.</li>
+      <li><strong>A random install ID.</strong> This pseudonymous ID links records from the same installation. The app generates it locally without using your hardware, account or network address.</li>
+      <li><strong>Technical clues for failed runs.</strong> These can include registered error codes, exception types, approved app code locations, coarse run and hardware categories, a random run ID and hashes of fixed technical identifiers. The app suppresses duplicate failures and limits automatic error records to five per installation per rolling hour. It omits raw error messages and tracebacks. Successful runs that recovered automatically can send a recovery flag, a run ID and a classifier version.</li>
+    </ul>
+    <p>The network connection exposes its source IP address to the receiving service. The app sends no IP address in the statistics record and reads country information locally. The default service does not store the raw IP address with usage records.</p>
+    <p>The separate <strong>Help → Report a problem…</strong> and optional technical-details reports send only when you choose to submit them. Review the contents before sending, especially any text you entered yourself.</p>
+
+    <h2>How to turn usage statistics off</h2>
+    <p>Untick <strong>Help → Usage statistics</strong> or the same checkbox under <strong>Advanced → App behaviour</strong>. The choice survives restarts. The app discards pending automatic records and clears the locally stored install ID. A request already being sent may finish. Re-enabling statistics creates a new random ID. Turning statistics off also stops local diagnostic collection and schedules cleanup of the local diagnostic and error-rate files.</p>
+
+    <h2>When the app connects</h2>
+    <ul>
+      <li><strong>Models and components.</strong> The first use of a missing model or optional component may download it. Later runs can use the files already on your computer.</li>
+      <li><strong>Online settings and updates.</strong> The app checks for app-level settings at startup and checks GitHub for a newer release. Online settings cannot change your privacy choices. The release check only notifies you. Turn off automatic update checks under <strong>Advanced → App behaviour → Don't check for updates</strong>.</li>
+      <li><strong>Video and caption links.</strong> Opening a supported link in <strong>Download Videos</strong> can look up its title and formats. Downloads connect to the source and its media servers.</li>
+      <li><strong>Optional cloud features.</strong> Choosing Gemini API or Google Cloud Speech-to-Text under <strong>Advanced → Backend</strong> sends audio to Google using credentials you provide. The AI Layer is off by default. If you enable it and configure a remote provider, the AI tools send the text they need to that provider.</li>
+      <li><strong>Optional sharing.</strong> A phone upload sends the recording to the computer running the app. A desktop completion webhook, if configured, sends a job summary and can include transcript text if you enable that option.</li>
+    </ul>
+
+    <h2>Work offline</h2>
+    <p>After downloading your model, turn on <strong>File → Work offline</strong> to skip automatic requests and block online features such as link lookups and cloud transcription. A download already running may finish. The local server still accepts requests from this computer, and from your LAN if you enabled sharing. Links opened in your browser use its own connection.</p>
+    <p>While Work offline is on, open <strong>Network log</strong> in the status bar and select <strong>Verify offline now</strong>. The status bar samples open TCP connections. See the <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/WORK_OFFLINE.md">Work offline guide</a> for what the app can monitor and how to check connectivity independently.</p>
+
+    <h2>Related pages</h2>
+    <ul>
+      <li><a href="/local-api-mcp/">Local Whisper API and MCP server</a></li>
+      <li><a href="/windows-offline-transcription/">Free offline Whisper transcription on Windows</a></li>
+      <li><a href="/try/">Try transcription in your browser</a></li>
+      <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CONFIG.md#network-use">Network and usage-statistics reference</a></li>
+    </ul>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="/?lang=en">Home</a>
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE">License</a>
+      <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

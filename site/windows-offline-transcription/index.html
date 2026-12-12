@@ -4,8 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Free offline Whisper transcription on Windows</title>
-<meta name="description" content="Install Whisper Transcriber Suite or run it from a portable ZIP. Download a model once, batch files offline and save SRT subtitles on Windows.">
+<meta name="description" content="Install Whisper Transcriber Suite or run the portable ZIP on Windows 10/11. Download a model once, use CPU or NVIDIA GPU, batch files and export SRT or DOCX.">
 <link rel="canonical" href="https://whisper-transcriber-suite.com/windows-offline-transcription/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Free offline Whisper transcription on Windows">
+<meta property="og:description" content="Install Whisper Transcriber Suite or run the portable ZIP on Windows 10/11. Download a model once, use CPU or NVIDIA GPU, batch files and export SRT or DOCX.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/windows-offline-transcription/">
 <link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
 <link rel="stylesheet" href="/styles.css?v=20261126geo">
 <script type="application/ld+json">
@@ -34,6 +38,51 @@
       "headline": "Free offline Whisper transcription on Windows",
       "url": "https://whisper-transcriber-suite.com/windows-offline-transcription/",
       "inLanguage": "en"
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Do I need Python or FFmpeg installed on Windows first?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Both Windows downloads bundle a private Python runtime, FFmpeg, ffprobe, yt-dlp, the Visual C++ runtime files."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why does Windows Defender SmartScreen warn on first launch?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The Windows builds are not code-signed, so SmartScreen may show a warning on first launch. Check that the file came from the project’s GitHub Releases page, then choose More info and Run anyway."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Do I need an NVIDIA graphics card to run Whisper on Windows?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. Every local Whisper model runs on a 64-bit CPU. CUDA acceleration is optional and needs a compatible NVIDIA GPU. With AMD or Intel graphics the app uses the CPU."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How much disk space do the Windows app and models need?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Plan for about 5 GB free for the app, a large model and working space, or about 2 GB with Small (500 MB). Large v3 Turbo is about 1.6 GB and Large v3 is about 3 GB. Models can be moved to another drive in Advanced settings."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I keep the app off the network after downloading a model?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. Once your local model is on disk, turn on File > Work offline to stop automatic update checks, online settings fetches and usage statistics, and to block online downloads or optional cloud engines."
+          }
+        }
+      ]
     }
   ]
 }
@@ -52,32 +101,95 @@
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/?lang=en">Home</a> &rsaquo; Offline transcription on Windows</nav>
   <article>
     <h1>Free offline Whisper transcription on Windows</h1>
-    <p class="plain-lede">Whisper Transcriber Suite turns audio and video files into text and SRT subtitles on Windows 10 or 11 (64-bit). The app is free, and the local Whisper engine works offline once your model is downloaded.</p>
+    <p class="plain-lede">Whisper Transcriber Suite is a free, BSD-3-Clause desktop app that transcribes audio and video into text, SRT subtitles and DOCX documents on Windows 10 or 11 (64-bit). Its default local engine (faster-whisper) works offline once a speech model is downloaded.</p>
     <p><a class="btn btn-primary" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest">Download for Windows</a></p>
 
-    <h2>1. Choose the installer or portable ZIP</h2>
+    <h2>Requirements on Windows</h2>
     <ul>
-      <li><strong>Installer (.exe).</strong> Use this if you want a Start menu shortcut and in-place upgrades. Run the installer, then open the app from the Start menu.</li>
-      <li><strong>Portable ZIP.</strong> Use this if you want to run without installing or lack administrator rights. Extract the entire ZIP to a folder, then double-click <strong>Run Whisper Transcriber Suite.bat</strong> inside it.</li>
+      <li><strong>OS:</strong> Windows 10 or 11 (64-bit).</li>
+      <li><strong>RAM:</strong> 8 GB or more recommended (Large v3 needs at least 6.5 GB; below 5 GB the app picks Small).</li>
+      <li><strong>Disk space:</strong> about 5 GB free for the app, a large model and working space (or about 2 GB with Small).</li>
+      <li><strong>CPU / GPU:</strong> any 64-bit CPU (4+ cores recommended); an NVIDIA CUDA GPU is optional.</li>
+      <li><strong>Internet:</strong> needed once to download the model; local transcription runs offline afterwards.</li>
     </ul>
-    <p>Use the official release linked above. If you need help with the Windows first-launch prompt, see the <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md">installation guide</a>.</p>
+    <p>Both Windows downloads bundle a private Python runtime, FFmpeg, ffprobe, yt-dlp and the Visual C++ runtime files.</p>
 
-    <h2>2. Download a Whisper model once</h2>
-    <p>Stay online for your first transcription. In <strong>Transcribe</strong>, add a short audio or video file, pick an <strong>Accuracy</strong> level and click <strong>Transcribe</strong>. The app downloads the selected local model if you do not already have it. Larger models take more disk space.</p>
-    <p>After that, the same local model works without internet. Choose <strong>File → Work offline</strong> when you want to block online features. A different model may need another download.</p>
+    <h2>1. Choose the installer or portable ZIP</h2>
+    <p>Download either package from <a href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest">GitHub Releases</a>:</p>
+    <ul>
+      <li><strong>Installer (<code>WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe</code>).</strong> Best for most people. Installs to <code>C:\Program Files\WhisperTranscriberSuite\</code> (requires admin rights), adds a Start menu shortcut, and upgrades in place while keeping settings and history. Optional tasks add a desktop icon, a right-click Explorer entry (<strong>Transcribe with Whisper Transcriber Suite</strong>) and the optional <strong>Clone Your Voice / Text to Voice</strong> tab (unticked by default).</li>
+      <li><strong>Portable ZIP (<code>WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip</code>).</strong> Needs no install and no admin rights. Unzip anywhere (such as <code>C:\Apps\</code>, Desktop or a USB stick) and double-click <strong>Run Whisper Transcriber Suite.bat</strong>. Upgrade by replacing the folder, or remove by deleting it.</li>
+    </ul>
+    <p>Both store settings (<code>config.json</code>), history (<code>history.db</code>) and default models (<code>Cache\models\</code>) under <code>%LOCALAPPDATA%\WhisperTranscriberSuite\</code>.</p>
 
-    <h2>3. Transcribe a batch and save SRT</h2>
+    <h2>2. First launch and model download</h2>
+    <p>Because the Windows builds are unsigned, Windows Defender SmartScreen may show <em>Windows protected your PC</em> on first launch. If the file came from the project’s GitHub Releases page, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+    <p>The one-time <strong>Quick start</strong> window lets you choose your main language, <strong>Fast</strong> or <strong>Best quality</strong>, and a download folder for online videos. Click <strong>Finish</strong> to apply your choices, or <strong>Skip</strong> to keep the defaults.</p>
+    <p>Stay online for your first run. On the <strong>Transcribe</strong> tab, drop in a short file—or click <strong>Try it now (sample clip)</strong> to run the bundled 18-second clip—pick an <strong>Accuracy</strong> level and click <strong>Transcribe</strong>:</p>
+    <ul>
+      <li><strong>Fast</strong> (Small, about 500 MB): quick drafts and older PCs.</li>
+      <li><strong>Balanced</strong> (Large v3 Turbo, about 1.6 GB): used by default on suitable hardware. The app can choose a smaller model on low-memory PCs.</li>
+      <li><strong>Best</strong> (up to about 3 GB): the app selects a model based on your language and available memory.</li>
+    </ul>
+    <p>The app fetches the weights once from Hugging Face Hub and resumes if a download stops. Move models to another drive anytime via <strong>Advanced settings → Model folder → Change…</strong>.</p>
+
+    <h2>3. CPU vs NVIDIA GPU</h2>
+    <p>Every local Whisper model runs on the CPU (faster-whisper uses <code>int8</code> by default). On a 4-core / 8-thread desktop CPU with 16 GB RAM and no GPU, the project benchmark took about 28 minutes per hour of audio with Small, 1 hour 25 minutes with Large v3 Turbo, and 2 hours 15 minutes with Large v3. Your PC will differ; the queue shows live speed and time left.</p>
+    <p>A compatible NVIDIA GPU can speed up transcription through CUDA. The speedup depends on your hardware and model. AMD and Intel GPUs run on the CPU on Windows. To set up CUDA:</p>
     <ol>
-      <li>Open <strong>Advanced settings…</strong> and check <strong>SRT</strong> under <strong>Output formats</strong>. Keep <strong>JSON</strong> checked if you want to open the transcript in the built-in viewer.</li>
-      <li>In <strong>Transcribe</strong>, drop in several audio or video files, or select them together with <strong>Browse files…</strong>.</li>
-      <li>Click <strong>Transcribe</strong> and check progress in <strong>Transcription Queue</strong>. By default, the SRT goes beside the original, such as <code>lecture.mp4</code> → <code>lecture.srt</code>.</li>
+      <li>Open <strong>Advanced → Re-detect hardware…</strong> and check whether CUDA is selected.</li>
+      <li>If the driver is present but NVIDIA's cuBLAS library is missing, click <strong>Install GPU support</strong> (about 550 MB, needs internet once).</li>
     </ol>
+    <p>By default, the app runs one job at a time on a CPU and two once a GPU is active. If CUDA fails to load, it falls back to CPU <code>int8</code> instead of crashing.</p>
 
-    <h2>Optional NVIDIA acceleration</h2>
-    <p>A CPU is enough to run Whisper. With a compatible NVIDIA card, open <strong>Advanced → Re-detect hardware…</strong> and check whether the app selects CUDA. If the driver or libraries are missing, follow the diagnostics. <strong>Install GPU support</strong> needs internet once to fetch the CUDA components. See <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#transcription-is-very-slow">Windows troubleshooting</a>.</p>
+    <h2>4. Batch queue and watched folder</h2>
+    <p>Drop multiple audio or video files—or an entire folder—onto the <strong>Transcribe</strong> tab, or select them with <strong>Browse files…</strong> (<code>Ctrl+O</code>). The app opens MP3, WAV, M4A, FLAC, OGG, MP4, MKV, MOV, WebM and most FFmpeg formats. You can also set a <strong>Watched folder</strong> in Advanced settings to transcribe new files automatically.</p>
+    <p>Track jobs in <strong>Transcription Queue</strong> (and on the Windows taskbar icon), where you can <strong>Pause</strong>, <strong>Resume</strong>, <strong>Cancel</strong>, <strong>Re-run</strong> or <strong>Remove</strong> rows. Interrupted faster-whisper jobs resume from their last checkpoint. Double-click a finished row to open the transcript viewer, or right-click to open the folder, export to oTranscribe or burn subtitles into the video.</p>
+
+    <h2>5. Exporting SRT, DOCX and other formats</h2>
+    <p>Fresh installs write <code>.srt</code>, <code>.json</code> and <code>.txt</code> beside each source file by default (for example, <code>lecture.mp4</code> → <code>lecture.srt</code>). Open <strong>Advanced settings → Output formats</strong> to add any of the 14 formats, including <strong>DOCX</strong> (Word with timestamps, bold speaker names and right-to-left support for Arabic-script and Hebrew), <strong>PDF</strong>, <strong>VTT</strong>, <strong>ASS</strong>, <strong>Markdown</strong>, <strong>TSV</strong>, <strong>LRC</strong>, oTranscribe, ELAN, InqScribe and Express Scribe.</p>
+    <p>Keep <strong>JSON</strong> enabled to use <strong>View transcript</strong> for click-to-play review with VLC, find and replace (<code>Ctrl+F</code>), filler removal, timestamp edits and speaker renaming; saving (<code>Ctrl+S</code>) rebuilds text exports next to the file (except PDF and hand-edited files). Use <strong>File → Convert transcript…</strong> to convert existing transcripts or save a standalone offline <code>.html</code> page.</p>
+
+    <h2>6. Working offline</h2>
+    <p>Once your local model is on disk, transcription needs no internet connection. Turn on <strong>File → Work offline</strong> to skip automatic requests and block online features such as URL downloads. The status bar samples open TCP connections. Open <strong>Network log</strong> there and select <strong>Verify offline now</strong>. See the <a href="/privacy/">Privacy page</a> for details on usage statistics.</p>
+
+    <h2>7. Common Windows problems</h2>
+    <ul>
+      <li><strong>SmartScreen ("Windows protected your PC"):</strong> unsigned build warning. Click <strong>More info → Run anyway</strong> if you trust the download from the project’s GitHub Releases page.</li>
+      <li><strong>Missing runtime files:</strong> reinstall or extract a fresh copy of the entire ZIP. If a file was quarantined, check the detection details before restoring or running it.</li>
+      <li><strong>Disk space or stopped model download:</strong> free ~5 GB (or ~2 GB for Small), or move the model cache in <strong>Advanced settings → Model folder → Change…</strong>. Restarting transcription resumes an interrupted download.</li>
+      <li><strong>Slow speed:</strong> pick <strong>Balanced</strong> or <strong>Fast</strong> on CPU, or run <strong>Advanced → Re-detect hardware…</strong> and <strong>Install GPU support</strong> for NVIDIA cards.</li>
+      <li><strong>Reset config or read logs:</strong> run <code>python\pythonw.exe gui.py --safe-mode</code> from the app folder to reset <code>config.json</code> with a backup. Logs are in <code>%LOCALAPPDATA%\WhisperTranscriberSuite\Logs\app.log</code> (<strong>Help → Open log folder</strong>).</li>
+    </ul>
+
+    <h2>Frequently asked questions</h2>
+    <div class="faq-list">
+      <article class="qa">
+        <h3>Do I need Python or FFmpeg installed on Windows first?</h3>
+        <div class="faq-a"><p>No. Both Windows downloads bundle a private Python runtime, FFmpeg, ffprobe, yt-dlp, the Visual C++ runtime files.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Why does Windows Defender SmartScreen warn on first launch?</h3>
+        <div class="faq-a"><p>The Windows builds are not code-signed, so SmartScreen may show a warning on first launch. Check that the file came from the project’s GitHub Releases page, then choose More info and Run anyway.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Do I need an NVIDIA graphics card to run Whisper on Windows?</h3>
+        <div class="faq-a"><p>No. Every local Whisper model runs on a 64-bit CPU. CUDA acceleration is optional and needs a compatible NVIDIA GPU. With AMD or Intel graphics the app uses the CPU.</p></div>
+      </article>
+      <article class="qa">
+        <h3>How much disk space do the Windows app and models need?</h3>
+        <div class="faq-a"><p>Plan for about 5 GB free for the app, a large model and working space, or about 2 GB with Small (500 MB). Large v3 Turbo is about 1.6 GB and Large v3 is about 3 GB. Models can be moved to another drive in Advanced settings.</p></div>
+      </article>
+      <article class="qa">
+        <h3>Can I keep the app off the network after downloading a model?</h3>
+        <div class="faq-a"><p>Yes. Once your local model is on disk, turn on File &gt; Work offline to stop automatic update checks, online settings fetches and usage statistics, and to block online downloads or optional cloud engines.</p></div>
+      </article>
+    </div>
 
     <h2>Related guides</h2>
     <ul>
+      <li><a href="/privacy/">Privacy: what stays on your computer</a></li>
+      <li><a href="/local-api-mcp/">Local Whisper API and MCP server</a></li>
       <li><a href="/video-to-srt/">Create, edit or burn in SRT subtitles</a></li>
       <li><a href="/youtube-to-text/">Transcribe a YouTube video</a></li>
       <li><a href="/speaker-labels/">Transcribe with speaker labels</a></li>

@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Local Whisper API and MCP server for transcription</title>
+<meta name="description" content="Use the local OpenAI-compatible Whisper API, JSON job API or MCP tools to transcribe audio on your computer from scripts, Open WebUI or AI assistants.">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/local-api-mcp/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Local Whisper API and MCP server for transcription">
+<meta property="og:description" content="Use the local OpenAI-compatible Whisper API, JSON job API or MCP tools to transcribe audio on your computer from scripts, Open WebUI or AI assistants.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/local-api-mcp/">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://whisper-transcriber-suite.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Local Whisper API and MCP server",
+          "item": "https://whisper-transcriber-suite.com/local-api-mcp/"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "headline": "Local Whisper API and MCP server for transcription",
+      "url": "https://whisper-transcriber-suite.com/local-api-mcp/",
+      "inLanguage": "en"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header plain-guide-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/?lang=en">Whisper Transcriber Suite</a>
+    <a class="btn btn-primary btn-sm" href="/?lang=en#download">Download</a>
+  </div>
+</header>
+
+<main id="main" class="wrap plain-guide">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/?lang=en">Home</a> &rsaquo; Local Whisper API and MCP server</nav>
+  <article>
+    <h1>Local Whisper API and MCP server for transcription</h1>
+    <p class="plain-lede">Whisper Transcriber Suite provides an OpenAI-compatible endpoint, a JSON job API and Model Context Protocol (MCP) tools. With a local engine selected, these interfaces transcribe audio and video on the host computer without per-minute cloud fees.</p>
+
+    <h2>What runs locally</h2>
+    <p>The server uses the engine and model configured on the host. To keep transcription local, select a local backend and prepare its model in the desktop app before starting the server. If the host selects a cloud engine, that engine can send audio to its provider and incur charges. An AI assistant connected through MCP can read the transcripts you request and may send them to its own model provider.</p>
+    <ul>
+      <li><strong>Loopback by default:</strong> listens on the IPv4 loopback address at port <code>8765</code>, so only programs on this computer can reach it.</li>
+      <li><strong>Optional LAN sharing:</strong> turn on <strong>Share on local network</strong> in the app or pass <code>--lan</code> to reach it from other devices on a trusted local network.</li>
+      <li><strong>Host-selected backend:</strong> API and web callers can pick output formats and per-job options. They cannot switch the host's transcription backend to a cloud engine.</li>
+      <li><strong>Stdio MCP without an HTTP port:</strong> AI assistants can also launch <code>python /absolute/path/to/gui.py mcp</code> directly over stdin/stdout with no web server running.</li>
+    </ul>
+
+    <h2>How to enable the server</h2>
+    <p><strong>In the desktop app:</strong> open the <strong>Web / LAN access</strong> tab and click <strong>Start web access</strong>. The tab shows the live address (default port <code>8765</code>; if busy, the app picks a free port). Optional controls let you enable <strong>Share on local network</strong>, set an <strong>Access password</strong>, enable <strong>Use HTTPS (self-signed certificate)</strong>, or set a <strong>Webhook URL</strong>. The server stops when you close the app.</p>
+    <p>From a source checkout with the app's dependencies installed, start the server with this command.</p>
+    <pre class="dl-code full-comparison"><code>python gui.py serve</code></pre>
+    <p>Use <code>--lan</code> to allow connections from your local network.</p>
+    <pre class="dl-code full-comparison"><code>python gui.py serve --lan</code></pre>
+    <p>To require a shared secret token, pass <code>--token</code> or set <code>server_token</code> in <code>config.json</code>.</p>
+    <pre class="dl-code full-comparison"><code>python gui.py serve --token mysecret</code></pre>
+    <p>Useful flags include <code>--port</code> / <code>-p</code>, <code>--host</code>, <code>--max-upload-mb</code>, <code>--https</code>, <code>--webhook</code>, <code>--webhook-secret</code> and <code>--webhook-header</code>. Unlike the app toggle, the CLI exits with code 1 if the requested port is already in use. When a token is set, send it as <code>X-Auth-Token: &lt;token&gt;</code> or <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+
+    <h2>OpenAI-compatible API</h2>
+    <p>The shell examples use Bash. Replace the sample password, port and file path with your own values.</p>
+    <p>Point OpenAI-compatible clients at <code>http://&lt;host&gt;:8765/v1</code>. Two routes are served: <code>GET /v1/models</code> (returns <code>whisper-1</code>) and <code>POST /v1/audio/transcriptions</code> (synchronous multipart upload that holds the request open until transcription completes).</p>
+    <p>Required fields are <code>file</code> and <code>model</code> (pass <code>whisper-1</code>; the server uses the model configured in the app). Optional fields are <code>language</code> (ISO code, or empty for auto-detect) and <code>response_format</code>: <code>json</code> (default), <code>text</code>, <code>srt</code>, <code>verbose_json</code> or <code>vtt</code>. <code>diarized_json</code> is not supported and returns HTTP 400.</p>
+    <pre class="dl-code full-comparison"><code># 1. Is it up? (needs the token because one is set)
+curl -H "X-Auth-Token: mysecret" http://localhost:8765/api/health
+
+# 2. OpenAI-style transcription: waits and returns the transcript
+curl http://localhost:8765/v1/audio/transcriptions \
+  -H "Authorization: Bearer mysecret" \
+  -F file=@meeting.wav \
+  -F model=whisper-1
+# -&gt; {"text": "..."}
+
+# 3. Same, but as subtitles
+curl http://localhost:8765/v1/audio/transcriptions \
+  -H "Authorization: Bearer mysecret" \
+  -F file=@meeting.wav -F model=whisper-1 -F response_format=srt</code></pre>
+    <p>With the Python <code>openai</code> SDK (pass any non-empty <code>api_key</code> when no token is configured):</p>
+    <pre class="dl-code full-comparison"><code>from openai import OpenAI
+
+client = OpenAI(base_url="http://localhost:8765/v1", api_key="mysecret")
+with open("meeting.wav", "rb") as f:
+    result = client.audio.transcriptions.create(model="whisper-1", file=f)
+print(result.text)</code></pre>
+    <p>For <strong>Open WebUI</strong>, select the OpenAI speech-to-text engine in <strong>Admin Settings → Audio</strong> or use the environment variables below. If Open WebUI runs in Docker, use a server address the container can reach. Review the server reference before enabling LAN sharing.</p>
+    <pre class="dl-code full-comparison"><code>AUDIO_STT_ENGINE=openai
+AUDIO_STT_OPENAI_API_BASE_URL=http://localhost:8765/v1
+AUDIO_STT_OPENAI_API_KEY=mysecret
+AUDIO_STT_MODEL=whisper-1</code></pre>
+
+    <h2>JSON job API</h2>
+    <p>For longer files or scripts that prefer submit-then-poll, use the asynchronous <code>/api/jobs</code> routes. Upload a file (put the <code>file</code> part first), poll <code>GET /api/jobs/&lt;id&gt;</code> until <code>status</code> is <code>finished</code>, then download any requested format:</p>
+    <pre class="dl-code full-comparison"><code>curl -H "X-Auth-Token: mysecret" http://localhost:8765/api/jobs \
+  -F file=@meeting.wav -F formats=srt,txt -F language=en
+# -&gt; {"job_id": "..."}
+
+# Set this to the job_id from the upload response.
+JOB_ID=replace_with_job_id
+curl -H "X-Auth-Token: mysecret" "http://localhost:8765/api/jobs/$JOB_ID"
+# -&gt; {"job_id": "...", "status": "finished", "progress": 100, "error": "",
+#     "paused": false, "outputs": [{"fmt": "srt", "name": "meeting.srt"}, ...]}
+
+curl -H "X-Auth-Token: mysecret" -o meeting.srt \
+  "http://localhost:8765/api/jobs/$JOB_ID/result?fmt=srt"</code></pre>
+    <p>You can also queue a supported HTTP/HTTPS video link with <code>Content-Type: application/json</code> (required; other content types return HTTP 415):</p>
+    <pre class="dl-code full-comparison"><code>curl -H "X-Auth-Token: mysecret" -H "Content-Type: application/json" \
+  http://localhost:8765/api/jobs \
+  -d '{"url": "https://www.youtube.com/watch?v=VIDEO_ID", "formats": ["srt"], "language": "en"}'</code></pre>
+    <p>Additional routes include <code>GET /api/health</code>, <code>GET /api/formats</code>, <code>GET /api/options</code>, <code>GET /api/jobs</code>, <code>GET /api/jobs/&lt;id&gt;/outputs</code>, and <code>POST /api/jobs/&lt;id&gt;/cancel</code>, <code>/pause</code> and <code>/resume</code>. Per-job fields also support <code>language2</code> (experimental mixed-language audio on faster-whisper), <code>diarization_enabled</code>, <code>word_timestamps</code>, <code>vad_enabled</code>, <code>demucs_enabled</code>, <code>clip_start</code> and <code>clip_end</code>. An optional completion webhook sends a JSON POST when a job finishes or fails.</p>
+
+    <h2>MCP server for AI assistants</h2>
+    <p>The server implements the Model Context Protocol (revision <code>2025-06-18</code>, also accepting <code>2025-03-26</code>) over Streamable HTTP at <code>POST /mcp</code> (single JSON response per POST, no SSE stream, <code>Content-Type: application/json</code> required, 1 MB body cap). Use the same <code>X-Auth-Token</code> or <code>Authorization: Bearer</code> header when a password is set.</p>
+    <p>Register the running HTTP server with <strong>Claude Code</strong> (or use <strong>Help → Copy MCP setup</strong> in the app to copy this command with your live port filled in; omit <code>--header</code> if no password is set):</p>
+    <pre class="dl-code full-comparison"><code>claude mcp add --transport http whisper http://localhost:8765/mcp --header "Authorization: Bearer mysecret"</code></pre>
+    <p>For desktop assistants that launch local stdio MCP servers—such as Claude Desktop, Codex CLI, Gemini CLI and Cursor—run <code>python /absolute/path/to/gui.py mcp</code> with no HTTP server needed. See <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/AI_ASSISTANTS.md">docs/AI_ASSISTANTS.md</a> for per-client stdio configuration.</p>
+    <div class="table-wrap" role="region" aria-label="MCP tools provided by Whisper Transcriber Suite" tabindex="0">
+      <table class="compare-table">
+        <caption>MCP tools exposed over HTTP (<code>POST /mcp</code>) and stdio</caption>
+        <thead>
+          <tr>
+            <th scope="col">Tool</th>
+            <th scope="col">Arguments</th>
+            <th scope="col">Returns</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row"><code>transcribe_url</code></th>
+            <td><code>url</code> (required), <code>language</code>, <code>formats</code> (default <code>["txt"]</code>), <code>clip_start</code>, <code>clip_end</code></td>
+            <td><code>{"job_id": ...}</code> (invalid options return a tool error without queueing).</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>transcribe_file</code></th>
+            <td>Absolute <code>path</code> (required), <code>language</code>, <code>formats</code></td>
+            <td>Job ID. Requires stdio or a loopback HTTP connection and a folder listed in <code>mcp_allowed_folders</code>.</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>job_status</code></th>
+            <td><code>job_id</code></td>
+            <td>Status, progress, error and outputs.</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>get_result</code></th>
+            <td><code>job_id</code>, <code>format</code> (default <code>txt</code>)</td>
+            <td>Text output (binary formats <code>docx</code> and <code>pdf</code> point to <code>/api/jobs/&lt;id&gt;/result?fmt=</code>).</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>list_jobs</code></th>
+            <td>None</td>
+            <td>List of active and recent jobs.</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>cancel_job</code></th>
+            <td><code>job_id</code></td>
+            <td><code>{"cancelled": &lt;job_id&gt;}</code>.</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>get_settings</code></th>
+            <td>None</td>
+            <td>Safe transcription settings (model, language, device, compute type, formats, batch size, VAD, diarization, GPU temperature limit).</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>set_settings</code></th>
+            <td><code>settings</code> object</td>
+            <td>Validated, saved transcription settings.</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>system_status</code></th>
+            <td>None</td>
+            <td>Device, GPU VRAM in MiB, GPU temperature when readable, models and versions.</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>list_models</code></th>
+            <td>None</td>
+            <td>Catalog model IDs and whether weights are installed locally.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p><strong>Local file access safety:</strong> by default, <code>mcp_allowed_folders</code> in <code>config.json</code> is empty and refuses all local paths. Close the app and add only folders you want an assistant to read and write; assistants cannot add folder grants, symlink escapes are refused, and LAN peers can never call <code>transcribe_file</code>.</p>
+
+    <h2>Limits and security notes</h2>
+    <ul>
+      <li><strong>Trusted networks only:</strong> there are no user accounts, and plain HTTP is the default (optional <code>--https</code> generates a self-signed certificate). Do not expose the server to the open internet.</li>
+      <li><strong>Sequential worker:</strong> jobs run one at a time in a single background worker so the loaded model stays safe in memory. The queue returns HTTP 503 with <code>Retry-After: 30</code> when full, and the server also limits concurrent connections and synchronous requests.</li>
+      <li><strong>Upload and URL caps:</strong> HTTP uploads stream to disk, require <code>Content-Length</code>, and default to a 512 MB limit. URL jobs have a 4 GB and two-hour limit and refuse live streams. By default, URL jobs use site-specific <code>yt-dlp</code> extractors on public hosts. Local file jobs also need space to stage a copy. Check the server reference for limits in your version.</li>
+      <li><strong>Model weights and restarts:</strong> download model weights in the desktop app first (no MCP model-download tool is provided). Restart an already-running HTTP server after changing model, device or compute type.</li>
+      <li><strong>Browser protections:</strong> the server slows repeated wrong passwords and rejects cross-site requests to <code>POST /mcp</code>.</li>
+      <li><strong>Work offline mode:</strong> while <strong>File → Work offline</strong> is on, the server still answers local and LAN clients, but outbound URL link jobs and webhooks are refused.</li>
+    </ul>
+
+    <h2>Full documentation and related guides</h2>
+    <ul>
+      <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/SERVER.md">Server and API reference (docs/SERVER.md)</a></li>
+      <li><a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/AI_ASSISTANTS.md">Desktop AI assistant stdio setup (docs/AI_ASSISTANTS.md)</a></li>
+      <li><a href="https://glama.ai/mcp/servers/Milomilo777/whisper-transcriber-suite">Whisper Transcriber Suite MCP server on Glama</a> (browse the tools before you install)</li>
+      <li><a href="/privacy/">Privacy: what stays on your computer</a></li>
+      <li><a href="/windows-offline-transcription/">Free offline Whisper transcription on Windows</a></li>
+    </ul>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="/?lang=en">Home</a>
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE">License</a>
+      <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

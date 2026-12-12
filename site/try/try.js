@@ -278,13 +278,14 @@ async function modelCached(m) {
 }
 
 async function cacheNote() {
+  removeBtn.disabled = busy;
+  if (modelInfo.hasAttribute('data-model-info-static')) return;
   const m = model();
   const cached = await modelCached(m);
   modelInfo.textContent = cached
     ? t('This model is already in this browser: no download needed.')
     : t('The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.',
       { size: SIZES[m] });
-  removeBtn.disabled = busy;
 }
 
 function init() {
