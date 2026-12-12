@@ -1,6 +1,7 @@
 """oTranscribe (and future integrations) wiring."""
 from __future__ import annotations
 
+import json
 import logging
 import os
 import webbrowser
@@ -71,6 +72,9 @@ class IntegrationsService:
             replace = bool(choice)
         try:
             payload = srt_to_otr(srt_path, os.path.basename(task.file_path))
+            # An empty export still has a nonempty JSON wrapper.
+            if not json.loads(payload)["text"].strip():
+                raise convert.ConvertError(f"{os.path.basename(srt_path)} has no subtitle cues to convert.")
             if replace:
                 _write_text_atomic(otr_path, payload)
             else:
@@ -105,6 +109,8 @@ class IntegrationsService:
             return
         try:
             text = otr_to_srt(otr_path)
+            if not text.strip():
+                raise convert.ConvertError(f"{os.path.basename(otr_path)} has no subtitle cues to convert.")
             if convert._same_file(srt_path, otr_path):
                 # A mistaken Save As selection must not destroy the import.
                 srt_path = convert._publish_new_output(
