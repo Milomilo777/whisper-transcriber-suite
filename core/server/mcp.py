@@ -17,6 +17,7 @@ an explicit physical-folder grant.
 """
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import math
@@ -141,9 +142,8 @@ def tool_definitions() -> list[dict[str, Any]]:
             "name": "get_result",
             "description": (
                 "Text of a finished output or the partial_srt listed for a "
-                "failed or cancelled job. Binary formats "
-                "(docx, pdf) are not returned here: download them from the "
-                "HTTP route /api/jobs/<id>/result?fmt=<format>."),
+                "failed or cancelled job. Binary formats are embedded resources "
+                "over stdio. For HTTP use /api/jobs/<id>/result?fmt=<format>."),
             "inputSchema": _schema({
                 "job_id": _JOB_ID,
                 "format": {"type": "string", "enum": [*formats, PARTIAL_OUTPUT_KEY],
@@ -320,7 +320,7 @@ def _is_binary_format(fmt: str) -> bool:
                                             for k in BINARY_WRITERS}
 
 
-def _get_result(args: dict[str, Any], manager: Any) -> dict[str, Any]:
+def _get_result(args: dict[str, Any], manager: Any, *, stdio: bool = False) -> dict[str, Any]:
     _check_keys(args, ("job_id", "format"))
     job_id = _job_id(args)
     raw_fmt = args.get("format", "txt")
@@ -343,7 +343,8 @@ def _get_result(args: dict[str, Any], manager: Any) -> dict[str, Any]:
         raise _ToolError(f"job {job_id} is not finished (status: "
                          f"{job.status})")
     route = f"/api/jobs/{job_id}/result?fmt={fmt}"
-    if _is_binary_format(fmt):
+    binary = _is_binary_format(fmt)
+    if binary and not stdio:
         raise _ToolError(f"'{fmt}' is a binary format; download it over "
                          f"HTTP from {route}")
     # The Job is already held: a table eviction now may move its files to the
@@ -364,9 +365,24 @@ def _get_result(args: dict[str, Any], manager: Any) -> dict[str, Any]:
     except OSError as exc:
         raise _ToolError(f"the '{fmt}' output of job {job_id} cannot be "
                          f"read: {exc.strerror or exc}") from None
+    if binary:
+        hint = "If your client cannot save attachments, open History on the host computer."
+        if len(data) > 16 * 1024 * 1024:
+            raise _ToolError("This attachment exceeds 16 MiB. Open History on the host computer.")
+        extension = extension_for(fmt)
+        mime = {"docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "pdf": "application/pdf"}.get(extension, "application/octet-stream")
+        result = _tool_result(text=hint)
+        result["content"].append({"type": "resource", "resource": {
+            "uri": f"wts://result/{job_id}/{fmt}.{extension}",
+            "mimeType": mime, "blob": base64.b64encode(data).decode("ascii"),
+        }})
+        return result
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
+        if stdio:
+            raise _ToolError("This output is not UTF-8 text. Open History on the host computer.") from None
         raise _ToolError(f"the '{fmt}' output is not UTF-8 text; download "
                          f"it over HTTP from {route}") from None
     return _tool_result(text=text)
@@ -434,6 +450,8 @@ def _tools_call(msg_id: Any, params: dict[str, Any],
             return _result(msg_id, mcp_control.call(name, args, manager, client_address))
         if tool is _transcribe_url:
             return _result(msg_id, _transcribe_url(args, manager, stdio=client_address == "stdio"))
+        if tool is _get_result:
+            return _result(msg_id, _get_result(args, manager, stdio=client_address == "stdio"))
         assert tool is not None
         return _result(msg_id, tool(args, manager))
     except _ToolError as exc:

@@ -383,6 +383,26 @@ def test_get_result_binary_names_the_http_route(tmp_path, fmt):
     assert f"/api/jobs/{job_id}/result?fmt={fmt}" in text
 
 
+def test_stdio_can_recover_a_binary_after_local_export_failure(tmp_path):
+    import base64
+
+    mgr = _StubManager()
+    payload = b"PK\x03\x04\xff"
+    job_id = _finished(mgr, tmp_path, "docx", payload)
+    job = mgr.jobs[job_id]
+    job.status = "error"
+    job.export_failed_after_completion = True
+    request = _rpc("tools/call", {"name": "get_result",
+                                  "arguments": {"job_id": job_id, "format": "docx"}})
+    result = _tool_ok(mcp.handle(request, mgr, app_version="test", client_address="stdio"))
+    message, attachment = result["content"]
+    assert "History" in message["text"] and "/api/jobs/" not in message["text"]
+    assert attachment["type"] == "resource"
+    assert base64.b64decode(attachment["resource"]["blob"]) == payload
+    job.export_failed_after_completion = False
+    assert "not finished" in _tool_err(mcp.handle(request, mgr, app_version="test", client_address="stdio"))
+
+
 def test_get_result_errors(tmp_path):
     mgr = _StubManager()
     job_id = mgr.submit_url("http://x/a", ["txt"])
