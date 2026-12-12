@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import types
 from typing import Any
+from unittest.mock import Mock
 
 from app import app as app_module
 from app.app import App
@@ -84,3 +85,41 @@ def test_exit_asks_while_a_server_job_runs_and_stays_open_on_no(monkeypatch: Any
     App.on_exit(fake)  # type: ignore[arg-type]
     assert len(asked) == 1
     assert fake._closing is False and fake._exit_prompt_open is False
+
+
+def _running_server(queued: int, running: int) -> types.SimpleNamespace:
+    return types.SimpleNamespace(
+        _server_handle=_handle({"queued": queued, "running": running, "finished": 8}),
+        _server_busy=False, _server_is_running=lambda: True,
+        _save_server_prefs=Mock(), _stop_server_async=Mock(),
+    )
+
+
+def test_stop_web_access_declined_keeps_queued_jobs(monkeypatch: Any) -> None:
+    fake = _running_server(2, 0)
+
+    def decline(title: str, question: str, **kwargs: Any) -> bool:
+        assert title and "2" in question and kwargs["default"] == "no"
+        assert kwargs["parent"] is fake
+        App.toggle_server(fake)  # A nested event must not open a second prompt.
+        return False
+
+    ask = Mock(side_effect=decline)
+    monkeypatch.setattr(app_module.messagebox, "askyesno", ask)
+    App.toggle_server(fake)
+    ask.assert_called_once()
+    fake._stop_server_async.assert_not_called()
+    assert fake._server_busy is False
+
+
+def test_confirmed_stop_and_idle_stop(monkeypatch: Any) -> None:
+    ask = Mock(return_value=True)
+    monkeypatch.setattr(app_module.messagebox, "askyesno", ask)
+    busy = _running_server(0, 1)
+    App.toggle_server(busy)
+    ask.assert_called_once()
+    busy._stop_server_async.assert_called_once()
+    idle = _running_server(0, 0)
+    App.toggle_server(idle)
+    ask.assert_called_once()
+    idle._stop_server_async.assert_called_once()

@@ -7163,6 +7163,20 @@ class App(tk.Tk):
             return
         self._save_server_prefs()
         if self._server_is_running():
+            # Stopping the listener also cancels the shared queue. These jobs
+            # do not appear in the desktop transcription queue.
+            active = App.active_server_jobs(self)
+            if active:
+                self._server_busy = True
+                try:
+                    if not messagebox.askyesno(
+                        _("Stop web access"),
+                        ngettext("{n} job", "{n} jobs", active) + "\n\n" + _("Cancel transcription?"),
+                        parent=self, default="no",
+                    ):
+                        return
+                finally:
+                    self._server_busy = False
             self._stop_server_async()
         elif self._server_model_agreed():
             self._start_server_async()
