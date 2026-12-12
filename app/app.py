@@ -3771,7 +3771,7 @@ class App(tk.Tk):
             # The refreshed labels can carry the longer "⚠ unavailable" mark: size the box again.
             combo.configure(values=labels, width=combo_width(labels))
             combo.configure(
-                state="readonly" if any(o.ready for o in options) else "disabled"
+                state="readonly" if any(not o.blocked for o in options) else "disabled"
             )
             evar = _inst_attr(self, "transcribe_engine_var")
             if evar is None:

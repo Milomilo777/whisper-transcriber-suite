@@ -930,7 +930,7 @@ class AdvancedDialog(tk.Toplevel):
             )
             combo.configure(values=[o.display_label for o in options])
             combo.configure(
-                state="readonly" if any(o.ready for o in options) else "disabled"
+                state="readonly" if any(not o.blocked for o in options) else "disabled"
             )
             current = self._selected_backend()
             for opt in options:
@@ -2882,6 +2882,8 @@ class AdvancedDialog(tk.Toplevel):
                 if self._selected_backend() == "whisper_cpp":
                     self._refresh_engine_warning()
                     self._probe_selected_engine()
+            elif not getattr(self.app, "_closing", False):
+                self.app._refresh_engine_selector()
 
         def _worker() -> None:
             try:
