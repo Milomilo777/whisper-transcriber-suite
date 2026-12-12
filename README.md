@@ -727,8 +727,9 @@ The app does use the network for:
   files, deleted when you turn the statistics off), never the file's name. Turn them off under
   **Help → Usage statistics**.
 
-Audio or transcript text is sent only if you choose a cloud engine (Gemini API
-or Google Cloud Speech-to-Text) or connect a remote AI provider yourself.
+Cloud speech engines (Gemini API or Google Cloud Speech-to-Text) receive audio when you choose them.
+A remote AI provider can receive transcript text when you use it. The optional desktop finish webhook
+also sends transcript text if you select **Also send the transcript text**, even with a local engine and AI off.
 **File → Work offline** stops all of it. Every connection is listed in
 [docs/CONFIG.md](docs/CONFIG.md#network-use).
 
@@ -741,6 +742,7 @@ or Google Cloud Speech-to-Text) or connect a remote AI provider yourself.
 | Video downloads, subtitles, yt-dlp updates | when you start them | Work offline |
 | Cloud engines (audio to Google) | only if you pick one | do not pick them |
 | Remote AI provider (transcript text) | only if you set one up | keep the AI Layer off or local |
+| Desktop finish webhook (job details and output file names, plus transcript text if selected) | after a successful desktop transcription if you set a web address | clear **Advanced → App behaviour → Notify a web address** or use Work offline |
 | Report a problem (the text you write, app version and system) | when you send it | Work offline |
 
 The usage statistics never include the file's name, its folder, the audio, the transcript text, or the
@@ -973,8 +975,10 @@ app off the network and shows whether any connection is open.
 ### Does it upload my audio or video anywhere?
 
 No, not by default. faster-whisper, MLX Whisper, whisper.cpp and NVIDIA Parakeet all run on your computer. Audio leaves only
-if you pick one of the two optional cloud engines (Gemini API or Google Cloud Speech-to-Text), and transcript
-text only if you connect a remote AI provider yourself.
+if you pick one of the two optional cloud engines (Gemini API or Google Cloud Speech-to-Text).
+A remote AI provider can receive transcript text when you use it. The optional desktop finish webhook
+also sends transcript text if you select **Also send the transcript text**. This setting is separate
+from the server's job webhook.
 
 ### What does the app send over the network, then?
 
