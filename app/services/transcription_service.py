@@ -1905,6 +1905,14 @@ class TranscriptionService:
             model=str(getattr(task, "speed_model", "") or ""),
         ))
         if ok:
+            original = getattr(task, "comparison_source", None)
+            if original:
+                try:
+                    result = task_transcript_json(task, must_exist=True)
+                    if result and not _same_file(original, result):
+                        history.record_transcript_comparison(original, result)
+                except Exception:
+                    logger.exception("Could not link the completed comparison on exit")
             logger.info("Job finished while the app was closing; recorded as finished: %s",
                         getattr(task, "file_path", "?"))
         return ok
