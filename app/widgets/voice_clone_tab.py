@@ -1426,8 +1426,10 @@ def _check_finished(app: Any, plan: _JobPlan) -> None:
             plan.job.reuse_finished()
         except tts_job.JobChanged:
             error = _("The selected file changed. Choose it again.")
-        except (tts_job.JobBusy, OSError) as exc:
-            error = str(exc)
+        except Exception as exc:
+            # Even an exception with no message must unlock the tab and
+            # prevent a success notification for a take we could not check.
+            error = str(exc) or type(exc).__name__
             busy = isinstance(exc, tts_job.JobBusy)
 
         def finish() -> None:

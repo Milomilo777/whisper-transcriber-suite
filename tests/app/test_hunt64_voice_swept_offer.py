@@ -3,6 +3,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import pytest
+
 from app.widgets import voice_clone_tab as tab
 from core import _threads, config, tts_job, tts_kokoro, tts_plan, voice_clone
 from tests.core.test_tts_job import TEXT, VOICE, FakeEngine, _open
@@ -33,3 +35,18 @@ def test_use_finished_file_never_reports_a_vanished_wav(tmp_path, monkeypatch):
     assert app.vc_last_output is None or Path(app.vc_last_output).is_file()
     tab.show_error.assert_called_once()
     tab._start.assert_not_called()
+
+
+@pytest.mark.parametrize("error", [PermissionError(), OverflowError("invalid frame count")])
+def test_finished_recheck_always_delivers_read_errors(monkeypatch, error):
+    job = SimpleNamespace(reuse_finished=Mock(side_effect=error))
+    plan = SimpleNamespace(job=job)
+    app = SimpleNamespace(vc_status_var=Mock(), post_to_main=lambda fn: fn())
+    monkeypatch.setattr(_threads, "safe_thread", lambda fn, **kw: fn())
+    monkeypatch.setattr(tab, "_generate_failed", Mock())
+    monkeypatch.setattr(tab, "_use_finished", Mock())
+    tab._check_finished(app, plan)
+    assert not app.vc_planning
+    tab._generate_failed.assert_called_once()
+    assert tab._generate_failed.call_args.args[1]
+    tab._use_finished.assert_not_called()
