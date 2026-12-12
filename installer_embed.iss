@@ -94,7 +94,6 @@ Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\gui.py"""; WorkingDir
 ; https://jrsoftware.org/ishelp/topic_uninstalldeletesection.htm
 Type: filesandordirs; Name: "{app}\__pycache__"
 Type: files; Name: "{app}\gui.py"
-Type: files; Name: "{app}\sitecustomize.py"
 Type: files; Name: "{app}\no_voice_clone.flag"
 Type: dirifempty; Name: "{app}"
 
