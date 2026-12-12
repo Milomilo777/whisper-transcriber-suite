@@ -363,6 +363,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A temporarily inaccessible transcript could disappear from a completed server job. The server now retries it during archiving and retains failed copies for recovery.
 - Queue export to oTranscribe now keeps whole-second cues and reads short decimal timestamps correctly.
 - Importing or exporting an empty oTranscribe transcript could overwrite saved edits. Both actions now stop and report the missing cues.
+- Show the selected audio track on shared pages and avoid playing another track when the browser cannot select it.
 - Keep chapter links in shareable pages when earlier cues are joined or split.
 - Warn when a page on another drive would play a different recording with the same filename.
 - Show the length of the selected clip in Obsidian notes and finish webhooks.

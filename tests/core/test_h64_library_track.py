@@ -29,3 +29,8 @@ def test_share_page_distinguishes_two_selected_tracks_on_the_same_timeline(tmp_p
     assert first == export(0)
     assert second == export(1)
     assert first != second or "<audio " not in second
+    assert 'data-track="0"' in first and "audio track 1" in first
+    assert 'data-track="1"' in second and "audio track 2" in second
+    assert '<audio id="wts-audio" hidden' in second
+    assert "audio.audioTracks" in second
+    assert '<audio id="wts-audio" controls' in export(None)

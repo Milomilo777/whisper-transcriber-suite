@@ -273,8 +273,19 @@ def build_page(
         f'<h1 dir="{title_dir}">{_esc(page_title)}</h1>',
     ]
     if audio_href:
+        # A native player may silently choose commentary over the selected
+        # track. Only enable playback once the browser confirms our choice.
+        from core.media_audio import audio_ordinal
+
+        track = next((n for _, seg in shown if seg.get("audio_repaired") is not True
+                      and (n := audio_ordinal(seg.get("audio_track"))) is not None), None)
+        controls = "controls"
+        if track is not None:
+            controls = f'hidden data-track="{track}"'
+            out.append(f'<p class="note">This transcript uses audio track {track + 1}. '
+                       'If the player is unavailable, select that track in a media player.</p>')
         out += [
-            f'<audio id="wts-audio" controls preload="metadata" src="{_esc(audio_href)}"></audio>',
+            f'<audio id="wts-audio" {controls} preload="metadata" src="{_esc(audio_href)}"></audio>',
             '<p id="wts-missing" class="note" hidden>The audio file was not found. Keep it '
             "in the same place relative to this page (for example, both in one folder) and "
             "reload.</p>",
@@ -403,7 +414,7 @@ h2{font-size:1rem;margin:.2rem 0}
 audio{width:100%;display:block}
 .note{margin:.3rem 0 0;color:var(--muted);font-size:.9rem}
 .search{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:.4rem;font-size:.9rem}
-.search[hidden],.note[hidden]{display:none}
+.search[hidden],.note[hidden],audio[hidden]{display:none}
 .search input[type=search]{flex:1 1 12rem;min-width:8rem;font:inherit;padding:.2rem .4rem}
 button{font:inherit;padding:.15rem .6rem}
 nav{padding:.4rem 1rem;border-bottom:1px solid var(--line)}
@@ -457,7 +468,7 @@ _SCRIPT = """
   // one time (zero-length words) and segments can overlap, so the time alone
   // cannot always tell which one was clicked.
   function seek(t, i, j) {
-    if (!audio || !isFinite(t)) { return; }
+    if (!audio || audio.hidden || !isFinite(t)) { return; }
     pin = (i === undefined) ? null : {t: t, i: i, j: j};
     try { audio.currentTime = t; } catch (e) { return; }
     var p = audio.play();
@@ -512,17 +523,37 @@ _SCRIPT = """
     var hint = document.getElementById("wts-hint");
     var showMissing = function () { missing.hidden = false; hint.hidden = true; };
     audio.addEventListener("error", showMissing);
-    if (audio.error) { showMissing(); } else { hint.hidden = false; }
-    audio.addEventListener("loadedmetadata", function () { missing.hidden = true; });
+    function enableAudio() {
+      if (audio.error) { showMissing(); return; }
+      if (audio.hasAttribute("data-track")) {
+        var tracks = audio.audioTracks, requested = +audio.getAttribute("data-track");
+        if (!tracks || !tracks[requested]) { return; }
+        try {
+          for (var k = 0; k < tracks.length; k++) { tracks[k].enabled = k === requested; }
+          for (var j = 0; j < tracks.length; j++) {
+            if (tracks[j].enabled !== (j === requested)) { return; }
+          }
+        } catch (e) { return; }
+        audio.controls = true;
+        audio.hidden = false;
+        follow.parentElement.hidden = false;
+      }
+      missing.hidden = true;
+      hint.hidden = false;
+      document.body.classList.add("playable");
+      pad();
+    }
+    if (audio.hidden) { follow.parentElement.hidden = true; }
+    audio.addEventListener("loadedmetadata", enableAudio);
+    if (!audio.hidden || audio.readyState || audio.error) { enableAudio(); }
     audio.addEventListener("timeupdate", update);
     audio.addEventListener("seeked", update);
     var tick = function () { update(); if (!audio.paused) { requestAnimationFrame(tick); } };
     audio.addEventListener("play", function () { requestAnimationFrame(tick); });
-    document.body.classList.add("playable");
   }
 
   document.getElementById("wts-transcript").addEventListener("click", function (ev) {
-    if (!audio || audio.error) { return; }
+    if (!audio || audio.hidden || audio.error) { return; }
     if (window.getSelection && String(window.getSelection())) { return; }
     var el = ev.target;
     while (el && el !== this) {
@@ -547,7 +578,7 @@ _SCRIPT = """
   if (nav) {
     nav.addEventListener("click", function (ev) {
       var a = ev.target.closest ? ev.target.closest("a[data-c]") : null;
-      if (!a || !audio || audio.error) { return; }
+      if (!a || !audio || audio.hidden || audio.error) { return; }
       var t = data.chapters[+a.getAttribute("data-c")];
       if (typeof t !== "number") { return; }
       ev.preventDefault();
