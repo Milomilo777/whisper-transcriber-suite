@@ -2261,6 +2261,8 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
         text=_("Use the subtitles"),
         command=app.download_service.enqueue_caption_only_from_form,
     )
+    for var in (app.download_start_time_var, app.download_end_time_var, app.make_subbed_video_var):
+        var.trace_add("write", lambda *_args: app.update_caption_shortcut_state())
     # Not packed here — update_caption_shortcut_state packs/unpacks it on
     # demand so it stays invisible for the common case (no captions, or
     # not in the requested language).

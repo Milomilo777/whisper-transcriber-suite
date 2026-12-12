@@ -306,6 +306,19 @@ def _parse_timecode(raw: str | None) -> float | None:
     return total
 
 
+def caption_shortcut_allowed(app: object) -> bool:
+    """A whole caption track cannot produce a clip or a subtitled video."""
+    if _make_subbed_video_requested(app):
+        return False
+    for name in ("download_start_time_var", "download_end_time_var"):
+        var = getattr(app, "__dict__", {}).get(name)
+        raw = var.get() if var is not None else ""
+        # Leave malformed bounds to the ordinary Download form's validation.
+        if raw and raw.strip() and _parse_timecode(raw) != 0:
+            return False
+    return True
+
+
 def _parse_time_range(start_raw: str | None, end_raw: str | None) -> tuple[float | None, float | None]:
     """Validate committed bounds without changing the user's entry text.
 
@@ -1489,10 +1502,8 @@ class DownloadService:
             return ""
         if getattr(app, "format_lookup_after", None) is not None:
             return ""
-        for var_name in ("download_start_time_var", "download_end_time_var"):
-            var = getattr(app, var_name, None)
-            if var is not None and _parse_timecode(var.get()):
-                return ""
+        if not caption_shortcut_allowed(app):
+            return ""
         sub_lang_var = getattr(app, "subtitle_lang_var", None)
         sub_lang_name = sub_lang_var.get() if sub_lang_var is not None else ""
         lang_code_csv = next((code for name, code in SUBTITLE_LANGUAGES if name == sub_lang_name), "")
@@ -1899,7 +1910,7 @@ class DownloadService:
         resolved language, so the "no captions found" branch below should
         be rare -- it's a defensive re-check, not the primary UX path.
         """
-        if self._refused_store_policy():
+        if self._refused_store_policy() or not caption_shortcut_allowed(self.app):
             return
         from tkinter import messagebox
 

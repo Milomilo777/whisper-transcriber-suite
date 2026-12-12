@@ -151,6 +151,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Let Browse select the previous recording again after a different file is dropped.
 - Use the last recording selected in the browser even when an earlier file takes longer to load.
 - Keep browser downloads tied to the recording being transcribed, even if another file is dropped.
+- Hide the whole-video caption shortcut when a time range or a subtitled video is requested.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.

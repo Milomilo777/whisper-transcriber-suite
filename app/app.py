@@ -49,7 +49,7 @@ from app.domain.task_outputs import (
 )
 from app.domain.tasks import TranscriptionTask, VideoDownloadTask
 from app.observability import clear_telemetry, configure_telemetry, init_sentry, send_launch_ping_async
-from app.services.download_service import DownloadService
+from app.services.download_service import DownloadService, caption_shortcut_allowed
 from app.services.format_service import FormatService
 from app.services.integrations_service import IntegrationsService
 from app.services.transcription_service import (
@@ -4548,7 +4548,8 @@ class App(tk.Tk):
         # "Use them instead of transcribing?" makes sense only when the download will be
         # transcribed (deep review, 2026-10-21); _save_auto_transcribe_pref calls this again.
         tick = getattr(self, "auto_transcribe_var", None)
-        if getattr(self, "_smtv_episode", None) is not None or (tick is not None and not tick.get()):
+        if (getattr(self, "_smtv_episode", None) is not None
+                or (tick is not None and not tick.get()) or not caption_shortcut_allowed(self)):
             status_var.set("")
             button.pack_forget()
             return

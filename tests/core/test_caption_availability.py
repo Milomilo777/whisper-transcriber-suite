@@ -371,6 +371,38 @@ def test_no_question_while_a_time_range_is_set(tmp_path, asked, svc_factory):
     assert svc_factory(app)._caption_choice() == "transcribe"
 
 
+@pytest.mark.parametrize(("start", "end", "burn"), [
+    ("2:00", "3:00", False), ("0", "3:00", False), ("2:", "", False), ("", "", True),
+])
+def test_caption_shortcut_cannot_replace_a_clip_or_burn(
+    tmp_path, asked, svc_factory, start, end, burn,
+):
+    app = _form_app(tmp_path, config={"download_caption_choice": "captions"})
+    app.download_start_time_var = _Var(start)
+    app.download_end_time_var = _Var(end)
+    app.make_subbed_video_var = _Var(burn)
+    app.update_caption_bar = lambda: None
+    app.caption_shortcut_button = _Label()
+    app.caption_shortcut_status_var = _Var()
+    app.caption_shortcut_button.pack()
+    svc = svc_factory(app)
+
+    App.update_caption_shortcut_state(app)
+    assert not app.caption_shortcut_button.visible
+    assert svc._caption_choice() == ""
+    DownloadService.enqueue_caption_only_from_form(svc)  # even a stale button click
+    assert not app.download_queue and not svc_factory.saved
+    assert not asked.calls
+
+    app.download_start_time_var.set("0:00:00")
+    app.download_end_time_var.set("")
+    app.make_subbed_video_var.set(False)
+    App.update_caption_shortcut_state(app)
+    assert app.caption_shortcut_button.visible
+    DownloadService.enqueue_caption_only_from_form(svc)
+    assert len(app.download_queue) == 1 and app.download_queue[0].caption_only
+
+
 def test_no_question_while_a_lookup_is_pending(tmp_path, asked, svc_factory):
     app = _form_app(tmp_path, config={"download_caption_choice": "captions"})
     app.format_lookup_after = "after#1"  # the link changed; its lookup has not run yet
