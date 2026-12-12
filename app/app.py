@@ -6467,15 +6467,21 @@ class App(tk.Tk):
         end = getattr(self, "download_end_scale", None)
         if start is None or end is None:
             return
-        # Reset the slider knobs to 0 WITHOUT firing _on_download_scale —
-        # otherwise the (debounced) probe would wipe a range the user just
-        # typed into the Start/End fields.
+        from app.services.download_service import _parse_timecode
+
+        # A range may already have been typed while the probe was running.
+        # Position the knobs without writing rounded values back to the fields.
         self._suppress_scale_cb = True
         try:
-            for sc in (start, end):
+            for sc, field in ((start, "download_start_time_var"), (end, "download_end_time_var")):
                 sc.configure(to=dur if dur > 0 else 1.0)
-                sc.set(0.0)
-                sc.state(["!disabled"] if dur > 0 else ["disabled"])
+                var = _inst_attr(self, field)
+                bound = _parse_timecode(var.get()) if var is not None else None
+                if dur > 0:
+                    sc.state(["!disabled"])
+                sc.set(min(dur, bound or 0.0))
+                if dur <= 0:
+                    sc.state(["disabled"])
         finally:
             self._suppress_scale_cb = False
         if getattr(self, "download_duration_var", None) is not None:

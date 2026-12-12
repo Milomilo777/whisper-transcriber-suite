@@ -533,6 +533,22 @@ def test_download_end_slider_clamps_before_start(App):
 # that slider still visually sat.
 
 
+def test_duration_syncs_already_typed_range(App):
+    from unittest.mock import Mock
+
+    a = _download_range_app(App)
+    a.download_start_scale = Mock()
+    a.download_end_scale = Mock()
+    a.download_duration_var = _Var("")
+    a._download_duration = 0
+    a.download_start_time_var.set("30.125")
+    App.set_download_duration(a, 120)
+    a.download_start_scale.set.assert_called_with(30.125)
+    a.download_end_scale.set.assert_called_with(60)
+    assert a.download_start_time_var.get() == "30.125"
+    assert a.download_end_time_var.get() == "0:01:00"
+
+
 def test_typing_start_field_syncs_the_start_slider(App):
     a = _download_range_app(App)
     a.download_start_time_var.set("0:00:45")

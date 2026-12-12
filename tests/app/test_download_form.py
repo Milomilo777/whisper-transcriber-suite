@@ -130,6 +130,19 @@ def test_every_moved_widget_keeps_its_variable(root: tk.Tk) -> None:
     assert app.caption_shortcut_button.winfo_exists() and not app.caption_shortcut_button.winfo_manager()
 
 
+def test_first_duration_moves_initially_disabled_sliders(root):
+    from app.app import App
+
+    app = _build(root)
+    app.download_start_time_var.set("30")
+    app.download_end_time_var.set("60")
+    assert app.download_start_scale.instate(["disabled"])
+    assert app.download_end_scale.instate(["disabled"])
+    App.set_download_duration(app, 120)
+    assert app.download_start_scale.get() == 30
+    assert app.download_end_scale.get() == 60
+
+
 def test_the_quality_row_falls_back_to_more_lines_when_narrow(root: tk.Tk) -> None:
     app = _build(root)
     row: WrapRow = app.download_quality_row
