@@ -648,7 +648,16 @@ class HistoryDB:
             for path in slots:
                 if self._instance_lock is not None and path == Path(self._instance_lock.name):
                     continue
-                handle = self._lock_slot(path)
+                try:
+                    handle = self._lock_slot(path)
+                except OSError as exc:
+                    # Preserve the legacy fallback only when locking itself
+                    # is unsupported. An incomplete scan proves nothing.
+                    if (path == base and self._instance_lock is None and len(slots) == 1
+                            and exc.errno == getattr(errno, "ENOLCK", errno.EINVAL)):
+                        logger.warning("History locking unavailable on this filesystem: %s", exc)
+                        return True
+                    raise
                 if handle is None:
                     alone = False
                 elif self._instance_lock is None:
@@ -662,10 +671,10 @@ class HistoryDB:
                 # filesystems report lock denial even for brand new files.
                 free = next(i for i in range(1, len(slots) + 1) if base.with_name(prefix + str(i)) not in slots)
                 self._instance_lock = self._lock_slot(base.with_name(prefix + str(free)))
-            return alone
+            return alone and self._instance_lock is not None
         except OSError as e:
-            logger.warning("Cannot lock %s (%s); history protection unavailable", base, e)
-            return alone  # Preserve recovery on filesystems without locks.
+            logger.warning("Cannot verify other History writers for %s (%s)", base, e)
+            return False
 
     @staticmethod
     def _lock_slot(path: Path) -> Any:

@@ -150,6 +150,24 @@ def test_later_window_protects_downloads_until_the_next_solo_launch(tmp_path):
         assert solo.list_downloads()[0]["status"] == "interrupted"
 
 
+@pytest.mark.parametrize("where", ["listing", "open"])
+def test_incomplete_slot_scan_cannot_interrupt_a_live_writer(tmp_path, monkeypatch, where):
+    path = tmp_path / "history.db"
+    with HistoryDB(path) as first, HistoryDB(path) as second:
+        assert first.mark_interrupted_on_launch() == 0
+        first.insert_transcription(str(tmp_path / "talk.wav"))
+        denied = Mock(side_effect=PermissionError("busy"))
+        with monkeypatch.context() as patch:
+            if where == "listing":
+                patch.setattr(type(path), "iterdir", denied)
+            else:
+                patch.setattr(second, "_lock_slot", denied)
+            assert second.mark_interrupted_on_launch() is None
+            assert not second.claim_instance_lock()
+        assert first.list_transcriptions()[0]["status"] == "running"
+        assert not second.claim_instance_lock()
+
+
 def test_persistent_lock_denial_tries_only_one_new_slot(tmp_path, monkeypatch):
     with HistoryDB(tmp_path / "history.db") as db:
         denied = Mock(side_effect=[None, None, AssertionError("unbounded lock attempts")])
