@@ -30,6 +30,7 @@ import uuid
 from typing import Any, Callable, NamedTuple
 
 from ._proc import kill_process_tree, new_session_kwargs
+from .media_audio import audio_ordinal
 from .paths import bundled_binary, path_key, same_file
 
 logger = logging.getLogger(__name__)
@@ -171,6 +172,10 @@ class BurnCancelled(RuntimeError):
     """The caller cancelled the burn; ffmpeg was stopped and nothing written."""
 
 
+class AudioTrackError(ValueError):
+    """The selected audio stream cannot be used."""
+
+
 # A 1080p re-encode measured 2.2x real time on an 8-thread PC; slower CPUs
 # need more, so the limit grows with the video and never drops below 1 h.
 _MIN_TIMEOUT_S = 3600.0
@@ -190,8 +195,8 @@ class MediaInfo(NamedTuple):
     audio_codec: str
 
 
-def probe_media(path: str, timeout: float = 60.0) -> MediaInfo:
-    """Duration, video presence and first audio codec of *path* (one ffprobe).
+def probe_media(path: str, timeout: float = 60.0, *, audio_track: int | None = None) -> MediaInfo:
+    """Duration, video presence and selected (default first) audio codec.
 
     A probe that takes longer than *timeout* seconds counts as failed
     (``has_video`` None), like any other probe error."""
@@ -220,14 +225,13 @@ def probe_media(path: str, timeout: float = 60.0) -> MediaInfo:
         duration = float((data.get("format") or {}).get("duration") or 0.0)
     except (TypeError, ValueError):
         duration = 0.0
-    audio = next(
-        (str(st.get("codec_name") or "") for st in streams if st.get("codec_type") == "audio"),
-        "",
-    )
+    codecs = [str(st.get("codec_name") or "") for st in streams if st.get("codec_type") == "audio"]
+    if audio_track is not None and not 0 <= audio_track < len(codecs):
+        raise AudioTrackError(f"Audio track {audio_track + 1} is missing from the video.")
     return MediaInfo(
         duration if duration > 0 else 0.0,
         any(st.get("codec_type") == "video" for st in streams),
-        audio,
+        codecs[audio_track or 0] if codecs else "",
     )
 
 
@@ -966,6 +970,7 @@ def burn(
     srt_path: str,
     out_path: str,
     *,
+    audio_track: int | None = None,
     extra_args: list[str] | None = None,
     timeout: float | None = None,
     progress_cb: Callable[[float], None] | None = None,
@@ -975,6 +980,7 @@ def burn(
 ) -> str:
     """Write ``out_path`` with the SRT subtitles burned into the video.
 
+    ``audio_track`` is the zero-based audio ordinal, or None for automatic selection.
     ``timeout`` defaults to ``burn_timeout`` of the probed duration.
     ``progress_cb(percent)`` runs on a reader thread, rising to 100.
     ``cancel_check()`` is polled about ten times a second; True stops
@@ -1009,7 +1015,12 @@ def burn(
     if _closing.is_set():
         raise BurnCancelled("The app is closing")
     video_path = os.path.abspath(video_path)
-    info = probe_media(video_path)
+    if audio_track is None:
+        info = probe_media(video_path)
+    else:
+        if audio_ordinal(audio_track) is None:
+            raise AudioTrackError("Invalid audio track.")
+        info = probe_media(video_path, audio_track=audio_track)
     if info.has_video is False:
         raise ValueError(
             "This file has no video picture to burn the subtitles into: "
@@ -1095,6 +1106,10 @@ def burn(
                 "-progress", "pipe:1",
                 "-nostats",
             ]
+            if audio_track is not None:
+                # Uppercase V skips cover art. A strict audio map also catches
+                # a missing track if the probe failed or the source changed.
+                cmd += ["-map", "0:V:0", "-map", f"0:a:{audio_track}"]
             if is_mp4:
                 cmd += ["-movflags", "+faststart"]
             if extra_args:

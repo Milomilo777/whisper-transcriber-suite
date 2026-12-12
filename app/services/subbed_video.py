@@ -19,6 +19,7 @@ from typing import Any
 
 from app import desktop_alert
 from app.domain.task_outputs import task_output_with_ext
+from app.i18n import _
 from core import burn_subs
 
 logger = logging.getLogger(__name__)
@@ -103,10 +104,10 @@ def after_transcription(app: Any, dl: Any, tr: Any, finished: bool) -> None:
     if srt is None:
         end_chain(app, dl, "error", error="The transcription wrote no .srt file; no subtitled video was made.")
         return
-    start_burn(app, dl, srt)
+    start_burn(app, dl, srt, audio_track=getattr(tr, "audio_track", None))
 
 
-def start_burn(app: Any, dl: Any, srt_path: str) -> None:
+def start_burn(app: Any, dl: Any, srt_path: str, *, audio_track: int | None = None) -> None:
     """Burn *srt_path* into the download's file on a background thread."""
     from core._threads import safe_thread
 
@@ -140,6 +141,7 @@ def start_burn(app: Any, dl: Any, srt_path: str) -> None:
         try:
             out_path = burn_subs.burn(
                 media, srt_path, out_path,
+                audio_track=audio_track,
                 progress_cb=_progress,
                 cancel_check=lambda: bool(getattr(dl, "cancelled", False)),
                 on_process=_on_process,
@@ -151,7 +153,8 @@ def start_burn(app: Any, dl: Any, srt_path: str) -> None:
         except Exception as e:  # noqa: BLE001 - reported on the row and in the log
             burn_subs.release_reserved_path(out_path)
             logger.exception("Subtitle burn failed: file=%s out=%s", media, out_path)
-            msg = f"Burning the subtitles failed: {e}"
+            msg = (_("Cannot open the selected audio track in {name}.", name=os.path.basename(media))
+                   if isinstance(e, burn_subs.AudioTrackError) else f"Burning the subtitles failed: {e}")
             app.post_to_main(lambda: end_chain(app, dl, "error", error=msg))
         else:
             # The video is on disk: record it in the history here, before the

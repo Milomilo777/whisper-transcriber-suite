@@ -103,13 +103,13 @@ def test_burn_gets_the_srt_the_transcription_wrote(tmp_path, media, monkeypatch,
     calls = []
     monkeypatch.setattr(
         burn_subs, "burn",
-        lambda v, s, o, **kw: (calls.append((v, s, o)), open(o, "wb").close(), o)[-1],
+        lambda v, s, o, **kw: (calls.append((v, s, o, kw["audio_track"])), open(o, "wb").close(), o)[-1],
     )
     app, dl = _App(), _dl(media)
 
-    subbed_video.after_transcription(app, dl, _tr(str(real)), True)
+    subbed_video.after_transcription(app, dl, _tr(str(real), audio_track=1), True)
 
-    assert calls == [(media, str(real), str(tmp_path / "Talk [x]-subbed.mp4"))]
+    assert calls == [(media, str(real), str(tmp_path / "Talk [x]-subbed.mp4"), 1)]
     assert dl.status == "finished"
     assert dl.burned_path == str(tmp_path / "Talk [x]-subbed.mp4")
     assert app.history_rows == [("finished", [media, dl.burned_path], "")]
@@ -216,7 +216,8 @@ def test_cancel_during_burn(tmp_path, media, monkeypatch, sync_threads):
     srt.write_text("x", encoding="utf-8")
     seen = {}
 
-    def fake_burn(v, s, o, *, progress_cb, cancel_check, on_process, placeholder=None):
+    def fake_burn(v, s, o, *, progress_cb, cancel_check, on_process, placeholder=None, audio_track=None):
+        assert audio_track is None
         on_process("proc")
         seen["registered"] = dl.process
         progress_cb(30.0)

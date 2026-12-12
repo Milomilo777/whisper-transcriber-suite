@@ -44,6 +44,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Direct downloads with the same file name no longer erase each other’s progress during transfer or audio extraction.
 - Turning on Work offline during download preparation, an update check or an installation wait now prevents the next network process from starting.
 - Keep corrections saved in History when the server clears older jobs to make room for new ones.
+- Burning subtitles into a video now keeps the audio track selected for transcription.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.

@@ -2088,10 +2088,13 @@ class App(tk.Tk):
             return
 
         self.log(f"Burning subtitles into {os.path.basename(out_path)}...")
+        audio_track = getattr(task, "audio_track", None)
 
         def worker() -> None:
             try:
-                final_out = burn_subs.burn(task.file_path, srt_path, out_path) or out_path
+                final_out = burn_subs.burn(
+                    task.file_path, srt_path, out_path, audio_track=audio_track,
+                ) or out_path
                 # Tk methods touched from a thread → route via the
                 # main-thread queue (self.after(0, ...) from a worker
                 # raises RuntimeError on Python 3.14).
@@ -2107,7 +2110,8 @@ class App(tk.Tk):
                     "burn_subs.burn failed: file=%s out=%s",
                     task.file_path, out_path,
                 )
-                msg = str(e)
+                msg = (_("Cannot open the selected audio track in {name}.", name=os.path.basename(task.file_path))
+                       if isinstance(e, burn_subs.AudioTrackError) else str(e))
                 self.post_to_main(lambda: self._burn_subs_failed(msg))
 
         from core._threads import safe_thread
