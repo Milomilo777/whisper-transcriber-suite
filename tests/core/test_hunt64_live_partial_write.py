@@ -45,5 +45,6 @@ def test_partial_write_error_keeps_audio_that_never_reached_live(tmp_path, monke
     with wave.open(str(path), "rb") as saved:
         assert saved.getnframes() == 6 * 1024 + 512
     original = path.read_bytes()
-    live_tab._finish_recording(session, False)
+    assert "recording" in session.incomplete_reason
+    assert live_tab._finish_recording(session, False) == str(path)
     assert Path(session.recording_path).is_file() and path.read_bytes() == original

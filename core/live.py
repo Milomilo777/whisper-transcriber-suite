@@ -482,6 +482,7 @@ class LiveSession:
     #: transcription) or thrown away by Discard rest. The session audio is
     #: then the only copy of those words and is kept.
     _failed_chunks: int = 0
+    _capture_failed: bool = False
     #: Files the caller saved the transcript to. A session artifact that is
     #: (or resolves to) one of them is never deleted by the cleanup.
     _protected: list = field(default_factory=list, repr=False)
@@ -566,6 +567,7 @@ class LiveSession:
             try:
                 rec.stop()
             except Exception as e:  # noqa: BLE001
+                self._capture_failed = True
                 logger.exception("Stopping the recorder failed: %s", e)
                 self._emit(LiveEvent(kind="error", detail=str(e)))
         self._remember_recording()
@@ -1048,6 +1050,10 @@ class LiveSession:
         English reason (dropped, failed, discarded or still waiting chunks).
         """
         parts = []
+        # A write can fail after part of a block reached the WAV but
+        # before any of that block reached the segmenter.
+        if self._capture_failed or self.last_error:
+            parts.append("recording interrupted")
         if self.dropped_chunks:
             parts.append(f"{self.dropped_chunks} chunk(s) skipped because transcription fell behind")
         if self._failed_chunks:

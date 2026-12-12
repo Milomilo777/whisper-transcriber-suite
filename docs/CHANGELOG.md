@@ -180,6 +180,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep completed bilingual cues when Work offline interrupts translation.
 - Keep a shareable page from showing chapter titles from another recording with the same name.
 - Keep chapter and transcript files restored or edited while an export is running.
+- Keep partial Live recordings after a disk or capture error, even when no full sentence reached the decoder.
 - Include the last recorded microphone or system audio block so a short reply just before Stop reaches Live captions.
 - Reject captions from a replaced Live audio chunk and keep the session recording for recovery.
 - Avoid recording new speech after Stop was pressed while the Live model was loading.
