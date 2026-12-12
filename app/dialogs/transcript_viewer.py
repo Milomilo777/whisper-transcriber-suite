@@ -2401,7 +2401,12 @@ class TranscriptViewer(tk.Toplevel):
             # still loads.
             with open(self.json_path, "rb") as f:
                 raw = f.read()
-                self._disk_stamp = viewer_exports.stamp_for_bytes(os.fstat(f.fileno()), raw)
+                try:
+                    self._disk_stamp = viewer_exports.stamp_for_bytes(os.fstat(f.fileno()), raw)
+                except OSError:
+                    # Keep readable text available. A later readable stamp will
+                    # require confirmation and a missing stamp permits creation only.
+                    self._disk_stamp = None
             opened_text = raw.decode("utf-8-sig")
             payload = json.loads(opened_text)
             if not isinstance(payload, list):

@@ -22,6 +22,7 @@ def test_missing_initial_stamp_does_not_authorize_replacing_newer_json(tmp_path,
 
     with monkeypatch.context() as opening:
         opening.setattr(viewer_exports, "os", SimpleNamespace(**{**vars(os), "stat": unavailable}))
+        opening.setattr(viewer, "os", SimpleNamespace(**{**vars(os), "fstat": unavailable}))
         viewer.TranscriptViewer._load_segments(window)
     assert window.segments == before
     correction = "Yes, if the board first approves it."
@@ -29,10 +30,13 @@ def test_missing_initial_stamp_does_not_authorize_replacing_newer_json(tmp_path,
     path.write_text(json.dumps(revised), encoding="utf-8")
     window.segments[1]["text"] = "Next item"
     window._dirty = True
-    monkeypatch.setattr(viewer.messagebox, "askyesno", lambda *a, **kw: False)
+    prompts = []
+    monkeypatch.setattr(viewer.messagebox, "askyesno", lambda *a, **kw: prompts.append(a))
     monkeypatch.setattr(viewer, "notify", lambda *a, **kw: None)
     monkeypatch.setattr(viewer, "show_error", lambda *a, **kw: None)
 
     viewer.TranscriptViewer._save_changes(window)
 
+    assert len(prompts) == 1
+    assert window._dirty
     assert json.loads(path.read_text(encoding="utf-8"))[0]["text"] == correction
