@@ -783,6 +783,18 @@ def index_file(
             return 0
         indexed = 0
         with conn:
+            # Another window may have indexed a later revision while we
+            # read. Check under the writer lock, before deleting its rows.
+            if not conn.in_transaction:
+                conn.execute("BEGIN IMMEDIATE")
+            try:
+                current = os.stat(json_path)
+            except OSError:
+                return 0
+            if (not os.path.samestat(stat_at_read, current)
+                    or current.st_mtime_ns != stat_at_read.st_mtime_ns
+                    or current.st_size != stat_at_read.st_size):
+                return 0
             conn.execute(
                 "DELETE FROM segments_fts WHERE json_path=?", (json_path,)
             )

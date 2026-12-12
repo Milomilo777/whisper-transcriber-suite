@@ -33,3 +33,4 @@ def test_old_reindex_cannot_undo_a_completed_newer_reindex(tmp_path, monkeypatch
     assert seen_in_second_window == ["approved revision"]
     assert [hit.text for hit in search.search("approved")] == seen_in_second_window
     assert search.search("draft") == []
+    assert search.index_file(str(source)) == 0

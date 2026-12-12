@@ -363,6 +363,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A temporarily inaccessible transcript could disappear from a completed server job. The server now retries it during archiving and retains failed copies for recovery.
 - Queue export to oTranscribe now keeps whole-second cues and reads short decimal timestamps correctly.
 - Importing or exporting an empty oTranscribe transcript could overwrite saved edits. Both actions now stop and report the missing cues.
+- Keep an older Search window from undoing a completed reindex in another window.
 - Keep Search from marking old text as current after a temporary file error.
 - Refresh Search after quick corrections that leave the file size unchanged.
 - Keep spaces around Replace All matches after searching large amounts of multilingual text.
