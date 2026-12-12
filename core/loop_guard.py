@@ -123,7 +123,7 @@ def is_number_punctuation(text: str, i: int) -> bool:
     return ch in ".,٫٬" and i + 1 < len(text) and text[i + 1].isdecimal()
 
 
-def _repeat_words(text: str) -> Iterator[str]:
+def repeat_words(text: str) -> Iterator[str]:
     """Keep attached marks, numeric signs and separators with their words."""
     norm = unicodedata.normalize("NFKC", text or "").casefold()
     word: list[str] = []
@@ -145,7 +145,7 @@ def repeat_key(text: str) -> str:
     "So good." and "so good" match; a line with no letters or digits (music
     notes, punctuation) gives "" and never counts as a repeat.
     """
-    return "".join(_repeat_words(text))
+    return "".join(repeat_words(text))
 
 
 def collapse_micro_cues(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -164,7 +164,7 @@ def collapse_micro_cues(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
             start, end = float(seg["start"]), float(seg["end"])
         except (KeyError, TypeError, ValueError, OverflowError):
             start = end = math.nan
-        key = tuple(_repeat_words(str(seg.get("text") or "")))
+        key = tuple(repeat_words(str(seg.get("text") or "")))
         # A zero-length cue with words is real output: only a duplicate may go.
         if math.isfinite(start) and math.isfinite(end) and not key and 0 <= round(end - start, 6) < .08:
             continue
@@ -345,7 +345,7 @@ def guard_repeats(
 
     it: Iterator[Any] = iter(segments)
     anchor: Any = None  # last yielded segment; None at a resume seam
-    anchor_key = repeat_key(previous_text)
+    anchor_key = tuple(repeat_words(previous_text))
     anchor_text = str(previous_text or "").strip()
     prev_copy: Any = None  # the copy tightness is measured against
     held: list[Any] = []
@@ -382,7 +382,7 @@ def guard_repeats(
                 raise
             restart_at = None
             text = str(getattr(seg, "text", "") or "").strip()
-            key = repeat_key(text)
+            key = tuple(repeat_words(text))
             tight = (
                 bool(key) and key == anchor_key and prev_copy is not None
                 and _is_tight(prev_copy, seg)

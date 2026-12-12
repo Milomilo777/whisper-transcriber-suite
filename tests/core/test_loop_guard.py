@@ -47,6 +47,17 @@ def longest_run(items) -> int:
 
 # ---- helpers ----------------------------------------------------------------
 
+def test_repeat_matching_preserves_word_boundaries():
+    from core import collapse_rescue
+
+    lines = ["now here", "nowhere"] * 4
+    assert texts(guard_repeats(segs(*lines), limit=3)) == lines
+    assert not collapse_rescue.is_loop([{"text": line} for line in lines[:3]])
+    copies = ["Now here!", "now  here"] * 4
+    assert texts(guard_repeats(segs(*copies), limit=3)) == copies[:1]
+    assert collapse_rescue.is_loop([{"text": line} for line in copies[:3]])
+
+
 def test_repeat_key_ignores_case_punctuation_and_spaces():
     assert repeat_key("So good.") == repeat_key(" so  GOOD ") == "sogood"
     assert repeat_key("这个是。") == "这个是"
