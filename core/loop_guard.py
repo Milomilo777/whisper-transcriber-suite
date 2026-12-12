@@ -40,6 +40,7 @@ from __future__ import annotations
 
 import logging
 import math
+import re
 import unicodedata
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Iterator
@@ -125,7 +126,11 @@ def is_number_punctuation(text: str, i: int) -> bool:
 
 def _repeat_words(text: str) -> Iterator[str]:
     """Keep attached marks, numeric signs and separators with their words."""
-    norm = unicodedata.normalize("NFKC", text or "").casefold()
+    # Direction markers inside a signed number must not detach the sign.
+    # Preserve thousands grouping before NFKC folds both spaces to ASCII.
+    text = re.sub(r"(?<=[\d+\-−＋－.,٫٬])[\u061c\u200e\u200f]+(?=[\d.,٫٬])", "", text or "")
+    text = re.sub(r"(?<=\d)[\u00a0\u202f](?=\d)", "٬", text)
+    norm = unicodedata.normalize("NFKC", text).casefold()
     word: list[str] = []
     for i, ch in enumerate(norm):
         if ch.isalnum() or (word and unicodedata.category(ch).startswith("M")) or is_number_punctuation(norm, i):

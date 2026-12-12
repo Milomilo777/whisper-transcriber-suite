@@ -15,7 +15,10 @@ from core.writers import json_writer
     ("ar", "السعر ٣٫٥؟", "٥."),
     ("fa", "قیمت ۳٫۵ بود؟", "۵."),
     ("en", "The reading was −5.", "5."),
-], ids=["arabic-decimal", "persian-decimal", "minus-sign"])
+    ("en", "Was it 1\u202f500?", "500."),
+    ("en", "Was it 1\u00a0500?", "500."),
+    ("en", "Was it −\u200e5?", "5."),
+], ids=["arabic-decimal", "persian-decimal", "minus-sign", "narrow-group", "nbsp-group", "bidi-sign"])
 def test_numeric_correction_survives_cleanup(monkeypatch, language, question, correction):
     for key, value in (("diarization_enabled", False), ("alignment", "none"),
                        ("auto_chapters_enabled", False), ("loop_guard_repeats", 0)):
@@ -43,6 +46,13 @@ def test_numeric_echo_still_collapses():
     segments = [{"start": 0, "end": 2, "text": "Was it -3.5?"},
                 {"start": 2, "end": 2.2, "text": "-3.5."}]
     assert loop_guard.collapse_micro_cues(segments) == segments[:1]
+
+
+def test_grouped_numeric_echo_still_collapses():
+    segments = [{"start": 0, "end": 2, "text": "Was it 1\u202f500?"},
+                {"start": 2, "end": 2.2, "text": "1\u00a0500."}]
+    assert loop_guard.collapse_micro_cues(segments) == segments[:1]
+    assert loop_guard.repeat_tokens("1\u202f500") != loop_guard.repeat_tokens("1 500")
 
 
 def test_fullwidth_minus_is_not_punctuation_in_a_number():
