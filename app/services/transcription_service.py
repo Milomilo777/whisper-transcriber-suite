@@ -3000,6 +3000,8 @@ class TranscriptionService:
                             f"database after {failures} attempts: {e}"
                         )
                         t.end_time = _time.time()
+                        if getattr(t, "source_download", None) is not None:
+                            app._release_waiting_download(t)
                         app.log(
                             f" Giving up on {t.file_path}: {t.error_reason}"
                         )
