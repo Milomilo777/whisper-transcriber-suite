@@ -1180,6 +1180,9 @@ def _start_session(app: Any, mode: str) -> None:
                     return
             # A native device probe can stall. Exit must still be able to
             # claim and stop the speech worker while capture is being set up.
+            running = getattr(transcriber, "is_running", None)
+            if callable(running) and not running():
+                raise RuntimeError("The live worker exited while loading the model.")
             session.start()
             with startup.lock:
                 claimed_by_exit = app._live_startup is not startup

@@ -152,6 +152,16 @@ def test_stop_after_full_callback_queue(starting, timer_first):
     assert app.live_session is None and app._live_startup is None
 
 
+def test_decoder_lost_after_ready_does_not_open_capture(starting, monkeypatch):
+    app, worker, capture, pump = starting
+    monkeypatch.setattr(live_tab, "show_error", Mock())
+    worker.is_running.return_value = False
+    pump()
+    capture.start.assert_not_called()
+    worker.stop.assert_called_once()
+    assert app.live_session is None
+
+
 def test_stop_while_loading_never_opens_capture(starting, tmp_path):
     app, worker, capture, pump = starting
     worker.wait_ready.side_effect = lambda: live_tab._stop(app)

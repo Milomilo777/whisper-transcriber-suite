@@ -118,6 +118,16 @@ def test_wait_ready_returns_once_the_model_loads(wired):
     lt.wait_ready(timeout=3.0)   # must not raise
 
 
+def test_ready_worker_with_eof_is_not_running(wired):
+    lt, proc = wired
+    proc.stdout.push({"event": "ready"})
+    proc.stdout.close_stream()
+    assert lt._dead.wait(2) and lt._ready.is_set()
+    assert proc.poll() is None and not lt.is_running()
+    with pytest.raises(LiveWorkerError, match="exited"):
+        lt.wait_ready(timeout=0)
+
+
 def test_wait_ready_surfaces_a_startup_error(wired):
     lt, proc = wired
     proc.stdout.push({"event": "startup_error", "message": "model missing"})
