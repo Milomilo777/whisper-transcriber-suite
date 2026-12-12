@@ -498,6 +498,14 @@ class Job:
     export_failed_after_completion: bool = False
     # Working files whose History row was committed entirely outside the job.
     archived_history_sources: frozenset[str] = frozenset()
+    chapter_path: str = ""
+
+    def retained_paths(self) -> list[str]:
+        """Archive the companion last, outside the public transcript list."""
+        paths = [path for _, path in self.outputs]
+        if self.chapter_path:
+            paths.append(self.chapter_path)
+        return paths
 
     def add_warning(self, text: str) -> None:
         """Add one note for the client; blank and repeated notes are ignored.
@@ -920,7 +928,7 @@ class JobManager:
             found.setdefault(key, path)
 
         if job is not None:
-            for _fmt, out in job.outputs:
+            for out in job.retained_paths():
                 add(out, is_output=True)
             add(self._partial_file(job))
         try:
@@ -1628,7 +1636,7 @@ class JobManager:
         except Exception:  # noqa: BLE001
             logger.exception("server: could not archive outputs of job %s",
                              job.job_id)
-            kept = [p for _fmt, p in job.outputs]
+            kept = job.retained_paths()
         # A path still inside the job folder is a copy that failed.
         unsaved = [p for p in kept if _relative_output_path(job.work_dir, p, resolve_links=False) is not None]
         uncertain = guard_created and status != STATUS_FINISHED
@@ -1647,7 +1655,7 @@ class JobManager:
                     status = STATUS_ERROR
                     job.error = job.warning
         if uncertain:
-            self._write_keep_file(job, [path for _, path in job.outputs], uncertain=True)
+            self._write_keep_file(job, job.retained_paths(), uncertain=True)
         elif unsaved:
             self._write_keep_file(job, unsaved)
         try:
@@ -1769,6 +1777,11 @@ class JobManager:
         identities = getattr(written, "by_format", None)
         if isinstance(written, list) and isinstance(identities, dict):
             # Producer metadata survives custom names, aliases and failed writers.
+            # A real JSON transcript may itself be named *.chapters.json.
+            job.chapter_path = next((
+                p for p in written if isinstance(p, str) and p.endswith(".chapters.json")
+                and p not in identities.values()
+            ), "")
             requested = {key.lower() for key in job.formats}
             requested.add(PARTIAL_OUTPUT_KEY)
             return [(key, path) for key, path in identities.items()
@@ -1943,11 +1956,9 @@ class JobManager:
         eviction and the start-up purge delete. A copy that fails keeps the
         original path (the row is then only as durable as before).
         """
-        if not job.outputs:
-            return []
         dest_dir = os.path.join(self._outputs_root, job.job_id[:12])
         paths: list[str] = []
-        for _fmt, src in job.outputs:
+        for src in job.retained_paths():
             try:
                 relative = _relative_output_path(job.work_dir, src) or os.path.basename(src)
                 dest = os.path.join(dest_dir, *relative.split("/"))
@@ -1978,18 +1989,18 @@ class JobManager:
             STATUS_CANCELLED: "cancelled",
         }
         try:
+            kept = output_paths if output_paths is not None else self._archive_outputs(job)
             written = db.finish_transcription(
                 rid, status_map.get(status or job.status, "error"),
-                output_paths=(output_paths if output_paths is not None
-                              else self._archive_outputs(job)),
+                output_paths=kept[:len(job.outputs)],
                 duration_seconds=duration_s, language=language, error=error,
             )
             if (written is True and status == STATUS_FINISHED and output_paths
-                    and len(output_paths) == len(job.outputs)
+                    and len(output_paths) == len(job.retained_paths())
                     and all(_relative_output_path(self._outputs_root, path) is not None
                             and _relative_output_path(job.work_dir, path, resolve_links=False) is None
                             for path in output_paths)):
-                job.archived_history_sources = frozenset(src for _, src in job.outputs)
+                job.archived_history_sources = frozenset(job.retained_paths())
         except Exception as e:  # noqa: BLE001
             logger.warning("could not finish history row for job %s: %s",
                            job.job_id, e)

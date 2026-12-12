@@ -30,10 +30,12 @@ def test_eviction_keeps_generated_chapters_separate_from_json(tmp_path, monkeypa
     manager._run_one(job)
     assert job.status == STATUS_FINISHED
     live = Path(manager.output_path(jid, "json"))
+    assert job.outputs == [("json", str(live))]
     assert json.loads(live.read_bytes())[0]["text"] == "Hello"
     assert json.loads(live.with_suffix(".chapters.json").read_bytes()) == chapters
+    saved = archive / jid[:12] / live.name
+    assert json.loads(saved.with_suffix(".chapters.json").read_bytes()) == chapters
 
     manager.submit_upload("next.wav", b"next", ["json"])
-    saved = archive / jid[:12] / live.name
     assert json.loads(saved.read_bytes())[0]["text"] == "Hello"
     assert json.loads(saved.with_suffix(".chapters.json").read_bytes()) == chapters
