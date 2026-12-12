@@ -50,7 +50,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A switch from GPU to CPU now shows a warning even when the first CPU attempt fails before reporting progress.
 - A leftover transfer from an earlier model download no longer hides a newer, complete installation from the assistant.
 - Keep previously downloaded runtime data if a server forces a restart and the replacement download is interrupted or fails verification.
-- An assistant can read the saved transcript when the server’s working copy is temporarily locked.
+- An assistant can read the saved transcript when the server’s working copy is temporarily locked. A failed archive no longer substitutes an older file or a later History edit.
 - An assistant can retrieve a completed transcript even if the server could not save a copy beside the original file. The export error remains visible.
 - After switching models in an assistant session, language checks for files and links now use the selected model.
 - Direct downloads with the same file name no longer erase each other’s progress during transfer or audio extraction.

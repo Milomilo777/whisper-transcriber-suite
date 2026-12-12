@@ -192,12 +192,11 @@ def read_output(job: Job, paths: list[str], *, refresh: Callable[[], list[str]])
     between lookup and open. Refresh only when falling back.
     """
     failure: OSError | None = None
-    for index, path in enumerate(paths):
-        if index == 1:
-            current = refresh()
-            if len(current) < 2:
-                break
-            path = current[1]
+    for index in range(2):
+        current = paths if index == 0 else refresh()
+        if len(current) <= index:
+            break
+        path = current[index]
         try:
             if not os.path.isfile(path):
                 os.stat(path)  # Surface a permission error hidden by isfile.
@@ -920,6 +919,10 @@ class JobManager:
                     os.makedirs(os.path.dirname(dest), exist_ok=True)
                     _copy_output_atomic(src, dest, exclusive=published)
                 if job is not None:
+                    if src in job.shared_history:
+                        # A failed archive put the working copy in History.
+                        # A successful retry might already contain edits.
+                        job.shared_history[dest] = job.shared_history[src]
                     job.archived_outputs[src] = dest
                 relocated[src] = dest
             except OSError as e:
@@ -1248,19 +1251,18 @@ class JobManager:
 
         For a handler that already holds the Job: eviction from the table moves a
         finished job's files into ``outputs_root`` and deletes its folder, so the
-        job's own path can vanish between a check and the read. The archived copy
-        (same relative path under ``outputs_root/<id>``) is the second choice.
+        job's own path can vanish between a check and the read. A successfully
+        published archive is the second choice.
         """
         with self._lock:
             path = _pick_output(job.outputs, fmt)
-            work_dir = job.work_dir
         if not path:
             return []
         found = [path]
-        relative = _relative_output_path(work_dir, path) or os.path.basename(path)
-        copy = job.archived_outputs.get(path) or os.path.join(
-            self._outputs_root, job.job_id[:12], *relative.split("/"))
-        if _relative_output_path(self._outputs_root, copy) is not None:
+        # A failed publication can leave an unrelated file under the
+        # expected name. Only successful copies belong to this job.
+        copy = job.archived_outputs.get(path)
+        if copy and _relative_output_path(self._outputs_root, copy) is not None:
             found.append(copy)
         return found
 
@@ -1560,13 +1562,13 @@ class JobManager:
                 # between comparison and deletion. Keep an independent
                 # original for readers holding this job through eviction.
                 for path in kept:
-                    if path in job.archived_outputs.values():
-                        job.shared_history[path] = None
-                        try:
-                            with open(path, "rb") as stream:
-                                job.shared_history[path] = hashlib.file_digest(stream, "sha256").digest()
-                        except OSError:
-                            logger.warning("server: cannot verify the original for History fallback")
+                    # If publication failed, History exposes the working file itself.
+                    job.shared_history[path] = None
+                    try:
+                        with open(path, "rb") as stream:
+                            job.shared_history[path] = hashlib.file_digest(stream, "sha256").digest()
+                    except OSError:
+                        logger.warning("server: cannot verify the original for History fallback")
             self._finish_history(db, rid, job, duration_s, language,
                                  error=error, status=status, output_paths=kept)
         except Exception:  # noqa: BLE001

@@ -122,6 +122,60 @@ def test_locked_live_output_never_exposes_history_edits(tmp_path, monkeypatch):
         manager.stop()
 
 
+def test_failed_archive_never_substitutes_an_older_result(tmp_path, monkeypatch):
+    from core import history
+
+    monkeypatch.setattr(history, "default_db_path", lambda: tmp_path / "history.db")
+    manager = JobManager(_write_transcript, jobs_root=str(tmp_path / "jobs"))
+    job_id = manager.submit_upload("talk.wav", b"audio", ["txt"])
+    job = manager.get(job_id)
+    previous = Path(manager._outputs_root) / job_id[:12] / "talk.txt"
+    previous.parent.mkdir(parents=True)
+    previous.write_bytes(b"unrelated result")
+    manager._run_one(job)
+    live = manager.output_path(job_id, "txt")
+    assert job.status == STATUS_FINISHED and job.warning
+    assert _call(manager, "get_result", job_id)["content"][0]["text"] == "complete transcript"
+    with history.HistoryDB() as db:
+        assert db.list_transcriptions()[0]["output_paths"] == [live]
+    assert manager.output_candidates(job, "txt") == [live]
+    Path(live).write_bytes(b"corrected transcript")
+    assert _call(manager, "get_result", job_id)["isError"]
+    assert manager._discard_dir(job.work_dir, job)
+    with history.HistoryDB() as db:
+        saved, = db.list_transcriptions()[0]["output_paths"]
+    assert Path(saved).read_bytes() == b"corrected transcript"
+    assert previous.read_bytes() == b"unrelated result"
+    assert _call(manager, "get_result", job_id)["isError"]
+
+
+def test_read_refreshes_after_first_archive_succeeds_during_eviction(tmp_path, monkeypatch):
+    from core.server import jobs
+
+    manager = JobManager(_write_transcript, jobs_root=str(tmp_path / "jobs"), max_jobs=1, record_history=False)
+    job_id = manager.submit_upload("talk.wav", b"audio", ["txt"])
+    job = manager.get(job_id)
+    with monkeypatch.context() as fault:
+        def full(*args, **kwargs):
+            raise OSError("archive full")
+
+        fault.setattr(jobs, "_copy_output_atomic", full)
+        manager._run_one(job)
+    live, = manager.output_candidates(job, "txt")
+    real_open = open
+
+    def evict(path, *args, **kwargs):
+        if path == live:
+            monkeypatch.setattr("builtins.open", real_open)
+            manager.submit_upload("next.wav", b"audio", ["txt"])
+        return real_open(path, *args, **kwargs)
+
+    monkeypatch.setattr("builtins.open", evict)
+    result = _call(manager, "get_result", job_id)
+    assert manager.get(job_id) is None
+    assert result["content"][0]["text"] == "complete transcript"
+
+
 def test_get_result_uses_archive_if_live_copy_is_locked(tmp_path, monkeypatch):
     manager = JobManager(_write_transcript, jobs_root=str(tmp_path / "jobs"),
                          outputs_root=str(tmp_path / "archive"), record_history=False)

@@ -350,7 +350,8 @@ def _get_result(args: dict[str, Any], manager: Any) -> dict[str, Any]:
         raise _ToolError(f"job {job_id} has no '{fmt}' output; ask for one "
                          "of the formats job_status lists")
     try:
-        _, data = read_output(job, paths, refresh=lambda: manager.output_candidates(job, fmt))
+        _, data = read_output(job, paths, refresh=lambda: (
+            manager.output_candidates(job, fmt) if hasattr(manager, "output_candidates") else paths))
     except OSError as exc:
         raise _ToolError(f"the '{fmt}' output of job {job_id} cannot be "
                          f"read: {exc.strerror or exc}") from None
