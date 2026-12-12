@@ -29,6 +29,25 @@ def saved_viewer(tmp_path, monkeypatch):
     return viewer, path, prompts, errors, queued
 
 
+def test_save_keeps_the_file_when_link_metadata_is_unavailable(tmp_path, monkeypatch):
+    path = tmp_path / "talk.json"
+    path.write_bytes(b"original")
+    stamp = ve.file_stamp(str(path))
+    assert stamp is not None
+    lstat = os.lstat
+
+    def fail_link_check(name, *args, **kwargs):
+        if os.fspath(name) == str(path):
+            raise OSError("cannot check link count")
+        return lstat(name, *args, **kwargs)
+
+    monkeypatch.setattr(ve.os, "lstat", fail_link_check)
+    with pytest.raises(OSError, match="cannot check link count"):
+        ve.write_atomically(str(path), b"edited", expect_stamp=stamp, check_missing=True)
+    assert path.read_bytes() == b"original"
+    assert not list(tmp_path.glob(".viewer-*.part"))
+
+
 def test_external_sibling_edit_after_replace_is_never_adopted(tmp_path, monkeypatch):
     json_path = str(tmp_path / "talk.json")
     sibling = str(tmp_path / "talk.srt")

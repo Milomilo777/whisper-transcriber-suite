@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Save leaves an existing transcript or export untouched if it cannot verify whether the file is linked.
 - AI Tools shows completed answers and restores the buttons even if the main window misses a background update.
 - Saving edits no longer gives words with unknown confidence a false low-confidence warning.
 - The viewer can open transcripts and highlight words even when a timestamp is too large to read.

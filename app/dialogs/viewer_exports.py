@@ -20,6 +20,7 @@ import json
 import logging
 import os
 import re
+import stat
 import sys
 import threading
 import uuid
@@ -112,13 +113,11 @@ def file_stamp(path: str, raw: bytes | None = None) -> FileStamp | None:
 
 def link_reason(path: str) -> str | None:
     """Why ``path`` must not be replaced (a symlink, or a file with other hard links)."""
-    try:
-        if os.path.islink(path):
-            return "symbolic link"
-        if os.lstat(path).st_nlink > 1:
-            return "hard link"
-    except OSError:
-        return None
+    entry = os.lstat(path)
+    if stat.S_ISLNK(entry.st_mode):
+        return "symbolic link"
+    if entry.st_nlink > 1:
+        return "hard link"
     return None
 
 
@@ -290,7 +289,7 @@ def write_atomically(
         if source is not None and file_stamp(source[0]) != source[1]:
             raise ChangedWhileBuilding(source[0])
         if (expect_stamp is not None or check_missing) and (
-            file_stamp(path) != expect_stamp or link_reason(path) is not None
+            file_stamp(path) != expect_stamp or (expect_stamp is not None and link_reason(path) is not None)
         ):
             raise ChangedWhileBuilding(path)
         # An unreadable destination must never count as an absent one.
@@ -494,7 +493,12 @@ def _update_one(
     if scan.synced.get(path) != stamp:
         report.stale.append(path)
         return
-    if link_reason(path) is not None:
+    try:
+        linked = link_reason(path)
+    except OSError:
+        report.unchecked.append(path)
+        return
+    if linked is not None:
         report.linked.append(path)
         return
     fmt, audio_path = plan
