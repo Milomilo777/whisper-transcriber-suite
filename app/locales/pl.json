@@ -7,7 +7,7 @@
     "status": "machine"
   },
   "messages": {
-    "'Audio and video' downloads a normal video file. 'Audio' extracts just the audio track — smaller and faster if you only need the sound or plan to transcribe it.": "Opcja „Audio i wideo” pobiera zwykły plik wideo. Jeśli potrzebujesz tylko dźwięku lub chcesz go transkrybować, wybierz „Audio”. Pobrana zostanie tylko ścieżka dźwiękowa, więc plik będzie mniejszy, a pobieranie szybsze.",
+    "'Audio and video' downloads a normal video file. 'Audio' extracts just the audio track — smaller and faster if you only need the sound or plan to transcribe it.": "Opcja „Audio i wideo” pobiera zwykły plik wideo. Jeśli potrzebujesz tylko dźwięku lub chcesz go transkrybować, wybierz „Audio”. Aplikacja wyodrębni samą ścieżkę dźwiękową. Plik będzie mniejszy, a pobieranie może potrwać krócej.",
     "'{needle}' not found.": "Nie znaleziono „{needle}”.",
     "(Pause stops the download but keeps the partial file; Resume continues it)": "(„Wstrzymaj” przerywa pobieranie i zachowuje pobraną część pliku. Kliknij „Wznów”, aby kontynuować pobieranie.)",
     "(Shortened to fit the AI provider's size limit.)": "(Skrócono, aby zmieścić się w limicie rozmiaru dostawcy AI.)",
@@ -871,7 +871,7 @@
     "Not updated: {names} changed while Save was rebuilding it, so it was left as it is and still holds the old text; save again to retry.": "Nie zaktualizowano: {names}. Podczas ponownego tworzenia plików przy zapisie wykryto zmiany. Pliki pozostawiono bez zmian, więc nadal zawierają stary tekst. Spróbuj zapisać ponownie.",
     "Not updated: {names} could not be read or checked when the transcript was opened, so it still holds the old text.": "Nie zaktualizowano: {names}. Podczas otwierania transkryptu nie udało się odczytać ani sprawdzić tych plików, więc nadal zawierają stary tekst.",
     "Not updated: {names} does not match this transcript's last saved version (it was changed elsewhere or comes from another run), so it was left as it is and still holds the old text.": "Nie zaktualizowano: {names}. Pliki nie odpowiadają ostatniej zapisanej wersji transkryptu. Zmieniono je gdzie indziej lub pochodzą z innego uruchomienia. Pozostawiono je bez zmian, więc nadal zawierają stary tekst.",
-    "Not updated: {names} is a link to another file, which Save never replaces; it still holds the old text.": "Nie zaktualizowano: {names}. Są to dowiązania do innych plików. Podczas zapisu aplikacja nigdy nie zastępuje dowiązań, więc pozostał stary tekst.",
+    "Not updated: {names} is a link to another file, which Save never replaces; it still holds the old text.": "Nie zaktualizowano: {names}. Podczas zapisu aplikacja nigdy nie zastępuje dowiązań do innych plików, więc pozostał stary tekst.",
     "Nothing to save": "Nic do zapisania",
     "Notify a web address when a job finishes:": "Po zakończeniu zadania wyślij powiadomienie na adres internetowy:",
     "Nyanja": "Njandża",
