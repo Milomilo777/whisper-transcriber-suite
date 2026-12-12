@@ -1535,6 +1535,10 @@ class GoogleCloudSttBackend(Backend):
                 else:
                     upper = min(chunk_end, effective_duration)
                     self._last_billable_seconds += max(0.0, upper - chunk_start)
+            except OSError as error:
+                if all_segments:
+                    raise PartialResultError(str(error), all_segments, detected) from error
+                raise
             finally:
                 try:
                     os.unlink(flac_path)

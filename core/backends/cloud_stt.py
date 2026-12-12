@@ -838,6 +838,10 @@ class CloudSttBackend(Backend):
                             f"{e} (chunks 1-{idx} of {total} were finished)",
                             all_segments, language or "") from e
                     raise
+            except OSError as error:
+                if all_segments:
+                    raise PartialResultError(str(error), all_segments, language or "") from error
+                raise
             finally:
                 try:
                     os.unlink(flac_path)
