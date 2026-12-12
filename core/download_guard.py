@@ -246,7 +246,10 @@ def conflicting_partials(items: Sequence[PlannedItem], owned: set[str]) -> set[s
     }
 
 
-def resume_number(items: Sequence[PlannedItem], owned: set[str], held: set[str]) -> int:
+def resume_number(
+    items: Sequence[PlannedItem], owned: set[str], held: set[str],
+    *, verified_sources: set[str] | None = None,
+) -> int:
     """Find an existing numbered partial before allocating a newly vacant name.
 
     Only consider a complete set of matching claims for the current plan.
@@ -260,7 +263,10 @@ def resume_number(items: Sequence[PlannedItem], owned: set[str], held: set[str])
         candidates = [numbered(item, number) for item in items]
         if any(stem_key(item) not in owned or stem_key(item) in held for item in candidates):
             continue
-        if any(os.path.lexists(item.final) or os.path.lexists(item.source)
+        # A complete input awaiting audio extraction is resumable only
+        # when its saved identity still matches. A final never qualifies.
+        if any(os.path.lexists(item.final)
+               or (os.path.lexists(item.source) and norm(item.source) not in (verified_sources or set()))
                or not _paths_in_use(item) for item in candidates):
             continue
         return number

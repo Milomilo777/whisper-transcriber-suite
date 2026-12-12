@@ -416,6 +416,55 @@ def test_restarted_audio_extraction_keeps_ownership_across_another_failure(env, 
     assert [p.name for p in folder.iterdir()] == ["Title A.mp3"]
 
 
+@pytest.mark.parametrize("retry", [False, True])
+def test_numbered_audio_source_survives_an_offline_launch_and_a_new_gap(env, monkeypatch, retry):
+    svc, folder, _ = env
+    old = folder / "Title A.mp3"
+    old.write_bytes(b"older audio")
+    monkeypatch.setenv("FAKE_YTDLP_FAIL_CONVERT", "Title A")
+    failed = _task(folder)
+    assert _run(svc, failed)[0] == 1
+    failed.status = "error"
+    monkeypatch.delenv("FAKE_YTDLP_FAIL_CONVERT")
+    source = folder / "Title A (1).webm"
+    assert source.is_file()
+    old.rename(folder / "Archived.mp3")
+    pending = _retry_copy(failed) if retry else _task(folder)
+
+    # The network switch changes after planning, before real transfer.
+    skip = ds._skip_network_launch
+    with monkeypatch.context() as guard:
+        def stop_after_plan(task, generation):
+            if task.claimed_stems:
+                raise ds.offline.OfflineModeError("download")
+            return skip(task, generation)
+
+        guard.setattr(ds, "_skip_network_launch", stop_after_plan)
+        with pytest.raises(ds.offline.OfflineModeError):
+            _run(svc, pending)
+    record = ds._load_claims()[ds.download_guard.path_stem(str(source))]
+    assert record["identities"][ds.download_guard.norm(str(source))] == ds._media_stamp(str(source))
+    rc, _, _, saved, _ = _run(svc, _task(folder))
+    assert rc == 0 and saved == str(folder / "Title A (1).mp3")
+    assert not source.exists() and not old.exists()
+    assert (folder / "Archived.mp3").read_bytes() == b"older audio"
+
+
+def test_replaced_numbered_audio_source_does_not_win_over_a_free_name(env, monkeypatch):
+    svc, folder, _ = env
+    old = folder / "Title A.mp3"
+    old.write_bytes(b"older audio")
+    monkeypatch.setenv("FAKE_YTDLP_FAIL_CONVERT", "Title A")
+    assert _run(svc, _task(folder))[0] == 1
+    monkeypatch.delenv("FAKE_YTDLP_FAIL_CONVERT")
+    source = folder / "Title A (1).webm"
+    source.write_bytes(b"unrelated recording")
+    old.rename(folder / "Archived.mp3")
+    rc, _, _, saved, _ = _run(svc, _task(folder))
+    assert rc == 0 and saved == str(old)
+    assert source.read_bytes() == b"unrelated recording"
+
+
 def test_cancel_keeps_a_replaced_source_after_failed_audio_extraction(env, monkeypatch):
     svc, folder, _ = env
     task = _task(folder)

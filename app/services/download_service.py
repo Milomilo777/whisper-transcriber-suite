@@ -3603,7 +3603,13 @@ class DownloadService:
                     if not mine:
                         paths = getattr(task, "partial_paths", None) or []
                         mine = resumable.intersection(download_guard.path_stem(p) for p in paths)
-                    preferred = download_guard.resume_number(items, mine or resumable, held)
+                    verified_sources = {
+                        p for p in resume_stamps
+                        if isinstance(claims.get(download_guard.path_stem(p), {}).get("identities"), dict)
+                    }
+                    preferred = download_guard.resume_number(
+                        items, mine or resumable, held, verified_sources=verified_sources,
+                    )
                 fixed = [download_guard.numbered(i, preferred) for i in items] if preferred > 0 else []
                 if fixed and not (
                     any(download_guard.stem_key(c) in held for c in fixed)
@@ -3631,8 +3637,15 @@ class DownloadService:
                     _RUN_CLAIMS[k] = token
                     if reserve and k in owned:
                         continue  # Keep genuine resume records through the caption pass.
-                    claims.pop(k, None)  # Newest claims survive the trim.
+                    prior = claims.pop(k, None)  # Newest claims survive the trim.
                     claims[k] = _new_claim(key, task, reserve)
+                    if prior and prior["key"] == key and isinstance(prior.get("identities"), dict):
+                        # Going offline or failing to spawn leaves these
+                        # files untouched. Keep their proof through launch.
+                        retained = {p: stamp for p, stamp in resume_stamps.items()
+                                    if download_guard.path_stem(p) == k}
+                        claims[k]["identities"] = retained
+                        claims[k]["files"] = list(retained)
                     if not reserve and hasattr(task, "claimed_stems") and k not in task.claimed_stems:
                         task.claimed_stems.append(k)
                     # Only earlier media claims may authorize files in the snapshot.
