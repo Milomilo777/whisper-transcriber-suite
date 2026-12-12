@@ -1162,7 +1162,7 @@ class HistoryDB:
             ).fetchone()
             return row is not None
 
-    def list_interrupted_transcriptions(self, limit: int = 1000) -> list[dict[str, Any]]:
+    def list_interrupted_transcriptions(self, limit: int = -1) -> list[dict[str, Any]]:
         """Every ``interrupted`` row, newest first, however old.
 
         The resume offer must not miss an interrupted job just because 200
@@ -1192,10 +1192,14 @@ class HistoryDB:
                 " FROM transcriptions AS original WHERE original.status='interrupted'"
                 " ORDER BY original.id DESC LIMIT ?", (limit,)
             )
-            return [_row_to_dict(r, ("output_paths", "run_options")) for r in cur.fetchall()]
+            return [_row_to_dict(r, ("output_paths", "run_options")) for r in cur]
 
-    def list_resumable_transcription_failures(self, limit: int = 1000) -> list[dict[str, Any]]:
-        """Return the latest failed attempt for each source with a resume offer."""
+    def list_resumable_transcription_failures(self, limit: int = -1) -> list[dict[str, Any]]:
+        """Return the latest failed attempt for each source with a resume offer.
+
+        Launch checks media and receipt availability after this query. A
+        default cap here could hide every available job behind missing ones.
+        """
         with self._write_lock:
             rows = self._conn.execute(
                 "SELECT failed.* FROM transcriptions AS failed WHERE failed.status='error' "
@@ -1215,7 +1219,7 @@ class HistoryDB:
                 "AND value>0 AND value<=?"
                 ") ELSE 1 END) "
                 "ORDER BY failed.id DESC LIMIT ?", (sys.float_info.max, limit),
-            ).fetchall()
+            )
             return [_row_to_dict(row, ("output_paths", "run_options")) for row in rows]
 
     def dismiss_failed_resume_offers(self, row_ids: Iterable[int]) -> None:

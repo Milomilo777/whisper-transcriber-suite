@@ -38,5 +38,7 @@ def test_resume_reaches_the_only_available_checkpoint_beyond_the_first_page(tmp_
                   json.dumps({"resume_checkpoint_id": f"{i + 1:032x}"})) for i in range(1000)),
             )
         assert cp.has_resume_checkpoint(source, receipt)
+        assert len(db.list_resumable_transcription_failures(limit=25)) == 25
         app.App._maybe_offer_crash_resume(SimpleNamespace(history=db, _history_owner=True))
         assert len(prompts) == 1
+        assert len(db.list_resumable_transcription_failures()) == 1000
