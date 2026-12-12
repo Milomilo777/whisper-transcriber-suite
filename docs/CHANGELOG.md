@@ -334,6 +334,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep settings repaired in another editor while the app is copying a damaged profile.
 - Stop adding files from the old watched folder when watching is disabled or switched to another folder.
 - Apply changed cloud settings and the selected NVIDIA model to the next recording, even when the engine stays the same.
+- Pasting a link in the web form clears the previous upload and its preview. Picking a file clears the previous link.
 - The web form now rejects a clip that ends at or before its start, preventing an unintended run to the end of the recording.
 - If a server restart removes a job, the browser now explains what happened and enables Start again.
 - A delayed browser status reply could stop tracking the next recording. The page now waits for each poll to finish and ignores obsolete replies.

@@ -540,6 +540,7 @@
     var formats = chosenFormats();
     var lang = langSel.value;
     if (!file && !url) { setSubmitStatus('<p class="err">Pick a file or paste a link.</p>'); return; }
+    if (file && url) { setSubmitStatus('<p class="err">Choose just one file or link.</p>'); return; }
     if (!formats.length) { setSubmitStatus('<p class="err">Choose at least one format.</p>'); return; }
     var lang2 = mixedBox.checked ? lang2Sel.value : "";
     if (lang2 && !lang) {
@@ -946,10 +947,18 @@
     previewBox.classList.add("hidden");
   }
 
+  var urlInput = document.getElementById("url");
+  urlInput.addEventListener("input", function () {
+    if (urlInput.value.trim()) {
+      fileInput.value = "";
+      clearPreview();
+    }
+  });
   fileInput.addEventListener("change", function () {
     var file = fileInput.files[0];
     clearPreview();
     if (!file) { return; }
+    urlInput.value = "";
     previewUrl = URL.createObjectURL(file);
     var el = document.createElement(file.type.indexOf("video/") === 0 ? "video" : "audio");
     el.controls = true;
