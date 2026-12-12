@@ -49,8 +49,10 @@ import urllib.parse
 import urllib.request
 import uuid
 import weakref
+from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, BinaryIO, Callable, Protocol
+from pathlib import Path
+from typing import Any, BinaryIO, Callable, Iterator, Protocol
 
 from core import __version__, distribution, offline
 from core._checkpoint import _strict_sync
@@ -157,6 +159,27 @@ def _pick_output(outputs: list[tuple[str, str]], fmt: str) -> str | None:
         if os.path.splitext(p)[1].lstrip(".").lower() == want:
             return p
     return None
+
+
+@contextmanager
+def history_output_lock(work: Path) -> Iterator[None]:
+    """Serialize viewer saves and moves of a working file named in History.
+
+    Keep a bounded set of locks outside the tree removed by cleanup. An
+    existing lock name still counts while removal is deleting the receipt.
+    """
+    from core.verified_download import DownloadError, exclusive_lock
+
+    lock = work.with_name(f".wts-edit-{work.name[:2].lower()}.lock")
+    if not (os.path.lexists(work / _KEEP_FILE) or os.path.lexists(work / _JOB_DIR_MARKER)
+            or os.path.lexists(lock)):
+        yield
+        return
+    try:
+        with exclusive_lock(lock, "The server is moving this result. Reopen it from History.", strict=True):
+            yield
+    except DownloadError as exc:
+        raise OSError(str(exc)) from exc
 
 
 def _copy_output_atomic(source: str, destination: str, *, exclusive: bool = False) -> None:
@@ -810,6 +833,20 @@ class JobManager:
         """
         if not work_dir:
             return True
+        work = Path(work_dir)
+        # A failed copy can put this exact path in History. Keep a save
+        # from landing after the copy but before removal, including on restart.
+        if (_JOB_DIR_NAME_RE.fullmatch(work.name) and os.path.lexists(work / _KEEP_FILE)
+                and _read_keep_record(str(work / _KEEP_FILE)) != ([], False)):
+            try:
+                with history_output_lock(work):
+                    return self._discard_after_save(work_dir, job)
+            except OSError as exc:
+                logger.warning("server: deferred cleanup of %s: %s", work.name, exc)
+                return False
+        return self._discard_after_save(work_dir, job)
+
+    def _discard_after_save(self, work_dir: str, job: Job | None) -> bool:
         if not self._save_protected(work_dir, job):
             logger.warning(
                 "server: kept job folder %s: its results could not be "
@@ -1598,7 +1635,6 @@ class JobManager:
 
     def _export_local_outputs(self, job: Job) -> None:
         """Export without replacing existing files or following output links."""
-        from pathlib import Path
         from core.server.mcp import _ToolError
         from core.server.mcp_control import allowed_file
         from core.server.mcp_files import confined_open

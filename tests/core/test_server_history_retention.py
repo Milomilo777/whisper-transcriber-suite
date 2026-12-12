@@ -181,6 +181,51 @@ def _failed_history_job(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("restart", [False, True])
+def test_archive_retry_defers_while_viewer_publishes_a_correction(tmp_path, monkeypatch, restart):
+    from app.dialogs import viewer_exports
+
+    manager, job, source = _failed_history_job(tmp_path, monkeypatch)
+    held = None if restart else job
+    publish = J.os.replace
+    attempts = []
+
+    def save_during_cleanup(part, target, *args, **kwargs):
+        if Path(target) == source:
+            attempts.append(manager._discard_dir(job.work_dir, held))
+        return publish(part, target, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(J.os, "replace", save_during_cleanup)
+        viewer_exports.write_atomically(str(source), b"corrected", expect_stamp=viewer_exports.file_stamp(str(source)))
+    assert attempts == [False] and source.read_bytes() == b"corrected"
+    assert manager._discard_dir(job.work_dir, held)
+    with history.HistoryDB() as db:
+        relocated, = db.list_transcriptions()[0]["output_paths"]
+    assert Path(relocated).read_bytes() == b"corrected" and not source.exists()
+
+
+def test_viewer_cannot_report_success_between_archive_retry_and_removal(tmp_path, monkeypatch):
+    from app.dialogs import viewer_exports
+
+    manager, job, source = _failed_history_job(tmp_path, monkeypatch)
+    remove = J._rmtree_quiet
+    attempts = []
+
+    def before_removal(folder):
+        with pytest.raises(OSError, match="moving"):
+            viewer_exports.write_atomically(str(source), b"late edit", expect_stamp=viewer_exports.file_stamp(str(source)))
+        attempts.append(True)
+        remove(folder)
+
+    monkeypatch.setattr(J, "_rmtree_quiet", before_removal)
+    assert manager._discard_dir(job.work_dir, job)
+    assert attempts == [True]
+    with history.HistoryDB() as db:
+        relocated, = db.list_transcriptions()[0]["output_paths"]
+    assert Path(relocated).read_bytes() == b"complete retained result"
+
+
+@pytest.mark.parametrize("restart", [False, True])
 def test_history_commit_failure_keeps_originals_and_retry_repairs_paths(tmp_path, monkeypatch, restart):
     manager, job, source = _failed_history_job(tmp_path, monkeypatch)
     with history.HistoryDB() as saved:

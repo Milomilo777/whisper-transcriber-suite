@@ -112,6 +112,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Corrected the assistant instructions for files and links. Omitting the language uses the saved default, while null or an empty string selects automatic detection.
 - After a restart, Locate file and smaller-model retries no longer mistake an earlier job's saved text for their own.
 - Resumed Locate and smaller-model jobs save new progress after a restart and leave other workers' saved text intact.
+- Keep corrections saved in History when the server clears older jobs, including when it retries a failed archive.
 - Archive server results on Mac and Linux drives that do not support hard links.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
