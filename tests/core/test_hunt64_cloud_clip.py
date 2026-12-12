@@ -43,3 +43,26 @@ def test_clip_past_eof_counts_only_available_audio(tmp_path, monkeypatch, source
     assert task._audio_end == 70.0
     assert not tail.exists()
     assert (chunks, totals["cloud_stt_minutes_used"]) == ([(0.0, 60.0)], 1.0)
+
+
+@pytest.mark.parametrize("source_duration", [0.0, 1200.0])
+def test_empty_slice_never_reaches_the_provider(tmp_path, monkeypatch, source_duration):
+    tail = tmp_path / "empty.wav"
+    with wave.open(str(tail), "wb") as stream:
+        stream.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        stream.writeframes(b"")
+
+    class Backend:
+        def transcribe_to_segments(self, *args, **kwargs):
+            pytest.fail("No request for empty audio")
+
+    monkeypatch.setattr(tr, "config", {"transcribe_backend": "cloud_stt"})
+    monkeypatch.setattr(tr, "_prepare_transcription_audio", lambda *args: source_duration)
+    monkeypatch.setattr(tr._checkpoint, "partials_dir", lambda: tmp_path)
+    monkeypatch.setattr(tr, "_slice_audio_from", lambda *args, **kwargs: str(tail))
+    task = TranscriptionTask(str(tmp_path / "talk.wav"))
+    task.clip_start, task.clip_end = 10.0, 1210.0
+    with pytest.raises(RuntimeError, match="nothing to transcribe"):
+        tr._transcribe_via_alt_backend("cloud_stt", task, None, None, None, backend=Backend())
+    assert not tail.exists()
+    assert not task.output_paths

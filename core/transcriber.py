@@ -997,7 +997,7 @@ def _decode_percent(position: float, span: float, *, ceiling: int = 100) -> int:
     return int(min(ceiling, max(0.0, position / span * 100)))
 
 
-def _pcm_duration(path: str) -> float | None:
+def _pcm_duration(path: str, *, include_empty: bool = False) -> float | None:
     """Verify the final PCM frame, without decoding another whole input."""
     import wave
 
@@ -1005,8 +1005,10 @@ def _pcm_duration(path: str) -> float | None:
         with wave.open(path, "rb") as source:
             frames = source.getnframes()
             width = source.getnchannels() * source.getsampwidth()
-            if source.getcomptype() != "NONE" or frames <= 0 or width <= 0:
+            if source.getcomptype() != "NONE" or width <= 0:
                 return None
+            if frames == 0:
+                return 0.0 if include_empty else None
             source.setpos(frames - 1)
             if len(source.readframes(1)) != width:
                 return None  # A declared duration is not proof of complete samples.
@@ -4518,12 +4520,20 @@ def _transcribe_via_alt_backend(
                 f"{backend_name} backend: {e}"
             ) from e
         transcribe_path = slice_to_clean
-        # Bound the estimate by known source length until the decoded
-        # slice supplies its own extent below.
+        # Seeking past EOF can produce a valid WAV containing no frames
+        # even when the source probe gave no warning. A zero duration
+        # normally asks a cloud backend to plan an unknown-length job.
+        measured = _pcm_duration(slice_to_clean, include_empty=True)
+        if measured == 0:
+            _remove_quietly(slice_to_clean)
+            raise RuntimeError(
+                "The selected time range contains no audio — nothing to "
+                "transcribe. Pick an earlier start."
+            )
         estimated_end = duration
         if clip_end_s > clip_start_s:
             estimated_end = min(duration, clip_end_s) if duration > 0 else clip_end_s
-        duration = max(0.0, estimated_end - clip_start_s)
+        duration = measured if measured is not None else max(0.0, estimated_end - clip_start_s)
 
     # Noise hurts every engine, not just faster-whisper — whisper.cpp and
     # the cloud backends get the same pre-process.
