@@ -1453,6 +1453,7 @@ class App(tk.Tk):
     language_model_row: "ttk.Frame"
     language_model_hint_var: tk.StringVar
     language_model_button: "ttk.Button"
+    language_model_alternative: tuple[ttk.Frame, tk.StringVar, ttk.Button] | None
     # R3: GPU/CPU device badge. The text var is set in update_model_state();
     # the two Labels (Transcribe-tab header + Queue-tab status line) are built
     # in tabs.py and registered here so apply_device_badge can recolour them.
@@ -4306,47 +4307,67 @@ class App(tk.Tk):
         if row is None or var is None or button is None:
             return
         from core import language_models as lm
-        state = lm.suggestion(self.app_config, self._selected_transcribe_language())
-        if state is None:
-            row.pack_forget()
-            return
-        kind, model = state
-        language = self._language_label(model.language)
-        if kind == "offer":
-            var.set(_("A model trained for {language} is available: {name} (about {size} GB).",
-                      language=language, name=model.name, size=f"{model.size_gb:.1f}"))
-            button.configure(text=_("Use it"))
-        else:
-            var.set(_("{name} writes {language} only, whatever language is picked.",
-                      name=model.name, language=language))
-            button.configure(text=_("Switch back"))
-        if not row.winfo_manager():
-            row.pack(fill="x", pady=(6, 0), after=_inst_attr(self, "language_model_anchor"))
+        widgets = [(row, var, button)]
+        alternative = _inst_attr(self, "language_model_alternative")
+        if alternative:
+            widgets.append(alternative)
+        anchor = _inst_attr(self, "language_model_anchor")
+        actions = lm.suggestions(self.app_config, self._selected_transcribe_language())
+        self._language_model_actions = actions
+        for slot, (row, var, button) in enumerate(widgets):
+            if slot >= len(actions):
+                row.pack_forget()
+                continue
+            kind, model = actions[slot]
+            language = self._language_label(model.language)
+            if kind == "offer":
+                var.set(_("A model trained for {language} is available: {name} (about {size} GB).",
+                          language=language, name=model.name, size=f"{model.size_gb:.1f}"))
+                button.configure(text=_("Use it"))
+            else:
+                var.set(_("{name} writes {language} only, whatever language is picked.",
+                          name=model.name, language=language))
+                button.configure(text=_("Switch back"))
+            if not row.winfo_manager():
+                row.pack(fill="x", pady=(6, 0), after=anchor)
+            anchor = row
 
-    def _on_language_model_button(self) -> None:
+    def _on_language_model_button(self, slot: int = 0) -> None:
         """"Use it" / "Switch back" on the language-model line: confirm, rewrite the engine and
         model keys, restart the worker, and re-sync the pickers."""
         from core import language_models as lm
         from core.model_manager import MODEL_REGISTRY
         # Recompute: the config may have changed since the line was drawn (Advanced settings).
-        state = lm.suggestion(self.app_config, self._selected_transcribe_language())
-        if not state:
+        actions = lm.suggestions(self.app_config, self._selected_transcribe_language())
+        if actions != _inst_attr(self, "_language_model_actions") or not 0 <= slot < len(actions):
             self._refresh_language_model_hint()
             return
-        kind, model = state
+        kind, model = actions[slot]
         language = self._language_label(model.language)
         if kind == "offer":
             repo = (MODEL_REGISTRY.get(model.model, {}).get("hf_repo") if model.engine == lm.ENGINE_WHISPER
                     else model.model)
-            text = _(
-                "Use {name} for {language}?\n\n"
-                "Reported: {claim}. These are published figures on the publisher's own test "
-                "sets; this app has not measured them.\n\n"
-                "Download: about {size} GB from huggingface.co/{repo}, on the next "
-                "transcription. Licence: {licence}.\nFigures from: {source}",
-                name=model.name, language=language, claim=model.claim,
-                size=f"{model.size_gb:.1f}", repo=repo, licence=model.licence, source=model.source,
-            )
+            if model in lm.CANDIDATES:
+                text = _(
+                    "Use {name} for {language}?\n\n"
+                    "These results were measured outside this app.\n{claim}\n{source}\n\n"
+                    "The next transcription downloads about {size} GB from huggingface.co/{repo}. "
+                    "The licence is {licence}.",
+                    name=model.name, language=language, claim=model.claim,
+                    size=f"{model.size_gb:.1f}", repo=repo, licence=model.licence, source=model.source,
+                )
+                if model.notices:
+                    text += "\n" + "\n".join(model.notices)
+            else:
+                text = _(
+                    "Use {name} for {language}?\n\n"
+                    "Reported: {claim}. These are published figures on the publisher's own test "
+                    "sets; this app has not measured them.\n\n"
+                    "Download: about {size} GB from huggingface.co/{repo}, on the next "
+                    "transcription. Licence: {licence}.\nFigures from: {source}",
+                    name=model.name, language=language, claim=model.claim,
+                    size=f"{model.size_gb:.1f}", repo=repo, licence=model.licence, source=model.source,
+                )
             text += "\n\n" + _(
                 "It writes {language} only, whatever language is picked: pick Switch back for "
                 "other languages.", language=language)
@@ -4360,17 +4381,31 @@ class App(tk.Tk):
                 return
         if not self._confirm_backend_switch(kind=BACKEND_SWITCH_MODEL):
             return
+        # Only top-level keys change. Keep LoadedConfig's merge baseline and
+        # leave the live choice and its worker alone until the save succeeds.
+        candidate = self.app_config.copy()
         if kind == "offer":
-            lm.apply_language_model(self.app_config, model)
+            lm.apply_language_model(candidate, model)
+        else:
+            lm.restore_previous(candidate)
+        try:
+            save_config(candidate)
+        except Exception as e:
+            logger.exception("Failed to save the language model choice")
+            show_error(self, _("Settings not saved"), str(e))
+            return
+        for key in ("transcribe_backend", "whisper_model", "model", "model_path",
+                    "nvidia_asr_model_id", lm.PREVIOUS_KEY):
+            if key in candidate:
+                self.app_config[key] = candidate[key]
+            else:
+                self.app_config.pop(key, None)
+        if isinstance(self.app_config, LoadedConfig) and isinstance(candidate, LoadedConfig):
+            self.app_config._config_baseline = candidate._config_baseline
+        if kind == "offer":
             self.log(f"Using {model.name} ({model.model}) for {model.language}; source: {model.source}")
         else:
-            lm.restore_previous(self.app_config)
             self.log(f"Switched back from {model.name} to the previous engine and model.")
-        try:
-            save_config(self.app_config)
-        except Exception as e:  # noqa: BLE001
-            logger.exception("Failed to save the language model choice")
-            self.log(f"Could not save the model choice: {e}")
         try:
             self.transcription_service.stop_all()
         except Exception as e:  # noqa: BLE001

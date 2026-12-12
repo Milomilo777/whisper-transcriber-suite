@@ -1533,6 +1533,7 @@
     "Use {language}": "使用 {language}",
     "Use {language} for this app?": "要為此應用程式使用 {language} 嗎？",
     "Use {name} for {language}?\n\nReported: {claim}. These are published figures on the publisher's own test sets; this app has not measured them.\n\nDownload: about {size} GB from huggingface.co/{repo}, on the next transcription. Licence: {licence}.\nFigures from: {source}": "要為{language}使用 {name} 嗎？\n\n回報數據：{claim}。這些是發布者在自家測試集上公布的數據；本應用程式尚未實際測量。\n\n下載：在下次轉錄時從 huggingface.co/{repo} 下載約 {size} GB。授權條款：{licence}。\n數據來源：{source}",
+    "Use {name} for {language}?\n\nThese results were measured outside this app.\n{claim}\n{source}\n\nThe next transcription downloads about {size} GB from huggingface.co/{repo}. The licence is {licence}.": "要為{language}使用 {name} 嗎？\n\n這些結果是在本應用程式之外測得的。\n{claim}\n{source}\n\n下載：在下次轉錄時從 huggingface.co/{repo} 下載約 {size} GB。授權條款：{licence}。",
     "Uses its own copy of the speech model while listening, separate from the Transcribe queue.": "收聽時使用自己的一份語音模型，與「轉錄」佇列分開。",
     "Uzbek": "烏茲別克語",
     "VLC loaded but could not start (its plugins may be missing or the architecture doesn't match — this app is 64-bit). Reinstall the 64-bit VLC to enable embedded playback.": "VLC 已載入但無法啟動（可能缺少外掛程式或架構不符——本應用程式是 64 位元的）。請重新安裝 64 位元 VLC 以啟用內嵌播放。",

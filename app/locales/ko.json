@@ -1533,6 +1533,7 @@
     "Use {language}": "{language} 사용",
     "Use {language} for this app?": "이 앱에 {language}을(를) 사용할까요?",
     "Use {name} for {language}?\n\nReported: {claim}. These are published figures on the publisher's own test sets; this app has not measured them.\n\nDownload: about {size} GB from huggingface.co/{repo}, on the next transcription. Licence: {licence}.\nFigures from: {source}": "{language}용으로 {name}을(를) 사용하시겠습니까?\n\n보고된 수치: {claim}. 이는 게시자의 자체 테스트 세트에 발표된 수치이며, 이 앱에서 측정한 결과가 아닙니다.\n\n다운로드: 다음 전사 시 huggingface.co/{repo}에서 약 {size} GB. 라이선스: {licence}.\n수치 출처: {source}",
+    "Use {name} for {language}?\n\nThese results were measured outside this app.\n{claim}\n{source}\n\nThe next transcription downloads about {size} GB from huggingface.co/{repo}. The licence is {licence}.": "{language}용으로 {name}을(를) 사용하시겠습니까?\n\n이 결과는 이 앱 외부에서 측정되었습니다.\n{claim}\n{source}\n\n다운로드: 다음 전사 시 huggingface.co/{repo}에서 약 {size} GB. 라이선스: {licence}.",
     "Uses its own copy of the speech model while listening, separate from the Transcribe queue.": "듣는 동안 전사 대기열과 별도로 자체 음성 모델 사본을 사용합니다.",
     "Uzbek": "우즈베크어",
     "VLC loaded but could not start (its plugins may be missing or the architecture doesn't match — this app is 64-bit). Reinstall the 64-bit VLC to enable embedded playback.": "VLC를 불러왔지만 시작할 수 없습니다(플러그인이 없거나 아키텍처가 맞지 않을 수 있음 — 이 앱은 64비트입니다). 내장 재생을 사용하려면 64비트 VLC를 다시 설치하세요.",

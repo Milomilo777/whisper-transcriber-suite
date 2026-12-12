@@ -1585,6 +1585,7 @@
     "Use {language}": "השתמש ב-{language}",
     "Use {language} for this app?": "להשתמש ב-{language} באפליקציה זו?",
     "Use {name} for {language}?\n\nReported: {claim}. These are published figures on the publisher's own test sets; this app has not measured them.\n\nDownload: about {size} GB from huggingface.co/{repo}, on the next transcription. Licence: {licence}.\nFigures from: {source}": "להשתמש ב-{name} עבור {language}?\n\nנתונים מדווחים: {claim}. אלו נתונים שפורסמו על ערכות בדיקה של המפרסם עצמו; אפליקציה זו לא מדדה אותם.\n\nהורדה: כ-{size} GB מ-huggingface.co/{repo}, בתמלול הבא. רישיון: {licence}.\nהנתונים מתוך: {source}",
+    "Use {name} for {language}?\n\nThese results were measured outside this app.\n{claim}\n{source}\n\nThe next transcription downloads about {size} GB from huggingface.co/{repo}. The licence is {licence}.": "להשתמש ב-{name} עבור {language}?\n\nהתוצאות האלה נמדדו מחוץ ליישום הזה.\n{claim}\n{source}\n\nהורדה: כ-{size} GB מ-huggingface.co/{repo}, בתמלול הבא. רישיון: {licence}.",
     "Uses its own copy of the speech model while listening, separate from the Transcribe queue.": "משתמש בעותק משלו של מודל הדיבור בזמן ההאזנה, בנפרד מתור התמלול.",
     "Uzbek": "אוזבקית",
     "VLC loaded but could not start (its plugins may be missing or the architecture doesn't match — this app is 64-bit). Reinstall the 64-bit VLC to enable embedded playback.": "VLC נטען אך לא ניתן היה להפעיל אותו (ייתכן שהתוספים שלו חסרים או שהארכיטקטורה אינה תואמת — היישום הזה הוא 64 סיביות). התקן מחדש את VLC בגרסת 64 סיביות כדי לאפשר הפעלה מוטמעת.",

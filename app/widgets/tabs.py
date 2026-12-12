@@ -1332,20 +1332,24 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     )
     app._refresh_accuracy_row()
 
-    # A model trained for the picked language (core/language_models.py, ADR 0015): one line
-    # with a "Use it" / "Switch back" button, packed right under the note line only when
-    # there is something to offer (App._refresh_language_model_hint).
+    # Each choice keeps its own button, including when that button becomes Switch back.
+    from core import language_models as lm
+
+    def model_offer(slot: int) -> tuple[ttk.Frame, tk.StringVar, ttk.Button]:
+        row = ttk.Frame(quick_opts)
+        hint = tk.StringVar(value="")
+        ttk.Label(
+            row, textvariable=hint, foreground=tokens.themed(tokens.TEXT_MUTED),
+            wraplength=640, justify="left",
+        ).pack(side="left", padx=(0, 8))
+        button = ttk.Button(row, text=_("Use it"), command=lambda: app._on_language_model_button(slot))
+        button.pack(side="left")
+        return row, hint, button
+
     app.language_model_anchor = note_row
-    app.language_model_row = ttk.Frame(quick_opts)
-    app.language_model_hint_var = tk.StringVar(value="")
-    ttk.Label(
-        app.language_model_row, textvariable=app.language_model_hint_var,
-        foreground=tokens.themed(tokens.TEXT_MUTED), wraplength=640, justify="left",
-    ).pack(side="left", padx=(0, 8))
-    app.language_model_button = ttk.Button(
-        app.language_model_row, text=_("Use it"), command=app._on_language_model_button,
-    )
-    app.language_model_button.pack(side="left")
+    app.language_model_row, app.language_model_hint_var, app.language_model_button = model_offer(0)
+    languages = [model.language for model in lm.desktop_models()]
+    app.language_model_alternative = model_offer(1) if len(languages) > len(set(languages)) else None
     app._refresh_language_model_hint()  # a language model may already be active from an earlier session
 
     # "More options": closed on a new install, remembered across restarts

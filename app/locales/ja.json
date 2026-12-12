@@ -1533,6 +1533,7 @@
     "Use {language}": "{language} を使用",
     "Use {language} for this app?": "このアプリで {language} を使用しますか？",
     "Use {name} for {language}?\n\nReported: {claim}. These are published figures on the publisher's own test sets; this app has not measured them.\n\nDownload: about {size} GB from huggingface.co/{repo}, on the next transcription. Licence: {licence}.\nFigures from: {source}": "{language}に {name} を使用しますか？\n\n報告値: {claim}。これらは公開元自身のテストセットで公表された数値であり、本アプリで測定されたものではありません。\n\nダウンロード: 次回の文字起こし時に huggingface.co/{repo} から約 {size} GB。ライセンス: {licence}。\n数値の出典: {source}",
+    "Use {name} for {language}?\n\nThese results were measured outside this app.\n{claim}\n{source}\n\nThe next transcription downloads about {size} GB from huggingface.co/{repo}. The licence is {licence}.": "{language}に {name} を使用しますか？\n\nこれらの結果はこのアプリの外で測定されたものです。\n{claim}\n{source}\n\nダウンロード: 次回の文字起こし時に huggingface.co/{repo} から約 {size} GB。ライセンス: {licence}。",
     "Uses its own copy of the speech model while listening, separate from the Transcribe queue.": "聞き取り中は、「文字起こし」キューとは別に、音声モデルの専用コピーを使います。",
     "Uzbek": "ウズベク語",
     "VLC loaded but could not start (its plugins may be missing or the architecture doesn't match — this app is 64-bit). Reinstall the 64-bit VLC to enable embedded playback.": "VLC は読み込まれましたが起動できませんでした（プラグインがないか、アーキテクチャが一致していない可能性があります — このアプリは 64 ビットです）。埋め込み再生を有効にするには、64 ビット版 VLC を再インストールしてください。",
