@@ -61,6 +61,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - View, export and burn actions no longer substitute an older transcript when a rerun lacks the requested file.
 - Transcribing a short clip no longer hides saved progress for the full recording after a restart.
 - A stopped transcription can no longer show another window's short clip as the finished recording.
+- Keep Google speech recognition text when all word times are missing or zero.
 - Flag incomplete cloud and NVIDIA transcripts when a long recording exceeds the duration limit.
 - Mark cloud transcripts as partial when the next audio slice cannot be verified.
 - Keep earlier cloud subtitles if the next temporary audio file cannot be read.

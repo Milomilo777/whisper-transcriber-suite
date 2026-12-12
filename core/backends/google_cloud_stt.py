@@ -677,13 +677,16 @@ def _parse_recognize_results(
                 wd["speaker"] = speaker_label
             word_dicts.append(wd)
 
-        if word_dicts:
+        if word_dicts and (not text or any(
+            w["word"].strip() and 0 <= w["start"] < w["end"] and math.isfinite(w["end"])
+            for w in word_dicts
+        )):
             # Accumulate into the global word stream; phrase grouping happens
             # once, across results, on flush.
             pending_words.extend(word_dicts)
             continue
 
-        # No word timings for this result — flush any accumulated words first
+        # No usable timings for this result — flush any accumulated words first
         # (to keep ordering), then emit one fallback segment from the
         # result-level end offset so the transcript text is not lost.
         if not text:
