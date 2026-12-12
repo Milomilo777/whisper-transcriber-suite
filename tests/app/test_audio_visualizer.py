@@ -199,6 +199,28 @@ def root():
         pass
 
 
+def test_meter_holds_peak_between_draws(root, monkeypatch):
+    viz = av.AudioVisualizer(root)
+    monkeypatch.setattr(viz, "_schedule", lambda: None)
+    try:
+        viz.set_active(True)
+        viz.push_frames(array.array("h", [-32768] + [0] * 1023).tobytes(), 48000)
+        viz.push_frames(bytes(2048), 48000)
+        viz._tick()
+        assert viz.peak_db == pytest.approx(0.0)
+        viz.push_frames(bytes(2048), 48000)
+        viz._tick()
+        assert viz.meter_db < 0
+        viz.push_frames(array.array("h", [-32768]).tobytes(), 48000)
+        viz.set_active(False)
+        viz.set_active(True)
+        viz.push_frames(bytes(2048), 48000)
+        viz._tick()
+        assert viz.peak_db == av.METER_FLOOR_DB
+    finally:
+        viz.frame.destroy()
+
+
 def test_widget_builds_pushes_and_idles(root):
     from tkinter import ttk
 

@@ -23,7 +23,7 @@ composed with numpy + Pillow (2x supersampled for smooth edges) and shown
 through one reused ``ImageTk.PhotoImage``.
 
 Threading: the recorder calls :meth:`AudioVisualizer.push_frames` on its
-own capture thread. That method only stores bytes under a lock and never
+own capture thread. That method saves the latest block and peak and never
 touches a widget. All drawing happens in :meth:`_tick`, which runs on
 the Tk main thread via ``after()`` and is gated by :meth:`set_active` so
 an idle tab paints nothing per frame.
@@ -396,6 +396,7 @@ class AudioVisualizer:
         self.canvas.pack(fill="both", expand=True)
         self._lock = threading.Lock()
         self._pending: bytes | None = None
+        self._pending_peak = 0.0
         self._active = False
         self._after_id: str | None = None
         self.amplitude = 0.0
@@ -421,12 +422,14 @@ class AudioVisualizer:
         """Store the latest block. Safe to call from any thread.
 
         Never touches a widget — the ``after()`` tick on the Tk thread
-        picks the block up and does the level maths + drawing.
+        picks the block up and draws the meter and wave.
         """
         if not pcm:
             return
+        peak = pcm_to_peak(pcm)
         with self._lock:
-            # Keep only the newest block; an older one is stale meter data.
+            # Keep the newest wave but remember peaks between redraws.
+            self._pending_peak = max(self._pending_peak, peak)
             self._pending = bytes(pcm[-8192:]) if len(pcm) > 8192 else bytes(pcm)
 
     def set_active(self, active: bool) -> None:
@@ -477,18 +480,19 @@ class AudioVisualizer:
             except Exception:  # noqa: BLE001
                 logger.debug("Visualizer resize redraw failed", exc_info=True)
 
-    def _take_pending(self) -> bytes | None:
+    def _take_pending(self) -> tuple[bytes | None, float]:
         with self._lock:
-            pcm = self._pending
+            pending = self._pending, self._pending_peak
             self._pending = None
-            return pcm
+            self._pending_peak = 0.0
+            return pending
 
-    def _update_levels(self, pcm: "bytes | None", dt: float) -> None:
+    def _update_levels(self, pcm: bytes | None, peak_level: float, dt: float) -> None:
         if pcm:
             level = level_from_rms(pcm_to_rms(pcm))
             self._target_amplitude = IDLE_AMPLITUDE + (1.0 - IDLE_AMPLITUDE) * level
             self._target_speed = MIN_SPEED + (MAX_SPEED - MIN_SPEED) * level
-            peak = to_dbfs(pcm_to_peak(pcm))
+            peak = to_dbfs(peak_level)
             # Fast attack, smooth release -- a VU-style needle, not a jitter.
             self.meter_db = peak if peak > self.meter_db else lerp(self.meter_db, peak, 0.25)
         else:
@@ -514,7 +518,8 @@ class AudioVisualizer:
             now = time.monotonic()
             dt = min(0.25, max(0.0, now - self._last_tick))
             self._last_tick = now
-            self._update_levels(self._take_pending(), dt)
+            pcm, peak = self._take_pending()
+            self._update_levels(pcm, peak, dt)
             for curve in self.curves:
                 curve.advance(self.speed, frames=dt * 60.0)
             self._draw()
