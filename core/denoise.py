@@ -54,7 +54,6 @@ picked by feel. See ``docs/DENOISE.md`` for the measurements.
 """
 from __future__ import annotations
 
-import hashlib
 import logging
 import math
 import os
@@ -64,7 +63,7 @@ import statistics
 import subprocess
 import threading
 import time
-import unicodedata
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -72,7 +71,7 @@ from typing import Callable
 from ._liveness_tick import liveness_tick
 from ._proc import new_session_kwargs
 from .config import user_cache_dir
-from .paths import bundled_binary
+from .paths import audio_cache_key, bundled_binary
 
 logger = logging.getLogger(__name__)
 
@@ -470,19 +469,7 @@ def _cache_budget_mb() -> int:
 
 
 def _cache_key(audio_path: str, level: str) -> str:
-    """Stable key from path + size + mtime + level.
-
-    Hashing content would be correct but slow on multi-GB input; size +
-    mtime catches the edit-then-re-transcribe case. ``level`` is in the
-    key so switching strength does not reuse the previous render.
-    """
-    norm_path = unicodedata.normalize('NFC', audio_path)
-    try:
-        st = os.stat(audio_path)
-        token = f"{norm_path}|{st.st_size}|{int(st.st_mtime)}|{level}"
-    except OSError:
-        token = f"{norm_path}|missing|{level}"
-    return hashlib.sha1(token.encode("utf-8"), usedforsecurity=False).hexdigest()[:16]
+    return audio_cache_key(audio_path, level) or uuid.uuid4().hex
 
 
 def _cached_path(audio_path: str, level: str) -> Path:

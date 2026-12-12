@@ -14,9 +14,11 @@ here.
 from __future__ import annotations
 
 import functools
+import hashlib
 import os
 import sys
 import unicodedata
+import uuid
 from pathlib import Path
 from typing import Iterable
 
@@ -39,6 +41,27 @@ def user_cache_dir() -> Path:
     import platformdirs
 
     return Path(platformdirs.user_cache_dir(APP_NAME, APP_AUTHOR))
+
+
+def audio_cache_key(source: str, option: str) -> str:
+    """Identify a source generation without reading a multi-GB recording.
+
+    A composed and decomposed spelling may name different files. Only
+    normalize alongside a file ID. Without trustworthy metadata, render
+    into a fresh, normally evictable slot instead of trusting a hit.
+    """
+    try:
+        st = os.stat(source)
+    except OSError:
+        return ""
+    path = os.path.abspath(source)
+    if st.st_ino and st.st_mtime_ns is not None:
+        path = unicodedata.normalize("NFC", path)
+        identity = (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_ctime_ns)
+    else:
+        identity = uuid.uuid4().hex
+    token = (path, identity, st.st_size, option)
+    return hashlib.blake2b(ascii(token).encode("ascii"), digest_size=16).hexdigest()
 
 
 def resource_base() -> str:

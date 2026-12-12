@@ -30,6 +30,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Transcribing a short clip no longer hides saved progress for the full recording after a restart.
 - A stopped transcription can no longer show another window's short clip as the finished recording.
 - A failed transcription now saves recovered subtitles under a fresh name when a subtitle file already exists.
+- Noise removal and vocal separation no longer reuse another recording’s audio after a quick file replacement or a filename spelling collision.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.

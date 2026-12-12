@@ -24,7 +24,6 @@ verify that fall-through.
 """
 from __future__ import annotations
 
-import hashlib
 import logging
 import os
 import shutil
@@ -32,6 +31,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from pathlib import Path
 from typing import Callable
 
@@ -39,6 +39,7 @@ from . import offline
 from ._gc_import_guard import gc_disabled_import
 from ._liveness_tick import liveness_tick
 from .config import user_cache_dir
+from .paths import audio_cache_key
 
 logger = logging.getLogger(__name__)
 
@@ -88,18 +89,7 @@ def availability_reason() -> str:
 
 
 def _cache_key(audio_path: str, model: str) -> str:
-    """Stable cache key from file size + mtime + model name.
-
-    Hashing the file content would be correct-but-slow on multi-GB
-    inputs. Size + mtime catches the common edit-then-re-transcribe
-    case without paying the hash cost.
-    """
-    try:
-        st = os.stat(audio_path)
-        token = f"{audio_path}|{st.st_size}|{int(st.st_mtime)}|{model}"
-    except OSError:
-        token = f"{audio_path}|missing|{model}"
-    return hashlib.sha1(token.encode("utf-8"), usedforsecurity=False).hexdigest()[:16]
+    return audio_cache_key(audio_path, model)
 
 
 def cache_dir() -> Path:
@@ -107,7 +97,7 @@ def cache_dir() -> Path:
 
 
 def _cached_vocals_path(audio_path: str, model: str) -> Path:
-    return cache_dir() / f"{_cache_key(audio_path, model)}_vocals.wav"
+    return cache_dir() / f"{_cache_key(audio_path, model) or uuid.uuid4().hex}_vocals.wav"
 
 
 # Default cap on the demucs vocals cache. Each stem is roughly the size
@@ -366,7 +356,7 @@ def _separate_vocals_inner(
                 # unique across concurrent sources, and matches the
                 # "*_vocals.wav" prune glob so it is evicted normally
                 # instead of leaking in the cache dir forever.
-                survivor = cache_dir() / f"{_cache_key(audio_path, model)}_orphan_vocals.wav"
+                survivor = cache_dir() / f"{uuid.uuid4().hex}_orphan_vocals.wav"
                 try:
                     shutil.copyfile(str(found), str(survivor))
                 except OSError:
