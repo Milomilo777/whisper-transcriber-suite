@@ -133,6 +133,7 @@ class _RunEvent(tuple):
     """
 
     generation: int | None
+    output_paths: list[str] | None = None
 
     def __new__(cls, kind: str, task: Any, payload: Any, generation: int | None) -> "_RunEvent":
         self = super().__new__(cls, (kind, task, payload))
@@ -2065,6 +2066,7 @@ class DownloadService:
 
     def _post_terminal(
         self, kind: str, task: "VideoDownloadTask", payload: Any, generation: int | None,
+        *, output_paths: list[str] | None = None,
     ) -> None:
         """Post a ``done`` / ``done_full`` / ``error`` event for one run of
         ``task``. The event carries the run's generation, so the poll can
@@ -2073,7 +2075,9 @@ class DownloadService:
         to one poll tick; the worker-side generation checks cannot take back
         an event already posted). ``None`` marks an event no run owns, which
         is always honoured."""
-        self.app.download_events.put(_RunEvent(kind, task, payload, generation))
+        event = _RunEvent(kind, task, payload, generation)
+        event.output_paths = output_paths
+        self.app.download_events.put(event)
 
     def _refused_offline(self, task: "VideoDownloadTask", generation: int | None = None) -> bool:
         """Work offline is on: report it for ``task`` and start nothing.
@@ -3217,6 +3221,7 @@ class DownloadService:
         convertible = set(_convert.CONVERT_TARGETS)
         written: list[str] = []
         skipped: list[str] = []
+        failures: list[str] = []
         seen_defaults: set[str] = set()
         # Formats named after their extension first, so "txt" keeps
         # "name.txt" and "express_scribe" is the one renamed below.
@@ -3250,6 +3255,7 @@ class DownloadService:
                 written.append(out_path)
                 seen_defaults.add(default_key)
             except (OSError, _convert.ConvertError) as e:
+                failures.append(f"{fmt_lower}: {e}")
                 app.download_events.put(
                     ("log", task, f"Caption conversion to {fmt_lower} failed: {e}")
                 )
@@ -3282,6 +3288,12 @@ class DownloadService:
                 "transcription run to produce these): " + ", ".join(skipped),
             ))
 
+        if failures:
+            app.download_events.put(("subtitle_status", task, _("conversion failed")))
+            self._post_terminal("error", task, "Caption conversion failed for " + ", ".join(failures),
+                                run_generation, output_paths=written)
+            return
+
         if not written:
             app.download_events.put(("subtitle_status", task, _("conversion failed")))
             # Terminal events carry the run's generation: a pause + resume
@@ -3307,6 +3319,7 @@ class DownloadService:
         ))
         self._post_terminal(
             "done_full", task, {"status": "finished", "saved_path": written[0]}, run_generation,
+            output_paths=written,
         )
 
     def _run_media_process(
@@ -3916,6 +3929,7 @@ class DownloadService:
                 self._dispatch_event(
                     app, kind, task, payload,
                     generation=getattr(event, "generation", None),
+                    output_paths=getattr(event, "output_paths", None),
                 )
             except Exception:  # noqa: BLE001
                 # One malformed/unexpected event must never wedge the whole
@@ -3940,7 +3954,7 @@ class DownloadService:
 
     def _dispatch_event(
         self, app: "App", kind: str, task: "VideoDownloadTask", payload: Any,
-        *, generation: int | None = None,
+        *, generation: int | None = None, output_paths: list[str] | None = None,
     ) -> None:
         """The per-event body of :meth:`poll`, split out so it can be
         wrapped in one try/except there without re-indenting every branch.
@@ -3996,6 +4010,8 @@ class DownloadService:
             self._finish(task, payload, saved_path=None)
             self._hide_yt_dlp_offer_after(payload)
         elif kind == "done_full":
+            if output_paths and not _stop_requested(task, generation):
+                task.transcript_paths = output_paths
             self._finish(task, payload["status"], saved_path=payload.get("saved_path"))
             self._hide_yt_dlp_offer_after(payload["status"])
         elif kind == "error":
@@ -4027,7 +4043,11 @@ class DownloadService:
             app.log(payload)
             # Close the history row too: left "running" it read
             # "interrupted" on the next launch, with no error text.
-            self._finish_history(task, task.status, [], error=str(payload or ""))
+            paths = (output_paths or []) if task.status == "error" else []
+            if paths:
+                task.transcript_paths = paths
+                task.saved_path = paths[0]
+            self._finish_history(task, task.status, paths, error=str(payload or ""))
             if app.download_current is task:
                 app.download_current = None
             self.process_queue()
@@ -4444,9 +4464,12 @@ class DownloadService:
         # The history attempt comes first; a failed history write is logged by
         # _finish_history, but the file IS saved, so the success cues still follow.
         if not chain_settled:
+            paths = [saved_path] if saved_path else []
+            if saved_path and getattr(task, "caption_only", False) and getattr(task, "transcript_paths", None):
+                paths = task.transcript_paths
             self._finish_history(
                 task, "error" if chain_error else status,
-                [saved_path] if saved_path else [], error=chain_error,
+                paths, error=chain_error,
             )
         if not chain_settled and status == "finished" and saved_path:
             app.log(
