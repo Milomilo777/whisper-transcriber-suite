@@ -343,6 +343,8 @@ class ScanResult:
     synced: dict[str, FileStamp | None] = field(default_factory=dict)
     plan: dict[str, tuple[str, str]] = field(default_factory=dict)  # path -> (writer, audio_path)
     unchecked: set[str] = field(default_factory=set)  # unreadable, or its writer failed
+    # Unlike synced (which survives a failed rebuild for retry), this belongs to one Save.
+    published: dict[str, FileStamp] | None = None
 
 
 def _is_slow(formats: list[str]) -> bool:
@@ -478,6 +480,8 @@ def _update_one(
         report.failed.append(path)
         return
     scan.synced[path] = written_stamp
+    if scan.published is not None:
+        scan.published[path] = written_stamp
     report.updated.append(path)
 
 

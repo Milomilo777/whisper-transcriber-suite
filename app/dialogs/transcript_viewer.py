@@ -755,8 +755,10 @@ class TranscriptViewer(tk.Toplevel):
     # Transient like a dialog, but usable beside the main window: the macOS file
     # queue and the About/Settings items do not treat it as a modal (app/mac_native.py).
     _non_modal = True
-    # (mtime_ns, size) of the JSON when it was loaded or last saved here.
+    # The JSON revision loaded or last saved here.
     _disk_stamp: viewer_exports.FileStamp | None = None
+    # None before the first Save, when a hand-edited subtitle can be opened directly.
+    _saved_exports: dict[str, viewer_exports.FileStamp] | None = None
     _registry_key: str | None = None
     # Defaults for a viewer built without __init__ (tests drive _load_segments that way).
     media_path: str | None = None
@@ -2581,19 +2583,33 @@ class TranscriptViewer(tk.Toplevel):
                 self._save_changes()
                 if self._dirty:
                     return
-                # Subtitle Edit reads the subtitle file: let the quick rebuild finish
-                # (a long Word build is not waited for).
-                self._wait_for_subtitle_files()
-        subtitle_path = subtitle_edit.pick_subtitle_file(
-            p for p in subtitle_edit.sibling_subtitle_candidates(self.json_path)
-            if os.path.isfile(p)
-        )
+        # An earlier Save may still be rebuilding the quick files. A Word
+        # rebuild can continue while the subtitle editor opens.
+        published = self._saved_exports
+        if published is not None and not self._wait_for_subtitle_files():
+            notify(self, _("Some files were not updated"), "warning")
+            return
+        candidates = [p for p in subtitle_edit.sibling_subtitle_candidates(self.json_path)
+                      if os.path.isfile(p)]
+        subtitle_path = subtitle_edit.pick_subtitle_file(candidates)
         config = self._app_config()
         if subtitle_path is None and subtitle_edit.find_subtitle_edit(
             str(config.get(subtitle_edit.CONFIG_KEY) or "")
         ) is not None:
             subtitle_path = self._export_srt_for_subtitle_edit()
             if subtitle_path is None:
+                return
+            candidates = [subtitle_path]
+        if published is not None and subtitle_path:
+            current = next((p for p in candidates if p in published and _file_stamp(p) == published[p]), None)
+            if current is not None:
+                subtitle_path = current
+            elif not messagebox.askyesno(
+                _("Open in Subtitle Edit"),
+                _("Some files were not updated") + "\n\n" + os.path.basename(subtitle_path)
+                + "\n" + _("Open in Subtitle Edit") + "?",
+                parent=self, default="no",
+            ):
                 return
         subtitle_edit_ui.open_in_subtitle_edit(self, config, subtitle_path)
 
@@ -2629,6 +2645,8 @@ class TranscriptViewer(tk.Toplevel):
         # It matches the saved JSON, so the next Save keeps it in step.
         self._wait_for_subtitle_files()  # the open-time scan must not overwrite this entry
         self._synced_siblings[path] = written_stamp
+        if self._saved_exports is not None:
+            self._saved_exports[path] = written_stamp
         self._sibling_plan[path] = ("srt", "")
         self._sibling_unchecked.discard(path)
         notify(self, _("Wrote {name} for Subtitle Edit.", name=os.path.basename(path)), "info")
@@ -2882,7 +2900,8 @@ class TranscriptViewer(tk.Toplevel):
         A newer Save replaces one still waiting (only the last text matters); the worker
         reports when it is done (``_poll_exports``) and the window shows a busy cursor.
         """
-        if not viewer_exports.exports_exist(self.json_path):
+        if not viewer_exports.exports_exist(self.json_path) and not self.__dict__.get("_export_running"):
+            self._saved_exports = {}
             return
         self._start_scan()
         names = [p for p, _f in viewer_exports.sibling_files(self.json_path)]
@@ -2894,6 +2913,7 @@ class TranscriptViewer(tk.Toplevel):
             # The running pass holds its set's bound discard callback. Give
             # a newer revision its own set so old progress cannot consume it.
             self._export_remaining = set(names)
+            self._saved_exports = {}
             self._export_pending = saved_json_text
             self._export_fast_done.clear()
             start = not self._export_running
@@ -2937,11 +2957,12 @@ class TranscriptViewer(tk.Toplevel):
                         _EXPORTING.remove(self)  # nothing left to wait for at exit
                     return True
                 progress = self._export_remaining.discard
+                published = getattr(self, "_saved_exports", None)
             try:
                 self._scan_fast_done.wait()
                 segments = viewer_exports.segments_from_json(text)
                 scan = viewer_exports.ScanResult(
-                    self._synced_siblings, self._sibling_plan, self._sibling_unchecked
+                    self._synced_siblings, self._sibling_plan, self._sibling_unchecked, published
                 )
                 with viewer_exports.responsive_threads():
                     report = viewer_exports.update_exports(
@@ -3008,11 +3029,10 @@ class TranscriptViewer(tk.Toplevel):
     def _wait_for_scan(self) -> None:
         self._scan_done.wait()
 
-    def _wait_for_subtitle_files(self, timeout: float = 60.0) -> None:
+    def _wait_for_subtitle_files(self, timeout: float = 60.0) -> bool:
         """Wait until the quick exports (subtitles included) of the last Save are written."""
         self._start_scan()
-        self._scan_fast_done.wait(timeout)
-        self._export_fast_done.wait(timeout)
+        return self._scan_fast_done.wait(timeout) and self._export_fast_done.wait(timeout)
 
     def _copy_to_clipboard(self, text: str) -> None:
         try:

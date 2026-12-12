@@ -128,3 +128,91 @@ def test_fillers_apply_to_untagged_and_same_language_cues(viewer, monkeypatch, t
     monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: True)
     viewer._remove_fillers()
     assert [cue["text"] for cue in viewer.segments] == ["welcome back.", "Er kommt um acht Uhr."]
+
+
+def test_save_then_open_subtitle_edit_does_not_send_the_stale_srt(viewer, monkeypatch):
+    path = Path(viewer.json_path)
+    srt = path.with_suffix(".srt")
+    external = srt.read_bytes().replace(b"welcome back", b"good morning everyone")
+    srt.write_bytes(external)
+    viewer._apply_cue_text(0, "Good afternoon.", "Edit cue")
+    opened = []
+    warnings = []
+    def notice(parent, msg, kind):
+        if kind == "warning":
+            warnings.append(msg)
+
+    monkeypatch.setattr(tv, "notify", notice)
+    monkeypatch.setattr(tv, "show_error", lambda *a, **kw: warnings.append(a))
+    monkeypatch.setattr(tv.messagebox, "showwarning", lambda *a, **kw: warnings.append(a))
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: warnings.append(a) or False)
+    monkeypatch.setattr(tv.messagebox, "askyesnocancel", lambda *a, **kw: True)
+    monkeypatch.setattr(tv.subtitle_edit_ui, "open_in_subtitle_edit",
+                        lambda parent, config, name: opened.append(Path(name).read_bytes()))
+    viewer._open_in_subtitle_edit()
+    assert viewer._export_idle.wait(5)
+    assert srt.read_bytes() == external
+    assert b"Good afternoon." in path.read_bytes()
+    assert b"Good afternoon." in path.with_suffix(".vtt").read_bytes()
+    assert opened or warnings
+    assert all(b"Good afternoon." in content for content in opened), opened
+    assert opened == [path.with_suffix(".vtt").read_bytes()]
+
+
+def test_open_waits_for_a_separate_save_and_rechecks_the_file(viewer, monkeypatch):
+    path = Path(viewer.json_path)
+    entered, release = threading.Event(), threading.Event()
+    render = viewer_exports.render_bytes
+    opened = []
+
+    def pause(fmt, cues, audio):
+        if fmt == "vtt":
+            entered.set()
+            assert release.wait(5)
+        return render(fmt, cues, audio)
+
+    wait = viewer._wait_for_subtitle_files
+
+    def finish_save():
+        release.set()
+        assert wait(5)
+        path.with_suffix(".srt").write_bytes(b"Another edit")
+        return True
+
+    monkeypatch.setattr(viewer_exports, "render_bytes", pause)
+    monkeypatch.setattr(viewer, "_wait_for_subtitle_files", finish_save)
+    monkeypatch.setattr(tv.subtitle_edit_ui, "open_in_subtitle_edit",
+                        lambda parent, config, name: opened.append(Path(name)))
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: False)
+    viewer._apply_cue_text(0, "Updated.", "Edit cue")
+    viewer._save_changes()
+    try:
+        assert entered.wait(5)
+        viewer._open_in_subtitle_edit()
+    finally:
+        release.set()
+    assert opened == [path.with_suffix(".vtt")]
+    assert b"Updated." in opened[0].read_bytes()
+
+
+def test_failed_second_export_needs_consent_to_open_the_previous_version(viewer, monkeypatch):
+    opened, prompts = [], []
+    monkeypatch.setattr(tv.subtitle_edit_ui, "open_in_subtitle_edit",
+                        lambda parent, config, name: opened.append(Path(name).read_bytes()))
+    viewer._apply_cue_text(0, "First version.", "Edit cue")
+    viewer._save_changes()
+    assert viewer._export_idle.wait(5)
+
+    def fail(*args):
+        raise OSError("Disk full")
+
+    monkeypatch.setattr(viewer_exports, "render_bytes", fail)
+    viewer._apply_cue_text(0, "Second version.", "Edit cue")
+    viewer._save_changes()
+    assert viewer._export_idle.wait(5)
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: prompts.append(kw) or False)
+    viewer._open_in_subtitle_edit()
+    assert not opened and prompts[0]["default"] == "no"
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: True)
+    viewer._open_in_subtitle_edit()
+    assert b"First version." in opened[0]
