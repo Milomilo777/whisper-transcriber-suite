@@ -7184,9 +7184,8 @@ class App(tk.Tk):
     def _server_model_agreed(self) -> bool:
         """True when the server may start: the model is on disk, or the user agreed to download it.
 
-        The server loads the model on its start thread and would otherwise download the default
-        model (about 3 GB) silently. Here the same question and download dialog as for a
-        transcription run first; the dialog checks the free disk space before it downloads.
+        The GUI handles downloads here using the transcription dialog and its
+        disk space check. The server thread only loads installed Whisper models.
         """
         if self._model_bytes_present():
             return True
@@ -7197,7 +7196,7 @@ class App(tk.Tk):
             self.log("The server was not started: the Whisper model is required.")
             return False
         # download_model_now, not ensure_model_with_modal: that one returns at once when ANY model
-        # was loaded, and the start thread would then download the configured one silently.
+        # was loaded, even if the currently selected one is missing.
         if not self.download_model_now():
             self.log("The server was not started: the Whisper model is not ready.")
             return False
@@ -7228,7 +7227,9 @@ class App(tk.Tk):
             try:
                 from core.server import HOST_LAN, HOST_LOOPBACK, ServerHandle
                 host = HOST_LAN if share_lan else HOST_LOOPBACK
-                handle = ServerHandle()
+                # The GUI already handled downloads with consent. The saved
+                # model may have changed in another window since that check.
+                handle = ServerHandle(allow_model_download=False)
                 # Register the handle BEFORE start(). start() can block on a
                 # model load ("Starting…"); if the user quits during that
                 # window, _shutdown_server_on_exit must already see the handle

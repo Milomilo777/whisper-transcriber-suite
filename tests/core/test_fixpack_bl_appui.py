@@ -136,7 +136,8 @@ def _make_fake_core_server(recorder):
     mod.HOST_LOOPBACK = "127.0.0.1"
 
     class _Handle:
-        def __init__(self):
+        def __init__(self, *, allow_model_download=True):
+            recorder["allow_model_download"] = allow_model_download
             self.port = 0
 
         def start(self, host, port, token, *, max_upload_mb=512,  # noqa: ARG002
@@ -225,6 +226,7 @@ def test_start_server_keeps_valid_port(App, monkeypatch):
     a = _server_app(App, typed_port=8080)
     _run_start_sync(App, monkeypatch, a)
     assert rec["port"] == 8080
+    assert rec["allow_model_download"] is False
 
 
 @pytest.mark.parametrize("typed,expected", [("", 8000), (0, 8000), (65536, 8000), (9000, 9000)])

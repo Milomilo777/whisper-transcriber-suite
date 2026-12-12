@@ -408,17 +408,29 @@ def _download_url(url: str, dest_dir: str,
     return candidates[0]
 
 
-def _ensure_model_loaded() -> None:
+def _ensure_model_loaded(*, allow_download: bool = True) -> None:
     """Make sure the model is present + loaded before serving.
 
-    Downloads it on first run (same path the GUI uses) then loads it into
-    the module-global so the first job doesn't pay the cold-load cost.
+    The CLI can download on first run. The GUI already offered its download
+    dialog and must not start a second transfer on this thread.
     """
     from core import transcriber as _trans
     from core.config import load_config
     from core.model_manager import ensure_model
 
     cfg = load_config()
+    if not allow_download:
+        from core.hub import model_weights_present
+
+        backend = str(cfg.get("transcribe_backend") or "faster_whisper").strip().lower()
+        if backend == "mlx_whisper":
+            from core.backends.mlx_whisper_be import model_present
+
+            missing = not model_present(cfg)
+        else:
+            missing = backend == "faster_whisper" and not model_weights_present(cfg.get("model_path"))
+        if missing:
+            raise RuntimeError("Install the selected model in Advanced settings before starting web access.")
     _trans.config.update(cfg)
     # Like stdio, discard cached weights (including the language slot) before
     # loading a new selection. Updating config alone leaves the old device.
@@ -426,11 +438,12 @@ def _ensure_model_loaded() -> None:
     _trans.release_default_model()
     _trans.release_alternate_backend()
     _trans.device, _trans.compute_type = _trans.detect_device()
-    try:
-        ensure_model(cfg, status_cb=lambda m: logger.info("server: %s", m))
-    except Exception as e:  # noqa: BLE001
-        logger.warning("server: ensure_model failed (%s); "
-                       "the first job may need to download it", e)
+    if allow_download:
+        try:
+            ensure_model(cfg, status_cb=lambda m: logger.info("server: %s", m))
+        except Exception as e:  # noqa: BLE001
+            logger.warning("server: ensure_model failed (%s); "
+                           "the first job may need to download it", e)
     if not _trans.load_existing_model(lambda m: logger.info("server: %s", m)):
         err = _trans.get_model_error() or "unknown error"
         logger.warning("server: model not loaded yet (%s); "
@@ -548,12 +561,14 @@ class ServerHandle:
         transcribe_fn: TranscribeFnT | None = None,
         download_fn: DownloadFnT | None = None,
         load_model: bool = True,
+        allow_model_download: bool = True,
     ) -> None:
         # The real engine by default; tests inject a fake that just writes
         # dummy output files so no model ever loads.
         self._transcribe_fn = transcribe_fn or _real_transcribe
         self._download_fn = download_fn if download_fn is not None else _download_url
         self._load_model = load_model
+        self._allow_model_download = allow_model_download
         self._lock = threading.Lock()
         # Signalled when a start() finishes, so a concurrent start() can wait
         # for it without holding the lock through the model load.
@@ -655,7 +670,10 @@ class ServerHandle:
                 if not _ENGINE_LOCK.acquire(blocking=False):
                     raise RuntimeError("The transcription engine is still busy. Try again shortly.")
                 try:
-                    _ensure_model_loaded()
+                    if self._allow_model_download:
+                        _ensure_model_loaded()
+                    else:
+                        _ensure_model_loaded(allow_download=False)
                 finally:
                     _ENGINE_LOCK.release()
             with self._lock:

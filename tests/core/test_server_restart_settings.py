@@ -57,3 +57,36 @@ def test_restart_cannot_reload_during_a_draining_job(monkeypatch):
     run.assert_called_once()
     loader.assert_not_called()
     assert not handle.is_running()
+
+
+@pytest.mark.parametrize("installed", [False, True])
+@pytest.mark.parametrize("backend", ["faster_whisper", "mlx_whisper"])
+def test_desktop_start_cannot_fetch_a_new_model_after_the_dialog(monkeypatch, tmp_path, installed, backend):
+    from core import config, model_manager, server, transcriber
+    from core.backends import mlx_whisper_be
+
+    folder = tmp_path / "new-choice"
+    folder.mkdir()
+    if installed:
+        (folder / "model.bin").write_bytes(b"installed")
+    saved = {"device": "cpu", "model_path": str(folder), "transcribe_backend": backend}
+    monkeypatch.setattr(mlx_whisper_be, "model_present", lambda cfg: installed)
+    monkeypatch.setattr(config, "load_config", lambda: dict(saved))
+    monkeypatch.setattr(transcriber, "config", {})
+    monkeypatch.setattr(transcriber, "device", "cpu")
+    monkeypatch.setattr(transcriber, "compute_type", "int8")
+    for name in ("release_language_model", "release_default_model", "release_alternate_backend"):
+        monkeypatch.setattr(transcriber, name, Mock())
+    fetch_model = Mock()
+    monkeypatch.setattr(model_manager, "ensure_model", fetch_model)
+    load = Mock(return_value=True)
+    monkeypatch.setattr(transcriber, "load_existing_model", load)
+    # Stop at manager creation. An installed choice may start, a missing one
+    # must fail before queue creation, and neither may launch another download.
+    manager = Mock(side_effect=RuntimeError("ready to serve"))
+    monkeypatch.setattr(server, "JobManager", manager)
+    handle = server.ServerHandle(allow_model_download=False)
+    with pytest.raises(RuntimeError, match="ready to serve" if installed else "Install"):
+        handle.start(auto_port=False)
+    fetch_model.assert_not_called()
+    assert load.call_count == manager.call_count == int(installed)
