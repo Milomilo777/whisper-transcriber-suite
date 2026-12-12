@@ -101,6 +101,21 @@ def test_load_more_uses_submitted_query(built):
     assert built.calls[-1] == ("en", "draft", "all", "", 1)
 
 
+def test_skips_queued_thumbnails_after_new_search(built, monkeypatch):
+    built.pump()
+    st = built.smtv_state
+    queued, fetched = [], []
+    monkeypatch.setattr(st._pool, "submit", queued.append)
+    monkeypatch.setattr(sb, "fetch_bytes", fetched.append)
+    st._load_thumb("old", st._cards[0]["thumb"])
+    st.new_search()
+    built.pump()
+    st._load_thumb("new", st._cards[0]["thumb"])
+    for work in queued:
+        work()
+    assert fetched == ["new"]
+
+
 def test_program_shortcut_and_language_drive_the_query(built):
     built.pump()
     st = built.smtv_state

@@ -678,7 +678,11 @@ class _TabState:
             label.configure(image=cached)
             return
 
+        generation = self._generation
+
         def work() -> None:
+            if generation != self._generation:
+                return
             try:
                 from core.integrations import smtv_browse as sb
                 from PIL import Image
