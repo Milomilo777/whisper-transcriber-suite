@@ -2412,6 +2412,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             fd, tmp_path = tempfile.mkstemp(prefix="upload-", suffix=".part")
         except OSError as e:
             logger.warning("server: could not create upload file: %s", e)
+            self._drain_for_reject()
             raise _UploadError(HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED) from e
         written = 0
         too_slow = False
