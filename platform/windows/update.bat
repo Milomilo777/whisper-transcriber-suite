@@ -118,7 +118,7 @@ REM Import the app rather than only trusting pip's exit code: a resolver
 REM conflict can install "successfully" and still leave a tree that cannot
 REM start. Better to fail here than on the user's next launch.
 echo [whisper] verifying the install...
-"%PY%" %PY_ARGS% -c "import core, sys; print('[whisper] core version', core.__version__); sys.exit(0)"
+"%PY%" %PY_ARGS% -c "import core, sys; from app import App; print('[whisper] core version', core.__version__); sys.exit(0)"
 if errorlevel 1 (
     echo [whisper] ERROR: the app does not import after the update.
     echo           Fix the errors above before launching.

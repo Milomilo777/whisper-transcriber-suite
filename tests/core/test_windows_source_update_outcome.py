@@ -31,15 +31,13 @@ def test_failed_pull_is_not_a_successful_update(tmp_path):
 def test_broken_gui_import_fails_verification(tmp_path):
     source, _, _, env = _layout(tmp_path, "no-tk")
     app = source / "app"
-    app.mkdir()
-    # The real package delays GUI imports until the entry point is used.
-    package = Path(__file__).resolve().parents[2] / "app/__init__.py"
-    (app / "__init__.py").write_bytes(package.read_bytes())
+    # The shared fixture includes the real lazy package entry point.
     (app / "app.py").write_text("import tkinter\nclass App: pass\n", encoding="utf-8")
     (source / "tkinter.py").write_text(
         'raise ModuleNotFoundError("Tk is missing")\n', encoding="utf-8",
     )
     result = _run(source, update_command(source, sys_platform="win32"), env)
     assert (source / "pip-calls.jsonl").is_file()
+    assert b"Tk is missing" in result.stderr
     assert result.returncode == 1, result.stdout
     assert b"update complete" not in result.stdout

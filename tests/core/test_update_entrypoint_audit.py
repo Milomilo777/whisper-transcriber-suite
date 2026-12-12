@@ -64,6 +64,9 @@ def _layout(tmp_path, name, *, project=True, mutation=None):
         text = text.replace(old, '"%PY%" ' + suffix, 1)
     script.write_text(text)
     (source / 'gui.py').write_text('')
+    (source / 'app').mkdir()
+    (source / 'app/__init__.py').write_bytes((ROOT / 'app/__init__.py').read_bytes())
+    (source / 'app/app.py').write_text('class App: pass\n')
     (source / 'requirements.txt').write_text('')
     (source / 'core').mkdir()
     (source / 'core/__init__.py').write_text(
