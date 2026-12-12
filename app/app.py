@@ -268,12 +268,27 @@ def _set_enabled(button: "ttk.Button", enabled: bool) -> None:
 
 
 def _migrate_recent_dismissals(config: dict[str, Any], history: HistoryDB) -> None:
-    """Bound older path-only dismissals before this session adds any jobs."""
-    if not config.get("recent_files_dismissed") or "recent_files_dismissed_through" in config:
+    """Bound legacy clears and retire stale ones before this session adds jobs."""
+    if not config.get("recent_files_dismissed"):
         return
     try:
-        rows = history.list_transcriptions(limit=1)
-        config["recent_files_dismissed_through"] = rows[0]["id"] if rows else 0
+        rows = history.list_transcriptions(limit=10)
+        latest = rows[0]["id"] if rows else 0
+        through = config.get("recent_files_dismissed_through")
+        if type(through) is int:
+            # IDs are monotonic until History is rebuilt. A new database
+            # can already contain a CLI job with the same ID at startup.
+            anchor = next((row for row in rows if row["id"] == through), None)
+            if latest >= through and (
+                anchor is None or anchor.get("started_at") == config.get("recent_files_dismissed_started")
+            ):
+                return
+            config["recent_files_dismissed"] = []
+            config.pop("recent_files_dismissed_through", None)
+            config.pop("recent_files_dismissed_started", None)
+        else:
+            config["recent_files_dismissed_through"] = latest
+            config["recent_files_dismissed_started"] = rows[0].get("started_at") if rows else None
         save_config(config)
     except Exception:
         logger.warning("Could not update recent file preferences", exc_info=True)
@@ -2404,6 +2419,7 @@ class App(tk.Tk):
                 rows = []
             if rows and isinstance(rows[0], dict) and type(rows[0].get("id")) is int:
                 self.app_config["recent_files_dismissed_through"] = rows[0]["id"]
+                self.app_config["recent_files_dismissed_started"] = rows[0].get("started_at")
             for row in rows:
                 p = row.get("file_path") if isinstance(row, dict) else None
                 if isinstance(p, str) and p:
