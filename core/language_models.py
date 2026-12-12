@@ -310,7 +310,11 @@ def installed_here(row: LanguageModel, cfg: dict[str, Any] | None = None) -> boo
         # A download still running (or cut off) parks its files as blobs/<hash>.incomplete.
         if any((snapshot.parent.parent / "blobs").glob("*.incomplete")):
             return False
-        return any(snapshot.glob("*.safetensors")) or any(snapshot.glob("*.bin"))
+        return any(
+            path.is_file() and path.stat().st_size > 0
+            for pattern in ("*.safetensors", "*.bin")
+            for path in snapshot.glob(pattern)
+        )
     except Exception:  # noqa: BLE001 - a probe must never break a request
         return False
 

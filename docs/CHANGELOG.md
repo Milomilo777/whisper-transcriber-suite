@@ -61,6 +61,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - View, export and burn actions no longer substitute an older transcript when a rerun lacks the requested file.
 - Transcribing a short clip no longer hides saved progress for the full recording after a restart.
 - A stopped transcription can no longer show another window's short clip as the finished recording.
+- Keep web jobs on the general model when cached Persian weights are empty.
 - Follow the new model folder after Switch back while preserving custom locations.
 - Prevent Switch back from loading Japanese-only weights under a multilingual model name.
 - Stop reporting an installed model if its weights disappear during a failed repair.

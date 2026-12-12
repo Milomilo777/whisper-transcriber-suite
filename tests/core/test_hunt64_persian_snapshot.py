@@ -10,12 +10,13 @@ from core.backends import nvidia_asr
 
 
 @pytest.mark.parametrize("kind", ["empty", "directory"])
-def test_persian_route_requires_real_weights(tmp_path, monkeypatch, kind):
+@pytest.mark.parametrize("name", ["model.safetensors", "pytorch_model.bin"])
+def test_persian_route_requires_real_weights(tmp_path, monkeypatch, kind, name):
     snapshot = tmp_path / "snapshots" / "revision"
     snapshot.mkdir(parents=True)
     config = snapshot / "config.json"
     config.write_bytes(b"{}")
-    weights = snapshot / "model.safetensors"
+    weights = snapshot / name
     if kind == "empty":
         weights.touch()
     else:
