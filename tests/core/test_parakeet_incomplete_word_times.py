@@ -12,6 +12,26 @@ from core.convert import parse_to_segments
 from tests.core.test_transcription_endpoint_bounds import endpoint_case, output_task
 
 
+def test_a_contraction_split_between_records_keeps_its_clocks():
+    result = {"text": "I can't hear", "chunks": [
+        {"text": word, "timestamp": (i, i + 1)}
+        for i, word in enumerate(["I", "can", "'t", "hear"])]}
+    assert len(nvidia_asr._word_segments(result, 4)[0]["words"]) == 4
+
+
+def test_missing_word_record_keeps_the_complete_parakeet_sentence():
+    chunks = [{"text": " Do", "timestamp": (0, .3)},
+              {"text": " proceed", "timestamp": (.8, 1.5)}]
+    result = {"text": "Do not proceed", "chunks": chunks}
+    assert nvidia_asr._word_segments(result, 2) == [
+        {"start": 0, "end": 2, "text": "Do not proceed", "words": []}]
+    chunks.insert(1, {"text": " not", "timestamp": (.3, .7)})
+    assert len(nvidia_asr._word_segments(result, 2)[0]["words"]) == 3
+    # A shorter summary is no reason to discard words the model did time.
+    result["text"] = "Do proceed"
+    assert nvidia_asr._word_segments(result, 2)[0]["text"] == "Do not proceed"
+
+
 @pytest.mark.parametrize("timed_prefix", [True, False])
 def test_unfinished_word_clock_does_not_erase_decoded_text(endpoint_case, monkeypatch, timed_prefix):
     chunks = [{"text": " Do", "timestamp": (0.0, 0.4)}] if timed_prefix else []

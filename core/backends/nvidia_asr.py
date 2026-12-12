@@ -53,7 +53,7 @@ from typing import Any, Callable, Iterator, cast
 from .._liveness_tick import liveness_tick
 from ..config import load_config
 from ..paths import audio_input_guard
-from .base import Backend, LanguageInfo, PartialResultError
+from .base import Backend, LanguageInfo, PartialResultError, timed_words_omit_text
 from .cloud_stt import offset_segments, plan_chunks
 
 logger = logging.getLogger(__name__)
@@ -186,9 +186,11 @@ def _word_times(chunk: dict[str, Any]) -> tuple[float, float] | None:
 def _word_segments(result: dict[str, Any], duration: float) -> list[dict[str, Any]]:
     """Keep a piece intact if grouping timed words would omit speech."""
     chunks = [c for c in result["chunks"] if isinstance(c, dict) and _clean_word(c.get("text"))]
-    if chunks and all(_word_times(c) is not None for c in chunks):
+    text = _clean_word(result.get("text"))
+    if (chunks and all(_word_times(c) is not None for c in chunks)
+            and not timed_words_omit_text(text, (_clean_word(c["text"]) for c in chunks))):
         return chunks_to_segments(chunks)
-    text = _clean_word(result.get("text")) or " ".join(_clean_word(c["text"]) for c in chunks)
+    text = text or " ".join(_clean_word(c["text"]) for c in chunks)
     if text:
         logger.warning("Parakeet returned incomplete word timings. Using the decoded audio bounds.")
     return text_to_segment(text, 0.0, duration)
