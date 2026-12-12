@@ -305,6 +305,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Avoid starting a cloud request after Stop during audio preparation.
 - Keep model files restored from backup while a download is running.
 - Stop cloud transcription and keep earlier text if the recording changes between chunks.
+- Keep the chosen model and its folder if the model disappears from the catalog.
 - Avoid interrupting a transcription for a hardware preference that the current device override prevents.
 - Save the selected engine, prompt and other Advanced edits with Download now.
 - Use the model selected with Download now for the next transcription instead of reusing the previous model.

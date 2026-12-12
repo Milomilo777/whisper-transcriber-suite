@@ -1116,7 +1116,7 @@ class AdvancedDialog(tk.Toplevel):
         self._model_slug_to_label = {slug: lbl for slug, lbl in labeled}
         self._model_label_to_slug = {lbl: slug for slug, lbl in labeled}
         current_label = self._model_slug_to_label.get(
-            self._whisper_model.get(), labeled[0][1]
+            self._whisper_model.get(), self._whisper_model.get()
         )
         self._model_display = tk.StringVar(value=current_label)
         self._model_combo = ttk.Combobox(
@@ -2261,9 +2261,9 @@ class AdvancedDialog(tk.Toplevel):
         Reads the catalog entry for whichever slug the combobox currently
         shows and displays its label, description, and approximate size.
         """
-        slug = self._model_label_to_slug.get(
-            self._model_display.get() or "", DEFAULT_MODEL_SLUG
-        )
+        slug = self._model_label_to_slug.get(self._model_display.get())
+        if not slug:
+            return
         info = catalog_entry_info(self.app.app_config, slug)
         if info is None:
             return
@@ -2329,7 +2329,7 @@ class AdvancedDialog(tk.Toplevel):
         if combo is None:
             return
         current_slug = self._model_label_to_slug.get(
-            self._model_display.get() or "", DEFAULT_MODEL_SLUG
+            self._model_display.get(), self._model_display.get()
         )
         labeled = [
             (slug, _model_choice_label(base, self._model_downloaded(slug)))
@@ -2339,7 +2339,7 @@ class AdvancedDialog(tk.Toplevel):
         self._model_label_to_slug = {lbl: slug for slug, lbl in labeled}
         combo["values"] = [lbl for _slug, lbl in labeled]
         self._model_display.set(
-            self._model_slug_to_label.get(current_slug, labeled[0][1] if labeled else "")
+            self._model_slug_to_label.get(current_slug, current_slug)
         )
 
     def _change_model_folder(self) -> None:
@@ -2384,9 +2384,9 @@ class AdvancedDialog(tk.Toplevel):
     def _download_selected_model(self) -> None:
         """Download / install the model chosen in the picker, on demand —
         instead of waiting for the first transcription to trigger it."""
-        slug = self._model_label_to_slug.get(
-            self._model_display.get() or "", DEFAULT_MODEL_SLUG
-        )
+        slug = self._model_label_to_slug.get(self._model_display.get())
+        if not slug:
+            return
         entry = catalog_resolve_entry(self.app.app_config, slug)
         if entry is None:
             return
@@ -2494,7 +2494,7 @@ class AdvancedDialog(tk.Toplevel):
         # model_path to "" forces _apply_runtime_fallbacks to point
         # at the right cache folder for the new model.
         chosen_label = self._model_display.get() or ""
-        new_slug = self._model_label_to_slug.get(chosen_label, DEFAULT_MODEL_SLUG)
+        new_slug = self._model_label_to_slug.get(chosen_label)
         _model_changed = False
         if new_slug and (download or new_slug != cfg.get("whisper_model")):
             entry = catalog_resolve_entry(cfg, new_slug)
