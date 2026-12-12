@@ -2521,6 +2521,9 @@ class TranscriptViewer(tk.Toplevel):
                     "transcript segments — pick the .json next to your "
                     "audio/video."
                 ))
+            # Display only cues, but keep other array entries in their original
+            # slots so that saving a correction cannot silently delete them.
+            self._non_cues = {i: item for i, item in enumerate(payload) if not isinstance(item, dict)}
             self.segments = segments
         except Exception as e:  # noqa: BLE001
             messagebox.showerror(
@@ -3118,6 +3121,18 @@ class TranscriptViewer(tk.Toplevel):
             payload_s = json_writer.write(
                 self.segments, audio_path=self.media_path or "", preserve_metadata=True,
             )
+            non_cues = getattr(self, "_non_cues", None)
+            if non_cues:
+                cues = json.loads(payload_s)
+                restored = []
+                pos = 0
+                for slot, item in non_cues.items():
+                    count = max(0, slot - len(restored))
+                    restored.extend(cues[pos:pos + count])
+                    pos += count
+                    restored.append(item)
+                restored.extend(cues[pos:])
+                payload_s = json.dumps(restored, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
             written_stamp = _write_text_atomically(
                 self.json_path, payload_s, expect_stamp=disk_stamp, check_missing=True,
             )
