@@ -11,6 +11,14 @@ def reading(start, end):
     return [segment(start, end, "one two three four five six seven eight")]
 
 
+@pytest.mark.parametrize("reading", ["music " * 6, "thank you. " * 3, "here we go! " * 3])
+def test_a_loop_inside_one_cue_cannot_replace_the_original(reading):
+    old = [segment(0, 20, "Do not sign")]
+    result, report = cr.rescue(old, 20, lambda a, b: [(0, 10)], lambda a, b: [segment(a, b, reading)])
+    assert result == old and report.kept
+    assert cr.accept(old, [segment(0, 10, "go go go and get help")])[0]
+
+
 def test_silent_gaps_cannot_starve_a_later_collapsed_window():
     normal = [segment(20 + i * 21, 21 + i * 21, "normal words") for i in range(21)]
     end = normal[-1]["end"]

@@ -168,6 +168,12 @@ def is_loop(segments: list[dict[str, Any]]) -> bool:
     """True when the new text is mostly one line said again and again (an invented-text loop)."""
     keys = [tuple(repeat_words(str(s.get("text") or ""))) for s in segments]
     keys = [k for k in keys if k]
+    if len(keys) == 1:
+        # A decoder can put every copy in one cue. Require the entire
+        # reading to repeat, so a stutter inside a sentence is harmless.
+        words = keys[0]
+        return any(len(words) >= 3 * n and words == words[:n] * (len(words) // n)
+                   for n in (1, 2, 3))
     if len(keys) < 3:
         return False
     most = max(keys.count(k) for k in set(keys))
