@@ -1173,6 +1173,7 @@ class _CueTranslations(list[str]):
     """Preserve the cause of gaps across later calls and file delivery."""
 
     shortened_count = 0
+    offline_count = 0
 
 
 def _translate_segments(
@@ -1215,6 +1216,8 @@ def _translate_segments(
                 out.append("")
             elif stopped:
                 out.append("")  # No more calls this pass.
+                if out.offline_count:
+                    out.offline_count += 1
                 if failed is not None:
                     failed.append(i)
             else:
@@ -1229,6 +1232,8 @@ def _translate_segments(
                     refused = isinstance(e.__cause__, offline.OfflineModeError)
                     if refused and not any(out):
                         raise
+                    if refused:
+                        out.offline_count = 1
                     if refused or isinstance(e, RemoteLLMRateLimitError):
                         stopped = True
                         logger.warning(

@@ -22,6 +22,7 @@ def test_offline_after_translation_marks_remaining_nonempty_cues(monkeypatch):
     )
     assert result == ["First", "", "", ""]
     assert failed == [1, 3]
+    assert result.offline_count == 2
     assert next(replies) == "unexpected"
 
 
@@ -49,13 +50,16 @@ def test_going_offline_preserves_completed_bilingual_prefix(tmp_path, monkeypatc
     monkeypatch.setattr(llm.offline, "is_offline", lambda *args: bool(calls))
     monkeypatch.setattr(_threads, "safe_thread", lambda target, **kw: target())
     monkeypatch.setattr(tv.messagebox, "askyesno", lambda *args, **kw: True)
-    for method in ("showinfo", "showwarning"):
-        monkeypatch.setattr(tv.messagebox, method, lambda *args, **kw: None)
+    warnings = []
+    monkeypatch.setattr(tv.messagebox, "showinfo", lambda *args, **kw: None)
+    monkeypatch.setattr(tv.messagebox, "showwarning", lambda title, text, **kw: warnings.append(text))
     monkeypatch.setattr(tv, "show_error", lambda *args, **kw: None)
 
     tv.TranscriptViewer._run_bilingual_translate(state)
 
     assert len(calls) == 1
+    assert len(warnings) == 1 and "Offline mode is on" in warnings[0]
+    assert "kept refusing" not in warnings[0]
     copies = [p.read_text(encoding="utf-8") for p in tmp_path.glob("*.srt")]
     for archive in (tmp_path / "translation-recovery").glob("*.zip"):
         with zipfile.ZipFile(archive) as saved:

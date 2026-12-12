@@ -2371,7 +2371,9 @@ class TranscriptViewer(tk.Toplevel):
             notices = [summary]
             if translations.shortened_count:
                 notices.append(f"{translations.shortened_count} " + _("(Shortened to fit the AI provider's size limit.)"))
-            other = missing - translations.shortened_count
+            if translations.offline_count:
+                notices.append(f"{translations.offline_count} — " + _("Offline mode is on"))
+            other = missing - translations.shortened_count - translations.offline_count
             if other > 0:
                 notices.append(ngettext(
                     "{n} segment(s) could not be translated "
