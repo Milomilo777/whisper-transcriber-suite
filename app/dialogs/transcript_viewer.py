@@ -144,6 +144,11 @@ def _seg_text(seg: dict[str, Any], key: str = "text") -> str:
     return ""
 
 
+def _cue_row_text(text: str) -> str:
+    """One displayed space per line break, including in pasted search text."""
+    return text.strip().replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+
+
 def _seg_words(seg: dict[str, Any]) -> list[Any]:
     """``seg["words"]`` when it is a list, else an empty list."""
     words = seg.get("words")
@@ -2401,14 +2406,14 @@ class TranscriptViewer(tk.Toplevel):
     def _populate_listbox(self) -> None:
         self.tree.delete(*self.tree.get_children())
         self.filtered_indices = []
-        query = (self.search_var.get() if hasattr(self, "search_var") else "").strip()
+        query = _cue_row_text(self.search_var.get() if hasattr(self, "search_var") else "")
         active_idx = self._active_segment_idx
         for idx, seg in enumerate(self.segments):
-            text = _seg_text(seg).strip()
+            row_text = _cue_row_text(_seg_text(seg))
             speaker = _seg_text(seg, "speaker").strip()
             # Folded like the global search: a half-space, Arabic kaf/yeh,
             # vowel marks, digit styles and case do not hide a match.
-            if query and not (folded_contains(text, query) or folded_contains(speaker, query)):
+            if query and not (folded_contains(row_text, query) or folded_contains(speaker, query)):
                 continue
             self.filtered_indices.append(idx)
             # Confidence colour, suspect / timing backgrounds and the script
@@ -2423,8 +2428,7 @@ class TranscriptViewer(tk.Toplevel):
                 "",
                 "end",
                 iid=str(idx),
-                values=(_fmt_hms(_seg_float(seg, "start")), speaker,
-                        text.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")),
+                values=(_fmt_hms(_seg_float(seg, "start")), speaker, row_text),
                 tags=tags,
             )
         self._refresh_caption()
