@@ -242,6 +242,8 @@ function onMessage(event) {
 
 async function run() {
   if (!file || busy) return;
+  const selectedModel = model();
+  const language = langSel.value;
   busy = true;
   fileInput.disabled = true;
   runBtn.disabled = true;
@@ -272,8 +274,8 @@ async function run() {
   }
   statusLine.textContent = t('Preparing the speech model…');
   files.clear();
-  inBrowser = await modelCached(model());
-  worker.postMessage({ type: 'run', model: model(), language: langSel.value, audio }, [audio.buffer]);
+  inBrowser = await modelCached(selectedModel);
+  worker.postMessage({ type: 'run', model: selectedModel, language, audio }, [audio.buffer]);
 }
 
 async function modelCached(m) {

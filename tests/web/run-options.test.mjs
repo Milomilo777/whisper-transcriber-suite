@@ -25,4 +25,8 @@ test('Transcribe binds the language and model before reading audio', async () =>
   await running;
   const command = page.workers[0].command;
   assert.deepEqual([command.model, command.language], ['small', 'english']);
+  page.workers[0].send({ type: 'done', text: 'One', chunks: [] });
+  await page.field('run').click();
+  const next = page.workers[0].command;
+  assert.deepEqual([next.model, next.language], ['large', 'french']);
 });
