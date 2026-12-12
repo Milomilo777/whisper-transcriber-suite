@@ -117,6 +117,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Finishing or resuming a transcription no longer erases newer progress saved by another worker on the same recording.
 - Successful runs now remove their own saved progress on drives that do not provide file IDs.
 - A switch from GPU to CPU now shows a warning even when the first CPU attempt fails before reporting progress.
+- Prefer the original automatic captions over translations when identifying the spoken language.
 - Retry saving the subtitled video link after a temporary History failure.
 - Give voice generation time to answer after the computer wakes from sleep.
 - Keep Live model loading timeouts accurate when the system clock changes.

@@ -516,9 +516,14 @@ class FormatService:
         app.current_video_title = payload.get("title", "")
         lang = payload.get("language") or ""
         if not lang:
-            # Same guard as caption_lang_map: anything but an object is no list of languages.
             auto_caps = payload.get("automatic_captions")
-            lang = next(iter(auto_caps), "") if isinstance(auto_caps, dict) else ""
+            if isinstance(auto_caps, dict):
+                codes = [c for c in auto_caps if isinstance(c, str) and c not in _NON_LANGUAGE_CAPTION_KEYS]
+                originals = [c.removesuffix("-orig") for c in codes if c.endswith("-orig")]
+                if originals:
+                    lang = originals[0] if len(originals) == 1 else ""
+                elif codes:
+                    lang = codes[0]
         app.current_video_language = lang
         app.current_video_caption_langs = caption_lang_map(payload)
 
