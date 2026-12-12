@@ -362,11 +362,23 @@ def _state_path() -> Path:
 def load_state() -> dict[str, Any]:
     """The recorded versions, or {} when missing or unreadable."""
     try:
+        return _read_state()
+    except OSError:
+        return {}
+
+
+def _read_state() -> dict[str, Any]:
+    """Only a missing file counts as empty when retiring or publishing copies."""
+    try:
         with open(_state_path(), encoding="utf-8") as f:
             data = json.load(f)
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return {}
-    return data if isinstance(data, dict) else {}
+    except ValueError as exc:
+        raise OSError("Invalid downloader state") from exc
+    if not isinstance(data, dict):
+        raise OSError("Invalid downloader state")
+    return data
 
 
 def _save_state(state: dict[str, Any]) -> None:
@@ -1262,23 +1274,28 @@ def _parse_time(value: object) -> datetime | None:
     return moment if moment.tzinfo is not None else None
 
 
-def _prune_onedirs(keep: str) -> None:
-    """Remove the installed folders other than ``keep`` once they are old
+def _prune_onedirs() -> dict[str, Any]:
+    """Remove the inactive installed folders once they are old
     enough. Call with the install lock held.
 
     A folder the install replaced is "retired" in ``state.json`` and stays for
     ``RETIRED_GRACE``, so a format lookup that started from it keeps its files.
     Any other stray folder (an interrupted install's ``.part``, a folder no
-    record names) goes when its own age passes the same grace, which also
-    protects the install itself if ``state.json`` is briefly unreadable.
+    record names) goes when its own age passes the same grace. Read the
+    current and retired names together or leave every folder alone.
     """
+    state = _read_state()
+    active = _installed_onedir(state)
+    if "onedir" in state and active is None:
+        raise OSError("Invalid installed downloader folder")
+    keep = active["dir"] if active else ""
     try:
         entries = list(cached_dir().iterdir())
     except OSError:
-        return
+        return state
     now = now_utc()
     retired: dict[str, Any] = {}
-    for rec in load_state().get("onedir_retired") or []:
+    for rec in state.get("onedir_retired") or []:
         if isinstance(rec, dict) and isinstance(rec.get("dir"), str):
             retired[rec["dir"]] = rec.get("at")
     for entry in entries:
@@ -1300,7 +1317,6 @@ def _prune_onedirs(keep: str) -> None:
     ]
     try:
         with _state_lock:
-            state = load_state()
             if (state.get("onedir_retired") or []) != remaining:
                 if remaining:
                     state["onedir_retired"] = remaining
@@ -1309,6 +1325,7 @@ def _prune_onedirs(keep: str) -> None:
                 _save_state(state)
     except OSError:
         logger.warning("Could not record the retired yt-dlp folders", exc_info=True)
+    return state
 
 
 def prune_old_installs() -> None:
@@ -1323,8 +1340,7 @@ def prune_old_installs() -> None:
     try:
         with _install_lock() as got:
             if got:
-                rec = _installed_onedir(load_state())
-                _prune_onedirs(rec["dir"] if rec else "")
+                _prune_onedirs()
     except OSError:
         logger.warning("Could not clean up the old yt-dlp folders", exc_info=True)
 
@@ -1376,8 +1392,7 @@ def _install_locked(
     switched = False
     try:
         tag, expected = _fetch_checksum(BOOTSTRAP_ASSET, deadline)
-        previous = _installed_onedir(load_state())
-        _prune_onedirs(previous["dir"] if previous else "")
+        previous = _installed_onedir(_prune_onedirs())
         installed_v: tuple[int, ...] = ()
         if previous is not None and (folder / previous["dir"] / ONEDIR_EXE).is_file():
             installed_v = version_of(str(folder / previous["dir"] / ONEDIR_EXE))
@@ -1440,7 +1455,6 @@ def _install_locked(
             raise _BootstrapFailed(
                 "The installed video downloader does not start, so it is not used.", completed=True,
             )
-        _prune_onedirs(final.name)
         log(f"Installed yt-dlp {version_label(after)} in {final}")
         return UpdateResult("updated", before=have, after=after, completed=True)
     except _BootstrapFailed as e:
