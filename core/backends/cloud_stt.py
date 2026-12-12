@@ -425,14 +425,22 @@ def _source_identity(path: str) -> tuple[int, ...] | None:
     return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
 
 
+@dataclass(frozen=True)
+class _CloudInput:
+    """Keep the encoder path paired with its identity from before client setup."""
+
+    path: str
+    identity: tuple[int, ...] | None
+
+
 @contextmanager
 def _cloud_input(
     path: str, duration: float, chunk_seconds: float, cancelled: Callable[[], bool] | None,
-) -> Iterator[str | None]:
+) -> Iterator[_CloudInput | None]:
     """Use one private copy for multiple encoder opens on drives without file IDs."""
     identity = _source_identity(path)
     if identity is None or identity[1] or 0 < duration <= chunk_seconds:
-        yield path
+        yield _CloudInput(path, identity)
         return
 
     import shutil
@@ -457,7 +465,7 @@ def _cloud_input(
             return
         if _source_identity(path) != identity:
             raise RuntimeError("The recording changed during transcription.")
-        yield snapshot
+        yield _CloudInput(snapshot, _source_identity(snapshot))
 
 
 def _encode_checked(
@@ -738,7 +746,7 @@ class CloudSttBackend(Backend):
             )
 
     def _run_chunks(
-        self, audio_path: str, prompt: str, language: str | None, want_words: bool,
+        self, source: _CloudInput, prompt: str, language: str | None, want_words: bool,
         duration: float, progress_cb: Callable[[int], None] | None,
         log_cb: Callable[[str], None] | None, cancelled: Callable[[], bool] | None,
         paused: Callable[[], bool] | None,
@@ -750,7 +758,7 @@ class CloudSttBackend(Backend):
         # ffprobe first; only if that still fails do we fall back to the
         # bounded unknown-length chunk plan (and stop early once we slice past
         # EOF). Mirrors google_cloud_stt._run_standard.
-        identity = _source_identity(audio_path)
+        audio_path, identity = source.path, source.identity
         effective_duration = duration
         if effective_duration <= 0 or not math.isfinite(effective_duration):
             try:

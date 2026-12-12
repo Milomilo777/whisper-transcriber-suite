@@ -108,3 +108,26 @@ def test_recording_on_drive_without_file_ids_is_staged_once(tmp_path, monkeypatc
     assert staged[0] == staged[1] != source
     assert not staged[0].exists()
     assert source.read_bytes() == b"other" * 20
+
+
+def test_google_checks_source_before_client_setup(tmp_path, monkeypatch):
+    source = tmp_path / "meeting.wav"
+    source.write_bytes(b"original")
+    sent = []
+
+    def encode(path, start, end):
+        chunk = tmp_path / "piece.flac"
+        chunk.write_bytes(Path(path).read_bytes())
+        return str(chunk)
+
+    backend = cloud_backend(monkeypatch, google, encode, sent.append)
+    build = backend._build_client
+
+    def replace_during_setup():
+        source.write_bytes(b"unrelated replacement")
+        return build()
+
+    monkeypatch.setattr(backend, "_build_client", replace_during_setup)
+    with pytest.raises(RuntimeError, match="recording changed"):
+        backend.transcribe_to_segments(str(source), duration=8)
+    assert not sent

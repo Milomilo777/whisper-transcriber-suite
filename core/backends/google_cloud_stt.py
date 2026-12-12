@@ -89,7 +89,7 @@ from .base import (
 # health check (ffprobe_is_usable) so a dead probe aborts the paid loop
 # instead of letting it fall back to its worst-case chunk plan.
 from .cloud_stt import (
-    _cloud_input, _encode_checked, _source_identity, ffprobe_is_usable, probe_flac_slice,
+    _CloudInput, _cloud_input, _encode_checked, _source_identity, ffprobe_is_usable, probe_flac_slice,
 )
 
 logger = logging.getLogger(__name__)
@@ -1334,7 +1334,7 @@ class GoogleCloudSttBackend(Backend):
 
     def _run_standard(
         self,
-        audio_path: str,
+        audio_path: str | _CloudInput,
         language_code: str,
         want_words: bool,
         duration: float,
@@ -1352,6 +1352,11 @@ class GoogleCloudSttBackend(Backend):
         (never the full file length, and never zero for audio already billed);
         ``self._last_was_cancelled`` records whether the user pressed Stop.
         """
+        if isinstance(audio_path, _CloudInput):
+            identity = audio_path.identity
+            audio_path = audio_path.path
+        else:
+            identity = _source_identity(audio_path)
         client = self._build_client()
         cloud_speech = self._cloud_speech_types()
         recognizer = recognizer_path(self._project_id, self._location)
@@ -1371,7 +1376,6 @@ class GoogleCloudSttBackend(Backend):
         # non-trivial file. Probe with the bundled ffprobe first; only if
         # that still fails do we fall back to the bounded unknown-length
         # chunk plan (and stop early once we slice past EOF).
-        identity = _source_identity(audio_path)
         effective_duration = duration
         if effective_duration <= 0 or not math.isfinite(effective_duration):
             try:
