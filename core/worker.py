@@ -1599,7 +1599,10 @@ def _main() -> int:
                 # cancelled task has saved its checkpoint; just exit.
                 _clear_parked_controls()
                 return 0
-            if isinstance(e, Exception) and task is not None and getattr(task, "cancelled", False):
+            # Output writers do not abort on Cancel. A storage failure must
+            # still reach the parent even if Cancel arrived during the save.
+            if (isinstance(e, Exception) and task is not None and getattr(task, "cancelled", False)
+                    and getattr(task, "_failure_site", "") != "worker.output"):
                 # A step that raised because the user cancelled (an ffmpeg or
                 # a backend stopped mid-run) is a cancel, not a failure: end
                 # it with the normal cooperative-cancel ``done`` so the parent

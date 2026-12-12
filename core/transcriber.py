@@ -1517,7 +1517,7 @@ def _note_no_speech(
         # An empty SRT is a valid zero-cue transcript. Write the selected
         # formats as usual so a missing file cannot masquerade as an export
         # failure; the visible no-speech notice explains the empty result.
-        log("No speech recognised in this file; saving outputs without speech.", log_cb)
+        log("No speech recognised in this file; saved outputs without speech.", log_cb)
 
 
 def _record_transcript_stats(
@@ -4402,7 +4402,7 @@ def transcribe(
         if _handle_cancelled():
             return
 
-        _note_no_speech(task, segments_data, log_cb)
+        task.no_speech = False
         _enforce_audio_end(task, segments_data, log_cb=log_cb)
         _clue_phase(task, "worker.output")
         written = _write_task_outputs(
@@ -4420,6 +4420,7 @@ def transcribe(
         # card) so it never has to re-derive names from config — that
         # missed docx/pdf and the de-duped "name (1).srt" form.
         task.output_paths = written
+        _note_no_speech(task, segments_data, log_cb)
         _record_transcript_stats(task, segments_data)
         log(f"Wrote {len(written)} output file(s): {', '.join(os.path.basename(p) for p in written)}",
             log_cb)
@@ -4672,7 +4673,7 @@ def _transcribe_via_alt_backend(
         log("Task cancelled", log_cb)
         return
 
-    _note_no_speech(task, segments_data, log_cb)
+    task.no_speech = False
     _enforce_audio_end(task, segments_data, log_cb=log_cb)
     _clue_phase(task, "worker.output")
     written = _write_task_outputs(
@@ -4687,6 +4688,7 @@ def _transcribe_via_alt_backend(
         log_cb=log_cb,
     )
     task.output_paths = written
+    _note_no_speech(task, segments_data, log_cb)
     _record_transcript_stats(task, segments_data)
     log(
         f"Wrote {len(written)} output file(s): "
@@ -4910,7 +4912,7 @@ def _write_resumed_outputs(
     """Final step of a resume: write the outputs, then drop the checkpoint."""
     _clue_phase(task, "worker.output")
     base = _task_output_base(task)
-    _note_no_speech(task, segments, log_cb)
+    task.no_speech = False
     _enforce_audio_end(task, segments, log_cb=log_cb)
     written = _write_task_outputs(
         task, base,
@@ -4924,6 +4926,7 @@ def _write_resumed_outputs(
         log_cb=log_cb,
     )
     task.output_paths = written
+    _note_no_speech(task, segments, log_cb)
     _record_transcript_stats(task, segments)
     log(
         f"Resume: wrote {len(written)} output file(s): "

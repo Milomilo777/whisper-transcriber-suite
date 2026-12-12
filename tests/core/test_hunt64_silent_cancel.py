@@ -31,6 +31,5 @@ def test_failed_silent_export_after_cancel_does_not_announce_a_result(
     assert any(path.endswith(".output-recovery.json") for path in attempted)
     terminal, = [e for e in events if e["event"] in ("done", "error")]
     assert not terminal.get("outputs")
-    assert terminal["event"] == "error" or (
-        terminal["cancelled"] and not terminal["no_speech"]
-    )
+    assert terminal["event"] == "error"
+    assert not terminal.get("no_speech")
