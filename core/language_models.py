@@ -231,10 +231,13 @@ def restore_previous(cfg: dict[str, Any]) -> dict[str, Any]:
         nvidia_id = ""
     cfg["transcribe_backend"] = engine
     _set_whisper_model(cfg, slug)
-    if prev.get("model") and str(prev.get("whisper_model") or "") == slug:
-        cfg["model"] = prev["model"]  # exactly the entry there was before (an online-catalog one too)
-    if prev.get("model_path"):
-        cfg["model_path"] = str(prev["model_path"])  # a model folder the user picked
+    # A dormant language-specific slug can be reset even when the remembered
+    # engine was general. Its entry and weights belong to that slug together.
+    if str(prev.get("whisper_model") or "") == slug:
+        if prev.get("model"):
+            cfg["model"] = prev["model"]
+        if prev.get("model_path"):
+            cfg["model_path"] = str(prev["model_path"])
     if nvidia_id:
         cfg["nvidia_asr_model_id"] = nvidia_id
     else:

@@ -1,9 +1,12 @@
 """Normalizing a dormant one-language slug must also retire its weights path."""
 
+import pytest
+
 from core import config, hub, language_models as lm, model_manager as mm
 
 
-def test_switch_back_never_pairs_general_whisper_with_kotoba_weights(tmp_path):
+@pytest.mark.parametrize("custom", [False, True])
+def test_switch_back_never_pairs_general_whisper_with_kotoba_weights(tmp_path, custom):
     japanese = lm.LANGUAGE_MODELS["ja"]
     cfg = {
         "hub_folder": str(tmp_path),
@@ -16,6 +19,10 @@ def test_switch_back_never_pairs_general_whisper_with_kotoba_weights(tmp_path):
     kotoba.mkdir()
     (kotoba / "model.bin").write_bytes(b"Japanese weights")
     assert cfg["model_path"] == str(kotoba)
+    if custom:
+        moved = tmp_path / "custom"
+        kotoba.rename(moved)
+        cfg["model_path"] = str(moved)
 
     cfg["transcribe_backend"] = "nvidia_asr"
     german = lm.LANGUAGE_MODELS["de"]
