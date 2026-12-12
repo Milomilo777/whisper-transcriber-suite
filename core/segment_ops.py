@@ -108,7 +108,7 @@ def _remember_hangul_split(right: dict, text: str, offset: int, key: str) -> Non
     # overrides this default, independently for a paired translation.
     right.pop(key, None)
     if _hangul(text[offset - 1]) and _hangul(text[offset]):
-        right[key] = True
+        right[key] = text[offset - 1:offset + 1]
 
 
 def merge_with_next(segments: list[dict], index: int) -> list[dict]:
@@ -141,7 +141,8 @@ def merge_with_next(segments: list[dict], index: int) -> list[dict]:
     l_join = l_text.rstrip()
     r_join = r_text.lstrip()
 
-    sep = cue_separator(l_join, r_join, continuation=right.get("hangul_continuation") is True)
+    sep = cue_separator(l_join, r_join, right.get("language") or left.get("language"),
+                        continuation=right.get("hangul_continuation"))
     new_seg["text"] = l_join + sep + r_join
 
     if "words" in left or "words" in right:
@@ -488,16 +489,29 @@ _SENTENCE_ENDS = ".!?\u061f\u3002\uff01\uff1f"
 _MARKDOWN_ESCAPES = str.maketrans({char: "\\" + char for char in string.punctuation})
 
 
-def cue_separator(left: str, right: str, *, continuation: bool = False) -> str:
+_UNSPACED_RANGES = {
+    "th": (0x0E00, 0x0E7F), "lo": (0x0E80, 0x0EFF),
+    "km": (0x1780, 0x17FF), "my": (0x1000, 0x109F),
+}
+
+
+def cue_separator(left: str, right: str, language: object = None, *, continuation: object = None) -> str:
     """Separator between two cues whose outer whitespace has been stripped."""
     def east_asian(char: str) -> bool:
         return _is_cjk(char) or 0x3000 <= ord(char) <= 0x303F or 0xFF01 <= ord(char) <= 0xFF60
 
     if not left or not right:
         return ""
-    if continuation and _hangul(left[-1]) and _hangul(right[0]):
+    if continuation == left[-1] + right[0] and _hangul(left[-1]) and _hangul(right[0]):
         return ""
-    return "" if east_asian(left[-1]) and east_asian(right[0]) else " "
+    if east_asian(left[-1]) and east_asian(right[0]):
+        return ""
+    # A language tag alone cannot tell whether the speaker switched scripts.
+    if isinstance(language, str):
+        bounds = _UNSPACED_RANGES.get(language.lower().replace("_", "-").split("-", 1)[0])
+        if bounds and all(bounds[0] <= ord(ch) <= bounds[1] for ch in (left[-1], right[0])):
+            return ""
+    return " "
 
 
 def _reading_chunks(text: str):
@@ -524,7 +538,8 @@ def reading_paragraphs(segments: list[dict]) -> list[ReadingParagraph]:
         cue_end = max(cue_start, coerce_seconds(cue.get("end"), cue_start))
         cue_speaker = normalize_text(cue.get("speaker"))
         for index, chunk in enumerate(_reading_chunks(normalize_text(unwrapped_text(cue)))):
-            sep = cue_separator(text, chunk, continuation=index == 0 and cue.get("hangul_continuation") is True)
+            sep = cue_separator(text, chunk, cue.get("language"),
+                                continuation=cue.get("hangul_continuation") if index == 0 else None)
             combined = text + sep + chunk
             if text and (cue_speaker != speaker or cue_start - last_end > 2.0
                          or sentences >= 4 or len(combined) > _PARAGRAPH_LIMIT):

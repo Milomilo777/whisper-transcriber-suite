@@ -83,6 +83,8 @@ from typing import Any, Iterator, NamedTuple
 
 from core import __version__
 from core.config import _PROJECT_KEY_RANGES
+from core.segment_ops import cue_separator
+from core.writers.base import unwrapped_text
 from core.server.jobs import (
     STATUS_CANCELLED,
     STATUS_ERROR,
@@ -1068,10 +1070,24 @@ def openai_error_payload(
     }
 
 
-def openai_full_text(segments: list[dict[str, Any]]) -> str:
+def openai_full_text(segments: list[dict[str, Any]], language: str = "") -> str:
     """The concatenated transcript text the ``json`` / ``text`` responses use."""
-    parts = [str(seg.get("text") or "").strip() for seg in segments]
-    return " ".join(p for p in parts if p).strip()
+    parts: list[str] = []
+    previous = ""
+    for seg in segments:
+        raw = unwrapped_text(seg)
+        text = raw.strip()
+        if not text:
+            continue
+        if previous:
+            if previous[-1].isspace() or raw[0].isspace():
+                parts.append(" ")
+            else:
+                parts.append(cue_separator(previous, text, seg.get("language") or language,
+                                           continuation=seg.get("hangul_continuation")))
+        parts.append(text)
+        previous = raw
+    return "".join(parts)
 
 
 def openai_verbose_segments(
@@ -1146,7 +1162,7 @@ def build_openai_verbose_json(
         "task": "transcribe",
         "language": language,
         "duration": duration,
-        "text": openai_full_text(segments),
+        "text": openai_full_text(segments, language),
         "segments": openai_verbose_segments(segments),
         "usage": {"type": "duration", "seconds": int(round(duration))},
     }
@@ -2961,7 +2977,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             return
         language = job.detected_language or job.language
         if response_format == "text":
-            body = openai_full_text(segments).encode("utf-8")
+            body = openai_full_text(segments, language).encode("utf-8")
             self._send_body(HTTPStatus.OK, body, "text/plain; charset=utf-8")
             return
         if response_format in ("srt", "vtt"):
@@ -2982,4 +2998,4 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 segments, language=language))
             return
         self._send_json(
-            HTTPStatus.OK, {"text": openai_full_text(segments)})
+            HTTPStatus.OK, {"text": openai_full_text(segments, language)})
