@@ -38,3 +38,27 @@ def test_restored_chapter_file_survives_publication_and_cleanup(
     )
     assert not restored.exists() and any(Path(path).is_file() for path in written)
     assert sidecar.is_file() and sidecar.read_bytes() == edited
+
+
+@pytest.mark.parametrize("replace", [True, False])
+def test_changed_transcript_reservation_survives(transcriber, monkeypatch, tmp_path, replace):
+    target = tmp_path / "talk.json"
+    original_writer = transcriber.get_writer
+
+    def render_json(*args):
+        if replace:
+            restored = tmp_path / "empty.json"
+            restored.touch()
+            restored.replace(target)
+        else:
+            target.write_bytes(b"restored")
+        return "new"
+
+    monkeypatch.setattr(transcriber, "get_writer",
+                        lambda fmt: render_json if fmt == "json" else original_writer(fmt))
+    written = transcriber._write_outputs(
+        str(tmp_path / "talk"), [{"text": "Hi", "start": 0., "end": 1.}],
+        "talk.wav", ["json", "srt"], template="{base}.{ext}",
+    )
+    assert target.read_bytes() == (b"" if replace else b"restored")
+    assert written == [str(tmp_path / "talk.srt")]

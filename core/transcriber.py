@@ -2236,7 +2236,7 @@ def _write_outputs_impl(
     # can never both settle on the same name. The loser sees
     # FileExistsError and moves to the next index. Only placeholders THIS
     # call created are ever removed again.
-    claimed: set[str] = set()
+    claimed: dict[str, os.stat_result] = {}
     claim_permission_failures = 0
 
     def _claim(path: str) -> bool:
@@ -2268,14 +2268,17 @@ def _write_outputs_impl(
             # Changing the collision index cannot fix a full disk or an
             # invalid destination. Keep the OS identity for failure clues.
             raise RuntimeError("Could not create an output file.") from exc
-        claimed.add(path)
-        os.close(fd)
+        try:
+            claimed[path] = os.fstat(fd)
+        finally:
+            os.close(fd)
         return True
 
     def _release(path: str) -> None:
-        if path in claimed:
-            claimed.discard(path)
+        reservation = claimed.pop(path, None)
+        if reservation is not None:
             try:
+                _check_output_reservation(path, reservation)
                 os.unlink(path)
             except OSError:
                 pass
@@ -2362,8 +2365,10 @@ def _write_outputs_impl(
                     if not moved:
                         _remove_staging(part_path)
                 else:
+                    if path in claimed:
+                        _check_output_reservation(path, claimed[path])
                     os.replace(part_path, path)
-                claimed.discard(path)
+                claimed.pop(path, None)
             except Exception as e:  # noqa: BLE001
                 if part_path is not None:
                     try:
@@ -2401,10 +2406,10 @@ def _write_outputs_impl(
                 speaker_count=speaker_count,
             )
             written_sidecar = _write_chapter_sidecar(
-                sidecar_path, chapters or []
+                sidecar_path, chapters or [], reservation=claimed[sidecar_path]
             )
             if written_sidecar:
-                claimed.discard(written_sidecar)
+                claimed.pop(written_sidecar, None)
                 written.append(written_sidecar)
             else:
                 _release(sidecar_path)
@@ -3026,7 +3031,16 @@ def _indexed_sidecar_path(
     return f"{stem}{suffix}.chapters.json"
 
 
-def _write_chapter_sidecar(path: str, chapters: list[dict[str, Any]]) -> str | None:
+def _check_output_reservation(path: str, reservation: os.stat_result) -> None:
+    """A sync or an editor may have replaced or filled our empty file."""
+    current = os.lstat(path)
+    if current.st_size or not os.path.samestat(reservation, current):
+        raise FileExistsError(f"Output changed during export: {path}")
+
+
+def _write_chapter_sidecar(
+    path: str, chapters: list[dict[str, Any]], *, reservation: os.stat_result | None = None,
+) -> str | None:
     """Write the auto-chapter sidecar atomically. Returns *path* or None.
 
     *path* is the full target (``<base>.chapters.json`` or the shared
@@ -3047,6 +3061,8 @@ def _write_chapter_sidecar(path: str, chapters: list[dict[str, Any]]) -> str | N
             yield b"\n"
 
         part = _stage_output_chunks(path, chunks())
+        if reservation is not None:
+            _check_output_reservation(path, reservation)
         os.replace(part, path)
     except Exception:
         if part is not None:
