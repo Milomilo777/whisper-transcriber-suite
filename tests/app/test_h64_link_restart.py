@@ -18,11 +18,30 @@ def test_old_transcribe_click_cannot_start_a_later_manual_lookup(monkeypatch):
     service.schedule_lookup()
     service.lookup_formats()
     service._handle_event("formats", URL, _PAYLOAD)
-    assert (0, form.add_download) not in form.calls
+    assert not any(delay == 0 for delay, _ in form.calls)
+    assert not form.pending_link_start
 
     # A later paste on Download Videos is only a request to see the formats.
     form.download_url_var.set(URL)
     service.schedule_lookup()
     service._handle_event("formats", URL, _PAYLOAD)
     assert form.audio_format_map
-    assert (0, form.add_download) not in form.calls
+    assert not any(delay == 0 for delay, _ in form.calls)
+
+
+def test_clear_also_cancels_a_start_already_posted_to_tk(monkeypatch):
+    form = _download_tab_app(URL, pending=URL)
+    form.format_lookup_after = None
+    started = []
+    form.add_download = lambda: started.append(True)
+    service = FormatService(form)
+    monkeypatch.setattr(service, "_store_lookup_blocked", lambda: False)
+    service._handle_event("formats", URL, _PAYLOAD)
+    (delay, start), = form.calls
+    assert delay == 0
+    form.download_url_var.set("")
+    service.schedule_lookup()
+    form.download_url_var.set(URL)
+    service.schedule_lookup()
+    start()
+    assert not started

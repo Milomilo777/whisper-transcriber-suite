@@ -76,12 +76,17 @@ _PAYLOAD = {"title": "Talk", "formats": [
 
 def test_formats_in_start_the_waiting_download_once() -> None:
     app = _download_tab_app(URL, pending=URL)
+    started = []
+    app.add_download = lambda: started.append(URL)
     service = fs.FormatService(app)  # type: ignore[arg-type]
     service._handle_event("formats", URL, _PAYLOAD)
-    assert app.calls == [(0, "ADD_DOWNLOAD")]
+    (delay, start), = app.calls
+    assert delay == 0
+    start()
+    assert started == [URL]
     assert app.pending_link_start == ""
     service._handle_event("formats", URL, _PAYLOAD)  # a second lookup of the same link
-    assert app.calls == [(0, "ADD_DOWNLOAD")]
+    assert app.calls == [(0, start)]
 
 
 def test_a_link_typed_on_the_download_tab_never_starts_by_itself() -> None:

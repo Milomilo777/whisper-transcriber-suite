@@ -98,6 +98,7 @@ def not_a_link_text() -> str:
 class FormatService:
     def __init__(self, app: "App") -> None:
         self.app = app
+        self._lookup_revision = 0
 
     def _store_lookup_blocked(self) -> bool:
         try:
@@ -125,6 +126,10 @@ class FormatService:
         return False
 
     def schedule_lookup(self) -> None:
+        self._lookup_revision += 1
+        pending = getattr(self.app, "pending_link_start", "")
+        if pending and pending != smtv_mod.clean_url(self.app.download_url_var.get()):
+            self.app.pending_link_start = ""
         if self._store_lookup_blocked():
             return
         if self.app.format_lookup_after:
@@ -591,4 +596,10 @@ class FormatService:
         if not url or getattr(app, "pending_link_start", "") != url:
             return
         app.pending_link_start = ""
-        app.after(0, app.add_download)
+        revision = self._lookup_revision
+
+        def start_if_current() -> None:
+            if revision == self._lookup_revision and smtv_mod.clean_url(app.download_url_var.get()) == url:
+                app.add_download()
+
+        app.after(0, start_if_current)
