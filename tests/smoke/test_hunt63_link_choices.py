@@ -81,6 +81,14 @@ def test_chosen_muxed_quality_survives_without_separate_audio(replay):
     assert result.stdout.strip() == "18"
 
 
+def test_chosen_combined_stream_cannot_silently_change_the_container(replay):
+    _, _, info, _ = replay
+    info["formats"][0].update(ext="webm", vcodec="vp9", acodec="opus",
+                              url="http://127.0.0.1:1/lecture.webm")
+    result = _selection(replay)
+    assert result.returncode != 0 and "format is not available" in result.stderr.lower()
+
+
 def test_chosen_audio_survives_muxed_video_selection(replay):
     _, _, info, _ = replay
     info["formats"].append(dict(

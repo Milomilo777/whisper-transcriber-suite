@@ -764,7 +764,9 @@ def build_download_command(
         elif auto_audio:
             # A combined quality is already complete. If stream metadata
             # was unavailable, let the fresh lookup decide for this ID only.
-            combined = f"{video_selector}[acodec!=none]"
+            # A single stream skips the merger. Reject an incompatible
+            # container here instead of delivering a different file type.
+            combined = f"{video_selector}[acodec!=none][ext={output_format}]"
             separate = f"({video_selector}[acodec=none])+({audio_selector})"
             if video.get("has_audio") is True:
                 format_selector = combined

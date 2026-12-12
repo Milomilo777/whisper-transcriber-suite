@@ -1,6 +1,7 @@
 """Small local media checks with the release tools on PATH. No ASR or GUI."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
 from pathlib import Path
 from queue import Queue
 import shutil
@@ -107,3 +108,55 @@ def test_later_playlist_404_keeps_finished_mp3(tmp_path, monkeypatch):
     logs = [msg for kind, _, msg in app.download_events.queue if kind == "log"]
     assert rc and "404" in error and any("[ExtractAudio]" in line for line in logs), logs
     assert any(p.stat().st_size > 0 for p in out.glob("*.mp3")), logs
+
+
+def test_separate_audio_replaces_the_embedded_track_in_the_saved_file(tmp_path, monkeypatch):
+    binary = _binary("yt-dlp")
+    ffmpeg = Path(_binary("ffmpeg"))
+    _binary("ffprobe")
+    monkeypatch.setattr(media_audio, "bundled_binary", _binary)
+    monkeypatch.setenv("NO_PROXY", "*")
+    source, out = tmp_path / "src", tmp_path / "out"
+    source.mkdir()
+    out.mkdir()
+    _encode("-f", "lavfi", "-i", "color=size=160x90:rate=10:duration=2",
+            "-f", "lavfi", "-i", "sine=f=440:d=2", "-threads", "1", "-c:v", "libx264",
+            "-c:a", "aac", "-ac", "2", str(source / "video.mp4"))
+    _encode("-f", "lavfi", "-i", "sine=f=880:d=2", "-c:a", "aac", "-ac", "1",
+            str(source / "chosen.m4a"))
+    handler = partial(SimpleHTTPRequestHandler, directory=str(source))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        url = f"http://127.0.0.1:{server.server_port}"
+        metadata = tmp_path / "talk.info.json"
+        metadata.write_text(json.dumps({
+            "id": "talk", "title": "Talk", "extractor": "generic", "extractor_key": "Generic",
+            "formats": [
+                dict(format_id="18", url=url + "/video.mp4", ext="mp4", height=90,
+                     acodec="mp4a.40.2", vcodec="avc1"),
+                dict(format_id="140", url=url + "/chosen.m4a", ext="m4a",
+                     acodec="mp4a.40.2", vcodec="none"),
+            ],
+        }), encoding="utf-8")
+        task = VideoDownloadTask(url, str(out), "Video", {
+            "mode": "Audio and video", "output": "mp4",
+            "video": {"kind": "format_id", "format_id": "18", "has_audio": True},
+            "audio": {"kind": "format_id", "format_id": "140"},
+        })
+        command = download_service.build_download_command(
+            task, yt_dlp_path=binary, bin_path=str(ffmpeg.parent),
+        )
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            result = subprocess.run(
+                [binary, "--ignore-config", "--no-cache-dir", "--load-info-json",
+                 str(metadata), *command[1:command.index("--")]],
+                capture_output=True, text=True, encoding="utf-8", timeout=60,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+    assert result.returncode == 0, result.stderr
+    tracks = media_audio.probe_audio_tracks(str(out / "Talk.mp4"))
+    assert [track.channels for track in tracks] == [1]
