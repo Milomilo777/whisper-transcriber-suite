@@ -1,0 +1,41 @@
+"""Cloud chunk selection and local usage should measure the actual slice."""
+
+import wave
+
+from core import config, transcriber as tr
+from core.backends.base import LanguageInfo
+from core.backends.cloud_stt import plan_chunks
+from core.task import TranscriptionTask
+
+
+def test_clip_past_eof_counts_only_available_audio(tmp_path, monkeypatch):
+    source = tmp_path / "talk.wav"
+    tail = tmp_path / "slice.wav"
+    for path, seconds in ((source, 70), (tail, 60)):
+        with wave.open(str(path), "wb") as stream:
+            stream.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+            stream.writeframes(bytes(seconds * 32000))
+
+    chunks = []
+    totals = {}
+
+    class Backend:
+        def transcribe_to_segments(self, path, *, duration, **kwargs):
+            assert path == str(tail)
+            chunks.extend(plan_chunks(duration, 480.0, chunk_when_unknown=True))
+            return [{"start": 0.0, "end": 1.0, "text": "Weather"}], LanguageInfo("en", 1.0)
+
+    monkeypatch.setattr(tr, "config", {"transcribe_backend": "cloud_stt"})
+    monkeypatch.setattr(tr._checkpoint, "partials_dir", lambda: tmp_path)
+    monkeypatch.setattr(tr, "_prepare_transcription_audio", lambda *args: 70.0)
+    monkeypatch.setattr(tr, "_slice_audio_from", lambda *args, **kwargs: str(tail))
+    monkeypatch.setattr(tr, "_run_post_pipeline", lambda *args: 0)
+    monkeypatch.setattr(config, "update_config", lambda update: update(totals))
+    task = TranscriptionTask(str(source))
+    task.clip_start, task.clip_end = 10.0, 1210.0
+    task.output_formats = ["txt"]
+
+    tr._transcribe_via_alt_backend("cloud_stt", task, None, None, None, backend=Backend())
+
+    assert task._audio_end == 70.0
+    assert (chunks, totals["cloud_stt_minutes_used"]) == ([(0.0, 60.0)], 1.0)
