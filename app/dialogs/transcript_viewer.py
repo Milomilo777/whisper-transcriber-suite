@@ -66,7 +66,7 @@ from core import segment_ops, subtitle_edit, subtitle_qc
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key
 from core.search import find_folded_span, folded_contains
-from core.writers.base import karaoke_tokens_with_breaks, unwrapped_text, words_match_text
+from core.writers.base import MAX_SECONDS, coerce_seconds, karaoke_tokens_with_breaks, unwrapped_text, words_match_text
 
 if TYPE_CHECKING:
     from core.history import HistoryDB
@@ -397,7 +397,7 @@ def _seg_float(seg: dict[str, Any], key: str, default: float = 0.0) -> float:
     """
     try:
         value = float(seg.get(key, default))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return default
     if not math.isfinite(value):
         return default
@@ -431,7 +431,7 @@ def _fmt_hms_ms(seconds: float) -> str:
     segment-list Time column uses) because the list only needs
     whole-second granularity, but hand-editing a segment's start/end
     needs sub-second precision to be useful."""
-    seconds = max(0.0, float(seconds))
+    seconds = max(0.0, coerce_seconds(seconds))
     total_ms = round(seconds * 1000)
     h, rem_ms = divmod(total_ms, 3_600_000)
     m, rem_ms = divmod(rem_ms, 60_000)
@@ -455,7 +455,7 @@ def _parse_hms_ms(text: str) -> float | None:
             value = float(text)
         except ValueError:
             return None
-        if not math.isfinite(value) or value < 0:
+        if not 0 <= value <= MAX_SECONDS:
             return None
         return value
     raw_parts = text.split(":")
@@ -473,7 +473,7 @@ def _parse_hms_ms(text: str) -> float | None:
     else:
         h, m, s = parts
     total = h * 3600 + m * 60 + s
-    if not math.isfinite(total):
+    if not 0 <= total <= MAX_SECONDS:
         return None
     return total
 
@@ -3780,7 +3780,7 @@ class TranscriptViewer(tk.Toplevel):
             try:
                 ws = float(w.get("start", 0.0))
                 we = float(w.get("end", ws))
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 continue
             if ws <= t_seconds <= we:
                 active_w_idx = w_idx
