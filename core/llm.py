@@ -570,6 +570,7 @@ class LLMRunner:
         *,
         max_tokens: int = 512,
         temperature: float = 0.3,
+        require_complete: bool = False,
     ) -> str:
         """Run one chat completion. Caller holds the lock."""
         with self._lock:
@@ -584,7 +585,10 @@ class LLMRunner:
                 temperature=temperature,
             )
         try:
-            return str(out["choices"][0]["message"]["content"] or "").strip()
+            choice = out["choices"][0]
+            if require_complete and choice.get("finish_reason") == "length":
+                raise ValueError("Translation reached the model's answer limit.")
+            return str(choice["message"]["content"] or "").strip()
         except (KeyError, IndexError, TypeError):
             return ""
 
@@ -622,6 +626,7 @@ class LLMRunner:
         return _strip_wrapped_quotes(self._chat(
             [{"role": "user", "content": _translate_prompt(text, target_language)}],
             max_tokens=max(256, int(count_words(text) * 1.5)),
+            require_complete=True,
         ))
 
 
@@ -856,24 +861,25 @@ class RemoteLLMRunner:
         *,
         max_tokens: int = 512,
         temperature: float = 0.3,
+        require_complete: bool = False,
     ) -> str:
         # Seconds slept on retries; shared by both requests below, so one call never waits longer
         # than _MAX_TOTAL_WAIT_S in all.
         waited = [0.0]
         sent, room = self._fit(messages, max_tokens)
         content, finish = self._chat_once(sent, max_tokens=room, temperature=temperature, waited=waited)
-        if content or finish != "length":
-            return content
-        # Every answer token went to the model's hidden reasoning: ask once more with room to spare,
-        # unless the request budget (Groq's, or the user's) leaves no more; then say so, not a blank.
-        sent, more = self._fit(messages, max(room * 2, room + _EMPTY_ANSWER_EXTRA_TOKENS))
-        if more <= room:
-            raise RemoteLLMError(_empty_answer_message(room, budget_full=True))
-        logger.info("remote LLM: empty answer at the %d-token limit; asking again with %d", room, more)
-        content, finish = self._chat_once(sent, max_tokens=more, temperature=temperature, waited=waited)
-        if content or finish != "length":
-            return content
-        raise RemoteLLMError(_empty_answer_message(more))
+        if not content and finish == "length":
+            # Hidden reasoning used the entire answer budget. Retry once if there is room.
+            sent, more = self._fit(messages, max(room * 2, room + _EMPTY_ANSWER_EXTRA_TOKENS))
+            if more <= room:
+                raise RemoteLLMError(_empty_answer_message(room, budget_full=True))
+            logger.info("remote LLM: empty answer at the %d-token limit; asking again with %d", room, more)
+            content, finish = self._chat_once(sent, max_tokens=more, temperature=temperature, waited=waited)
+            if not content and finish == "length":
+                raise RemoteLLMError(_empty_answer_message(more))
+        if require_complete and finish == "length":
+            raise RemoteLLMError("Translation reached the model's answer limit.")
+        return content
 
     def _fit(self, messages: list[dict[str, str]], max_tokens: int) -> tuple[list[dict[str, str]], int]:
         """The messages and answer limit to send: trimmed to the request budget when there is one."""
@@ -1063,6 +1069,7 @@ class RemoteLLMRunner:
         return _strip_wrapped_quotes(self._chat(
             [{"role": "user", "content": _translate_prompt(text, target_language)}],
             max_tokens=max(512, int(count_words(text) * 4)),
+            require_complete=True,
         ))
 
 

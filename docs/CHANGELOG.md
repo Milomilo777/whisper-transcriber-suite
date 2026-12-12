@@ -41,6 +41,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Resume stays available if the transcription stops again before saving more progress.
 - Reopening a window while another is working no longer marks live downloads and transcriptions as interrupted.
 - Cancelling and immediately quitting now keeps the links to a transcript that finished just before the cancellation.
+- Report a bilingual subtitle gap when the model stops partway through a translation.
 - Use English cleanup rules and page language for transcripts translated to English.
 - View, export and burn actions no longer substitute an older transcript when a rerun lacks the requested file.
 - Transcribing a short clip no longer hides saved progress for the full recording after a restart.

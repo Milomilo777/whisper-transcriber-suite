@@ -38,3 +38,14 @@ def test_length_limited_translation_is_completed_or_flagged(provider, monkeypatc
     )
     assert attempts
     assert (translations, failed) in [([complete], []), ([""], [0])]
+
+
+def test_cutoff_does_not_hide_the_next_complete_cue():
+    runner = llm.LLMRunner(llm.LLMConfig("unused"))
+    reasons = iter(("length", "stop"))
+    runner._llama = SimpleNamespace(create_chat_completion=lambda **kw: {
+        "choices": [{"message": {"content": "Translation"}, "finish_reason": next(reasons)}],
+    })
+    failed = []
+    translated = llm.translate_segments(runner, [{"text": "One"}, {"text": "Two"}], failed=failed)
+    assert (translated, failed) == (["", "Translation"], [0])
