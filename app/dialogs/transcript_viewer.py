@@ -4448,6 +4448,16 @@ def _confirm_completed_results(
             return True
 
 
+def refresh_ai_status(master: object) -> None:
+    """Show the saved provider in every open AI panel before the next action."""
+    for viewer in list(_OPEN_VIEWERS.values()):
+        try:
+            if viewer.master is master and not viewer._closing and viewer.winfo_exists():
+                viewer._refresh_ai_status()
+        except tk.TclError:
+            continue  # A viewer closed while the settings dialog was open.
+
+
 def _dirty_viewers() -> list["TranscriptViewer"]:
     """The open viewers that hold unsaved edits, in the order they were opened."""
     found: list[TranscriptViewer] = []

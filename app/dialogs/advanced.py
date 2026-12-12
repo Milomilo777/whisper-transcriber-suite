@@ -2612,6 +2612,8 @@ class AdvancedDialog(tk.Toplevel):
                 parent=self,
             )
             return
+        from app.dialogs.transcript_viewer import refresh_ai_status
+        refresh_ai_status(self.app)
         if turned_stats_off:
             forget_install_id(cfg, revoked_install_id=revoked_install_id)
         if _model_changed:

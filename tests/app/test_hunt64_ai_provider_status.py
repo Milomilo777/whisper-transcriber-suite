@@ -33,6 +33,7 @@ def test_saved_provider_change_reaches_open_viewer_status(tmp_path, monkeypatch)
     monkeypatch.setattr(advanced, "save_config", lambda cfg: None)
     advanced.AdvancedDialog._save_and_close(dialog)
     assert cfg["llm_provider"] == "remote"
+    assert "remote" in labels[-1] and "new-model" in labels[-1]
 
     seen = []
 
