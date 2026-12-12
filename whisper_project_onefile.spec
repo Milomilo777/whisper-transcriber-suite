@@ -302,6 +302,7 @@ a = Analysis(
         'core.local_llm_server',
         'core.verified_download',
         'core.recorder',
+        'core.recording_recovery',
         'core.sample_clip',
         'core.search',
         'core.denoise',

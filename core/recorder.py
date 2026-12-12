@@ -36,7 +36,10 @@ import time
 import wave
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, BinaryIO, Callable, Optional, cast
+from typing import Any, Callable, Optional, cast
+
+from ._checkpoint import _flush_to_disk
+from .recording_recovery import CaptureLease
 
 logger = logging.getLogger(__name__)
 
@@ -211,6 +214,53 @@ def _mic_error_message(error: BaseException) -> str:
     return detail
 
 
+class _CaptureWave:
+    """Publish each PCM block with a current WAV header, even before Stop."""
+
+    def __init__(self, path: str, rate: int, reserved: os.stat_result | None):
+        # Verify the very handle used for writing before a device probe can
+        # leave us pointing at a replacement. Never truncate a reservation.
+        self._file = open(path, "r+b") if reserved is not None else open(path, "wb")
+        try:
+            if reserved is not None:
+                stamp = os.fstat(self._file.fileno())
+                if stamp.st_size or not os.path.samestat(reserved, stamp):
+                    raise OSError("The reserved Live recording changed before capture")
+            self._wave = wave.open(self._file, "wb")
+            self._wave.setnchannels(CHANNELS)
+            self._wave.setsampwidth(SAMPLE_WIDTH_BYTES)
+            self._wave.setframerate(rate)
+        except Exception:
+            self._file.close()
+            raise
+        self._interval = rate * SAMPLE_WIDTH_BYTES
+        self._until_sync = 0
+
+    def __enter__(self) -> _CaptureWave:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    def writeframes(self, block: bytes) -> None:
+        # writeframes patches both size fields. Flush even a short first
+        # read, then request durable storage every second of captured audio.
+        self._wave.writeframes(block)
+        self._until_sync -= len(block)
+        if self._until_sync <= 0:
+            _flush_to_disk(self._file)
+            self._until_sync = self._interval
+        else:
+            self._file.flush()
+
+    def close(self) -> None:
+        try:
+            self._wave.close()
+            _flush_to_disk(self._file)
+        finally:
+            self._file.close()
+
+
 @dataclass
 class Recorder:
     """Owns a single recording session.
@@ -244,7 +294,6 @@ class Recorder:
     _wrote_wave: bool = False
     # Live reserves its empty recording before the native device probe.
     reserved_output: os.stat_result | None = field(default=None, kw_only=True, repr=False)
-    _wave_file: BinaryIO | None = field(default=None, init=False, repr=False)
     #: How many ``read()`` calls came back with PortAudio's overflow flag
     #: set. Each one means samples were dropped between reads, and the
     #: WAV/live timeline does not show the gap — everything after it sits
@@ -257,6 +306,10 @@ class Recorder:
     last_error: Optional[str] = None
     #: Elapsed time since the last loopback packet, on the capture thread.
     on_idle: Optional[Callable[[float], None]] = field(default=None, repr=False, kw_only=True)
+    # Live owns its own lease until the transcript is safe. A standalone
+    # reference recording needs protection only through capture and Stop.
+    recover_reference: bool = field(default=False, kw_only=True)
+    _reference_lease: CaptureLease | None = field(default=None, init=False, repr=False)
     max_mic_seconds: float | None = field(default=None, kw_only=True)
     _mic_deadline: float | None = field(default=None, init=False, repr=False)
 
@@ -345,6 +398,17 @@ class Recorder:
             )
             return self.output_path
         try:
+            return self._finish_output()
+        finally:
+            if self._reference_lease is not None:
+                if self.last_error:
+                    self._reference_lease.release()
+                else:
+                    self._reference_lease.finish()
+                self._reference_lease = None
+
+    def _finish_output(self) -> str:
+        try:
             info = os.stat(self.output_path)
         except FileNotFoundError:
             info = None
@@ -409,44 +473,16 @@ class Recorder:
         except Exception:  # noqa: BLE001
             logger.exception("Recorder frame sink raised; continuing capture")
 
-    def _open_wave(self, rate: int) -> "wave.Wave_write":
+    def _open_wave(self, rate: int) -> _CaptureWave:
         """Open the output WAV for streaming (mono int16 at ``rate``)."""
         Path(self.output_path).parent.mkdir(parents=True, exist_ok=True)
-        if self.reserved_output is None:
-            wf = wave.open(self.output_path, "wb")
-        else:
-            # Probe without truncating. Never reopen the checked path for
-            # writing, since a replacement could take its name in between.
-            output = open(self.output_path, "r+b")
-            try:
-                stamp = os.fstat(output.fileno())
-                if stamp.st_size or not os.path.samestat(self.reserved_output, stamp):
-                    raise OSError("The reserved Live recording changed before capture")
-                wf = wave.open(output, "wb")
-            except BaseException:
-                output.close()
-                raise
-            self._wave_file = output
-        try:
-            wf.setnchannels(CHANNELS)
-            wf.setsampwidth(SAMPLE_WIDTH_BYTES)
-            wf.setframerate(rate)
-            return wf
-        except BaseException:
-            self._close_wave(wf)
-            raise
-
-    def _close_wave(self, wf: wave.Wave_write) -> None:
-        try:
-            wf.close()
-        finally:
-            # wave closes only files it opened itself.
-            output, self._wave_file = self._wave_file, None
-            if output is not None:
-                output.close()
+        if self.recover_reference and self._reference_lease is None:
+            self._reference_lease = CaptureLease(Path(self.output_path))
+        reserved = self._reference_lease.audio_stamp if self._reference_lease else self.reserved_output
+        return _CaptureWave(self.output_path, rate, reserved)
 
     def _mic_loop(self) -> None:
-        wf: "wave.Wave_write | None" = None
+        wf: _CaptureWave | None = None
         wrote_any_frames = False
         reading = False
         opening = False
@@ -535,7 +571,7 @@ class Recorder:
             self._stream = None
             if wf is not None:
                 try:
-                    self._close_wave(wf)
+                    wf.close()
                     self._wrote_wave = True
                 except Exception as error:  # noqa: BLE001
                     self.last_error = self.last_error or str(error) or type(error).__name__
@@ -548,7 +584,7 @@ class Recorder:
                         self._wrote_wave = True
 
     def _loopback_loop(self) -> None:
-        wf: "wave.Wave_write | None" = None
+        wf: _CaptureWave | None = None
         wrote_any_frames = False
         try:
             import pyaudiowpatch as pya  # type: ignore[import-not-found]
@@ -627,7 +663,7 @@ class Recorder:
         finally:
             if wf is not None:
                 try:
-                    self._close_wave(wf)
+                    wf.close()
                     self._wrote_wave = True
                 except Exception as error:  # noqa: BLE001
                     self.last_error = self.last_error or str(error) or type(error).__name__
@@ -648,7 +684,7 @@ class Recorder:
         try:
             wf.writeframes(b"".join(self._frames))
         finally:
-            self._close_wave(wf)
+            wf.close()
 
 
 def _device_default_rate(sd: Any, device_index: Optional[int]) -> int:

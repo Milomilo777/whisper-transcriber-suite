@@ -812,6 +812,7 @@ def _record_sample(app: Any) -> None:
         session_work_dir(), f"sample_{len(app.vc_samples) + 1}.wav"
     )
     recorder = Recorder(output_path=out_path, mode="mic", max_mic_seconds=_SAMPLE_SECONDS)
+    recorder.recover_reference = True
     try:
         recorder.start()
     except Exception as e:  # noqa: BLE001

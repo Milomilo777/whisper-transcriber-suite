@@ -129,6 +129,7 @@ def sweep_old_session_dirs(max_age_days: float = SCRATCH_MAX_AGE_DAYS) -> None:
 
     from . import tts_job
     from .config import user_cache_dir
+    from .recording_recovery import MARKER
 
     root = user_cache_dir() / "voice_clone"
     try:
@@ -146,6 +147,10 @@ def sweep_old_session_dirs(max_age_days: float = SCRATCH_MAX_AGE_DAYS) -> None:
                 continue
             info = _scratch_dir_stat(entry)
             if info is None:
+                continue
+            # An interrupted reference belongs to the recovery list. Its
+            # audio may be the user's only copy, regardless of its age.
+            if os.path.lexists(entry / MARKER):
                 continue
             last = info.st_mtime
             limit = cutoff

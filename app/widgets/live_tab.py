@@ -20,12 +20,14 @@ from __future__ import annotations
 
 import logging
 import os
+import queue
 import sys
 import threading
 import time
 import tkinter as tk
 import uuid
 from dataclasses import dataclass, field
+from pathlib import Path
 from tkinter import filedialog, ttk
 from typing import Any, Callable
 
@@ -38,6 +40,7 @@ from app.theme import script_fonts, tokens
 from app.widgets.error_dialog import show_error
 from app.widgets.tabs import translated_choice_var
 from app.widgets.tooltip import help_icon, section_labelframe
+from core import recording_recovery
 from core.writers.base import replace_lone_surrogates
 
 logger = logging.getLogger(__name__)
@@ -547,6 +550,148 @@ def _confirm_model_language(
         app._live_en_only_asking = False
 
 
+def _recovery_thread(work: Callable[[], None]) -> None:
+    threading.Thread(target=work, name="recording-recovery", daemon=True).start()
+
+
+def _recording_label(item: recording_recovery.Recording) -> str:
+    date = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(item.started))
+    length = "—"
+    if item.seconds is not None:
+        minutes, tenths = divmod(round(item.seconds * 10), 600)
+        hours, minutes = divmod(minutes, 60)
+        length = f"{hours}:{minutes:02}:{tenths // 10:02}.{tenths % 10}"
+    return f"{date}  ·  {length}" + ("  ·  " + _("Transcript") if item.has_text else "")
+
+
+class _InterruptedRecordings:
+    """Only visible when there are abandoned takes. Never start ASR on discovery."""
+
+    def __init__(self, app: Any, parent: Any):
+        self.app = app
+        self.items: list[recording_recovery.Recording] = []
+        self.busy = False
+        self.frame = ttk.LabelFrame(parent, text=_("Interrupted recordings"))
+        self.frame.columnconfigure(0, weight=1)
+        self.picker = ttk.Combobox(self.frame, state="readonly", width=32)
+        self.picker.grid(row=0, column=0, sticky="ew", padx=6, pady=5)
+        self.picker.bind("<<ComboboxSelected>>", lambda _event: self._buttons())
+        self.open_btn = ttk.Button(self.frame, text=_("Open folder"), command=self._open)
+        self.open_btn.grid(row=0, column=1, padx=4)
+        self.copy_btn = ttk.Button(self.frame, command=self._copy)
+        self.copy_btn.grid(row=0, column=2, padx=6)
+        # The tab is built at app startup but may not be opened for hours.
+        parent.bind("<Map>", self._refresh, add="+")
+
+    def _background(self, work: Callable[[], Callable[[], None]], *, saving: bool = False) -> None:
+        # A full shared callback queue must never strand these controls.
+        # Poll only while work is pending. The worker never calls Tk.
+        done: queue.SimpleQueue[Callable[[], None]] = queue.SimpleQueue()
+        self.busy = True
+        self._buttons(saving=saving)
+
+        def poll() -> None:
+            if getattr(self.app, "_closing", False):
+                return
+            try:
+                complete = done.get_nowait()
+            except queue.Empty:
+                self.app.after(100, poll)
+                return
+            self.busy = False
+            self._buttons()
+            complete()
+
+        try:
+            _recovery_thread(lambda: done.put(work()))
+        except RuntimeError:
+            self.busy = False
+            self._buttons()
+            logger.exception("Could not start recording recovery")
+            return
+        poll()
+
+    def _refresh(self, _event: Any) -> None:
+        if self.busy or _exit_in_progress(self.app):
+            return
+
+        def scan() -> Callable[[], None]:
+            try:
+                found = recording_recovery.find_recordings()
+            except Exception:
+                logger.exception("Could not scan for interrupted recordings")
+                found = []
+            return lambda: self._show(found)
+
+        self._background(scan)
+
+    def _show(self, items: list[recording_recovery.Recording]) -> None:
+        self.items = items
+        if not items:
+            self.frame.grid_remove()
+            return
+        labels = [f"{i}/{len(items)}   {_recording_label(item)}"
+                  for i, item in enumerate(items, 1)]
+        self.picker.configure(values=labels)
+        self.picker.current(0)
+        self._buttons()
+        self.frame.grid(row=4, column=0, columnspan=3, sticky="ew", padx=8, pady=4)
+
+    def _selected(self) -> recording_recovery.Recording | None:
+        index = self.picker.current()
+        return self.items[index] if 0 <= index < len(self.items) else None
+
+    def _buttons(self, *, saving: bool = False) -> None:
+        item = self._selected()
+        enabled = item is not None and not self.busy
+        self.picker.configure(state="disabled" if self.busy else "readonly")
+        self.open_btn.configure(state="normal" if enabled else "disabled")
+        self.copy_btn.configure(
+            text=_("Saving…") if saving else _("Save copy for transcription…"),
+            state="normal" if enabled and item is not None and item.seconds is not None else "disabled",
+        )
+
+    def _open(self) -> None:
+        item = self._selected()
+        if item is not None and not self.busy:
+            self._run(item, None)
+
+    def _copy(self) -> None:
+        item = self._selected()
+        if self.busy or item is None or item.seconds is None:
+            return
+        destination = filedialog.askdirectory(
+            parent=self.app, title=_("Save copy for transcription…"), mustexist=True,
+        )
+        if destination and not self.busy and not _exit_in_progress(self.app):
+            self._run(item, Path(destination))
+
+    def _run(self, item: recording_recovery.Recording, destination: Path | None) -> None:
+        def complete(path: Path | None, error: str) -> None:
+            if path is None:
+                if destination is None:
+                    show_error(self.app, _("Open folder failed"), _("Could not open that folder."), detail=error)
+                else:
+                    show_error(self.app, _("Could not save the file"),
+                               _("Writing {file} failed.", file=str(destination)), detail=error)
+            elif destination is None:
+                self.app._open_folder(str(path))
+            else:
+                # Stage the copy just like picking a file. The user reviews
+                # the destination and engine before starting transcription.
+                self.app.log(f"Recovered audio saved to {path}")
+                self.app.open_paths([str(path)])
+
+        def work() -> Callable[[], None]:
+            try:
+                result = item.checked_folder() if destination is None else item.save_copy(destination)
+            except Exception as exc:
+                return lambda reason=str(exc): complete(None, reason)
+            return lambda: complete(result, "")
+
+        self._background(work, saving=destination is not None)
+
+
 def build_live_tab(app: Any, parent: Any) -> None:
     """Construct the Live tab onto ``parent`` and wire it to ``app``."""
     from core import live as _live
@@ -600,6 +745,7 @@ def build_live_tab(app: Any, parent: Any) -> None:
     )
     src.grid(row=0, column=0, sticky="ew", padx=15, pady=(15, 6))
     src.columnconfigure(1, weight=1)
+    app.live_recovery = _InterruptedRecordings(app, src)
 
     ttk.Label(src, text=_("Source:")).grid(row=0, column=0, sticky="e", padx=8, pady=6)
     sources = [_SOURCE_MIC]

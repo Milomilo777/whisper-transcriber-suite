@@ -46,6 +46,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 
 from . import recorder as _rec
+from . import recording_recovery as _recovery
 
 logger = logging.getLogger(__name__)
 
@@ -456,6 +457,8 @@ class LiveSession:
         init=False, repr=False
     )
     _recorder: Optional[_rec.Recorder] = field(default=None, repr=False)
+    _lease: _recovery.CaptureLease | None = field(default=None, init=False, repr=False)
+    _claim_failed: bool = field(default=False, init=False, repr=False)
     _consumer: Optional[threading.Thread] = field(default=None, repr=False)
     _stopping: threading.Event = field(
         default_factory=threading.Event, repr=False
@@ -518,13 +521,15 @@ class LiveSession:
         """Begin capturing and transcribing. Raises if the backend is missing."""
         if self._recorder is not None:
             raise RuntimeError("LiveSession already started")
+        # The UI calls finish_recording even on a failed start. A collision
+        # must never let that cleanup touch another session's files.
+        self._claim_failed = True
         os.makedirs(self.work_dir, exist_ok=True)
-        path = os.path.join(self.work_dir, "live-session.wav")
-        # Reserve a new file before capture. At Stop only its length and
-        # write time may have changed, never its identity.
-        with open(path, "xb") as recording:
-            self._recording_identity = os.fstat(recording.fileno())
+        path = os.path.join(self.work_dir, _recovery.LIVE_AUDIO)
+        self._lease = _recovery.CaptureLease(Path(path))
+        self._recording_identity = self._lease.audio_stamp
         self.recording_path = path
+        self._claim_failed = False
         self._stopping.clear()
         self._capture_done.clear()
         self._started_at = time.monotonic()
@@ -720,6 +725,8 @@ class LiveSession:
         background thread waits up to ``defer_s`` for both to end and
         cleans up then (a kept recording's path is still returned).
         """
+        if self._claim_failed:
+            return ""
         if self._threads_alive():
             threading.Thread(
                 target=self._finish_when_idle, name="live-cleanup", daemon=True
@@ -770,6 +777,12 @@ class LiveSession:
                     self._owned[path] = None
 
     def _finish_now(self) -> str:
+        # A deferred Stop and a Save may both get here after the last
+        # consumer exits. Serialize retirement with artifact reservations.
+        with self._artifact_lock:
+            return self._finish_owned()
+
+    def _finish_owned(self) -> str:
         work = self.work_dir
         if self.unsaved_text:
             self.retry_journal()
@@ -787,6 +800,11 @@ class LiveSession:
             if self.recording_path and os.path.isfile(self.recording_path)                     and self.keep_recording:
                 return self.recording_path
             return ""
+        if self._lease is not None and (self._capture_failed or self.last_error):
+            # A disk or device failure can leave the only copy of speech in
+            # a short or incompletely patched WAV, even without any text.
+            self._lease.release()
+            return self.recording_path if os.path.isfile(self.recording_path) else ""
         self._remove_own(self.journal_path)
         kept = ""
         incomplete = self.incomplete_reason
@@ -800,6 +818,9 @@ class LiveSession:
                 logger.warning("Live session audio kept at %s (%s)", kept, incomplete)
             else:
                 self._remove_own(self.recording_path)
+        if self._lease is not None:
+            self._lease.finish()
+            self._lease = None
         if not kept:
             try:
                 os.rmdir(work)
@@ -1124,6 +1145,7 @@ class LiveSession:
             self._owned.pop(old, None)
             self._owned[dest.name] = stamp
             self._journal_path = dest.name
+            _recovery.sync_directory(Path(self.work_dir))
 
     def _journal(self, text: str) -> None:
         """Append one finished sentence to the journal, flushed to disk.
@@ -1186,6 +1208,13 @@ class LiveSession:
         if not os.path.samestat(identity, stamp):
             raise OSError("The live journal changed while writing")
         self._owned[path] = stamp
+        if current is None or not current.st_size:
+            try:
+                _recovery.sync_directory(Path(self.work_dir))
+            except OSError as error:
+                # The sentences were already synced. Retrying their append
+                # after a directory error would duplicate them in the text.
+                logger.warning("Could not sync the live journal directory: %s", error)
 
     def _chunk_failed(self, detail: str) -> None:
         """Report one failed chunk; after too many in a row, report death.
@@ -1233,7 +1262,7 @@ class LiveSession:
         return out
 
 
-JOURNAL_NAME = "live-journal.txt"
+JOURNAL_NAME = _recovery.JOURNAL
 
 
 def find_leftover_sessions(live_root: str | None = None,
@@ -1259,6 +1288,9 @@ def find_leftover_sessions(live_root: str | None = None,
     for name in names:
         folder = os.path.join(live_root, name)
         if os.path.normcase(os.path.abspath(folder)) in skip:
+            continue
+        # Current captures are handled by the lock-aware recovery list.
+        if os.path.lexists(os.path.join(folder, _recovery.MARKER)):
             continue
         try:
             journals = [Path(folder) / JOURNAL_NAME, *Path(folder).glob("live-journal-*.txt")]

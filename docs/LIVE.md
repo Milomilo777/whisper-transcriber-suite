@@ -24,16 +24,40 @@ Implemented in `core/live.py` (engine, Tk-free),
    still unsaved at teardown is written to the download folder (or the
    app's data folder) and the log names the file.
 
-The whole session is also written to a WAV under the app's cache folder
-while it runs. Tick **Keep the audio** to keep that file after Stop (the
-log names it), for example to re-transcribe it properly afterwards;
-otherwise it is deleted at Stop, since it takes 100-350 MB per hour.
+The app writes the session to a WAV file in its cache as you speak.
+Tick **Keep the audio** to keep that file after Stop. The log gives its
+location. A recording takes 100–350 MB per hour. With this option off,
+the app normally removes the audio once the transcript is saved or
+discarded. It keeps audio that may contain missing words.
 
 If the device fails (it cannot be opened, or it is unplugged), or the
 speech worker dies, the tab stops the session, says why, and still
 transcribes what was already captured. A microphone that delivers no
 sound, or only digital silence (muted, or the OS denied access), gets a
 hint in the status line.
+
+## Recover an interrupted recording
+
+After a crash or power cut, open **Live**. If there are unfinished
+recordings, **Interrupted recordings** shows the newest first. This
+includes interrupted voice samples and audio captured before the first
+caption, even with **Keep the audio** off. Sessions still in use in
+another window stay out of the list.
+
+1. Pick a recording by its start date, local time and saved audio length.
+   **Transcript** means some text was saved. A dash means the app could
+   not read a duration.
+2. Choose **Open folder** to play the WAV or read the text. Look for
+   `live-journal.txt` and any other files starting with `live-journal-`.
+   Copy the files you need somewhere safe before clearing the app cache.
+3. For readable audio, choose **Save copy for transcription…** and pick
+   a folder. The app rebuilds the WAV length from complete audio samples
+   and selects the new file in **Transcribe**. Review the engine and
+   language, then click **Transcribe**.
+
+Recovery leaves the originals in place. The recording stays on the
+list while those files remain. A power cut can lose the last moments
+of sound, and the text only includes sentences saved before the interruption.
 
 ## Requirements
 
