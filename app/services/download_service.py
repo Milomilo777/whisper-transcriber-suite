@@ -3379,12 +3379,15 @@ class DownloadService:
                 held = {s for s, t in _RUN_CLAIMS.items() if t != token}
                 held |= {s for s, rec in claims.items() if _held_by_another(rec, task, app)}
                 keys = [download_guard.stem_key(i) for i in items]
+                if not preferred:
+                    resumable = {s for s in owned if s in claims and claims[s]["key"] == key}
+                    preferred = download_guard.resume_number(items, resumable, held)
                 fixed = [download_guard.numbered(i, preferred) for i in items] if preferred > 0 else []
                 if fixed and not (
                     any(download_guard.stem_key(c) in held for c in fixed)
                     or download_guard.find_clash(fixed, resume_paths, exact=True)
                 ):
-                    # The caption phase already wrote its files under this number.
+                    # The caption phase or an earlier partial already used this number.
                     number = preferred
                     command = download_guard.numbered_command(command, number)
                     items = fixed

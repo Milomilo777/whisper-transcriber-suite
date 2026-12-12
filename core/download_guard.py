@@ -237,6 +237,27 @@ def _stem_in_use(item: PlannedItem) -> bool:
     return any(n.casefold() == stem or n.casefold().startswith(stem + ".") for n in names)
 
 
+def resume_number(items: Sequence[PlannedItem], owned: set[str], held: set[str]) -> int:
+    """Find an existing numbered partial before allocating a newly vacant name.
+
+    Only consider a complete set of matching claims for the current plan.
+    A final file that appeared beside a partial is not proof of a completed job.
+    """
+    if not items or not owned or any(stem_key(item) in owned for item in items):
+        return 0
+    pattern = re.compile(re.escape(stem_key(items[0])) + r" \(([1-9][0-9]{0,3})\)")
+    numbers = sorted(int(m[1]) for stem in owned if (m := pattern.fullmatch(stem)))
+    for number in numbers:
+        candidates = [numbered(item, number) for item in items]
+        if any(stem_key(item) not in owned or stem_key(item) in held for item in candidates):
+            continue
+        if any(os.path.lexists(item.final) or os.path.lexists(item.source)
+               or not _paths_in_use(item) for item in candidates):
+            continue
+        return number
+    return 0
+
+
 def choose_number(
     items: Sequence[PlannedItem], owned_stems: Iterable[str], claimed: Iterable[str],
     limit: int = 9999, *, resume_paths: set[str] | None = None,

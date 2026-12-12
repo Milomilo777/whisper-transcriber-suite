@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from app.services import download_service as ds
 from tests.core.test_downloads_keep_user_files import _run, _task, env  # noqa: F401  (env is a fixture)
 
@@ -98,6 +100,45 @@ def test_a_fresh_claim_of_an_earlier_app_run_still_resumes(env, monkeypatch):   
     rc, _e, _l, saved, _f = _run(svc, _video(folder))
     assert rc == 0 and saved == str(folder / "Title A.mp4")
     assert (folder / "Title A.mp4").read_bytes().startswith(b"first half|video:")
+
+
+@pytest.mark.parametrize("gap", ["plain", "numbered"])
+def test_restart_prefers_the_claimed_partial_over_a_new_gap(env, monkeypatch, gap):  # noqa: F811
+    svc, folder, _ = env
+    plain = folder / "Title A.mp4"
+    first = folder / "Title A (1).mp4"
+    plain.write_bytes(b"older copy")
+    first.write_bytes(b"another copy")
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    assert _run(svc, _video(folder))[0] == 1
+    monkeypatch.delenv("FAKE_YTDLP_DIE_PART")
+    part = folder / "Title A (2).mp4.part"
+    assert part.read_bytes() == b"first half"
+    (plain if gap == "plain" else first).rename(folder / "Moved.mp4")
+    monkeypatch.setattr(ds, "_SESSION", "next-launch")
+
+    rc, _, _, saved, _ = _run(svc, _video(folder))
+    resumed = folder / "Title A (2).mp4"
+    assert rc == 0 and saved == str(resumed)
+    assert resumed.read_bytes().startswith(b"first half|video:")
+    assert not part.exists()
+
+
+def test_free_plain_name_does_not_reuse_a_numbered_final_beside_a_part(env, monkeypatch):  # noqa: F811
+    svc, folder, _ = env
+    plain = folder / "Title A.mp4"
+    plain.write_bytes(b"old")
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    assert _run(svc, _video(folder))[0] == 1
+    monkeypatch.delenv("FAKE_YTDLP_DIE_PART")
+    plain.rename(folder / "Title A (1).mp4")
+    monkeypatch.setattr(ds, "_SESSION", "next-launch")
+
+    rc, _, _, saved, _ = _run(svc, _video(folder))
+    assert rc == 0 and saved == str(plain)
+    assert plain.read_bytes().startswith(b"video:")
+    assert (folder / "Title A (1).mp4").read_bytes() == b"old"
+    assert (folder / "Title A (1).mp4.part").read_bytes() == b"first half"
 
 
 def test_a_claim_that_was_just_updated_survives_the_trim(env, monkeypatch):   # noqa: F811
