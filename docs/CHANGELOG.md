@@ -305,6 +305,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Avoid starting a cloud request after Stop during audio preparation.
 - Keep model files restored from backup while a download is running.
 - Stop cloud transcription and keep earlier text if the recording changes between chunks.
+- Send new whisper.cpp downloads to the selected model folder and keep existing installations usable.
 - Show a failure if hardware diagnostics cannot be copied to the clipboard.
 - Prepare the NVIDIA model currently shown in Advanced, even before saving the selection.
 - Keep a newly saved hardware choice when a worker encounters an older damaged settings file.

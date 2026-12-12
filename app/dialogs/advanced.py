@@ -2871,13 +2871,11 @@ class AdvancedDialog(tk.Toplevel):
     def _download_whisper_cpp_model(self) -> None:
         """Kick off the whisper.cpp model download in a daemon thread.
 
-        The model lives under ``user_cache_dir() / "whisper_cpp" /
-        ggml-large-v3-q5_0.bin``. The download is a single HTTPS
+        The model goes into the selected model folder. The download is a single HTTPS
         request to the project's HuggingFace mirror (no auth needed).
         We surface progress + final status via the App's log() so the
         user can leave the dialog open while it runs.
         """
-        import threading
         try:
             from core.backends import whisper_cpp as _wc
         except Exception as e:  # noqa: BLE001
@@ -2894,10 +2892,13 @@ class AdvancedDialog(tk.Toplevel):
             elif not getattr(self.app, "_closing", False):
                 self.app._refresh_engine_selector()
 
+        hub = str(self.app.app_config.get("hub_folder") or "")
+        dest = _wc.model_dir(hub) / _wc.DEFAULT_MODEL_NAME
+
         def _worker() -> None:
             try:
                 self.app.log_threadsafe("Downloading whisper.cpp model (~1.1 GB)…")
-                path = _wc.download_default_model(log=self.app.log_threadsafe)
+                path = _wc.download_default_model(dest=dest, log=self.app.log_threadsafe)
                 self.app.log_threadsafe(f"whisper.cpp model ready at {path}")
             except Exception as e:  # noqa: BLE001
                 logger.exception("whisper.cpp model download failed")

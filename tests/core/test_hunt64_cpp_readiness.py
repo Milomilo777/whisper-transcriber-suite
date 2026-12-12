@@ -51,11 +51,11 @@ def test_download_refreshes_main_picker_after_advanced_closed(monkeypatch):
     from core import _threads
 
     posted, refreshed = [], []
-    app = SimpleNamespace(post_to_main=posted.append, log_threadsafe=lambda text: None,
+    app = SimpleNamespace(app_config={}, post_to_main=posted.append, log_threadsafe=lambda text: None,
                           _refresh_engine_selector=lambda: refreshed.append(True))
     dialog = SimpleNamespace(app=app, winfo_exists=lambda: False)
     monkeypatch.setattr(_threads, "safe_thread", lambda fn, name: fn())
-    monkeypatch.setattr(whisper_cpp, "download_default_model", lambda log: "model")
+    monkeypatch.setattr(whisper_cpp, "download_default_model", lambda log, dest: "model")
     AdvancedDialog._download_whisper_cpp_model(dialog)
     assert len(posted) == 1
     posted[0]()

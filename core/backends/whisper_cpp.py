@@ -5,9 +5,8 @@ much smaller than the faster-whisper download (~3 GB) and run on weak
 CPUs that struggle with the float16 path. The trade-off is slightly
 worse accuracy on edge cases.
 
-The model file lives at ``user_cache_dir() / "whisper_cpp" /
-ggml-large-v3-q5_0.bin`` and is downloaded on demand via
-:func:`download_default_model`.
+The model is downloaded on demand into the selected hub's whisper_cpp
+directory. Existing models in the original profile cache remain usable.
 """
 from __future__ import annotations
 
@@ -25,7 +24,7 @@ from typing import Any, Callable
 from .. import offline
 from .._gc_import_guard import gc_disabled_import
 from .._liveness_tick import liveness_tick
-from ..config import user_cache_dir
+from ..config import load_config, user_cache_dir
 from .base import Backend, LanguageInfo
 
 logger = logging.getLogger(__name__)
@@ -40,8 +39,11 @@ DEFAULT_MODEL_SIZE_BYTES = 1_081_140_203
 DEFAULT_MODEL_SHA256 = "d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1"
 
 
-def model_dir() -> Path:
-    return user_cache_dir() / "whisper_cpp"
+def model_dir(hub_folder: str | None = None) -> Path:
+    if hub_folder is None:
+        hub_folder = str(load_config(fetch_online=False).get("hub_folder") or "")
+    root = Path(hub_folder) if hub_folder else user_cache_dir()
+    return root / "whisper_cpp"
 
 
 def default_model_path() -> Path:
@@ -50,11 +52,17 @@ def default_model_path() -> Path:
 
 def default_model_present() -> bool:
     """Use the pinned size for the bundled choice, including manual copies."""
-    path = default_model_path()
+    path = model_path_for_load()
     try:
         return path.is_file() and path.stat().st_size == DEFAULT_MODEL_SIZE_BYTES
     except OSError:
         return False
+
+
+def model_path_for_load() -> Path:
+    selected = default_model_path()
+    legacy = user_cache_dir() / "whisper_cpp" / DEFAULT_MODEL_NAME
+    return legacy if not selected.exists() and legacy.is_file() else selected
 
 
 def is_available() -> bool:
@@ -100,8 +108,8 @@ def download_default_model(
     dest.parent.mkdir(parents=True, exist_ok=True)
 
     def already_present(path: Path) -> bool:
-        if url == DEFAULT_MODEL_URL and path == default_model_path():
-            return default_model_present()
+        if url == DEFAULT_MODEL_URL:
+            return path.is_file() and path.stat().st_size == DEFAULT_MODEL_SIZE_BYTES
         return path.is_file() and path.stat().st_size > 100_000_000
 
     if already_present(dest):
@@ -209,7 +217,7 @@ class WhisperCppBackend(Backend):
                 status_cb(f"whisper.cpp unavailable: {self._error}")
             return False
 
-        model_path = default_model_path()
+        model_path = model_path_for_load()
         if not default_model_present():
             self._error = (
                 f"whisper.cpp model missing or incomplete at {model_path}. "
