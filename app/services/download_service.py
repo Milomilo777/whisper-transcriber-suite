@@ -2027,6 +2027,7 @@ class DownloadService:
             return
 
         app.download_current = task
+        self._subtitle_status_owner = id(task)  # keep the label's owner after the slot clears
         task.status = "running"
         task.progress = 0
         import time as _t  # local to avoid shadow on type-checking
@@ -3908,6 +3909,8 @@ class DownloadService:
             url_var = fields.get("download_url_var")
             current = fields.get("download_current")
             if current is not None and current is not task:
+                return
+            if current is None and getattr(self, "_subtitle_status_owner", id(task)) != id(task):
                 return
             if url_var is not None and task.url != smtv_mod.clean_url(url_var.get()):
                 return

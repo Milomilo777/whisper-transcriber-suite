@@ -85,6 +85,26 @@ def test_paused_row_cannot_replace_the_status_of_another_row_for_the_same_url(tm
     assert shown == ["fetching"]
 
 
+def test_late_pause_cannot_replace_a_finished_rows_caption_status(monkeypatch, tmp_path):
+    app = build_app(tmp_path)
+    shown = []
+    app.subtitle_status_var = types.SimpleNamespace(set=shown.append)
+    app.refresh_download_queue = lambda: None
+    old = VideoDownloadTask(app.download_url_var.get(), str(tmp_path), "x", {})
+    old.status, old.paused = "paused", True
+    latest = VideoDownloadTask(old.url, str(tmp_path), "y", {})
+    app.download_queue = [old, latest]
+    monkeypatch.setattr("core._threads.safe_thread", lambda *_a, **_kw: None)
+    service = DownloadService(app)
+    service.process_queue()
+    assert app.download_current is latest
+    service._dispatch_event(app, "subtitle_status", latest, "saved")
+    latest.status = "finished"
+    app.download_current = None
+    service._dispatch_event(app, "subtitle_status", old, "paused")
+    assert shown == ["saved"]
+
+
 def test_r1_stale_run_never_starts_download(monkeypatch, tmp_path):
     app = build_app(tmp_path)
     svc = DownloadService.__new__(DownloadService)
