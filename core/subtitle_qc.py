@@ -13,7 +13,7 @@ from typing import Any
 
 from core.completeness import INVISIBLE_CONTROLS
 from core.loop_guard import is_number_punctuation
-from core.writers.base import coerce_seconds, karaoke_tokens, normalize_text
+from core.writers.base import coerce_seconds, karaoke_tokens, normalize_text, speaker_prefix
 
 
 @dataclass(frozen=True)
@@ -96,14 +96,14 @@ class QcIssue:
 
 def suggest_line_break(
     text: str, max_line_chars: int, max_lines: int = 2,
-    *, word_boundaries: set[int] | None = None,
+    *, word_boundaries: set[int] | None = None, prefix_length: int = 0,
 ) -> list[str] | None:
     """Suggests breaking a single line into two lines."""
     if max_lines < 2 or "\n" in text or "\r" in text:
         return None
 
     full_len = visible_length(text)
-    if full_len <= max_line_chars:
+    if full_len + prefix_length <= max_line_chars:
         return None
     # Both lines must have content, including when the cue ends with Unicode
     # whitespace that counts toward its visible length.
@@ -173,8 +173,8 @@ def suggest_line_break(
         len_r = full_len - len_l - skipped_len
 
         # end_spaces[idx] == len(text): only trailing spaces follow, the second line would be empty
-        if 0 < len_l <= max_line_chars and 0 < len_r <= max_line_chars:
-            diff = abs(len_l - len_r)
+        if 0 < len_l <= max_line_chars - prefix_length and 0 < len_r <= max_line_chars:
+            diff = abs(len_l + prefix_length - len_r)
             if diff < min_diff or (diff == min_diff and len_l < best_len_l):
                 min_diff = diff
                 best_len_l = len_l
@@ -229,6 +229,7 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
             text = ""
         elif not isinstance(text, str):
             text = str(text)
+        prefix_length = visible_length(speaker_prefix(seg)) if text.strip() else 0
 
         if not (math.isfinite(start) and math.isfinite(end) and start >= 0 and end >= 0):
             issues.append(QcIssue(
@@ -246,7 +247,7 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
                     value=duration, limit=0.0
                 ))
             else:
-                vis_len = visible_length(text)
+                vis_len = prefix_length + visible_length(text)
                 cps = vis_len / duration
                 if cps > limits.max_cps:
                     issues.append(QcIssue(
@@ -310,7 +311,8 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
                     value=len(non_empty_lines), limit=limits.max_lines
                 ))
 
-            longest_line = max((visible_length(line) for line in lines), default=0)
+            longest_line = max(visible_length(line) + (0 if idx else prefix_length)
+                               for idx, line in enumerate(lines))
             if longest_line > limits.max_line_chars:
                 msg = f'Line is too long: {longest_line} characters (limit {limits.max_line_chars}).'
                 suggestion: tuple[str, ...] | None = None
@@ -320,6 +322,7 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
                     suggested = suggest_line_break(
                         text, limits.max_line_chars, limits.max_lines,
                         word_boundaries=_timed_word_boundaries(seg),
+                        prefix_length=prefix_length,
                     )
                     if suggested is not None:
                         msg += ' (a 2-line break fits)'

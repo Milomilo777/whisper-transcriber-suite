@@ -93,3 +93,37 @@ def test_joined_cue_keeps_the_full_playback_caption(tmp_path):
     viewer._update_karaoke(0.5)
     assert "words" not in viewer.segments[0]
     assert captions == ["Hello world"]
+
+
+def test_join_cannot_consume_a_hidden_neighbor(tmp_path):
+    cues = [dict(start=i, end=i + 1, text=t) for i, t in enumerate(("Paris one", "aside", "Paris two"))]
+    viewer = _viewer(tmp_path, cues)
+    viewer.filtered_indices = [0, 2]
+    viewer._join_next(0)
+    assert viewer.segments is cues and not viewer._dirty
+    viewer.filtered_indices = [0, 1]
+    viewer._join_next(0)
+    assert viewer.segments[0]["text"] == "Paris one aside"
+
+
+def test_retimed_playback_uses_the_original_row_numbers(tmp_path):
+    from types import SimpleNamespace
+
+    viewer = _viewer(tmp_path, [dict(start=8, end=10, text="A"), dict(start=4, end=6, text="B")])
+    viewer._words_lbl = SimpleNamespace(configure=lambda **kw: None)
+    viewer._update_karaoke(9.0)
+    assert viewer._active_segment_idx == 0
+    viewer._update_karaoke(5.0)
+    assert viewer._active_segment_idx == 1
+    assert [s["text"] for s in viewer.segments] == ["A", "B"]
+
+
+def test_speaker_label_counts_for_speed_and_first_line_only():
+    from core import subtitle_qc
+
+    cue = {"start": 0, "end": 2, "text": "a" * 17 + " " + "b" * 18, "speaker": "A"}
+    assert not subtitle_qc.check_segments([cue])
+    issues = subtitle_qc.check_segments([{**cue, "speaker": "Narrator"}])
+    assert {issue.code for issue in issues} == {"line_too_long", "reading_speed"}
+    suggestion = next(issue.suggestion for issue in issues if issue.suggestion)
+    assert suggestion == ("a" * 17, "b" * 18)

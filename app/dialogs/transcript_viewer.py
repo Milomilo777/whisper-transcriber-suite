@@ -1524,7 +1524,8 @@ class TranscriptViewer(tk.Toplevel):
         language = profile or _language_code(self.language)
         # Match the editor's defensive text display, without changing the original data.
         cues = [{"start": seg.get("start"), "end": seg.get("end"),
-                 "text": _seg_text(seg, subtitle=True), "words": seg.get("words")}
+                 "text": _seg_text(seg, subtitle=True), "words": seg.get("words"),
+                 "speaker": seg.get("speaker")}
                 for seg in self.segments]
         snapshot = (language, cues)
         if snapshot == self._qc_snapshot:
@@ -2867,7 +2868,7 @@ class TranscriptViewer(tk.Toplevel):
         )
         menu.add_command(label=_("Split cue…"), command=lambda: self._open_split_cue(idx))
         menu.add_command(label=_("Join with next"), command=lambda: self._join_next(idx),
-                         state="normal" if idx + 1 < len(self.segments) else "disabled")
+                         state="normal" if self._can_join_next(idx) else "disabled")
         menu.add_command(
             label=_("Copy text"), command=lambda: self._copy_to_clipboard(
                 _seg_text(seg).strip()
@@ -3131,8 +3132,13 @@ class TranscriptViewer(tk.Toplevel):
         self._apply_edit([*self.segments[:index], *pieces, *self.segments[index + 1:]],
                          _("Split cue"))
 
+    def _can_join_next(self, index: int) -> bool:
+        visible = self.__dict__.get("filtered_indices")
+        return (0 <= index < len(self.segments) - 1
+                and (visible is None or (index in visible and index + 1 in visible)))
+
     def _join_next(self, index: int) -> None:
-        if not 0 <= index < len(self.segments) - 1:
+        if not self._can_join_next(index):
             return
         try:
             joined = segment_ops.join_viewer_cues(self.segments[index], self.segments[index + 1])
@@ -3167,6 +3173,13 @@ class TranscriptViewer(tk.Toplevel):
         new_clean = new.strip()
         if not new_clean or new_clean == current:
             return
+        if any(_seg_text(seg, "speaker").strip() == new_clean for seg in self.segments):
+            if not messagebox.askyesno(
+                _("Rename speaker"), _("Rename every '{speaker}' to:", speaker=current)
+                + f" {new_clean}\n\n{current} + {new_clean} → {new_clean}?",
+                parent=self, default="no",
+            ):
+                return
         renamed = 0
         segments = self.segments.copy()
         for index, seg in enumerate(self.segments):
@@ -3827,7 +3840,7 @@ class TranscriptViewer(tk.Toplevel):
     def _update_karaoke(self, t_seconds: float) -> None:
         """Refresh the active segment + word highlight from the playhead.
 
-        Uses ``bisect_left`` over the (sorted) segment-start list to
+        Uses ``bisect_right`` over the sorted segment-start list to
         find the candidate segment in O(log N) per tick — without
         this, the 250-ms tick costs O(N) which becomes noticeable on
         transcripts with thousands of segments.
@@ -3836,16 +3849,23 @@ class TranscriptViewer(tk.Toplevel):
 
         if not self.segments:
             return
-        starts = [_seg_float(s, "start") for s in self.segments]
+        # Edits replace the segment list. Keep the editable row order intact
+        # even if a timestamp change moves a cue past its neighbor.
+        if self.__dict__.get("_playback_revision") is not self.segments:
+            self._playback_revision = self.segments
+            self._playback_order = sorted(
+                (_seg_float(s, "start"), index) for index, s in enumerate(self.segments)
+            )
         # Candidate: largest start <= t_seconds.
-        i = bisect_right(starts, t_seconds) - 1
+        i = bisect_right(self._playback_order, (t_seconds, len(self.segments))) - 1
         active_idx: int | None = None
         if 0 <= i < len(self.segments):
-            seg = self.segments[i]
+            row = self._playback_order[i][1]
+            seg = self.segments[row]
             start = _seg_float(seg, "start")
             end = _seg_float(seg, "end", start)
             if start <= t_seconds <= end:
-                active_idx = i
+                active_idx = row
         if active_idx is None:
             # Playhead in a gap between segments — clear any lingering
             # highlight rather than leaving the previous segment lit.
@@ -4114,13 +4134,12 @@ def show_transcript_comparison(
     preferred: str | None = None,
 ) -> None:
     try:
-        blocks = segment_ops.compare_time_blocks(
-            _segments_for_comparison(original), _segments_for_comparison(result),
-        )
+        snapshots = (_segments_for_comparison(original), _segments_for_comparison(result))
+        blocks = segment_ops.compare_time_blocks(*snapshots)
     except (OSError, ValueError, RecursionError) as exc:
         show_error(parent, _("Compare transcripts"), _("Could not read both transcripts."), detail=str(exc))
         return
-    TranscriptComparison(parent, (original, result), history, preferred, blocks)
+    TranscriptComparison(parent, (original, result), history, preferred, blocks, snapshots)
 
 
 class TranscriptComparison(tk.Toplevel):
@@ -4129,9 +4148,11 @@ class TranscriptComparison(tk.Toplevel):
     def __init__(
         self, parent: tk.Tk | tk.Toplevel, paths: tuple[str, str], history: HistoryDB,
         preferred: str | None, blocks: list[segment_ops.ComparisonBlock],
+        snapshots: tuple[list[dict[str, Any]], list[dict[str, Any]]],
     ) -> None:
         super().__init__(parent)
         self.paths = paths
+        self.snapshots = snapshots
         self.history = history
         self.blocks = blocks
         self.title(_("Compare transcripts"))
@@ -4172,6 +4193,9 @@ class TranscriptComparison(tk.Toplevel):
         self.texts: list[tk.Text] = []
         for index, path in enumerate(paths):
             label = _("Original transcript") if index == 0 else _("New transcript")
+            live = _OPEN_VIEWERS.get(_viewer_key(path))
+            if live is not None and live._dirty:
+                label += " (" + _("Unsaved edits") + ")"
             ttk.Label(detail, text=f"{label} — {os.path.basename(path)}").grid(
                 row=0, column=index, sticky="w", padx=4,
             )
@@ -4217,8 +4241,15 @@ class TranscriptComparison(tk.Toplevel):
     def _save_preference(self) -> None:
         preferred = self.preference.get() or None
         try:
+            if preferred:
+                snapshot = self.snapshots[self.paths.index(preferred)]
+                if (snapshot != _segments_for_comparison(preferred)
+                        or snapshot != share_page.load_transcript(preferred)):
+                    self.preference.set(self.preferred or "")
+                    notify(self, _("Transcript changed on disk"), "warning")
+                    return
             self.history.prefer_transcript(*self.paths, preferred)
-        except (sqlite3.Error, LookupError, ValueError) as exc:
+        except (sqlite3.Error, LookupError, ValueError, OSError, RecursionError) as exc:
             self.preference.set(self.preferred or "")
             show_error(self, _("Save failed"), _("Could not save the preferred transcript."), detail=str(exc))
         else:
