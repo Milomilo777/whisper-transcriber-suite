@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import copy
 import datetime
+import hashlib
 import io
 import math
 import os
@@ -367,6 +368,28 @@ def _clone_last_row(table: Any) -> Any:
     return table.rows[-1]
 
 
+def _source_id(audio_path: str) -> str:
+    # Distinguish same-stem recordings without embedding local paths in Word.
+    path = os.path.normcase(os.path.abspath(audio_path))
+    return hashlib.sha256(os.fsencode(path)).hexdigest()
+
+
+def same_source(path: str, audio_path: str) -> bool:
+    """Only a known rerun may replace the team's canonical file."""
+    from xml.etree import ElementTree
+    from zipfile import ZipFile
+
+    if not audio_path or os.path.islink(path):
+        return False
+    try:
+        with ZipFile(path) as archive:
+            props = ElementTree.fromstring(archive.read("docProps/core.xml"))
+        return props.findtext("{http://purl.org/dc/elements/1.1/}identifier") == _source_id(audio_path)
+    except Exception:
+        # Legacy, unreadable and foreign documents belong to someone else.
+        return False
+
+
 def write_bytes(
     segments: list[dict],
     audio_path: str = "",
@@ -384,6 +407,8 @@ def write_bytes(
     import docx  # type: ignore
 
     document = docx.Document(template_path())
+    if audio_path:
+        document.core_properties.identifier = _source_id(audio_path)
 
     lang_label = language_name(language)
     title = sanitize_for_xml((work_title or "").strip())

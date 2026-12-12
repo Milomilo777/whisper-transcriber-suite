@@ -2405,19 +2405,32 @@ def _write_outputs_impl(
                 part_path = _stage_output(path, payload)
                 if fmt_name == "json" and os.path.lexists(sidecar_path):
                     raise FileExistsError(errno.EEXIST, "Chapters appeared during export", sidecar_path)
-                if fmt_name == "smtv_docx" and preserve_existing and not smtv_moved:
+                if fmt_name == "smtv_docx" and not smtv_moved:
+                    from .writers import smtv_docx_writer
+
                     # The name may have been taken while the writer rendered.
                     # Only an exclusive publication can preserve that export.
                     try:
                         moved = _install_new_output(part_path, path)
                     except FileExistsError:
-                        root, extension = os.path.splitext(path)
-                        path = _publish_new_output(f"{root}.resumed{extension}", payload)
                         moved = False
+                        if preserve_existing:
+                            root, extension = os.path.splitext(path)
+                            path = _publish_new_output(f"{root}.resumed{extension}", payload)
+                        elif smtv_docx_writer.same_source(path, audio_path):
+                            os.replace(part_path, path)
+                            moved = True
+                        else:
+                            # Reuse an identical export without writing to it.
+                            try:
+                                identical = (os.path.getsize(path) == len(payload)
+                                             and Path(path).read_bytes() == payload)
+                            except OSError:
+                                identical = False
+                            if not identical:
+                                path = _publish_new_output(path, payload)
                     if not moved:
                         _remove_staging(part_path)
-                elif fmt_name == "smtv_docx" and not smtv_moved:
-                    os.replace(part_path, path)
                 else:
                     digests[path] = hashlib.sha256(payload).digest()
                     if not _install_new_output(part_path, path, ownership=owned):
