@@ -4359,16 +4359,25 @@ class DownloadService:
             found.append((mtime, full))
         if not found:
             return None, False
+
         def split_number(stem: str) -> tuple[str, str]:
             numbered = re.fullmatch(r"(.+) \(([1-9][0-9]*)\)", stem)
             return (_name_key(numbered[1]), numbered[2]) if numbered else (_name_key(stem), "")
 
         announced, suffix = split_number(os.path.splitext(os.path.basename(parsed or ""))[0])
-        planned = str(getattr(task, "name_number", 0) or suffix)
+        number = getattr(task, "name_number", None)
+        planned = str(number or suffix)
         title = str(getattr(task, "title", "") or "")
-        title_key, title_suffix = split_number(trim_title(title, title_byte_budget(folder, "")))
+        trimmed = trim_title(title, title_byte_budget(folder, ""))
+        title_key, title_suffix = split_number(trimmed)
+        if number and title_suffix:
+            # The collision number is appended after the title's own digits.
+            title_key = _name_key(trimmed)
         wanted = {key for key in (announced, title_key) if key}
         planned = planned or title_suffix
+        # Older tasks without either a plan or an announcement may still
+        # have been saved under a numbered name.
+        unknown_number = number is None and not announced and not planned
         # A time-range task's title carries the queue decoration
         # "…  -  trim 0:51 -> 1:25" while the file on disk is named
         # "<title> (clip 0.00.51-0.01.25).<ext>" (build_download_command),
@@ -4388,8 +4397,8 @@ class DownloadService:
                 wanted.add(clip_key)
 
         def _is_wanted(path: str) -> bool:
-            key, number = split_number(os.path.splitext(os.path.basename(path))[0])
-            return key in wanted and (not planned or number == planned)
+            key, candidate = split_number(os.path.splitext(os.path.basename(path))[0])
+            return key in wanted and (unknown_number or candidate == planned)
 
         # A lone fresh file is taken only when it carries the expected name: another program
         # writing into the same folder during the download must not be taken as its output.

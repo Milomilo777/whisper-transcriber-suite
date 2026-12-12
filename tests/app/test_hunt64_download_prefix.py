@@ -37,3 +37,15 @@ def test_recovery_keeps_the_planned_number_separate_from_title_digits(tmp_path):
     actual = tmp_path / "Lecture 2 (3).mp4"
     actual.write_bytes(b"video")
     assert service._recover_saved_path(task, parsed) == str(actual)
+
+
+def test_plain_download_cannot_claim_a_different_numbered_copy(tmp_path):
+    service = DownloadService(_FakeApp(auto=True))
+    task = VideoDownloadTask("https://example.invalid/2", str(tmp_path), "MP4", {},
+                             title="Lecture 2")
+    parsed = str(tmp_path / "Lecture 2.webm")
+    (tmp_path / "Lecture 2 (1).mp4").write_bytes(b"another recording")
+    assert service._recover_saved_path(task, parsed) is None
+    actual = tmp_path / "Lecture 2.mp4"
+    actual.write_bytes(b"video")
+    assert service._recover_saved_path(task, parsed) == str(actual)

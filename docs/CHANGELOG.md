@@ -144,12 +144,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Run one local Parakeet transcription at a time on the CPU in Automatic mode.
 - Let later downloads start if the system cannot launch a download.
 - Release the transcription queue if the system cannot start a command sender.
-- Distinguish a numbered copy from a different title ending in the same digits during download recovery.
 - Offer Resume for a saved transcription when an unresponsive worker is restarted.
 - Recognize completed JSON transcripts of recordings whose names end in .chapters.
 - Keep Resume available when an unrelated Word document appears during a special transcription export.
 - Reject partial video responses before reporting a direct download as complete.
-- Stop automatic transcription from picking a different download with a similar title.
+- Stop automatic transcription from picking a different download with a similar title or copy number.
 - Keep completed videos whose title ends in .temp when a playlist is cancelled.
 - Give imported subtitles a numbered name if another file appears while converting.
 - Keep existing subtitles if an oTranscribe import contains no usable cues.
