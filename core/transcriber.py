@@ -3679,10 +3679,15 @@ def transcribe_chunk_to_text(
         kwargs.pop("batch_size", None)
         kwargs["word_timestamps"] = False
         segments_iter, info = _whisper_runner(task, live_chunk=True).transcribe(audio_path, **kwargs)
+    from .segment_ops import cue_separator
+
+    detected = str(getattr(info, "language", "") or "")
     out: list[dict[str, Any]] = []
     parts: list[str] = []
+    previous = ""
     for seg in segments_iter:
-        text = str((seg.get("text") if isinstance(seg, dict) else getattr(seg, "text", "")) or "").strip()
+        raw = str((seg.get("text") if isinstance(seg, dict) else getattr(seg, "text", "")) or "")
+        text = raw.strip()
         if not text:
             continue
         out.append({
@@ -3690,11 +3695,17 @@ def transcribe_chunk_to_text(
             "end": float((seg.get("end") if isinstance(seg, dict) else getattr(seg, "end", 0)) or 0.0),
             "text": text,
         })
+        if previous:
+            if previous[-1].isspace() or raw[0].isspace():
+                parts.append(" ")
+            else:
+                parts.append(cue_separator(previous, text, detected or language))
         parts.append(text)
+        previous = raw
     return {
-        "text": " ".join(parts).strip(),
+        "text": "".join(parts),
         "segments": out,
-        "language": str(getattr(info, "language", "") or ""),
+        "language": detected,
         "language_probability": float(
             getattr(info, "language_probability", getattr(info, "probability", 0.0)) or 0.0
         ),
