@@ -20,7 +20,7 @@ def cloud_backend(monkeypatch, module, encode, on_send):
         backend = gemini.CloudSttBackend(config={"cloud_stt_api_key": "synthetic"})
         assert backend.load()
 
-        def post(url, body, timeout):
+        def post(url, body, timeout, cancelled=None):
             parts = body["contents"][0]["parts"]
             on_send(base64.b64decode(parts[1]["inline_data"]["data"]))
             content = {"parts": [{"text": "[00:00.000 --> 00:02.000] first"}]}

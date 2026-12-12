@@ -546,6 +546,11 @@ def plan_chunks(
     return chunks or [(0.0, duration)]
 
 
+def _check_stop(cancelled: Callable[[], bool] | None) -> None:
+    if cancelled and cancelled():
+        raise RuntimeError("Task cancelled")
+
+
 def _should_inline(num_bytes: int) -> bool:
     """True when a chunk is small enough to send inline (base64)."""
     return num_bytes <= INLINE_LIMIT_BYTES
@@ -885,7 +890,7 @@ class CloudSttBackend(Backend):
                             break
                         text = call_with_retries(
                             lambda: self._transcribe_one_chunk(
-                                flac_path, prompt, log_cb),
+                                flac_path, prompt, log_cb, cancelled),
                             label=f"Cloud STT chunk {idx + 1}/{total}",
                             cancelled=cancelled, log_cb=log_cb)
                 except Exception as e:  # noqa: BLE001
@@ -945,7 +950,9 @@ class CloudSttBackend(Backend):
         flac_path: str,
         prompt: str,
         log_cb: Callable[[str], None] | None = None,
+        cancelled: Callable[[], bool] | None = None,
     ) -> str:
+        _check_stop(cancelled)
         num_bytes = os.path.getsize(flac_path)
         if _should_inline(num_bytes):
             import base64
@@ -955,19 +962,19 @@ class CloudSttBackend(Backend):
                 model=self._model, prompt=prompt,
                 inline_b64=b64, inline_mime=CHUNK_MIME,
             )
-            resp = self._post_json(url, body, GENERATE_TIMEOUT_S)
+            resp = self._post_json(url, body, GENERATE_TIMEOUT_S, cancelled)
             return extract_text_from_response(resp)
         # Files-API path: the audio now sits on Google's servers. Always
         # delete that uploaded blob after we are done with it — success or
         # failure — so the user's audio is not left on Google indefinitely.
         # (Inline audio is never persisted, so only this branch needs it.)
-        file_uri, file_name = self._upload_file(flac_path, num_bytes, log_cb)
+        file_uri, file_name = self._upload_file(flac_path, num_bytes, log_cb, cancelled)
         try:
             url, body = build_generate_request(
                 model=self._model, prompt=prompt,
                 file_uri=file_uri, file_mime=CHUNK_MIME,
             )
-            resp = self._post_json(url, body, GENERATE_TIMEOUT_S)
+            resp = self._post_json(url, body, GENERATE_TIMEOUT_S, cancelled)
             return extract_text_from_response(resp)
         finally:
             self._delete_file(file_name, log_cb)
@@ -979,6 +986,7 @@ class CloudSttBackend(Backend):
         path: str,
         num_bytes: int,
         log_cb: Callable[[str], None] | None = None,
+        cancelled: Callable[[], bool] | None = None,
     ) -> tuple[str, str]:
         """Upload ``path`` via the Files API, return ``(file_uri, file_name)``.
 
@@ -1005,6 +1013,7 @@ class CloudSttBackend(Backend):
             },
         )
         try:
+            _check_stop(cancelled)
             with urllib.request.urlopen(start_req, timeout=120) as resp:  # noqa: S310
                 upload_url = resp.headers.get("X-Goog-Upload-URL")
                 resp.read()
@@ -1034,6 +1043,7 @@ class CloudSttBackend(Backend):
             },
         )
         try:
+            _check_stop(cancelled)
             with urllib.request.urlopen(up_req, timeout=300) as resp:  # noqa: S310
                 meta = _json_body(resp)
         except urllib.error.HTTPError as e:
@@ -1080,13 +1090,13 @@ class CloudSttBackend(Backend):
             # expiry. Delete it best-effort here before re-raising so the
             # "delete on success OR failure" contract holds on this path too.
             try:
-                self._wait_for_active(str(file_name))
+                self._wait_for_active(str(file_name), cancelled)
             except Exception:
                 self._delete_file(str(file_name), log_cb)
                 raise
         return str(file_uri), str(file_name)
 
-    def _wait_for_active(self, file_name: str) -> None:
+    def _wait_for_active(self, file_name: str, cancelled: Callable[[], bool] | None = None) -> None:
         """Poll GET /files/{name} until state==ACTIVE (or FAILED/timeout)."""
         url = f"{API_HOST}/{API_VERSION}/{file_name}"
         deadline = time.time() + FILE_ACTIVE_TIMEOUT_S
@@ -1095,6 +1105,7 @@ class CloudSttBackend(Backend):
                 url, method="GET", headers={API_KEY_HEADER: self._api_key, "User-Agent": APP_USER_AGENT}
             )
             try:
+                _check_stop(cancelled)
                 with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
                     meta = _json_body(resp)
             except urllib.error.HTTPError as e:
@@ -1108,6 +1119,7 @@ class CloudSttBackend(Backend):
                 return
             if state == "FAILED":
                 raise RuntimeError("Google could not process the uploaded audio.")
+            _check_stop(cancelled)
             time.sleep(2.0)
         raise RuntimeError(
             "Timed out waiting for Google to process the uploaded audio."
@@ -1160,7 +1172,8 @@ class CloudSttBackend(Backend):
     # -- POST + JSON helper ------------------------------------------------
 
     def _post_json(
-        self, url: str, body: dict[str, Any], timeout: float
+        self, url: str, body: dict[str, Any], timeout: float,
+        cancelled: Callable[[], bool] | None = None,
     ) -> dict[str, Any]:
         req = urllib.request.Request(
             url,
@@ -1173,6 +1186,8 @@ class CloudSttBackend(Backend):
             },
         )
         try:
+            # Stop may have arrived during activation or inline encoding.
+            _check_stop(cancelled)
             with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
                 return _json_body(resp)
         except urllib.error.HTTPError as e:
