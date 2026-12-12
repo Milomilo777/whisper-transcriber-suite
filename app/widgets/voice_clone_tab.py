@@ -1386,7 +1386,7 @@ def _confirm_start(app: Any) -> None:
     plan = app.vc_plan
     if app.vc_confirm_open and plan is not None and _finished(plan):
         _close_confirm(app)
-        _use_finished(app, plan)
+        _check_finished(app, plan)
         return
     if not app.vc_confirm_open or plan is None or not _can_start(plan):
         return
@@ -1397,6 +1397,41 @@ def _confirm_start(app: Any) -> None:
         return
     _close_confirm(app)
     _start(app)
+
+
+def _check_finished(app: Any, plan: _JobPlan) -> None:
+    """Recheck the offered take off the UI thread, including its audio digest."""
+    from core import tts_job
+    from core._threads import safe_thread
+
+    cancel = threading.Event()
+    app.vc_cancel_event = cancel
+    app.vc_planning = True
+    app.vc_status_var.set(_("Preparing..."))
+
+    def worker() -> None:
+        error = ""
+        busy = False
+        try:
+            plan.job.reuse_finished()
+        except tts_job.JobChanged:
+            error = _("The selected file changed. Choose it again.")
+        except (tts_job.JobBusy, OSError) as exc:
+            error = str(exc)
+            busy = isinstance(exc, tts_job.JobBusy)
+
+        def finish() -> None:
+            app.vc_planning = False
+            if cancel.is_set():
+                _generate_cancelled(app)
+            elif error:
+                _generate_failed(app, error, busy=busy)
+            else:
+                _use_finished(app, plan)
+
+        _post_result(app, finish)
+
+    safe_thread(worker, name="voice-check-finished")
 
 
 def _use_finished(app: Any, plan: _JobPlan) -> None:

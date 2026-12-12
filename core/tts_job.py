@@ -594,6 +594,15 @@ class Job:
             self._revision = ""
             self.finished = False
 
+    def reuse_finished(self) -> None:
+        """Check the offered recording again and renew its scratch retention."""
+        revision = self._revision
+        with self.claimed():
+            if not self.finished or self._revision != revision:
+                raise JobChanged
+            # The sweeper checks descendants. Leave the audio timestamp alone.
+            os.utime(self.finished_path, None)
+
     def keep_references(self, paths: "list[str]") -> "list[str]":
         """Copy the reference clips of a clone job into its folder (once)
         and return the copies, in order. The job key hashes the clips'
