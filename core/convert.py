@@ -1074,10 +1074,19 @@ def _copied_output_matches(path: str, owned: os.stat_result, expected: bytes) ->
             current.st_dev, current.st_ino,
         ) != (owned.st_dev, owned.st_ino):
             return False
+        if current.st_size != owned.st_size:
+            return False
+        # A file may grow during verification. Never chase a moving EOF,
+        # especially when the viewer is waiting to acknowledge delivery.
+        remaining = current.st_size
         digest = hashlib.sha256()
-        for chunk in iter(lambda: stream.read(1 << 20), b""):
+        while remaining:
+            chunk = stream.read(min(remaining, 1 << 20))
+            if not chunk:
+                return False
             digest.update(chunk)
-        if digest.digest() != expected:
+            remaining -= len(chunk)
+        if stream.read(1) or digest.digest() != expected:
             return False
     # A sync client may have replaced the pathname during the read.
     # An open descriptor still returns all the old bytes in that case.

@@ -101,3 +101,34 @@ def test_directory_cannot_prove_a_bilingual_result_was_saved(job, monkeypatch, t
         callback()
     assert errors and not shown
     assert TRANSLATED in state._pending_bilingual_save.body
+
+
+def test_verification_stops_at_one_extra_byte_if_the_file_grows(job, monkeypatch):
+    from contextlib import contextmanager
+    from types import SimpleNamespace
+    from core import convert
+
+    state, source, callbacks, shown, errors = job
+    run(state)
+    original = assert_output(source).read_bytes()
+    reads = []
+    open_fd = convert.os.fdopen
+
+    @contextmanager
+    def growing(*args, **kwargs):
+        with open_fd(*args, **kwargs) as stream:
+            def read(n):
+                reads.append(n)
+                if len(reads) == 1:
+                    return stream.read(n)
+                return b"x" * n if len(reads) == 2 else b""
+
+            yield SimpleNamespace(fileno=stream.fileno, read=read)
+
+    with monkeypatch.context() as during_read:
+        during_read.setattr(convert.os, "fdopen", growing)
+        for callback in callbacks:
+            callback()
+    assert reads == [len(original), 1]
+    assert errors and not shown
+    assert TRANSLATED in state._pending_bilingual_save.body
