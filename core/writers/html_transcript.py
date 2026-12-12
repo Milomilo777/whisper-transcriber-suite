@@ -332,6 +332,7 @@ def write_page(
     footer: bool = True,
     audio: str = "linked",
     title: str | None = None,
+    create_only: bool = False,
 ) -> str:
     """Write the page to *out_path* (UTF-8, ``\\n`` line ends, through a
     unique short temporary file, replacing only an existing chosen destination)
@@ -343,7 +344,7 @@ def write_page(
     if audio not in AUDIO_MODES:
         raise ValueError(f"audio must be one of {AUDIO_MODES}, not {audio!r}")
     try:
-        previous = os.lstat(out_path)
+        previous = None if create_only else os.lstat(out_path)
     except FileNotFoundError:
         previous = None
     href = audio_href(audio_path, out_path) if (audio == "linked" and audio_path) else None

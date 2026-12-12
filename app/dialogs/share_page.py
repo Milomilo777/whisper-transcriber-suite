@@ -172,6 +172,7 @@ def save_shareable_page(
     )
     if not path:
         return None
+    create_only = not os.path.lexists(path)
     # "All files" lets any name through: never replace the transcript or the media.
     # Ask the filesystem (os.path.normcase folds no case on macOS, whose volumes do).
     if any(same_file(path, p, protect_existing=True) for p in (json_path, media) if p):
@@ -182,7 +183,7 @@ def save_shareable_page(
     try:
         html_transcript.write_page(
             segments, media or "", out_path=path, chapters=chapters, language=language,
-            footer=footer, title=stem,
+            footer=footer, title=stem, create_only=create_only,
         )
     except OSError as e:
         messagebox.showerror(translate(BUTTON_TEXT), _("Could not save the page:\n{error}", error=e),
