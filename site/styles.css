@@ -155,10 +155,11 @@ html[data-motion="off"] .btn-icon .i-when-off { display: block; }
 .kicker { display: inline-flex; align-items: center; gap: 10px; padding: 7px 14px; border-radius: var(--r-pill); background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow-sm); font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink-2); }
 .kicker-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 0 rgb(12 157 149 / 0.5); animation: ping calc(2.2s * var(--t)) ease-out infinite; }
 @keyframes ping { 70%, 100% { box-shadow: 0 0 0 9px rgb(12 157 149 / 0); } }
-.hero-title { margin-top: 22px; font-size: clamp(2.7rem, 6.2vw, 5.3rem); font-weight: 700; letter-spacing: -0.045em; line-height: 1.0; }
+.hero-copy .eyebrow { display: block; margin: 18px 0 0; --d: 0.5; }
+.hero-copy .eyebrow + .hero-title { margin-top: 8px; }
+.hero-title { margin-top: 22px; font-size: clamp(1.85rem, 3.8vw, 3.0rem); font-weight: 700; letter-spacing: -0.04em; line-height: 1.08; overflow-wrap: break-word; }
 .hero-title .line { display: block; overflow: hidden; padding-bottom: 0.08em; }
-.hero-title .line:last-child { font-size: 0.62em; letter-spacing: -0.035em; margin-top: 0.12em; }
-.hero-title .rise { display: inline-block; }
+.hero-title .rise { display: inline-block; max-width: 100%; }
 .hero-lede { margin-top: 22px; max-width: 54ch; font-size: clamp(1.02rem, 1.3vw, 1.14rem); color: var(--ink-2); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
 .proof { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 10px 28px; margin-top: 36px; }
@@ -624,6 +625,8 @@ html[data-motion="off"] .rail-pulse { transform: translateX(380px); }
 .try-strip-copy p:not(.eyebrow) { margin-top: 8px; color: var(--ink-2); max-width: 66ch; }
 .try-strip-copy .eyebrow { margin-bottom: 8px; }
 .try-strip-copy a { color: var(--teal-ink); text-underline-offset: 3px; }
+.try-strip .pipeline { margin-top: 16px; }
+.try-strip + .try-strip { margin-top: 16px; }
 @media (max-width: 560px) { .try-strip-card .btn { width: 100%; justify-content: center; } }
 .hdr-no-nav .site-header .site-nav + .header-cta { margin-inline-start: auto; }
 .hdr-no-lang .site-header .lang-current { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
