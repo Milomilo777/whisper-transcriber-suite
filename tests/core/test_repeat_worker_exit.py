@@ -1,0 +1,94 @@
+"""Resume can itself lose its worker before it gets to save another segment."""
+import time
+from contextlib import closing
+
+import pytest
+
+from app.app import App
+from app.services.transcription_service import TranscriptionService, task_correlation_id
+from core import _checkpoint as cp, transcriber
+from core.history import HistoryDB
+from core.task import task_run_options
+from tests.core.test_hard_worker_death_resume import _app_task, _kill, _resume_enabled, _save
+from tests.core.test_transcription_endpoint_bounds import (
+    Segment, endpoint_case, install_model, output_task,
+)
+from tests.core.test_worker_lifecycle_c251b import _Alive, _app
+
+
+def _accept_offer(history):
+    app = _app(history=history, _when_worker_ready=lambda ready, **kw: ready())
+    App._maybe_offer_crash_resume(app)
+    return app.queue
+
+
+def test_kill_before_next_checkpoint_keeps_selected_progress(endpoint_case, monkeypatch, tmp_path):
+    monkeypatch.setattr("app.app.messagebox.askyesno", lambda *a, **kw: True)
+    original = output_task(endpoint_case)
+    receipt = _save(original)
+    assert receipt
+    db = tmp_path / "history.db"
+    first = _app_task(endpoint_case, original.run_id)
+    with closing(HistoryDB(db)) as history:
+        first.history_id = history.insert_transcription(first.file_path)
+        _kill(monkeypatch, first, history=history)
+        assert first.resume_checkpoint_id == receipt
+
+    with closing(HistoryDB(db)) as history:
+        resumed, = _accept_offer(history)
+        assert resumed.resume and resumed.resume_from_checkpoint == receipt
+        assert resumed.run_id and resumed.run_id != first.run_id
+        resumed.history_id = history.insert_transcription(
+            resumed.file_path, run_options=task_run_options(resumed),
+        )
+        resumed.status = "running"
+        resumed.start_time = time.time() - 5
+        app = _kill(monkeypatch, resumed, history=history)
+        assert resumed.status == "error"
+        enabled = _resume_enabled(app, resumed)
+
+    with closing(HistoryDB(db)) as history:
+        offered = [t.resume_from_checkpoint for t in _accept_offer(history)]
+
+    # Prove the exact selected checkpoint still works, beyond just checking its header.
+    assert cp.has_resume_checkpoint(first.file_path, receipt)
+    control = output_task(endpoint_case)
+    control.resume = True
+    control.resume_from_checkpoint = receipt
+    install_model(monkeypatch, [Segment(0.1, 0.6, "tail", [])], duration=endpoint_case.duration - 1.0)
+    assert transcriber.resume_transcription(control)
+    assert [s["text"] for s in endpoint_case.writes[-1]] == ["prior", "tail"]
+    assert (enabled, offered) == (True, [receipt])
+
+
+@pytest.mark.parametrize("change", ["none", "media", "replaced", "new-write"])
+def test_resume_error_keeps_only_verified_progress(endpoint_case, monkeypatch, tmp_path, change):
+    original = output_task(endpoint_case)
+    receipt = _save(original)
+    resumed = _app_task(endpoint_case, "0123456789abcdef", resume=True, resume_from_checkpoint=receipt)
+    expected = receipt
+    if change == "media":
+        endpoint_case.audio.write_bytes(b"changed")
+        expected = ""
+    elif change in ("replaced", "new-write"):
+        writer = output_task(endpoint_case)
+        if change == "new-write":
+            writer.run_id = resumed.run_id
+        latest = _save(writer)
+        assert latest and latest != receipt
+        expected = latest if change == "new-write" else ""
+
+    with HistoryDB(tmp_path / "history.db") as db:
+        resumed.history_id = db.insert_transcription(resumed.file_path)
+        app = _app(history=db, workers=[{"id": 1, "task": resumed, "process": _Alive(), "ready": True,
+                                        "token": "retry", "last_event_at": time.monotonic()}])
+        service = TranscriptionService(app)
+        monkeypatch.setattr(service, "_post_usage_stats", lambda *a, **kw: None)
+        monkeypatch.setattr(service, "_run_finish_hooks", lambda *a, **kw: None)
+        app.worker_events.put({"event": "error", "_worker_id": 1, "_token": "retry",
+                               "_pid": _Alive.pid, "task_id": task_correlation_id(resumed),
+                               "message": "decode failed"})
+        service.poll()
+        assert resumed.status == "error"
+        assert resumed.resume_checkpoint_id == expected
+        assert bool(db.list_resumable_transcription_failures()) == bool(expected)

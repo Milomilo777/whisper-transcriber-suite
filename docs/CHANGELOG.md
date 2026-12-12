@@ -20,6 +20,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Resume stays available if the transcription stops again before saving more progress.
 - Reopening a window while another is working no longer marks live downloads and transcriptions as interrupted.
 - Cancelling and immediately quitting now keeps the links to a transcript that finished just before the cancellation.
 - View, export and burn actions no longer substitute an older transcript when a rerun lacks the requested file.

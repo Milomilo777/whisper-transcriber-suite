@@ -1703,13 +1703,16 @@ class TranscriptionService:
         checkpoint of that run, so a resumable checkpoint carrying it is this job's own.
         The receipt then travels like a worker-reported one: the row's Resume uses it and
         the failed history row keeps it for the launch offer. Another run's checkpoint is
-        never taken, and nothing on disk is changed. Reads the file once on the calling
-        thread. Never raises: a lookup failure leaves the row as an ordinary error with Re-run.
+        taken only if explicitly selected for Resume and still verified on disk.
+        Validation reads the header and body without changing either. A lookup
+        failure leaves the row as an ordinary error with Re-run.
         """
         try:
-            from core._checkpoint import load_owned_checkpoint, resume_checkpoint_id
+            from core._checkpoint import load_owned_checkpoint, load_selected_checkpoint, resume_checkpoint_id
 
             data = load_owned_checkpoint(task.file_path, getattr(task, "run_id", ""))
+            if data is None and getattr(task, "resume", False):
+                data = load_selected_checkpoint(task.file_path, getattr(task, "resume_from_checkpoint", ""))
             if data is None:
                 return
             task.resume_checkpoint_id = resume_checkpoint_id(data.get("resume_id"))
@@ -2543,6 +2546,8 @@ class TranscriptionService:
                                     from core._checkpoint import resume_checkpoint_id
 
                                     failed.resume_checkpoint_id = resume_checkpoint_id(event["resume_checkpoint_id"])
+                                if not getattr(failed, "resume_checkpoint_id", "") and getattr(failed, "resume", False):
+                                    self._adopt_owned_checkpoint(failed)
                                 track = audio_ordinal(event.get("audio_track"))
                                 if track is not None:
                                     failed.audio_track = track

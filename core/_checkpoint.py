@@ -864,6 +864,23 @@ def load_owned_checkpoint(source_path: str, run_id: str) -> dict[str, Any] | Non
         or data.get("owner_run_id") != owner
     ):
         return None
+    return _resumable_progress(data)
+
+
+def load_selected_checkpoint(source_path: str, receipt: str) -> dict[str, Any] | None:
+    """Revalidate the exact progress selected before a resume attempt failed."""
+    if not has_resume_checkpoint(source_path, receipt):
+        return None
+    data = load_checkpoint(source_path)
+    if not data or data.get("resume_id") != receipt:
+        return None
+    saved = data.get("source_path")
+    if not isinstance(saved, str) or source_key(saved) != source_key(source_path):
+        return None
+    return _resumable_progress(data)
+
+
+def _resumable_progress(data: dict[str, Any]) -> dict[str, Any] | None:
     segments = data.get("segments")
     if not isinstance(segments, list) or not segments:
         return None
