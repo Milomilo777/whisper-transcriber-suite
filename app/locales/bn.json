@@ -1269,7 +1269,7 @@
     "Synced-lyrics format used by music players and some karaoke tools.": "মিউজিক প্লেয়ার ও কিছু কারাওকে টুলে ব্যবহৃত সিঙ্ক করা গানের কথার ফরম্যাট।",
     "System audio (what you hear)": "সিস্টেম অডিও (আপনি যা শোনেন)",
     "System tray + minimise-to-tray (opt-in)": "সিস্টেম ট্রে + ট্রেতে ছোট করা (ঐচ্ছিক)",
-    "Tab-separated start/end/text — opens directly as an Audacity Labels track for lining the transcript up against a waveform.": "ট্যাব দিয়ে আলাদা শুরু/শেষ/লেখা — ওয়েভফর্মের সঙ্গে ট্রান্সক্রিপ্ট মেলাতে সরাসরি Audacity লেবেল ট্র্যাক হিসেবে খোলে।",
+    "Tab-separated start and end times in milliseconds, with text. For Audacity labels, remove the header and divide both times by 1,000.": "শুরুর ও শেষের সময় মিলিসেকেন্ডে এবং লেখা, ট্যাব দিয়ে আলাদা করা। Audacity লেবেলের জন্য শিরোনামের সারি মুছে উভয় সময়কে ১০০০ দিয়ে ভাগ করুন।",
     "Tab-separated — .tsv": "ট্যাব দিয়ে আলাদা — .tsv",
     "Tagalog": "তাগালগ",
     "Tagalog (Filipino)": "তাগালগ (ফিলিপিনো)",

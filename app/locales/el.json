@@ -1269,7 +1269,7 @@
     "Synced-lyrics format used by music players and some karaoke tools.": "Μορφή συγχρονισμένων στίχων που χρησιμοποιούν προγράμματα αναπαραγωγής μουσικής και ορισμένα εργαλεία καραόκε.",
     "System audio (what you hear)": "Ήχος συστήματος (ό,τι ακούτε)",
     "System tray + minimise-to-tray (opt-in)": "Περιοχή ειδοποιήσεων + ελαχιστοποίηση σε αυτήν (προαιρετικά)",
-    "Tab-separated start/end/text — opens directly as an Audacity Labels track for lining the transcript up against a waveform.": "Αρχή/τέλος/κείμενο χωρισμένα με στηλοθέτη — ανοίγει απευθείας ως κομμάτι Labels του Audacity για ευθυγράμμιση της μεταγραφής με μια κυματομορφή.",
+    "Tab-separated start and end times in milliseconds, with text. For Audacity labels, remove the header and divide both times by 1,000.": "Χρόνοι έναρξης και λήξης σε χιλιοστά του δευτερολέπτου και κείμενο, χωρισμένα με στηλοθέτες. Για ετικέτες Audacity, αφαιρέστε την κεφαλίδα και διαιρέστε και τους δύο χρόνους με το 1000.",
     "Tab-separated — .tsv": "Χωρισμένο με στηλοθέτη — .tsv",
     "Tagalog": "Ταγκαλόγκ",
     "Tagalog (Filipino)": "Ταγκαλόγκ (Φιλιππινέζικα)",

@@ -1249,7 +1249,7 @@
     "Synced-lyrics format used by music players and some karaoke tools.": "Định dạng lời bài hát đồng bộ dùng bởi trình phát nhạc và một số công cụ karaoke.",
     "System audio (what you hear)": "Âm thanh hệ thống (những gì bạn nghe)",
     "System tray + minimise-to-tray (opt-in)": "Khay hệ thống + thu nhỏ xuống khay (tùy chọn bật)",
-    "Tab-separated start/end/text — opens directly as an Audacity Labels track for lining the transcript up against a waveform.": "Bắt đầu/kết thúc/văn bản phân tách bằng tab — mở trực tiếp thành track Labels trong Audacity để căn bản chép lời theo dạng sóng.",
+    "Tab-separated start and end times in milliseconds, with text. For Audacity labels, remove the header and divide both times by 1,000.": "Thời gian bắt đầu và kết thúc tính bằng mili giây và văn bản, phân cách bằng tab. Để dùng làm nhãn trong Audacity, hãy xóa hàng tiêu đề và chia cả hai mốc thời gian cho 1000.",
     "Tab-separated — .tsv": "Phân tách bằng tab — .tsv",
     "Tagalog": "Tiếng Tagalog",
     "Tagalog (Filipino)": "Tiếng Tagalog (Filipino)",

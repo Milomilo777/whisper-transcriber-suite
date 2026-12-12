@@ -1269,7 +1269,7 @@
     "Synced-lyrics format used by music players and some karaoke tools.": "Format für synchronisierte Liedtexte, das von Musik-Playern und einigen Karaoke-Werkzeugen verwendet wird.",
     "System audio (what you hear)": "Systemaudio (was Sie hören)",
     "System tray + minimise-to-tray (opt-in)": "Infobereich + Minimieren in den Infobereich (optional)",
-    "Tab-separated start/end/text — opens directly as an Audacity Labels track for lining the transcript up against a waveform.": "Tabulatorgetrennt Start/Ende/Text – lässt sich direkt als Audacity-Textspur öffnen, um das Transkript an einer Wellenform auszurichten.",
+    "Tab-separated start and end times in milliseconds, with text. For Audacity labels, remove the header and divide both times by 1,000.": "Start- und Endzeit in Millisekunden und Text, durch Tabulatoren getrennt. Für Audacity-Textmarken die Kopfzeile entfernen und beide Zeiten durch 1000 teilen.",
     "Tab-separated — .tsv": "Tabulatorgetrennt – .tsv",
     "Tagalog": "Tagalog",
     "Tagalog (Filipino)": "Tagalog (Filipino)",

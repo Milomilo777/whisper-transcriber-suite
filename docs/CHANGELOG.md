@@ -67,6 +67,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Include older transcripts and their edits when rebuilding search in histories with more than 10,000 entries.
 - Offer saved work again if the app closes while a resumed transcription is still waiting in the queue.
 - Keep saved transcripts and their repaired audio available for Resume after more than two weeks away.
+- Explain how to convert TSV millisecond times to seconds before importing labels into Audacity.
 - Bring back the sample button after the sample finishes and explain how to repeat the offline check from the queue.
 - Correct the default model in About and show how to install Large v3 Turbo manually in the folder the app checks.
 - Correct the assistant tools’ language help and retry advice so users can request automatic detection even with a saved language.

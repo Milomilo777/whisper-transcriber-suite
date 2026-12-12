@@ -1269,7 +1269,7 @@
     "Synced-lyrics format used by music players and some karaoke tools.": "Synkronoitujen laulunsanojen muoto, jota käyttävät musiikkisoittimet ja jotkin karaoketyökalut.",
     "System audio (what you hear)": "Järjestelmän ääni (mitä kuulet)",
     "System tray + minimise-to-tray (opt-in)": "Ilmoitusalue + pienennys ilmoitusalueelle (valinnainen)",
-    "Tab-separated start/end/text — opens directly as an Audacity Labels track for lining the transcript up against a waveform.": "Sarkaimin erotettu alku/loppu/teksti – avautuu suoraan Audacityn tunnisteraitana litteroinnin kohdistamiseksi aaltomuotoon.",
+    "Tab-separated start and end times in milliseconds, with text. For Audacity labels, remove the header and divide both times by 1,000.": "Alku- ja loppuaika millisekunteina sekä teksti sarkaimilla erotettuina. Poista Audacityn merkintöjä varten otsikkorivi ja jaa molemmat ajat tuhannella.",
     "Tab-separated — .tsv": "Sarkaimin erotettu – .tsv",
     "Tagalog": "Tagalog",
     "Tagalog (Filipino)": "Tagalog (filipino)",

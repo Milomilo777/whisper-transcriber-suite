@@ -1249,7 +1249,7 @@
     "Synced-lyrics format used by music players and some karaoke tools.": "音乐播放器和部分卡拉 OK 工具使用的同步歌词格式。",
     "System audio (what you hear)": "系统音频（你听到的声音）",
     "System tray + minimise-to-tray (opt-in)": "系统托盘 + 最小化到托盘（需手动开启）",
-    "Tab-separated start/end/text — opens directly as an Audacity Labels track for lining the transcript up against a waveform.": "以制表符分隔的开始/结束/文本——可直接作为 Audacity 标签轨道打开，以便将转录文本与波形对齐。",
+    "Tab-separated start and end times in milliseconds, with text. For Audacity labels, remove the header and divide both times by 1,000.": "起止时间（毫秒）和文本用制表符分隔。用作 Audacity 标签时，请删除表头行，并将两个时间值都除以 1000。",
     "Tab-separated — .tsv": "制表符分隔——.tsv",
     "Tagalog": "他加禄语",
     "Tagalog (Filipino)": "他加禄语（菲律宾语）",

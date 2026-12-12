@@ -1269,7 +1269,7 @@
     "Synced-lyrics format used by music players and some karaoke tools.": "Formaat voor gesynchroniseerde songteksten, gebruikt door muziekspelers en sommige karaokeprogramma's.",
     "System audio (what you hear)": "Systeemaudio (wat je hoort)",
     "System tray + minimise-to-tray (opt-in)": "Systeemvak + minimaliseren naar systeemvak (inschakelen)",
-    "Tab-separated start/end/text — opens directly as an Audacity Labels track for lining the transcript up against a waveform.": "Begin/einde/tekst gescheiden door tabs — opent direct als Audacity-labelspoor om het transcript naast een golfvorm uit te lijnen.",
+    "Tab-separated start and end times in milliseconds, with text. For Audacity labels, remove the header and divide both times by 1,000.": "Begin- en eindtijd in milliseconden en tekst, gescheiden door tabs. Verwijder voor Audacity-labels de kopregel en deel beide tijden door 1000.",
     "Tab-separated — .tsv": "Gescheiden door tabs — .tsv",
     "Tagalog": "Tagalog",
     "Tagalog (Filipino)": "Tagalog (Filipijns)",

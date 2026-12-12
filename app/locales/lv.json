@@ -1289,7 +1289,7 @@
     "Synced-lyrics format used by music players and some karaoke tools.": "Sinhronizētu dziesmu vārdu formāts, ko izmanto mūzikas atskaņotāji un daži karaoke rīki.",
     "System audio (what you hear)": "Sistēmas audio (ko jūs dzirdat)",
     "System tray + minimise-to-tray (opt-in)": "Sistēmas tekne + minimizēšana teknē (pēc izvēles)",
-    "Tab-separated start/end/text — opens directly as an Audacity Labels track for lining the transcript up against a waveform.": "Ar tabulāciju atdalīts sākums/beigas/teksts — atveras tieši kā Audacity etiķešu celiņš transkripta saskaņošanai ar viļņformu.",
+    "Tab-separated start and end times in milliseconds, with text. For Audacity labels, remove the header and divide both times by 1,000.": "Sākuma un beigu laiks milisekundēs un teksts, atdalīti ar tabulācijas rakstzīmēm. Audacity etiķetēm noņemiet galveni un abas laika vērtības daliet ar 1000.",
     "Tab-separated — .tsv": "Ar tabulāciju atdalīts — .tsv",
     "Tagalog": "Tagalu",
     "Tagalog (Filipino)": "Tagalu (filipīniešu)",

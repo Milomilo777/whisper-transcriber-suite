@@ -1349,7 +1349,7 @@
     "Synced-lyrics format used by music players and some karaoke tools.": "تنسيق كلمات متزامنة تستخدمه مشغِّلات الموسيقى وبعض أدوات الكاريوكي.",
     "System audio (what you hear)": "صوت النظام (ما تسمعه)",
     "System tray + minimise-to-tray (opt-in)": "علبة النظام + التصغير إلى العلبة (اختياري)",
-    "Tab-separated start/end/text — opens directly as an Audacity Labels track for lining the transcript up against a waveform.": "البداية/النهاية/النص مفصولة بعلامات جدولة — يُفتح مباشرة كمسار Labels في Audacity لمحاذاة النص المُفرَّغ مع الموجة الصوتية.",
+    "Tab-separated start and end times in milliseconds, with text. For Audacity labels, remove the header and divide both times by 1,000.": "أوقات البدء والانتهاء بالمللي ثانية والنص، مفصولة بعلامات جدولة. لتسميات Audacity، احذف صف العناوين واقسم كلا الوقتين على 1000.",
     "Tab-separated — .tsv": "مفصول بعلامات جدولة — .tsv",
     "Tagalog": "التاغالوغية",
     "Tagalog (Filipino)": "التاغالوغية (الفلبينية)",

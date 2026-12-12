@@ -1269,7 +1269,7 @@
     "Synced-lyrics format used by music players and some karaoke tools.": "Müzik çalarlar ve bazı karaoke araçları tarafından kullanılan senkronize şarkı sözü biçimi.",
     "System audio (what you hear)": "Sistem sesi (duyduğunuz)",
     "System tray + minimise-to-tray (opt-in)": "Sistem tepsisi + tepsiye küçültme (isteğe bağlı)",
-    "Tab-separated start/end/text — opens directly as an Audacity Labels track for lining the transcript up against a waveform.": "Sekmeyle ayrılmış başlangıç/bitiş/metin — transkripti bir dalga biçimiyle hizalamak için doğrudan Audacity Etiket parçası olarak açılır.",
+    "Tab-separated start and end times in milliseconds, with text. For Audacity labels, remove the header and divide both times by 1,000.": "Başlangıç ve bitiş süreleri milisaniye cinsindendir. Alanlar sekmeyle ayrılır ve son alan metindir. Audacity etiketleri için başlık satırını silip iki süreyi de 1000’e bölün.",
     "Tab-separated — .tsv": "Sekmeyle ayrılmış — .tsv",
     "Tagalog": "Tagalogca",
     "Tagalog (Filipino)": "Tagalogca (Filipince)",

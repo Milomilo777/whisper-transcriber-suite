@@ -1269,7 +1269,7 @@
     "Synced-lyrics format used by music players and some karaoke tools.": "Format ng naka-sync na lyrics na ginagamit ng mga music player at ilang karaoke tool.",
     "System audio (what you hear)": "System audio (ang naririnig mo)",
     "System tray + minimise-to-tray (opt-in)": "System tray + pag-minimize sa tray (opt-in)",
-    "Tab-separated start/end/text — opens directly as an Audacity Labels track for lining the transcript up against a waveform.": "Simula/wakas/text na pinaghihiwalay ng tab — direktang bumubukas bilang Audacity Labels track para ihanay ang transcript sa waveform.",
+    "Tab-separated start and end times in milliseconds, with text. For Audacity labels, remove the header and divide both times by 1,000.": "Oras ng simula at pagtatapos sa millisecond at teksto, na pinaghihiwalay ng mga tab. Para sa mga label sa Audacity, alisin ang header at hatiin sa 1000 ang bawat oras.",
     "Tab-separated — .tsv": "Pinaghihiwalay ng tab — .tsv",
     "Tagalog": "Tagalog",
     "Tagalog (Filipino)": "Tagalog (Filipino)",

@@ -1269,7 +1269,7 @@
     "Synced-lyrics format used by music players and some karaoke tools.": "فرمت متن ترانه همگام که پخش‌کننده‌های موسیقی و برخی ابزارهای کارائوکه از آن استفاده می‌کنند.",
     "System audio (what you hear)": "صدای سیستم (آنچه می‌شنوید)",
     "System tray + minimise-to-tray (opt-in)": "سینی سیستم + کوچک شدن به سینی (اختیاری)",
-    "Tab-separated start/end/text — opens directly as an Audacity Labels track for lining the transcript up against a waveform.": "شروع/پایان/متن جداشده با Tab؛ مستقیم به عنوان ترک Labels در Audacity باز می‌شود تا متن رونویسی را با شکل موج تطبیق دهید.",
+    "Tab-separated start and end times in milliseconds, with text. For Audacity labels, remove the header and divide both times by 1,000.": "زمان شروع و پایان به میلی‌ثانیه و متن، جداشده با تب. برای برچسب‌های Audacity، سطر عنوان را حذف کنید و هر دو زمان را بر ۱۰۰۰ تقسیم کنید.",
     "Tab-separated — .tsv": "جداشده با Tab: .tsv",
     "Tagalog": "تاگالوگ",
     "Tagalog (Filipino)": "تاگالوگ (فیلیپینی)",

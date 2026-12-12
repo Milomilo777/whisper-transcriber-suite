@@ -1289,7 +1289,7 @@
     "Synced-lyrics format used by music players and some karaoke tools.": "Формат синхронизованих текстова песама који користе музички плејери и неки караоке алати.",
     "System audio (what you hear)": "Системски звук (оно што чујете)",
     "System tray + minimise-to-tray (opt-in)": "Системска трака + минимизовање у њу (опционо)",
-    "Tab-separated start/end/text — opens directly as an Audacity Labels track for lining the transcript up against a waveform.": "Почетак/крај/текст одвојени табулатором – отвара се директно као Audacity трака ознака за поравнавање транскрипта са таласним обликом.",
+    "Tab-separated start and end times in milliseconds, with text. For Audacity labels, remove the header and divide both times by 1,000.": "Почетак и крај у милисекундама и текст, раздвојени табулаторима. За ознаке у програму Audacity уклоните заглавље и поделите оба времена са 1000.",
     "Tab-separated — .tsv": "Одвојено табулатором – .tsv",
     "Tagalog": "Тагалог",
     "Tagalog (Filipino)": "Тагалог (филипински)",

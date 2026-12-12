@@ -101,8 +101,8 @@ _FORMAT_HELP: dict[str, str] = {
            "effects. Used by subtitle editors like Aegisub."),
     "vtt": N_("The web-standard subtitle format (HTML5 video, YouTube). "
            "Also supports per-word karaoke highlighting."),
-    "tsv": N_("Tab-separated start/end/text — opens directly as an Audacity "
-           "Labels track for lining the transcript up against a waveform."),
+    "tsv": N_("Tab-separated start and end times in milliseconds, with text. "
+           "For Audacity labels, remove the header and divide both times by 1,000."),
     "txt": N_("Plain text, one line per segment, no timestamps — for "
            "reading or pasting the transcript elsewhere."),
     "json": N_("This app's own detailed format: every timestamp, word and "

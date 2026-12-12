@@ -1269,7 +1269,7 @@
     "Synced-lyrics format used by music players and some karaoke tools.": "Szinkronizált dalszöveg-formátum, amelyet zenelejátszók és egyes karaoke-eszközök használnak.",
     "System audio (what you hear)": "Rendszerhang (amit hall)",
     "System tray + minimise-to-tray (opt-in)": "Tálcaikon + kis méret a tálcára (választható)",
-    "Tab-separated start/end/text — opens directly as an Audacity Labels track for lining the transcript up against a waveform.": "Tabulátorral elválasztott kezdet/vég/szöveg – közvetlenül Audacity-címkesávként nyílik meg, így az átirat a hullámformához igazítható.",
+    "Tab-separated start and end times in milliseconds, with text. For Audacity labels, remove the header and divide both times by 1,000.": "Kezdési és befejezési idő ezredmásodpercben, majd a szöveg, tabulátorokkal elválasztva. Az Audacity címkéihez törölje a fejlécet, és ossza el mindkét időt 1000-rel.",
     "Tab-separated — .tsv": "Tabulátorral elválasztott – .tsv",
     "Tagalog": "Tagalog",
     "Tagalog (Filipino)": "Tagalog (filippínó)",

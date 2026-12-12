@@ -1249,7 +1249,7 @@
     "Synced-lyrics format used by music players and some karaoke tools.": "รูปแบบเนื้อเพลงซิงก์ที่ใช้ในเครื่องเล่นเพลงและเครื่องมือคาราโอเกะบางตัว",
     "System audio (what you hear)": "เสียงระบบ (สิ่งที่คุณได้ยิน)",
     "System tray + minimise-to-tray (opt-in)": "ถาดระบบ + ย่อไปที่ถาด (เลือกเปิด)",
-    "Tab-separated start/end/text — opens directly as an Audacity Labels track for lining the transcript up against a waveform.": "เวลาเริ่ม/สิ้นสุด/ข้อความ คั่นด้วยแท็บ — เปิดเป็นแทร็กป้ายของ Audacity ได้โดยตรง เพื่อจัดข้อความถอดเสียงให้ตรงกับรูปคลื่น",
+    "Tab-separated start and end times in milliseconds, with text. For Audacity labels, remove the header and divide both times by 1,000.": "เวลาเริ่มและสิ้นสุดในหน่วยมิลลิวินาทีและข้อความ คั่นด้วยแท็บ สำหรับป้ายกำกับใน Audacity ให้ลบแถวหัวตารางแล้วหารเวลาทั้งสองค่าด้วย 1000",
     "Tab-separated — .tsv": "คั่นด้วยแท็บ — .tsv",
     "Tagalog": "ตากาล็อก",
     "Tagalog (Filipino)": "ตากาล็อก (ฟิลิปปินส์)",
