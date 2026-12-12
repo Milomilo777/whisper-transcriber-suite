@@ -56,6 +56,15 @@ def test_blocked_notice_has_open_settings_button_that_opens_the_pane(root) -> No
     assert not dialog.winfo_exists()
 
 
+def test_failed_open_keeps_directions(root) -> None:
+    dialog = mac_permission.build_mic_notice(root, mp.REASON_BLOCKED, opener=lambda: False)
+    _buttons(dialog)["Open System Settings"].invoke()
+    assert dialog.winfo_exists() and not getattr(dialog, "opened_settings")
+    assert any("Open failed" in str(w.cget("text"))
+               for w in _all(dialog) if isinstance(w, ttk.Label))
+    dialog.destroy()
+
+
 def test_close_button_does_not_open_settings(root) -> None:
     opened: list[str] = []
     dialog = mac_permission.build_mic_notice(
@@ -126,6 +135,19 @@ def _mac(monkeypatch, status: str) -> None:
 def test_gate_denied_blocks_the_start_and_explains(app, shown, monkeypatch) -> None:
     _mac(monkeypatch, mp.DENIED)
     assert live_tab._mac_mic_gate(app, "mic") is False
+    assert shown == [mp.REASON_BLOCKED]
+
+
+@pytest.mark.parametrize("status", [mp.DENIED, mp.RESTRICTED])
+def test_reference_recording_respects_microphone_gate(app, shown, monkeypatch, status):
+    from app.widgets import voice_clone_tab
+    from core import recorder
+
+    _mac(monkeypatch, status)
+    app.vc_samples = []
+    monkeypatch.setattr(recorder, "mic_available", lambda: True)
+    monkeypatch.setattr(recorder, "Recorder", lambda **kw: pytest.fail("capture started"))
+    voice_clone_tab._record_sample(app)
     assert shown == [mp.REASON_BLOCKED]
 
 

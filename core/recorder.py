@@ -316,6 +316,7 @@ class Recorder:
     # Live owns its own lease until the transcript is safe. A standalone
     # reference recording needs protection only through capture and Stop.
     recover_reference: bool = field(default=False, kw_only=True)
+    reference_silent: bool = field(default=False, init=False)
     _reference_lease: CaptureLease | None = field(default=None, init=False, repr=False)
     max_mic_seconds: float | None = field(default=None, kw_only=True)
     _mic_deadline: float | None = field(default=None, init=False, repr=False)
@@ -326,6 +327,7 @@ class Recorder:
             raise RuntimeError("Recorder is already running")
         self._frames.clear()
         self._wrote_wave = False
+        self.reference_silent = self.recover_reference
         self._overflow_blocks = 0
         self._last_capture_poll = None
         self._capture_stalled = False
@@ -596,6 +598,10 @@ class Recorder:
                         block = block[:remaining]
                         remaining -= len(block)
                     wf.writeframes(block)
+                    # Signed int16 silence is exactly zero. Even one quiet
+                    # nonzero sample rules out a completely muted stream.
+                    if self.reference_silent and any(block):
+                        self.reference_silent = False
                     wrote_any_frames = True
                     self._emit_frames(block, actual_rate)
         except Exception as e:  # noqa: BLE001

@@ -812,6 +812,16 @@ def _record_sample(app: Any) -> None:
         )
         return
 
+    from app import mac_permissions
+    if mac_permissions.is_macos():
+        from app.widgets.live_tab import _mac_mic_gate
+        if not _mac_mic_gate(app, "mic"):
+            return
+        # The notice runs a nested event loop.
+        if (app.vc_recorder is not None or app.vc_busy or app.vc_confirm_open
+                or len(app.vc_samples) >= MAX_REFERENCE_SAMPLES):
+            return
+
     out_path = os.path.join(
         session_work_dir(), f"sample_{len(app.vc_samples) + 1}.wav"
     )
@@ -919,6 +929,17 @@ def _finish_recording(app: Any) -> None:
             app.vc_status_var.set(_("Stopping...") if app.vc_recorder is not None else _("Idle."))
         return
     if pending:
+        return
+    if getattr(recorder, "reference_silent", False):
+        from app import mac_permissions
+        if not (app.vc_busy or app.vc_confirm_open):
+            app.vc_status_var.set(_("Idle."))
+        if mac_permissions.is_macos():
+            from app.dialogs.mac_permission import show_mic_notice
+            show_mic_notice(app, mac_permissions.REASON_BLOCKED)
+        else:
+            from app.widgets.live_tab import _SILENT_HINT
+            show_error(app, _("Recording failed"), translate(_SILENT_HINT))
         return
     _validate_and_add_sample(app, path)
 

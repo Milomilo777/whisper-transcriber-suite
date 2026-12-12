@@ -4,11 +4,16 @@ import wave
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import pytest
+
 from app.widgets import voice_clone_tab as tab
 from core import recorder, voice_clone
 
 
-def test_record_sample_caps_pcm_even_when_tk_is_stalled(tmp_path, monkeypatch):
+@pytest.mark.parametrize("sample", [b"\x02\x00", b"\x00\x00"])
+def test_record_sample_caps_pcm_even_when_tk_is_stalled(tmp_path, monkeypatch, sample):
+    from app import mac_permissions
+    monkeypatch.setattr(mac_permissions, "is_macos", lambda: False)
     timers = []
     app = SimpleNamespace(vc_samples=[], vc_recorder=None, vc_busy=False,
                           vc_confirm_open=False, vc_status_var=Mock(), vc_record_btn=Mock(),
@@ -29,7 +34,7 @@ def test_record_sample_caps_pcm_even_when_tk_is_stalled(tmp_path, monkeypatch):
             self.blocks += 1
             if self.blocks == 125:  # End the simulated stream at eight seconds.
                 app.vc_recorder._stop_event.set()
-            return b"\x02\x00" * frames, False
+            return sample * frames, False
 
     device = {"index": 0, "max_input_channels": 1, "hostapi": 0}
     monkeypatch.setitem(sys.modules, "sounddevice", SimpleNamespace(
@@ -50,3 +55,15 @@ def test_record_sample_caps_pcm_even_when_tk_is_stalled(tmp_path, monkeypatch):
         limit = tab._SAMPLE_SECONDS * audio.getframerate()
         assert audio.getnframes() == limit
     assert not capture._stop_event.is_set()  # The simulated eight-second stop was never needed.
+    validate, error = Mock(), Mock()
+    monkeypatch.setattr(tab, "_validate_and_add_sample", validate)
+    monkeypatch.setattr(tab, "_sync_lock", Mock())
+    monkeypatch.setattr(tab, "show_error", error)
+    tab._finish_recording(app)
+    if any(sample):
+        validate.assert_called_once_with(app, capture.output_path)
+        error.assert_not_called()
+    else:
+        validate.assert_not_called()
+        error.assert_called_once()
+        assert not app.vc_samples

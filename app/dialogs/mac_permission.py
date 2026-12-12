@@ -43,9 +43,14 @@ def build_mic_notice(
     close = ttk.Button(actions, text=_("Close"), command=dialog.destroy)
     close.pack(side="right")
     if reason == mac_permissions.REASON_BLOCKED:
+        failure = ttk.Label(body, wraplength=px(420), justify="left")
+
         def go() -> None:
+            if not open_settings():
+                failure.configure(text=_("Open failed"))
+                failure.pack(anchor="w", pady=(8, 0))
+                return
             setattr(dialog, "opened_settings", True)
-            open_settings()
             dialog.destroy()
 
         ttk.Button(actions, text=_("Open System Settings"), style="Accent.TButton",
