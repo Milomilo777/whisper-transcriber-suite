@@ -45,7 +45,7 @@
     <xhtml:link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/"/>
     <xhtml:link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/"/>
-    <lastmod>2026-11-26</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -259,13 +259,13 @@
     <xhtml:link rel="alternate" hreflang="bn" href="https://whisper-transcriber-suite.com/bn/try/"/>
     <xhtml:link rel="alternate" hreflang="fil" href="https://whisper-transcriber-suite.com/fil/try/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://whisper-transcriber-suite.com/try/"/>
-    <lastmod>2026-10-26</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://whisper-transcriber-suite.com/tour/</loc>
-    <lastmod>2026-10-31</lastmod>
+    <lastmod>2026-12-12</lastmod>
     <video:video>
       <video:thumbnail_loc>https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg</video:thumbnail_loc>
       <video:title>Whisper Transcriber Suite: free offline transcription, full tour</video:title>
@@ -277,9 +277,35 @@
   </url>
   <url>
     <loc>https://whisper-transcriber-suite.com/compare/</loc>
+    <lastmod>2026-12-12</lastmod>
   </url>
   <url>
     <loc>https://whisper-transcriber-suite.com/windows-offline-transcription/</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
+  <url>
+    <loc>https://whisper-transcriber-suite.com/compare/buzz/</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
+  <url>
+    <loc>https://whisper-transcriber-suite.com/compare/subtitle-edit/</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
+  <url>
+    <loc>https://whisper-transcriber-suite.com/compare/macwhisper/</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
+  <url>
+    <loc>https://whisper-transcriber-suite.com/compare/vibe/</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
+  <url>
+    <loc>https://whisper-transcriber-suite.com/privacy/</loc>
+    <lastmod>2026-12-12</lastmod>
+  </url>
+  <url>
+    <loc>https://whisper-transcriber-suite.com/local-api-mcp/</loc>
+    <lastmod>2026-12-12</lastmod>
   </url>
   <!-- i18n:sitemap:start -->
   <url>
