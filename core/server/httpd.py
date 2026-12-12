@@ -2811,25 +2811,30 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 e.status, e.message,
                 err_type="server_error" if e.status >= 500 else "invalid_request_error")
             return
+        waiting = False
         try:
-            if not self._srv.take_sync_wait():
-                self._send_openai_error(
-                    HTTPStatus.SERVICE_UNAVAILABLE,
-                    "too many transcriptions are waiting; try again later",
-                    err_type="server_error")
-                return
             try:
-                self._openai_handle_upload(upload)
+                waiting = self._srv.take_sync_wait()
+                if not waiting:
+                    self._send_openai_error(
+                        HTTPStatus.SERVICE_UNAVAILABLE,
+                        "too many transcriptions are waiting; try again later",
+                        err_type="server_error")
+                    return
+                queued = self._openai_stage_upload(upload)
             finally:
-                self._srv.release_sync_wait()
+                # Only the job's own copy is needed during the potentially
+                # long wait for the worker. Release the multipart body now.
+                with contextlib.suppress(OSError):
+                    os.unlink(upload.tmp_path)
+            if queued is not None:
+                self._openai_wait_and_reply(*queued)
         finally:
-            try:
-                os.unlink(upload.tmp_path)
-            except OSError:
-                pass
+            if waiting:
+                self._srv.release_sync_wait()
 
-    def _openai_handle_upload(self, upload: _StreamedUpload) -> None:
-        """Validate the OpenAI fields, run the job, and send the response."""
+    def _openai_stage_upload(self, upload: _StreamedUpload) -> tuple[Job, str] | None:
+        """Validate the fields and enqueue the media, or send an error."""
         if (not upload.filename or upload.file_start < 0
                 or upload.file_end <= upload.file_start):
             self._send_openai_error(
@@ -2892,9 +2897,11 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 "could not save the upload on the server",
                 err_type="server_error")
             return
-        job = manager.enqueue_upload(job_id)
+        return manager.enqueue_upload(job_id), response_format
+
+    def _openai_wait_and_reply(self, queued: Job, response_format: str) -> None:
         try:
-            job = self._wait_for_job(job)
+            job = self._wait_for_job(queued)
         except _ClientGone:
             return
         if job is None:
