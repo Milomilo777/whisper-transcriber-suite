@@ -95,3 +95,12 @@ def test_legacy_progress_without_audio_digest_still_resumes(tmp_path, monkeypatc
     marker.pop("revision", None)
     job.finished_path.write_text(json.dumps(marker), encoding="utf-8")
     assert _open(tmp_path).finished
+
+
+def test_join_does_not_mark_a_changed_take_finished(tmp_path, monkeypatch):
+    monkeypatch.setitem(tts_job.PIECE_CHARS, "kokoro", 60)
+    job = _open(tmp_path)
+    with pytest.raises(tts_job.JobChanged):
+        tts_job.run(job, FakeEngine(), on_joined=_replace_audio)
+    assert not job.finished_path.exists()
+    assert _open(tmp_path).pending() == [] and job.piece_path(0).is_file()

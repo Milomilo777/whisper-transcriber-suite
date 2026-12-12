@@ -458,6 +458,7 @@ class Job:
         self.done.clear()
         self.finished = False
         self.finished_audio_seconds = 0.0
+        self.finished_sha256 = ""
         if not self._load_finished() and not self.output_changed:
             if self.pieces is not self._new_pieces:
                 self._set_pieces(self._new_pieces)
@@ -510,13 +511,13 @@ class Job:
         if not actual_frames:
             return False
         self._revision = str(data.get("revision", ""))
-        if actual_frames != frames or "sha256" in data:
-            actual = synthetic_audio.sha256_file(self.output_path)
-            if actual_frames != frames or actual != data.get("sha256"):
-                # A valid recording of another length is not a truncated write.
-                self._revision += ":" + actual
-                self.output_changed = True
-                return False
+        actual = synthetic_audio.sha256_file(self.output_path)
+        if actual_frames != frames or ("sha256" in data and actual != data["sha256"]):
+            # A valid recording of another length is not a truncated write.
+            self._revision += ":" + actual
+            self.output_changed = True
+            return False
+        self.finished_sha256 = actual
         self.finished = True
         self.finished_audio_seconds = seconds
         return True
@@ -631,14 +632,15 @@ class Job:
             self.done.clear()
             self._revision = ""
             self.finished = False
+            self.finished_sha256 = ""
             self.output_changed = False
             self._set_pieces(self._new_pieces)
 
     def reuse_finished(self) -> None:
         """Check the offered recording again and renew its scratch retention."""
-        revision = self._revision
+        revision, digest = self._revision, self.finished_sha256
         with self.claimed():
-            if not self.finished or self._revision != revision:
+            if not self.finished or self._revision != revision or self.finished_sha256 != digest:
                 raise JobChanged
             # The sweeper checks descendants. Leave the audio timestamp alone.
             os.utime(self.finished_path, None)
@@ -734,6 +736,8 @@ class Job:
             _fsync_file(self.output_path)  # on disk before the pieces go
             if on_joined is not None:
                 on_joined(self.output_path)
+            if synthetic_audio.sha256_file(self.output_path) != output_digest:
+                raise JobChanged("The selected file changed. Choose it again.")
             audio_seconds = total_frames / float(rate)
             revision = uuid.uuid4().hex
             _write_json_atomic(self.finished_path, {
@@ -754,6 +758,7 @@ class Job:
         self._revision = revision
         self.finished = True
         self.finished_audio_seconds = audio_seconds
+        self.finished_sha256 = output_digest
         shutil.rmtree(self.parts_dir, ignore_errors=True)
         return self.output_path
 

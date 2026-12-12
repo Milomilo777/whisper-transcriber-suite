@@ -230,6 +230,7 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     app.vc_samples = []
     app.vc_worker = None
     app.vc_last_output = None
+    app.vc_last_output_sha256 = None
     app.vc_recorder = None
     app.vc_recording_stopping = False
     app.vc_cancel_event = None
@@ -1488,6 +1489,7 @@ def _use_finished(app: Any, plan: _JobPlan) -> None:
     app.vc_plan = None
     app.vc_progress.configure(value=100)
     app.vc_last_output = str(plan.job.output_path)
+    app.vc_last_output_sha256 = plan.job.finished_sha256
     app.vc_play_btn.configure(state="normal")
     app.vc_save_btn.configure(state="normal")
     app.vc_status_var.set(
@@ -1699,6 +1701,7 @@ def _run_job(app: Any, plan: _JobPlan, speak: Any, cancel_event: threading.Event
                          on_progress=on_progress, fallback_per_unit=fallback,
                          on_joined=on_joined)
     return {"output_path": result.output_path, "audio_seconds": result.audio_seconds,
+            "output_sha256": job.finished_sha256,
             "elapsed_seconds": result.compute_seconds_run,
             "units_run": result.units_run, "audio_seconds_run": result.audio_seconds_run,
             "pieces": len(job.pieces)}
@@ -1712,7 +1715,7 @@ def _kept(plan: "_JobPlan | None") -> "tuple[int, int] | None":
 
 
 def _generate_kokoro(app: Any, text: str, play_when_done: bool = False) -> None:
-    from core import tts_kokoro, voice_clone
+    from core import synthetic_audio, tts_kokoro, voice_clone
 
     plan = app.vc_plan
     voice = (tts_kokoro.voice_by_key(plan.settings["voice_key"])
@@ -1765,6 +1768,7 @@ def _generate_kokoro(app: Any, text: str, play_when_done: bool = False) -> None:
                 text, voice.key, out, speed=speed,
                 progress_cb=lambda f: _set_progress(app, f), cancel_event=cancel_event)
             payload = {"output_path": result.output_path,
+                       "output_sha256": synthetic_audio.sha256_file(result.output_path),
                        "elapsed_seconds": result.elapsed_seconds,
                        "audio_seconds": result.audio_seconds}
             _post_result(app, lambda: _generate_done(app, payload, play=play_when_done))
@@ -1783,7 +1787,7 @@ def _generate_kokoro(app: Any, text: str, play_when_done: bool = False) -> None:
 
 
 def _generate_omnivoice(app: Any, text: str) -> None:
-    from core import tts_job, voice_clone
+    from core import synthetic_audio, tts_job, voice_clone
 
     plan = app.vc_plan
     if plan is None or not plan.settings:
@@ -1900,6 +1904,7 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                     # Generous: 3x the high estimate, never below the default.
                     timeout_s=(time_high or 0.0) * 3,
                 )
+            result["output_sha256"] = synthetic_audio.sha256_file(result["output_path"])
             _post_result(app, lambda: _generate_done(app, result))
         except Exception as e:  # noqa: BLE001
             kept = _kept(plan)
@@ -2006,6 +2011,7 @@ def _generate_done(app: Any, result: dict[str, Any], play: bool = False) -> None
     _finish(app)
     app.vc_progress.configure(value=100)
     app.vc_last_output = result.get("output_path") or None
+    app.vc_last_output_sha256 = result.get("output_sha256")
     if app.vc_last_output:
         app.vc_play_btn.configure(state="normal")
         app.vc_save_btn.configure(state="normal")
@@ -2105,22 +2111,58 @@ def _cancel_generate(app: Any) -> None:
 
 
 def _play(app: Any) -> None:
+    from core import synthetic_audio
+    from core._threads import safe_thread
+
     path = app.vc_last_output
     if not path or not os.path.isfile(path):
         return
+    expected = getattr(app, "vc_last_output_sha256", None)
+
     def done(error: BaseException | None) -> None:
         if error is not None:
             show_error(app, _("Could not play the result"), str(error))
 
-    open_async(path, app, done)
+    if not expected:
+        open_async(path, app, done)
+        return
+
+    def check_take() -> None:
+        # A long recording is expensive to hash. Keep that work off Tk and
+        # check the name again if a delayed callback finally reaches the UI.
+        try:
+            before = os.stat(path)
+            matches = synthetic_audio.sha256_file(path) == expected
+        except OSError as exc:
+            app.post_to_main(lambda error=exc: done(error))
+            return
+
+        def play_checked() -> None:
+            if app.vc_last_output != path or app.vc_last_output_sha256 != expected:
+                return
+            try:
+                now = os.stat(path)
+                if (not matches or not os.path.samestat(before, now)
+                        or now.st_size != before.st_size or now.st_mtime_ns != before.st_mtime_ns):
+                    raise OSError(_("The selected file changed. Choose it again."))
+            except OSError as exc:
+                done(exc)
+                return
+            open_async(path, app, done)
+
+        app.post_to_main(play_checked)
+
+    safe_thread(check_take, name="voice-check-playback")
 
 
 def _save(app: Any) -> None:
     import shutil
+    from core import synthetic_audio
     from core._checkpoint import _strict_sync
     from core.convert import _install_new_output
 
     path = app.vc_last_output
+    expected = getattr(app, "vc_last_output_sha256", None)
     if not path or not os.path.isfile(path):
         return
     dest = filedialog.asksaveasfilename(
@@ -2146,6 +2188,8 @@ def _save(app: Any) -> None:
         shutil.copyfile(path, staging)
         with open(staging, "r+b") as saved:
             _strict_sync(saved)
+        if expected and synthetic_audio.sha256_file(staging) != expected:
+            raise OSError(_("The selected file changed. Choose it again."))
         if previous is None:
             if _install_new_output(staging, dest):
                 staging = None
