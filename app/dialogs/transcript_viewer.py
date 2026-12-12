@@ -405,6 +405,24 @@ def _seg_float(seg: dict[str, Any], key: str, default: float = 0.0) -> float:
     return value
 
 
+def _cue_at_time(
+    segments: list[dict[str, Any]], seconds: float, *, active_only: bool = False,
+) -> int | None:
+    """Find the latest eligible start even when edits change chronological order."""
+    best = -math.inf
+    found = None
+    # Walk backwards so tied starts keep the last row and earlier rows
+    # normally need only a start check.
+    for index in range(len(segments) - 1, -1, -1):
+        cue = segments[index]
+        start = _seg_float(cue, "start")
+        if best < start <= seconds:
+            if active_only and _seg_float(cue, "end", start) < seconds:
+                continue
+            best, found = start, index
+    return found
+
+
 def _cue_seek_seconds(seg: dict[str, Any]) -> float | None:
     """Only send valid, signed 64-bit millisecond times to the media player."""
     start = _seg_float(seg, "start", math.nan)
@@ -1821,13 +1839,11 @@ class TranscriptViewer(tk.Toplevel):
         search result overrides the viewer's filter or reading mode."""
         if not self.segments:
             return
-        from bisect import bisect_right
         if (segment_index is not None and 0 <= segment_index < len(self.segments)
                 and _seg_float(self.segments[segment_index], "start") == seconds):
             i = segment_index
         else:
-            starts = [_seg_float(s, "start") for s in self.segments]
-            i = max(0, bisect_right(starts, seconds) - 1)
+            i = _cue_at_time(self.segments, seconds) or 0
         item = str(i)
         try:
             if segment_index is not None:
@@ -3724,27 +3740,10 @@ class TranscriptViewer(tk.Toplevel):
         return _cue_flags(self.segments, idx).tags() + font
 
     def _update_karaoke(self, t_seconds: float) -> None:
-        """Refresh the active segment + word highlight from the playhead.
-
-        Uses ``bisect_left`` over the (sorted) segment-start list to
-        find the candidate segment in O(log N) per tick — without
-        this, the 250-ms tick costs O(N) which becomes noticeable on
-        transcripts with thousands of segments.
-        """
-        from bisect import bisect_right
-
+        """Refresh the active segment and word highlight from the playhead."""
         if not self.segments:
             return
-        starts = [_seg_float(s, "start") for s in self.segments]
-        # Candidate: largest start <= t_seconds.
-        i = bisect_right(starts, t_seconds) - 1
-        active_idx: int | None = None
-        if 0 <= i < len(self.segments):
-            seg = self.segments[i]
-            start = _seg_float(seg, "start")
-            end = _seg_float(seg, "end", start)
-            if start <= t_seconds <= end:
-                active_idx = i
+        active_idx = _cue_at_time(self.segments, t_seconds, active_only=True)
         if active_idx is None:
             # Playhead in a gap between segments — clear any lingering
             # highlight rather than leaving the previous segment lit.
