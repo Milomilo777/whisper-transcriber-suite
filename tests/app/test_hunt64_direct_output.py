@@ -66,3 +66,12 @@ def test_alternate_source_uses_the_same_output_choice(tmp_path, mode, output, op
     assert command[command.index(option) + 1] == output
     assert not any(event[0] == "done_full" for event in events.queue)
     assert saved.exists()
+    error, = [event for event in events.queue if event[0] == "error"]
+    assert error.output_paths == [str(saved)]
+    task.transcript_paths = []
+    service.app.download_current = task
+    service.app.log = lambda message: None
+    monkeypatch.setattr(service, "process_queue", lambda: None)
+    service._dispatch_event(service.app, *error, generation=error.generation, output_paths=error.output_paths)
+    assert task.saved_path == str(saved)
+    assert task.transcript_paths == []

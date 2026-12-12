@@ -4141,7 +4141,8 @@ class DownloadService:
             # "interrupted" on the next launch, with no error text.
             paths = (output_paths or []) if task.status == "error" else []
             if paths:
-                task.transcript_paths = paths
+                if getattr(task, "caption_only", False):
+                    task.transcript_paths = paths
                 task.saved_path = paths[0]
             self._finish_history(task, task.status, paths, error=str(payload or ""))
             if app.download_current is task:
