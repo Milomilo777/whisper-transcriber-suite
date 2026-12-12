@@ -8747,6 +8747,12 @@ class App(tk.Tk):
         history = getattr(self, "history", None)
         if history is None or getattr(self, "_history_owner", True) is False:
             return
+
+        def still_solo() -> bool:
+            # Another window may start while the launch prompt is pending,
+            # while it is open or while the model is loading.
+            return getattr(self, "_history_owner", None) is not True or history.claim_instance_lock()
+
         try:
             rows = history.list_interrupted_transcriptions() or []
         except Exception:  # noqa: BLE001
@@ -8792,11 +8798,16 @@ class App(tk.Tk):
                 seen.add(p)
                 unique.append(r)
         n = len(unique)
-        if not messagebox.askyesno(
+        if not still_solo():
+            return
+        accepted = messagebox.askyesno(
             _("Resume interrupted transcriptions?"),
             _resume_prompt_text(unique),
             parent=self,
-        ):
+        )
+        if not still_solo():
+            return
+        if not accepted:
             # User declined — clear the interrupted flag on the rows we
             # offered so this prompt doesn't reappear on every launch.
             try:
@@ -8858,6 +8869,8 @@ class App(tk.Tk):
         # wait (which froze the app while the model loaded). On timeout
         # the rows stay flagged interrupted for a later attempt.
         def _do_resume() -> None:
+            if not still_solo():
+                return
             enqueued_paths: set[str] = set()
             resumed = 0
             for r in unique:

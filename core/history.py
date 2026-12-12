@@ -553,25 +553,43 @@ class HistoryDB:
             lock.close()  # closing the handle releases the OS lock
 
     def claim_instance_lock(self) -> bool:
-        """Take the lock that marks the app instance owning this history.
+        """Register every window for its lifetime. Only a solo launch can sweep.
 
-        Only the owner may run :meth:`mark_interrupted`: a second app
-        instance started meanwhile would otherwise flip the first one's
-        live jobs to ``interrupted`` and offer them for resume while they
-        still run. The lock is an OS file lock beside the database, so it
-        is released the moment the owning process ends, crash included.
-        Returns False while another process holds it. When the lock file
-        cannot be opened at all, logs a warning and returns True (the old,
-        unguarded behaviour) rather than leave stale rows ``running``.
+        Reuse numbered slots, keeping the first slot compatible with older
+        versions. A crash releases the OS lock. Never unlink a slot: another
+        process might already have the same file open.
         """
-        if self._instance_lock is not None:
-            return True
-        lock_path = self.path.with_name(self.path.name + ".instance.lock")
+        base = self.path.with_name(self.path.name + ".instance.lock")
+        alone = True
         try:
-            fh = open(lock_path, "a+b")  # noqa: SIM115 - held open on purpose
+            prefix = base.name + "."
+            slots = [base] + [p for p in base.parent.iterdir()
+                              if p.name.startswith(prefix) and p.name[len(prefix):].isdigit()]
+            for path in slots:
+                if self._instance_lock is not None and path == Path(self._instance_lock.name):
+                    continue
+                handle = self._lock_slot(path)
+                if handle is None:
+                    alone = False
+                elif self._instance_lock is None:
+                    self._instance_lock = handle
+                else:
+                    handle.close()
+                if not alone and self._instance_lock is not None:
+                    return False
+            if self._instance_lock is None:
+                # Every known slot is busy. Try just one new slot: some
+                # filesystems report lock denial even for brand new files.
+                free = next(i for i in range(1, len(slots) + 1) if base.with_name(prefix + str(i)) not in slots)
+                self._instance_lock = self._lock_slot(base.with_name(prefix + str(free)))
+            return alone
         except OSError as e:
-            logger.warning("Cannot open %s (%s); not guarding history rows", lock_path, e)
-            return True
+            logger.warning("Cannot lock %s (%s); history protection unavailable", base, e)
+            return alone  # Preserve recovery on filesystems without locks.
+
+    @staticmethod
+    def _lock_slot(path: Path) -> Any:
+        fh = open(path, "a+b")
         try:
             if sys.platform == "win32":
                 import msvcrt
@@ -586,11 +604,9 @@ class HistoryDB:
             fh.close()
             if e.errno in (errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK,
                            getattr(errno, "EDEADLK", errno.EACCES)):
-                return False  # another instance holds it
-            logger.warning("Cannot lock %s (%s); not guarding history rows", lock_path, e)
-            return True
-        self._instance_lock = fh
-        return True
+                return None  # another instance holds it
+            raise
+        return fh
 
     def __enter__(self) -> "HistoryDB":
         return self
@@ -1024,21 +1040,28 @@ class HistoryDB:
     def mark_interrupted(self) -> int:
         """Move every still-running row to ``interrupted``. Returns rows touched."""
         with self._txn() as conn:
-            d = conn.execute(
-                "UPDATE downloads SET status='interrupted' WHERE status IN ('running','waiting')"
-            ).rowcount
-            t = conn.execute(
-                "UPDATE transcriptions SET status='interrupted' WHERE status IN ('running','waiting')"
-            ).rowcount
+            return self._mark_interrupted(conn)
+
+    @staticmethod
+    def _mark_interrupted(conn: sqlite3.Connection) -> int:
+        d = conn.execute(
+            "UPDATE downloads SET status='interrupted' WHERE status IN ('running','waiting')"
+        ).rowcount
+        t = conn.execute(
+            "UPDATE transcriptions SET status='interrupted' WHERE status IN ('running','waiting')"
+        ).rowcount
         return int(d) + int(t)
 
     def mark_interrupted_on_launch(self) -> int | None:
         """:meth:`mark_interrupted`, but only in the app instance that owns
         the history (:meth:`claim_instance_lock`). Returns None, touching
         nothing, while another instance runs: its rows are live."""
-        if not self.claim_instance_lock():
-            return None
-        return self.mark_interrupted()
+        with self._txn() as conn:
+            # Serialize registration with the sweep and other windows' inserts.
+            conn.execute("BEGIN IMMEDIATE")
+            if not self.claim_instance_lock():
+                return None
+            return self._mark_interrupted(conn)
 
     def mark_transcriptions_closed_by_user(self, row_ids: Iterable[int]) -> int:
         """Move the given still-running transcription rows to ``interrupted``

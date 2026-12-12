@@ -1,6 +1,9 @@
 """A closing window must preserve completed work and leave live jobs alone."""
 import time
+from contextlib import ExitStack
 from unittest.mock import Mock
+
+import pytest
 
 from app.app import App
 from app.services.transcription_service import TranscriptionService, task_correlation_id
@@ -67,3 +70,71 @@ def test_explicit_cancel_without_done_closes_only_open_rows(tmp_path):
         assert db.list_transcriptions()[0]["status"] == "cancelled"
         db.mark_transcription_cancelled_after_exit(task.history_id, ["unrelated.txt"])
         assert db.list_transcriptions()[0]["output_paths"] == []
+
+
+def test_reopening_first_window_does_not_interrupt_second_windows_live_job(tmp_path):
+    path = tmp_path / "history.db"
+    source = tmp_path / "meeting.wav"
+    source.touch()
+    with ExitStack() as remaining:
+        with HistoryDB(path) as first:
+            assert first.mark_interrupted_on_launch() == 0
+            second = remaining.enter_context(HistoryDB(path))
+            assert second.mark_interrupted_on_launch() is None
+            second.insert_transcription(str(source))
+        # Only the window that held the initial lock has quit.
+        with HistoryDB(path) as reopened:
+            reopened.mark_interrupted_on_launch()
+            row, = second.list_transcriptions()
+            assert row["status"] == "running"
+
+
+def test_later_window_protects_downloads_until_the_next_solo_launch(tmp_path):
+    path = tmp_path / "history.db"
+    with HistoryDB(path) as last:
+        with HistoryDB(path) as first, HistoryDB(path) as middle:
+            assert first.mark_interrupted_on_launch() == 0
+            assert middle.mark_interrupted_on_launch() is None
+            assert last.mark_interrupted_on_launch() is None
+            last.insert_download("https://example.org/talk")
+        with HistoryDB(path) as reopened:
+            assert reopened.mark_interrupted_on_launch() is None
+            assert last.list_downloads()[0]["status"] == "running"
+    with HistoryDB(path) as solo:
+        assert solo.mark_interrupted_on_launch() == 1
+        assert solo.list_downloads()[0]["status"] == "interrupted"
+
+
+def test_persistent_lock_denial_tries_only_one_new_slot(tmp_path, monkeypatch):
+    with HistoryDB(tmp_path / "history.db") as db:
+        denied = Mock(side_effect=[None, None, AssertionError("unbounded lock attempts")])
+        monkeypatch.setattr(db, "_lock_slot", denied)
+        assert db.mark_interrupted_on_launch() is None
+        assert denied.call_count == 2
+
+
+@pytest.mark.parametrize("when", ["prompt", "decline", "loading"])
+def test_resume_rechecks_other_windows_before_acting(tmp_path, monkeypatch, when):
+    source = tmp_path / "talk.wav"
+    source.touch()
+    path = tmp_path / "history.db"
+    with HistoryDB(path) as first, HistoryDB(path) as second:
+        first.insert_transcription(str(source))
+        assert first.mark_interrupted_on_launch() == 1
+        def reload(ready, **kw):
+            assert second.mark_interrupted_on_launch() is None
+            ready()
+
+        def ask(*args, **kw):
+            if when == "decline":
+                assert second.mark_interrupted_on_launch() is None
+            return when == "loading"
+
+        if when == "prompt":
+            assert second.mark_interrupted_on_launch() is None
+        prompt = Mock(side_effect=ask)
+        monkeypatch.setattr("app.app.messagebox.askyesno", prompt)
+        app = _app(history=first, _history_owner=True, _when_worker_ready=reload)
+        App._maybe_offer_crash_resume(app)
+        assert prompt.call_count == int(when != "prompt")
+        assert not app.queue and first.list_interrupted_transcriptions()
