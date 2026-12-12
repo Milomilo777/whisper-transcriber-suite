@@ -359,6 +359,12 @@ def require_staging_space(directory: str, size: int) -> None:
         "smaller format such as FLAC or MP3, then try again.")
 
 
+def _same_recording(before: os.stat_result, after: os.stat_result) -> bool:
+    return (os.path.samestat(before, after) and before.st_size == after.st_size
+            and before.st_mtime_ns == after.st_mtime_ns
+            and before.st_ctime_ns == after.st_ctime_ns)
+
+
 def copy_local_media(src: BinaryIO, dest: BinaryIO, size: int) -> None:
     """Copy ``src`` to ``dest``: exactly ``size`` bytes (its length when it was
     opened), never more than ``size + 1`` read. A source that holds more or
@@ -1290,10 +1296,13 @@ class JobManager:
             job.media_path = os.path.join(job.work_dir, _safe_filename(physical.name))
         try:
             with confined_open(physical.parent, grant, physical.name, "rb") as src:
-                size = os.fstat(src.fileno()).st_size
+                before = os.fstat(src.fileno())
+                size = before.st_size
                 require_staging_space(job.work_dir, size)
                 with open(job.media_path, "xb") as dest:
                     copy_local_media(src, dest, size)
+                if not _same_recording(before, os.fstat(src.fileno())):
+                    raise ValueError("local media changed while it was being copied")
         except BaseException:
             self.discard(job.job_id)
             raise
