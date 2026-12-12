@@ -1315,7 +1315,7 @@ def _ensure_model(
             raise
         reason = _describe_download_error(exc, model_path, "the model hosts")
     if reason is not None:
-        if weights_present:
+        if weights_present and model_weights_present(model_path):
             # An installed model with a leftover blob from an older cut-off
             # download: the resume failed, but the model itself is there.
             if status_cb:
