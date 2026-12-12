@@ -2002,10 +2002,12 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         """POST /api/language-models/<language>/download (ADR 0018): fetch the model trained
         for ``language`` to this computer, in the background; ``/api/options`` reports progress."""
         from core import language_model_fetch as fetch
+        from core import language_models as lm
         from core import transcriber as _trans
 
-        problem = english_only_problem(language)
-        if problem and language in WEB_LANGUAGE_CODES:
+        row = lm.for_language(language)
+        problem = english_only_problem(row.language) if row is not None else None
+        if problem:
             outcome, message = "refused", problem
         else:
             outcome, message = fetch.start(language, _trans.config)

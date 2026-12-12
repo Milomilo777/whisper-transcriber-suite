@@ -21,8 +21,11 @@ def test_ready_persian_model_and_upload_admission_agree(tmp_path, monkeypatch, m
         if model == "tiny.en":
             assert "fa" not in json.loads(payload)["languages"]
             assert not note
-            status, body = server.request("POST", "/api/language-models/fa/download", b"")
-            assert status == 409 and "English only" in json.loads(body)["error"]
+            for code in ("fa", "FA-IR"):
+                status, body = server.request("POST", f"/api/language-models/{code}/download", b"")
+                assert status == 409 and "English only" in json.loads(body)["error"]
+            status, _ = server.request("POST", "/api/language-models/xx/download", b"")
+            assert status == 404
         else:
             assert note["ready"] and note["state"] == "ready"
         status, body = server.request("POST", "/api/jobs", _upload({
