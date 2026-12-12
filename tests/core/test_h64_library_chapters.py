@@ -21,6 +21,7 @@ def test_share_page_without_chapters_does_not_borrow_another_recordings_titles(t
     assert any(path.endswith(".chapters.json") for path in outputs)
     result = transcriber._write_outputs(base, [public], str(second), ["json"], chapters=[])
     transcript = next(path for path in result if path.endswith(".json"))
+    assert transcript == str(tmp_path / "briefing (1).json")
     page = tmp_path / "share.html"
     monkeypatch.setattr(share_page, "ask_options", lambda *a, **kw: (share_page.ACTION_SAVE, False))
     monkeypatch.setattr(share_page.filedialog, "asksaveasfilename", lambda **kw: str(page))
@@ -30,3 +31,7 @@ def test_share_page_without_chapters_does_not_borrow_another_recordings_titles(t
     body = page.read_text(encoding="utf-8")
     assert "Public remarks" in body
     assert "Confidential negotiations" not in body
+
+    # Reverse order also matters: a later sidecar must skip an existing JSON.
+    later = transcriber._write_outputs(base, [private], str(first), ["srt"], chapters=sidecar)
+    assert str(tmp_path / "briefing (2).chapters.json") in later

@@ -2337,6 +2337,17 @@ def _write_outputs_impl(
                 if not _claim(cand):
                     taken = True
                     break
+            # The viewer pairs these names even if only one format was
+            # requested. Check the unrequested half after claiming ours so
+            # concurrent jobs cannot silently form a pair either.
+            if not taken and want_sidecar:
+                partner = candidates[-1].removesuffix(".chapters.json") + ".json"
+                taken = partner not in claimed and os.path.lexists(partner)
+            elif not taken:
+                for (fmt, _), path in zip(indexed_planned, candidates):
+                    if fmt == "json" and os.path.lexists(os.path.splitext(path)[0] + ".chapters.json"):
+                        taken = True
+                        break
             if not taken:
                 break
             for cand in candidates:
