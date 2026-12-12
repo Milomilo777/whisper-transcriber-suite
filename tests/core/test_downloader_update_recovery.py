@@ -101,6 +101,7 @@ def test_repeated_probe_failure_does_not_replace_verified_copy(copies):
         version_of=lambda path: () if Path(path) == cached else _version(path),
     )
     assert result.status == "failed" and not result.completed
+    assert result.message == "The copied video downloader does not start."
     assert cached.read_bytes() == b"2026.09.27"
 
 

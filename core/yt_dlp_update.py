@@ -823,7 +823,7 @@ def _update(
         # broken. Never seed over it on the strength of a failed probe.
         cached_v = version_of(str(target))
         if not cached_v:
-            return UpdateResult("failed", message="Could not check the installed video downloader.")
+            return UpdateResult("failed", message="The copied video downloader does not start.")
     if not cached_v or (bundled_v and bundled_v > cached_v):
         # Missing, broken, or older than the bundled one (the app itself was
         # updated meanwhile): start again from the bundled copy.
