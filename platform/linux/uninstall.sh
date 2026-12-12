@@ -10,10 +10,27 @@ if [ ! -f "$REPO_ROOT/gui.py" ]; then
   exit 1
 fi
 
-rm -f "$HOME/.local/bin/whisper-transcriber-suite" "$HOME/.local/bin/whisper-transcribe"
-rm -f "$HOME/.local/share/applications/whisper-transcriber-suite.desktop"
+# These paths are shared by all checkouts. Match a complete generated line
+# without sourcing the file. Older launchers embedded the paths directly.
+remove_owned() {
+  local file="$1" line
+  shift
+  [ -f "$file" ] && [ ! -L "$file" ] || return 0
+  for line in "$@"; do
+    if grep -Fxq -- "$line" "$file"; then
+      rm -f -- "$file"
+      return
+    fi
+  done
+}
+printf -v owner 'REPO_ROOT=%q' "$REPO_ROOT"
+legacy="exec \"$REPO_ROOT/.venv/bin/python\" \"$REPO_ROOT/gui.py\""
+remove_owned "$HOME/.local/bin/whisper-transcriber-suite" "$owner" "$legacy \"\$@\""
+remove_owned "$HOME/.local/bin/whisper-transcribe" "$owner" "$legacy transcribe \"\$@\""
+remove_owned "$HOME/.local/share/applications/whisper-transcriber-suite.desktop" \
+  "Icon=$REPO_ROOT/assets/whisper.png"
 rm -rf "$REPO_ROOT/.venv"
 
-echo "[whisper] removed launchers, desktop entry, and the virtualenv."
+echo "[whisper] removed this checkout's launchers, desktop entry and virtualenv."
 echo "[whisper] kept: the repo checkout + your config/models under ~/.config and ~/.cache."
 echo "[whisper] to wipe those too: rm -rf ~/.config/WhisperTranscriberSuite ~/.cache/WhisperTranscriberSuite"

@@ -53,3 +53,5 @@ ffprobe() { :; }
     run(old, "uninstall.sh")
     assert (new / ".venv/bin/python").is_file()
     assert {path: path.read_bytes() for path in files if path.is_file()} == before
+    run(new, "uninstall.sh")
+    assert not any(path.exists() for path in files)
