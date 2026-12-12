@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- A long subtitle status no longer pushes Make subtitled video out of view.
 - Browsing many video searches releases old thumbnails and keeps repeated images visible.
 - New searches skip queued thumbnail downloads for earlier results.
 - Load more keeps the current video search and leaves draft text unsent.

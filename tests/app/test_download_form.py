@@ -165,6 +165,20 @@ def test_a_cell_that_grows_later_wraps_the_after_download_row(root: tk.Tk) -> No
     assert row.line_count == 1
 
 
+@pytest.mark.parametrize("rtl", [False, True])
+def test_wide_single_cell_does_not_push_other_line_outside(root, monkeypatch, rtl):
+    monkeypatch.setattr(tabs.rtl_layout, "active", lambda: rtl)
+    row = WrapRow(root)
+    row.place(x=0, y=0, width=700)
+    cells = [ttk.Frame(row, width=w, height=30) for w in (210, 190, 610)]
+    for cell in cells:
+        row.add(cell)
+    root.update_idletasks()
+    assert row.line_count == 2
+    for cell in cells:
+        assert 0 <= cell.winfo_x() <= row.winfo_width() - cell.winfo_reqwidth()
+
+
 def test_the_format_lists_drop_down_wider_than_their_boxes(root: tk.Tk) -> None:
     """A format entry is longer than the Quality row's boxes: the drop-down list opens
     wider (a derived style's postoffset, set right before each post), while the plain
