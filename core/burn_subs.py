@@ -293,6 +293,9 @@ def _file_id(info: os.stat_result) -> _FileId:
 def _reservation(path: str) -> tuple[str, _FileId] | None:
     with _reserved_lock:
         tokens = _reserved.get(_output_key(path), {})
+        if isinstance(path, _ReservedPath):
+            stamp = tokens.get(path.token)
+            return (path.token, stamp) if stamp is not None else None
         return next(((token, stamp) for token, stamp in tokens.items() if stamp is not None), None)
 
 
@@ -316,6 +319,13 @@ def reserve_output_path(path: str, *, start_at: int = 1) -> str:
     while True:
         key = _output_key(candidate)
         with _reserved_lock:
+            # A sync can remove a placeholder while its encoder is still
+            # running. Only a successful reservation owns the name. Pending
+            # opens still contend through O_EXCL.
+            if any(stamp is not None for stamp in _reserved.get(key, {}).values()):
+                candidate = f"{stem} ({n}){ext}"
+                n += 1
+                continue
             _reserved.setdefault(key, {})[token] = None
         try:
             fd = os.open(candidate, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
@@ -353,8 +363,6 @@ def _release_empty(path: str) -> None:
     if reservation is None:
         return
     token, stamp = reservation
-    if isinstance(path, _ReservedPath) and path.token != token:
-        return
     from .convert import _retire_unchanged
 
     try:

@@ -9,6 +9,20 @@ import os
 from core import burn_subs as burn
 
 
+def test_missing_placeholder_does_not_let_two_burns_share_a_winning_name(tmp_path, monkeypatch):
+    monkeypatch.setattr(burn, "_reserved", {})
+    target = tmp_path / "Talk-subbed.mp4"
+    first = burn.reserve_output_path(str(target))
+    target.unlink()  # a sync removes the placeholder while the first encode is running
+    second = burn.reserve_output_path(str(target))
+    assert second != first
+    burn.release_reserved_path(second)
+    assert not burn.is_reserved(second) and not os.path.exists(second)
+    assert burn.is_reserved(first)
+    burn.release_reserved_path(first)
+    assert not burn.is_reserved(first)
+
+
 def test_failed_create_keeps_the_reservation_the_winner_won(monkeypatch, tmp_path):
     """Two jobs race for the same output name. Job B wins the exclusive
     create between job A's set-add and A's open; A's cleanup used to
