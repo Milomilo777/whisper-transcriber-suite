@@ -307,10 +307,13 @@ def test_offline_at_command_build_prevents_launch(env, monkeypatch, phase):
     svc, folder, log = env
     task = _task(folder)
     monkeypatch.setattr(ds.offline, "_override", False)
+    build = svc.build_subtitle_command
 
     def switch(*args, **kwargs):
+        # Caption staging rewrites the real -o template before launch.
+        command = build(*args, **kwargs) if phase == "subtitle" else []
         ds.offline.set_offline(True)
-        return [sys.executable, str(FAKE)]
+        return [sys.executable, str(FAKE), *command[1:]]
 
     monkeypatch.setattr(ds.download_guard, "plan_command", switch)
     monkeypatch.setattr(svc, "build_subtitle_command", switch)
@@ -320,6 +323,7 @@ def test_offline_at_command_build_prevents_launch(env, monkeypatch, phase):
         else:
             svc._run_subtitle_process(task, "en", force_no_cookies=True, run_generation=None)
     assert not _runs(log)
+    assert _names(folder) == []
 
 
 def test_resume_in_audio_mode_converts_the_jobs_own_source_and_removes_it(env):
