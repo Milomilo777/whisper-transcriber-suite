@@ -4119,6 +4119,7 @@ def transcribe(
         audio_end = task._audio_end
         if audio_end is not None:
             meter.end_pos = audio_end
+            progress_span = max(0.0, audio_end - _clip_start_s)
         if _ts_offset:
             segments = _shift_segments(segments, _ts_offset)
 
@@ -5392,7 +5393,9 @@ def resume_transcription(
             # d["end"] below is already shifted onto the original timeline,
             # so dividing by the whole-file duration makes the bar climb
             # last_end_time→100 instead of pinning at a constant 99 (P2-25).
-            total_dur = _resume_total
+            # The saved whole-file end wins over a shortened tail seek.
+            # Otherwise the decoded end already includes last_end_time.
+            total_dur = task._audio_end or _resume_total
             # Set once the merged transcript is saved as complete (see below).
             resume_complete = False
 
