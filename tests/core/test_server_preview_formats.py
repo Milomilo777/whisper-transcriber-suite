@@ -38,8 +38,10 @@ def test_view_transcript_link_has_a_preview_for_srt_and_txt():
         await new Promise(resolve => setImmediate(resolve));
       }
       const words = el("transcript").innerHTML + el("transcript").textContent;
+      el("copyTranscript").click();
+      assert.equal(copied, "Spoken words");
       assert.ok((!hidden && words.includes("Spoken words")) ||
                 /preview|requires JSON/i.test(el("resultStatus").innerHTML),
                 "View transcript leads only to the same download links");
-    }
+    } else { assert.fail("Missing transcript preview link"); }
     """)

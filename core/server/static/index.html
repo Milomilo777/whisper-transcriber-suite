@@ -688,7 +688,9 @@
       html += '<div class="links">';
       j.outputs.forEach(function (o) { html += downloadLink(jobId, o.fmt, o.name); });
       html += "</div>" + linksHint();
-      html += '<p class="note"><a data-open="' + jobId + '" class="openresult">View transcript →</a></p>';
+      if (previewFormat(j)) {
+        html += '<p class="note"><a data-open="' + escapeHtml(jobId) + '" class="openresult">View transcript →</a></p>';
+      }
     }
     setSubmitStatus(html);
     var open = submitStatus.querySelector(".openresult");
@@ -828,17 +830,33 @@
       html += '<p class="note">No outputs yet.</p>';
     }
     resultStatus.innerHTML = html;
-    var hasJson = (j.outputs || []).some(function (o) { return o.fmt === "json"; });
-    if (hasJson) { fetchTranscript(jobId, version); }
+    var format = previewFormat(j);
+    if (format) { fetchTranscript(jobId, version, format); }
   }
 
-  function fetchTranscript(jobId, version) {
-    fetch("/api/jobs/" + jobId + "/result?fmt=json", { headers: authHeaders() })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) {
-        if (version === resultVersion && data) { renderTranscript(data); }
+  function previewFormat(j) {
+    var formats = (j.outputs || []).map(function (o) { return o.fmt; });
+    if (formats.indexOf("json") >= 0) { return "json"; }
+    return formats.indexOf("txt") >= 0 ? "txt" : "";
+  }
+
+  function fetchTranscript(jobId, version, format) {
+    fetch("/api/jobs/" + jobId + "/result?fmt=" + format, { headers: authHeaders() })
+      .then(function (r) {
+        if (!r.ok) { throw new Error("Preview unavailable"); }
+        return format === "txt" ? r.text() : r.json();
       })
-      .catch(function () { /* json may not be a requested format */ });
+      .then(function (data) {
+        if (version !== resultVersion || !data) { return; }
+        if (format === "txt") {
+          lastTranscriptSegs = [{text: data}];
+          transcriptEl.innerHTML = '<div style="white-space:pre-wrap">' + escapeHtml(data) + "</div>";
+          transcriptBox.classList.remove("hidden");
+        } else { renderTranscript(data); }
+      })
+      .catch(function () {
+        if (version === resultVersion) { resultStatus.innerHTML += '<p class="err">Preview unavailable.</p>'; }
+      });
   }
 
   function fmtTime(s) {

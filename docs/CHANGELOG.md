@@ -334,6 +334,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep settings repaired in another editor while the app is copying a damaged profile.
 - Stop adding files from the old watched folder when watching is disabled or switched to another folder.
 - Apply changed cloud settings and the selected NVIDIA model to the next recording, even when the engine stays the same.
+- View transcript and Copy now work with the browser’s default TXT output. Jobs without TXT or JSON show downloads only.
 - Reopening a browser result now shows the failure reason, model notices and any warning to download the transcript immediately.
 - Switching results in the browser could show or copy the previous recording’s words. Late replies now leave the selected job alone.
 - Auto-generated chapters now stay beside the server’s archived transcript when the job leaves the queue.
