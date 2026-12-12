@@ -1823,13 +1823,14 @@ def autosave_unsaved_transcript(app: Any) -> str:
                 # errors="replace": the exit autosave is the last copy of the
                 # text, so an unencodable character becomes "?" and never
                 # costs the whole transcript.
-                with open(candidate, "x", encoding="utf-8", errors="replace") as fp:
-                    fp.write(body + "\n")
+                output = open(candidate, "x", encoding="utf-8", errors="replace")
             except FileExistsError:
                 continue
+            try:
+                with output as fp:
+                    fp.write(body + "\n")
             except Exception:
-                # The file was created but the text did not go in (a lone surrogate
-                # cannot be encoded): do not leave an empty "saved" file behind.
+                # Only a successful exclusive open gives us a file to clean up.
                 try:
                     os.unlink(candidate)
                 except OSError:
