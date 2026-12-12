@@ -262,6 +262,9 @@ def fetch(url: str, dest_dir: str, limits: DownloadLimits | None = None) -> str:
             conn = cls(parts.hostname, hop_port, timeout=_READ_TIMEOUT_S)
             target = urllib.parse.urlunsplit(
                 ("", "", parts.path or "/", parts.query, ""))
+            # HTTP request lines are ASCII. Preserve existing escapes and
+            # delimiters in both the path and the query on every hop.
+            target = urllib.parse.quote(target, safe="/%:?@!$&'()*+,;=[]")
             try:
                 conn.connect()
                 # getresponse() hands the socket to the response and clears
