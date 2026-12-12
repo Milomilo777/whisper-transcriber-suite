@@ -491,16 +491,18 @@ def _transcribe(task, progress_cb=None, log_cb=None, language_cb=None):
 
 
 class _Server:
-    def __init__(self, tmp_path, token: str = "") -> None:
+    def __init__(self, tmp_path, token: str = "", *, start_worker: bool = True) -> None:
         self.tmp_path = tmp_path
         self.token = token
+        self.start_worker = start_worker
 
     def __enter__(self) -> "_Server":
         self.manager = JobManager(
             _transcribe, download_fn=_download,
             jobs_root=str(self.tmp_path / "server_jobs"),
             record_history=False)
-        self.manager.start()
+        if self.start_worker:
+            self.manager.start()
         self.server = JobHTTPServer(("127.0.0.1", 0), self.manager,
                                     token=self.token)
         self.port = self.server.server_address[1]
@@ -601,8 +603,7 @@ def test_http_full_session_on_one_keep_alive_connection(tmp_path):
 
 
 def test_http_cancel_job_of_a_queued_job(tmp_path):
-    with _Server(tmp_path) as srv:
-        srv.manager.stop()          # nothing runs: the job stays queued
+    with _Server(tmp_path, start_worker=False) as srv:
         conn = srv.conn()
         sub = _post_rpc(conn, _rpc("tools/call", {
             "name": "transcribe_url",

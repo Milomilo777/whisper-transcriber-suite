@@ -76,8 +76,7 @@ def test_language_help_distinguishes_saved_from_automatic(tmp_path, monkeypatch,
     media = tmp_path / "sample.wav"
     media.write_bytes(b"audio")
     links = _StubManager()
-    with _Server(tmp_path) as server, closing(server.conn()) as conn:
-        server.manager.stop()  # Inspect staged jobs without decoding.
+    with _Server(tmp_path, start_worker=False) as server, closing(server.conn()) as conn:
         monkeypatch.setattr(server.manager, "submit_url", links.submit_url)  # No DNS or download.
         tools = _post_rpc(conn, _rpc("tools/list"))["result"]["tools"]
         tool = next(t for t in tools if t["name"] == name)
