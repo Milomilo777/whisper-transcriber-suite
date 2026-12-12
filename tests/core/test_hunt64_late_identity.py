@@ -37,5 +37,25 @@ def test_failed_initial_stat_does_not_grant_a_receipt_for_replacement_media(
         task, segments, 1.0, "en", 0.9, None, transcription_completed=True,
     )
 
-    assert cp.load_checkpoint(task.file_path)["segments"] == segments
+    saved = cp.load_checkpoint(task.file_path)
+    assert saved["segments"] == segments
+    assert saved["source_size"] is None and saved["source_mtime"] is None
+    assert not task.resume_checkpoint_id
     assert cp.load_owned_checkpoint(task.file_path, task.run_id) is None
+
+
+def test_second_task_cannot_relabel_the_first_tasks_segments(endpoint_case, tmp_path):
+    first = output_task(endpoint_case)
+    tr._note_run_identity(first)
+    source = endpoint_case.audio
+    original_size = source.stat().st_size
+    other = tmp_path / "new.wav"
+    other.write_bytes(b"new recording")
+    other.replace(source)
+    tr._note_run_identity(output_task(endpoint_case))
+    tr._write_periodic_checkpoint(
+        first, [{"start": 0.0, "end": 1.0, "text": "Old"}], 1.0, "en", 0.9, None,
+    )
+    saved = cp.load_checkpoint(first.file_path)
+    assert saved["source_size"] == original_size
+    assert cp.media_identity_problem(saved)

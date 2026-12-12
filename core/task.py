@@ -82,6 +82,7 @@ class TranscriptionTask:
         # True once core.transcriber noted the source media's size and date
         # for this run's checkpoints (every run route does it at its start).
         self.identity_noted: bool = False
+        self.source_identity: os.stat_result | None = None
         # Set by the app when this task was auto-spawned from a finished
         # download. Holds the originating VideoDownloadTask so the
         # Download row can mirror "transcribing" + progress and flip back

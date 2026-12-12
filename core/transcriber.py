@@ -1595,8 +1595,9 @@ def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | 
     by path and lives as long as the worker, so a run that skipped this would
     stamp its text with an EARLIER run's media identity.
     """
-    _checkpoint.note_source_identity(task.file_path, observed=observed)
+    identity = _checkpoint.note_source_identity(task.file_path, observed=observed)
     try:
+        task.source_identity = identity
         task.identity_noted = True
     except AttributeError:
         pass
@@ -1758,6 +1759,7 @@ def _write_periodic_checkpoint(
         published: list[str] = []
         _checkpoint.write_checkpoint(
             task.file_path,
+            source_identity=getattr(task, "source_identity", None),
             backend=backend,
             model_name=model_name,
             language=detected_language or "",

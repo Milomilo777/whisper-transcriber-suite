@@ -31,7 +31,7 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager, nullcontext
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from .config import user_data_dir
 
@@ -329,7 +329,9 @@ _RUN_IDENTITY: dict[str, os.stat_result] = {}
 UNVERIFIABLE_PREFIX = "checkpoint identity cannot be verified"
 
 
-def note_source_identity(source_path: str, *, observed: os.stat_result | None = None) -> None:
+def note_source_identity(
+    source_path: str, *, observed: os.stat_result | None = None,
+) -> os.stat_result | None:
     """Remember the identity of the media a run starts on.
 
     Call once at run start, before the first checkpoint write. The note is
@@ -342,9 +344,12 @@ def note_source_identity(source_path: str, *, observed: os.stat_result | None = 
     """
     abs_path = os.path.abspath(source_path)
     try:
-        _RUN_IDENTITY[abs_path] = observed if observed is not None else os.stat(abs_path)
+        st = observed if observed is not None else os.stat(abs_path)
     except OSError:
         _RUN_IDENTITY.pop(abs_path, None)
+        return None
+    _RUN_IDENTITY[abs_path] = st
+    return st
 
 
 def _previous_identity(abs_path: str) -> tuple[int, float] | None:
@@ -708,12 +713,12 @@ def write_checkpoint(
     owner_run_id: str = "",
     protect_foreign: bool = False,
     published_receipts: list[str] | None = None,
+    source_identity: os.stat_result | None | Literal["auto"] = "auto",
 ) -> Path:
     """Atomically persist a checkpoint.
 
-    Stat the source file once at write time so the resume path can
-    detect a moved/edited source. Errors are propagated — callers
-    log/swallow them.
+    A task supplies its pre-decode observation, including an explicit
+    None for a failed check. Only legacy callers infer identity here.
     """
     import time as _time
 
@@ -721,16 +726,15 @@ def write_checkpoint(
     # The identity noted at run start is authoritative: a later stat would
     # describe whatever sits at the path NOW, and media replaced mid-run
     # would then be recorded for segments that came from the original.
-    st = _RUN_IDENTITY.get(abs_path)
-    if st is None:
-        try:
-            st = os.stat(abs_path)
-            _RUN_IDENTITY[abs_path] = st
-        except OSError:
-            pass
-    # A transient stat failure can retain the legacy size/mtime, but cannot
-    # grant a receipt for a selected resume without an observed file ID.
-    identity = (st.st_size, st.st_mtime) if st is not None else _previous_identity(abs_path)
+    identity = None
+    if isinstance(source_identity, str):
+        st = _RUN_IDENTITY.get(abs_path) or note_source_identity(abs_path)
+        if st is None:
+            identity = _previous_identity(abs_path)
+    else:
+        st = source_identity
+    if st is not None:
+        identity = (st.st_size, st.st_mtime)
     size: int | None = identity[0] if identity else None
     mtime: float | None = identity[1] if identity else None
 
