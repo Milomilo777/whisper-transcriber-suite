@@ -95,10 +95,22 @@ def not_a_link_text() -> str:
              "from your browser and paste it here.")
 
 
+class _LookupEvent(tuple):
+    """Keep the three-field result and identify the probe that produced it."""
+
+    request: object
+
+    def __new__(cls, request: object, kind: str, url: str, payload: Any) -> "_LookupEvent":
+        event = super().__new__(cls, (kind, url, payload))
+        event.request = request
+        return event
+
+
 class FormatService:
     def __init__(self, app: "App") -> None:
         self.app = app
         self._lookup_revision = 0
+        self._request = object()
 
     def _store_lookup_blocked(self) -> bool:
         try:
@@ -127,6 +139,7 @@ class FormatService:
 
     def schedule_lookup(self) -> None:
         self._lookup_revision += 1
+        self._request = object()
         pending = getattr(self.app, "pending_link_start", "")
         if pending and pending != smtv_mod.clean_url(self.app.download_url_var.get()):
             self.app.pending_link_start = ""
@@ -154,6 +167,7 @@ class FormatService:
             self.app.update_caption_shortcut_state()
 
     def lookup_formats(self) -> None:
+        request = self._request = object()
         if self._store_lookup_blocked():
             return
         url = smtv_mod.clean_url(self.app.download_url_var.get())
@@ -297,9 +311,9 @@ class FormatService:
                 # future format lookups. Reject it here as a normal error.
                 if not isinstance(info, dict):
                     raise RuntimeError("yt-dlp returned unexpected (non-object) JSON")
-                self.app.format_events.put(("formats", url, info))
+                self.app.format_events.put(_LookupEvent(request, "formats", url, info))
             except Exception as e:  # noqa: BLE001
-                self.app.format_events.put(("error", url, str(e)))
+                self.app.format_events.put(_LookupEvent(request, "error", url, str(e)))
 
         from core._threads import safe_thread
         safe_thread(run, name="format-lookup")
@@ -400,16 +414,17 @@ class FormatService:
 
     def _lookup_smtv(self, url: str) -> None:
         """Background SMTV scrape; posts a ``smtv_formats`` event."""
+        request = self._request
         self.app.format_status_var.set("Loading SMTV formats...")
 
         def run() -> None:
             try:
                 episode = smtv_mod.fetch_episode(url, timeout=30.0)
-                self.app.format_events.put(("smtv_formats", url, episode))
+                self.app.format_events.put(_LookupEvent(request, "smtv_formats", url, episode))
             except smtv_mod.SmtvError as e:
-                self.app.format_events.put(("error", url, str(e)))
+                self.app.format_events.put(_LookupEvent(request, "error", url, str(e)))
             except Exception as e:  # noqa: BLE001
-                self.app.format_events.put(("error", url, f"SMTV lookup failed: {e}"))
+                self.app.format_events.put(_LookupEvent(request, "error", url, f"SMTV lookup failed: {e}"))
 
         from core._threads import safe_thread
         safe_thread(run, name="smtv-format-lookup")
@@ -422,7 +437,10 @@ class FormatService:
         try:
             while True:
                 try:
-                    kind, url, payload = app.format_events.get_nowait()
+                    event = app.format_events.get_nowait()
+                    if isinstance(event, _LookupEvent) and event.request is not self._request:
+                        continue
+                    kind, url, payload = event
                 except Empty:
                     break
                 # One malformed event must not kill the whole poll loop:
