@@ -260,7 +260,8 @@ def _whisper_cpp_status(cfg: Mapping[str, Any], *, deep: bool = True) -> EngineS
             return EngineStatus(
                 "whisper_cpp", False, whisper_cpp.availability_reason(), blocked=True
             )
-        if not whisper_cpp.default_model_present():
+        folder = str(cfg.get("hub_folder") or "") if "hub_folder" in cfg else None
+        if not whisper_cpp.default_model_present(whisper_cpp.model_path_for_load(folder)):
             return EngineStatus("whisper_cpp", False, "Model not downloaded yet", blocked=True)
         return EngineStatus("whisper_cpp", True, "")
     except Exception as e:  # noqa: BLE001

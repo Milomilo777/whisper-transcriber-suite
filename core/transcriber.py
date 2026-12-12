@@ -2534,6 +2534,10 @@ def _deep_merge_dict(dest: dict[str, Any], src: dict[str, Any]) -> None:
 def _new_alt_backend(name: str) -> Any:
     from .live_model import LIVE_MAIN_ENV
 
+    if name == "whisper_cpp":
+        from .backends.whisper_cpp import WhisperCppBackend
+
+        return WhisperCppBackend(hub_folder=str(config.get("hub_folder") or ""))
     if name == "nvidia_asr" and os.environ.get(LIVE_MAIN_ENV):
         from .backends.nvidia_asr import NvidiaAsrBackend
 

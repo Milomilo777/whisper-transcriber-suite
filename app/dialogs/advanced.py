@@ -885,7 +885,7 @@ class AdvancedDialog(tk.Toplevel):
                 self._whisper_cpp_btn.grid_remove()
             self._refresh_engine_combo_values()
             self._refresh_engine_warning()
-            self._sync_model_picker_engine_state()
+            self._refresh_model_picker_labels()
             self._probe_selected_engine()
             self._refresh_nav()
         except Exception:  # noqa: BLE001
@@ -2325,7 +2325,8 @@ class AdvancedDialog(tk.Toplevel):
         Transcribe tab's quick model picker) -- kept as a thin instance
         method so existing tests can still monkeypatch it per-instance.
         """
-        return model_downloaded(self.app.app_config, slug)
+        selection = dict(self.app.app_config, transcribe_backend=self._selected_backend())
+        return model_downloaded(selection, slug)
 
     def _resolved_hub_folder(self) -> str:
         """The model folder actually in effect right now: the configured
