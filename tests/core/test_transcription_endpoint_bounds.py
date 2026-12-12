@@ -983,24 +983,27 @@ def test_otranscribe_numeric_timestamp_rounding_stays_inside_audio(endpoint_case
 
 @pytest.mark.parametrize("bound", ["missing", None, 2.488])
 def test_partial_save_accepts_legacy_task_without_optional_bound(tmp_path, monkeypatch, bound):
+    from core import convert
+
     task = SimpleNamespace(file_path=str(tmp_path / "legacy.mp3"))
     if bound != "missing":
         task._audio_end = bound
     segments = [{"start": 2.14, "end": 3.12, "text": "paid completed words"}]
     events = []
-    flush, replace = cp._flush_to_disk, tr.os.replace
+    flush, install = cp._flush_to_disk, convert._install_new_output
 
     def observed_flush(stream):
         flush(stream)
         events.append("durable")
 
-    def observed_replace(source, target):
+    def observed_install(source, target):
         assert events == ["durable"]
-        replace(source, target)
+        moved = install(source, target)
         events.append("published")
+        return moved
 
     monkeypatch.setattr(cp, "_flush_to_disk", observed_flush)
-    monkeypatch.setattr(tr.os, "replace", observed_replace)
+    monkeypatch.setattr(convert, "_install_new_output", observed_install)
     tr._save_partial_subtitles(task, segments, None)
     output = (tmp_path / "legacy.partial.srt").read_text(encoding="utf-8")
     assert "paid completed words" in output

@@ -1781,13 +1781,16 @@ def _save_partial_subtitles(
     segments: list[dict[str, Any]],
     log_cb: Callable[[str], None] | None,
 ) -> None:
-    """Write already-transcribed (paid-for) segments as ``<name>.partial.srt``.
+    """Keep paid segments under the first free partial subtitle name.
 
     Never raises: a failed write is logged and the original error still
     reaches the caller.
     """
-    part: str | None = None
+    # Even on failure an explicit empty result prevents a legacy directory
+    # scan from crediting an earlier partial to this attempt.
     try:
+        written = _WrittenOutputs()
+        task.output_paths = written
         retry_id = getattr(task, "retry_output_id", "")
         stem = task_output_stem(task.file_path, retry_id)
         if not retry_id and getattr(task, "preserve_existing_run", False):
@@ -1802,20 +1805,16 @@ def _save_partial_subtitles(
             kept = _keep_timing_recovery(task.file_path, segments, str(error))
             raise _TimingBoundsError(f"{error} Recovery data: {kept}") from error
         text = get_writer("srt")(bounded, task.file_path)
-        from .convert import _stage_output
-        part = _stage_output(path, text.encode("utf-8"))
-        os.replace(part, path)
+        from .convert import _publish_new_output
+        path = _publish_new_output(path, text.encode("utf-8"))
+        written.append(path)
+        written.by_format["partial_srt"] = path
         log(
             f"Kept the {len(segments)} finished segment(s) in "
             f"{os.path.basename(path)}.",
             log_cb,
         )
     except Exception as e:  # noqa: BLE001
-        if part is not None:
-            try:
-                os.unlink(part)
-            except OSError:
-                pass
         logger.warning("Could not save the partial subtitles: %s", e)
         log(f"WARN: could not save the partial subtitles: {e}", log_cb)
 
@@ -4511,6 +4510,8 @@ def _transcribe_via_alt_backend(
                 if is_clipped:
                     _offset_segments(partial.segments, clip_start_s)
                 _save_partial_subtitles(task, partial.segments, log_cb)
+            else:
+                task.output_paths = _WrittenOutputs()
             raise
         # Shift slice-relative timestamps back onto the original timeline.
         if is_clipped:

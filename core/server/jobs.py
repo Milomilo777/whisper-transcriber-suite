@@ -333,6 +333,7 @@ MAX_JOB_WARNING_CHARS = 1000
 # What a cloud engine that died part-way leaves beside the media
 # (core.transcriber._save_partial_subtitles): paid text, never deleted.
 _PARTIAL_SUFFIX = ".partial.srt"
+_PARTIAL_NAME = re.compile(r"(.+)\.partial(?: \([1-9][0-9]*\))?\.srt", re.IGNORECASE)
 # The output key under which a failed job offers that file for download.
 PARTIAL_OUTPUT_KEY = "partial_srt"
 
@@ -809,11 +810,12 @@ class JobManager:
                 add(os.path.join(work_dir, *name.split("/")))
         if job is None:
             for name in names:
-                if not name.lower().endswith(_PARTIAL_SUFFIX):
+                partial = _PARTIAL_NAME.fullmatch(name)
+                if not partial:
                     continue
-                stem = name[:-len(_PARTIAL_SUFFIX)]
+                stem = partial.group(1)
                 if any(other != name and not other.startswith(".")
-                       and not other.lower().endswith(_PARTIAL_SUFFIX)
+                       and not _PARTIAL_NAME.fullmatch(other)
                        and os.path.splitext(other)[0] == stem
                        for other in names):
                     add(os.path.join(work_dir, name))
@@ -1385,7 +1387,7 @@ class JobManager:
                 job.settling = True  # from here a cancel() is refused
             job.outputs = self._collect_outputs(job, task)
             if cancelled:
-                self._include_partial_output(job)
+                self._include_partial_output(job, task)
                 self._settle(job, STATUS_CANCELLED, history_db, history_id,
                              time.time() - started, job.detected_language,
                              guard_created=guard_created)
@@ -1412,13 +1414,17 @@ class JobManager:
                     logger.exception("server: could not collect saved outputs of job %s", job.job_id)
             # A paid cloud run that died part-way left its finished text in
             # a partial subtitle file: offer it as the job's output.
-            self._include_partial_output(job)
+            self._include_partial_output(job, task)
             self._settle(job, STATUS_ERROR, history_db, history_id,
                          time.time() - started, job.language, error=str(e),
                          guard_created=guard_created)
             self._fire_webhook(job)
 
-    def _include_partial_output(self, job: Job) -> None:
+    def _include_partial_output(self, job: Job, task: _ServerTask | None) -> None:
+        # Only legacy producers need filename inference. The current engine
+        # reports the actual path (possibly numbered), or no successful write.
+        if isinstance(getattr(getattr(task, "output_paths", None), "by_format", None), dict):
+            return
         partial = self._partial_file(job)
         if partial:
             key = os.path.normcase(os.path.abspath(partial))
@@ -1589,6 +1595,7 @@ class JobManager:
         if isinstance(written, list) and isinstance(identities, dict):
             # Producer metadata survives custom names, aliases and failed writers.
             requested = {key.lower() for key in job.formats}
+            requested.add(PARTIAL_OUTPUT_KEY)
             return [(key, path) for key, path in identities.items()
                     if key in requested and isinstance(path, str)
                     and path in written and os.path.isfile(path)]

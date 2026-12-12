@@ -123,6 +123,8 @@ def test_checkpoint_write_ordering(tmp_path, monkeypatch):
     assert events == ["fsync", "replace"]
 
 def test_save_partial_subtitles_ordering(tmp_path, monkeypatch):
+    from core import convert
+
     class MockTask:
         file_path = str(tmp_path / "talk.mp3")
         
@@ -130,22 +132,23 @@ def test_save_partial_subtitles_ordering(tmp_path, monkeypatch):
 
     events = []
     original_fsync = os.fsync
-    original_replace = os.replace
+    original_install = convert._install_new_output
 
     def mock_fsync(fd: int) -> None:
         events.append("fsync")
         original_fsync(fd)
 
-    def mock_replace(src, dst) -> None:
-        events.append("replace")
-        original_replace(src, dst)
+    def mock_install(src, dst):
+        events.append("install")
+        return original_install(src, dst)
 
     monkeypatch.setattr(os, "fsync", mock_fsync)
-    monkeypatch.setattr(os, "replace", mock_replace)
+    monkeypatch.setattr(convert, "_install_new_output", mock_install)
 
     tr._save_partial_subtitles(MockTask(), segments, None)
 
-    assert events == ["fsync", "replace"]
+    assert events == ["fsync", "install"]
+    assert "hello" in (tmp_path / "talk.partial.srt").read_text(encoding="utf-8")
 
 
 def test_save_partial_subtitles_unbound_local_error(tmp_path, monkeypatch):
