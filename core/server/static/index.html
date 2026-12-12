@@ -551,9 +551,19 @@
       return;
     }
 
+    var opts = gatherOptions();
+    var cs = opts.clip_start, ce = opts.clip_end;
+    var startField = document.getElementById("o_clip_start");
+    var endField = document.getElementById("o_clip_end");
+    if ((startField.validity && startField.validity.badInput) ||
+        (endField.validity && endField.validity.badInput) ||
+        (cs !== undefined && (!isFinite(cs) || cs < 0)) ||
+        (ce !== undefined && (!isFinite(ce) || ce <= (cs || 0)))) {
+      setSubmitStatus('<p class="err">Clip start must be zero or later and clip end must be after start.</p>');
+      return;
+    }
     startBtn.disabled = true;
     setSubmitStatus("<p>Submitting...</p>");
-    var opts = gatherOptions();
 
     var req = { method: "POST", headers: authHeaders() };
     if (file) {
