@@ -114,3 +114,17 @@ def test_stop_while_loading_never_opens_capture(starting, tmp_path):
             app.live_lines) == (0, False, 0, [])
     worker.stop.assert_called_once()
     assert app._live_startup is None and not app._live_cancel_pending
+
+
+def test_live_start_launch_failure_releases_the_timer(starting, monkeypatch):
+    app, worker, capture, pump = starting
+    live_tab._stop(app)
+    pump()
+    app.after.reset_mock()
+    error = Mock()
+    monkeypatch.setattr(live_tab, "show_error", error)
+    monkeypatch.setattr(threading.Thread, "start", Mock(side_effect=RuntimeError("no threads")))
+    live_tab._start_session(app, "mic")
+    assert app._live_startup is None and not capture.is_running()
+    error.assert_called_once()
+    app.after.assert_not_called()

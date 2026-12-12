@@ -1032,9 +1032,14 @@ def _start_session(app: Any, mode: str) -> None:
         complete(lambda: _started(app, transcriber, session))
 
     app.post_to_main  # touch attr early so a missing bridge fails loudly
+    try:
+        threading.Thread(target=worker, name="live-start", daemon=True).start()
+    except RuntimeError as error:
+        app._live_startup = None
+        _start_failed(app, error)
+        return
     if hasattr(app, "after"):
         app.after(_POLL_MS, check_startup)
-    threading.Thread(target=worker, name="live-start", daemon=True).start()
 
 
 @dataclass
