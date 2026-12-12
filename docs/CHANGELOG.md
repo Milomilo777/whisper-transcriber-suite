@@ -216,6 +216,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep one date for the whole export so chapters stay with the transcript when a save crosses midnight.
 - Keep finished cloud speech in the recovery folder if partial subtitles cannot be saved beside the recording. Report the saved location only after writing succeeds.
 - Keep transcripts and chapters restored while an export is running, even if a writer fails.
+- Preserve pending transcripts when checking pause and cancel with a real video.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.

@@ -43,9 +43,7 @@ def test_existing_checkpoint_survives_worker_start_failure(tmp_path, monkeypatch
     monkeypatch.setattr(check, "subprocess", SimpleNamespace(
         Popen=refuse_start, PIPE=-1, STDOUT=-2, CREATE_NO_WINDOW=0,
     ))
-    try:
+    with pytest.raises(WorkerUnavailable):
         check.main()
-    except WorkerUnavailable:
-        pass
     assert path.is_file()
     assert path.read_bytes() == previous
