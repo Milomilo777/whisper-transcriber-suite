@@ -9,6 +9,10 @@ def test_default_download_does_not_declare_a_short_copy_ready(tmp_path, monkeypa
     with dest.open("wb") as stream:
         stream.truncate(100_000_001)
     assert dest.stat().st_size < cpp.DEFAULT_MODEL_SIZE_BYTES
+    monkeypatch.setattr(cpp, "is_available", lambda: True)
+    backend = cpp.WhisperCppBackend()
+    assert not backend.load()
+    assert "incomplete" in backend.get_error().lower()
 
     def unavailable(*args, **kwargs):
         raise OSError("download unavailable")

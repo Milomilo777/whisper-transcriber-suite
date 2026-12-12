@@ -116,6 +116,7 @@ def test_backend_load_success(monkeypatch, tmp_path):
     dest = tmp_path / "ggml.bin"
     dest.write_bytes(b"a")
     monkeypatch.setattr(wc, "default_model_path", lambda: dest)
+    monkeypatch.setattr(wc, "DEFAULT_MODEL_SIZE_BYTES", 1)
 
     import sys
     import types

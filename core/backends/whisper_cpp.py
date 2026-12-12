@@ -48,6 +48,15 @@ def default_model_path() -> Path:
     return model_dir() / DEFAULT_MODEL_NAME
 
 
+def default_model_present() -> bool:
+    """Use the pinned size for the bundled choice, including manual copies."""
+    path = default_model_path()
+    try:
+        return path.is_file() and path.stat().st_size == DEFAULT_MODEL_SIZE_BYTES
+    except OSError:
+        return False
+
+
 def is_available() -> bool:
     """True iff pywhispercpp imports cleanly. Doesn't check the model file.
 
@@ -89,7 +98,13 @@ def download_default_model(
     if dest.is_dir():
         raise IsADirectoryError(f"whisper.cpp model destination is a directory: {dest}")
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.exists() and dest.stat().st_size > 100_000_000:  # ~100 MB sanity
+
+    def already_present(path: Path) -> bool:
+        if url == DEFAULT_MODEL_URL and path == default_model_path():
+            return default_model_present()
+        return path.is_file() and path.stat().st_size > 100_000_000
+
+    if already_present(dest):
         if log:
             log(f"whisper.cpp model already present at {dest}")
         return str(dest)
@@ -140,7 +155,7 @@ def download_default_model(
         with exclusive_lock(dest.with_name(dest.name + ".lock"),
                             "The model is being published by another download. Try again shortly.",
                             strict=True):
-            if dest.is_file() and dest.stat().st_size > 100_000_000:
+            if already_present(dest):
                 try:
                     os.unlink(staged)
                 except OSError:
@@ -195,9 +210,9 @@ class WhisperCppBackend(Backend):
             return False
 
         model_path = default_model_path()
-        if not model_path.exists():
+        if not default_model_present():
             self._error = (
-                f"whisper.cpp model missing at {model_path}. "
+                f"whisper.cpp model missing or incomplete at {model_path}. "
                 "Use the Advanced dialog to download it."
             )
             if status_cb:
