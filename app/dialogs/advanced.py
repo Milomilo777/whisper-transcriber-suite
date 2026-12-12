@@ -1134,7 +1134,7 @@ class AdvancedDialog(tk.Toplevel):
             engine, text="?", width=3, command=self._show_model_info,
         ).grid(row=0, column=2, sticky="w", padx=(0, 8), pady=4)
         ttk.Button(
-            engine, text=_("Download now"), command=self._download_selected_model,
+            engine, text=_("Save") + " + " + _("Download now"), command=self._download_selected_model,
         ).grid(row=0, column=3, sticky="w", padx=(0, 8), pady=4)
 
         # Model folder (v0.9) — where the picker above actually downloads
@@ -2393,42 +2393,9 @@ class AdvancedDialog(tk.Toplevel):
         if self._model_downloaded(slug):
             self.app.log("That model is already downloaded.")
             return
-        cfg = self.app.app_config
-        # A failed save puts the old choice back: the live config must not
-        # keep a model that never reached the disk (the next save from
-        # anywhere would write it silently).
-        before = copy.deepcopy(dict(cfg))
-        cfg["whisper_model"] = slug
-        cfg["model"] = entry
-        cfg["model_path"] = ""  # let ensure_model fetch it into the hub
-        try:
-            save_config(cfg)
-        except Exception as e:  # noqa: BLE001
-            cfg.clear()
-            cfg.update(before)
-            self.app.log(f"Could not save model choice: {e}")
-            return
-        service = getattr(self.app, "transcription_service", None)
-        if service is not None and (before.get("whisper_model") != slug or before.get("model_path")):
-            service.restart_when_idle()
-        # Close Advanced first, then open the download modal on the app so
-        # two modal grabs don't stack. Tear down the global mousewheel binds
-        # before destroy() — same as _save_and_close / _on_close. Without
-        # this, closing via "Download now" while the pointer is over the
-        # canvas leaves a bind_all pointing at the destroyed widget (the
-        # <Leave> unbind never fires), leaking a stray callback on every
-        # later scroll.
-        self._teardown_mousewheel()
-        try:
-            self.grab_release()
-        except tk.TclError:
-            pass
-        self.destroy()
-        # Use download_model_now (not ensure_model_with_modal): the latter
-        # early-returns on the app-global model_ready flag, so once ANY model
-        # was loaded "Download now" did nothing. We already confirmed THIS
-        # slug's bytes are absent via _model_downloaded above; force the modal.
-        self.app.after(0, lambda: self.app.download_model_now())
+        # Save every visible choice together, including a pending switch
+        # away from a cloud engine. A failed save leaves Advanced open.
+        AdvancedDialog._save_and_close(self, download=True)
 
     def _restore_transcription_defaults(self) -> None:
         """Reset per-job transcription tuning knobs to `DEFAULT_CONFIG`.
@@ -2459,7 +2426,7 @@ class AdvancedDialog(tk.Toplevel):
         # _save_and_close, like everything else above.
         self._reset_hidden_tuning = True
 
-    def _save_and_close(self) -> None:
+    def _save_and_close(self, *, download: bool = False) -> None:
         cfg = self.app.app_config
         # A failed save puts these values back, so the dialog (left open)
         # and a retry see exactly what they saw before this click.
@@ -2529,7 +2496,7 @@ class AdvancedDialog(tk.Toplevel):
         chosen_label = self._model_display.get() or ""
         new_slug = self._model_label_to_slug.get(chosen_label, DEFAULT_MODEL_SLUG)
         _model_changed = False
-        if new_slug and new_slug != cfg.get("whisper_model"):
+        if new_slug and (download or new_slug != cfg.get("whisper_model")):
             entry = catalog_resolve_entry(cfg, new_slug)
             if entry is not None:
                 cfg["whisper_model"] = new_slug
@@ -2619,7 +2586,7 @@ class AdvancedDialog(tk.Toplevel):
         refresh_ai_status(self.app)
         if turned_stats_off:
             forget_install_id(cfg, revoked_install_id=revoked_install_id)
-        if _model_changed:
+        if _model_changed and not download:
             self.app.log(
                 f"Whisper model changed to {new_slug}. The new model "
                 "will download on the next transcription."
@@ -2634,7 +2601,10 @@ class AdvancedDialog(tk.Toplevel):
         # per-task Cancel. Declining still saves the choice above; the active
         # job finishes on its current worker, which is then marked stale so the
         # service replaces it once it is idle (restart_when_idle).
-        if _backend_changed or _model_changed:
+        if download and not _backend_changed:
+            # Downloading can take a while. Let current jobs finish.
+            self.app.transcription_service.restart_when_idle()
+        elif _backend_changed or _model_changed:
             confirm = getattr(self.app, "_confirm_backend_switch", None)
             if not callable(confirm):
                 restart = True
@@ -2714,6 +2684,9 @@ class AdvancedDialog(tk.Toplevel):
                     self.app.log(f"Watched-folder restart failed: {e}")
         self._teardown_mousewheel()
         self.destroy()
+        if download:
+            # Force the modal even if another model was already ready.
+            self.app.after(0, lambda: self.app.download_model_now())
         # After the dialog is gone: "Restart now" closes the whole app.
         if ui_language_changed:
             self._notify_ui_language_restart(str(cfg["ui_language"]))
