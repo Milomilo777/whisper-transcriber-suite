@@ -122,6 +122,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep corrections saved in History when the server clears older jobs, including when it retries a failed archive.
   If a file in use survives cleanup, the viewer asks you to reopen the archived result before saving.
 - Archive server results on Mac and Linux drives that do not support hard links.
+- Report browser model removal failures and keep trying the remaining files.
 - Avoid promising a download-free browser transcription when only part of a model is cached.
 - Show that the screen will stay on only while the browser holds a screen lock.
 - Release a delayed screen lock if the browser job has already finished or the page is hidden.

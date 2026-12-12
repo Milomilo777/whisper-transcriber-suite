@@ -51,6 +51,7 @@ let chunks = [];
 let worker = null;
 let awaitingReply = false;
 let busy = false;
+let removing = false;
 let started = 0;
 let tick = 0;
 let wakeLock = null;
@@ -134,14 +135,25 @@ async function checkLarge() {
 }
 
 async function removeModels() {
+  if (busy || removing) return;
+  removing = true;
+  removeBtn.disabled = runBtn.disabled = true;
   let n = 0;
+  let failed = false;
   try {
     const cache = await caches.open('transformers-cache');
     for (const r of await cache.keys()) {
-      if (ALL_MODEL_IDS.some((id) => r.url.includes(id)) && await cache.delete(r)) n += 1;
+      if (!ALL_MODEL_IDS.some((id) => r.url.includes(`/${id}/`))) continue;
+      try {
+        if (await cache.delete(r)) n += 1;
+        else failed = true;
+      } catch (e) { failed = true; }
     }
-  } catch (e) { /* no Cache API */ }
-  removeNote.textContent = n ? t('Model files removed from this browser: {n}.', { n })
+  } catch (e) { failed = true; }
+  removing = false;
+  runBtn.disabled = !file;
+  removeNote.textContent = failed ? t('Could not remove all model files. Try again.')
+    : n ? t('Model files removed from this browser: {n}.', { n })
     : t('No downloaded model was found in this browser.');
   show(removeNote, true);
   cacheNote();
@@ -189,7 +201,7 @@ async function pick(f) {
   file = f;
   duration = Number.isFinite(d) ? d : 0;
   fileInfo.textContent = `${f.name}${duration ? ` (${minutes(duration)})` : ''}`;
-  runBtn.disabled = busy;
+  runBtn.disabled = busy || removing;
 }
 
 async function decode(f) {
@@ -280,7 +292,7 @@ function workerStopped(e) {
 }
 
 async function run() {
-  if (!file || busy) return;
+  if (!file || busy || removing) return;
   const selectedModel = model();
   const language = langSel.value;
   busy = true;
@@ -328,7 +340,7 @@ async function run() {
 }
 
 async function cacheNote() {
-  removeBtn.disabled = busy;
+  removeBtn.disabled = busy || removing;
   if (modelInfo.hasAttribute('data-model-info-static')) return;
   modelInfo.textContent = t('Download size for this model from Hugging Face: {size}.',
     { size: SIZES[model()] }) + ' ' + t('This browser may have cached the model.');
@@ -390,7 +402,7 @@ function init() {
       textOut.select();
     }
   });
-  removeBtn.addEventListener('click', () => { if (!busy) removeModels(); });
+  removeBtn.addEventListener('click', removeModels);
   checkLarge().then(() => { languageNote(); cacheNote(); });
   cacheNote();
 }
