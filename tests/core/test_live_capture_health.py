@@ -361,8 +361,11 @@ def _session_with_files(tmp_path, keep):
     s.recording_path = os.path.join(s.work_dir, "live-session.wav")
     with open(s.recording_path, "wb") as fh:
         fh.write(b"RIFF")
-    with open(os.path.join(s.work_dir, "chunk-000001.wav"), "wb") as fh:
+    chunk = os.path.join(s.work_dir, "chunk-000001.wav")
+    with open(chunk, "wb") as fh:
         fh.write(b"RIFF")
+    # Simulate a session-owned chunk whose immediate removal failed.
+    s._owned[chunk] = os.stat(chunk)
     return s
 
 

@@ -486,6 +486,8 @@ class LiveSession:
     #: (or resolves to) one of them is never deleted by the cleanup.
     _protected: list = field(default_factory=list, repr=False)
     _artifact_lock: Any = field(default_factory=threading.RLock, repr=False)
+    # Keep the last known version across Stop and the eventual Save.
+    _owned: dict[str, os.stat_result | None] = field(default_factory=dict, repr=False)
     _discarded_chunks: int = 0
     #: The window removed finished sentences before they could be saved.
     cleared_unsaved_text: bool = field(default=False, init=False)
@@ -568,6 +570,7 @@ class LiveSession:
             except Exception as e:  # noqa: BLE001
                 logger.exception("Stopping the recorder failed: %s", e)
                 self._emit(LiveEvent(kind="error", detail=str(e)))
+        self._remember_recording()
         # Flush whatever was mid-utterance when the user hit stop. Guarded
         # by the same lock _on_frames takes around feed(): Segmenter has
         # no lock of its own, and a capture-thread call still in flight
@@ -739,15 +742,22 @@ class LiveSession:
         if kept:
             logger.info("Live session audio kept at %s", kept)
 
+    def _remember_recording(self) -> None:
+        with self._artifact_lock:
+            path = self.recording_path
+            if path and path not in self._owned:
+                try:
+                    self._owned[path] = os.stat(path, follow_symlinks=False)
+                except OSError:
+                    self._owned[path] = None
+
     def _finish_now(self) -> str:
         work = self.work_dir
-        try:
-            names = os.listdir(work)
-        except OSError:
-            return ""
-        for name in names:
-            if name.startswith("chunk-") and name.endswith(".wav"):
-                self._remove_own(os.path.join(work, name))
+        self._remember_recording()
+        with self._artifact_lock:
+            for path in list(self._owned):
+                if path not in (self.recording_path, self.journal_path):
+                    self._remove_own(path)
         if self.unsaved_text:
             # Finished sentences exist that are not saved anywhere yet: the
             # window holds them, and this audio + journal is the only other
@@ -916,6 +926,7 @@ class LiveSession:
                 stamp = os.stat(path)
                 if (stamp.st_dev, stamp.st_ino) != (identity.st_dev, identity.st_ino):
                     raise OSError("Live chunk was replaced before transcription")
+                self._owned[path] = stamp
         except OSError as e:
             if path:
                 self.protect_path(path)
@@ -989,11 +1000,29 @@ class LiveSession:
 
     def _remove_own(self, path: str) -> None:
         with self._artifact_lock:
+            stamp = self._owned.get(path)
+            if stamp is None:
+                return
             for saved in self._protected:
                 if _same_file(saved, path):
                     logger.info("Keeping %s: the transcript was saved to it", path)
                     return
-            _remove_quietly(path)
+            try:
+                current = os.stat(path, follow_symlinks=False)
+                if (not os.path.samestat(stamp, current)
+                        or current.st_size != stamp.st_size
+                        or current.st_mtime_ns != stamp.st_mtime_ns):
+                    return
+                os.remove(path)
+            except FileNotFoundError:
+                pass
+            except OSError as error:
+                logger.warning("Could not remove %s: %s", path, error)
+                return
+            if path != self.recording_path:
+                self._owned.pop(path, None)
+            else:
+                self._owned[path] = None
 
     @property
     def unsaved_text(self) -> bool:
@@ -1055,6 +1084,10 @@ class LiveSession:
                     os.fsync(fp.fileno())
                 except OSError:
                     pass  # flushed to the OS; a failed fsync is not a lost line
+                identity = os.fstat(fp.fileno())
+            stamp = os.stat(self.journal_path, follow_symlinks=False)
+            if os.path.samestat(identity, stamp):
+                self._owned[self.journal_path] = stamp
         except OSError as e:
             logger.warning("Could not write the live journal %s: %s",
                            self.journal_path, e)
@@ -1143,15 +1176,6 @@ def _same_file(a: str, b: str) -> bool:
         return os.path.samefile(a, b)
     except OSError:
         return False
-
-
-def _remove_quietly(path: str) -> None:
-    try:
-        os.remove(path)
-    except FileNotFoundError:
-        pass
-    except OSError as e:
-        logger.warning("Could not remove %s: %s", path, e)
 
 
 def _result_text(result: Any) -> tuple[str, str]:

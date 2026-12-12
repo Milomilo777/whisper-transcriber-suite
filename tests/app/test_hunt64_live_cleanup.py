@@ -9,7 +9,7 @@ from core import live
 
 
 @pytest.mark.parametrize("filename", [
-    live.JOURNAL_NAME, "live-session.wav", "chunk-interview.wav",
+    live.JOURNAL_NAME, "live-session.wav", "chunk-interview.wav", "chunk-000001.wav",
 ])
 def test_saving_held_session_preserves_independent_file(tmp_path, monkeypatch, filename):
     work = tmp_path / "run"
