@@ -1088,7 +1088,8 @@ class HistoryDB:
             row = self._conn.execute(
                 "SELECT file_path FROM transcriptions WHERE EXISTS ("
                 "SELECT 1 FROM json_each(CASE WHEN json_valid(output_paths) THEN output_paths END) "
-                "WHERE type='text' AND value=?) ORDER BY id DESC LIMIT 1",
+                "WHERE type='text' AND value=?) "
+                "ORDER BY COALESCE(started_at, finished_at, 0) DESC, id DESC LIMIT 1",
                 (transcript_path,),
             ).fetchone()
             return row[0] if row and isinstance(row[0], str) and row[0] else None

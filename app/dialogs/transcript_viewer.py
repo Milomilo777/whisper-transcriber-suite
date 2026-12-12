@@ -1229,6 +1229,35 @@ class TranscriptViewer(tk.Toplevel):
         else:
             notify(self, _("Paragraphs exported."), "success")
 
+    def _use_search_source(self, source: str | None) -> None:
+        """Correct guessed playback without replacing the open edit session."""
+        if self._comparison_repair_path and self._comparison_media_path == source:
+            return
+        self._comparison_media_path = source
+        self._comparison_repair_path = None
+        target = source if source and os.path.isfile(source) else None
+        if self.segments and self.segments[0].get("audio_repaired") is True:
+            target = _managed_repair_path(source)
+        if target == self.media_path:
+            return
+        self.media_path = target
+        self._refresh_media_label()
+        if target is None:
+            self._disable_embedded_playback()
+        elif self.vlc_player is None:
+            if self.vlc_mod is not None:
+                self._init_vlc_player()
+        else:
+            try:
+                self.vlc_player.stop()
+                media = self.vlc_instance.media_new(target)
+                if getattr(self, "_playback_audio_track", None) is not None:
+                    media.add_option(":start-paused")
+                self.vlc_player.set_media(media)
+                self.play_btn.configure(text=_("▶ Play"))
+            except Exception:
+                self._disable_embedded_playback()
+
     def _refresh_media_label(self) -> None:
         self._media_label.configure(text=(
             _("Media: {name}", name=os.path.basename(self.media_path))
@@ -3064,7 +3093,8 @@ class TranscriptViewer(tk.Toplevel):
                 self._scan_fast_done.wait()
                 segments = viewer_exports.segments_from_json(text)
                 scan = viewer_exports.ScanResult(
-                    self._synced_siblings, self._sibling_plan, self._sibling_unchecked, published
+                    self._synced_siblings, self._sibling_plan, self._sibling_unchecked, published,
+                    source=getattr(self, "_comparison_media_path", None),
                 )
                 with viewer_exports.responsive_threads():
                     report = viewer_exports.update_exports(
@@ -4663,7 +4693,9 @@ def open_viewer(
         except tk.TclError:
             alive = False
         if alive:
-            if media_path:
+            if not allow_media_guess and (media_path or getattr(existing, "media_path", None)):
+                existing._use_search_source(media_path)
+            elif media_path:
                 existing._comparison_media_path = media_path
             if playback_path:
                 existing._comparison_repair_path = playback_path

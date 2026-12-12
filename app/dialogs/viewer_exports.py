@@ -358,6 +358,7 @@ class ScanResult:
     unchecked: set[str] = field(default_factory=set)  # unreadable, or its writer failed
     # Unlike synced (which survives a failed rebuild for retry), this belongs to one Save.
     published: dict[str, FileStamp] | None = None
+    source: str | None = None
 
 
 def _is_slow(formats: list[str]) -> bool:
@@ -494,6 +495,10 @@ def _update_one(
         report.linked.append(path)
         return
     fmt, audio_path = plan
+    if scan.source and fmt in WRITERS_USING_AUDIO_PATH and audio_path != scan.source:
+        # Search supplied a more specific recording after the opening scan.
+        report.stale.append(path)
+        return
     try:
         written_stamp = write_atomically(path, render_bytes(fmt, segments, audio_path), expect_stamp=stamp)
     except ChangedWhileBuilding:
