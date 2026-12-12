@@ -2297,6 +2297,9 @@ class App(tk.Tk):
             return
 
         target = burn_subs.manual_target(out_path)
+        from app.dialogs.transcript_viewer import can_burn_subtitle
+        if not can_burn_subtitle(self, srt_path):
+            return
         self.log(f"Burning subtitles into {os.path.basename(out_path)}...")
         audio_track = getattr(task, "audio_track", None)
 

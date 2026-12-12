@@ -6,6 +6,22 @@ import core.burn_subs as burn_subs
 import core._threads as threads
 
 
+def test_manual_burn_stops_when_an_editor_is_still_updating_the_subtitles(tmp_path, monkeypatch):
+    from app.dialogs import transcript_viewer
+
+    media = tmp_path / "film.mp4"
+    media.write_bytes(b"original")
+    srt = tmp_path / "film.srt"
+    srt.write_bytes(b"previous draft")
+    checked = []
+    monkeypatch.setattr(appmod.filedialog, "asksaveasfilename", lambda **kw: str(tmp_path / "out.mp4"))
+    monkeypatch.setattr(transcript_viewer, "can_burn_subtitle", lambda app, path: checked.append(path) or False)
+    monkeypatch.setattr(threads, "safe_thread", lambda *a, **kw: pytest.fail("burn started too soon"))
+    appmod.App._burn_subs_for(SimpleNamespace(log=lambda text: None),
+                             SimpleNamespace(file_path=str(media), output_paths=[str(srt)]))
+    assert checked == [str(srt)]
+
+
 @pytest.mark.parametrize("existing", [False, True])
 def test_two_save_dialogs_for_one_name_keep_both_burns(tmp_path, monkeypatch, existing):
     media = tmp_path / "film.mp4"
