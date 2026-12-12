@@ -27,7 +27,7 @@ Protocol (newline-delimited JSON, one object per line -- same shape as
 
 Commands (stdin):
   - ``{"action": "generate", "id", "text", "reference_paths", "output_path",
-     "device", "instruct"?, "language"?, "speed"?, "consent_record"?}``
+     "device", "instruct"?, "language"?, "speed"?, "consent_record"?, "reference_hashes"?}``
      (empty reference_paths = voice design with ``instruct``, or the
      model's own voice without it; ``consent_record`` false = a piece of a
      long job, whose caller records consent for the joined file)
@@ -313,6 +313,7 @@ def main() -> int:
         language = command.get("language") or None
         speed = command.get("speed") or None
         consent_record = command.get("consent_record", True) is not False
+        expected_hashes = command.get("reference_hashes")
 
         # Busy BEFORE looking at reader_done: either the reader sees the
         # flag at EOF, or this check sees the EOF (no gap between them).
@@ -322,6 +323,8 @@ def main() -> int:
         emit("started", id=req_id)
         model = None
         try:
+            if expected_hashes and not reference_paths:
+                raise ValueError("The reference list changed.")
             if reference_paths:
                 # Preparation can decode speech and invalidate the TTS cache.
                 # Tell the parent before either potentially slow operation.
@@ -333,6 +336,7 @@ def main() -> int:
             context = (voice_clone.prepare_reference(
                 reference_paths, consent_accepted=consent_accepted,
                 scratch_dir=reference_scratch,
+                expected_hashes=tuple(expected_hashes) if expected_hashes is not None else None,
             ) if reference_paths else nullcontext(None))
             with context as reference:
                 # A changed reference releases the module's TTS cache before

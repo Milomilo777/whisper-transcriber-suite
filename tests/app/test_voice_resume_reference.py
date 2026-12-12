@@ -44,6 +44,7 @@ def test_resume_does_not_switch_voices_if_the_reference_changes_after_planning(t
     used = []
 
     def generate(piece, references, output, **kwargs):
+        assert kwargs["reference_hashes"] == first.reference_hashes
         used.append(Path(references[0]).read_bytes() == original)
         _write_wav(output, 30)
         return {"elapsed_seconds": 1.0}
@@ -67,6 +68,24 @@ def test_resume_does_not_switch_voices_if_the_reference_changes_after_planning(t
         assert used
     assert all(used), "a resumed piece used the replacement reference"
     assert Path(kept).read_bytes() == original
+
+
+def test_each_piece_requires_the_planned_order_of_references(tmp_path, monkeypatch):
+    from core import config
+
+    monkeypatch.setattr(config, "user_cache_dir", lambda: tmp_path)
+    first, second = tmp_path / "one.wav", tmp_path / "two.wav"
+    _write_wav(first, 1)
+    _write_wav(second, 2)
+    original = (synthetic_audio.sha256_file(first), synthetic_audio.sha256_file(second))
+    monkeypatch.setattr(voice_clone, "_concat_references",
+                        lambda *a, **kw: pytest.fail("changed reference reached preparation"))
+    for paths in ([str(second), str(first)], [str(first), str(second)]):
+        if paths[0] == str(first):
+            _write_wav(second, 3)
+        with pytest.raises(tts_job.ReferenceChanged):
+            with voice_clone.prepare_reference(paths, consent_accepted=True, expected_hashes=original):
+                pytest.fail("changed reference reached synthesis")
 
 
 def test_changed_second_clip_never_publishes_the_first(tmp_path, monkeypatch):

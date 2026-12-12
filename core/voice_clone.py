@@ -518,6 +518,7 @@ def _transcribe_reference(path: str) -> str:
 def prepare_reference(
     reference_paths: list[str], *, consent_accepted: bool,
     scratch_dir: str | None = None,
+    expected_hashes: tuple[str, ...] | None = None,
 ) -> Iterator[PreparedReference | None]:
     """Freeze ordered audio and obtain its text BEFORE loading OmniVoice.
 
@@ -547,6 +548,10 @@ def prepare_reference(
     path = None
     try:
         source_hashes = tuple(synthetic_audio.sha256_file(p) for p in sources)
+        # The same kept path is reopened for every piece, including after
+        # resume. Match the planned voice before decoding or caching its text.
+        if expected_hashes is not None and source_hashes != expected_hashes[:MAX_REFERENCE_SAMPLES]:
+            raise tts_job.ReferenceChanged("The reference recording changed.")
         path = _concat_references(sources, directory=str(folder))
         if source_hashes != tuple(synthetic_audio.sha256_file(p) for p in sources):
             raise tts_job.ReferenceChanged("The reference recording changed.")

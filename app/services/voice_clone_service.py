@@ -199,6 +199,7 @@ class VoiceCloneWorker:
         speed: float = 1.0,
         timeout_s: float = GENERATE_TIMEOUT_S,
         consent_record: bool = True,
+        reference_hashes: tuple[str, ...] | None = None,
     ) -> dict[str, Any]:
         """Send one generation request and block until it answers.
 
@@ -230,6 +231,7 @@ class VoiceCloneWorker:
             "language": language,
             "speed": speed,
             "consent_record": consent_record,
+            "reference_hashes": reference_hashes,
         }
         try:
             if proc.stdin is None:

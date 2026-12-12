@@ -1894,6 +1894,7 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                 result = app.vc_worker.generate(
                     text, references, os.path.join(work_dir, "output.wav"),
                     consent_accepted=consent, device=device,
+                    reference_hashes=plan.reference_hashes if plan is not None else None,
                     on_model_loading=_on_model_loading, on_model_ready=_on_model_ready,
                     instruct=instruct, language=language, speed=speed,
                     # Generous: 3x the high estimate, never below the default.
@@ -1936,6 +1937,7 @@ def _run_omnivoice_job(app: Any, plan: _JobPlan, samples: "list[str]", consent: 
         est = tts_plan.estimate(piece, plan.engine, plan.device, plan.calibration, speed)
         result = app.vc_worker.generate(
             piece, samples, path, consent_accepted=consent, device=device,
+            reference_hashes=plan.job.reference_hashes,
             on_model_loading=on_model_loading, on_model_ready=on_model_ready, instruct=instruct,
             language=language, speed=speed,
             # Generous: 3x the piece's high estimate, never below the default.
