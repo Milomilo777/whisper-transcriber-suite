@@ -1162,7 +1162,8 @@ def _too_big(plan: _JobPlan) -> bool:
 
 
 def _can_start(plan: _JobPlan) -> bool:
-    return plan.disk.ok and not _too_big(plan)
+    return (not getattr(plan.job, "read_error", None)
+            and plan.disk.ok and not _too_big(plan))
 
 
 def _on_plan(app: Any, plan: _JobPlan, cancel_event: threading.Event) -> None:
@@ -1256,6 +1257,8 @@ def _confirm_text(plan: _JobPlan) -> str:
     est, disk = plan.estimate, plan.disk
     lines = []
     job = plan.job
+    if getattr(job, "read_error", None):
+        return _("Not started: {error}", error=job.read_error)
     if job is not None and _finished(plan):
         speech = tts_plan.format_duration_range(job.finished_audio_seconds,
                                                 job.finished_audio_seconds)
@@ -1323,7 +1326,9 @@ def _show_confirm(app: Any) -> None:
     app.vc_speed_scale.state(["disabled"])
     app.vc_confirm_open = True
     _sync_lock(app)
-    if _finished(plan):
+    if getattr(plan.job, "read_error", None):
+        app.vc_status_var.set(_("Failed."))
+    elif _finished(plan):
         app.vc_status_var.set(_("This text was already spoken with this voice."))
     elif _too_big(plan):
         app.vc_status_var.set(_("This text is too long for one audio file."))
@@ -1382,6 +1387,7 @@ def _confirm_restart(app: Any) -> None:
 
     plan = app.vc_plan
     if (not app.vc_confirm_open or plan is None or plan.job is None
+            or getattr(plan.job, "read_error", None)
             or not (plan.resume_done or _finished(plan))):
         return
     # Check the space for the whole job first (the old pieces' space counts

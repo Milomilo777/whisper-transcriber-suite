@@ -260,7 +260,7 @@ def _wav_complete(path: Path, frames: int) -> bool:
                 return False
             w.setpos(frames - 1)
             return len(w.readframes(1)) == w.getnchannels() * w.getsampwidth()
-    except (OSError, EOFError, wave.Error):
+    except (FileNotFoundError, EOFError, wave.Error):
         return False
 
 
@@ -395,8 +395,13 @@ class Job:
         self.finished_audio_seconds = 0.0
         self._lock = _JobLock(self.folder / LOCK_FILE)
         self._lock_depth = 0
-        if not self._load_finished():
-            self._load()
+        self.read_error: OSError | None = None
+        try:
+            self._reload()
+        except OSError as exc:
+            # Planning can explain a sharing error. A writer must recheck
+            # under the lock and let any remaining error stop the job.
+            self.read_error = exc
 
     # ---------------------------------------------------------- lock
 
@@ -427,6 +432,7 @@ class Job:
         return self.parts_dir / f"piece-{index + 1:04d}.wav"
 
     def _reload(self) -> None:
+        self.read_error = None
         self.done.clear()
         self.finished = False
         self.finished_audio_seconds = 0.0
@@ -443,7 +449,7 @@ class Job:
             data = json.loads(self.finished_path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             return False
-        except (OSError, ValueError) as e:
+        except ValueError as e:
             logger.warning("Ignoring an unreadable job marker %s: %s", self.finished_path, e)
             return False
         try:
@@ -467,7 +473,7 @@ class Job:
             data = json.loads(self.progress_path.read_text(encoding="utf-8"))
         except FileNotFoundError:
             return
-        except (OSError, ValueError) as e:
+        except ValueError as e:
             logger.warning("Ignoring an unreadable job progress file %s: %s", self.progress_path, e)
             return
         if (not isinstance(data, dict) or data.get("version") != _PROGRESS_VERSION

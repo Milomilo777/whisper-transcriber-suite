@@ -3,6 +3,8 @@ import threading
 import wave
 from types import SimpleNamespace
 
+import pytest
+
 from app.widgets import voice_clone_tab as tab
 from core import synthetic_audio, tts_job, tts_kokoro, tts_plan
 from tests.core.test_tts_job import VOICE, FakeEngine, _write_wav
@@ -40,4 +42,7 @@ def test_unreadable_output_is_not_automatically_replaced(tmp_path, monkeypatch):
     plan = tab._make_plan("kokoro", text, 1.0, VOICE)
     assert not tts_plan.needs_confirm(plan.estimate)
     tab._on_plan(SimpleNamespace(), plan, threading.Event())
+    assert not tab._can_start(plan)
+    with pytest.raises(PermissionError):
+        tts_job.run(plan.job, speak)
     assert job.output_path.read_bytes() == original
