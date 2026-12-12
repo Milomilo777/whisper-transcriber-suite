@@ -41,6 +41,7 @@ def test_cancelled_worker_cannot_publish_over_next_windows_piece(tmp_path):
         pytest.fail("The cancelled request should not return a result")
 
     def speak_b(piece, path, progress):
+        assert path not in outputs
         _write_wav(path, 1, value=2)
         synthetic_audio.tag_wav(path)
         if not exited.is_set() and not release.is_set():

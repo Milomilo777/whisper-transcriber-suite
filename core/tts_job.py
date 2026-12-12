@@ -887,7 +887,16 @@ def _run_claimed(job: Job, speak: SpeakFn, is_cancelled: Callable[[], bool],
 
         # Outer spaces carry no speech, and a long run of blank lines must
         # not push a piece past the engine's one-pass limit.
-        compute = speak(job.pieces[index].strip(), str(path), on_fraction)
+        # A cancelled subprocess may still finish its last write after
+        # the caller releases the lock. Only this owner can publish a
+        # successful attempt under the reusable piece name.
+        attempt = path.with_name(f".take-{uuid.uuid4().hex}.wav")
+        try:
+            compute = speak(job.pieces[index].strip(), str(attempt), on_fraction)
+            synthetic_audio._replace_with_retry(str(attempt), str(path))
+        finally:
+            with contextlib.suppress(OSError):
+                attempt.unlink()
         # A piece that came back whole is kept even when Cancel was pressed
         # meanwhile: the check at the top of the loop stops the next one.
         rec = job.record(index, compute)
