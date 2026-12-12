@@ -193,11 +193,12 @@ def _render_sibling(fmt: str, segments: list[dict[str, Any]]) -> str:
 
 def _write_text_atomically(
     path: str, text: str, expect_stamp: viewer_exports.FileStamp | None = None,
-    *, check_missing: bool = False,
+    *, check_missing: bool = False, create_only: bool = False,
 ) -> viewer_exports.FileStamp:
     """Write ``text`` to a temp sibling of ``path``, then move it into place."""
     return viewer_exports.write_atomically(
         path, text.encode("utf-8"), expect_stamp=expect_stamp, check_missing=check_missing,
+        create_only=create_only,
     )
 
 
@@ -2590,6 +2591,8 @@ class TranscriptViewer(tk.Toplevel):
             str(config.get(subtitle_edit.CONFIG_KEY) or "")
         ) is not None:
             subtitle_path = self._export_srt_for_subtitle_edit()
+            if subtitle_path is None:
+                return
         subtitle_edit_ui.open_in_subtitle_edit(self, config, subtitle_path)
 
     def _segments_on_disk(self) -> list[dict[str, Any]] | None:
@@ -2612,7 +2615,9 @@ class TranscriptViewer(tk.Toplevel):
             return None
         path = os.path.splitext(self.json_path)[0] + ".srt"
         try:
-            _write_text_atomically(path, _render_sibling("srt", segments))
+            written_stamp = _write_text_atomically(
+                path, _render_sibling("srt", segments), create_only=True,
+            )
         except Exception as e:  # noqa: BLE001
             show_error(
                 self, _("Export failed"),
@@ -2621,7 +2626,7 @@ class TranscriptViewer(tk.Toplevel):
             return None
         # It matches the saved JSON, so the next Save keeps it in step.
         self._wait_for_subtitle_files()  # the open-time scan must not overwrite this entry
-        self._synced_siblings[path] = _file_stamp(path)
+        self._synced_siblings[path] = written_stamp
         self._sibling_plan[path] = ("srt", "")
         self._sibling_unchecked.discard(path)
         notify(self, _("Wrote {name} for Subtitle Edit.", name=os.path.basename(path)), "info")
