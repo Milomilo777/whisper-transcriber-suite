@@ -34,7 +34,7 @@ import logging
 import math
 import re
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Callable
 
 from core.llm import RemoteLLMRateLimitError, rate_limit_batch
 from core.text_metrics import count_words
@@ -192,11 +192,12 @@ def title_chapters_with_llm(
     boundaries: list[ChapterBoundary],
     *,
     runner: "Any | None" = None,
+    cancelled: Callable[[], bool] | None = None,
 ) -> list[str]:
     """Label each chapter (see ``_title_chapters_with_llm``); the whole pass may wait out one
     Retry-After and stops calling the provider at the first limit that will not clear."""
     with rate_limit_batch(runner):
-        return _title_chapters_with_llm(segments, boundaries, runner=runner)
+        return _title_chapters_with_llm(segments, boundaries, runner=runner, cancelled=cancelled)
 
 
 def _title_chapters_with_llm(
@@ -204,6 +205,7 @@ def _title_chapters_with_llm(
     boundaries: list[ChapterBoundary],
     *,
     runner: "Any | None" = None,
+    cancelled: Callable[[], bool] | None = None,
 ) -> list[str]:
     """Use the local LLM to label each chapter; fall back to heuristic.
 
@@ -214,6 +216,8 @@ def _title_chapters_with_llm(
     """
     titles: list[str] = []
     for boundary in boundaries:
+        if cancelled is not None and cancelled():
+            return []
         if runner is None:
             titles.append(heuristic_title(segments, boundary))
             continue
@@ -221,6 +225,8 @@ def _title_chapters_with_llm(
         if not text:
             titles.append("Chapter")
             continue
+        if cancelled is not None and cancelled():
+            return []
         try:
             raw = runner.ask(
                 text,
@@ -260,6 +266,7 @@ def build_chapters(
     segments: list[dict[str, Any]],
     *,
     runner: "Any | None" = None,
+    cancelled: Callable[[], bool] | None = None,
     min_chapter_seconds: float = DEFAULT_MIN_CHAPTER_SECONDS,
     gap_seconds: float = DEFAULT_GAP_SECONDS,
 ) -> list[dict[str, Any]]:
@@ -273,7 +280,7 @@ def build_chapters(
         min_chapter_seconds=min_chapter_seconds,
         gap_seconds=gap_seconds,
     )
-    titles = title_chapters_with_llm(segments, boundaries, runner=runner)
+    titles = title_chapters_with_llm(segments, boundaries, runner=runner, cancelled=cancelled)
     out: list[dict[str, Any]] = []
     for i, (b, title) in enumerate(zip(boundaries, titles)):
         out.append({

@@ -29,3 +29,15 @@ def test_no_new_chapter_requests_after_worker_cancel(transcriber, monkeypatch, t
     transcriber._run_post_pipeline(task, segments, "en", None)
     assert task.cancelled
     assert calls == ["Opening remarks."]
+    assert not task._chapters_for_writer
+
+
+def test_cancel_while_loading_skips_even_the_first_title():
+    from core import chapters
+
+    calls = []
+    result = chapters.build_chapters(
+        [{"start": 0., "end": 10., "text": "Intro"}],
+        runner=SimpleNamespace(ask=lambda *args: calls.append(args)), cancelled=lambda: True,
+    )
+    assert calls == [] and result == []

@@ -2951,10 +2951,11 @@ def _run_post_pipeline(
                 chapter_list = _chap.build_chapters(
                     segments_data,
                     runner=runner,
+                    cancelled=lambda: task.cancelled,
                     min_chapter_seconds=float(config.get("chapter_min_seconds", 60.0)),
                     gap_seconds=float(config.get("chapter_gap_seconds", 2.5)),
                 )
-            if chapter_list:
+            if chapter_list and not task.cancelled:
                 task._chapters_for_writer = chapter_list  # type: ignore[attr-defined]
                 log(
                     f"Detected {len(chapter_list)} chapter(s) in the transcript.",
