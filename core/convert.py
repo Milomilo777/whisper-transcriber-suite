@@ -903,7 +903,7 @@ def _prefix_suffix_overlap(prev: list[str], cur: list[str]) -> int:
 
 def convert_file(
     in_path: str, out_format: str, out_path: str | None = None,
-    *, segments: list[dict] | None = None, overwrite: bool = False,
+    *, segments: list[dict] | None = None, overwrite: bool | None = None,
 ) -> str:
     """Convert *in_path* to *out_format*, writing beside the input by default.
 
@@ -916,7 +916,9 @@ def convert_file(
     already exists it is kept and the output goes to ``name (1).ext`` (the
     first free name) unless *overwrite* is True. Automatically chosen names
     are installed without replacing existing files; a same-input fallback is also
-    automatic. An explicit different *out_path* is the caller's choice.
+    automatic. An explicit different *out_path* is the caller's choice when
+    *overwrite* is omitted or True; passing ``overwrite=False`` installs it
+    exclusively without replacing an existing file.
     Complete bytes are staged beside the target before publication. Existing
     targets survive failed writes. On POSIX filesystems without hard links,
     automatic output uses exclusive copying; a failed copy can leave a new
@@ -972,7 +974,7 @@ def convert_file(
         body = _writers.get_writer(fmt)(segments, "")
         # Preserve the writers' UTF-8 bytes and LF line endings on every OS.
         payload = body.encode("utf-8")
-    if automatic and not overwrite:
+    if overwrite is False or (overwrite is None and automatic):
         return _publish_new_output(target, payload)
     _replace_atomically(target, payload)
     return target

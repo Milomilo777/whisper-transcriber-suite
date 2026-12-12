@@ -2979,6 +2979,7 @@ class DownloadService:
         convertible = set(_convert.CONVERT_TARGETS)
         written: list[str] = []
         skipped: list[str] = []
+        seen_defaults: set[str] = set()
         # Formats named after their extension first, so "txt" keeps
         # "name.txt" and "express_scribe" is the one renamed below.
         for fmt in sorted(
@@ -3000,14 +3001,16 @@ class DownloadService:
                 os.path.splitext(caption_path)[0]
                 + "." + _convert.output_extension_for(fmt_lower)
             )
-            if os.path.normcase(default) in {os.path.normcase(w) for w in written}:
+            default_key = os.path.normcase(default)
+            if default_key in seen_defaults:
                 root, ext = os.path.splitext(default)
                 target = f"{root}.{fmt_lower}{ext}"
             try:
                 out_path = _convert.convert_file(
-                    caption_path, fmt_lower, target, segments=segments, overwrite=True
+                    caption_path, fmt_lower, target, segments=segments, overwrite=False,
                 )
                 written.append(out_path)
+                seen_defaults.add(default_key)
             except (OSError, _convert.ConvertError) as e:
                 app.download_events.put(
                     ("log", task, f"Caption conversion to {fmt_lower} failed: {e}")

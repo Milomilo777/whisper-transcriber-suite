@@ -1,0 +1,49 @@
+"""Caption-only downloads must preserve existing transcripts in the destination."""
+from pathlib import Path
+from queue import Queue
+from types import SimpleNamespace
+
+from app.domain.tasks import VideoDownloadTask
+from app.services.download_service import DownloadService
+
+
+def test_caption_shortcut_keeps_manual_transcript(monkeypatch, tmp_path):
+    edited = tmp_path / "Lecture.en.txt"
+    edited.write_text("Hand corrected transcript", encoding="utf-8")
+    caption = tmp_path / "Lecture.en.vtt"
+    caption.write_text(
+        "WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nNew captions\n", encoding="utf-8"
+    )
+    events = Queue()
+    app = SimpleNamespace(app_config={"output_formats": ["txt"]}, download_events=events)
+    task = VideoDownloadTask(
+        "https://example.org/lecture", str(tmp_path), "Captions only (English)",
+        {"mode": "Captions"}, subtitle_lang="en", subtitles_enabled=True,
+        caption_only=True, caption_kind="manual",
+    )
+    service = DownloadService(app)
+    monkeypatch.setattr(service, "_fetch_subtitles", lambda *_: ([str(caption)], False, 0))
+
+    service._run_caption_only_task(task)
+
+    result, = [payload for kind, _, payload in events.queue if kind == "done_full"]
+    assert edited.read_text(encoding="utf-8") == "Hand corrected transcript"
+    assert "New captions" in Path(result["saved_path"]).read_text(encoding="utf-8")
+
+
+def test_caption_shortcut_reserves_both_text_formats(monkeypatch, tmp_path):
+    source = tmp_path / "Talk.en.vtt"
+    source.write_text("WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nSpeech\n", encoding="utf-8")
+    for name in ("Talk.en.txt", "Talk.en.express_scribe.txt"):
+        (tmp_path / name).write_text("Edited", encoding="utf-8")
+    events = Queue()
+    service = DownloadService(SimpleNamespace(
+        app_config={"output_formats": ["express_scribe", "txt"]}, download_events=events,
+    ))
+    task = VideoDownloadTask("https://example.org/talk", str(tmp_path), "Captions", {},
+                             subtitle_lang="en", caption_only=True)
+    monkeypatch.setattr(service, "_fetch_subtitles", lambda *_: ([str(source)], False, 0))
+    service._run_caption_only_task(task)
+    for stem in ("Talk.en", "Talk.en.express_scribe"):
+        assert (tmp_path / f"{stem}.txt").read_text(encoding="utf-8") == "Edited"
+        assert "Speech" in (tmp_path / f"{stem} (1).txt").read_text(encoding="utf-8")
