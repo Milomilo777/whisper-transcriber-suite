@@ -66,6 +66,7 @@ from xml.etree import ElementTree as ET
 
 from . import writers as _writers
 from .integrations import otranscribe as _otr
+from .paths import windows_io_path
 from .writers.base import coerce_seconds
 from .writers.base import normalize_text as _normalize_text
 
@@ -993,9 +994,9 @@ def _stage_output(target: str, payload: bytes) -> str:
 
 
 def _stage_output_chunks(target: str, payload: Iterable[bytes]) -> str:
-    tmp = os.path.join(
+    tmp = windows_io_path(os.path.join(
         os.path.dirname(os.path.abspath(target)), f".convert-{uuid.uuid4().hex}.part",
-    )
+    ))
     created = False
     try:
         from core import _checkpoint

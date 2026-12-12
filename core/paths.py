@@ -145,6 +145,25 @@ def same_file(a: str, b: str, *, protect_existing: bool = False) -> bool:
     return path_key(a) == path_key(b)
 
 
+def windows_io_path(path: str) -> str:
+    """Use an extended path for long Windows file operations only.
+
+    The directory limit can be lower than MAX_PATH. Count UTF-16 units,
+    including both halves of supplementary characters. Resolve relative
+    segments before entering the extended namespace.
+    """
+    if os.name != "nt" or path.startswith(("\\\\?\\", "\\\\.\\")):
+        return path
+    absolute = os.path.abspath(path)
+    if absolute.startswith(("\\\\?\\", "\\\\.\\")):
+        return absolute
+    if len(absolute.encode("utf-16-le", "surrogatepass")) < 248 * 2:
+        return path
+    if absolute.startswith("\\\\"):
+        return "\\\\?\\UNC\\" + absolute[2:]
+    return "\\\\?\\" + absolute
+
+
 def bin_dir() -> str:
     return os.path.join(resource_base(), "bin")
 

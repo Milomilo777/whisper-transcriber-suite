@@ -14,6 +14,9 @@ import unicodedata
 from collections.abc import Sequence
 from typing import Any
 
+from core.paths import windows_io_path
+
+
 def task_output_with_ext(task: Any, ext: str) -> str | None:
     """The first existing output of *task* ending in *ext* (e.g. ``".srt"``)."""
     for p in getattr(task, "output_paths", None) or ():
@@ -161,7 +164,7 @@ def probe_folder_writable(path: str, prefix: str = ".wts-write-check-") -> None:
     """
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
     for _attempt in range(_PROBE_ATTEMPTS):
-        probe_path = os.path.join(path, f"{prefix}{secrets.token_hex(8)}.tmp")
+        probe_path = windows_io_path(os.path.join(path, f"{prefix}{secrets.token_hex(8)}.tmp"))
         try:
             fd = os.open(probe_path, flags, 0o600)
         except FileExistsError:
@@ -193,9 +196,11 @@ def check_output_folder_writable(folder: str | os.PathLike[str]) -> tuple[bool, 
         path = os.fspath(folder)
         if not path.strip() or "\x00" in path:
             return False, "Invalid output folder path."
-        os.makedirs(path, exist_ok=True)
+        os.makedirs(windows_io_path(path), exist_ok=True)
         probe_folder_writable(path)
     except (OSError, ValueError, TypeError) as exc:
+        if isinstance(exc, OSError) and str(exc.filename).startswith("\\\\?\\") and exc.strerror:
+            return False, exc.strerror  # The dialog already names the user's folder.
         return False, str(exc)
     return True, ""
 
