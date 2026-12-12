@@ -32,7 +32,11 @@ set "ROOT=%~dp0"
 set "BUILD=%ROOT%embed_build"
 
 if exist "%BUILD%" rmdir /S /Q "%BUILD%"
-mkdir "%BUILD%"
+if exist "%BUILD%" (
+  echo [embed] previous build still exists. Close any open files and retry.
+  exit /b 1
+)
+mkdir "%BUILD%" || exit /b 1
 
 echo [embed] downloading the pinned python-build-standalone tarball (SHA-256 checked)
 python "%ROOT%tools\fetch_windows_build_deps.py" --only python-build-standalone --out "%BUILD%\python.tar.gz"
