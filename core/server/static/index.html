@@ -765,23 +765,41 @@
   var transcriptBox = document.getElementById("transcriptBox");
   var transcriptEl = document.getElementById("transcript");
   var lastTranscriptSegs = null;
+  var resultVersion = 0;
+
+  // The job details and the transcript arrive in separate requests. Invalidate
+  // both when the selection changes, even if the same job is opened again.
+  function clearResult() {
+    resultVersion++;
+    resultStatus.innerHTML = "";
+    transcriptBox.classList.add("hidden");
+    transcriptEl.innerHTML = "";
+    lastTranscriptSegs = null;
+    document.getElementById("copyTranscript").textContent = "Copy";
+  }
+  document.getElementById("resultJobId").addEventListener("input", clearResult);
 
   function loadResult() {
+    clearResult();
+    var version = resultVersion;
     var jobId = document.getElementById("resultJobId").value.trim();
     if (!jobId) { resultStatus.innerHTML = '<p class="err">Enter a job id.</p>'; return; }
-    transcriptBox.classList.add("hidden");
-    lastTranscriptSegs = null;
     resultStatus.innerHTML = "<p>Loading...</p>";
     fetch("/api/jobs/" + jobId, { headers: authHeaders() })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
+        if (version !== resultVersion) { return; }
         if (!res.ok) { throw new Error(res.d.error || "not found"); }
-        renderResult(jobId, res.d);
+        renderResult(jobId, res.d, version);
       })
-      .catch(function (e) { resultStatus.innerHTML = '<p class="err">' + escapeHtml(e.message) + "</p>"; });
+      .catch(function (e) {
+        if (version === resultVersion) {
+          resultStatus.innerHTML = '<p class="err">' + escapeHtml(e.message) + "</p>";
+        }
+      });
   }
 
-  function renderResult(jobId, j) {
+  function renderResult(jobId, j, version) {
     var html = "<p>Status: <b>" + escapeHtml(j.status) + "</b></p>";
     html += noSpeechNote(j);
     if (j.outputs && j.outputs.length) {
@@ -793,13 +811,15 @@
     }
     resultStatus.innerHTML = html;
     var hasJson = (j.outputs || []).some(function (o) { return o.fmt === "json"; });
-    if (hasJson) { fetchTranscript(jobId); }
+    if (hasJson) { fetchTranscript(jobId, version); }
   }
 
-  function fetchTranscript(jobId) {
+  function fetchTranscript(jobId, version) {
     fetch("/api/jobs/" + jobId + "/result?fmt=json", { headers: authHeaders() })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) { if (data) { renderTranscript(data); } })
+      .then(function (data) {
+        if (version === resultVersion && data) { renderTranscript(data); }
+      })
       .catch(function () { /* json may not be a requested format */ });
   }
 
@@ -910,18 +930,21 @@
   });
   document.getElementById("loadResult").addEventListener("click", loadResult);
   document.getElementById("copyTranscript").addEventListener("click", function () {
+    if (!lastTranscriptSegs) { return; }
+    var version = resultVersion;
     var btn = document.getElementById("copyTranscript");
     var text = (lastTranscriptSegs || []).map(function (seg) {
       return String(seg.text || "").trim();
     }).join("\n");
-    var orig = btn.textContent;
-    copyText(text).then(function () {
-      btn.textContent = "Copied";
-      setTimeout(function () { btn.textContent = orig; }, 1500);
-    }).catch(function () {
-      btn.textContent = "Copy failed";
-      setTimeout(function () { btn.textContent = orig; }, 1500);
-    });
+    function feedback(message) {
+      if (version !== resultVersion) { return; }
+      btn.textContent = message;
+      setTimeout(function () {
+        if (version === resultVersion) { btn.textContent = "Copy"; }
+      }, 1500);
+    }
+    copyText(text).then(function () { feedback("Copied"); })
+      .catch(function () { feedback("Copy failed"); });
   });
   adoptToken();
   loadOptions();
