@@ -1192,7 +1192,10 @@ def save_hardware_choice(
             f.write("\n")
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp, path)
+        from .verified_download import exclusive_lock
+
+        with exclusive_lock(path.with_suffix(".json.lock"), "Hardware settings are busy. Try again."):
+            os.replace(tmp, path)
     except Exception:
         try:
             os.unlink(tmp)
@@ -1204,6 +1207,14 @@ def save_hardware_choice(
         tier.slug, tier.device, tier.compute_type,
     )
     return path
+
+
+def _read_hardware_choice(path: Path) -> dict[str, Any]:
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict):
+        raise ValueError("hardware.json is not a JSON object")
+    return data
 
 
 def load_hardware_choice() -> dict[str, Any] | None:
@@ -1218,21 +1229,25 @@ def load_hardware_choice() -> dict[str, Any] | None:
     if not path.exists():
         return None
     try:
-        with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        if not isinstance(data, dict):
-            raise ValueError("hardware.json is not a JSON object")
+        return _read_hardware_choice(path)
     except OSError as e:
         logger.warning("Could not read hardware settings %s (%s); retaining file", path, e)
         return None
-    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as e:
+    except ValueError as e:
         logger.exception("Could not read %s (%s); ignoring", path, e)
+        from .verified_download import DownloadError, exclusive_lock
+
+        # Another window may have replaced the corrupt file since we
+        # closed it. Only quarantine a confirmed bad read under the save lock.
         try:
-            os.replace(path, str(path) + ".corrupt")
-        except OSError:
+            with exclusive_lock(path.with_suffix(".json.lock"), "Hardware settings are busy.", strict=True):
+                try:
+                    return _read_hardware_choice(path)
+                except ValueError:
+                    os.replace(path, str(path) + ".corrupt")
+        except (OSError, DownloadError):
             pass
         return None
-    return data
 
 
 def device_choice_from_hardware_file() -> tuple[str, str] | None:
