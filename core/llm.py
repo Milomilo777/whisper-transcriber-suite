@@ -533,8 +533,12 @@ def _fit_messages_to_context(
     return fitted, output_tokens
 
 
-class _TranslationCutoff(ValueError):
+class TranslationCutoff(ValueError):
     """The provider returned only a prefix of the requested translation."""
+
+    def __init__(self, partial: str) -> None:
+        super().__init__("Translation reached the model's answer limit.")
+        self.partial = partial
 
 
 class LLMRunner:
@@ -603,9 +607,10 @@ class LLMRunner:
             )
         try:
             choice = out["choices"][0]
+            content = str(choice["message"]["content"] or "").strip()
             if require_complete and choice.get("finish_reason") == "length":
-                raise _TranslationCutoff("Translation reached the model's answer limit.")
-            return str(choice["message"]["content"] or "").strip()
+                raise TranslationCutoff(content)
+            return content
         except (KeyError, IndexError, TypeError):
             return ""
 
@@ -703,6 +708,10 @@ def _parse_action_items(raw: str) -> list[str]:
 
 class RemoteLLMError(RuntimeError):
     """Raised when a remote OpenAI-compatible endpoint call fails."""
+
+
+class _EmptyAnswerLimit(RemoteLLMError):
+    """The model exhausted its answer budget before producing visible text."""
 
 
 class RemoteLLMRateLimitError(RemoteLLMError):
@@ -891,13 +900,13 @@ class RemoteLLMRunner:
             # Hidden reasoning used the entire answer budget. Retry once if there is room.
             sent, more = self._fit(messages, max(room * 2, room + _EMPTY_ANSWER_EXTRA_TOKENS))
             if more <= room:
-                raise RemoteLLMError(_empty_answer_message(room, budget_full=True))
+                raise _EmptyAnswerLimit(_empty_answer_message(room, budget_full=True))
             logger.info("remote LLM: empty answer at the %d-token limit; asking again with %d", room, more)
             content, finish = self._chat_once(sent, max_tokens=more, temperature=temperature, waited=waited)
             if not content and finish == "length":
-                raise RemoteLLMError(_empty_answer_message(more))
+                raise _EmptyAnswerLimit(_empty_answer_message(more))
         if require_complete and finish == "length":
-            raise _TranslationCutoff("Translation reached the model's answer limit.")
+            raise TranslationCutoff(content)
         return content
 
     def _fit(self, messages: list[dict[str, str]], max_tokens: int) -> tuple[list[dict[str, str]], int]:
@@ -1234,7 +1243,7 @@ def _translate_segments(
                         out.shortened_count += 1
                         translated = ""
                     out.append(translated)
-                except _TranslationCutoff:
+                except (TranslationCutoff, _EmptyAnswerLimit):
                     out.shortened_count += 1
                     out.append("")
                 except Exception as e:  # noqa: BLE001

@@ -2227,12 +2227,21 @@ class TranscriptViewer(tk.Toplevel):
     def _run_translate_preview(self) -> None:
         lang = (self._ai_target_lang_var.get() or "English").strip() or "English"
         text = self._full_transcript_text()
+
+        def work(runner: Any) -> str:
+            from core.llm import TranslationCutoff
+
+            try:
+                return _with_trim_note(runner, runner.translate(text, target_language=lang))
+            except TranslationCutoff as error:
+                if not error.partial:
+                    raise
+                # Preserve a useful preview with its warning, never as a full subtitle.
+                return _("(Shortened to fit the AI provider's size limit.)") + "\n\n" + error.partial
+
         # The target is a free-text name ("Japanese"), not a code: the result's Han text picks
         # its font from kana alone, never from the transcript's language.
-        self._run_ai_task(
-            "Translate",
-            lambda runner: _with_trim_note(runner, runner.translate(text, target_language=lang)),
-        )
+        self._run_ai_task("Translate", work)
 
     def _launch_bilingual_worker(self, work: Callable[[threading.Event], None], name: str) -> None:
         from core._threads import safe_thread

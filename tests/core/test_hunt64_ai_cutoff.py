@@ -52,3 +52,23 @@ def test_cutoff_does_not_hide_the_next_complete_cue():
     translated = llm.translate_segments(runner, [{"text": "One"}, {"text": "Two"}], failed=failed)
     assert (translated, failed) == (["", "Translation"], [0])
     assert translated.shortened_count == 1
+
+
+@pytest.mark.parametrize(("budget", "attempts"), [(0, 2), (512, 1)])
+def test_exhausted_empty_translation_is_a_size_gap(monkeypatch, budget, attempts):
+    runner = llm.RemoteLLMRunner(llm.RemoteLLMConfig(
+        "https://example.invalid/v1", "test", max_input_tokens=budget,
+    ))
+    posts = []
+
+    def reply(url, request):
+        posts.append(request)
+        return b'{"choices":[{"message":{"content":""},"finish_reason":"length"}]}'
+
+    monkeypatch.setattr(llm.offline, "is_offline", lambda: False)
+    monkeypatch.setattr(runner, "_post_once", reply)
+    failed = []
+    translations = llm.translate_segments(runner, [{"text": "word " * 800}], failed=failed)
+    assert len(posts) == attempts
+    assert translations == [""] and failed == [0]
+    assert translations.shortened_count == 1

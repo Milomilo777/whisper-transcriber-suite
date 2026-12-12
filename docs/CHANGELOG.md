@@ -10,6 +10,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Check for synced replacements while verifying saved transcripts and their chapter files.
 - Bilingual subtitles stay available for another save if a sync replaces the file during final verification.
 - AI Tools now shows completed answers and restores the buttons even when the interface is busy.
+- Translation previews keep partial replies with a warning. Bilingual subtitles flag empty replies caused by answer limits.
 - A temporary read error after a successful recovery save no longer prevents later progress from being saved.
 - Opening another window leaves command-line transcriptions running. A temporary database lock at startup no longer disables History for the session.
 - Leave active jobs alone if another window cannot check the History locks.
