@@ -34,7 +34,7 @@ TEXT_FIELDS: tuple[tuple[str, int], ...] = (
 )
 MAX_CHARS = sum(n for _f, n in TEXT_FIELDS)
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
-_SPACES = re.compile(r" {2,}")
+_SPACES = re.compile(r"\s{2,}")
 _SURROGATE = re.compile(r"[\ud800-\udfff]")
 
 
@@ -47,7 +47,7 @@ def clean_text(text: str) -> str:
     text = _SURROGATE.sub("\ufffd", str(text or ""))
     text = _CONTROL.sub(" ", text)
     text = _SPACES.sub(" ", text).strip()
-    return text[:MAX_CHARS]
+    return text[:MAX_CHARS].rstrip()
 
 
 def split_text(text: str) -> dict[str, str]:
@@ -89,11 +89,18 @@ def viewer_pieces(cleaned: str) -> list[str]:
     chunks, start = [], 0
     while start < len(cleaned):
         cut = min(start + size, len(cleaned))
-        # The page trims every cell, so a space at either side of a cut would be lost and glue two words
-        # together: move the cut back until both sides are non-space (inside a word).
-        while (start + 1 < cut < len(cleaned)
-               and (cleaned[cut - 1] == " " or cleaned[cut] == " ")):
-            cut -= 1
+        if cut < len(cleaned):
+            # Prefer a nearby cut inside a word. Spelled-out letters may
+            # have none, so keep the space after the next row's tag, where
+            # trimming the whole cell leaves it intact. clean_text collapses
+            # consecutive spaces. Even the shortest full row holds 115 chars.
+            for boundary in range(cut, cut - 8, -1):
+                if not cleaned[boundary - 1].isspace() and not cleaned[boundary].isspace():
+                    cut = boundary
+                    break
+            else:
+                if cleaned[cut - 1].isspace():
+                    cut -= 1
         chunks.append(cleaned[start:cut])
         start = cut
     return [f"[{k}/{len(chunks)}] {chunk}" for k, chunk in enumerate(chunks, 1)]

@@ -99,6 +99,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Restore History and crash recovery on the first launch with a new profile on a Windows network share.
 - Let the app start when its log file is read-only or the log folder cannot be created.
 - Keep recordings separate during crash recovery and re-runs on drives that report no file IDs.
+- Problem reports with spaced letters now fit in a few rows and keep the spaces between letters.
+- Corrected the assistant instructions for files and links. Omitting the language uses the saved default, while null or an empty string selects automatic detection.
 - After a restart, Locate file and smaller-model retries no longer mistake an earlier job's saved text for their own.
 - Resumed Locate and smaller-model jobs save new progress after a restart and leave other workers' saved text intact.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
