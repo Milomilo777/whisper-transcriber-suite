@@ -473,8 +473,13 @@ def _update_one(
         return
     stamp = file_stamp(path)
     if stamp is None:
-        if os.path.lexists(path):
-            report.unchecked.append(path)
+        try:
+            os.lstat(path)
+        except FileNotFoundError:
+            return
+        except OSError:
+            pass  # A second I/O error is not proof of deletion.
+        report.unchecked.append(path)
         return
     if scan.synced.get(path) != stamp:
         report.stale.append(path)

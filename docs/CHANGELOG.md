@@ -363,6 +363,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A temporarily inaccessible transcript could disappear from a completed server job. The server now retries it during archiving and retains failed copies for recovery.
 - Queue export to oTranscribe now keeps whole-second cues and reads short decimal timestamps correctly.
 - Importing or exporting an empty oTranscribe transcript could overwrite saved edits. Both actions now stop and report the missing cues.
+- Warn when a listed export cannot be checked and still contains the old text.
 - Stop new usage reports from a second window after Work offline is saved or the profile is damaged.
 - Keep shareable pages from including chapter titles from a different recording with the same name.
 - Leave Markdown and other titled exports from different recordings alone when saving corrections.

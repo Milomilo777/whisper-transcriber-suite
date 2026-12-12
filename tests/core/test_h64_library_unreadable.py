@@ -21,16 +21,21 @@ def test_save_warns_about_a_listed_export_if_stat_fails(tmp_path, monkeypatch):
     # Directory enumeration succeeds. The following stamp lookup fails once.
     failures = []
 
-    def stat(path, *args, **kwargs):
-        if path == str(document) and not failures:
-            failures.append(path)
+    def fstat(fd):
+        if not failures:
+            failures.append(fd)
             raise OSError(errno.EIO, "share temporarily unavailable")
-        return os.stat(path, *args, **kwargs)
+        return os.fstat(fd)
 
-    proxy = SimpleNamespace(**{**vars(os), "stat": stat})
+    def lstat(path, *args, **kwargs):
+        if path == str(document):
+            raise OSError(errno.EIO, "share still unavailable")
+        return os.lstat(path, *args, **kwargs)
+
+    proxy = SimpleNamespace(**{**vars(os), "fstat": fstat, "lstat": lstat})
     monkeypatch.setattr(exports, "os", proxy)
     report = exports.update_exports(str(transcript), after, scan)
-    assert failures == [str(document)]
+    assert len(failures) == 1
     assert b"Grace" in document.read_bytes() or any(
         kind == "warning" and document.name in text
         for text, kind in exports.report_notices(report, str(transcript))
