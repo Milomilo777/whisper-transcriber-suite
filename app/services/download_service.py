@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import unicodedata
@@ -2262,45 +2263,23 @@ class DownloadService:
         mode = chosen.get("mode", "")
         extract_audio = mode == smtv_mod.AUDIO_FROM_VIDEO
         audio_args: list[str] = []
-        audio_part = ""
         if extract_audio:
-            # The video streams to "<video name>.r<run>.part"; ffmpeg then writes its sound to
-            # "<audio name>.r<run>.part" and the video part is deleted. The run number makes both
-            # parts this run's own (a retry never shares them), so every exit cleans them up.
             if not _smtv_ffmpeg_available():
                 # Checked before the video download, not after it.
                 raise RuntimeError("ffmpeg is needed to take the audio out of the video")
             audio_ext, audio_args = _smtv_audio_output(info.get("output"))
             target_path = os.path.join(task.folder, _smtv_audio_stem(basename) + audio_ext)
-            run_tag = "" if run_generation is None else f".r{run_generation}"
-            part_path = os.path.join(task.folder, basename + run_tag + ".part")
-            audio_part = target_path + run_tag + ".part"
         else:
             target_path = os.path.join(task.folder, basename)
-            part_path = target_path + ".part"
 
         def _superseded() -> bool:
-            # A retry (or any re-dispatch that bumped _run_generation) can
-            # take over this task while this run is blocked in the CDN
-            # stream. The retry clears the shared cancelled flag, so the
-            # stop checks below cannot detect that — the generation token
-            # can. A stale run must stop writing to the shared .part path
-            # and must not rename/report: the fresh run owns all of that.
             return (
                 run_generation is not None
                 and getattr(task, "_run_generation", run_generation)
                 != run_generation
             )
 
-        # Post-fetch stop check: fetch_episode above blocks up to 30 s, so a
-        # cancel or a retry (generation bump, which also clears the shared
-        # cancelled flag) can land while this run is blocked there. Without
-        # this, the stale run would still urlopen + truncate the SHARED
-        # .part path and stream, clobbering the fresh run's in-progress
-        # data before the post-stream check ever runs. Same shape as the
-        # media path's post-subtitle re-check; paused included for symmetry
-        # with the pre-start guard (pause is unreachable for SMTV, so that
-        # arm is dead but harmless).
+        # Fetching the episode may take long enough for a stop or a retry.
         if _superseded():
             return
         if task.cancelled:
@@ -2313,78 +2292,46 @@ class DownloadService:
             ("log", task, f"--- SMTV download: {basename} ({cdn_url}) ---")
         )
 
-        try:
-            self._stream_smtv_file(
-                task, cdn_url, part_path, run_generation=run_generation
-            )
-        except Exception:  # noqa: BLE001
-            # Whatever went wrong, the partial file is useless to the
-            # user — clean it up and re-raise so the caller posts the
-            # error event. Unless a newer run has taken over: the .part
-            # path is shared, so deleting it would destroy the fresh
-            # run's in-progress download; that run owns cleanup/reporting.
-            if _superseded():
-                if extract_audio:
-                    _quiet_unlink(part_path)  # this run's own part, never the fresh run's
-                return
-            _quiet_unlink(part_path)
-            raise
-
-        if _superseded():
-            # The fresh run owns the task, the shared .part file, and all
-            # terminal reporting; touch nothing (but this run's own video part).
-            if extract_audio:
-                _quiet_unlink(part_path)
-            return
-
-        if task.cancelled:
-            _quiet_unlink(part_path)
-            self._post_terminal("done", task, "cancelled", run_generation)
-            return
-
-        finished_part = part_path
-        if extract_audio:
-            finished_part = audio_part
-            app.download_events.put(
-                ("log", task, f"--- Taking the audio out of the video: {os.path.basename(target_path)} ---")
-            )
+        # Two tasks may have the same name and generation. Keep every
+        # intermediate on the destination volume in this run's own directory.
+        with tempfile.TemporaryDirectory(dir=task.folder, prefix=".wts-", ignore_cleanup_errors=True) as stage:
+            tag = f".r{run_generation}" if extract_audio and run_generation is not None else ""
+            part_path = os.path.join(stage, basename + tag + ".part")
+            finished_part = part_path
             try:
-                self._extract_smtv_audio(task, part_path, finished_part, audio_args, _superseded)
+                self._stream_smtv_file(task, cdn_url, part_path, run_generation=run_generation)
+                if _superseded():
+                    return
+                if task.cancelled:
+                    self._post_terminal("done", task, "cancelled", run_generation)
+                    return
+                if extract_audio:
+                    finished_part = os.path.join(stage, os.path.basename(target_path) + tag + ".part")
+                    app.download_events.put(
+                        ("log", task, f"--- Taking the audio out of the video: {os.path.basename(target_path)} ---")
+                    )
+                    self._extract_smtv_audio(task, part_path, finished_part, audio_args, _superseded)
             except burn_subs.BurnCancelled:
-                _quiet_unlink(finished_part)
-                _quiet_unlink(part_path)
                 if not _superseded():
                     self._post_terminal("done", task, "cancelled", run_generation)
                 return
-            except Exception:  # noqa: BLE001 - cleaned up, then reported by the caller
-                _quiet_unlink(finished_part)
-                _quiet_unlink(part_path)
+            except Exception:
                 if _superseded():
                     return
                 raise
-            _quiet_unlink(part_path)
-            # A cancel or a retry that landed after ffmpeg's last stop check: publish nothing.
-            if _superseded() or task.cancelled:
-                _quiet_unlink(finished_part)
-                if not _superseded():
-                    self._post_terminal("done", task, "cancelled", run_generation)
+
+            if _superseded():
+                return
+            if task.cancelled:
+                self._post_terminal("done", task, "cancelled", run_generation)
                 return
 
-        from core import convert as _convert
+            from core import convert as _convert
 
-        try:
-            # Exclusive: a file that already has this name (an older download, or a name taken
-            # while this one streamed) is never replaced; the new file takes "name (1).ext".
-            target_path = _convert._publish_staged_output(finished_part, target_path)
-        except (OSError, _convert.ConvertError) as e:
-            # A fully-downloaded, multi-hundred-MB .part left on disk with
-            # no cleanup path is a worse outcome than the streaming-failure
-            # branch above already avoids (target is a directory, a
-            # permission change mid-download, a transient Windows sharing
-            # violation on the rename). Same cleanup as every other failure
-            # path in this method.
-            _quiet_unlink(finished_part)
-            raise RuntimeError(f"could not finalise download to {target_path}: {e}") from e
+            try:
+                target_path = _convert._publish_staged_output(finished_part, target_path)
+            except (OSError, _convert.ConvertError) as e:
+                raise RuntimeError(f"could not finalise download to {target_path}: {e}") from e
 
         self._write_smtv_transcript(
             task, episode,
@@ -2595,8 +2542,7 @@ class DownloadService:
         don't drown the Tk poll loop. Honours ``task.cancelled`` and a
         superseding re-dispatch: *run_generation* identifies this run, and
         a bump means a retry took the task over while this stream was
-        blocked in a read, so writing must stop (the .part path is shared
-        with the fresh run).
+        blocked in a read, so the old transfer must stop.
         """
         app = self.app
 
@@ -2611,9 +2557,7 @@ class DownloadService:
 
         # Already stale/cancelled before any network or file side effect:
         # the pre-start guard in _run_task ran before the (up-to-30 s)
-        # fetch_episode, so a stop can land in that window. Opening the
-        # destination here truncates the SHARED .part path, so it must not
-        # happen for a run that no longer owns the task.
+        # fetch_episode, so a stop can land in that window.
         if _stopped():
             return
         req = urllib.request.Request(
@@ -2627,10 +2571,7 @@ class DownloadService:
                 total = _content_length_or_none(resp)
                 downloaded = 0
                 last_emit = 0.0
-                # urlopen above blocks up to 60 s: a retry can take over
-                # while waiting for headers. Check again BEFORE the "wb"
-                # open truncates the shared .part out from under the fresh
-                # run; the loop's per-chunk check is too late for that.
+                # A retry can take over during the wait for headers.
                 if _stopped():
                     return
                 with open(dest_path, "wb") as out:
