@@ -9,7 +9,8 @@ import pytest
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux desktop installer")
-def test_old_checkout_does_not_uninstall_new_launchers(tmp_path):
+@pytest.mark.parametrize("old_name", ["old", "old\nType=Application\nx"])
+def test_old_checkout_does_not_uninstall_new_launchers(tmp_path, old_name):
     home = tmp_path / "profile"
     home.mkdir()
     source = Path(__file__).resolve().parents[1] / "platform/linux"
@@ -37,7 +38,7 @@ ffprobe() { :; }
             check=True, timeout=10,
         )
 
-    old, new = tmp_path / "old", tmp_path / "new"
+    old, new = tmp_path / old_name, tmp_path / "new checkout"
     for root in (old, new):
         shutil.copytree(source, root / "platform/linux")
         (root / "gui.py").touch()
@@ -49,7 +50,9 @@ ffprobe() { :; }
         home / ".local/share/applications/whisper-transcriber-suite.desktop",
     ]
     before = {path: path.read_bytes() for path in files}
-    assert all(os.fsencode(new) in data for data in before.values())
+    escaped = subprocess.check_output(["bash", "-c", 'printf %q "$1"', "_", str(new)], env=env)
+    assert all(b"REPO_ROOT=" + escaped in before[path] for path in files[:2])
+    assert b"Icon=" + os.fsencode(new) + b"/assets/whisper.png" in before[files[2]]
     run(old, "uninstall.sh")
     assert (new / ".venv/bin/python").is_file()
     assert {path: path.read_bytes() for path in files if path.is_file()} == before

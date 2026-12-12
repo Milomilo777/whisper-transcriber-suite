@@ -17,6 +17,8 @@ remove_owned() {
   shift
   [ -f "$file" ] && [ ! -L "$file" ] || return 0
   for line in "$@"; do
+    # A newline would turn one ownership check into several grep patterns.
+    [[ "$line" != *$'\n'* ]] || continue
     if grep -Fxq -- "$line" "$file"; then
       rm -f -- "$file"
       return
