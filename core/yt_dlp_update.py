@@ -778,8 +778,16 @@ def _update(
 ) -> UpdateResult:
     target = cached_path()
     bundled_v = version_of(bundled)
-    usable = target.is_file() and not _rejected(load_state(), _fingerprint(target))
+    state = load_state()
+    fingerprint = _fingerprint(target)
+    usable = fingerprint is not None and not _rejected(state, fingerprint)
     cached_v = version_of(str(target)) if usable else ()
+    if usable and not cached_v and _known_version(state.get("cached"), fingerprint):
+        # A timeout does not prove an unchanged, previously working copy is
+        # broken. Never seed over it on the strength of a failed probe.
+        cached_v = version_of(str(target))
+        if not cached_v:
+            return UpdateResult("failed", message="Could not check the installed video downloader.")
     if not cached_v or (bundled_v and bundled_v > cached_v):
         # Missing, broken, or older than the bundled one (the app itself was
         # updated meanwhile): start again from the bundled copy.

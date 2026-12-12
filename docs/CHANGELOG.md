@@ -122,6 +122,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Open the correct recording when two transcript names differ by a letter such as German sharp s and double s.
 - Find and replace decomposed Japanese and Korean words without changing a different voiced syllable.
 - Keep short spoken corrections to signed numbers and decimals in the finished transcript.
+- Keep the last working Windows downloader when its version check times out before an update.
 - Resume daily downloader checks after correcting a clock that was set ahead.
 - Respect a switch to offline mode while checking the installed downloader version.
 - Preserve a Mac disk image restored while another image is being packaged.

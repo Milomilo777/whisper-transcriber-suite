@@ -76,6 +76,19 @@ def test_failed_single_file_update_keeps_last_working_copy(copies):
     assert updater.resolve_yt_dlp_path() == str(cached)
 
 
+def test_repeated_probe_failure_does_not_replace_verified_copy(copies):
+    cached = updater.cached_path()
+    cached.parent.mkdir(parents=True)
+    cached.write_bytes(b"2026.09.27")
+    updater.refresh_state(version_of=_version)
+    result = updater.update_cached_copy(
+        run=lambda *a, **kw: pytest.fail("unresponsive copy cannot update"),
+        version_of=lambda path: () if Path(path) == cached else _version(path),
+    )
+    assert result.status == "failed" and not result.completed
+    assert cached.read_bytes() == b"2026.09.27"
+
+
 def test_mac_failed_record_write_keeps_previous_selection(mac_copy, monkeypatch):
     new = "2026.10.30"
     real_save = updater._save_state
