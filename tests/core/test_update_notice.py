@@ -188,7 +188,7 @@ def test_check_for_update_carries_the_details(
     if tag is None:  # the next minor version of this build
         major, minor = u._version_tuple(local_version)[:2]
         tag = f"v{major}.{minor + 1}.0"
-    body = _release_json(tag_name=tag).encode("utf-8")
+    body = _release_json(tag_name=tag).replace("v1.9.4", tag).encode("utf-8")
 
     class _Resp:
         def __enter__(self) -> "_Resp":
@@ -205,6 +205,7 @@ def test_check_for_update_carries_the_details(
     assert info is not None and info.is_newer
     assert info.headline.startswith("Faster") and len(info.highlights) == count
     assert len(info.assets) == 2
+    assert all(tag in name for name in info.assets)
 
 
 # ------------------------------------------------------------ install kind

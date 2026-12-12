@@ -24,3 +24,16 @@ def test_update_download_matches_announced_version():
     assert updates.is_newer(release.tag, "2.5.1")
     chosen = updates.pick_asset(updates.INSTALL_WINDOWS_INSTALLER, release.assets)
     assert chosen == CURRENT
+
+
+@pytest.mark.parametrize("name", [
+    OLD,
+    "WhisperTranscriberSuite-Portable-Windows-v2.6.01.zip",
+    "WhisperTranscriberSuite-v2.5.1-macOS-arm64.dmg",
+    "WhisperTranscriberSuite-v2.5.1-macOS-x64.dmg",
+])
+def test_mismatched_package_alone_does_not_enable_download(name):
+    release = updates.parse_release(json.dumps({
+        "tag_name": "v2.6.0", "assets": [{"name": name}],
+    }))
+    assert release.assets == ()

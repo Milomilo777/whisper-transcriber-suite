@@ -223,6 +223,7 @@ def parse_release(text: str) -> ReleaseDetails:
     if not isinstance(body, str):
         body = ""
     names: list[str] = []
+    release_version = tag.strip().lower().removeprefix("v")
     assets = data.get("assets")
     if isinstance(assets, list):
         for asset in assets:
@@ -234,7 +235,14 @@ def parse_release(text: str) -> ReleaseDetails:
             state = asset.get("state")
             if state is not None and state != "uploaded":
                 continue
-            names.append(name.strip())
+            # Filter here, where the release tag is still available, before
+            # both the availability check and the direct download selection.
+            name = name.strip()
+            if name.lower().startswith("whispertranscribersuite-"):
+                version = re.search(r"-v(\d+\.\d+\.\d+)(?=-|\.(?:exe|zip)$)", name, re.I)
+                if not version or version.group(1) != release_version:
+                    continue
+            names.append(name)
     return ReleaseDetails(
         tag=tag.strip(),
         html_url=html_url.strip(),
