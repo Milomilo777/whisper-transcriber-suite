@@ -138,6 +138,13 @@ function mediaDuration(f) {
   });
 }
 
+function refuseLength(seconds) {
+  file = null;
+  fileInfo.textContent = '';
+  setError(t('This file is {length} long. The browser version stops at {max} minutes; the free desktop app '
+    + 'transcribes files of any length.', { length: minutes(seconds), max: MAX_SECONDS / 60 }));
+}
+
 async function pick(f) {
   if (busy) return;  // Downloads use the running file's name and duration.
   const current = ++selection;
@@ -150,8 +157,7 @@ async function pick(f) {
   const d = await mediaDuration(f);
   if (current !== selection) return;
   if (Number.isFinite(d) && d > MAX_SECONDS) {
-    setError(t('This file is {length} long. The browser version stops at {max} minutes; the free desktop app '
-      + 'transcribes files of any length.', { length: minutes(d), max: MAX_SECONDS / 60 }));
+    refuseLength(d);
     return;
   }
   file = f;
@@ -164,7 +170,7 @@ async function decode(f) {
   const ctx = new AudioContext({ sampleRate: 16000 });
   try {
     const buf = await ctx.decodeAudioData(await f.arrayBuffer());
-    if (buf.duration > MAX_SECONDS + 1) throw new Error('too long');
+    if (buf.duration > MAX_SECONDS + 1) return { audio: null, seconds: buf.duration };
     const out = new Float32Array(buf.length);
     for (let c = 0; c < buf.numberOfChannels; c++) {
       const ch = buf.getChannelData(c);
@@ -265,6 +271,12 @@ async function run() {
   } catch (e) {
     show(progressBox, false);
     setError(t('This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.'));
+    finish();
+    return;
+  }
+  if (!audio) {
+    show(progressBox, false);
+    refuseLength(duration);
     finish();
     return;
   }
