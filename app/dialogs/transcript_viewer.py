@@ -206,11 +206,12 @@ def _start_export_thread(work: Callable[[], None], name: str, *, daemon: bool = 
 def _write_text_atomically(
     path: str, text: str, expect_stamp: viewer_exports.FileStamp | None = None,
     *, check_missing: bool = False, create_only: bool = False,
+    source: tuple[str, viewer_exports.FileStamp] | None = None,
 ) -> viewer_exports.FileStamp:
     """Write ``text`` to a temp sibling of ``path``, then move it into place."""
     return viewer_exports.write_atomically(
         path, text.encode("utf-8"), expect_stamp=expect_stamp, check_missing=check_missing,
-        create_only=create_only,
+        create_only=create_only, source=source,
     )
 
 
@@ -2532,6 +2533,7 @@ class TranscriptViewer(tk.Toplevel):
                     "audio/video."
                 ))
             self.segments = segments
+            self._saved_segments = self.segments
             # The cue list ignores other entries, but Save replaces the entire file.
             self._other_entries = tuple(
                 (i, item) for i, item in enumerate(payload) if not isinstance(item, dict)
@@ -2865,29 +2867,26 @@ class TranscriptViewer(tk.Toplevel):
                 return
         subtitle_edit_ui.open_in_subtitle_edit(self, config, subtitle_path)
 
-    def _segments_on_disk(self) -> list[dict[str, Any]] | None:
-        """The segments as saved in the JSON (the viewer's may hold unsaved edits)."""
-        if not self._dirty:
-            return self.segments
-        try:
-            with open(self.json_path, "r", encoding="utf-8-sig") as f:
-                payload = json.load(f)
-        except (OSError, ValueError):
-            return None
-        if not isinstance(payload, list):
-            return None
-        return [item for item in payload if isinstance(item, dict)]
-
     def _export_srt_for_subtitle_edit(self) -> str | None:
         """Write ``<json name>.srt`` from the saved transcript; its path, or None."""
-        segments = self._segments_on_disk()
-        if segments is None:
+        # Render the same revision we check at publication, even if another
+        # editor temporarily replaces the JSON while we have unsaved edits.
+        saved = getattr(self, "_saved_segments", None)
+        segments = self.segments if saved is None else saved
+        if not segments:
+            show_error(self, _("Export failed"), _("This transcript has no segments to work with."))
             return None
         path = os.path.splitext(self.json_path)[0] + ".srt"
         try:
+            if saved is not None and self._disk_stamp is None:
+                raise viewer_exports.ChangedWhileBuilding(self.json_path)
             written_stamp = _write_text_atomically(
                 path, _render_sibling("srt", segments), create_only=True,
+                source=(self.json_path, self._disk_stamp) if self._disk_stamp is not None else None,
             )
+        except viewer_exports.ChangedWhileBuilding:
+            show_error(self, _("Export failed"), _("Transcript changed on disk"))
+            return None
         except Exception as e:  # noqa: BLE001
             show_error(
                 self, _("Export failed"),

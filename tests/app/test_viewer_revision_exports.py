@@ -1,6 +1,87 @@
 """A viewer Save must respect edits made outside the transcript JSON."""
+import pytest
+
 from app.dialogs import transcript_viewer as tv
 from core.writers import json_writer
+
+
+@pytest.mark.parametrize("when", ["before", "during", "unverified"])
+def test_new_srt_requires_the_opened_json_revision(tmp_path, monkeypatch, when):
+    from core import _checkpoint
+
+    path = tmp_path / "talk.json"
+    path.write_text(json_writer.write([{"start": 0, "end": 2, "text": "Draft"}]), encoding="utf-8")
+    viewer = tv.TranscriptViewer.__new__(tv.TranscriptViewer)
+    viewer.json_path = str(path)
+    viewer._synced_siblings = {}
+    viewer._sibling_plan = {}
+    viewer._sibling_unchecked = set()
+    viewer._wait_for_subtitle_files = lambda: None
+    if when == "unverified":
+        def fail_stat(fd):
+            raise OSError("cannot inspect transcript")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(tv.os, "fstat", fail_stat)
+            viewer._load_segments()
+        assert viewer.segments and viewer._disk_stamp is None
+    else:
+        viewer._load_segments()
+    errors = []
+    monkeypatch.setattr(tv, "show_error", lambda *args, **kw: errors.append(args))
+    monkeypatch.setattr(tv, "notify", lambda *_: None)
+
+    def correct(*args):
+        path.write_bytes(path.read_bytes().replace(b"Draft", b"Final"))
+
+    if when == "before":
+        correct()
+    else:
+        monkeypatch.setattr(_checkpoint, "_flush_to_disk", correct)
+    assert viewer._export_srt_for_subtitle_edit() is None
+    assert errors and not path.with_suffix(".srt").exists()
+    assert not viewer._synced_siblings
+
+
+def test_failed_json_load_cannot_create_an_empty_srt(tmp_path, monkeypatch):
+    path = tmp_path / "broken.json"
+    path.write_bytes(b"[{")
+    viewer = tv.TranscriptViewer.__new__(tv.TranscriptViewer)
+    viewer.json_path = str(path)
+    viewer._wait_for_subtitle_files = lambda: None
+    monkeypatch.setattr(tv.messagebox, "showerror", lambda *args, **kwargs: None)
+    monkeypatch.setattr(tv, "show_error", lambda *args, **kwargs: None)
+    viewer._load_segments()
+    assert viewer._export_srt_for_subtitle_edit() is None
+    assert not path.with_suffix(".srt").exists()
+
+
+def test_dirty_srt_export_cannot_adopt_an_intermediate_json_revision(tmp_path, monkeypatch):
+    from core import _checkpoint
+
+    path = tmp_path / "talk.json"
+    path.write_text(json_writer.write([{"start": 0, "end": 2, "text": "Draft"}]), encoding="utf-8")
+    viewer = tv.TranscriptViewer.__new__(tv.TranscriptViewer)
+    viewer.json_path = str(path)
+    viewer._synced_siblings = {}
+    viewer._sibling_plan = {}
+    viewer._sibling_unchecked = set()
+    viewer._wait_for_subtitle_files = lambda: None
+    viewer._populate_listbox = lambda: None
+    viewer._load_segments()
+    viewer._apply_cue_text(0, "Unsaved", "Edit cue")
+    original = path.stat()
+    data = path.read_bytes()
+    path.write_bytes(data.replace(b"Draft", b"Other"))
+
+    def restore(*args):
+        path.write_bytes(data)
+        tv.os.utime(path, ns=(original.st_atime_ns, original.st_mtime_ns))
+
+    monkeypatch.setattr(_checkpoint, "_flush_to_disk", restore)
+    monkeypatch.setattr(tv, "notify", lambda *_: None)
+    viewer._export_srt_for_subtitle_edit()
+    assert "Draft" in path.with_suffix(".srt").read_text(encoding="utf-8")
 
 
 def test_subtitle_edit_does_not_replace_an_srt_that_arrives_during_export(tmp_path, monkeypatch):

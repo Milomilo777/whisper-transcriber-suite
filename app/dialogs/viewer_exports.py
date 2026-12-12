@@ -261,6 +261,7 @@ class ChangedWhileBuilding(Exception):
 def write_atomically(
     path: str, data: bytes, expect_stamp: FileStamp | None = None,
     *, check_missing: bool = False, create_only: bool = False,
+    source: tuple[str, FileStamp] | None = None,
 ) -> FileStamp:
     """Write ``data`` to a temp sibling of ``path``, then move it into place.
 
@@ -286,6 +287,8 @@ def write_atomically(
             f.write(data)
             _checkpoint._flush_to_disk(f)
         stamp = stamp_for_bytes(os.stat(part), data)
+        if source is not None and file_stamp(source[0]) != source[1]:
+            raise ChangedWhileBuilding(source[0])
         if (expect_stamp is not None or check_missing) and (
             file_stamp(path) != expect_stamp or link_reason(path) is not None
         ):
