@@ -207,14 +207,12 @@ def audio_path_candidates(fmt: str, raw: bytes, media_path: str | None) -> list[
     """The ``audio_path`` values to try when rebuilding ``fmt``, best guess first."""
     if fmt not in WRITERS_USING_AUDIO_PATH:
         return [""]
-    # Prefer the stored title. ELAN may need the actual media path if its URI
-    # cannot be reversed on this system.
+    # Rebuilding from the export's own title would let an unrelated recording
+    # prove its own identity. Recover that title only without a known source.
+    if media_path:
+        return [media_path]
     title = title_in_export(fmt, raw)
-    if title is not None:
-        if fmt == "elan" and media_path and media_path != title:
-            return [title, media_path]
-        return [title]
-    return [media_path, ""] if media_path else [""]
+    return [title or ""]
 
 
 def sibling_files(json_path: str) -> list[tuple[str, list[str]]]:

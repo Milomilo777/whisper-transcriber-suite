@@ -24,6 +24,8 @@ def test_save_leaves_another_recordings_markdown_alone(tmp_path, monkeypatch):
     opened = json.loads(transcript.read_text(encoding="utf-8-sig"))
 
     scan = viewer_exports.scan_exports(str(transcript), opened, str(video))
+    assert str(document) not in scan.synced
+    assert str(document) in viewer_exports.scan_exports(str(transcript), opened, str(audio)).synced
     edited = [{**opened[0], "text": "Yesterday"}]
     transcript.write_text(json.dumps(edited), encoding="utf-8")
     viewer_exports.update_exports(str(transcript), edited, scan)
