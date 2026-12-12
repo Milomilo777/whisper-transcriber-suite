@@ -398,7 +398,7 @@ def _seg_float(seg: dict[str, Any], key: str, default: float = 0.0) -> float:
     """
     try:
         value = float(seg.get(key, default))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return default
     if not math.isfinite(value):
         return default
@@ -3750,7 +3750,7 @@ class TranscriptViewer(tk.Toplevel):
             try:
                 ws = float(w.get("start", 0.0))
                 we = float(w.get("end", ws))
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 continue
             if ws <= t_seconds <= we:
                 active_w_idx = w_idx

@@ -89,6 +89,23 @@ def _make_viewer(segments):
     return v
 
 
+def test_oversized_integer_clocks_do_not_break_rows_or_karaoke():
+    from unittest.mock import Mock
+
+    huge = 10**400
+    viewer = _make_viewer([{"start": huge, "end": 3, "text": "one two", "words": [
+        {"word": "one", "start": huge, "end": 1},
+        {"word": "two", "start": 1, "end": 3},
+    ]}])
+    viewer._populate_listbox()
+    assert viewer.tree.rows[0]["values"][0] == "00:00:00"
+    viewer._active_segment_idx = 0
+    viewer._active_word_idx = None
+    viewer._words_lbl = Mock()
+    viewer._update_karaoke(2)
+    assert viewer._active_word_idx == 1
+
+
 def test_populate_listbox_survives_non_numeric_timestamps():
     """A list-of-dicts whose start/end are non-numeric strings must
     populate without raising; the offending timestamps coerce to
