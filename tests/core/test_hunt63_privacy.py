@@ -45,6 +45,9 @@ def test_old_disabled_identity_is_retired_on_first_opt_in(tmp_path, monkeypatch)
 
 
 def test_stale_window_save_after_profile_damage_keeps_privacy_closed(tmp_path, monkeypatch):
+    from core import offline
+
+    monkeypatch.setattr(offline, "_override", False)
     def switches():
         current = config.load_config(fetch_online=False)
         return current["work_offline"], current["telemetry_opt_in"], current["update_check_enabled"]
@@ -66,6 +69,31 @@ def test_stale_window_save_after_profile_damage_keeps_privacy_closed(tmp_path, m
     stale["hotwords"] = "meeting"
     config.save_config(stale)
     assert switches() == (True, False, False)
+    assert offline.is_offline()
+    assert stale["work_offline"] and not stale["telemetry_opt_in"] and not stale["update_check_enabled"]
+    stale["work_offline"] = False
+    config.save_config(stale)
+    assert switches() == (False, False, False)
+
+
+def test_copy_save_adopts_stricter_switches_and_forgets_disabled_id(tmp_path, monkeypatch):
+    from core import offline
+
+    monkeypatch.setattr(offline, "_override", False)
+    monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path))
+    initial = config.load_config(fetch_online=False)
+    initial["install_id"] = "12345678-abcd-4000-8000-000000000001"
+    config.save_config(initial)
+    candidate = initial.copy()
+    other = config.load_config(fetch_online=False)
+    other.update(work_offline=True, telemetry_opt_in=False)
+    config.save_config(other)
+    candidate["theme"] = "light"
+    config.save_config(candidate)
+    assert offline.is_offline() and candidate["work_offline"]
+    assert not candidate["telemetry_opt_in"] and not candidate["install_id"]
+    assert candidate._config_baseline["work_offline"]
+    assert not candidate._config_baseline["telemetry_opt_in"]
 
 
 def test_recovered_switches_follow_edits_and_preserve_other_windows_choices(tmp_path, monkeypatch):

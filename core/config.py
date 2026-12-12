@@ -2923,6 +2923,19 @@ def save_config(config: dict[str, Any]) -> None:
                     _back_up_config(path)
             _write_disk_dict(path, to_persist)
         if isinstance(config, LoadedConfig):
+            # An unrelated save can discover that another window closed
+            # a switch. Adopt only tighter choices, never a concurrent
+            # relaxation. Carry them into the next merge baseline too.
+            for key, closed in _PRIVACY_CLOSED.items():
+                if (baseline is not None and snapshot.get(key) is not closed
+                        and snapshot.get(key) is baseline.get(key)
+                        and config.get(key) is snapshot.get(key)
+                        and to_persist.get(key) is closed):
+                    config[key] = snapshot[key] = closed
+                    if key == offline.CONFIG_KEY:
+                        offline.restrict_desktop_override()
+                    elif key == "telemetry_opt_in" and config.get("install_id") == snapshot.get("install_id"):
+                        config["install_id"] = snapshot["install_id"] = ""
             config._config_baseline = snapshot
 
 

@@ -2513,8 +2513,12 @@ class App(tk.Tk):
                 candidate = copy.deepcopy(self.app_config)
                 candidate["telemetry_opt_in"] = True
                 save_config(candidate)
-                self.app_config["telemetry_opt_in"] = True
+                self.app_config["telemetry_opt_in"] = candidate["telemetry_opt_in"]
                 if isinstance(self.app_config, LoadedConfig) and isinstance(candidate, LoadedConfig):
+                    if candidate.get("work_offline") is True:
+                        self.app_config["work_offline"] = True
+                    if candidate.get("update_check_enabled") is False:
+                        self.app_config["update_check_enabled"] = False
                     self.app_config._config_baseline = candidate._config_baseline
             else:
                 self.app_config["telemetry_opt_in"] = False
@@ -7834,6 +7838,18 @@ class App(tk.Tk):
 
     def refresh(self) -> None:
         from app.widgets.tabs import fit_tree_cell, queue_language_cell, task_status_label
+
+        # An unrelated save, including one on a worker thread, can discover
+        # stricter preferences. Refresh their controls on the Tk thread.
+        prefs = _inst_attr(self, "app_config")
+        if isinstance(prefs, LoadedConfig):
+            offline_var = _inst_attr(self, "work_offline_var")
+            stats_var = _inst_attr(self, "telemetry_opt_in_var")
+            if offline_var is not None and prefs.get("work_offline") is True and not offline_var.get():
+                self._sync_offline_menu()
+            if stats_var is not None and prefs.get("telemetry_opt_in") is False and stats_var.get():
+                self._sync_telemetry_menu()
+                self._refresh_network_log_window()
 
         # Snapshot the SELECTED tasks (by identity) before we tear the tree
         # down: refresh() runs every 500ms via loop(), and a plain
