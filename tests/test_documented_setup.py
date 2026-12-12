@@ -27,6 +27,11 @@ def test_manual_model_install_reaches_the_fresh_install_download_check(tmp_path,
     example = re.search(r"""snapshot_download\(['"]([^'"]+)['"],\s*local_dir=r?['"]([^'"]+)['"]""", guide)
     assert example, "Check the manual model installation example"
     repo, directory = example.groups()
+    assert directory.startswith("$env:LOCALAPPDATA\\")
+    existing = guide.split("### Use an existing Whisper model from elsewhere", 1)[1].split("###", 1)[0]
+    assert "select the matching model" in existing
+    assert "models--Systran--faster-whisper-large-v3-turbo" in existing
+    assert "network share is unavailable" in existing
     target = hub.default_hub_folder() / PureWindowsPath(directory).name
     target.mkdir(parents=True)
     # The initial presence check needs only a nonempty weight file.

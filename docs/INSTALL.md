@@ -232,12 +232,12 @@ PyInstaller-built binaries are sometimes flagged as tampered by antivirus engine
 
 Retry the model download in the app. If it still fails, install the selected model manually.
 For a fresh Windows installation with Quick start skipped, use **Large v3 Turbo** (about 1.6 GB).
-Replace `YOUR_USER` with your Windows user name. If you chose a different model hub, put the
+PowerShell fills in your local application data folder. If you chose a different model hub, put the
 final `models--` folder directly inside that hub.
 
 ```powershell
 python -m pip install huggingface_hub
-python -c "from huggingface_hub import snapshot_download; snapshot_download('mobiuslabsgmbh/faster-whisper-large-v3-turbo', local_dir=r'C:\Users\YOUR_USER\AppData\Local\WhisperTranscriberSuite\Cache\models\models--Systran--faster-whisper-large-v3-turbo')"
+python -c "from huggingface_hub import snapshot_download; snapshot_download('mobiuslabsgmbh/faster-whisper-large-v3-turbo', local_dir=r'$env:LOCALAPPDATA\WhisperTranscriberSuite\Cache\models\models--Systran--faster-whisper-large-v3-turbo')"
 ```
 
 The Turbo folder name uses `Systran` even though the download comes from `mobiuslabsgmbh`.
@@ -265,19 +265,19 @@ This needs **Python**, installable from https://python.org (tick "Add to PATH" d
 
 ### Use an existing Whisper model from elsewhere
 
-If you've already downloaded the model on another machine or want to
-keep it on a network share / portable drive, edit the **`model_path`**
-key in:
+In Advanced, select the matching model and set the model folder to the parent of
+`models--Systran--faster-whisper-large-v3-turbo` for Turbo or
+`models--Systran--faster-whisper-large-v3` for Large v3. If your weights use a
+different folder layout, close the app and edit **`model_path`** in
 
 ```
 %LOCALAPPDATA%\WhisperTranscriberSuite\config.json
 ```
 
-Set it to the absolute path of the
-`models--Systran--faster-whisper-large-v3` folder (the folder that
-contains `model.bin`, `config.json`, `tokenizer.json`, …). Restart the
-app. If the path is missing or its drive isn't mounted at launch, the
-app silently falls back to the cache and re-downloads on demand.
+Set it to the absolute path of the folder containing the selected model's
+`model.bin`, `config.json` and `tokenizer.json`. Restart the app.
+If the folder or network share is unavailable, reconnect it or correct the path.
+An explicit path can take precedence over a working copy in the cache.
 
 ### Where the configuration file lives
 
