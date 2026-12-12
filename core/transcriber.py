@@ -2259,6 +2259,12 @@ def _write_outputs_impl(
             logger.warning("Automatic chapter timing could not be represented; recovery data: %s", kept)
             chapters = []
     want_sidecar = bool(chapters)
+    json_name = dict(planned).get("json")
+    if want_sidecar and json_name is None:
+        json_name = _render_filename_template(
+            template, base=base, ext="json", lang=lang, speaker_count=speaker_count,
+            date=export_date,
+        )
     # Hold private claims until the whole set is finished. Public paths are
     # never used for cleanup, even when another format forces an index retry.
     claimed: dict[str, str] = {}
@@ -2310,11 +2316,11 @@ def _write_outputs_impl(
         while True:
             candidates = [_final_path(f, p, index) for f, p in indexed_planned]
             sidecar_path = ""
-            if want_sidecar:
-                sidecar_path = _indexed_sidecar_path(
-                    base, index, template=template, lang=lang,
-                    speaker_count=speaker_count, date=export_date,
-                )
+            if want_sidecar and json_name is not None:
+                # Match the viewer: only the final suffix changes, even
+                # when {ext} also appears in a directory or file stem.
+                json_path = _final_path("json", json_name, index)
+                sidecar_path = os.path.splitext(json_path)[0] + ".chapters.json"
                 candidates.append(sidecar_path)
             taken = False
             for cand in candidates:
@@ -3006,50 +3012,10 @@ def _maybe_get_llm_runner() -> Any | None:
         return None
 
 
-def _indexed_sidecar_path(
-    base: str,
-    index: int,
-    *,
-    template: str = "{base}.{ext}",
-    lang: str = "",
-    speaker_count: int = 0,
-    date: str | None = None,
-) -> str:
-    """Path for a ``<base>.chapters.json`` sidecar at the shared index.
-
-    Built by appending ``" (N)"`` to the base — NOT by feeding the full
-    ``<base>.chapters.json`` name through :func:`_indexed_path`, which
-    splits on the last dot and would produce ``.chapters (1).json``
-    instead of ``(1).chapters.json``. ``index <= 0`` is the first,
-    unsuffixed write.
-
-    The sidecar is rendered through the same ``output_filename_template``
-    as the transcript outputs (with ``ext="chapters.json"``) so it lands
-    next to the templated JSON. The transcript viewer derives the sidecar
-    path from the JSON it opened, so without this a ```{lang}```` /
-    ``{speaker_count}`` template wrote the chapters to the raw
-    ``<base>.chapters.json`` while the viewer looked for
-    ``<base>.{lang}.chapters.json`` — and found nothing.
-    """
-    rendered = _render_filename_template(
-        template, base=base, ext="chapters.json", lang=lang,
-        speaker_count=speaker_count, date=date,
-    )
-    stem = (
-        rendered[: -len(".chapters.json")]
-        if rendered.endswith(".chapters.json") else rendered
-    )
-    suffix = f" ({index})" if index > 0 else ""
-    return f"{stem}{suffix}.chapters.json"
-
-
 def _write_chapter_sidecar(path: str, chapters: list[dict[str, Any]]) -> str | None:
     """Write the auto-chapter sidecar atomically. Returns *path* or None.
 
-    *path* is the full target (``<base>.chapters.json`` or the shared
-    index's ``<base> (N).chapters.json`` — see
-    :func:`_indexed_sidecar_path`) so the sidecar can travel with the
-    transcript outputs' collision index.
+    *path* is the full target derived from the indexed JSON path.
     """
     if not chapters:
         return None

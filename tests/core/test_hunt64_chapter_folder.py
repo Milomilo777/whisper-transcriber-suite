@@ -22,3 +22,4 @@ def test_format_folders_keep_chapters_with_the_json_export(tmp_path):
     sidecar = Path(TranscriptViewer._chapters_path(viewer))
     assert {Path(path) for path in written} == {transcript, sidecar}
     assert sidecar.is_file()
+    assert not (tmp_path / "talk" / "chapters.json").exists()
