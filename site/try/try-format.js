@@ -22,7 +22,10 @@ export function cues(chunks, duration) {
       start = Math.max(0, duration - 0.2);
       const previous = out[out.length - 1];
       if (previous && previous.end > start) {
-        previous.text += ' ' + text;
+        const unspaced = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}]/u;
+        const attach = /^[\p{Pe}\p{Pf}\p{Po}'’]/u.test(text)
+          || (unspaced.test(previous.text.slice(-2)) && unspaced.test(text.slice(0, 2)));
+        previous.text += (/^\s/u.test(c.text) || !attach ? ' ' : '') + text;
         previous.end = duration;
         return;
       }

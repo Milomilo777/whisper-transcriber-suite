@@ -31,6 +31,19 @@ test('end-only words cannot rewind a preceding cue', async () => {
   assert.equal(lines[0].text, 'Almost done');
 });
 
+test('terminal punctuation and unspaced words retain their boundaries on export', async () => {
+  const { cues, toSrt, toVtt } = await loadSite('try/try-format.js');
+  for (const [first, tail, expected] of [
+    ['Hello', '!', 'Hello!'], ['你', '好', '你好'], ['Almost', ' done', 'Almost done'],
+    ['Last', 'word', 'Last word'], ['一', ' 二', '一 二'],
+  ]) {
+    const lines = cues([{ timestamp: [9.9, 10], text: first }, { timestamp: [10, null], text: tail }], 10);
+    assert.equal(lines.length, 1);
+    assert.equal(lines[0].end, 10);
+    for (const write of [toSrt, toVtt]) assert.ok(write(lines).trimEnd().endsWith(expected));
+  }
+});
+
 test('splitting a final cue cannot create a zero-length timestamp', async () => {
   const { cues, splitLong, toSrt, toVtt } = await loadSite('try/try-format.js');
   const text = 'a'.repeat(85);
