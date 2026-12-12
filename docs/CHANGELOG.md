@@ -20,6 +20,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Opening another window leaves command-line transcriptions running. A temporary database lock at startup no longer disables History for the session.
 - Leave active jobs alone if another window cannot check the History locks.
 - Corrected the website guides on batch settings, download transcription, default exports, network use and browser limits.
+- Updated the website guides for interrupted recordings, storage, transcript review and local assistant tools.
 
 ## [2.6.0] - 2026-12-09
 

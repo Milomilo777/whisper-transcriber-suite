@@ -138,6 +138,10 @@
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Choose a drive for models and temporary files.",
+        "See why a line is flagged.",
+        "Preview and apply line breaks in SRT, WebVTT and ASS without changing the timing.",
+        "With MCP, you can select a clip or specify two languages for a local file.",
         "Offline speech-to-text with faster-whisper, whisper.cpp or NVIDIA Parakeet",
         "14 transcript formats including SRT, VTT, DOCX and PDF",
         "Live microphone and system-audio transcription",
@@ -237,6 +241,8 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {"@type":"Question","name":"How do I find a recording after a crash?","acceptedAnswer":{"@type":"Answer","text":"Open Live to find saved text or make a copy of the audio for transcription."}},
+    {"@type":"Question","name":"What if my computer runs out of memory?","acceptedAnswer":{"@type":"Answer","text":"If offered, retry with a smaller model. Your saved text is kept."}},
     {"@type":"Question","name":"Is Whisper Transcriber Suite free?","acceptedAnswer":{"@type":"Answer","text":"Yes. The app is free under BSD-3-Clause. Download the model on first use, then transcribe offline."}},
     {"@type":"Question","name":"Does it upload my audio or video anywhere?","acceptedAnswer":{"@type":"Answer","text":"No upload by default. Cloud transcription sends audio. File → Work offline blocks online features and automatic requests."}},
     {"@type":"Question","name":"What platforms does it run on?","acceptedAnswer":{"@type":"Answer","text":"Windows, macOS and Linux. Published downloads are a Windows installer, a Windows portable ZIP, and a macOS DMG; Linux runs from source."}},
@@ -532,24 +538,64 @@
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
 <!-- i18n:en-only -->
-      <div data-release="2.5.0">
+      <div data-release="2.6.0">
+        <header class="section-head">
+          <p class="eyebrow">New in 2.6</p>
+          <h2 id="new-title">What's new in 2.6. <span class="h2-soft">From recording to final subtitles.</span></h2>
+        </header>
+        <div class="new-grid" style="margin-bottom: clamp(36px, 5vw, 64px);">
+          <article class="new-card" data-release-feature="recording-recovery">
+            <h3>Interrupted recordings</h3>
+            <p>After a crash, open <b>Live</b> and look for the date and recording length. Open the folder for saved text or save a copy of the audio to transcribe.</p>
+          </article>
+          <article class="new-card" data-release-feature="storage-drive">
+            <h3>Choose a drive for models and temporary files.</h3>
+            <p>Pick a drive in <b>Quick start</b>. To move existing files, choose <b>Advanced settings → Move files…</b> and restart if prompted.</p>
+          </article>
+          <article class="new-card" data-release-feature="flagged-lines">
+            <h3>See why a line is flagged.</h3>
+            <p>Hover over a flagged line or select it with the keyboard. F8 follows the current search results.</p>
+          </article>
+          <article class="new-card">
+            <h3>Keep recording while the screen is off</h3>
+            <p>The app asks the computer to stay awake while it works. A warning tells you if the recording may have gaps.</p>
+          </article>
+          <article class="new-card">
+            <h3>Copy the full transcript</h3>
+            <p>Choose <b>Export paragraphs → Copy full transcript</b>. The copy includes speaker names, unsaved edits and lines hidden by search.</p>
+          </article>
+          <article class="new-card">
+            <h3>Adjust subtitle line breaks</h3>
+            <p>Preview and apply line breaks in SRT, WebVTT and ASS without changing the timing. You can undo the changes.</p>
+          </article>
+          <article class="new-card">
+            <h3>Retry with a smaller model</h3>
+            <p>After a memory error, you may be offered a smaller Whisper model. Confirm to start a new run with a new output name. Your saved text is kept.</p>
+          </article>
+          <article class="new-card">
+            <h3>Resume interrupted work</h3>
+            <p>The app checks that saved progress still matches the recording. If a save conflicts with a file changed elsewhere, check the queue for a recovered transcript.</p>
+          </article>
+        </div>
+      </div>
+      <div>
         <header class="section-head">
           <p class="eyebrow">New in 2.5</p>
-          <h2 id="new-title">What's new in 2.5. <span class="h2-soft">More ways to work with your transcript.</span></h2>
+          <h2 id="previous-release-title">What's new in 2.5. <span class="h2-soft">More ways to work with your transcript.</span></h2>
           <p class="section-lede">Pick an audio track, recover sound from a damaged recording and edit or compare your transcripts. This release also adds local AI assistant access and a GPU temperature limit, with more than 60 bugs fixed.</p>
         </header>
         <div class="new-grid" style="margin-bottom: clamp(36px, 5vw, 64px);">
-          <article class="new-card" data-release-feature="audio-track">
+          <article class="new-card">
             <p class="new-tag">2.5 · All platforms</p>
             <h3>Choose an audio track</h3>
             <p>If a file has several audio tracks, choose the one you want to transcribe, such as the original language or a dubbed track.</p>
           </article>
-          <article class="new-card" data-release-feature="media-recovery">
+          <article class="new-card">
             <p class="new-tag">2.5 · All platforms</p>
             <h3>Recover audio from damaged files</h3>
             <p>Save the audio that can still be read to a temporary copy and choose whether to retry transcription with it.</p>
           </article>
-          <article class="new-card" data-release-feature="transcript-edits">
+          <article class="new-card">
             <p class="new-tag">2.5 · All platforms</p>
             <h3>Edit transcripts with undo and redo</h3>
             <p>Undo or redo changes in the transcript viewer, split a subtitle at the text you choose, or join compatible neighboring subtitles.</p>
@@ -604,12 +650,12 @@
         </article>
       </div>
 <!-- i18n:localized
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>Choose which audio track to transcribe.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>Recover readable audio from damaged files.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>Undo or redo transcript edits.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Interrupted recordings</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>Choose a drive for models and temporary files.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>See why a line is flagged.</h3></article>
 </div>
 </div>-->
       <header class="section-head sr">
@@ -829,7 +875,7 @@ Below them, what 2.2, 2.1 and 2.0 added.--></p>
           <div class="cell-copy">
             <p class="chip-label">Pause · resume · re-run</p>
             <h3>Batch queue</h3>
-            <p>Live status for every pending and running job, with full control over each row always one click away.</p>
+            <p>The app checks output folders before a batch and checks saved progress before resuming.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">done</span></div>
@@ -865,6 +911,8 @@ Below them, what 2.2, 2.1 and 2.0 added.--></p>
         </article>
       </div>
 
+      <p class="feature-more sr">The app asks your computer to stay awake during recording, transcription and downloads.</p>
+      <p class="feature-more sr">With MCP, you can select a clip or specify two languages for a local file.</p>
       <p class="feature-more sr">Plus AI tools (summaries, action items, a bilingual SRT pass), an optional offline voice-cloning tab, and a local-network mode — more in the <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
     </div>
   </section>
@@ -901,6 +949,8 @@ Below them, what 2.2, 2.1 and 2.0 added.--></p>
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Read the full architecture<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Step-by-step guides: <a href="/youtube-to-text/">YouTube video to text</a> · <a href="/video-to-srt/">video to SRT subtitles</a> · <a href="/speaker-labels/">transcripts with speaker labels</a></p>
+      <p class="muted guide-links">Quick start → Save &amp; try English sample</p>
+      <p class="muted guide-links">Advanced settings → Move files…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Windows offline transcription (English)</a></p>
     </div>
   </section>
@@ -1024,6 +1074,8 @@ python gui.py</code></pre>
         <p class="section-lede">Something else on your mind? Ask in <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>How do I find a recording after a crash?</h3><div class="faq-a"><p>Open Live to find saved text or make a copy of the audio for transcription.</p></div></article>
+        <article class="qa"><h3>What if my computer runs out of memory?</h3><div class="faq-a"><p>If offered, retry with a smaller model. Your saved text is kept.</p></div></article>
         <article class="qa"><h3>Is Whisper Transcriber Suite free?</h3><div class="faq-a"><p>Yes. The app is free under BSD-3-Clause. Download the model on first use, then transcribe offline.</p></div></article>
         <article class="qa"><h3>Does it upload my audio or video anywhere?</h3><div class="faq-a"><p>No upload by default. Cloud transcription sends audio. <b>File → Work offline</b> blocks online features and automatic requests.</p></div></article>
         <article class="qa"><h3>What platforms does it run on?</h3><div class="faq-a"><p>Windows, macOS and Linux. Published downloads are a Windows installer, a Windows portable ZIP, and a macOS DMG; Linux runs from source.</p></div></article>
@@ -1035,9 +1087,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>Can it clone a voice and make it say new text?</h3><div class="faq-a"><p>Yes, via the optional Clone Your Voice tab, using OmniVoice (Apache-2.0) entirely on your machine. Off by default; opt in at install time, and you must confirm you have permission to clone the reference voice.</p></div></article>
         <article class="qa"><h3>How is this different from calling the Whisper API directly?</h3><div class="faq-a"><p>It runs the model locally via faster-whisper by default, so there's no per-minute API cost and no audio leaves your machine — unless you explicitly opt into one of the two cloud backends.</p></div></article>
         <article class="qa"><h3>Can several people on the same network use it without installing it on every machine?</h3><div class="faq-a"><p>Yes — Web/LAN access mode turns this machine into a transcription page the other devices on the network can use.</p></div></article>
-        <article class="qa"><h3>What is new in version 2.3?</h3><div class="faq-a"><p>A globe button above the tabs switches the interface language, and Persian, Arabic and Hebrew now work on macOS too. On M-series Macs, Whisper runs on the GPU through Apple's MLX. Finished transcripts can be saved as Obsidian notes or sent to a webhook such as n8n, the built-in server guards the links it downloads and slows down wrong passwords, a download never overwrites a file with the same name, Live captions survive a crash, and Groq is one click away in <em>Advanced → AI</em>. More than 107 bugs were fixed. Version 2.2 brought Fast, Balanced or Best accuracy, models trained for one language, phone access by QR code, a right-to-left window on Windows and a <a href="/try/">page that transcribes a short file in your browser</a>. Version 2.1 added the interface in 42 languages, reliable speaker labels and safer saving; version 2.0 added the queue's speed and time left, subtitled video from a link, transcripts as one offline web page, a checkable Work offline mode and translation to English. See <a href="#whats-new">What's new in 2.3</a> and the <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">changelog</a>.</p></div></article>
+        <article class="qa"><h3>What is new in version 2.3?</h3><div class="faq-a"><p>A globe button above the tabs switches the interface language, and Persian, Arabic and Hebrew now work on macOS too. On M-series Macs, Whisper runs on the GPU through Apple's MLX. Finished transcripts can be saved as Obsidian notes or sent to a webhook such as n8n, the built-in server guards the links it downloads and slows down wrong passwords, a download never overwrites a file with the same name, Live captions survive a crash, and Groq is one click away in <em>Advanced → AI</em>. More than 107 bugs were fixed. Version 2.2 brought Fast, Balanced or Best accuracy, models trained for one language, phone access by QR code, a right-to-left window on Windows and a <a href="/try/">page that transcribes a short file in your browser</a>. Version 2.1 added the interface in 42 languages, reliable speaker labels and safer saving; version 2.0 added the queue's speed and time left, subtitled video from a link, transcripts as one offline web page, a checkable Work offline mode and translation to English. See <a href="#release-history-title">What's new in 2.3</a> and the <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">changelog</a>.</p></div></article>
         <article class="qa"><h3>Can it turn a video link into a video with subtitles?</h3><div class="faq-a"><p>Yes. On the Download Videos tab, tick <b>Make subtitled video</b>: the app downloads the video, transcribes it with Whisper and burns the subtitles in with ffmpeg, producing a file named after the video with <code>-subbed.mp4</code>. The download and the transcript are kept, and an existing <code>-subbed.mp4</code> is never replaced.</p></div></article>
-        <article class="qa"><h3>Can I keep the app off the network completely?</h3><div class="faq-a"><p><b>File → Work offline</b> blocks online features and automatic checks. Use <em>Verify offline now</em> to check. Local network sharing can stay active. When online, the app also checks settings and updates and sends usage statistics by default (Help → Usage statistics).</p></div></article>
+        <article class="qa"><h3>Can I keep the app off the network completely?</h3><div class="faq-a"><p><b>File → Work offline</b> blocks online features and automatic checks. Use <em>Verify offline now</em> to check. Local network sharing can stay active. When online, the app also checks settings and updates and sends usage statistics by default (Help → Usage statistics).</p><p>Help → Check privacy… (Network log)</p></div></article>
         <article class="qa"><h3>How do I contact the project?</h3><div class="faq-a"><p>Bugs and feature requests go to <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, questions to <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, and anything else by email (the address is shown on request in the <a href="#contact">Contact section</a>). Security reports go through GitHub's private vulnerability reporting.</p></div></article>
       </div>
     </div>

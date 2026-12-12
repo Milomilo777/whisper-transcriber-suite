@@ -12,6 +12,14 @@ Whisper Transcriber Suite runs faster-whisper, MLX Whisper (Apple silicon), whis
 
 Common questions this page answers: Is it free? Yes. The app is free under BSD-3-Clause. Download the model on first use, then transcribe offline. Does it upload recordings anywhere? No, not by default — the two cloud backends above are opt-in and stay off until enabled. What platforms does it run on? Windows, macOS and Linux, with published Windows and macOS installers and a from-source build for Linux. How is this different from calling the Whisper API directly? No per-minute cost and no audio leaves the machine, because transcription runs locally by default instead of through a paid cloud API.
 
+## Version 2.6.0
+
+The desktop app asks the computer to stay awake during recording, transcription and downloads. After a crash, check Live for saved text or audio. Choose a drive for models and temporary files in Quick start. Advanced settings → Move files… verifies the copies before switching folders.
+
+Press F8 to review flagged lines and their reasons. Copy full transcript includes speaker names, unsaved edits and lines hidden by search. Preview and apply line breaks in SRT, WebVTT and ASS without changing the timing.
+
+The app checks output folders before a batch and saved progress before resuming. A smaller-model retry after a memory error starts a new run and keeps saved text. Help → Check privacy… opens the Network log. MCP transcribe_file accepts a language pair and clip boundaries. Job status reports GPU fallback to CPU.
+
 ## Version 2.5.0
 
 Choose an audio track to transcribe, recover readable audio from damaged files, and undo or redo transcript edits. Intel Macs need macOS 12 or later. Macs with Apple silicon need macOS 14 or later.
@@ -114,6 +122,14 @@ The website, including the three guides and the in-browser page, is also publish
 Website: https://whisper-transcriber-suite.com/ · Source: https://github.com/Milomilo777/whisper-transcriber-suite
 
 ## Frequently asked questions
+
+### How do I find a recording after a crash?
+
+Open Live to find saved text or make a copy of the audio for transcription.
+
+### What if my computer runs out of memory?
+
+If offered, retry with a smaller model. Your saved text is kept.
 
 ### Is Whisper Transcriber Suite free?
 
@@ -283,12 +299,14 @@ Version 2.1 added the interface in 42 languages, reliable speaker labels and saf
    folder. Each choice shows the model, its download size and a rough time per minute of audio on your
    computer. **Skip** keeps the defaults. For Persian, Best quality picks a model trained for Persian
    (Nemotron ASR Persian).
+   You can also check free space and choose a drive for models, optional components and temporary media, then move them later with **Advanced settings → Move files…**.
 3. **Drop a file** (or paste a video link) on the Transcribe tab and press **Transcribe**. The first time, the
    speech model downloads once (about 0.5 to 3 GB, depending on the model).
 4. **Open the result:** the transcript files are written next to your file. The **Last result** card opens
    them, opens the transcript viewer, or saves a shareable web page.
 
 No file at hand? **Try it now (sample clip)** transcribes an 18-second public-domain clip that ships with the app.
+The button appears when the queue is empty and returns after the sample finishes if the queue contains only finished samples.
 
 Prefer to see it first? [Watch the step-by-step video tour](https://www.youtube.com/watch?v=pfnjrinmayA) (13 minutes, with chapters).
 
@@ -311,8 +329,8 @@ Prefer to see it first? [Watch the step-by-step video tour](https://www.youtube.
   chapters.
 - **Speaker labels** without a Hugging Face account, plus word timestamps and
   time-range clipping.
-- **Interrupted jobs resume** from their last checkpoint instead of starting
-  over (default engine).
+- **Interrupted jobs resume** from a valid checkpoint for whole files with the default
+  faster-whisper engine. A time range restarts at the beginning of the selected range.
 - **Online videos:** download from any site [yt-dlp](https://github.com/yt-dlp/yt-dlp)
   supports and transcribe when the download finishes.
 - **Link to subtitled video:** one tick turns a link into `<title>-subbed.mp4`
@@ -576,7 +594,8 @@ elsewhere can be converted too.
 ### Transcribe
 
 - A drop target with **Browse files…** and **Try it now (sample clip)**, and a **File or video link** box: a
-  link downloads first, then transcribes.
+  link downloads first, then transcribes. The sample button appears with an empty queue or just
+  finished sample runs. You can also select a finished sample in **Transcription Queue** and click **Re-run**.
 - The **Transcribe** button turns blue once a real file or link is in the box, with a line such as
   *Ready: class.flac (1:46:12, 52.3 MB)*. A file that is not audio or video gets a message instead.
 - **Language** and **Accuracy** pickers, the model line, **Check this computer**, and the language-model
@@ -596,8 +615,8 @@ elsewhere can be converted too.
 - Double-click a finished job to open its transcript. Right-click it to export to oTranscribe, burn the
   subtitles into the video, open the output folder or re-run it.
 - A failed job shows its reason when selected. A job with no speech says *no speech found*.
-- One transcription runs at a time on a CPU, two once a GPU is in use. Interrupted faster-whisper jobs resume from their last
-  checkpoint.
+- One transcription runs at a time on a CPU, two once a GPU is in use. Interrupted whole-file faster-whisper jobs can
+  resume from a valid checkpoint. A time range restarts at the beginning of the selected range.
 - If no requested transcription export can be saved, the app tries to keep a separate JSON
   in its profile's `transcript-recovery` folder, including for time-range runs. When recovery
   succeeds, the error gives its path; open that JSON in **Convert** to recreate the exports.
@@ -668,6 +687,7 @@ Open a finished transcript with **View transcript** (or **Help → Open transcri
 - **Click a segment to play the media from there**, with the spoken word highlighted as it plays (playback uses
   VLC; without it an **Open in system player** button appears).
 - **Word-confidence colours** show the words the model was unsure of.
+- Hover over a flagged line or select it with the keyboard to see why it was marked, then press **F8** for the next one.
 - **Edit** the text, **find and replace** (`Ctrl+F`; Persian spelling variants such as the half-space,
   kaf/yeh and digit styles are matched), **remove fillers** (uh, um…), **edit a timestamp** (overlaps and very
   short segments are tinted) and **rename a speaker everywhere** (right-click the speaker).
@@ -727,7 +747,9 @@ the subtitles in with ffmpeg, in one queued job. The result is `<title>-subbed.m
 
 - The download list shows one percentage for the three stages (download, transcription, burn-in).
 - It uses the Transcribe tab's settings (language, accuracy, English translation), and always writes an SRT
-  as well.
+  as well. Set the spoken language and English translation before clicking **Download**.
+  **Auto** uses the site's language when available. For English translation, choose a supported
+  multilingual Faster-Whisper model such as Large v3 (without Turbo).
 - The video is H.264 with the index at the front, so it starts playing at once on the web; the audio is copied
   when it can be, otherwise re-encoded to AAC.
 - The download and every transcript file are kept. An existing `-subbed.mp4` is never replaced; a new one
@@ -753,6 +775,8 @@ whatever the computer is playing (Windows) ([docs/LIVE.md](https://github.com/Mi
 - **Stop**, then **Save transcript…** or **Copy all**. Closing the app with unsaved text asks first, and never
   loses both the words and the audio.
 - **Keep the audio** keeps the session as a WAV file (100 to 350 MB per hour).
+- After a crash or power cut, open **Live** to find interrupted recordings, read any saved text and make a copy of the audio for transcription.
+- By default, the app asks the computer to stay awake during recording, live sessions, transcription and downloads while letting the screen turn off.
 - Live has no speaker labels and no translation, and it is not a dictation tool: text appears per utterance.
 
 ## Text to Voice and voice cloning (optional)
@@ -824,11 +848,18 @@ and engine chosen in its settings ([docs/SERVER.md](https://github.com/Milomilo7
 ### The API
 
 The same server offers a JSON job API, an **OpenAI-compatible** speech-to-text route and an **MCP** endpoint for
-AI assistants. Start it from the tab, or from the command line:
+AI assistants. Start it from the tab, or choose one of these two commands.
+For access from this computer only (no firewall prompt), run
 
 ```cmd
-python gui.py serve                       REM this computer only (no firewall prompt)
-python gui.py serve --lan --token SECRET  REM the whole local network, with a token
+python gui.py serve
+```
+
+For access over the local network, replace `mysecret` with your own password in the command
+and in the client examples below, then run
+
+```cmd
+python gui.py serve --lan --token mysecret
 ```
 
 | Route | Purpose |
@@ -881,8 +912,9 @@ The app does use the network for:
   files, deleted when you turn the statistics off), never the file's name. Turn them off under
   **Help → Usage statistics**.
 
-Audio or transcript text is sent only if you choose a cloud engine (Gemini API
-or Google Cloud Speech-to-Text) or connect a remote AI provider yourself.
+Cloud speech engines (Gemini API or Google Cloud Speech-to-Text) receive audio when you choose them.
+A remote AI provider can receive transcript text when you use it. The optional desktop finish webhook
+also sends transcript text if you select **Also send the transcript text**, even with a local engine and AI off.
 **File → Work offline** stops all of it. Every connection is listed in
 [docs/CONFIG.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CONFIG.md#network-use).
 
@@ -895,6 +927,7 @@ or Google Cloud Speech-to-Text) or connect a remote AI provider yourself.
 | Video downloads, subtitles, yt-dlp updates | when you start them | Work offline |
 | Cloud engines (audio to Google) | only if you pick one | do not pick them |
 | Remote AI provider (transcript text) | only if you set one up | keep the AI Layer off or local |
+| Desktop finish webhook (job details and output file names, plus transcript text if selected) | after a successful desktop transcription if you set a web address | clear **Advanced → App behaviour → Notify a web address** or use Work offline |
 | Report a problem (the text you write, app version and system) | when you send it | Work offline |
 
 The usage statistics never include the file's name, its folder, the audio, the transcript text, or the
@@ -1102,8 +1135,10 @@ app off the network and shows whether any connection is open.
 ### Does it upload my audio or video anywhere?
 
 No, not by default. faster-whisper, MLX Whisper, whisper.cpp and NVIDIA Parakeet all run on your computer. Audio leaves only
-if you pick one of the two optional cloud engines (Gemini API or Google Cloud Speech-to-Text), and transcript
-text only if you connect a remote AI provider yourself.
+if you pick one of the two optional cloud engines (Gemini API or Google Cloud Speech-to-Text).
+A remote AI provider can receive transcript text when you use it. The optional desktop finish webhook
+also sends transcript text if you select **Also send the transcript text**. This setting is separate
+from the server's job webhook.
 
 ### What does the app send over the network, then?
 
@@ -1193,7 +1228,8 @@ real time.
 
 ### Can it handle long recordings?
 
-Yes, recordings of several hours. Interrupted faster-whisper jobs resume from their last checkpoint instead of starting over.
+Yes, recordings of several hours. Interrupted whole-file faster-whisper runs can continue from a valid
+checkpoint. Time ranges restart at the beginning of the selected range.
 The 10-minute limit is only for the browser version.
 
 ### Is there a version that runs in the browser?

@@ -12,6 +12,14 @@ Whisper Transcriber Suite runs faster-whisper, MLX Whisper (Apple silicon), whis
 
 Common questions this page answers: Is it free? Yes. The app is free under BSD-3-Clause. Download the model on first use, then transcribe offline. Does it upload recordings anywhere? No, not by default — the two cloud backends above are opt-in and stay off until enabled. What platforms does it run on? Windows, macOS and Linux, with published Windows and macOS installers and a from-source build for Linux. How is this different from calling the Whisper API directly? No per-minute cost and no audio leaves the machine, because transcription runs locally by default instead of through a paid cloud API.
 
+## Version 2.6.0
+
+The desktop app asks the computer to stay awake during recording, transcription and downloads. After a crash, check Live for saved text or audio. Choose a drive for models and temporary files in Quick start. Advanced settings → Move files… verifies the copies before switching folders.
+
+Press F8 to review flagged lines and their reasons. Copy full transcript includes speaker names, unsaved edits and lines hidden by search. Preview and apply line breaks in SRT, WebVTT and ASS without changing the timing.
+
+The app checks output folders before a batch and saved progress before resuming. A smaller-model retry after a memory error starts a new run and keeps saved text. Help → Check privacy… opens the Network log. MCP transcribe_file accepts a language pair and clip boundaries. Job status reports GPU fallback to CPU.
+
 ## Version 2.5.0
 
 Choose an audio track to transcribe, recover readable audio from damaged files, and undo or redo transcript edits. Intel Macs need macOS 12 or later. Macs with Apple silicon need macOS 14 or later.
