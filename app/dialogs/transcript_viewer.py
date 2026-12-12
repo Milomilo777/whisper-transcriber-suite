@@ -1781,7 +1781,9 @@ class TranscriptViewer(tk.Toplevel):
         rebuilds against the new settings instead of silently keeping
         the old provider for the rest of the viewer's lifetime.
         """
-        cfg = self._app_config()
+        cfg = getattr(self, "_ai_request_config", None)
+        if cfg is None:
+            cfg = self._app_config()
         cache_key = (
             bool(cfg.get("ai_enabled", False)),
             str(cfg.get("llm_provider") or "local").strip().lower(),
@@ -1789,6 +1791,7 @@ class TranscriptViewer(tk.Toplevel):
             str(cfg.get("llm_remote_base_url") or ""),
             str(cfg.get("llm_remote_api_key") or ""),
             str(cfg.get("llm_remote_model") or ""),
+            str(cfg.get("llm_remote_max_input_tokens") or ""),
         )
         if self._llm_runner is not None and self._llm_runner_cache_key == cache_key:
             return self._llm_runner, ""
@@ -1903,7 +1906,9 @@ class TranscriptViewer(tk.Toplevel):
         ai_vsb.pack(side="left", fill="y")
 
     def _refresh_ai_status(self) -> None:
-        cfg = self._app_config()
+        cfg = getattr(self, "_ai_request_config", None)
+        if cfg is None:
+            cfg = self._app_config()
         if not cfg.get("ai_enabled", False):
             self._ai_status_var.set(_(
                 "AI Layer is off. Turn it on in Advanced Settings to use "
@@ -1919,6 +1924,11 @@ class TranscriptViewer(tk.Toplevel):
 
     def _set_ai_buttons_busy(self, busy: bool) -> None:
         self._ai_busy = busy
+        # The provider shown at launch owns the whole action, even if the
+        # settings change before the worker starts or between bilingual cues.
+        self._ai_request_config = dict(self._app_config()) if busy else None
+        if getattr(self, "_ai_status_var", None) is not None and not self._closing:
+            self._refresh_ai_status()
         self._bilingual_busy_state = None
         if busy:
             self._bilingual_worker_state = None

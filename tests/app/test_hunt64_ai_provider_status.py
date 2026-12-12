@@ -48,3 +48,24 @@ def test_saved_provider_change_reaches_open_viewer_status(tmp_path, monkeypatch)
     tv.TranscriptViewer._run_summarise(state)
     assert len(seen) == 1 and seen[0][0] == "new-model"
     assert "remote" in seen[0][1] and "new-model" in seen[0][1]
+
+
+def test_active_request_keeps_its_provider_until_finished(monkeypatch):
+    cfg = dict(ai_enabled=True, llm_provider="remote", llm_remote_model="current",
+               llm_remote_base_url="https://example.invalid/v1")
+    state = viewer()
+    state.master = SimpleNamespace(app_config=cfg)
+    state._llm_runner = state._llm_runner_cache_key = None
+    labels = []
+    state._ai_status_var = SimpleNamespace(set=labels.append)
+    state.winfo_exists = lambda: True
+    for name in ("_app_config", "_refresh_ai_status", "_get_llm_runner"):
+        setattr(state, name, getattr(tv.TranscriptViewer, name).__get__(state))
+    monkeypatch.setitem(tv._OPEN_VIEWERS, "current", state)
+    state._set_ai_buttons_busy(True)
+    cfg["llm_provider"] = "local"
+    tv.refresh_ai_status(state.master)
+    assert "remote" in labels[-1]
+    assert isinstance(state._get_llm_runner()[0], llm.RemoteLLMRunner)
+    state._set_ai_buttons_busy(False)
+    assert "local" in labels[-1]
