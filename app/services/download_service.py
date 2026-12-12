@@ -114,7 +114,7 @@ from app.domain.cookies import (
     strip_cookie_args,
     usable_cookie_value,
 )
-from app.domain.languages import subtitle_lang_patterns
+from app.domain.languages import automatic_caption_code, subtitle_lang_patterns
 from core import burn_subs, yt_dlp_update
 from core.config import save_config, parse_download_rate_limit, validate_download_rate_limit
 from core.integrations import smtv as smtv_mod
@@ -1396,8 +1396,9 @@ class DownloadService:
 
     # Helpers exposed to the App
     def resolve_subtitle_lang(self, task: "VideoDownloadTask") -> str:
-        lang = task.subtitle_lang or task.detected_language or ""
-        return lang.strip()
+        if task.subtitle_lang:
+            return task.subtitle_lang.strip()
+        return automatic_caption_code(getattr(task, "caption_langs", None) or {}, task.detected_language)
 
     def build_subtitle_command(
         self, task: "VideoDownloadTask", lang: str, *, force_no_cookies: bool = False

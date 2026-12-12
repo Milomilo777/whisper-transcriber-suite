@@ -298,6 +298,16 @@ def caption_availability_text(
     return _("Subtitles available: {languages}", languages=text)
 
 
+def automatic_caption_code(caption_langs: dict[str, str], detected: str) -> str:
+    """Use the original track's exact key when no ordinary speech-language track exists."""
+    code = (detected or "").strip()
+    original = code + _AUTO_ORIGINAL_SUFFIX
+    if code and caption_langs.get(original) == "auto":
+        if not any(lang_code_matches(code, key) for key in real_caption_langs(caption_langs)):
+            return original
+    return code
+
+
 def resolve_caption_kind(
     caption_langs: dict[str, str], lang_codes_csv: str, fallback_lang: str = "",
 ) -> str:
@@ -310,8 +320,7 @@ def resolve_caption_kind(
     string means "Automatic", so *fallback_lang* -- the format lookup's
     best-effort detected language -- is tried instead. This mirrors how
     the existing subtitle-download feature resolves "Automatic"
-    (``DownloadService.resolve_subtitle_lang``: ``task.subtitle_lang or
-    task.detected_language``), so the "use captions instead" shortcut
+    (``DownloadService.resolve_subtitle_lang``), so the "use captions instead" shortcut
     always agrees with what the checkbox+combo would have fetched.
     """
     if not caption_langs:
@@ -319,7 +328,7 @@ def resolve_caption_kind(
     caption_langs = real_caption_langs(caption_langs)
     candidates = [c.strip() for c in (lang_codes_csv or "").split(",") if c.strip()]
     if not candidates and fallback_lang:
-        candidates = [fallback_lang.strip()]
+        candidates = [automatic_caption_code(caption_langs, fallback_lang)]
     for code in candidates:
         kind = caption_langs.get(code, "")
         if kind:
