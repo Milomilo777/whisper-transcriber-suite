@@ -74,3 +74,10 @@ def test_join_rejects_stale_korean_continuation():
 ])
 def test_api_respects_explicit_spaces_and_script_switches(language, left, right, expected):
     assert openai_full_text([{"text": left}, {"text": ""}, {"text": right}], language) == expected
+
+
+def test_thai_split_preserves_an_explicit_phrase_space():
+    cue = {"text": "ไทย ดี", "language": "th", "start": 0, "end": 2}
+    pair = segment_ops.split_viewer_cue(cue, 4)
+    assert segment_ops.join_viewer_cues(*pair)["text"] == cue["text"]
+    assert segment_ops.reading_paragraphs(pair)[0].text == cue["text"]

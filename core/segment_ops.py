@@ -141,8 +141,7 @@ def merge_with_next(segments: list[dict], index: int) -> list[dict]:
     l_join = l_text.rstrip()
     r_join = r_text.lstrip()
 
-    sep = cue_separator(l_join, r_join, right.get("language") or left.get("language"),
-                        continuation=right.get("hangul_continuation"))
+    sep = cue_separator(l_join, r_join, continuation=right.get("hangul_continuation"))
     new_seg["text"] = l_join + sep + r_join
 
     if "words" in left or "words" in right:
@@ -506,7 +505,8 @@ def cue_separator(left: str, right: str, language: object = None, *, continuatio
         return ""
     if east_asian(left[-1]) and east_asian(right[0]):
         return ""
-    # A language tag alone cannot tell whether the speaker switched scripts.
+    # Only provide a language when the original edges are available. Viewer
+    # splits trim the explicit spaces that can separate Thai phrases.
     if isinstance(language, str):
         bounds = _UNSPACED_RANGES.get(language.lower().replace("_", "-").split("-", 1)[0])
         if bounds and all(bounds[0] <= ord(ch) <= bounds[1] for ch in (left[-1], right[0])):
@@ -538,7 +538,7 @@ def reading_paragraphs(segments: list[dict]) -> list[ReadingParagraph]:
         cue_end = max(cue_start, coerce_seconds(cue.get("end"), cue_start))
         cue_speaker = normalize_text(cue.get("speaker"))
         for index, chunk in enumerate(_reading_chunks(normalize_text(unwrapped_text(cue)))):
-            sep = cue_separator(text, chunk, cue.get("language"),
+            sep = cue_separator(text, chunk,
                                 continuation=cue.get("hangul_continuation") if index == 0 else None)
             combined = text + sep + chunk
             if text and (cue_speaker != speaker or cue_start - last_end > 2.0
