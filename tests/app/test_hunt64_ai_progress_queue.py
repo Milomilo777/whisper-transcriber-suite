@@ -60,3 +60,35 @@ def test_bilingual_completion_survives_a_full_progress_queue(tmp_path, monkeypat
     for callback in list(timers):
         callback()
     assert not state._ai_busy and len(warnings) == 1
+
+
+@pytest.mark.parametrize("dispatch", ["dropped", "timer-first", "queue-first"])
+@pytest.mark.parametrize("success", [True, False])
+def test_ai_action_delivery_is_once_even_when_the_queue_is_busy(
+    tmp_path, monkeypatch, dispatch, success,
+):
+    state = viewer()
+    posted, timers, workers = [], [], []
+    state.after = lambda delay, callback: timers.append(callback)
+    state._post_to_main = posted.append if dispatch != "dropped" else lambda callback: None
+    monkeypatch.setattr(config, "user_data_dir", lambda: tmp_path)
+    monkeypatch.setattr(_threads, "safe_thread", lambda target, **kw: workers.append(target))
+
+    def answer(runner):
+        if not success:
+            raise RuntimeError("provider unavailable")
+        return "saved answer"
+
+    tv.TranscriptViewer._run_ai_task(state, "Ask", answer)
+    timers.pop(0)()  # The provider is still working.
+    assert state._ai_busy
+    workers.pop()()
+    if dispatch == "queue-first":
+        posted.pop()()
+    timers.pop(0)()
+    for callback in posted:
+        callback()
+    assert state.statuses == [True, False]
+    assert state._ai_request_config is None
+    assert ("saved answer" if success else "provider unavailable") in state.results[-1][0]
+    assert len(list(tmp_path.rglob("*.txt"))) == int(success)
