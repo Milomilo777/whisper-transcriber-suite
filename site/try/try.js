@@ -125,13 +125,14 @@ function languageNote() {
 
 // Large needs WebGPU: without it the option stays visible but cannot be picked, and says why.
 async function checkLarge() {
+  largeRadio.disabled = true;
+  if (largeRadio.checked) document.querySelector('input[name="model"][value="small"]').checked = true;
   let ok = false;
   try {
     ok = Boolean(navigator.gpu && await navigator.gpu.requestAdapter());
   } catch (e) { /* no adapter */ }
   largeRadio.disabled = !ok;
   show(largeNote, !ok);
-  if (!ok && largeRadio.checked) document.querySelector('input[name="model"][value="small"]').checked = true;
 }
 
 async function removeModels() {

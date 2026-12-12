@@ -42,6 +42,7 @@ export function recording(name, seconds, sample, decodedSeconds = seconds) {
 }
 
 export async function demo({
+  requestAdapter = async () => ({}),
   cache = { keys: async () => [] }, wakeLock, workerFailure, clipboard,
   language = 'en', strings = {}, staticNote = language === 'en',
 } = {}) {
@@ -101,7 +102,7 @@ export async function demo({
       return element;
     },
   };
-  const navigator = { language: 'en', gpu: { requestAdapter: async () => ({}) } };
+  const navigator = { language: 'en', gpu: { requestAdapter } };
   if (wakeLock) navigator.wakeLock = wakeLock;
   if (clipboard) navigator.clipboard = clipboard;
   const window = { Worker, AudioContext, matchMedia: () => ({ matches: false }) };

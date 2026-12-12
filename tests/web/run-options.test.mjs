@@ -2,6 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { demo, recording } from './demo.mjs';
 
+test('Large stays unavailable until a GPU adapter is granted', async () => {
+  for (const adapter of [null, {}]) {
+    const pending = Promise.withResolvers();
+    const page = await demo({ requestAdapter: () => pending.promise });
+    assert.equal(page.large.disabled, true);
+    assert.equal(page.small.checked, true);
+    pending.resolve(adapter);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(page.large.disabled, !adapter);
+  }
+});
+
 test('Transcribe binds the language and model before reading audio', async () => {
   const page = await demo();
   const file = recording('interview.wav', 10, 0.25);
