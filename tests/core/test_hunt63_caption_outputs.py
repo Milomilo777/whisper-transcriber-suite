@@ -47,3 +47,15 @@ def test_caption_shortcut_reserves_both_text_formats(monkeypatch, tmp_path):
     for stem in ("Talk.en", "Talk.en.express_scribe"):
         assert (tmp_path / f"{stem}.txt").read_text(encoding="utf-8") == "Edited"
         assert "Speech" in (tmp_path / f"{stem} (1).txt").read_text(encoding="utf-8")
+
+
+def test_cancel_does_not_remove_replaced_subtitles(tmp_path):
+    task = VideoDownloadTask("url", str(tmp_path), "Captions", {})
+    path = tmp_path / "Talk.en.vtt"
+    path.write_bytes(b"original")
+    task.subtitle_files[str(path)] = path.stat()
+    replacement = tmp_path / "corrected.vtt"
+    replacement.write_bytes(b"restored")
+    replacement.replace(path)
+    DownloadService._remove_owned_subtitles(task, [str(path)])
+    assert path.read_bytes() == b"restored"

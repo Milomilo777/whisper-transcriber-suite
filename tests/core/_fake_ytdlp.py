@@ -30,6 +30,22 @@ import time
 import urllib.parse
 
 
+def stage_captions(command, lines):
+    """Make simulated subtitle writes respect the requested output directory."""
+    from pathlib import Path
+
+    folder = Path(command[command.index("-o") + 1]).parent
+    for line in lines:
+        prefix, marker, name = line.partition("Writing video subtitles to: ")
+        if marker:
+            source = Path(name)
+            target = folder / source.name
+            if source.exists():
+                source.rename(target)
+            line = prefix + marker + str(target)
+        yield line
+
+
 def _fill(template: str, title: str, ext: str) -> str:
     """Expand ``%(title)s`` / ``%(title).<N>B`` (N UTF-8 bytes, as yt-dlp cuts it) and ``%(ext)s``."""
     def cut(m: re.Match) -> str:

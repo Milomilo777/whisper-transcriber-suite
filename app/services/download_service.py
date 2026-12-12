@@ -2645,6 +2645,20 @@ class DownloadService:
         except TimeoutError as e:
             raise RuntimeError("SMTV CDN read timeout") from e
 
+    @staticmethod
+    def _remove_owned_subtitles(task: "VideoDownloadTask", paths: list[str]) -> None:
+        for path in paths:
+            owned = task.subtitle_files.pop(path, None)
+            if owned is None:
+                continue
+            try:
+                now = os.stat(path, follow_symlinks=False)
+                if (os.path.samestat(owned, now) and owned.st_size == now.st_size
+                        and owned.st_mtime_ns == now.st_mtime_ns):
+                    os.unlink(path)
+            except OSError as error:
+                logger.debug("Could not remove cancelled subtitle %s: %s", path, error)
+
     def _run_subtitle_process(
         self, task: "VideoDownloadTask", sub_lang: str, *, force_no_cookies: bool = False,
         run_generation: int | None = None,
@@ -2658,8 +2672,37 @@ class DownloadService:
         """
         if _stop_requested(task, run_generation):
             return [], False, 0, ""
+        from core.convert import _publish_staged_output
+
+        # The downloader may delete a previous subtitle even with overwrite
+        # disabled. Give each attempt a new directory on the destination volume.
         command = self.build_subtitle_command(task, sub_lang, force_no_cookies=force_no_cookies)
-        return self._collect_subtitles(task, command, run_generation)
+        index = command.index("-o") + 1
+        with tempfile.TemporaryDirectory(dir=os.path.abspath(task.folder), prefix=".subs-",
+                                         ignore_cleanup_errors=True) as stage:
+            command[index] = os.path.join(stage, os.path.basename(command[index]))
+            files, warning, rc, error = self._collect_subtitles(task, command, run_generation)
+            published: list[str] = []
+            if rc or _stop_requested(task, run_generation):
+                return [], warning, rc, error
+            try:
+                for path in dict.fromkeys(files):
+                    # A log line alone cannot confer ownership of a public file.
+                    if (download_guard.norm(os.path.dirname(path)) != download_guard.norm(stage)
+                            or os.path.islink(path) or not _is_nonempty_file(path)):
+                        continue
+                    target = os.path.join(task.folder, os.path.basename(path))
+                    original = os.stat(path, follow_symlinks=False)
+                    saved = _publish_staged_output(path, target)
+                    task.subtitle_files[saved] = original
+                    published.append(saved)
+                    if _stop_requested(task, run_generation):
+                        self._remove_owned_subtitles(task, published)
+                        return [], warning, rc, error
+            except Exception:
+                self._remove_owned_subtitles(task, published)
+                raise
+            return published, warning, rc, error
 
     def _collect_subtitles(
         self, task: "VideoDownloadTask", command: list[str], run_generation: int | None,
@@ -2807,15 +2850,7 @@ class DownloadService:
             # a caption file with this name may already be that run's.
             return False
         if task.cancelled:
-            for partial in wrote_files:
-                try:
-                    if os.path.isfile(partial):
-                        os.unlink(partial)
-                        app.download_events.put(("log", task, f"Removed partial subtitle file: {partial}"))
-                except OSError as e:
-                    app.download_events.put(
-                        ("log", task, f"Could not remove partial subtitle file {partial}: {e}")
-                    )
+            self._remove_owned_subtitles(task, wrote_files)
             app.download_events.put(("subtitle_status", task, pgettext("subtitles", "cancelled")))
             self._post_terminal("done", task, "cancelled", run_generation)
             return True
@@ -2912,12 +2947,7 @@ class DownloadService:
             return
 
         if task.cancelled:
-            for partial in wrote_files:
-                try:
-                    if os.path.isfile(partial):
-                        os.unlink(partial)
-                except OSError:
-                    pass
+            self._remove_owned_subtitles(task, wrote_files)
             app.download_events.put(("subtitle_status", task, pgettext("subtitles", "cancelled")))
             self._post_terminal("done", task, "cancelled", run_generation)
             return
@@ -3029,12 +3059,7 @@ class DownloadService:
         ):
             return
         if task.cancelled:
-            for partial in wrote_files:
-                try:
-                    if os.path.isfile(partial):
-                        os.unlink(partial)
-                except OSError:
-                    pass
+            self._remove_owned_subtitles(task, wrote_files)
             app.download_events.put(("subtitle_status", task, pgettext("subtitles", "cancelled")))
             self._post_terminal("done", task, "cancelled", run_generation)
             return

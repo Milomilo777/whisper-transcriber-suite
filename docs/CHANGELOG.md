@@ -189,6 +189,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
   an OpenAI-style request a 500 with the result on disk. A job folder Windows could not delete (a file still being
   read) is now cleared at a later start instead of staying for ever.
 - Save new caption transcripts under free names so corrected copies survive a repeat download.
+- Keep edited subtitle files when fetching another copy of the same captions.
 
 ## [2.5.1] - 2026-12-07
 

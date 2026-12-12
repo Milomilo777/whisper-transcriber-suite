@@ -22,6 +22,7 @@ import sys
 import types
 from queue import Queue
 
+from tests.core._fake_ytdlp import stage_captions
 from app.domain.tasks import VideoDownloadTask
 from app.services.download_service import DownloadService, _is_cookie_extraction_error
 
@@ -135,6 +136,8 @@ def _fake_popen_factory(monkeypatch, responses: list[tuple[list[str], int]]):
             return _NoPlan()
         calls.append(command)
         lines, rc = remaining.pop(0)
+        if "--skip-download" in command:
+            lines = list(stage_captions(command, lines))
         return _FakeProcess(lines, rc)
 
     monkeypatch.setattr("app.services.download_service.subprocess.Popen", _popen)

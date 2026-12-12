@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import os
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -94,6 +95,8 @@ class VideoDownloadTask:
         # the merge target). A cancel removes their leftovers (.part, .ytdl,
         # unmerged streams); a pause keeps them so a resume can continue.
         self.partial_paths: list[str] = []
+        # Only unchanged files published by this run can be removed on cancel.
+        self.subtitle_files: dict[str, os.stat_result] = {}
         # Format ids yt-dlp announced ("Downloading 1 format(s): 137+140"): only "name.f137.ext"
         # and "name.f140.ext" are streams of a merge (download_service.partial_download_files).
         self.stream_format_ids: set[str] = set()
