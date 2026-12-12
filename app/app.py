@@ -5298,7 +5298,11 @@ class App(tk.Tk):
         # the optional install is pending, and shutdown may finish in a dialog.
         if _inst_attr(self, "_closing", False) or _inst_attr(self, "_alignment_offer_active", False):
             return False
-        if not self._model_bytes_present():
+        # Independent engines load their own weights or call a cloud service.
+        from core.backends.availability import normalise_engine
+
+        engine = normalise_engine(self.app_config.get("transcribe_backend"))
+        if engine in ("faster_whisper", "mlx_whisper") and not self._model_bytes_present():
             if self.model_setup_running:
                 self.log("Model download already in progress — please wait.")
                 return False
