@@ -27,6 +27,7 @@ Pure Python, no heavy imports: the app imports it in the Tk process.
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import logging
 import math
@@ -37,6 +38,43 @@ from urllib.parse import urlsplit
 from .config import DEFAULT_CONFIG, _PROJECT_KEY_RANGES, effective_word_timestamps, load_config
 
 logger = logging.getLogger(__name__)
+
+SELECTION_ENV = "WTS_DESKTOP_MODEL_SELECTION"
+
+
+def model_selection(cfg: Mapping[str, Any]) -> str:
+    """Identify the displayed loader without sending profile data over the pipe."""
+    from . import hub
+    from .backends.availability import normalise_engine
+
+    engine = normalise_engine(cfg.get("transcribe_backend"))
+    if engine in ("cloud_stt", "google_cloud_stt", "nvidia_asr"):
+        key = {"cloud_stt": "cloud_stt_model", "google_cloud_stt": "gcloud_stt_model",
+               "nvidia_asr": "nvidia_asr_model_id"}[engine]
+        name = str(cfg.get(key) or DEFAULT_CONFIG.get(key) or "")
+        folder = ""
+    else:
+        model = cfg.get("model")
+        name = str((model.get("name") if isinstance(model, dict) else None)
+                   or cfg.get("whisper_model") or "")
+        folder = str(cfg.get("hub_folder") or hub.default_hub_folder())
+        if engine == "faster_whisper":
+            try:
+                folder = str(cfg.get("model_path") or hub.model_folder_for(folder, name or "whisper-model"))
+            except ValueError:
+                folder = ""
+        elif engine == "whisper_cpp":
+            name = ""
+        folder = os.path.normcase(os.path.abspath(folder)) if folder else ""
+    return hashlib.sha256(json.dumps([engine, name, folder]).encode("ascii")).hexdigest()
+
+
+def require_model_selection(expected: object, cfg: Mapping[str, Any]) -> None:
+    """An older parent or a non-desktop caller may omit the selection."""
+    if expected is not None and expected != model_selection(cfg):
+        raise RuntimeError("The transcription engine or model changed in another window. "
+                           "Reopen the app and check the selection before continuing.")
+
 
 PER_TASK_KEYS: tuple[str, ...] = (
     # Voice-activity detection and decode guards.

@@ -1289,6 +1289,7 @@ class TranscriptionService:
 
         env = transcription_worker_env()
         env["WHISPER_WORKER_TOKEN"] = worker["token"]
+        env[task_settings.SELECTION_ENV] = task_settings.model_selection(getattr(app, "app_config", {}) or {})
         from tempfile import TemporaryDirectory
 
         from core import worker_exit
@@ -3094,6 +3095,7 @@ class TranscriptionService:
             # now and keeps it (a later resume reuses it).
             task_settings.stamp(t, self.app.app_config)
             command = transcribe_command(t)
+            command["model_selection"] = task_settings.model_selection(self.app.app_config)
             try:
                 self._dispatch_command_async(worker, t, command)
             except Exception as exc:

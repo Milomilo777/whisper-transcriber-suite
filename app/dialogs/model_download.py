@@ -287,7 +287,10 @@ class ModelDownloadDialog(tk.Toplevel):
             self.cancel_btn.configure(state="normal")
         except tk.TclError:
             pass
+        from core import task_settings
         from core._threads import safe_thread
+        cfg = getattr(getattr(self, "master", None), "app_config", None)
+        self._selection = task_settings.model_selection(cfg) if isinstance(cfg, dict) else None
         safe_thread(self._worker, name="model-download-dialog")
 
     def _worker(self) -> None:
@@ -298,7 +301,10 @@ class ModelDownloadDialog(tk.Toplevel):
             self.events.put(("progress", payload))
 
         try:
-            ensure_model(load_config(), status, progress, self.cancel_event)
+            from core import task_settings
+            cfg = load_config()
+            task_settings.require_model_selection(getattr(self, "_selection", None), cfg)
+            ensure_model(cfg, status, progress, self.cancel_event)
             self.success = True
         except DownloadCancelled:
             self.success = False

@@ -1280,6 +1280,7 @@ def _main() -> int:
         from . import transcriber as _transcriber
         from .live_model import prepare_worker_model
 
+        task_settings.require_model_selection(os.environ.get(task_settings.SELECTION_ENV), _transcriber.config)
         live_slug = prepare_worker_model(_transcriber.config)
         if live_slug:
             logger.info("Live worker using model %s", live_slug)
@@ -1559,6 +1560,7 @@ def _main() -> int:
             try:
                 # No idle sleep mid-job: see core/keep_awake.py.
                 with keep_awake():
+                    task_settings.require_model_selection(command.get("model_selection"), _transcriber.config)
                     if "source_identity" in command:
                         from .task import source_unchanged
 
