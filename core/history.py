@@ -28,7 +28,9 @@ from urllib.parse import quote
 from urllib.request import pathname2url
 
 from .config import user_data_dir
-from .paths import is_other_form, names_alias_unicode_forms, path_key, same_file, unique_other_form_key
+from .paths import (
+    is_other_form, names_alias_unicode_forms, path_key, same_existing_file, same_file, unique_other_form_key,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -304,6 +306,33 @@ def _is_corruption_error(exc: sqlite3.Error) -> bool:
         or "file is not a database" in message
         or "malformed database schema" in message
     )
+
+
+def _comparison_key(key: str) -> str:
+    # Reserve a separate namespace for new Windows keys. A legacy
+    # lowercased key may already occupy the slot for a different file.
+    return "win:" + key if sys.platform == "win32" else key
+
+
+def _comparison_rows(conn: sqlite3.Connection, key: str) -> list[sqlite3.Row]:
+    """Indexed candidates, including older Windows keys. Check the paths before use."""
+    keys = _comparison_key(key), key.lower() if sys.platform == "win32" else key
+    return conn.execute(
+        "SELECT * FROM transcript_comparisons WHERE original_key IN (?, ?) OR result_key IN (?, ?) "
+        "ORDER BY (result_key IN (?, ?)) DESC, id DESC", keys * 3,
+    ).fetchall()
+
+
+def _matches_transcript(path: str, stored: str, *, other_form: bool = False) -> bool:
+    key, candidate = path_key(path), path_key(stored)
+    if key != candidate and not (other_form and is_other_form(key, candidate)):
+        return False
+    try:
+        return same_existing_file(path, stored)
+    except FileNotFoundError:
+        return True  # Keep the unique spelling fallback for offline files.
+    except OSError:
+        return False
 
 
 class HistoryDB:
@@ -870,16 +899,22 @@ class HistoryDB:
     def _relocate_comparisons(conn: sqlite3.Connection, destinations: dict[str, str]) -> None:
         by_id: dict[int, sqlite3.Row] = {}
         for key in destinations:
-            for row in conn.execute(
-                "SELECT * FROM transcript_comparisons WHERE original_key = ? OR result_key = ?", (key, key),
-            ):
+            for row in _comparison_rows(conn, key):
                 by_id[row["id"]] = row
         for row in by_id.values():
-            original = destinations.get(row["original_key"], str(row["original_path"]))
-            result = destinations.get(row["result_key"], str(row["result_path"]))
+            original = destinations.get(path_key(row["original_path"]), str(row["original_path"]))
+            result = destinations.get(path_key(row["result_path"]), str(row["result_path"]))
+            if (original, result) == (row["original_path"], row["result_path"]):
+                continue
             original_key, result_key = path_key(original), path_key(result)
             if original_key == result_key:
                 raise ValueError("Relocation would combine two transcript versions")
+            if sys.platform == "win32" and not row["original_key"].startswith("win:"):
+                # An older client may have saved its own preference for
+                # the same pair. Keep both rows in their original namespaces.
+                original_key, result_key = original_key.lower(), result_key.lower()
+            else:
+                original_key, result_key = _comparison_key(original_key), _comparison_key(result_key)
             preferred = row["preferred_path"]
             if preferred is not None:
                 preferred = destinations.get(path_key(preferred), preferred)
@@ -996,10 +1031,13 @@ class HistoryDB:
         if original_key == result_key:
             raise ValueError("A comparison requires two distinct paths")
         with self._txn() as conn:
+            if sys.platform == "win32" and self._comparison_for_pair(conn, original, result) is not None:
+                return
             conn.execute(
                 "INSERT INTO transcript_comparisons (original_key, result_key, original_path, result_path) "
                 "VALUES (?, ?, ?, ?) ON CONFLICT (original_key, result_key) DO NOTHING",
-                (original_key, result_key, os.path.abspath(original), os.path.abspath(result)),
+                (_comparison_key(original_key), _comparison_key(result_key),
+                 os.path.abspath(original), os.path.abspath(result)),
             )
 
     def transcript_comparison_for(self, path: str) -> tuple[str, str, str | None] | None:
@@ -1009,49 +1047,54 @@ class HistoryDB:
         :func:`core.paths.unique_other_form_key`. Only a miss tries it, and only one candidate counts.
         """
         key = path_key(path)
-        query = ("SELECT original_path, result_path, preferred_path FROM transcript_comparisons "
-                 "WHERE original_key = ? OR result_key = ? ORDER BY (result_key = ?) DESC, id DESC LIMIT 1")
         with self._write_lock:
-            row = self._conn.execute(query, (key, key, key)).fetchone()
-            if row is None and names_alias_unicode_forms():
+            for row in _comparison_rows(self._conn, key):
+                if any(_matches_transcript(path, row[side + "_path"]) for side in ("result", "original")):
+                    return row["original_path"], row["result_path"], row["preferred_path"]
+            if names_alias_unicode_forms():
                 stored = self._conn.execute(
                     "SELECT original_key FROM transcript_comparisons "
                     "UNION SELECT result_key FROM transcript_comparisons",
                 ).fetchall()
                 other = unique_other_form_key(key, (name[0] for name in stored))
                 if other is not None:
-                    row = self._conn.execute(query, (other, other, other)).fetchone()
-        return (row[0], row[1], row[2]) if row is not None else None
+                    for row in _comparison_rows(self._conn, other):
+                        if any(_matches_transcript(path, row[side + "_path"], other_form=True)
+                               for side in ("result", "original")):
+                            return row["original_path"], row["result_path"], row["preferred_path"]
+        return None
 
     @staticmethod
-    def _comparison_for_pair(conn: sqlite3.Connection, original_key: str, result_key: str) -> sqlite3.Row | None:
-        """The stored comparison of this pair; on a miss, the one stored in another normal form."""
-        row = conn.execute("SELECT * FROM transcript_comparisons WHERE original_key = ? AND result_key = ?",
-                           (original_key, result_key)).fetchone()
-        if row is not None or not names_alias_unicode_forms():
-            return row
-        found = [pair for pair in conn.execute("SELECT * FROM transcript_comparisons").fetchall()
-                 if (pair["original_key"] == original_key or is_other_form(original_key, pair["original_key"]))
-                 and (pair["result_key"] == result_key or is_other_form(result_key, pair["result_key"]))]
+    def _comparison_for_pair(conn: sqlite3.Connection, original: str, result: str) -> sqlite3.Row | None:
+        """Only accept a matching stored pair, preferring exact keys."""
+        original_key, result_key = path_key(original), path_key(result)
+        for row in _comparison_rows(conn, original_key):
+            if (_matches_transcript(original, row["original_path"])
+                    and _matches_transcript(result, row["result_path"])):
+                return row
+        if not names_alias_unicode_forms():
+            return None
+        found = [row for row in conn.execute("SELECT * FROM transcript_comparisons")
+                 if (row["original_key"] == original_key or is_other_form(original_key, row["original_key"]))
+                 and (row["result_key"] == result_key or is_other_form(result_key, row["result_key"]))
+                 and _matches_transcript(original, row["original_path"], other_form=True)
+                 and _matches_transcript(result, row["result_path"], other_form=True)]
         return found[0] if len(found) == 1 else None
 
     def prefer_transcript(self, original: str, result: str, preferred: str | None) -> None:
         """Set or clear a preference. Both files and their history rows are retained."""
-        original_key, result_key = path_key(original), path_key(result)
-        preferred_key = None if preferred is None else path_key(preferred)
-        if (preferred_key is not None and preferred_key not in (original_key, result_key)
-                and unique_other_form_key(preferred_key, (original_key, result_key)) is None):
-            raise ValueError("The preferred file must belong to this comparison")
         with self._txn() as conn:
-            row = self._comparison_for_pair(conn, original_key, result_key)
+            row = self._comparison_for_pair(conn, original, result)
             if row is None:
                 raise LookupError("The comparison no longer exists")
-            if preferred_key is not None and preferred_key not in (row["original_key"], row["result_key"]):
-                # Reached through another normal form: name the stored file, as a viewer compares it.
-                match = unique_other_form_key(preferred_key, (row["original_key"], row["result_key"]))
-                if match is None:
+            if preferred is not None:
+                pair = (row["original_path"], row["result_path"])
+                matches = [path for path in pair if _matches_transcript(preferred, path)]
+                if not matches:
+                    matches = [path for path in pair if _matches_transcript(preferred, path, other_form=True)]
+                if len(matches) != 1:
                     raise ValueError("The preferred file must belong to this comparison")
-                preferred = row["original_path"] if match == row["original_key"] else row["result_path"]
+                preferred = matches[0]
             conn.execute("UPDATE transcript_comparisons SET preferred_path = ? WHERE id = ?", (preferred, row["id"]))
 
     def recent_finished_languages(self, limit: int = 20) -> list[str]:

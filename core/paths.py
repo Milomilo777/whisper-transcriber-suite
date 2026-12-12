@@ -19,6 +19,7 @@ import os
 import sys
 import unicodedata
 import uuid
+from ntpath import normcase as _windows_normcase
 from pathlib import Path
 from typing import Iterable
 
@@ -82,8 +83,11 @@ def path_key(path: str) -> str:
     volumes' own (it turns the German sharp s into "ss"), which merged two different files.
     Prefer :func:`same_file` when both paths exist.
     """
-    key = os.path.normcase(os.path.realpath(path))
-    return key.lower() if sys.platform in ("win32", "darwin") else key
+    resolved = os.path.realpath(path)
+    if sys.platform == "win32":
+        # Windows' own mapping can keep letters distinct that lower() merges.
+        return _windows_normcase(resolved)
+    return resolved.lower() if sys.platform == "darwin" else os.path.normcase(resolved)
 
 
 def names_alias_unicode_forms() -> bool:
