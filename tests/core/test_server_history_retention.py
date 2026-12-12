@@ -204,6 +204,23 @@ def test_archive_retry_defers_while_viewer_publishes_a_correction(tmp_path, monk
     assert Path(relocated).read_bytes() == b"corrected" and not source.exists()
 
 
+def test_viewer_refuses_retired_path_after_incomplete_removal(tmp_path, monkeypatch):
+    from app.dialogs import viewer_exports
+
+    manager, job, source = _failed_history_job(tmp_path, monkeypatch)
+    stamp = viewer_exports.file_stamp(str(source))
+    with monkeypatch.context() as patch:
+        patch.setattr(J, "_rmtree_quiet", lambda folder: None)
+        assert manager._discard_dir(job.work_dir, job)
+    assert source.is_file()
+    with pytest.raises(OSError, match="History"):
+        viewer_exports.write_atomically(str(source), b"lost edit", expect_stamp=stamp)
+    assert manager._discard_dir(job.work_dir)
+    with history.HistoryDB() as db:
+        relocated, = db.list_transcriptions()[0]["output_paths"]
+    assert not source.exists() and Path(relocated).read_bytes() == b"complete retained result"
+
+
 def test_viewer_cannot_report_success_between_archive_retry_and_removal(tmp_path, monkeypatch):
     from app.dialogs import viewer_exports
 

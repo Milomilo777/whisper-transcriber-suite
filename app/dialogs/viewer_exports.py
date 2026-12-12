@@ -265,23 +265,17 @@ def write_atomically(
     ``check_missing`` also checks an expected absent target. ``create_only``
     publishes only to a new name. Return the staged file's stamp.
     """
-    # A failed server archive can leave History pointing inside a job.
-    # Protect both staging and publication from a concurrent cleanup retry.
-    with ExitStack() as locks:
+    part = os.path.join(os.path.dirname(os.path.abspath(path)), f".viewer-{uuid.uuid4().hex}.part")
+    created = False
+    locks = ExitStack()
+    try:
+        # A failed server archive can leave History pointing inside a job.
+        # Protect staging and publication from a concurrent cleanup retry.
         for folder in Path(os.path.abspath(path)).parents:
             if re.fullmatch(r"[0-9a-fA-F]{32}", folder.name):
                 from core.server.jobs import history_output_lock
 
-                locks.enter_context(history_output_lock(folder))
-        return _publish_viewer_file(path, data, expect_stamp, check_missing, create_only)
-
-
-def _publish_viewer_file(
-    path: str, data: bytes, expect_stamp: tuple[int, int] | None, check_missing: bool, create_only: bool,
-) -> tuple[int, int]:
-    part = os.path.join(os.path.dirname(os.path.abspath(path)), f".viewer-{uuid.uuid4().hex}.part")
-    created = False
-    try:
+                locks.enter_context(history_output_lock(folder, editing=True))
         from core import _checkpoint
         with open(part, "xb") as f:
             created = True
@@ -320,6 +314,7 @@ def _publish_viewer_file(
                 os.unlink(part)
             except OSError:
                 pass
+        locks.close()
 
 
 class _CannotCheck(Exception):

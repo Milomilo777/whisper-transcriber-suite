@@ -162,7 +162,7 @@ def _pick_output(outputs: list[tuple[str, str]], fmt: str) -> str | None:
 
 
 @contextmanager
-def history_output_lock(work: Path) -> Iterator[None]:
+def history_output_lock(work: Path, *, editing: bool = False) -> Iterator[None]:
     """Serialize viewer saves and moves of a working file named in History.
 
     Keep a bounded set of locks outside the tree removed by cleanup. An
@@ -177,6 +177,8 @@ def history_output_lock(work: Path) -> Iterator[None]:
         return
     try:
         with exclusive_lock(lock, "The server is moving this result. Reopen it from History.", strict=True):
+            if editing and not os.path.lexists(work / _KEEP_FILE):
+                raise OSError("This result has moved. Reopen it from History.")
             yield
     except DownloadError as exc:
         raise OSError(str(exc)) from exc
@@ -840,13 +842,13 @@ class JobManager:
                 and _read_keep_record(str(work / _KEEP_FILE)) != ([], False)):
             try:
                 with history_output_lock(work):
-                    return self._discard_after_save(work_dir, job)
+                    return self._discard_after_save(work_dir, job, retire_receipt=True)
             except OSError as exc:
                 logger.warning("server: deferred cleanup of %s: %s", work.name, exc)
                 return False
         return self._discard_after_save(work_dir, job)
 
-    def _discard_after_save(self, work_dir: str, job: Job | None) -> bool:
+    def _discard_after_save(self, work_dir: str, job: Job | None, *, retire_receipt: bool = False) -> bool:
         if not self._save_protected(work_dir, job):
             logger.warning(
                 "server: kept job folder %s: its results could not be "
@@ -856,6 +858,10 @@ class JobManager:
                 # more and can be gigabytes, whatever happens to the results.
                 self._drop_input_media(job)
             return False
+        if retire_receipt:
+            # The History transaction committed. Even if a reader holds a
+            # Windows file open, the leftover is no longer the editable copy.
+            (Path(work_dir) / _KEEP_FILE).unlink(missing_ok=True)
         _rmtree_quiet(work_dir)
         if os.path.isdir(work_dir):
             # Something would not go (on Windows a file a handler is still
