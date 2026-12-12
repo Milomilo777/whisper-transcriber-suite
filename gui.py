@@ -46,6 +46,14 @@ def _ensure_safe_stdio_encoding() -> None:
                 pass
 
 
+def _cli_report(*args, **kwargs) -> None:
+    """A closed pipe or full log volume must not control the job lifecycle."""
+    try:
+        print(*args, **kwargs)
+    except (OSError, ValueError):
+        pass
+
+
 def _cli_transcribe(args: argparse.Namespace) -> int:
     """Run a one-shot transcription from the command line."""
     import os
@@ -102,7 +110,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     _trans.config.update(cfg)
 
     def _status(m: str) -> None:
-        print(f"[cli] {m}", flush=True)
+        _cli_report(f"[cli] {m}", flush=True)
 
     model_dir = str(cfg.get("model_path") or "")
     backend = str(cfg.get("transcribe_backend") or "faster_whisper").strip().lower()
@@ -111,7 +119,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     # own way, so a missing folder there must not trigger a model download.
     if (backend and backend != "faster_whisper") or not model_dir \
             or model_weights_present(model_dir):
-        print("[cli] loading model...", flush=True)
+        _cli_report("[cli] loading model...", flush=True)
         loaded = _trans.load_existing_model(_status)
     else:
         # First run (or a newly picked model): download it, like the app's
@@ -120,7 +128,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
         from core.model_manager import approx_download_size_text
         slug = str(cfg.get("whisper_model") or "")
         size = approx_download_size_text(cfg, slug)
-        print(
+        _cli_report(
             f"[cli] model {slug or '(configured)'} is not downloaded yet; "
             f"downloading it{f' ({size})' if size else ''}, one time only...",
             flush=True,
@@ -131,7 +139,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
             pct = info.get("percent")
             if isinstance(pct, (int, float)) and pct >= last_pct["value"] + 5:
                 last_pct["value"] = int(pct)
-                print(f"[cli] download {int(pct)}%", flush=True)
+                _cli_report(f"[cli] download {int(pct)}%", flush=True)
 
         try:
             loaded = _trans.load_model(_status, _download_progress)
@@ -164,16 +172,11 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
             run_options=task_run_options(task, dispatched=True),
         )
     except Exception as e:  # noqa: BLE001
-        print(f"[cli] history.db unavailable: {e}", flush=True)
+        _cli_report(f"[cli] history.db unavailable: {e}", flush=True)
         history_db = None
 
     def _on_log(m: str) -> None:
-        try:
-            print(f"[cli] {m}", flush=True)
-        except OSError:
-            # The last progress tick can follow a successful export.
-            # A closed reader must not turn it into a decoding failure.
-            pass
+        _cli_report(f"[cli] {m}", flush=True)
 
     last_progress = {"value": -1}
 
@@ -217,7 +220,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
                     resume_settings=task.task_settings,
                 )
             silent = status == "finished" and task.no_speech
-            history_db.finish_transcription(
+            committed = history_db.finish_transcription(
                 history_id, status,
                 output_paths=written,
                 duration_seconds=duration_s,
@@ -225,19 +228,21 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
                 error=NO_SPEECH_NOTE if silent else error_msg,
                 **({"run_options": options} if options else {}),
             )
+            if committed is False:
+                _cli_report("[cli] could not finish history row: row unavailable", file=sys.stderr, flush=True)
         except Exception as e:  # noqa: BLE001
-            print(f"[cli] could not finish history row: {e}", flush=True)
+            _cli_report(f"[cli] could not finish history row: {e}", file=sys.stderr, flush=True)
         try:
             history_db.close()
         except Exception:  # noqa: BLE001
             pass
 
     if status == "finished":
-        print(f"[cli] wrote {len(written)} output(s) next to {src}", flush=True)
+        _cli_report(f"[cli] wrote {len(written)} output(s) next to {src}", flush=True)
         for p in written:
-            print(f"  {p}", flush=True)
+            _cli_report(f"  {p}", flush=True)
     else:
-        print(f"[cli] ERROR: {error_msg}", file=sys.stderr, flush=True)
+        _cli_report(f"[cli] ERROR: {error_msg}", file=sys.stderr, flush=True)
     return 0 if status == "finished" else 4
 
 

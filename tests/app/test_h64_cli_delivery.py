@@ -1,9 +1,11 @@
 """Losing the command's output stream cannot undo a finished transcription."""
 
 import gui
+import pytest
 
 
-def test_closed_cli_pipe_keeps_the_completed_history_row(tmp_path, monkeypatch):
+@pytest.mark.parametrize("closed_at_start", [False, True])
+def test_closed_cli_pipe_keeps_the_completed_history_row(tmp_path, monkeypatch, closed_at_start):
     from core import config, history, transcriber
 
     source = tmp_path / "lecture.wav"
@@ -24,6 +26,8 @@ def test_closed_cli_pipe_keeps_the_completed_history_row(tmp_path, monkeypatch):
         log("Saved")
 
     def report(*args, **kwargs):
+        if closed_at_start:
+            raise ValueError("output stream closed")
         if result.exists():
             raise BrokenPipeError("reader closed after decode")
 
@@ -31,9 +35,7 @@ def test_closed_cli_pipe_keeps_the_completed_history_row(tmp_path, monkeypatch):
     monkeypatch.setattr(gui, "print", report, raising=False)
     args = gui._build_argparser().parse_args(["transcribe", str(source)])
     try:
-        gui._cli_transcribe(args)
-    except BrokenPipeError:
-        pass  # A reporting failure may still affect the command's exit code.
+        assert gui._cli_transcribe(args) == 0
     finally:
         db.close()
 
