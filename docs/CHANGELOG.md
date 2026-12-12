@@ -112,6 +112,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Corrected the assistant instructions for files and links. Omitting the language uses the saved default, while null or an empty string selects automatic detection.
 - After a restart, Locate file and smaller-model retries no longer mistake an earlier job's saved text for their own.
 - Resumed Locate and smaller-model jobs save new progress after a restart and leave other workers' saved text intact.
+- Cancelling an optional installation while the app checks its network setting now stops the installer before it starts.
 - Keep corrections saved in History when the server clears older jobs, including when it retries a failed archive.
   If a file in use survives cleanup, the viewer asks you to reopen the archived result before saving.
 - Archive server results on Mac and Linux drives that do not support hard links.

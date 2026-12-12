@@ -543,6 +543,28 @@ def test_a_malformed_spec_does_not_match(spec):
     assert optional_deps._SPEC_RE.match(spec) is None
 
 
+def test_cancel_during_final_offline_lookup_prevents_pip(tmp_path, monkeypatch):
+    cancel = threading.Event()
+    started = []
+    monkeypatch.setattr(optional_deps, "extras_dir", lambda: str(tmp_path / "pylibs"))
+    monkeypatch.setattr(optional_deps, "can_install", lambda: True)
+
+    def during_lookup():
+        if list(tmp_path.glob("pylibs-stage-*")):
+            cancel.set()
+        return False
+
+    def intercept(*args, **kwargs):
+        started.append(True)
+        raise OSError("intercepted pip")
+
+    monkeypatch.setattr(optional_deps.offline, "is_offline", during_lookup)
+    monkeypatch.setattr(subprocess, "Popen", intercept)
+    assert not optional_deps.install("alignment", packages=["stable-ts"], cancel_event=cancel)
+    assert cancel.is_set() and not started
+    assert not list(tmp_path.glob("pylibs-stage-*"))
+
+
 def test_work_offline_while_waiting_for_install_lock_prevents_pip(tmp_path, monkeypatch):
     from contextlib import ExitStack
 

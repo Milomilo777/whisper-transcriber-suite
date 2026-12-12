@@ -962,7 +962,8 @@ def _install_impl(
             # backend / downloaders — can be reaped on cancel/timeout
             # instead of orphaning grandchildren that hold the staging dir
             # open and defeat the rmtree below.
-            if _cancel_requested(cancel_event) or refused_offline():
+            # Reading the saved offline setting may block on disk.
+            if _cancel_requested(cancel_event) or refused_offline() or _cancel_requested(cancel_event):
                 shutil.rmtree(staging, ignore_errors=True)
                 return False
             proc = subprocess.Popen(
