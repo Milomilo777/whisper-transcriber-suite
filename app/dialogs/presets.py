@@ -53,7 +53,7 @@ def apply_settings(app: App, settings: dict[str, Any]) -> None:
         candidate["model"] = entry
         candidate["model_path"] = ""
     candidate.update(cleaned)
-    if isinstance(candidate, LoadedConfig):
+    if isinstance(candidate, LoadedConfig) and candidate._config_baseline is not None:
         # Apply is an explicit choice even for values equal to this window's
         # baseline. Keep the normal merge for everything outside the preset.
         for key in cleaned:

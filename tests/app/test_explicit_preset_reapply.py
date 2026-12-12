@@ -26,3 +26,11 @@ def test_apply_restores_selected_value_after_other_window(tmp_path, monkeypatch,
     task_settings.stamp(task, a.app_config)
     assert task.task_settings[key] == first
     assert config.load_config(fetch_online=False)[key] == first
+
+
+def test_apply_without_a_merge_baseline(tmp_path, monkeypatch):
+    monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path))
+    app = host()
+    app.app_config = config.LoadedConfig(app.app_config)
+    apply_settings(app, {"batch_size": 4})
+    assert config.load_config(fetch_online=False)["batch_size"] == 4
