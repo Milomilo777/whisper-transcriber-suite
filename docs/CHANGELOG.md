@@ -82,6 +82,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Saving a transcript leaves subtitle files alone if their lines were joined in another editor.
 - Save As keeps a recording that another window saved to the same new name during the copy.
 - A temporarily unreadable recording no longer triggers automatic replacement when you generate speech again.
+- Start over keeps newer speech saved by another window while the confirmation was open.
 - Voice cloning keeps the confirmed recording even if the source changes before a job starts or resumes.
 - The Windows build check can no longer mistake an open copy for a successful launch or close that copy.
 - Quick start, Transcribe and Live now offer only spoken languages Whisper can use when a Whisper engine is selected.

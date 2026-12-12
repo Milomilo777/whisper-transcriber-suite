@@ -1401,6 +1401,10 @@ def _confirm_restart(app: Any) -> None:
         return
     try:
         plan.job.discard()
+    except tts_job.JobChanged:
+        _confirm_cancelled(app)
+        app.vc_status_var.set(_("The selected file changed. Choose it again."))
+        return
     except tts_job.JobBusy as e:
         app.vc_status_var.set(_("{error} The finished pieces are kept.", error=e))
         return

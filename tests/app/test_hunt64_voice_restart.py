@@ -31,6 +31,24 @@ def test_restart_of_finished_take_keeps_later_cancelled_attempt(tmp_path, monkey
 
     # Stop at the handoff to synthesis so no new piece can mask deletion.
     monkeypatch.setattr(tab, "_confirm_start", Mock())
+    monkeypatch.setattr(tab, "_confirm_cancelled", Mock())
     tab._confirm_restart(app)
+    tab._confirm_start.assert_not_called()
+    tab._confirm_cancelled.assert_called_once_with(app)
     assert set(_open(tmp_path).done) == {0, 1}
     assert [other.piece_path(i).read_bytes() for i in (0, 1)] == saved
+
+
+def test_restart_detects_another_attempt_with_the_same_piece_count(tmp_path, monkeypatch):
+    monkeypatch.setitem(tts_job.PIECE_CHARS, "kokoro", 60)
+    for _ in range(2):
+        job = _open(tmp_path)
+        job.discard()
+        cancel = threading.Event()
+        with pytest.raises(tts_job.Cancelled):
+            tts_job.run(job, FakeEngine(1, cancel), cancel_event=cancel)
+        if _ == 0:
+            old = _open(tmp_path)
+    with pytest.raises(tts_job.JobChanged):
+        old.discard()
+    assert set(_open(tmp_path).done) == {0}

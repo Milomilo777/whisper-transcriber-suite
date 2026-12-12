@@ -32,6 +32,7 @@ import tempfile
 import threading
 import time
 import unicodedata
+import uuid
 import wave
 from dataclasses import dataclass
 from pathlib import Path
@@ -280,6 +281,10 @@ class JobBusy(RuntimeError):
     """Another app instance is speaking (or starting over) this job."""
 
 
+class JobChanged(RuntimeError):
+    """Another window saved a different take after confirmation opened."""
+
+
 class _JobLock:
     """An OS file lock on one job folder, released when its process ends
     (a crash included), so a stale lock never blocks a job."""
@@ -433,6 +438,7 @@ class Job:
 
     def _reload(self) -> None:
         self.read_error = None
+        self._revision = ""
         self.done.clear()
         self.finished = False
         self.finished_audio_seconds = 0.0
@@ -462,6 +468,7 @@ class Job:
             return False
         if ok:
             self.finished = True
+            self._revision = str(data.get("revision", ""))
             self.finished_audio_seconds = seconds
         return ok
 
@@ -483,6 +490,7 @@ class Job:
         done = data.get("done")
         if not isinstance(done, dict):
             return
+        self._revision = str(data.get("revision", ""))
         for raw_index, raw in done.items():
             try:
                 index = int(raw_index)
@@ -497,7 +505,9 @@ class Job:
 
     def _save(self) -> None:
         self.parts_dir.mkdir(parents=True, exist_ok=True)
+        revision = uuid.uuid4().hex
         _write_json_atomic(self.progress_path, {
+            "revision": revision,
             "version": _PROGRESS_VERSION,
             "key": self.key,
             "engine": self.engine,
@@ -507,6 +517,7 @@ class Job:
                      for i, d in sorted(self.done.items())},
             "updated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         })
+        self._revision = revision
 
     def record(self, index: int, compute_seconds: float) -> PieceDone:
         """Mark piece *index* as finished once its WAV file is on disk.
@@ -548,8 +559,13 @@ class Job:
     def discard(self) -> None:
         """Forget the finished pieces, or the finished file's marker (Start
         over). Raises :class:`JobBusy` while another instance runs the job."""
+        # A new attempt can have the very same piece count and duration.
+        expected = (self._revision, self.finished, {} if self.finished else self.done.copy())
         with self.claimed():
+            if expected != (self._revision, self.finished, self.done):
+                raise JobChanged
             self.done.clear()
+            self._revision = ""
             self.finished = False
             try:
                 self.finished_path.unlink()
@@ -632,7 +648,9 @@ class Job:
             if on_joined is not None:
                 on_joined(self.output_path)
             audio_seconds = total_frames / float(rate)
+            revision = uuid.uuid4().hex
             _write_json_atomic(self.finished_path, {
+                "revision": revision,
                 "version": _PROGRESS_VERSION, "key": self.key,
                 "pieces": self._piece_hashes(), "frames": total_frames,
                 "audio_seconds": audio_seconds,
@@ -645,6 +663,7 @@ class Job:
                 pass
             raise
         # The final file is complete, checked and marked: the pieces can go.
+        self._revision = revision
         self.finished = True
         self.finished_audio_seconds = audio_seconds
         shutil.rmtree(self.parts_dir, ignore_errors=True)
