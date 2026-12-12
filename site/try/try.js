@@ -374,7 +374,16 @@ function init() {
   languageNote();
   runBtn.addEventListener('click', run);
   document.querySelectorAll('[data-save]').forEach((b) => b.addEventListener('click', () => save(b.dataset.save)));
-  document.querySelector('[data-copy]').addEventListener('click', () => navigator.clipboard && navigator.clipboard.writeText(textOut.value));
+  document.querySelector('[data-copy]').addEventListener('click', async () => {
+    const text = textOut.value;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      if (resultBox.hidden || textOut.value !== text) return;
+      textOut.focus();
+      textOut.select();
+    }
+  });
   removeBtn.addEventListener('click', () => { if (!busy) removeModels(); });
   checkLarge().then(() => { languageNote(); cacheNote(); });
   cacheNote();

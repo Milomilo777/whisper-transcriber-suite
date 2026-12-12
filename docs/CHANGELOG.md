@@ -122,6 +122,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep corrections saved in History when the server clears older jobs, including when it retries a failed archive.
   If a file in use survives cleanup, the viewer asks you to reopen the archived result before saving.
 - Archive server results on Mac and Linux drives that do not support hard links.
+- Select the transcript for manual copying when the browser blocks clipboard access.
 - Let browser transcription retry after its background worker fails to load.
 - Restore browser controls and release the screen lock if transcription cannot start.
 - Show 1:00 instead of 0:60 when browser recording lengths and elapsed times round up.

@@ -20,6 +20,8 @@ async function checkFallback(clipboard) {
   output.select = () => { selected = true; };
   const button = page.field('copy');
   await button.click();
+  assert.equal(selected, true);
+  assert.equal(output.value, text);
   const error = page.field('error');
   assert.ok(selected || button.disabled || button.hidden || (!error.hidden && error.textContent),
     'The copy button silently left the clipboard unchanged');
