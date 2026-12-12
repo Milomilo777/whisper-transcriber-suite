@@ -2581,6 +2581,14 @@ class TranscriptionService:
                                 and not worker["task"].no_speech
                             )
                             partial = event.get("recovery_only") is True
+                            if (process is not None and worker.get("watchdog_process") is process
+                                    and (partial or event.get("cancelled") is True or old_stop_ack)
+                                    and not _user_cancelled(worker["task"])
+                                    and (partial or not self._written_outputs_cover_formats(worker["task"]))):
+                                worker["task"].status = "error"
+                                self._adopt_owned_checkpoint(worker["task"])
+                                self.finish_task(worker, keep_status=True)
+                                continue
                             if (partial or event.get("cancelled") is True or old_stop_ack) and not _user_cancelled(worker["task"]):
                                 _mark_stopped_by_app(worker["task"])
                             try:
@@ -2643,7 +2651,9 @@ class TranscriptionService:
                                     from core._checkpoint import resume_checkpoint_id
 
                                     failed.resume_checkpoint_id = resume_checkpoint_id(event["resume_checkpoint_id"])
-                                if not getattr(failed, "resume_checkpoint_id", "") and getattr(failed, "resume", False):
+                                if not getattr(failed, "resume_checkpoint_id", "") and (
+                                    getattr(failed, "resume", False) or worker.get("watchdog_process") is not None
+                                ):
                                     self._adopt_owned_checkpoint(failed)
                                 track = audio_ordinal(event.get("audio_track"))
                                 if track is not None:
@@ -2762,7 +2772,10 @@ class TranscriptionService:
                                 self.finish_task(worker, keep_status=False)
                             else:
                                 code = event.get("return_code")
-                                if own_exit and self._requested_worker_exit(worker, process, event):
+                                if own_exit and worker.get("watchdog_process") is process:
+                                    worker["task"].status = "error"
+                                    self._adopt_owned_checkpoint(worker["task"])
+                                elif own_exit and self._requested_worker_exit(worker, process, event):
                                     _mark_stopped_by_app(worker["task"])
                                 else:
                                     worker["task"].status = "error"
@@ -2911,7 +2924,6 @@ class TranscriptionService:
             # (not a failure); only the stuck worker is replaced below.
             self.finish_task(w, keep_status=True)
         elif w["task"]:
-            w["task"].status = "error"
             process = w.get("process")
             _remember_failure_clue(w["task"], w, site="parent.watchdog",
                                    pid=getattr(process, "pid", None))
@@ -2921,9 +2933,16 @@ class TranscriptionService:
             w["task"].error_reason = _(
                 "Stopped because the transcription stopped responding; try the file again"
             )
-            # This path detaches the job before worker_exit can recover it.
-            # Save the last verifiable receipt with the failure while the
-            # task still owns its history row. Resume revalidates it later.
+            # A worker may still flush a checkpoint or post its finished
+            # files during shutdown. A recorded dispatch stays routable
+            # through its own terminal event or confirmed process exit.
+            if (process is not None and getattr(w["task"], "run_id", "")
+                    and getattr(w["task"], "history_id", 0)):
+                w["watchdog_process"] = process
+                w["ready"] = False
+                self.restart_worker(w)
+                return
+            w["task"].status = "error"
             self._adopt_owned_checkpoint(w["task"])
             self.finish_task(w, keep_status=True)
         # finish_task() retires (and un-registers) a temporary

@@ -30,6 +30,12 @@ def test_watchdog_termination_preserves_resume(endpoint_case, tmp_path, monkeypa
         })
 
         def terminate(worker):
+            # A responsive decoder can flush one final save while the
+            # watchdog is stopping it. The earlier receipt is now stale.
+            nonlocal receipt
+            previous = receipt
+            receipt = _save(writer, completed=True)
+            assert receipt and receipt != previous
             proc.dead = True
             app.worker_events.put({
                 "event": "worker_exit", "return_code": -9, "_pid": proc.pid,
