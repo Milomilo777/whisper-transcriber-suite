@@ -313,6 +313,30 @@ def fake_yt_dlp(monkeypatch, tmp_path):
     return tmp_path
 
 
+@pytest.mark.parametrize("cancel", [False, True])
+def test_download_url_stopped_during_preparation_never_launches(fake_yt_dlp, monkeypatch, cancel):
+    from core import offline, yt_dlp_update
+
+    monkeypatch.setattr(offline, "_override", False)
+    monkeypatch.setattr(_FakePopen, "last_cmd", [])
+    monkeypatch.setattr(server, "shared_proxy", lambda: types.SimpleNamespace(url="http://127.0.0.1:8080"))
+    stopped = threading.Event()
+    before = yt_dlp_update.downloads_running()
+
+    def resolve():
+        offline.set_offline(True)
+        if cancel:
+            stopped.set()
+        return "yt-dlp"
+
+    monkeypatch.setattr(yt_dlp_update, "resolve_yt_dlp_path", resolve)
+    with pytest.raises(DownloadCancelled if cancel else offline.OfflineModeError):
+        server._download_url("https://example.com/v", str(fake_yt_dlp), DownloadLimits(stopped.is_set))
+    assert not _FakePopen.last_cmd
+    assert yt_dlp_update.downloads_running() == before
+    assert not list(fake_yt_dlp.glob(server.GUARD_CONFIG_PREFIX + "*"))
+
+
 def test_download_url_cancel_kills_the_process(fake_yt_dlp):
     _FakePopen.hang = True
     cancelled = {"v": False}

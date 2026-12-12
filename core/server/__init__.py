@@ -267,7 +267,7 @@ def _download_url(url: str, dest_dir: str,
     from core._proc import kill_process_tree, new_session_kwargs
     from core.paths import bin_dir
 
-    from core import yt_dlp_update
+    from core import offline, yt_dlp_update
     from core.js_runtime import yt_dlp_js_args
 
     # A direct link to a host inside an operator-listed local network
@@ -323,12 +323,19 @@ def _download_url(url: str, dest_dir: str,
             command += ["--max-filesize", str(limits.max_bytes)]
         # End-of-options separator: the URL is never treated as a flag.
         command += ["--", url]
+        env = _proxy_environment(proxy.url)
         logger.info("server: downloading %s", strip_url_secrets(url))
+        # The updater and command preparation can outlast the initial check.
+        paused_offline = offline.is_offline()
+        if limits is not None and limits.cancelled():
+            raise DownloadCancelled()
+        if paused_offline:
+            raise offline.OfflineModeError(offline.refused("downloading this link"))
         process = subprocess.Popen(
             command, stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, encoding="utf-8", errors="replace",
-            env=_proxy_environment(proxy.url),
+            env=env,
             **new_session_kwargs(),
         )
         try:
