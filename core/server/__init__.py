@@ -61,6 +61,10 @@ __all__ = [
 HOST_LOOPBACK = "127.0.0.1"
 HOST_LAN = "0.0.0.0"
 
+# A new GUI handle can start after a bounded stop while the previous worker
+# still owns the process-wide model and temporary per-job settings.
+_ENGINE_LOCK = threading.Lock()
+
 
 def _real_transcribe(
     task: Any,
@@ -77,6 +81,12 @@ def _real_transcribe(
     ADR 0016) runs on it; when that model cannot load, the job runs on the server's
     engine and says so in ``task.route_warning``. Only one model is kept in memory.
     """
+    with _ENGINE_LOCK:
+        if not getattr(task, "cancelled", False):
+            _transcribe_locked(task, progress_cb, log_cb, language_cb)
+
+
+def _transcribe_locked(task: Any, progress_cb: Any, log_cb: Any, language_cb: Any) -> None:
     from core import transcriber as _trans
     model_id = str(getattr(task, "language_model", "") or "")
     if model_id:
@@ -410,6 +420,12 @@ def _ensure_model_loaded() -> None:
 
     cfg = load_config()
     _trans.config.update(cfg)
+    # Like stdio, discard cached weights (including the language slot) before
+    # loading a new selection. Updating config alone leaves the old device.
+    _trans.release_language_model()
+    _trans.release_default_model()
+    _trans.release_alternate_backend()
+    _trans.device, _trans.compute_type = _trans.detect_device()
     try:
         ensure_model(cfg, status_cb=lambda m: logger.info("server: %s", m))
     except Exception as e:  # noqa: BLE001
@@ -636,7 +652,12 @@ class ServerHandle:
                 from core.server.tls import build_server_ssl_context
                 ssl_context = build_server_ssl_context()
             if self._load_model:
-                _ensure_model_loaded()
+                if not _ENGINE_LOCK.acquire(blocking=False):
+                    raise RuntimeError("The transcription engine is still busy. Try again shortly.")
+                try:
+                    _ensure_model_loaded()
+                finally:
+                    _ENGINE_LOCK.release()
             with self._lock:
                 if self._start_cancelled:
                     logger.info("server: start cancelled by stop() while starting")
