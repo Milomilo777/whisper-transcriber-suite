@@ -123,6 +123,16 @@ class _FakeApp:
         self.logs.append(m)
 
 
+@pytest.mark.parametrize("state", ["pending", "stale"])
+def test_otr_export_never_silently_uses_old_subtitle(tmp_path, monkeypatch, state):
+    task = _rerun_task(tmp_path)
+    monkeypatch.setattr(tv, "_subtitle_state", lambda path: state)
+    monkeypatch.setattr(integ.messagebox, "showwarning", lambda *a, **kw: None)
+    monkeypatch.setattr(integ.messagebox, "askyesno", lambda *a, **kw: False)
+    integ.IntegrationsService(_FakeApp()).export_task_to_otr(task)
+    assert not (tmp_path / "talk (1).otr").exists()
+
+
 def test_otr_export_reads_the_rerun_srt_and_writes_beside_it(tmp_path):
     task = _rerun_task(tmp_path)
     integ.IntegrationsService(_FakeApp()).export_task_to_otr(task)  # type: ignore[arg-type]

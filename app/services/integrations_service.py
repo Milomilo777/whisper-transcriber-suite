@@ -70,6 +70,18 @@ class IntegrationsService:
             if choice is None:
                 return
             replace = bool(choice)
+        # The viewer can save while the overwrite prompt is open.
+        from app.dialogs.transcript_viewer import _subtitle_state
+
+        state = _subtitle_state(srt_path)
+        if state == "pending":
+            messagebox.showwarning(_("Some files were not updated"), srt_path, parent=self.app)
+            return
+        if state == "stale" and not messagebox.askyesno(
+            _("Some files were not updated"), srt_path + "\n" + _("Export → oTranscribe (.otr)") + "?",
+            parent=self.app, default="no",
+        ):
+            return
         try:
             payload = srt_to_otr(srt_path, os.path.basename(task.file_path))
             # An empty export still has a nonempty JSON wrapper.
