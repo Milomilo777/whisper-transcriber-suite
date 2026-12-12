@@ -92,6 +92,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Open the correct recording when two transcript names differ by a letter such as German sharp s and double s.
 - Find and replace decomposed Japanese and Korean words without changing a different voiced syllable.
 - Keep short spoken corrections to signed numbers and decimals in the finished transcript.
+- Let the app start when its log file is read-only or the log folder cannot be created.
 - Keep recordings separate during crash recovery and re-runs on drives that report no file IDs.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.

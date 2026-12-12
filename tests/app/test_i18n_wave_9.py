@@ -480,10 +480,14 @@ def _crash(mp: pytest.MonkeyPatch) -> States:
 
     shown: list[Record] = []
     states: States = {}
-    import core.config
+    import core.logging_setup
 
-    def broken() -> Any:
-        raise OSError("no folder")
+    class LogWithoutFolder:
+        name = "app.log"
+
+        @property
+        def parent(self) -> Any:
+            raise OSError("no folder")
 
     mp.setattr(crash_report, "_ensure_log_file", lambda: None)
     # The folder lookup failing first (the real _log_folder), then a known folder.
@@ -491,7 +495,7 @@ def _crash(mp: pytest.MonkeyPatch) -> States:
         shown.clear()
         mp.setattr(sys, "excepthook", lambda *_a: None)
         if folder is None:
-            mp.setattr(core.config, "user_log_dir", broken)
+            mp.setattr(core.logging_setup, "active_log_file", LogWithoutFolder)
         else:
             mp.setattr(crash_report, "_log_folder", lambda f=folder: f)
         crash_report.install_excepthook(notify=lambda m: shown.append(["crash_box", m]))

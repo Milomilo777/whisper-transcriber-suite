@@ -193,7 +193,23 @@ def _quiet_third_parties():
         logging.getLogger(name).setLevel(logging.WARNING)
 
 
-def setup_logging(level: str = "INFO", stream=None, filename: str | None = None):
+def _file_handler() -> logging.handlers.RotatingFileHandler | None:
+    for handler in logging.getLogger().handlers:
+        if (isinstance(handler, logging.handlers.RotatingFileHandler)
+                and isinstance(handler.formatter, RedactingFormatter)):
+            return handler
+    return None
+
+
+def active_log_file() -> Path | None:
+    """The file actually opened by setup_logging, if any."""
+    handler = _file_handler()
+    if handler is not None and handler.stream is not None and not handler.stream.closed:
+        return Path(handler.baseFilename)
+    return None
+
+
+def setup_logging(level: str = "INFO", stream=None, filename: str | None = None) -> Path | None:
     """Configure the root logger. Idempotent; safe to call more than once.
 
     ``filename`` overrides the default ``app.log`` so a second process can
@@ -211,38 +227,50 @@ def setup_logging(level: str = "INFO", stream=None, filename: str | None = None)
     """
     global _configured
 
-    log_dir = user_log_dir()
-    log_dir.mkdir(parents=True, exist_ok=True)
-    _prune_worker_logs(log_dir)
-    log_file = log_dir / (filename or LOG_FILENAME)
-
     root = logging.getLogger()
     numeric = getattr(logging, str(level).upper(), logging.INFO)
     root.setLevel(numeric)
 
-    if _configured:
-        return log_file
-
     formatter = RedactingFormatter(LOG_FORMAT)
+    if _configured:
+        current = active_log_file()
+        if current is not None:
+            return current
+        # A failed rollover can leave a handler attached that will reopen
+        # the file on the next write. Retire it before adding a replacement.
+        previous = _file_handler()
+        if previous is not None:
+            root.removeHandler(previous)
+            previous.close()
+    else:
+        # pythonw has no stderr. A null handler also prevents lastResort
+        # from writing an unredacted message when file logging is unavailable.
+        target = sys.stderr if stream is None else stream
+        console = logging.StreamHandler(target) if target is not None else logging.NullHandler()
+        console.setLevel(logging.WARNING)
+        console.setFormatter(formatter)
+        root.addHandler(console)
+        _quiet_third_parties()
+        _configured = True
 
-    file_handler = logging.handlers.RotatingFileHandler(
-        log_file,
-        maxBytes=LOG_MAX_BYTES,
-        backupCount=LOG_BACKUP_COUNT,
-        encoding="utf-8",
-    )
+    try:
+        log_dir = user_log_dir()
+        log_dir.mkdir(parents=True, exist_ok=True)
+        _prune_worker_logs(log_dir)
+        log_file = log_dir / (filename or LOG_FILENAME)
+        file_handler = logging.handlers.RotatingFileHandler(
+            log_file,
+            maxBytes=LOG_MAX_BYTES,
+            backupCount=LOG_BACKUP_COUNT,
+            encoding="utf-8",
+        )
+    except OSError as error:
+        logging.getLogger(__name__).warning("File logging unavailable: %s", error)
+        return None
     file_handler.setLevel(numeric)
     file_handler.setFormatter(formatter)
     root.addHandler(file_handler)
 
-    stream_handler = logging.StreamHandler(stream or sys.stderr)
-    stream_handler.setLevel(logging.WARNING)
-    stream_handler.setFormatter(formatter)
-    root.addHandler(stream_handler)
-
-    _quiet_third_parties()
-
-    _configured = True
     return log_file
 
 
@@ -265,9 +293,10 @@ def open_log_folder() -> Path | None:
     import os
     import subprocess
 
-    folder = user_log_dir()
-    folder.mkdir(parents=True, exist_ok=True)
+    folder = None
     try:
+        folder = user_log_dir()
+        folder.mkdir(parents=True, exist_ok=True)
         if os.name == "nt":
             os.startfile(str(folder))  # type: ignore[attr-defined]
         elif sys.platform == "darwin":

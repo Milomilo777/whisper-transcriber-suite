@@ -104,7 +104,7 @@ from core.history import EXIT_REASON, HistoryDB
 from core.stats import forget_install_id
 from core.task import apply_run_options, relocate_task, task_repair_path, task_run_options
 from core.hub import voice_clone_tab_enabled
-from core.logging_setup import get_ui_logger, open_log_folder, setup_logging
+from core.logging_setup import active_log_file, get_ui_logger, open_log_folder, setup_logging
 from core.paths import bin_dir as _resource_bin_dir
 from core.paths import bundled_binary as _bundled_binary
 from core.paths import same_file as _same_file
@@ -9604,6 +9604,7 @@ class App(tk.Tk):
         self._last_callback_error = text
         logger.error("Unhandled error in a Tk callback", exc_info=(exc, val, tb))
         try:
-            self.log(f"Unexpected error: {text} (details are in the log file)")
+            details = " (details are in the log file)" if active_log_file() else ""
+            self.log(f"Unexpected error: {text}{details}")
         except Exception:  # noqa: BLE001 - the error is already in the log
             logger.debug("Could not show the error in the console", exc_info=True)
