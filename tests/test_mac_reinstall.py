@@ -8,7 +8,8 @@ import pytest
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Bash installer")
-def test_source_reinstall_preserves_interpreter_on_failed_rebuild(tmp_path):
+@pytest.mark.parametrize("alias", [False, True])
+def test_source_reinstall_preserves_interpreter_on_failed_rebuild(tmp_path, alias):
     relative = Path("platform/macos/install.command")
     source = (Path(__file__).resolve().parents[1] / relative).read_text(encoding="utf-8")
     setup, boundary, _ = source.partition('. "$VENV/bin/activate"')
@@ -31,9 +32,13 @@ def test_source_reinstall_preserves_interpreter_on_failed_rebuild(tmp_path):
     )
     selected.chmod(0o755)
     original = selected.read_bytes()
+    command = selected
+    if alias:
+        command = tmp_path / "shortcut"
+        command.symlink_to(".venv/bin/python")
     result = subprocess.run(
         ["/bin/bash", str(script)], cwd=tmp_path, capture_output=True,
-        env={"HOME": str(tmp_path), "PYTHON": str(selected), "PATH": "/usr/bin:/bin"},
+        env={"HOME": str(tmp_path), "PYTHON": str(command), "PATH": "/usr/bin:/bin"},
     )
     assert result.returncode != 0
     assert b"outside" in result.stderr

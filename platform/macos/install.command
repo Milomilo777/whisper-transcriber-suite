@@ -67,11 +67,16 @@ if [ -d "$VENV" ]; then
   # not the final link target, is what removing the environment destroys.
   venv_dir="$(cd "$VENV" && pwd -P)"
   for candidate in "$(command -v "$PY")" "$PY_EXE"; do
-    py_dir="$(cd "$(dirname "$candidate")" && pwd -P)"
-    if [[ "$py_dir" == "$venv_dir" || "$py_dir" == "$venv_dir/"* || "$py_dir" -ef "$VENV/bin" ]]; then
-      warn "Select a Python outside $VENV before reinstalling."
-      exit 1
-    fi
+    while true; do
+      py_dir="$(cd "$(dirname "$candidate")" && pwd -P)"
+      if [[ "$py_dir" == "$venv_dir" || "$py_dir" == "$venv_dir/"* || "$py_dir" -ef "$VENV/bin" ]]; then
+        warn "Select a Python outside $VENV before reinstalling."
+        exit 1
+      fi
+      [ -L "$candidate" ] || break
+      candidate="$(readlink "$candidate")"
+      case "$candidate" in /*) ;; *) candidate="$py_dir/$candidate" ;; esac
+    done
   done
 fi
 say "creating virtualenv at $VENV"
