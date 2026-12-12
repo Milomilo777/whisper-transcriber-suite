@@ -197,6 +197,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep the transcribed soundtrack in subtitled downloads even when another dub has more channels.
 - Keep finished audio files when a later playlist item fails or is cancelled.
 - Keep the selected video quality and soundtrack when the picture already includes audio.
+- Extract audio on sites that offer sound only as part of a video.
 
 ## [2.5.1] - 2026-12-07
 

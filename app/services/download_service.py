@@ -724,7 +724,7 @@ def build_download_command(
     video = fmt.get("video") or {"kind": "best_video"}
 
     if fmt.get("mode") == "Audio":
-        audio_selector = "ba/bestaudio" if audio["kind"] == "best_audio" else audio["format_id"]
+        audio_selector = "ba/best[acodec!=none]" if audio["kind"] == "best_audio" else audio["format_id"]
         command.extend(["-f", audio_selector, "-x", "--audio-format", output_format, "-k"])
     else:
         
@@ -1636,6 +1636,13 @@ class DownloadService:
                 sub = format_info.get(key)
                 if isinstance(sub, dict) and sub.get("kind") == "smtv":
                     format_info[key] = None
+
+        if (mode == "Audio" and not is_smtv
+                and app.audio_format_map[audio_label].get("kind") == "best_audio"
+                and len(app.audio_format_map) == 1
+                and any(v.get("has_audio") for v in app.video_format_map.values())):
+            app.log("No separate audio track is listed. Extracting audio from the video "
+                    "uses extra bandwidth and temporary disk space.")
 
         if smtv_episode is not None:
             format_info["episode"] = smtv_episode

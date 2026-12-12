@@ -92,6 +92,14 @@ def test_chosen_audio_survives_muxed_video_selection(replay):
     assert set(result.stdout.strip().split("+")) == {"18", "140"}
 
 
+def test_audio_extraction_accepts_muxed_only_site(replay):
+    _, task, _, _ = replay
+    task.format_info = {"mode": "Audio", "output": "mp3"}
+    result = _selection(replay)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "18"
+
+
 def _caption_result(replay, monkeypatch):
     service, task, info, offline = replay
     task.format_info = {"mode": "Captions", "output": ""}
