@@ -89,6 +89,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Voice permission records stay readable when the previous log entry lacks a final newline.
 - Resume and finished-file offers now detect a different recording of the same length in newly saved speech jobs.
 - When the disk fills, the speech progress notice counts only pieces that Resume can recover.
+- Long speech jobs can now save progress on drives that do not support file sync.
 - Voice cloning keeps the confirmed recording even if the source changes before a job starts or resumes.
 - The Windows build check can no longer mistake an open copy for a successful launch or close that copy.
 - Quick start, Transcribe and Live now offer only spoken languages Whisper can use when a Whisper engine is selected.

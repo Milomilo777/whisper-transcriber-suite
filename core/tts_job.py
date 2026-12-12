@@ -39,6 +39,7 @@ from pathlib import Path
 from typing import IO, Callable, Generator
 
 from . import synthetic_audio, tts_plan
+from ._checkpoint import _strict_sync
 
 logger = logging.getLogger(__name__)
 
@@ -277,7 +278,7 @@ def has_speech(text: str) -> bool:
 
 def _fsync_file(path: "str | os.PathLike[str]") -> None:
     with open(path, "rb+") as f:
-        os.fsync(f.fileno())
+        _strict_sync(f)
 
 
 class JobBusy(RuntimeError):
@@ -364,8 +365,7 @@ def _write_json_atomic(path: Path, data: object) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=1, sort_keys=True)
-            f.flush()
-            os.fsync(f.fileno())
+            _strict_sync(f)
         synthetic_audio._replace_with_retry(tmp, str(path))
     finally:
         try:
