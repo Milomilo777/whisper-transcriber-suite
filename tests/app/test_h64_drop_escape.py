@@ -34,3 +34,11 @@ def test_escaped_token_preserves_a_neighboring_unc_path():
     assert _split_dnd_paths(raw) == [
         r"\\server\share\one.wav", "C:/recordings/lecture {draft 1.wav", r"D:\clips\two files.wav",
     ]
+
+
+def test_unpaired_braces_without_spaces_keep_native_path_separators():
+    raw = r"C:/recordings/lecture\{draft.wav /clips/end\}.wav C:\clips\{draft.wav \\server\share\}end.wav"
+    assert _split_dnd_paths(raw) == [
+        "C:/recordings/lecture{draft.wav", "/clips/end}.wav",
+        r"C:\clips\{draft.wav", r"\\server\share\}end.wav",
+    ]

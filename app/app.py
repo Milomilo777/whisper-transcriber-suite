@@ -653,7 +653,13 @@ def _split_dnd_paths(raw: str) -> list[str]:
                 else:
                     j += 1
             word = raw[i:j]
-            if escaped:
+            # Tcl escapes an unpaired brace even without spaces. A raw
+            # Windows separator before a brace is ambiguous, so keep it
+            # for native drive and UNC paths unless Tcl also quoted a space.
+            if escaped or (
+                re.search(r"\\[{}]", word)
+                and not re.match(r"^(?:[A-Za-z]:\\(?!\\)|\\\\(?!\\))", word)
+            ):
                 # Decode only this word. Ordinary drive and UNC tokens in
                 # the same payload keep their literal backslashes.
                 word = re.sub(r'\\([\\ {}"\[\]$;])', r'\1', word)
