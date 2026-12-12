@@ -1235,7 +1235,8 @@ class HistoryDB:
                 " AND (COALESCE(original.model, '') = '' OR finished.model = original.model)"
                 ") AS has_matching_finished_run"
                 " FROM transcriptions AS original WHERE original.status='interrupted'"
-                " ORDER BY original.id DESC LIMIT ?", (limit,)
+                " ORDER BY COALESCE(original.started_at, original.finished_at, 0) DESC,"
+                " original.id DESC LIMIT ?", (limit,)
             )
             return [_row_to_dict(r, ("output_paths", "run_options")) for r in cur]
 
@@ -1263,7 +1264,8 @@ class HistoryDB:
                 "WHERE key IN ('clip_start','clip_end') AND type IN ('integer','real') "
                 "AND value>0 AND value<=?"
                 ") ELSE 1 END) "
-                "ORDER BY failed.id DESC LIMIT ?", (sys.float_info.max, limit),
+                "ORDER BY COALESCE(failed.started_at, failed.finished_at, 0) DESC, "
+                "failed.id DESC LIMIT ?", (sys.float_info.max, limit),
             )
             return [_row_to_dict(row, ("output_paths", "run_options")) for row in rows]
 

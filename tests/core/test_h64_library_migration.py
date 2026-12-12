@@ -39,3 +39,16 @@ def test_imported_older_finish_does_not_hide_a_newer_resume(tmp_path, monkeypatc
         newer = db.insert_transcription(source, started_at=300)
         assert db.finish_transcription(newer, "finished")
         assert db.list_resumable_transcription_failures() == []
+
+
+def test_interrupted_attempts_with_remapped_ids_keep_their_order(tmp_path):
+    old, current = tmp_path / "old.db", tmp_path / "current.db"
+    with HistoryDB(old) as db:
+        db.insert_transcription("talk.wav", started_at=100)
+        db.mark_interrupted()
+    with HistoryDB(current) as db:
+        db.insert_transcription("talk.wav", started_at=300)
+        db.mark_interrupted()
+    import_legacy_history(old, current, "delayed")
+    with HistoryDB(current) as db:
+        assert [r["started_at"] for r in db.list_interrupted_transcriptions()] == [300, 100]
