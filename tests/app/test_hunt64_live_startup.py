@@ -91,10 +91,11 @@ def test_stop_after_full_callback_queue(starting, timer_first):
             App.log_threadsafe(app, "background progress")
 
     worker.wait_ready.side_effect = busy_ui
+    startup_timer = app.after.call_args.args[1]
     pump()
     worker.wait_ready.assert_called_once()
     if timer_first:
-        app.after.call_args.args[1]()
+        startup_timer()
         assert app.live_session is not None
     if capture.is_running():
         live_tab._stop(app)
