@@ -1477,7 +1477,11 @@ def _rescue_collapsed(
                 return []
             rescue_runner.language_offset = start
             segs, _info = rescue_runner.transcribe(audio, **kwargs)
-            return [_segment_to_dict(s, want_words) for s in _shift_segments(segs, start)]
+            raw = [_segment_to_dict(s, want_words) for s in _shift_segments(segs, start)]
+            # Padding must not count towards the gain that displaces real speech.
+            audio_end = _positive_duration(getattr(task, "_audio_end", None))
+            _enforce_audio_end(task, raw, audio_end=min(end, audio_end or end), log_cb=log_cb)
+            return raw
 
         result, report = cr.rescue(segments_data, duration, speech_in, transcribe_piece,
                                    cancelled=lambda: bool(task.cancelled), before_piece=before_piece)
