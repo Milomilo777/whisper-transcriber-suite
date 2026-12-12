@@ -1,0 +1,26 @@
+"""A correctly named but stale package must not win the update notice."""
+import json
+
+import pytest
+
+from core import updates
+from tools import check_public_release
+
+
+OLD = "WhisperTranscriberSuite-Installer-Windows-v2.5.1.exe"
+CURRENT = "WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe"
+
+
+def test_upload_list_belongs_to_one_version():
+    with pytest.raises((AssertionError, ValueError)):
+        check_public_release.check_release_assets([OLD, CURRENT])
+
+
+def test_update_download_matches_announced_version():
+    release = updates.parse_release(json.dumps({
+        "tag_name": "v2.6.0",
+        "assets": [{"state": "uploaded", "name": name} for name in (OLD, CURRENT)],
+    }))
+    assert updates.is_newer(release.tag, "2.5.1")
+    chosen = updates.pick_asset(updates.INSTALL_WINDOWS_INSTALLER, release.assets)
+    assert chosen == CURRENT
