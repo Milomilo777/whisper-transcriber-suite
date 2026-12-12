@@ -28,5 +28,8 @@ def test_retry_can_replace_incomplete_archive_after_matching_416(kokoro_cache):
             break
         except RuntimeError as exc:
             assert "incomplete" in str(exc)
+            assert not partial.exists()
+            assert not kokoro.model_dir().exists()
     assert kokoro.is_downloaded(), server.requests
+    assert server.requests[-1] == {}
     assert (kokoro.model_dir() / "voices.bin").stat().st_size > 0

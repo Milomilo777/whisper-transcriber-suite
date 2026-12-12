@@ -219,6 +219,11 @@ def _install_model(
             ) from damaged
         inner = staging / MODEL_NAME
         src = inner if inner.is_dir() else staging
+        if not _has_model_files(src):
+            # A readable archive may still lack a required file. Keeping
+            # it would let a matching size response repeat this forever.
+            archive.unlink(missing_ok=True)
+            raise RuntimeError("The downloaded voice model is incomplete.")
         shutil.rmtree(target, ignore_errors=True)
         os.replace(src, target)
     finally:
