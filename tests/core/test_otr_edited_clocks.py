@@ -10,11 +10,12 @@ def test_edited_subtitle_clocks_survive_queue_export(integration):
     source.write_text(
         "1\n00:00:01,500 --> 00:00:02,000\nFirst\n\n"
         "2\n00:00:03 --> 00:00:04\nSecond\n\n"
-        "3\n00:00:05,5 --> 00:00:06,0\nThird\n\n",
+        "3\n00:00:05,5 --> 00:00:06,0\nThird\n\n"
+        "4\n00:00:07.1239 --> 00:00:08\nFourth\n\n",
         encoding="utf-8",
     )
     expected = [(row["start"], row["text"]) for row in convert.parse_to_segments(str(source))]
-    assert expected == [(1.5, "First"), (3.0, "Second"), (5.5, "Third")]
+    assert expected == [(1.5, "First"), (3.0, "Second"), (5.5, "Third"), (7.123, "Fourth")]
     api.export_task_to_otr(task)
     assert not errors
     exported = otranscribe.otr_to_segments(str(source.with_suffix(".otr")))

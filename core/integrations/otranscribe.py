@@ -99,9 +99,16 @@ def _fmt_srt_time(seconds: float) -> str:
     return f"{h:02}:{m:02}:{s:02},{ms:03}"
 
 
-_SRT_TS = re.compile(
-    r"(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.](\d+)"
-)
+_SRT_CLOCK = r"(\d+):(\d+):(\d+)(?:[,.](\d+))?"
+_SRT_TS = re.compile(_SRT_CLOCK + r"\s*-->\s*" + _SRT_CLOCK + r"(?![\d,.])")
+
+
+def _fraction_ms(digits: str | None) -> int:
+    # Match core.convert's decimal clocks, while still rejecting corrupt
+    # fields thousands of digits long before truncating to milliseconds.
+    if digits and len(digits) > 1000:
+        raise ValueError("Invalid SRT fraction")
+    return int(((digits or "") + "000")[:3])
 
 
 def _parse_srt(text: str):
@@ -129,13 +136,13 @@ def _parse_srt(text: str):
                 int(m.group(1)) * 3600
                 + int(m.group(2)) * 60
                 + int(m.group(3))
-                + int(m.group(4)) / 1000.0
+                + _fraction_ms(m.group(4)) / 1000.0
             )
             end = (
                 int(m.group(5)) * 3600
                 + int(m.group(6)) * 60
                 + int(m.group(7))
-                + int(m.group(8)) / 1000.0
+                + _fraction_ms(m.group(8)) / 1000.0
             )
         except (ValueError, OverflowError):
             # digit strings past Python's int limit (or too big for a float):
