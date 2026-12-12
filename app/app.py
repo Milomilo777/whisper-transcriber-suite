@@ -441,6 +441,15 @@ def _resume_prompt_text(rows: list[dict[str, Any]]) -> str:
         "Resume them now?", n)
 
 
+def _resume_source_id(path: str) -> tuple[int, int] | None:
+    """Identify hard links when the volume supplies a usable file number."""
+    try:
+        stat = os.stat(path)
+    except (OSError, ValueError):
+        return None
+    return (stat.st_dev, stat.st_ino) if stat.st_ino else None
+
+
 def _record_exit_interruptions(history: Any, active: list[Any]) -> None:
     """Mark this app's running transcription rows as ended by a confirmed exit."""
     if history is None:
@@ -8961,9 +8970,29 @@ class App(tk.Tk):
         # wait (which froze the app while the model loaded). On timeout
         # the rows stay flagged interrupted for a later attempt.
         def _do_resume() -> None:
+            from core.paths import path_key
+
             if not still_solo():
                 self._accepted_crash_resume = False
                 return
+
+            # Take the snapshot at readiness, after any manual additions
+            # during model loading. Keep names for missing or ID-less files.
+            active_ids: set[tuple[int, int]] = set()
+            active_names: set[str] = set()
+            unknown_names: set[str] = set()
+
+            def remember(name: str, identity: tuple[int, int] | None) -> None:
+                active_names.add(name)
+                if identity is None:
+                    unknown_names.add(name)
+                else:
+                    active_ids.add(identity)
+
+            for existing in self.queue:
+                if existing.status not in ("finished", "cancelled", "error"):
+                    remember(path_key(existing.file_path), _resume_source_id(existing.file_path))
+
             interrupted_ids: dict[str, list[int]] = {}
             for row in interrupted:
                 key = os.path.normcase(os.path.abspath(row["file_path"]))
@@ -8972,7 +9001,10 @@ class App(tk.Tk):
             enqueued = 0
             resumed = 0
             for r in unique:
-                if App._active_dup_in_queue(self, r["file_path"]):
+                name = path_key(r["file_path"])
+                identity = _resume_source_id(r["file_path"])
+                if (name in active_names if identity is None else
+                        identity in active_ids or name in unknown_names):
                     continue
                 # A failed job was offered specifically because it had
                 # saved work. The checkpoint may have gone while we waited
@@ -9013,6 +9045,7 @@ class App(tk.Tk):
                 else:
                     dismiss.extend(ids)
                 self.queue.append(task)
+                remember(name, identity)
                 enqueued += 1
             # A checkpoint-backed task may wait hours for dispatch. Only
             # retire immediate restarts before a replacement row exists.
