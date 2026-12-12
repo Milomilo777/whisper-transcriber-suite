@@ -631,9 +631,21 @@ def _split_dnd_paths(raw: str) -> list[str]:
             i = close + 1
         else:
             j = i
+            # Tcl cannot wrap an unbalanced brace in another brace pair.
+            # It quotes that word with backslashes, including each space.
+            escaped = False
             while j < n and raw[j] != " ":
-                j += 1
-            out.append(raw[i:j])
+                if raw[j] == "\\" and j + 1 < n and raw[j + 1] in "\\ ":
+                    escaped |= raw[j + 1] == " "
+                    j += 2
+                else:
+                    j += 1
+            word = raw[i:j]
+            if escaped:
+                # Decode only this word. Ordinary drive and UNC tokens in
+                # the same payload keep their literal backslashes.
+                word = re.sub(r'\\([\\ {}"\[\]$;])', r'\1', word)
+            out.append(word)
             i = j
     return out
 

@@ -4,7 +4,7 @@ import tkinter as tk
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from app.app import App
+from app.app import App, _split_dnd_paths
 from tests.app.test_link_handoff import _Var
 
 
@@ -27,3 +27,10 @@ def test_drop_of_a_file_with_space_and_unpaired_brace(tmp_path):
 
     assert app.fv.get() == media.as_posix()
     app._bulk_enqueue.assert_not_called()
+
+
+def test_escaped_token_preserves_a_neighboring_unc_path():
+    raw = r"\\server\share\one.wav C:/recordings/lecture\ \{draft\ 1.wav {D:\clips\two files.wav}"
+    assert _split_dnd_paths(raw) == [
+        r"\\server\share\one.wav", "C:/recordings/lecture {draft 1.wav", r"D:\clips\two files.wav",
+    ]
