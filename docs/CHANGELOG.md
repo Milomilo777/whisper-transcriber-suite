@@ -334,6 +334,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep settings repaired in another editor while the app is copying a damaged profile.
 - Stop adding files from the old watched folder when watching is disabled or switched to another folder.
 - Apply changed cloud settings and the selected NVIDIA model to the next recording, even when the engine stays the same.
+- If a server restart removes a job, the browser now explains what happened and enables Start again.
 - A delayed browser status reply could stop tracking the next recording. The page now waits for each poll to finish and ignores obsolete replies.
 - View transcript and Copy now work with the browser’s default TXT output. Jobs without TXT or JSON show downloads only.
 - Reopening a browser result now shows the failure reason, model notices and any warning to download the transcript immediately.

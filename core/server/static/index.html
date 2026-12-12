@@ -594,8 +594,15 @@
       if (pending || timer !== submitPollTimer) { return; }
       pending = true;
       fetch("/api/jobs/" + jobId, { headers: authHeaders() })
-        .then(function (r) { return r.json(); })
-        .then(function (j) { if (timer === submitPollTimer) { renderSubmit(jobId, j); } })
+        .then(function (r) {
+          if (r.status === 404) {
+            return {status: "error", error: "Job not found. It may have been removed or the server restarted."};
+          }
+          return r.ok ? r.json() : null;
+        })
+        .then(function (j) {
+          if (j && timer === submitPollTimer) { renderSubmit(jobId, j); }
+        })
         .catch(function () { /* transient */ })
         .then(function () { pending = false; });
     }, 1500);
