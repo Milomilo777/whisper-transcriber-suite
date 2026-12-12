@@ -1842,6 +1842,10 @@ class TranscriptionService:
             formats = self.app.app_config.get("output_formats") or ["srt", "json"]
         from core.writers import extension_for
 
+        if "smtv_docx" in formats:
+            # The writer supplies a language-dependent name for this format.
+            # Only the reported paths can identify the complete set.
+            return []
         return [f"{base}.{extension_for(str(fmt))}" for fmt in formats]
 
     def _snapshot_previous_outputs(self, task: Any) -> tuple[str, ...] | None:
@@ -3374,21 +3378,15 @@ class TranscriptionService:
                     # file) doesn't derive base='C:\my' and record bogus
                     # 'C:\my.srt' paths. Matches the base used everywhere
                     # the actual outputs are written (transcriber.py).
-                    base = task_output_stem(task.file_path, getattr(task, "retry_output_id", ""))
-                    if getattr(task, "whisper_task", "") == "translate":
-                        base += TRANSLATED_SUFFIX
                     # What THIS run was dispatched to write (the snapshot
                     # stamped at dispatch, incl. the subbed-video srt), not
                     # the live config — which can have changed since, and
                     # whose keys are not the on-disk extensions ("elan"
                     # writes .eaf). Same derivation as
                     # _outputs_complete_unchecked, re-run "(N)" set included.
-                    formats = getattr(task, "output_formats", None)
-                    if formats is None:
-                        formats = app.app_config.get("output_formats") or ["srt", "json"]
-                    from core.writers import extension_for
-                    paths = [f"{base}.{extension_for(str(fmt))}" for fmt in formats]
-                    paths = _newest_output_set(paths, task.file_path)
+                    paths = self._default_output_paths(task)
+                    if paths:
+                        paths = _newest_output_set(paths, task.file_path)
                 run_options = None
                 if (getattr(task, "audio_track", None) is not None or getattr(task, "repair_name", None)
                         or getattr(task, "retry_output_id", "")):
