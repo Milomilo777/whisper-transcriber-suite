@@ -382,6 +382,7 @@ def _watch_app(ready_callbacks: list[Callable[[], None]]) -> tuple[types.SimpleN
     timer = _After()
     fake = _fake_app(
         _closing=False, _watched_after_ids={}, _watched_pending=set(),
+        app_config={}, _selected_transcribe_language=lambda: None,
         after=timer.after, after_cancel=timer.after_cancel,
         _when_worker_ready=lambda on_ready, **_k: ready_callbacks.append(on_ready),
     )

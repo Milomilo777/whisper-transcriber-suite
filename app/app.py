@@ -5530,6 +5530,10 @@ class App(tk.Tk):
                 self.log(display(why_not + " " + _("This file uses one language.")))
             if code:
                 task.language = code
+        App._apply_translation_option(self, task)
+        return True
+
+    def _apply_translation_option(self, task: TranscriptionTask) -> None:
         # "English translation" option: Whisper's own translate task, only
         # where the engine and model can do it (the checkbox is disabled
         # otherwise, and the worker refuses an unsupported combination).
@@ -5539,7 +5543,6 @@ class App(tk.Tk):
                 self.log(f"English translation skipped for this file: {reason}")
             else:
                 task.whisper_task = "translate"
-        return True
 
     def _run_input_check(
         self, work: Callable[[], _CheckResult], done: Callable[[_CheckResult], None],
@@ -8910,6 +8913,9 @@ class App(tk.Tk):
                     self._enqueue_watched_file(path)
                     return
                 task = TranscriptionTask(path)
+                # A watched file uses one language and the whole recording.
+                task.language = self._selected_transcribe_language()
+                App._apply_translation_option(self, task)
                 self.queue.append(task)
                 self.refresh()
                 self.log(f"Watched: enqueued {base}")
