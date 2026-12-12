@@ -122,6 +122,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Open the correct recording when two transcript names differ by a letter such as German sharp s and double s.
 - Find and replace decomposed Japanese and Korean words without changing a different voiced syllable.
 - Keep short spoken corrections to signed numbers and decimals in the finished transcript.
+- Keep Mac source launchers usable when reinstalling with the existing environment’s Python.
 - Keep dollar signs and other shell characters in source folder names when launching on Linux and macOS.
 - Put transcripts and chapters in the configured subfolder when a filename template starts with a folder name.
 - Save short transcript names in deep Windows folders even when the temporary file needs a longer path.

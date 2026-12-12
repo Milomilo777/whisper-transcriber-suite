@@ -36,5 +36,6 @@ def test_source_reinstall_preserves_interpreter_on_failed_rebuild(tmp_path):
         env={"HOME": str(tmp_path), "PYTHON": str(selected), "PATH": "/usr/bin:/bin"},
     )
     assert result.returncode != 0
+    assert b"outside" in result.stderr
     assert selected.is_file(), result.stderr
     assert selected.read_bytes() == original

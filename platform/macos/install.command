@@ -45,7 +45,8 @@ if [ -z "$PY" ] || ! command -v "$PY" >/dev/null 2>&1; then
   exit 1
 fi
 PYVER="$("$PY" -c 'import sys;print("%d.%d"%sys.version_info[:2])')"
-say "using Python $PYVER at $("$PY" -c 'import sys;print(sys.executable)')"
+PY_EXE="$("$PY" -c 'import sys;print(sys.executable)')"
+say "using Python $PYVER at $PY_EXE"
 TKVER="$("$PY" -c 'import tkinter;print(tkinter.TkVersion)' 2>/dev/null || echo none)"
 if [ "$TKVER" = "none" ]; then
   warn "tkinter missing — the GUI won't start. Use the python.org build (bundles Tk 8.6)"
@@ -61,6 +62,18 @@ fi
 # ---- venv + deps --------------------------------------------------------
 # Rebuild from scratch so a re-run after switching Python (e.g. Apple →
 # python.org) doesn't silently reuse a stale venv built against the old Tk.
+if [ -d "$VENV" ]; then
+  # A venv interpreter is often a symlink to a system binary. Its directory,
+  # not the final link target, is what removing the environment destroys.
+  venv_dir="$(cd "$VENV" && pwd -P)"
+  for candidate in "$(command -v "$PY")" "$PY_EXE"; do
+    py_dir="$(cd "$(dirname "$candidate")" && pwd -P)"
+    if [[ "$py_dir" == "$venv_dir" || "$py_dir" == "$venv_dir/"* || "$py_dir" -ef "$VENV/bin" ]]; then
+      warn "Select a Python outside $VENV before reinstalling."
+      exit 1
+    fi
+  done
+fi
 say "creating virtualenv at $VENV"
 rm -rf "$VENV"
 "$PY" -m venv "$VENV"
