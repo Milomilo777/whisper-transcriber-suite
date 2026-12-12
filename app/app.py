@@ -363,6 +363,20 @@ def _inst_attr(obj: Any, name: str, default: Any = None) -> Any:
     return obj.__dict__.get(name, default)
 
 
+def _save_selection(config: dict[str, Any], **changes: Any) -> None:
+    """Keep the loaded profile's change tracking and undo an unsaved pick."""
+    previous = {key: config[key] for key in changes if key in config}
+    config.update(changes)
+    try:
+        save_config(config)
+    except Exception:
+        for key in changes:
+            if key not in previous:
+                config.pop(key, None)
+        config.update(previous)
+        raise
+
+
 def _model_selection(app: App) -> tuple[str, str]:
     cfg = _inst_attr(app, "app_config", {})
     return str(cfg.get("transcribe_backend") or "faster_whisper"), str(cfg.get("whisper_model") or "")
@@ -3576,19 +3590,22 @@ class App(tk.Tk):
                 evar.set(_eng.VALUE_TO_LABEL.get(old, evar.get()))
                 self._refresh_engine_picker_labels()
                 return
-            self.app_config["transcribe_backend"] = value
-            App._dismiss_low_memory_warning(self)
+            changes: dict[str, Any] = {"transcribe_backend": value}
             from core.backends import mlx_whisper_be
 
             if mlx_whisper_be.is_apple_silicon():
                 # Picking Faster-Whisper (or any other engine) here is the opt-out from the
                 # automatic Apple-silicon engine; picking the Apple-silicon entry opts back in.
-                self.app_config["apple_silicon_engine"] = value == "mlx_whisper"
+                changes["apple_silicon_engine"] = value == "mlx_whisper"
             try:
-                save_config(self.app_config)
+                _save_selection(self.app_config, **changes)
             except Exception as e:  # noqa: BLE001
                 logger.exception("Failed to save engine selection")
                 self.log(f"Could not save engine selection: {e}")
+                evar.set(_eng.VALUE_TO_LABEL.get(old or _eng.FALLBACK_ENGINE, evar.get()))
+                self._refresh_engine_picker_labels()
+                return
+            App._dismiss_low_memory_warning(self)
             try:
                 self.transcription_service.stop_all()
             except Exception as e:  # noqa: BLE001
@@ -3900,15 +3917,14 @@ class App(tk.Tk):
             slug_to_label = {s: lbl for lbl, s in label_to_slug.items()}
             mvar.set(slug_to_label.get(old_slug, mvar.get()))
             return
-        self.app_config["whisper_model"] = new_slug
-        self.app_config["model"] = entry
-        self.app_config["model_path"] = ""
-        App._dismiss_low_memory_warning(self)
         try:
-            save_config(self.app_config)
+            _save_selection(self.app_config, whisper_model=new_slug, model=entry, model_path="")
         except Exception as e:  # noqa: BLE001
             logger.exception("Failed to save model selection")
             self.log(f"Could not save model selection: {e}")
+            mvar.set(next((label for label, slug in label_to_slug.items() if slug == old_slug), mvar.get()))
+            return
+        App._dismiss_low_memory_warning(self)
         try:
             self.transcription_service.stop_all()
         except Exception as e:  # noqa: BLE001

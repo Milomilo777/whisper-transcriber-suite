@@ -29,6 +29,9 @@ def test_failed_multilingual_switch_does_not_approve_non_english_job(fake, monke
     assert fake.prompts[0].alternative == "tiny"
     save.assert_called_once()
     assert not approved, "The next worker will still read tiny.en from disk"
+    assert fake.app_config == {"whisper_model": "tiny.en"}
+    assert fake.transcribe_model_var.get() == "Tiny EN"
+    fake.transcription_service.stop_all.assert_not_called()
 
 
 def test_failed_engine_save_does_not_announce_a_successful_switch(fake, monkeypatch):
@@ -43,3 +46,5 @@ def test_failed_engine_save_does_not_announce_a_successful_switch(fake, monkeypa
     save.assert_called_once()
     assert not any("It will be used on the next transcription" in line for line in fake.logged)
     assert fake.app_config["transcribe_backend"] == "whisper_cpp"
+    assert fake.transcribe_engine_var.get() == availability.VALUE_TO_LABEL["whisper_cpp"]
+    fake.transcription_service.stop_all.assert_not_called()
