@@ -82,5 +82,8 @@ export function toSrt(list) {
 }
 
 export function toVtt(list) {
-  return 'WEBVTT\n\n' + list.map((c) => `${stamp(c.start, '.')} --> ${stamp(c.end, '.')}\n${c.text}\n`).join('\n');
+  return 'WEBVTT\n\n' + list.map((c) => {
+    const text = c.text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+    return `${stamp(c.start, '.')} --> ${stamp(c.end, '.')}\n${text}\n`;
+  }).join('\n');
 }
