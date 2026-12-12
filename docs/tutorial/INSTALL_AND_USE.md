@@ -50,17 +50,20 @@ See [Work offline](../WORK_OFFLINE.md) for ways to check network activity.
 
 ## 2. Transcribe a file (the main job)
 
-1. Open the **Transcribe** tab.
-2. Add audio/video either way:
-   - **Drag-and-drop** files onto the window, or
-   - click **Browse…** (Ctrl+O) and select one or several files.
-3. (Optional) set a **language** — leave it on **Auto** to auto-detect.
-4. (Optional) set a **time range** (Start / End) to transcribe only part of
-   a long file.
-5. Click **Transcribe**.
-6. Watch progress in the **Transcription Queue** tab. When done, the output
-   files appear **next to the original file**, and a "Last result" card
-   shows them with an **Open** button.
+On the **Transcribe** tab, choose the spoken **Language** or leave it on
+**Auto**. To transcribe part of a recording, open **More options** and set
+the **Time range** (Start / End). Choose **Output formats** in **Advanced
+settings** before adding a batch.
+
+- **One file** — Drop it onto the window or use **Browse files…** (Ctrl+O).
+  Check your settings and click **Transcribe**.
+- **Several files** — Set the options above first. Drop the files onto the
+  window, or select them with **Browse files…** and confirm **Add files**.
+  The app queues them automatically. Go straight to **Transcription Queue**.
+
+Watch progress in **Transcription Queue**. When a job finishes, its output
+files appear **next to the original file**. The **Last result** card has
+an **Open** button.
 
 **Output formats** (srt, vtt, txt, json, docx, pdf, …) are chosen in
 **Advanced settings**. Default is `srt` + `json` + `txt`.
