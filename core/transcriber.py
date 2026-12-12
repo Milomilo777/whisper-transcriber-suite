@@ -2476,6 +2476,7 @@ def _write_outputs_impl(
         if written and want_sidecar and sidecar_path and partner_unchanged():
             written_sidecar = _write_chapter_sidecar(
                 sidecar_path, chapters or [], can_publish=partner_unchanged,
+                ownership=owned, digests=digests,
             )
         # A restore can displace any indexed format while later writers run.
         # Use the private staging identity, never a first stat of the public name.
@@ -2486,6 +2487,15 @@ def _write_outputs_impl(
                 write_errors.append((name, str(last_write_error)))
                 if name == "json":
                     written_sidecar = None
+        # The viewer reads chapters by stem even on a JSON-only request.
+        # A late restore may have won the sidecar name or changed our file
+        # in place. Recover the transcript away from that unrelated title.
+        if written_sidecar and (written_sidecar not in owned or not still_ours(written_sidecar)):
+            written_sidecar = None
+        if "json" in written.by_format and not written_sidecar and os.path.lexists(sidecar_path):
+            written.remove(written.by_format.pop("json"))
+            last_write_error = FileExistsError(errno.EEXIST, "Chapters changed during export", sidecar_path)
+            write_errors.append(("json", str(last_write_error)))
         if written_sidecar:
             written.append(written_sidecar)
         if planned and not written:
@@ -3097,6 +3107,7 @@ def _maybe_get_llm_runner() -> Any | None:
 
 def _write_chapter_sidecar(
     path: str, chapters: list[dict[str, Any]], *, can_publish: Callable[[], bool] = lambda: True,
+    ownership: dict[str, os.stat_result] | None = None, digests: dict[str, bytes] | None = None,
 ) -> str | None:
     """Write the auto-chapter sidecar atomically. Returns *path* or None.
 
@@ -3104,14 +3115,20 @@ def _write_chapter_sidecar(
     """
     if not chapters:
         return None
+    import hashlib
     import json as _json
     part: str | None = None
     try:
         from .convert import _install_new_output, _remove_staging, _stage_output_chunks
 
+        digest = hashlib.sha256()
+
         def chunks() -> Iterator[bytes]:
             for piece in _json.JSONEncoder(indent=2, ensure_ascii=False).iterencode(chapters):
-                yield piece.encode("utf-8")
+                chunk = piece.encode("utf-8")
+                digest.update(chunk)
+                yield chunk
+            digest.update(b"\n")
             yield b"\n"
 
         part = _stage_output_chunks(path, chunks())
@@ -3120,7 +3137,9 @@ def _write_chapter_sidecar(
         if not can_publish():
             _remove_staging(part)
             return None
-        if not _install_new_output(part, path):
+        if digests is not None:
+            digests[path] = digest.digest()
+        if not _install_new_output(part, path, ownership=ownership):
             _remove_staging(part)
     except Exception:
         if part is not None:

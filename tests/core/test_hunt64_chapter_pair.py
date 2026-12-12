@@ -133,3 +133,48 @@ def test_replaced_indexed_result_is_recovered_without_chapters(
     assert str(target) not in task.output_paths
     assert "New speech" in Path(written.by_format[fmt]).read_text(encoding="utf-8")
     assert written.by_format["txt"] == str(tmp_path / "talk.txt")
+
+
+@pytest.mark.parametrize("when", ["before-json", "after-json", "without-chapters", "after-chapters"])
+def test_restored_chapters_cannot_follow_a_new_transcript_into_history(tmp_path, monkeypatch, when):
+    from app.dialogs import share_page
+    from core import convert
+    from core.task import TranscriptionTask
+
+    profile = tmp_path / "profile"
+    monkeypatch.setattr(tr._checkpoint, "user_data_dir", lambda: profile)
+    transcript = tmp_path / "talk.json"
+    sidecar = tmp_path / "talk.chapters.json"
+    foreign = b'[{"title":"Other recording","start":0}]'
+    install = convert._install_new_output
+    get_writer = tr.get_writer
+
+    def render_json(*args):
+        if when == "before-json" and not sidecar.exists():
+            sidecar.write_bytes(foreign)
+        return get_writer("json")(*args)
+
+    def publish(src, dst, **kwargs):
+        moved = install(src, dst, **kwargs)
+        if Path(dst) == transcript and when in ("after-json", "without-chapters"):
+            sidecar.write_bytes(foreign)
+        if Path(dst) == sidecar and when == "after-chapters":
+            sidecar.write_bytes(foreign)  # Same file ID, new contents.
+        return moved
+
+    monkeypatch.setattr(tr, "get_writer", lambda name: render_json if name == "json" else get_writer(name))
+    monkeypatch.setattr(convert, "_install_new_output", publish)
+    task = TranscriptionTask(str(tmp_path / "talk.wav"))
+    chapters = [] if when == "without-chapters" else [{"title": "This recording", "start": 0.0}]
+    written = tr._write_task_outputs(
+        task, str(tmp_path / "talk"), [{"start": 0., "end": 1., "text": "New speech"}],
+        task.file_path, ["json", "srt"], chapters=chapters, template="{base}.{ext}",
+    )
+    assert sidecar.read_bytes() == foreign
+    assert str(transcript) not in task.output_paths and str(sidecar) not in task.output_paths
+    assert written.by_format["srt"] == str(tmp_path / "talk.srt")
+    recovered = written.by_format["json"]
+    assert Path(recovered).parent.parent == profile / "transcript-recovery"
+    assert share_page.load_transcript(recovered)[0]["text"] == "New speech"
+    assert share_page.load_chapters(recovered) == chapters
+    assert not list(tmp_path.rglob("*.claim"))
