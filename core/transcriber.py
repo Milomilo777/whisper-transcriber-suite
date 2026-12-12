@@ -4690,14 +4690,20 @@ def _transcribe_via_alt_backend(
             task.detected_language = lang_info.language
             task.language_probability = lang_info.probability
 
+    def keep_stopped_cloud_text() -> bool:
+        # Both chunked cloud engines can stop by returning normally.
+        # Their prefixes cannot resume, and clips never get checkpoints.
+        if backend_name not in ("cloud_stt", "google_cloud_stt"):
+            return False
+        if segments_data:
+            _save_partial_subtitles(task, segments_data, log_cb, str(lang_info.language or ""))
+        else:
+            task.output_paths = _WrittenOutputs()
+        return True
+
     _enforce_audio_end(task, segments_data, log_cb=log_cb)
     if task.cancelled:
-        # Alt-backend gives us the segments list as a single return —
-        # if it returned a partial on cancellation, persist what we
-        # got so the user can resume. Same shape as the main path's
-        # final-flush. Skipped for a clipped run (no resumable
-        # checkpoint — it would be keyed to the whole file).
-        if segments_data and not is_clipped:
+        if not keep_stopped_cloud_text() and segments_data and not is_clipped:
             _write_periodic_checkpoint(
                 task,
                 segments_data,
@@ -4740,9 +4746,9 @@ def _transcribe_via_alt_backend(
     # written above before it starts. Mirror transcribe() and
     # resume_transcription(): a cancelled run must not write successful
     # outputs or delete the checkpoint that still holds its partial work.
-    # (The checkpoint write above already persisted the whole-file partial;
-    # a clipped run never has one.)
+    # Keep paid text accessible even for a clip or an expiring server upload.
     if task.cancelled:
+        keep_stopped_cloud_text()
         log("Task cancelled", log_cb)
         return
 
