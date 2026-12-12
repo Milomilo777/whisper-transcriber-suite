@@ -11,6 +11,9 @@ from app.dialogs import transcript_viewer as tv
     ("Sold to Acme Inc., a um big firm", "Sold to Acme Inc., a big firm"),
     ('Keep () and "" um please.', 'Keep () and "" please.'),
     ("Keep two\n\nparagraphs um here.", "Keep two\n\nparagraphs here."),
+    ("Um, use a 12 mm drill.", "use a 12 mm drill."),
+    ("Cut 1.5\u00a0mm off, um, here.", "Cut 1.5\u00a0mm off, here."),
+    ("Mm, use a 10\nmm bit.", "use a 10\nmm bit."),
     ("Keep a   b, um then go.", "Keep a   b, then go."),
     ("Keep \ue000 literal, um then go.", "Keep \ue000 literal, then go."),
 ])

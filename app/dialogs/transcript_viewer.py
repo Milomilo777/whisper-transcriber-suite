@@ -778,6 +778,9 @@ def _strip_fillers(text: str, pattern: re.Pattern[str]) -> str:
         start = match.start()
         while start < match.end() and text[start].isspace():
             start += 1
+        if (match.start() and text[match.start() - 1].isdecimal()
+                and text[start:match.end()].lower() == "mm"):
+            return match.group()  # A measurement in millimetres.
         neighbours = [text[start - 1] if start else "",
                       text[match.end()] if match.end() < len(text) else ""]
         if any(char and (char == "\u00ad" or unicodedata.category(char).startswith("M")
