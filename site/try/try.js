@@ -45,6 +45,7 @@ const PHONE = window.matchMedia('(pointer: coarse)').matches;
 const MAX_SECONDS = (PHONE ? 5 : 10) * 60;
 
 let file = null;
+let selection = 0;
 let duration = 0;
 let chunks = [];
 let worker = null;
@@ -139,14 +140,16 @@ function mediaDuration(f) {
 
 async function pick(f) {
   if (busy) return;  // Downloads use the running file's name and duration.
+  const current = ++selection;
   setError('');
   show(resultBox, false);
   file = null;
+  fileInfo.textContent = '';
   runBtn.disabled = true;
   if (!f) return;
   const d = await mediaDuration(f);
+  if (current !== selection) return;
   if (Number.isFinite(d) && d > MAX_SECONDS) {
-    fileInfo.textContent = '';
     setError(t('This file is {length} long. The browser version stops at {max} minutes; the free desktop app '
       + 'transcribes files of any length.', { length: minutes(d), max: MAX_SECONDS / 60 }));
     return;
