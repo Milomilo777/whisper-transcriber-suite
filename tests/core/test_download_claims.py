@@ -425,3 +425,35 @@ def test_cancel_keeps_a_replaced_source_after_failed_audio_extraction(env, monke
     source.write_bytes(b"replacement")
     svc.remove_partial_files(task)
     assert source.read_bytes() == b"replacement"
+
+
+@pytest.mark.parametrize("exit_code", [0, 1])
+def test_source_replaced_during_extraction_is_never_retired_or_reclaimed(env, monkeypatch, exit_code):
+    from types import SimpleNamespace
+
+    svc, folder, _ = env
+    task = _task(folder)
+    source = folder / "Title A.webm"
+    output = folder / "Title A.mp3"
+
+    def lines():
+        yield f"[download] Destination: {source}"
+        source.write_bytes(b"download")
+        yield f"[ExtractAudio] Destination: {output}"
+        restored = folder / "restored.webm"
+        restored.write_bytes(b"other recording")
+        restored.replace(source)
+        output.write_bytes(b"audio")
+        if not exit_code:
+            yield f"wts-audio-done:{output}"
+
+    monkeypatch.setattr(svc, "_plan_pass", lambda *_: [ds.download_guard.PlannedItem(str(source), str(output))])
+    monkeypatch.setattr(ds.subprocess, "Popen",
+                        lambda *a, **kw: SimpleNamespace(stdout=lines(), wait=lambda: exit_code))
+    assert _run(svc, task)[0] == exit_code
+    assert ds.download_guard.norm(str(source)) not in task.completed_media
+    assert str(source) not in task.pending_sources
+    svc.remove_partial_files(task)
+    assert source.read_bytes() == b"other recording"
+    if not exit_code:
+        assert output.read_bytes() == b"audio"

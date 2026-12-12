@@ -1208,12 +1208,20 @@ def _release_run_claims(task: Any) -> None:
             del _RUN_CLAIMS[stem]
 
 
-def _media_stamp(path: str) -> list[int] | None:
+def _media_snapshot(path: str) -> os.stat_result | None:
     try:
-        info = os.stat(path, follow_symlinks=False)
+        return os.stat(path, follow_symlinks=False)
     except OSError:
         return None
+
+
+def _stamp_fields(info: os.stat_result) -> list[int]:
     return [info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns]
+
+
+def _media_stamp(path: str) -> list[int] | None:
+    info = _media_snapshot(path)
+    return _stamp_fields(info) if info is not None else None
 
 
 def _resume_paths(
@@ -1337,12 +1345,20 @@ def _drop_path(paths: list[str], path: str) -> None:
     paths[:] = [p for p in paths if download_guard.norm(p) != key]
 
 
-def _remove_job_file(app: Any, task: Any, path: str, what: str) -> bool:
+def _remove_job_file(
+    app: Any, task: Any, path: str, what: str, *, owned: os.stat_result | None = None,
+) -> bool:
     """Delete a file the job created. Retries briefly (ffmpeg may still hold the handle) and
     reports in the task log; False when the file is still there."""
     for attempt in range(5):
         try:
-            os.unlink(path)
+            if owned is None:
+                os.unlink(path)
+            else:
+                from core.convert import _retire_unchanged
+                if _media_stamp(path) != _stamp_fields(owned):
+                    return False
+                _retire_unchanged(path, owned)
             break
         except FileNotFoundError:
             return True
@@ -3833,6 +3849,16 @@ class DownloadService:
             task.process = None
         stopped = bool(return_code) or _stop_requested(task, generation)
         if refused is None:
+            # Never stamp a restored source as ours on failure, or adopt it
+            # as a completed file when the converter exits successfully.
+            for source in {s for s, _ in pairs if s}:
+                snapshot = snapshots.get(source)
+                key = download_guard.norm(source)
+                if (snapshot is None or _media_stamp(source) != _stamp_fields(snapshot)
+                        or (key in resumed_paths and resume_stamps[key] != _stamp_fields(snapshot))):
+                    _drop_path(created, source)
+                    _drop_path(sources, source)
+                    resumed_paths.discard(key)
             if convert_open and stopped:
                 # A stopped or failed conversion leaves a truncated audio file; the next run
                 # would take it for the finished result. Only the one being written goes.
@@ -3844,11 +3870,10 @@ class DownloadService:
             for source, audio_file in pairs:
                 if (source and download_guard.norm(source) != download_guard.norm(audio_file)
                         and download_guard.is_own(source, created)):
-                    try:
-                        if source in snapshots and _unchanged_file(source, snapshots[source]):
-                            _remove_job_file(app, task, source, "converted source")
-                    except OSError:
-                        logger.debug("Cannot verify converted source %s", source, exc_info=True)
+                    snapshot = snapshots.get(source)
+                    if snapshot is not None and _is_nonempty_file(audio_file):
+                        _remove_job_file(app, task, source, "converted source", owned=snapshot)
+                    resumed_paths.discard(download_guard.norm(source))
                     _drop_path(created, source)
                     if source in sources:
                         sources.remove(source)
