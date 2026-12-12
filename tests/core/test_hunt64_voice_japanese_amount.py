@@ -1,0 +1,24 @@
+"""A number inside an unspaced sentence needs its place values across cuts."""
+from types import SimpleNamespace
+
+from core import tts_job, tts_kokoro
+
+
+def test_long_japanese_amount_reaches_engine_with_thousands_unit(tmp_path, monkeypatch):
+    text = "\u6587" * 1999 + "1234\u5186"
+    voice = "jf_alpha"
+    job = tts_job.open_job("kokoro", text, {"voice": voice}, 1.0, root=tmp_path)
+    assert len(job.pieces) > 1 and "".join(job.pieces) == text
+    requests = []
+
+    def capture(words, **kwargs):
+        requests.append(words)
+        return SimpleNamespace(samples=[0.1] * 100, sample_rate=24000)
+
+    monkeypatch.setattr(tts_kokoro, "_load", lambda lang: SimpleNamespace(generate=capture))
+
+    def speak(piece, path, progress):
+        return tts_kokoro.generate(piece, voice, path, progress_cb=progress).elapsed_seconds
+
+    tts_job.run(job, speak)
+    assert "".join(requests) == tts_kokoro._japanese_numbers(text)
