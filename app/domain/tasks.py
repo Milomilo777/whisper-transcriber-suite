@@ -54,6 +54,10 @@ class VideoDownloadTask:
         self.subtitles_enabled = subtitles_enabled
         self.subtitle_lang = subtitle_lang
         self.detected_language = detected_language
+        # Keep the site's metadata for caption downloads. The spoken language
+        # and translation choice belong to the linked transcription only.
+        self.transcribe_language: str | None = None
+        self.translate_to_english = False
         # Phase 3a — primary key in core.history.HistoryDB.downloads
         self.history_id: int = 0
         self._history_start_attempted = False

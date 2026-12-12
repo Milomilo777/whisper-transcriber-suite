@@ -654,7 +654,8 @@ def test_smtv_parts_are_looked_up_off_the_calling_thread(monkeypatch):
     monkeypatch.setattr(svc, "_build_smtv_sibling_tasks", _build)
     episode = SimpleNamespace(siblings=[object(), object()])
     svc._enqueue_smtv_siblings_async(episode, mode="Audio", video_label="", folder="f",  # type: ignore[arg-type]
-                                     format_label="x", output="mp3")
+                                     format_label="x", output="mp3",
+                                     transcribe_language="fr", translate_to_english=True)
     assert done.wait(5)
     for _ in range(100):
         if posted:
@@ -664,6 +665,8 @@ def test_smtv_parts_are_looked_up_off_the_calling_thread(monkeypatch):
     assert len(posted) == 1
     posted[0]()
     assert len(app.download_queue) == 1
+    assert app.download_queue[0].transcribe_language == "fr"
+    assert app.download_queue[0].translate_to_english
     # Parts that arrive while the app closes are dropped.
     app._closing = True
     done.clear()

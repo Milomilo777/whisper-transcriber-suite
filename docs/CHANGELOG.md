@@ -67,6 +67,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Include older transcripts and their edits when rebuilding search in histories with more than 10,000 entries.
 - Offer saved work again if the app closes while a resumed transcription is still waiting in the queue.
 - Keep saved transcripts and their repaired audio available for Resume after more than two weeks away.
+- Keep the chosen spoken language and English translation when transcribing a download or making a subtitled video.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.

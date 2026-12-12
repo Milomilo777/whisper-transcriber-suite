@@ -571,7 +571,9 @@ the subtitles in with ffmpeg, in one queued job. The result is `<title>-subbed.m
 
 - The download list shows one percentage for the three stages (download, transcription, burn-in).
 - It uses the Transcribe tab's settings (language, accuracy, English translation), and always writes an SRT
-  as well.
+  as well. Set the spoken language and English translation before clicking **Download**.
+  **Auto** uses the site's language when available. For English translation, choose a supported
+  multilingual Faster-Whisper model such as Large v3 (without Turbo).
 - The video is H.264 with the index at the front, so it starts playing at once on the web; the audio is copied
   when it can be, otherwise re-encoded to AAC.
 - The download and every transcript file are kept. An existing `-subbed.mp4` is never replaced; a new one

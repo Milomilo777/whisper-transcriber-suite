@@ -1716,6 +1716,19 @@ class DownloadService:
             )
         ]
 
+        # Capture the options before the download or a model load can
+        # outlast the selection. Only the Download tab trims this file.
+        primary = tasks_to_enqueue[0]
+        if app.__dict__.get("transcribe_lang_var") is not None:
+            primary.transcribe_language = app._selected_transcribe_language()
+        if app.app_config.get("translate_to_english"):
+            reason = app._translate_unsupported_reason()
+            if reason:
+                if make_subbed or app.app_config.get("auto_transcribe_after_download"):
+                    app.log(f"English translation skipped for this file: {reason}")
+            else:
+                primary.translate_to_english = True
+
         if (
             smtv_episode is not None
             and getattr(app, "smtv_download_all_parts_var", None) is not None
@@ -1727,6 +1740,8 @@ class DownloadService:
             self._enqueue_smtv_siblings_async(
                 smtv_episode,
                 make_subbed_video=make_subbed,
+                transcribe_language=primary.transcribe_language,
+                translate_to_english=primary.translate_to_english,
                 mode=mode,
                 video_label=video_label,
                 folder=folder,
@@ -2090,7 +2105,8 @@ class DownloadService:
 
     def _enqueue_smtv_siblings_async(
         self, episode: smtv_mod.SmtvEpisode, *,
-        make_subbed_video: bool = False, **kwargs: Any,
+        make_subbed_video: bool = False, transcribe_language: str | None = None,
+        translate_to_english: bool = False, **kwargs: Any,
     ) -> None:
         """Build the other parts' tasks on a worker thread, then queue them on
         the Tk thread (the main window stayed frozen while every part page
@@ -2108,6 +2124,8 @@ class DownloadService:
                 return
             for t in tasks:
                 t.make_subbed_video = make_subbed_video
+                t.transcribe_language = transcribe_language
+                t.translate_to_english = translate_to_english
                 app.download_queue.append(t)
             app.refresh_download_queue()
             self.process_queue()
