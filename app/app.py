@@ -455,6 +455,19 @@ def _stop_installs_on_exit() -> None:
         logger.exception("Could not stop the package installs on exit")
 
 
+def _failed_checkpoint(row: dict[str, Any]) -> tuple[str, str] | None:
+    """Keep strict receipt selection separate from verified legacy progress."""
+    from core import _checkpoint
+
+    options = row["run_options"]
+    if receipt := options.get("resume_checkpoint_id"):
+        return (receipt, "") if _checkpoint.has_resume_checkpoint(row["file_path"], receipt) else None
+    digest = options.get("resume_legacy_digest", "")
+    if _checkpoint.load_legacy_progress(row["file_path"], digest) is not None:
+        return "", digest
+    return None
+
+
 def _interrupted_checkpoint(row: dict[str, Any], task: TranscriptionTask | None = None) -> str | None:
     """Return a separate run's verified receipt, '' for fresh, None for legacy lookup."""
     from core import _checkpoint
@@ -6156,7 +6169,7 @@ class App(tk.Tk):
     def _task_has_checkpoint(self, task: TranscriptionTask) -> bool:
         """Use the worker's checkpoint report on each Queue refresh."""
         return getattr(task, "status", "") == "error" and bool(
-            getattr(task, "resume_checkpoint_id", "")
+            getattr(task, "resume_checkpoint_id", "") or getattr(task, "resume_legacy_digest", "")
         )
 
     def download_menu_row(self, e: tk.Event) -> None:
@@ -6323,6 +6336,8 @@ class App(tk.Tk):
             elif (nt.retry_output_id or nt.preserve_existing_run) and formats is not None:
                 nt.output_formats = list(formats)
             nt.resume_from_checkpoint = getattr(t, "resume_checkpoint_id", "")
+            if not nt.resume_from_checkpoint:
+                nt.resume_offer_token = getattr(t, "resume_legacy_digest", "")
             nt.cancelled = False
             self.queue.append(nt)
         self.refresh()
@@ -6920,7 +6935,7 @@ class App(tk.Tk):
                     task.resume_interrupted_ids = ()
                 if failed_id:
                     self.history.dismiss_failed_resume_offers(
-                        [failed_id], expected_receipt=task.resume_from_checkpoint,
+                        [failed_id], expected_receipt=task.resume_from_checkpoint or task.resume_offer_token,
                     )
                     task.pending_failed_resume_id = 0
             except Exception:
@@ -9197,13 +9212,9 @@ class App(tk.Tk):
         except Exception:  # noqa: BLE001
             return
         try:
-            from core import _checkpoint
-
             failed = [
                 r for r in history.list_resumable_transcription_failures()
-                if not clipped(r) and _checkpoint.has_resume_checkpoint(
-                    r["file_path"], r["run_options"].get("resume_checkpoint_id", ""),
-                )
+                if not clipped(r) and _failed_checkpoint(r) is not None
             ]
         except Exception:
             failed = []
@@ -9367,8 +9378,11 @@ class App(tk.Tk):
                 apply_run_options(task, r.get("run_options"))
                 try:
                     if r["status"] == "error":
-                        selected = r["run_options"]["resume_checkpoint_id"]
-                        has_checkpoint = _checkpoint.has_resume_checkpoint(r["file_path"], selected)
+                        failed_selection = _failed_checkpoint(r)
+                        if failed_selection is None:
+                            continue
+                        selected, task.resume_offer_token = failed_selection
+                        has_checkpoint = True
                     else:
                         offered_token = offered_tokens.get(r["id"], "")
                         if not clipped(r) and (
@@ -9387,8 +9401,6 @@ class App(tk.Tk):
                             task.resume_offer_token = offered_token
                 except Exception:
                     logger.warning("Could not verify saved progress for restart", exc_info=True)
-                    continue
-                if r["status"] == "error" and not has_checkpoint:
                     continue
                 lang = r.get("language") or ""
                 if lang and hasattr(task, "language"):

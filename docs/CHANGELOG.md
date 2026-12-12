@@ -12,6 +12,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - AI Tools now shows completed answers and restores the buttons even when the interface is busy.
 - Translation previews keep partial replies with a warning. Bilingual subtitles flag empty replies caused by answer limits.
 - Shared pages play chapters without timestamps from the linked cue.
+- Older saved transcripts remain available after a second interruption if the original audio and saved progress still match.
 - Keep distinct files in a restored queue when a case-sensitive Mac volume supplies no file IDs.
 - Cancelling or removing a queued resume of a failed transcription stops the startup reminder and keeps the saved text.
 - Keep Resume available when a restarted worker stops before its first save. Leave newer saved progress untouched if it replaces the offered file before the worker starts.

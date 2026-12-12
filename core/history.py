@@ -1267,7 +1267,8 @@ class HistoryDB:
             rows = self._conn.execute(
                 "SELECT failed.* FROM transcriptions AS failed WHERE failed.status='error' "
                 "AND CASE WHEN json_valid(failed.run_options) "
-                "THEN json_type(failed.run_options, '$.resume_checkpoint_id')='text' END "
+                "THEN json_type(failed.run_options, '$.resume_checkpoint_id')='text' "
+                "OR json_type(failed.run_options, '$.resume_legacy_digest')='text' END "
                 "AND NOT EXISTS (SELECT 1 FROM transcriptions AS newer "
                 # Import can place much older attempts above current IDs.
                 # Break same-second ties by insertion order as before.
@@ -1292,9 +1293,11 @@ class HistoryDB:
         """Remember a declined offer while keeping the failed run in History."""
         with self._txn() as conn:
             conn.executemany(
-                "UPDATE transcriptions SET run_options=json_remove(run_options, '$.resume_checkpoint_id') "
+                "UPDATE transcriptions SET run_options=json_remove(run_options, '$.resume_checkpoint_id', "
+                "'$.resume_legacy_digest') "
                 "WHERE status='error' AND id=? AND json_valid(run_options) "
-                "AND (? IS NULL OR json_extract(run_options, '$.resume_checkpoint_id')=?)",
+                "AND (? IS NULL OR COALESCE(json_extract(run_options, '$.resume_checkpoint_id'), "
+                "json_extract(run_options, '$.resume_legacy_digest'))=?)",
                 ((int(row_id), expected_receipt, expected_receipt) for row_id in row_ids),
             )
 

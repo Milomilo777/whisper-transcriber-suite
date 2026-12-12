@@ -1753,13 +1753,20 @@ class TranscriptionService:
         failure leaves the row as an ordinary error with Re-run.
         """
         try:
-            from core._checkpoint import load_owned_checkpoint, load_selected_checkpoint, resume_checkpoint_id
+            from core._checkpoint import (
+                load_legacy_progress, load_owned_checkpoint, load_selected_checkpoint, resume_checkpoint_id,
+            )
 
             data = load_owned_checkpoint(task.file_path, getattr(task, "run_id", ""))
             if data is None and getattr(task, "resume", False):
                 predecessor = (getattr(task, "resume_from_checkpoint", "")
                                or getattr(task, "resume_offer_token", ""))
-                data = load_selected_checkpoint(task.file_path, predecessor)
+                if isinstance(predecessor, str) and len(predecessor) == 64 and not getattr(task, "resume_from_checkpoint", ""):
+                    data = load_legacy_progress(task.file_path, predecessor)
+                    if data is not None:
+                        task.resume_legacy_digest = predecessor
+                else:
+                    data = load_selected_checkpoint(task.file_path, predecessor)
             if data is None:
                 return
             task.resume_checkpoint_id = resume_checkpoint_id(data.get("resume_id"))
@@ -3073,6 +3080,7 @@ class TranscriptionService:
             try:
                 t.failure_clue = None
                 t.resume_checkpoint_id = ""
+                t.resume_legacy_digest = ""
                 t.failure_diag = None
                 t._telemetry_recovery = "none"
             except Exception:  # noqa: BLE001 - unusual task objects must still dispatch
@@ -3467,10 +3475,12 @@ class TranscriptionService:
                 if (getattr(task, "audio_track", None) is not None or getattr(task, "repair_name", None)
                         or getattr(task, "retry_output_id", "")):
                     run_options = task_run_options(task)
-                if terminal_status == "error" and getattr(task, "resume_checkpoint_id", ""):
+                receipt = getattr(task, "resume_checkpoint_id", "")
+                legacy = getattr(task, "resume_legacy_digest", "")
+                if terminal_status == "error" and (receipt or legacy):
                     run_options = {
                         **task_run_options(task),
-                        "resume_checkpoint_id": task.resume_checkpoint_id,
+                        **({"resume_checkpoint_id": receipt} if receipt else {"resume_legacy_digest": legacy}),
                         "resume_language": getattr(task, "language", None) or "",
                         "resume_settings": task_settings.history_snapshot(
                             getattr(task, "task_settings", None) or {},

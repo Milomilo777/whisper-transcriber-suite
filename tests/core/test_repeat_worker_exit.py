@@ -31,6 +31,48 @@ def _save_legacy(source, text):
     )
 
 
+@pytest.mark.parametrize("change", ["none", "replaced", "media", "after-error"])
+def test_legacy_offer_after_repeat_worker_exit(endpoint_case, monkeypatch, tmp_path, change):
+    from tests.core.test_task_settings import _service_with
+
+    source = str(endpoint_case.audio)
+    _save_legacy(source, "original text")
+    token = cp.checkpoint_offer_token(source)
+    assert token and len(token) == 64
+    monkeypatch.setattr("app.app.messagebox.askyesno", lambda *a, **kw: True)
+    path = tmp_path / "history.db"
+    with HistoryDB(path) as history:
+        history.insert_transcription(source)
+        history.mark_interrupted()
+        task, = _accept_offer(history)
+        service, worker, sent = _service_with({}, [task], monkeypatch)
+        service.app.history = history
+        service.dispatch_waiting()
+        assert worker["task"] is task and sent[0]["resume_offer_token"] == token
+        assert not history.list_interrupted_transcriptions()
+        if change == "replaced":
+            _save_legacy(source, "different text")
+        elif change == "media":
+            endpoint_case.audio.write_bytes(b"replacement media with different size")
+        app = _kill(monkeypatch, task, history=history)
+        assert not task.resume_checkpoint_id
+        assert _resume_enabled(app, task) == (change in ("none", "after-error"))
+        if change == "after-error":
+            _save_legacy(source, "different text")
+
+    with HistoryDB(path) as history:
+        queue = _accept_offer(history)
+        if change != "none":
+            assert not queue
+            return
+        again, = queue
+        assert again.resume and not again.resume_from_checkpoint
+        assert again.resume_offer_token == token
+        App._dismiss_waiting_resume(_app(history=history), again)
+        assert not history.list_resumable_transcription_failures()
+        assert cp.checkpoint_offer_token(source) == token
+
+
 @pytest.mark.parametrize("previous", [False, True])
 def test_decline_protects_a_new_unreceipted_save(endpoint_case, monkeypatch, tmp_path, previous):
     source = str(endpoint_case.audio)

@@ -973,6 +973,22 @@ def load_selected_checkpoint(source_path: str, receipt: str) -> dict[str, Any] |
     return _resumable_progress(data)
 
 
+def load_legacy_progress(source_path: str, digest: str) -> dict[str, Any] | None:
+    """Recover the exact pre-receipt progress that a dead worker was offered."""
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        return None
+    try:
+        data = load_offered_checkpoint(source_path, digest)
+    except (OSError, RuntimeError):
+        return None
+    if not data or data.get("resume_id"):
+        return None
+    saved = data.get("source_path")
+    if not isinstance(saved, str) or source_key(saved) != source_key(source_path):
+        return None
+    return _resumable_progress(data)
+
+
 def _resumable_progress(data: dict[str, Any]) -> dict[str, Any] | None:
     segments = data.get("segments")
     if not isinstance(segments, list) or not segments:

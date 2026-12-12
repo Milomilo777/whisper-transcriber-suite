@@ -74,6 +74,7 @@ class TranscriptionTask:
         self.resume: bool = False
         # A failed attempt offers only the checkpoint generation it can resume.
         self.resume_checkpoint_id: str = ""
+        self.resume_legacy_digest: str = ""
         self.resume_from_checkpoint: str = ""
         # An ordinary startup resume guards the offered file separately
         # from strict selected-receipt settings checks.
