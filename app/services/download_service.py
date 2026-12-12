@@ -3902,6 +3902,15 @@ class DownloadService:
         elif kind == "log":
             app.log(payload)
         elif kind == "subtitle_status":
+            # This label is next to the link's language picker. A paused row
+            # can still be draining while another link is being inspected.
+            fields = getattr(app, "__dict__", {})
+            url_var = fields.get("download_url_var")
+            current = fields.get("download_current")
+            if current is not None and current is not task:
+                return
+            if url_var is not None and task.url != smtv_mod.clean_url(url_var.get()):
+                return
             app.subtitle_status_var.set(payload)
         elif kind == "done":
             self._finish(task, payload, saved_path=None)

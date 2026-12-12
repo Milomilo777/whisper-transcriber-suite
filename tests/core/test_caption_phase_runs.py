@@ -52,6 +52,39 @@ def build_app(tmp_path):
     return app
 
 
+def test_previous_link_cannot_report_its_subtitles_under_a_new_link(tmp_path):
+    app = build_app(tmp_path)
+    shown = []
+    app.subtitle_status_var = types.SimpleNamespace(set=shown.append)
+    app.after = lambda *_: "pending"
+    old = VideoDownloadTask("http://example.com/old", str(tmp_path), "x", {})
+    current = VideoDownloadTask(app.download_url_var.get(), str(tmp_path), "x", {})
+    app.download_current = old
+    service = DownloadService(app)
+
+    FormatService(app).schedule_lookup()
+    assert shown == [""]
+    service._dispatch_event(app, "subtitle_status", old, "saved French subtitles")
+    assert shown == [""]
+    app.download_current = current
+    service._dispatch_event(app, "subtitle_status", current, "fetching English subtitles")
+    service._dispatch_event(app, "subtitle_status", old, "paused")
+    assert shown == ["", "fetching English subtitles"]
+
+
+def test_paused_row_cannot_replace_the_status_of_another_row_for_the_same_url(tmp_path):
+    app = build_app(tmp_path)
+    shown = []
+    app.subtitle_status_var = types.SimpleNamespace(set=shown.append)
+    old = VideoDownloadTask(app.download_url_var.get(), str(tmp_path), "x", {})
+    old.status, old.paused = "paused", True
+    app.download_current = VideoDownloadTask(old.url, str(tmp_path), "y", {})
+    service = DownloadService(app)
+    service._dispatch_event(app, "subtitle_status", app.download_current, "fetching")
+    service._dispatch_event(app, "subtitle_status", old, "paused")
+    assert shown == ["fetching"]
+
+
 def test_r1_stale_run_never_starts_download(monkeypatch, tmp_path):
     app = build_app(tmp_path)
     svc = DownloadService.__new__(DownloadService)

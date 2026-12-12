@@ -141,6 +141,9 @@ class FormatService:
         self.app.current_video_title = ""
         self.app.current_video_language = ""
         self.app.current_video_caption_langs = {}
+        subtitle_status = getattr(self.app, "__dict__", {}).get("subtitle_status_var")
+        if subtitle_status is not None:
+            subtitle_status.set("")
         self.app.format_lookup_after = self.app.after(800, self.lookup_formats)
         if hasattr(self.app, "update_caption_shortcut_state"):
             self.app.update_caption_shortcut_state()
