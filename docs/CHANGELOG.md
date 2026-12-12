@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Open output folder reports file manager failures on macOS and Linux.
 - The hardware wizard keeps a selection made while copying diagnostics.
 - A tray icon failure restores the hidden window even if the first notification is lost.
 - Work offline now marks delayed connection checks as stale and recovers missed updates.
