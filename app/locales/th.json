@@ -1589,7 +1589,6 @@
     "Which transcript file types to write for every transcription (SRT/VTT subtitles, plain TXT, JSON with timestamps, etc.). You can check more than one — all checked formats are written for every job.": "ชนิดไฟล์ข้อความถอดเสียงที่จะเขียนสำหรับการถอดเสียงทุกครั้ง (คำบรรยาย SRT/VTT, TXT ธรรมดา, JSON พร้อมเวลาประทับ ฯลฯ) เลือกได้มากกว่าหนึ่ง — ทุกรูปแบบที่เลือกจะถูกเขียนสำหรับทุกงาน",
     "Which transcription engine to use. Offline engines (Faster-Whisper, whisper.cpp, NVIDIA Parakeet) run entirely on this machine; the two cloud engines upload your audio to Google. Set up keys/models for each in Advanced settings.\n\n{summary}": "เอนจินการถอดเสียงที่จะใช้ เอนจินออฟไลน์ (Faster-Whisper, whisper.cpp, NVIDIA Parakeet) ทำงานบนเครื่องนี้ทั้งหมด เอนจินคลาวด์ทั้งสองจะอัปโหลดเสียงของคุณไปยัง Google ตั้งค่าคีย์/โมเดลของแต่ละตัวได้ในการตั้งค่าขั้นสูง\n\n{summary}",
     "Whisper JSON — .json (segments + word-level data)": "Whisper JSON — .json (ช่วง + ข้อมูลระดับคำ)",
-    "Whisper Large v3 (default, ~3 GB)": "Whisper Large v3 (ค่าเริ่มต้น ~3 GB)",
     "Whisper Large v3 Turbo (~5× faster, ~1.6 GB)": "Whisper Large v3 Turbo (เร็วขึ้น ~5 เท่า ~1.6 GB)",
     "Whisper Transcriber Suite — transcription done": "Whisper Transcriber Suite — ถอดเสียงเสร็จแล้ว",
     "Whisper cannot write to:\n\n{folder}\n\nPlease pick a folder under your user profile (for example on your main drive or an external drive).": "Whisper เขียนลงในตำแหน่งนี้ไม่ได้:\n\n{folder}\n\nโปรดเลือกโฟลเดอร์ภายใต้โปรไฟล์ผู้ใช้ของคุณ (เช่น บนไดรฟ์หลักหรือไดรฟ์ภายนอก)",

@@ -37,8 +37,10 @@ desktop launcher plus a headless `whisper-transcribe` command for servers.
 
 ### First launch — one-time model download
 
-The first time you use a local model, the app downloads it if needed. The size
-depends on the model. You can then transcribe local files without internet access.
+The first time you use a local model, the app downloads it if needed. If you
+skip Quick start on a fresh install, the default is **Large v3 Turbo** (about
+1.6 GB). **Large v3** without Turbo is about 3 GB. Once the model is installed,
+you can transcribe local files without internet access.
 
 The desktop app sends usage statistics by default and can check for updates.
 You can turn off statistics under **Help → Usage statistics**.
@@ -95,8 +97,8 @@ installed) play the media with the words highlighting as it plays.
 
 ## 5. Tips
 
-- **Speed:** the default model is the most accurate but heaviest. For faster
-  results pick a smaller/faster model in **Advanced settings**.
+- **Speed:** try **Small** for a faster draft on a CPU. Choose your model
+  in **Advanced settings**. Large v3 Turbo is faster than Large v3.
 - **Where are my files?** Right next to the input media, same name, new
   extension (e.g. `talk.mp4` → `talk.srt`).
 - **Advanced settings** also hold: model + backend choice, speaker

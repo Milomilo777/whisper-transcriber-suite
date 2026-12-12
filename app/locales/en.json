@@ -1618,7 +1618,6 @@
   "Which transcript file types to write for every transcription (SRT/VTT subtitles, plain TXT, JSON with timestamps, etc.). You can check more than one — all checked formats are written for every job.": "Which transcript file types to write for every transcription (SRT/VTT subtitles, plain TXT, JSON with timestamps, etc.). You can check more than one — all checked formats are written for every job.",
   "Which transcription engine to use. Offline engines (Faster-Whisper, whisper.cpp, NVIDIA Parakeet) run entirely on this machine; the two cloud engines upload your audio to Google. Set up keys/models for each in Advanced settings.\n\n{summary}": "Which transcription engine to use. Offline engines (Faster-Whisper, whisper.cpp, NVIDIA Parakeet) run entirely on this machine; the two cloud engines upload your audio to Google. Set up keys/models for each in Advanced settings.\n\n{summary}",
   "Whisper JSON — .json (segments + word-level data)": "Whisper JSON — .json (segments + word-level data)",
-  "Whisper Large v3 (default, ~3 GB)": "Whisper Large v3 (default, ~3 GB)",
   "Whisper Large v3 Turbo (~5× faster, ~1.6 GB)": "Whisper Large v3 Turbo (~5× faster, ~1.6 GB)",
   "Whisper Transcriber Suite — transcription done": "Whisper Transcriber Suite — transcription done",
   "Whisper cannot write to:\n\n{folder}\n\nPlease pick a folder under your user profile (for example on your main drive or an external drive).": "Whisper cannot write to:\n\n{folder}\n\nPlease pick a folder under your user profile (for example on your main drive or an external drive).",

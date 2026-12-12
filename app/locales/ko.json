@@ -1589,7 +1589,6 @@
     "Which transcript file types to write for every transcription (SRT/VTT subtitles, plain TXT, JSON with timestamps, etc.). You can check more than one — all checked formats are written for every job.": "전사마다 쓸 전사본 파일 형식입니다(SRT/VTT 자막, 일반 TXT, 타임스탬프가 있는 JSON 등). 여러 개를 선택할 수 있으며, 선택한 모든 형식이 작업마다 기록됩니다.",
     "Which transcription engine to use. Offline engines (Faster-Whisper, whisper.cpp, NVIDIA Parakeet) run entirely on this machine; the two cloud engines upload your audio to Google. Set up keys/models for each in Advanced settings.\n\n{summary}": "사용할 전사 엔진입니다. 오프라인 엔진(Faster-Whisper, whisper.cpp, NVIDIA Parakeet)은 완전히 이 컴퓨터에서 실행되며, 두 클라우드 엔진은 오디오를 Google에 업로드합니다. 각 엔진의 키/모델은 고급 설정에서 설정하세요.\n\n{summary}",
     "Whisper JSON — .json (segments + word-level data)": "Whisper JSON — .json(구간 + 단어 단위 데이터)",
-    "Whisper Large v3 (default, ~3 GB)": "Whisper Large v3(기본값, ~3 GB)",
     "Whisper Large v3 Turbo (~5× faster, ~1.6 GB)": "Whisper Large v3 Turbo(~5배 빠름, ~1.6 GB)",
     "Whisper Transcriber Suite — transcription done": "Whisper Transcriber Suite — 전사 완료",
     "Whisper cannot write to:\n\n{folder}\n\nPlease pick a folder under your user profile (for example on your main drive or an external drive).": "Whisper가 다음 위치에 쓸 수 없습니다:\n\n{folder}\n\n사용자 프로필 아래의 폴더를 선택하세요(예: 기본 드라이브 또는 외장 드라이브).",

@@ -1589,7 +1589,6 @@
     "Which transcript file types to write for every transcription (SRT/VTT subtitles, plain TXT, JSON with timestamps, etc.). You can check more than one — all checked formats are written for every job.": "每次轉錄要寫入哪些逐字稿檔案類型（SRT/VTT 字幕、純文字 TXT、含時間戳記的 JSON 等）。可以勾選多個——每個任務都會寫入所有勾選的格式。",
     "Which transcription engine to use. Offline engines (Faster-Whisper, whisper.cpp, NVIDIA Parakeet) run entirely on this machine; the two cloud engines upload your audio to Google. Set up keys/models for each in Advanced settings.\n\n{summary}": "使用哪個轉錄引擎。離線引擎（Faster-Whisper、whisper.cpp、NVIDIA Parakeet）完全在本機執行；兩個雲端引擎會將你的音訊上傳到 Google。各引擎的金鑰/模型請在「進階設定」中設定。\n\n{summary}",
     "Whisper JSON — .json (segments + word-level data)": "Whisper JSON——.json（片段 + 逐字資料）",
-    "Whisper Large v3 (default, ~3 GB)": "Whisper Large v3（預設，約 3 GB）",
     "Whisper Large v3 Turbo (~5× faster, ~1.6 GB)": "Whisper Large v3 Turbo（快約 5 倍，約 1.6 GB）",
     "Whisper Transcriber Suite — transcription done": "Whisper Transcriber Suite——轉錄完成",
     "Whisper cannot write to:\n\n{folder}\n\nPlease pick a folder under your user profile (for example on your main drive or an external drive).": "Whisper 無法寫入：\n\n{folder}\n\n請選擇你使用者設定檔下的資料夾（例如在主要磁碟機或外接磁碟機上）。",

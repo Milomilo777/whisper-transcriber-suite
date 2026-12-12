@@ -1589,7 +1589,6 @@
     "Which transcript file types to write for every transcription (SRT/VTT subtitles, plain TXT, JSON with timestamps, etc.). You can check more than one — all checked formats are written for every job.": "文字起こしのたびに書き出すファイルの種類（SRT/VTT 字幕、プレーン TXT、タイムスタンプ付き JSON など）です。複数選択でき、チェックしたすべての形式がジョブごとに書き出されます。",
     "Which transcription engine to use. Offline engines (Faster-Whisper, whisper.cpp, NVIDIA Parakeet) run entirely on this machine; the two cloud engines upload your audio to Google. Set up keys/models for each in Advanced settings.\n\n{summary}": "使用する文字起こしエンジンです。オフライン エンジン（Faster-Whisper、whisper.cpp、NVIDIA Parakeet）は完全にこのマシン上で動作し、2 つのクラウド エンジンは音声を Google にアップロードします。それぞれのキーやモデルは詳細設定で設定してください。\n\n{summary}",
     "Whisper JSON — .json (segments + word-level data)": "Whisper JSON — .json（セグメント + 単語単位のデータ）",
-    "Whisper Large v3 (default, ~3 GB)": "Whisper Large v3（既定、約 3 GB）",
     "Whisper Large v3 Turbo (~5× faster, ~1.6 GB)": "Whisper Large v3 Turbo（約 5 倍高速、約 1.6 GB）",
     "Whisper Transcriber Suite — transcription done": "Whisper Transcriber Suite — 文字起こし完了",
     "Whisper cannot write to:\n\n{folder}\n\nPlease pick a folder under your user profile (for example on your main drive or an external drive).": "Whisper は次の場所に書き込めません:\n\n{folder}\n\nユーザー プロファイル内のフォルダー（メイン ドライブや外付けドライブなど）を選んでください。",

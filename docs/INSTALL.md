@@ -209,14 +209,20 @@ PyInstaller-built binaries are sometimes flagged as tampered by antivirus engine
 
 ### "Model folder missing" or "Existing model failed to load"
 
-Re-trigger the model-download dialog from the app. If it still fails, install the model manually:
+Retry the model download in the app. If it still fails, install the selected model manually.
+For a fresh Windows installation with Quick start skipped, use **Large v3 Turbo** (about 1.6 GB).
+Replace `YOUR_USER` with your Windows user name. If you chose a different model hub, put the
+final `models--` folder directly inside that hub.
 
 ```powershell
-pip install huggingface_hub
-python -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-large-v3', local_dir=r'C:\Users\YOUR_USER\AppData\Local\WhisperTranscriberSuite\Cache\models\models--Systran--faster-whisper-large-v3')"
+python -m pip install huggingface_hub
+python -c "from huggingface_hub import snapshot_download; snapshot_download('mobiuslabsgmbh/faster-whisper-large-v3-turbo', local_dir=r'C:\Users\YOUR_USER\AppData\Local\WhisperTranscriberSuite\Cache\models\models--Systran--faster-whisper-large-v3-turbo')"
 ```
 
-(Replace `YOUR_USER` with your Windows username.)
+The Turbo folder name uses `Systran` even though the download comes from `mobiuslabsgmbh`.
+For a different model, change both the repository and the folder name. For **Large v3**
+(without Turbo, about 3 GB), use `Systran/faster-whisper-large-v3` and
+`models--Systran--faster-whisper-large-v3`.
 
 This needs **Python**, installable from https://python.org (tick "Add to PATH" during install).
 

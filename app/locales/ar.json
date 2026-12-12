@@ -1734,7 +1734,6 @@
     "Which transcript file types to write for every transcription (SRT/VTT subtitles, plain TXT, JSON with timestamps, etc.). You can check more than one — all checked formats are written for every job.": "أنواع ملفات النص المُفرَّغ التي تُكتب لكل تفريغ (ترجمات SRT/VTT المصاحبة، TXT عادي، JSON بطوابع زمنية، إلخ). يمكنك تحديد أكثر من نوع — تُكتب كل التنسيقات المحددة لكل مهمة.",
     "Which transcription engine to use. Offline engines (Faster-Whisper, whisper.cpp, NVIDIA Parakeet) run entirely on this machine; the two cloud engines upload your audio to Google. Set up keys/models for each in Advanced settings.\n\n{summary}": "محرك التفريغ المراد استخدامه. المحركات دون اتصال (Faster-Whisper، whisper.cpp، NVIDIA Parakeet) تعمل بالكامل على هذا الجهاز؛ ويرفع المحركان السحابيان صوتك إلى Google. اضبط المفاتيح/النماذج لكل منها في الإعدادات المتقدمة.\n\n{summary}",
     "Whisper JSON — .json (segments + word-level data)": "Whisper JSON — .json (المقاطع + بيانات على مستوى الكلمة)",
-    "Whisper Large v3 (default, ~3 GB)": "Whisper Large v3 (الافتراضي، ~3 GB)",
     "Whisper Large v3 Turbo (~5× faster, ~1.6 GB)": "Whisper Large v3 Turbo (أسرع بنحو 5×، ~1.6 GB)",
     "Whisper Transcriber Suite — transcription done": "Whisper Transcriber Suite — اكتمل التفريغ",
     "Whisper cannot write to:\n\n{folder}\n\nPlease pick a folder under your user profile (for example on your main drive or an external drive).": "لا يستطيع Whisper الكتابة في:\n\n{folder}\n\nيُرجى اختيار مجلد ضمن ملف تعريف المستخدم (مثلًا على محرك الأقراص الرئيسي أو محرك أقراص خارجي).",

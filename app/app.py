@@ -768,8 +768,8 @@ def build_about_sections() -> list[AboutSection]:
                 _("Recent-files submenu (last 10 from history)"),
             ]),
             (_("Models"), [
-                _("Whisper Large v3 (default, ~3 GB)"),
-                _("Whisper Large v3 Turbo (~5× faster, ~1.6 GB)"),
+                _("Default: {model}", model=_("Whisper Large v3 Turbo (~5× faster, ~1.6 GB)")),
+                _("{model} model: {size} download on first use", model="Whisper Large v3", size="~3 GB"),
                 _("Distil Large v3.5 (fastest English-only, ~1.5 GB)"),
                 _("Picker lives in the Advanced dialog"),
             ]),
