@@ -334,6 +334,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep settings repaired in another editor while the app is copying a damaged profile.
 - Stop adding files from the old watched folder when watching is disabled or switched to another folder.
 - Apply changed cloud settings and the selected NVIDIA model to the next recording, even when the engine stays the same.
+- An interrupted book cover refresh now keeps the cached image when the response is shorter than promised.
 - Long direct download names keep their media extension so the watched folder can recognize them.
 - Long multilingual upload and export names now fit the filesystem’s byte limit while keeping their extensions and job identifiers.
 - If another recording replaces the original before export, the assistant now reports the failed export and keeps the transcript on the server.

@@ -192,6 +192,7 @@ def fetch_cover(book: Book, *, timeout: float = 15.0, limit: int = 2_000_000) ->
         req = urllib.request.Request(book.cover_url, headers={"User-Agent": _UA})
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             ctype = str(resp.headers.get("Content-Type", ""))
+            length = str(resp.headers.get("Content-Length", "")).strip()
             data = resp.read(limit + 1)
     except (OSError, http.client.HTTPException):
         # IncompleteRead (the server closed the connection mid-body) and the
@@ -207,6 +208,11 @@ def fetch_cover(book: Book, *, timeout: float = 15.0, limit: int = 2_000_000) ->
         if cached:
             return cached[0]
         raise BookCoverError("The cover picture is too large")
+    # A bounded HTTP read can return a short body without IncompleteRead.
+    if length.isdecimal() and (length.lstrip("0") or "0") != str(len(data)):
+        if cached:
+            return cached[0]
+        raise BookCoverError("The cover download was incomplete")
     # RFC 9110: media types are case-insensitive ("Image/JPEG" is legal).
     if not ctype.lower().startswith("image/") or not data.startswith(_IMAGE_MAGIC):
         if cached:
