@@ -10,7 +10,7 @@ import pytest
 from core import _checkpoint as cp, loop_guard, transcriber as tr
 from core.backends.faster_whisper_be import WhisperDecode
 from tests.core.test_transcription_endpoint_bounds import (
-    Segment, endpoint_case, install_model, output_task,
+    Segment, Word, endpoint_case, install_model, output_task,
 )
 
 
@@ -182,6 +182,24 @@ def test_actual_caller_disables_lazy_cuda_recovery(endpoint_case, monkeypatch, r
     checkpoint = json.loads(cp.checkpoint_path(task.file_path).read_text(encoding="utf-8"))
     assert checkpoint["last_end_time"] == 1.5 and not checkpoint["transcription_completed"]
     assert not task.output_paths and not endpoint_case.writes
+
+
+@pytest.mark.parametrize("bad_word", [False, True])
+def test_a_corrupt_eighth_copy_cannot_trigger_a_loop_drop(endpoint_case, monkeypatch, bad_word):
+    task = output_task(endpoint_case)
+    tr.config.update(batch_size=2, vad_enabled=True, loop_guard_repeats=3)
+    lines = [Segment(i / 5, (i + 1) / 5, "Wait", []) for i in range(7)]
+    lines.append(Segment(1.4, 1.6, "Wait", [Word(1.5, 1.4, "Wait")]) if bad_word
+                 else Segment(1.4, 1.3, "Wait", []))
+    install_model(monkeypatch, lines)
+    monkeypatch.setattr(tr, "PIPELINE", tr.MODEL)
+    with pytest.raises(tr._TimingBoundsError):
+        tr.transcribe(task)
+    checkpoint = cp.load_checkpoint(task.file_path)
+    assert len(checkpoint["segments"]) == 7 and checkpoint["last_end_time"] == 1.4
+    saved, = cp.partials_dir().glob("*.timing-recovery.json")
+    assert len(json.loads(saved.read_text(encoding="utf-8"))["segments"]) == 8
+    assert not endpoint_case.writes
 
 
 @pytest.mark.parametrize("resume", [False, True])

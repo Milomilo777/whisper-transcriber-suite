@@ -240,6 +240,17 @@ def _is_tight(prev: Any, cur: Any) -> bool:
     end = _time(cur, "end")
     if prev_end is None or start is None or end is None:
         return False
+    # A dropped copy bypasses the downstream timing validator. Let it see
+    # corrupt intervals even when the text matches a pending run.
+    if not (0 <= start <= end and math.isfinite(end)):
+        return False
+    words = getattr(cur, "words", None)
+    if words is not None and not isinstance(words, (list, tuple)):
+        return False  # Do not consume a one-shot word iterator.
+    for word in words or ():
+        begin, finish = _time(word, "start"), _time(word, "end")
+        if begin is None or finish is None or not (0 <= begin <= finish and math.isfinite(finish)):
+            return False
     # Timestamps carry two decimals; plain float subtraction reads a 0.25 s
     # pause as 0.2499... and would call it tight.
     gap = round(start - prev_end, 2)
