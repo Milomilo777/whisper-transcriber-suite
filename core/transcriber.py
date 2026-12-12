@@ -2916,7 +2916,13 @@ def _run_post_pipeline(
                     cancelled=lambda: bool(task.cancelled),
                 )
                 _diar.assign_speakers_to_segments(segments_data, diar_segments)
-                speakers = sorted({s.speaker for s in diar_segments})
+                if _clip_timestamps_arg(task) is not None:
+                    # Diarisation reads the entire recording, even for a clip.
+                    speakers = sorted({str(s["speaker"]) for s in segments_data if s.get("speaker")})
+                    if not speakers and any(str(s.get("text") or "").strip() for s in segments_data):
+                        task.speaker_labels_failed = True
+                else:
+                    speakers = sorted({s.speaker for s in diar_segments})
                 speaker_count = len(speakers)
                 log(f"Diarisation: {len(speakers)} speaker(s) — {', '.join(speakers)}",
                     log_cb)

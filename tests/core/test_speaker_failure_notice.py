@@ -80,6 +80,24 @@ def test_diarization_success_keeps_the_flag_off(transcriber, monkeypatch):
     assert task.speaker_labels_failed is False
 
 
+@pytest.mark.parametrize("overlap", [True, False])
+def test_clip_counts_only_speakers_in_the_transcript(transcriber, monkeypatch, overlap):
+    from core import diarization as diar
+
+    _stub_config(monkeypatch, transcriber)
+    monkeypatch.setattr(transcriber, "_release_asr_for_diarization", lambda: None)
+    monkeypatch.setattr(diar, "is_available", lambda: True)
+    turns = [diar.DiarSegment(0, 10, "A"), diar.DiarSegment(20, 30, "B")]
+    monkeypatch.setattr(diar, "diarize", lambda *a, **kw: turns)
+    task = transcriber.TranscriptionTask("talk.wav")
+    start = 20 if overlap else 30
+    task.clip_start, task.clip_end = start, start + 10
+    rows = [{"start": start, "end": start + 4, "text": "Hello"}]
+    assert transcriber._run_post_pipeline(task, rows, "en", None) == int(overlap)
+    assert rows[0].get("speaker") == ("B" if overlap else None)
+    assert task.speaker_labels_failed == (not overlap)
+
+
 def test_diarization_disabled_keeps_the_flag_off(transcriber, monkeypatch):
     """Diarisation being switched off is a choice, not a failure."""
     _stub_config(monkeypatch, transcriber)
