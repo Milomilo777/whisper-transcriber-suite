@@ -156,6 +156,18 @@ def _valid_recovery(result: SavedBilingual) -> bool:
         return False
 
 
+def _valid_output(result: SavedBilingual) -> bool:
+    """The worker's verified file may have changed before UI delivery."""
+    if result.saved_path is None:
+        return False
+    try:
+        body = result.body.encode("utf-8")
+        with open(result.saved_path, "rb") as stream:
+            return stream.read(len(body) + 1) == body
+    except OSError:
+        return False
+
+
 def retry_save(result: SavedBilingual) -> SavedBilingual:
     """Retry file delivery without asking the translation provider again."""
     from core import _checkpoint, convert

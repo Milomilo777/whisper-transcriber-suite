@@ -2158,7 +2158,7 @@ class TranscriptViewer(tk.Toplevel):
 
             def _retry(state: threading.Event) -> None:
                 result = _bsrt.retry_save(pending)
-                self._pending_bilingual_save = result if result.saved_path is None else None
+                self._pending_bilingual_save = result
                 TranscriptViewer._post_bilingual_result(
                     self, state, result.segments, result, result.language, None,
                 )
@@ -2235,7 +2235,7 @@ class TranscriptViewer(tk.Toplevel):
                     )
                     # Plain Python state, not a Tk call: failed UI dispatch must
                     # not be the only owner of an unsaved completed result.
-                    self._pending_bilingual_save = translations if translations.saved_path is None else None
+                    self._pending_bilingual_save = translations
                 error = None
             except Exception as e:  # noqa: BLE001
                 translations = None
@@ -2275,6 +2275,9 @@ class TranscriptViewer(tk.Toplevel):
                 build_failure = str(build_error)
                 translations = None
         if isinstance(translations, _bsrt.SavedBilingual):
+            if translations.saved_path is not None and not _bsrt._valid_output(translations):
+                translations.saved_path = None
+                translations.error = "Bilingual output changed before delivery was verified"
             self._pending_bilingual_save = translations if translations.saved_path is None else None
         if self._closing:
             return
@@ -4328,12 +4331,13 @@ def _ai_needs_discard(viewer: "TranscriptViewer", decisions: _ResultDiscardDecis
 
 def _bilingual_needs_discard(viewer: "TranscriptViewer", decisions: _ResultDiscardDecisions) -> bool:
     pending = getattr(viewer, "_pending_bilingual_save", None)
-    if pending is None or pending.saved_path is not None:
+    if pending is None:
         return False
     from core.writers import bilingual_srt as _bsrt
 
     return not (
         _result_discard_approved(decisions, viewer, "bilingual", pending, getattr(pending, "body", ""))
+        or _bsrt._valid_output(pending)
         or _bsrt._valid_recovery(pending)
     )
 
