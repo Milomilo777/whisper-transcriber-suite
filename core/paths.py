@@ -298,7 +298,17 @@ def render_filename_template(
 
     legacy = f"{base}.{ext}"
     try:
+        # A relative prefix belongs under the source folder. Leading
+        # {base} and absolute layouts already supply their own directory.
+        separators = os.sep + (os.altsep or "")
+        relative_prefix = ("{base}" in template and not template.startswith("{base}")
+                           and not template.startswith(tuple(separators)) and not os.path.splitdrive(template)[0])
+        if relative_prefix:
+            fields["base"] = os.path.basename(base)
         rendered = template.format_map(_Fmt(fields))
+        if relative_prefix:
+            # An empty leading language or speaker count leaves a separator.
+            rendered = os.path.join(os.path.dirname(base), rendered.lstrip(separators))
     except (IndexError, KeyError, ValueError, TypeError, AttributeError):
         # Malformed template (unbalanced braces, positional `{0}`,
         # attribute access in a token, etc.). Fall back to the safe
@@ -322,6 +332,12 @@ def render_filename_template(
             return legacy
         if os.path.normcase(common) != os.path.normcase(base_dir):
             return legacy
+        if relative_prefix:
+            # A configured subfolder may itself be a link outside the source.
+            root = os.path.realpath(base_dir)
+            resolved = os.path.realpath(rendered)
+            if os.path.normcase(os.path.commonpath([root, resolved])) != os.path.normcase(root):
+                return legacy
     except (OSError, ValueError):
         return legacy
 

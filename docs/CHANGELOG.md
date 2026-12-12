@@ -92,6 +92,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Open the correct recording when two transcript names differ by a letter such as German sharp s and double s.
 - Find and replace decomposed Japanese and Korean words without changing a different voiced syllable.
 - Keep short spoken corrections to signed numbers and decimals in the finished transcript.
+- Put transcripts and chapters in the configured subfolder when a filename template starts with a folder name.
 - Save short transcript names in deep Windows folders even when the temporary file needs a longer path.
 - Keep Compare runs and saved preferences separate for distinct files with similar Unicode names on Windows and macOS.
 - Restore History and crash recovery on the first launch with a new profile on a Windows network share.
