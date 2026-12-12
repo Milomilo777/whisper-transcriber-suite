@@ -2331,15 +2331,15 @@ def load_config(*, fetch_online: bool = True) -> dict[str, Any]:
     ):
         merged["whisper_model"] = FRESH_INSTALL_MODEL_SLUG
         merged["model"] = dict(FRESH_INSTALL_MODEL)
-        baseline.pop("whisper_model", None)
-        baseline.pop("model", None)
+        baseline["whisper_model"] = merged["whisper_model"]
+        baseline["model"] = copy.deepcopy(merged["model"])
     # Plain text joined the default formats for new installs only: a config.json
     # from before keeps the formats it ran with. Either way the next save writes the
     # value, so a new install's first save does not read as an earlier one later.
     if "output_formats" not in local and not (read_closed and not local):
         if used_before or os.path.exists(config_path() + ".corrupt"):
             merged["output_formats"] = list(LEGACY_OUTPUT_FORMATS)
-        baseline.pop("output_formats", None)
+        baseline["output_formats"] = list(merged["output_formats"])
     # The same holds when the read fell back to a backup (the file was busy or
     # damaged, read_closed): the backup may be older than the file, so what these
     # repairs derive from it is shown but never saved over the real file.
@@ -2764,6 +2764,14 @@ def save_config(config: dict[str, Any]) -> None:
                 to_persist = copy.deepcopy(on_disk)
                 for leaf, value in changes:
                     _apply_leaf_change(to_persist, leaf, value)
+                # First-save defaults fill gaps only. Another window may
+                # have finished setup since this snapshot was loaded.
+                if "output_formats" in snapshot and "output_formats" not in on_disk:
+                    to_persist["output_formats"] = snapshot["output_formats"]
+                if not (set(on_disk) - _COUNTER_ONLY_KEYS):
+                    for key in ("whisper_model", "model"):
+                        if key in snapshot:
+                            to_persist[key] = snapshot[key]
             else:
                 if baseline is None and on_disk is not None and not _PLAIN_DICT_WARNED:
                     _PLAIN_DICT_WARNED = True
