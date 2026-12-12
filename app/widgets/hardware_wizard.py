@@ -620,7 +620,14 @@ class HardwareWizard(tk.Toplevel):
                 f"Hardware preference saved → {path}  "
                 f"(device={tier.device}, compute_type={tier.compute_type})"
             )
-            self._restart_idle_engine()
+            # Explicit profile settings override the wizard file, including
+            # its compute type. Restarting would only interrupt the job.
+            cfg = getattr(self.app, "app_config", {})
+            if str(cfg.get("device") or "auto").strip().lower() == "auto":
+                self._restart_idle_engine()
+            else:
+                self.app.log("Hardware preference saved for automatic mode. "
+                             "Set device to auto in config.json to use it.")
         self._on_close()
 
     def _restart_idle_engine(self) -> None:
