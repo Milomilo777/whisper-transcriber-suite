@@ -191,8 +191,12 @@ def cached_dir() -> Path:
 def cached_path() -> Path:
     """Where the user-writable copy lives (may not exist yet). On a Mac with an
     installed folder build: the program inside the folder ``state.json`` names."""
+    return _cached_path(load_state() if _is_macos() else {})
+
+
+def _cached_path(state: Mapping[str, Any]) -> Path:
     if _is_macos():
-        rec = _installed_onedir(load_state())
+        rec = _installed_onedir(state)
         if rec is not None:
             return cached_dir() / rec["dir"] / ONEDIR_EXE
     return cached_dir() / _exe_name()
@@ -444,7 +448,8 @@ def resolve_yt_dlp_path() -> str:
     """The yt-dlp to run: the newer copy, else the bundled one. Never raises."""
     bundled = bundled_binary("yt-dlp")
     try:
-        return choose_path(bundled, cached_path(), load_state())
+        state = load_state()
+        return choose_path(bundled, _cached_path(state), state)
     except Exception:  # noqa: BLE001 -- the bundled copy always works as before
         logger.exception("Could not read the yt-dlp copy's state; using the bundled one")
         return bundled
@@ -458,7 +463,7 @@ def refresh_state(*, version_of: VersionOf | None = None) -> dict[str, Any]:
     call it off the Tk thread."""
     ask = version_of or yt_dlp_version
     with _state_lock:
-        previous = load_state()
+        previous = _read_state() if _is_macos() else load_state()
         state: dict[str, Any] = {}
         for key in ("unsupported", "bootstrap_refused", "onedir"):
             if isinstance(previous.get(key), dict):
@@ -476,7 +481,7 @@ def refresh_state(*, version_of: VersionOf | None = None) -> dict[str, Any]:
                 "fingerprint": fingerprint,
                 "version": list(version),
             }
-        cached = cached_path()
+        cached = _cached_path(previous)
         fingerprint = _fingerprint(cached)
         if _rejected(previous, fingerprint):
             state["cached"] = {"fingerprint": fingerprint, "version": [], "rejected": True}
@@ -486,7 +491,16 @@ def refresh_state(*, version_of: VersionOf | None = None) -> dict[str, Any]:
             version = ask(str(cached))
             # An empty version = the copy did not answer --version: never used.
             state["cached"] = {"fingerprint": fingerprint, "version": list(version)}
-        _save_state(state)
+        if _is_macos():
+            # Do not hold the interprocess lock across slow probes. Check
+            # the snapshot again while excluding installs and retirement.
+            with _install_lock() as got:
+                current = _read_state()
+                if not got or current != previous:
+                    return current
+                _save_state(state)
+        else:
+            _save_state(state)
         return state
 
 
@@ -521,11 +535,11 @@ def refresh_state_if_stale(*, version_of: VersionOf | None = None) -> bool:
         if _updating:
             return False
     prune_old_installs()
-    cached = cached_path()
+    state = load_state()
+    cached = _cached_path(state)
     fingerprint = _fingerprint(cached)
     if fingerprint is None:
         return False
-    state = load_state()
     rec = state.get("cached")
     stale = not isinstance(rec, dict) or rec.get("fingerprint") != fingerprint
     bundled = bundled_binary("yt-dlp")
