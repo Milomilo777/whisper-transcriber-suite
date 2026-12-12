@@ -99,6 +99,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - A cancelled voice worker can no longer replace a piece being saved by another window.
 - A busy window no longer leaves Generate and Save disabled after speech finishes.
 - Waking a sleeping computer no longer makes an active voice job time out just because the computer was asleep.
+- Generate can retry after losing contact with the voice worker without restarting the app.
 - Voice cloning keeps the confirmed recording even if the source changes before a job starts or resumes.
 - The Windows build check can no longer mistake an open copy for a successful launch or close that copy.
 - Quick start, Transcribe and Live now offer only spoken languages Whisper can use when a Whisper engine is selected.

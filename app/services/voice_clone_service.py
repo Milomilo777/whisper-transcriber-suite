@@ -180,7 +180,7 @@ class VoiceCloneWorker:
 
     def is_running(self) -> bool:
         proc = self._process
-        return proc is not None and proc.poll() is None
+        return proc is not None and not self._dead.is_set() and proc.poll() is None
 
     # ---------- the call the tab makes --------------------------------
 

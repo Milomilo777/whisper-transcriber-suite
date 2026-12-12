@@ -16,6 +16,9 @@ def test_retry_replaces_worker_whose_reader_has_exited(monkeypatch):
                                    wait=lambda timeout: 0)
     old._read_loop()
     assert old._dead.is_set()
+    assert not old.is_running()
+    old._process.wait = Mock(return_value=0)
+    wait = old._process.wait
     app = SimpleNamespace(vc_worker=old, entry_file="gui.py", log_threadsafe=Mock())
     replacement = Mock()
     replacement.generate.return_value = {"output_path": "new.wav"}
@@ -24,3 +27,4 @@ def test_retry_replaces_worker_whose_reader_has_exited(monkeypatch):
     result = app.vc_worker.generate("New request.", [], "new.wav", consent_accepted=False)
     assert result["output_path"] == "new.wav"
     replacement.start.assert_called_once()
+    wait.assert_called_once()
