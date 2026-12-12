@@ -28,7 +28,7 @@ import subprocess
 import sys
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from typing import Any, Callable, Iterator
 
 from core.server import lanfetch
@@ -700,20 +700,27 @@ class ServerHandle:
                 webhook_secret=webhook_secret, webhook_header=webhook_header,
             )
             manager.start()
-            try:
+            with ExitStack() as cleanup:
+                cleanup.callback(manager.stop)
                 server = JobHTTPServer(
                     (host, port), manager,
                     token=token, max_upload_mb=max_upload_mb,
                     ssl_context=ssl_context,
                 )
-            except OSError:
-                manager.stop()
-                raise
-            with self._lock:
-                if self._start_cancelled:
-                    cancelled = True
-                else:
-                    cancelled = False
+                cleanup.callback(server.server_close)
+                with self._lock:
+                    if self._start_cancelled:
+                        logger.info("server: start cancelled by stop() while starting")
+                        return
+                    thread = threading.Thread(
+                        target=server.serve_forever,
+                        name="server-http", daemon=True,
+                    )
+                    thread.start()
+                    # Only publish a running listener. Before this transfer
+                    # any failure closes the socket and stops the worker.
+                    cleanup.pop_all()
+                    self._thread = thread
                     self._manager = manager
                     self._server = server
                     self.host = host
@@ -725,15 +732,6 @@ class ServerHandle:
                     self.webhook_secret_set = bool(webhook_secret)
                     self.webhook_header = (
                         webhook_header or DEFAULT_WEBHOOK_HEADER)
-                    self._thread = threading.Thread(
-                        target=server.serve_forever,
-                        name="server-http", daemon=True,
-                    )
-                    self._thread.start()
-            if cancelled:
-                logger.info("server: start cancelled by stop() while starting")
-                server.server_close()
-                manager.stop()
         finally:
             with self._start_done:
                 self._starting = False

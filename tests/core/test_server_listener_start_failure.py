@@ -25,3 +25,4 @@ def test_listener_thread_start_failure_releases_server_and_worker(monkeypatch):
     worker.stop.assert_called_once()
     listener.server_close.assert_called_once()
     assert not handle.is_running()
+    assert handle._manager is handle._server is handle._thread is None

@@ -334,6 +334,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep settings repaired in another editor while the app is copying a damaged profile.
 - Stop adding files from the old watched folder when watching is disabled or switched to another folder.
 - Apply changed cloud settings and the selected NVIDIA model to the next recording, even when the engine stays the same.
+- If the web listener fails to start, the server now closes its socket and stops the background worker.
 - Pausing a link in the queue now prevents its download from starting until the job resumes.
 - Cancelling a waiting job now frees its queue slot and removes the staged recording even while another job is paused.
 - Uploads finishing during shutdown now receive a service-unavailable response instead of a job ID that can never run.
