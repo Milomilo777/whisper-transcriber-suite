@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import io
 import os
+import unicodedata
 from typing import Any, Callable
 
 from . import pdf_bidi, pdf_fonts
@@ -120,6 +121,11 @@ def write_bytes(segments: list[dict], audio_path: str = "") -> bytes:
 
     def has_glyph(ch: str) -> bool:
         return chain.font_for(ch) is not None
+
+    def display_text(text: str) -> str:
+        # Compose syllables before glyph selection, bidi layout and measurement.
+        return replace_missing_lookalikes(unicodedata.normalize("NFC", text), has_glyph)
+
     # The frame's text width (6 pt padding on each side), less a little
     # slack so reportlab never re-wraps a line broken by pdf_bidi.
     line_width = doc.width - 12 - 2
@@ -165,7 +171,7 @@ def write_bytes(segments: list[dict], audio_path: str = "") -> bytes:
     story: list[Any] = []
     title = (replace_lone_surrogates(os.path.basename(audio_path))
              if audio_path else "Transcript")
-    title = replace_missing_lookalikes(title, has_glyph)
+    title = display_text(title)
     shaped_title = bidi_markup("", title, title_style.fontSize, True)
     if shaped_title is not None:
         story.append(Paragraph(shaped_title[0], title_style))
@@ -201,9 +207,9 @@ def write_bytes(segments: list[dict], audio_path: str = "") -> bytes:
             normalize_text(raw_speaker)
             if raw_speaker not in (None, "") else ""
         )
-        speaker = replace_missing_lookalikes(speaker, has_glyph)
+        speaker = display_text(speaker)
         plain = normalize_text(unwrapped_text(seg))
-        plain = replace_missing_lookalikes(plain, has_glyph)
+        plain = display_text(plain)
         prefix = f"[{ts}] {speaker}:" if speaker else f"[{ts}]"
         shaped = bidi_markup(prefix, plain, body_style.fontSize, False)
         if shaped is not None:
