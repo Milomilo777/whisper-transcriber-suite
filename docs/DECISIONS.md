@@ -728,6 +728,14 @@ first, so the Transcribe tab's "Switch back" returns to Large v3. A computer wit
 Whisper. The sample button is disabled for the Persian model because the bundled sample is English and the model
 writes Persian only. Other languages keep Whisper in the quick start until their model is measured the same way.
 
+**Amendment (2026-12-12).** A named external evaluator can supply a comparison. The new
+confirmation identifies the source and distinguishes those figures from local measurements.
+The [evaluation plan](evaluations/language-models/README.md) applies to each pinned conversion.
+Only a reviewed slug in `APPROVED_LANGUAGE_MODEL_SLUGS` enters the desktop catalog. An online
+catalog cannot redirect that choice. The existing primary rows still drive web downloads and
+automatic web routing. A second Thai choice keeps its own button and the same return point.
+An already selected Thai model stays active for Thai jobs.
+
 ## 0016 — Web / LAN jobs use an installed language model for their language; one model at a time
 
 **Status:** Accepted; extended by 0018 (Whisper-engine rows, and the page may ask for a download)

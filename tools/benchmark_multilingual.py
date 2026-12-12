@@ -200,19 +200,20 @@ def _wav_complete(path: Path) -> bool:
     return declared > 0 and present >= declared
 
 
-def fetch_utterances(language: str, count: int, cache: Path) -> list[tuple[str, Path, str]]:
+def fetch_utterances(language: str, count: int, cache: Path, *, folder: str | None = None,
+                     base_url: str = FLEURS_BASE) -> list[tuple[str, Path, str]]:
     """Return ``count`` (utterance id, wav path, reference text), downloading as needed."""
-    folder = LANGUAGES[language][0]
+    folder = folder or LANGUAGES[language][0]
     lang_dir = cache / "fleurs" / folder
     lang_dir.mkdir(parents=True, exist_ok=True)
     tsv_path = lang_dir / "test.tsv"
     if not tsv_path.exists():
-        _write_atomic(tsv_path, _get(f"{FLEURS_BASE}/{folder}/test.tsv").read())
+        _write_atomic(tsv_path, _get(f"{base_url}/{folder}/test.tsv").read())
     rows = read_tsv(tsv_path.read_text(encoding="utf-8"))
 
     picked: list[tuple[str, Path, str]] = []
     seen_sentences: set[str] = set()
-    resp = _get(f"{FLEURS_BASE}/{folder}/audio/test.tar.gz")
+    resp = _get(f"{base_url}/{folder}/audio/test.tar.gz")
     try:
         with tarfile.open(fileobj=resp, mode="r|gz") as tar:
             for member in tar:
@@ -271,7 +272,8 @@ def audio_seconds(wav_path: Path) -> float:
     return seconds
 
 
-def load_backend(slug: str, cache: Path, model_hub: Path | None = None):
+def load_backend(slug: str, cache: Path, model_hub: Path | None = None, *,
+                 entry: dict | None = None):
     """Build the app's faster-whisper backend for ``slug`` on CPU.
 
     Models come from ``cache/models`` (downloaded there by the app's ``ensure_model``
@@ -286,7 +288,7 @@ def load_backend(slug: str, cache: Path, model_hub: Path | None = None):
     from core.hub import model_folder_for
     from core.model_manager import resolve_model_entry
 
-    entry = resolve_model_entry(slug)
+    entry = entry or resolve_model_entry(slug)
     if entry is None:
         raise SystemExit(f"unknown model slug: {slug}")
     hub = model_hub if model_hub is not None else cache / "models"
@@ -294,6 +296,7 @@ def load_backend(slug: str, cache: Path, model_hub: Path | None = None):
     if model_hub is not None and not (folder / "model.bin").is_file():
         raise SystemExit(f"{slug}: no model.bin in {folder} (--model-hub is never downloaded into)")
     cfg = copy.deepcopy(app_config.DEFAULT_CONFIG)
+    cfg["whisper_model"] = slug
     cfg["model"] = entry
     cfg["hub_folder"] = str(hub)
     cfg["model_path"] = str(folder)

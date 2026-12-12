@@ -284,6 +284,7 @@ audio is not English, the app warns and offers a multilingual model instead of w
 
 Pick one of these languages and the Transcribe tab suggests a model trained for it, with a **Use it** button.
 The figures are each publisher's own, not measured by this project, and the app says so.
+The [evaluation plan](docs/evaluations/language-models/README.md) covers four more candidates for Danish, Slovak, Lithuanian and Thai that remain unavailable pending measurement.
 
 | Language | Model | Download | Licence | Publisher's figure |
 |---|---|---|---|---|

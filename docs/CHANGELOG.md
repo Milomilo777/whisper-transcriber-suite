@@ -26,6 +26,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - **Live** lists interrupted recordings by date and recorded length after a crash or power cut. Open the folder to find saved text or make a fresh audio copy for transcription.
 - The app now asks the computer to stay awake during recording, live sessions, transcription and downloads. You can turn this off in **Advanced settings → App behaviour**. A warning flags possible gaps in a recording.
 - Quick start now labels its second action **Save & try English sample** so you know which audio it will transcribe.
+- Prepare a CPU comparison of Danish, Slovak, Lithuanian and smaller Thai speech models. The four choices remain disabled pending evaluation.
 - Preview, apply, and undo subtitle line breaks in the transcript viewer. SRT, WebVTT, and ASS exports
   keep the breaks and preserve timing.
 - Locate a missing source file from a failed task and confirm its name and duration before starting a fresh run. Batch transcription checks that its output folders are writable before it starts.

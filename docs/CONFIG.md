@@ -209,6 +209,14 @@ Two keys above are deliberately config-only: `batch_size` and `output_filename_t
 
 ### Models (config-driven catalog, P4-2)
 
+**Models under evaluation.** Edda for Danish, KInIT for Slovak, BuzzASR for Lithuanian and
+Typhoon Turbo for Thai are [pending evaluation](evaluations/language-models/README.md).
+They do not appear in the model list. Thonburian remains available for Thai.
+After a model is approved, choosing its language on **Transcribe** shows **Use it**.
+Review the external comparison, licence, download source and size before confirming.
+The first transcription needs the files. **Switch back** restores your earlier model and
+folder even if you tried both Thai choices. Quick start keeps its current defaults.
+
 The selectable model list shown in **Advanced > Whisper model** comes from the **merged catalog**: the built-in `core.model_manager.MODEL_REGISTRY` overlaid with the `model_catalog` key from the merged config (so the online config can add or re-point models without an app update). Read it via `core.model_manager.catalog_models(config)`, `catalog_resolve_entry(config, slug)`, and `catalog_entry_info(config, slug)` (label/description/size for the "?" info button).
 
 `large-v3-turbo` is the fresh-install default. Older configurations keep their model choice and fall back to `large-v3` when they have none. Built-in entries — the full Systran `faster-whisper` family plus the Large v3 Turbo variants:
