@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- A progress window opening over Advanced settings leaves a newer error dialog usable.
 - Switching books now keeps a single Escape shortcut on the Back button.
 - Moving across video results and book panels no longer accumulates mouse wheel handlers.
 - The Live meter shows short peaks even when a quieter block arrives before the next redraw.

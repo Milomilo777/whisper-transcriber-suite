@@ -56,6 +56,30 @@ def _advanced(root, tmp_path, monkeypatch):
     return dlg
 
 
+def test_delayed_child_respects_newer_dialog():
+    from unittest.mock import Mock
+
+    from app.widgets.grab import take_grab_over
+
+    owner, child, error = Mock(), Mock(), Mock()
+    owner.grab_current.return_value = owner
+    child.winfo_viewable.return_value = False
+    take_grab_over(owner, child)
+    owner.grab_release.assert_not_called()
+
+    child.winfo_viewable.return_value = True
+    owner.grab_current.return_value = error
+    child.after.call_args.args[1]()
+    child.grab_set.assert_not_called()
+
+    owner.grab_current.return_value = owner
+    child.after.call_args.args[1]()
+    child.grab_set.assert_called_once_with()
+    owner.grab_current.return_value = child
+    child.bind.call_args.args[1](Mock(widget=child))
+    owner.grab_set.assert_called_once_with()
+
+
 def _top_level_child(dlg) -> tk.Toplevel:
     tops = [w for w in dlg.winfo_children() if isinstance(w, tk.Toplevel)]
     assert tops, "expected the popup Toplevel to exist"
