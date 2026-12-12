@@ -28,7 +28,8 @@ def definitions() -> list[dict[str, Any]]:
          "inputSchema": _schema({
              "path": {"type": "string", "description": "Absolute path of an audio or video file inside an allowed folder."},
              "language": {"type": ["string", "null"],
-                          "description": _LANGUAGE_HELP + " For a language pair, send languages instead."},
+                          "description": _LANGUAGE_HELP + " When supplying a pair in languages, omit language. "
+                                         "The pair overrides the saved default."},
              "languages": {"type": ["array", "null"], "minItems": 2, "maxItems": 2,
                            "items": {"type": "string"},
                            "description": ("Two different ISO 639-1 codes for a file that mixes two languages, "

@@ -1232,3 +1232,36 @@ def test_assistant_docs_say_a_file_job_uses_the_language_model():
     from pathlib import Path
     doc = (Path(__file__).resolve().parents[2] / "docs" / "AI_ASSISTANTS.md").read_text(encoding="utf-8")
     assert "`language_model`" in doc and "trained for it" in doc
+
+
+@pytest.mark.parametrize("tool", ["transcribe_file", "transcribe_url"])
+def test_language_help_distinguishes_saved_default_from_auto_detection(
+    tool, local_media, local_cfg, persian_model,
+):
+    import re
+
+    local_cfg["mcp_language"] = "fa"
+    for extra, expected in [({}, "fa"), ({"language": None}, ""), ({"language": ""}, "")]:
+        manager = Mock()
+        if tool == "transcribe_file":
+            args, submit = {"path": str(local_media)}, manager.submit_local
+        else:
+            args, submit = {"url": "https://example.com/media"}, manager.submit_url
+        submit.return_value = "job"
+        result = call(tool, {**args, **extra}, manager=manager)["result"]
+        assert result["isError"] is False
+        assert submit.call_args.args[-1] == expected
+        assert submit.call_args.kwargs.get("language_model") == (persian_model if expected else None)
+
+    schema = next(t["inputSchema"] for t in mcp.tool_definitions() if t["name"] == tool)
+    help_text = schema["properties"]["language"]["description"].lower()
+    assert re.search(r"omit[^.;]*saved", help_text), help_text
+    assert re.search(r"null[^.;]*(?:empty|''|\"\")[^.;]*auto", help_text), help_text
+
+
+def test_unsupported_language_explains_explicit_detection(local_cfg):
+    local_cfg["mcp_language"] = "fa"
+    result = call("transcribe_url", {"url": "https://example.com/audio", "language": "bad-code"})["result"]
+    assert result["isError"]
+    hint = result["content"][0]["text"]
+    assert "null or an empty string to auto-detect" in hint

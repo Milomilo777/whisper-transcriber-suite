@@ -1,12 +1,14 @@
 """An assistant should be able to choose a language from tools/list alone."""
 
 import re
+from contextlib import closing
 from unittest.mock import Mock
 
 import pytest
 
-from core import config
+from core import config, language_models, transcriber
 from core.server import httpd, mcp
+from tests.core.test_server_mcp import _Server, _StubManager, _post_rpc, _rpc, _tool_ok
 
 
 @pytest.fixture
@@ -61,3 +63,35 @@ def test_unsupported_language_advice_really_selects_auto_detect(assistant):
         assert outcome is None or outcome[1] == "saved", (omitted, message)
         if "auto-detect" in advice:
             assert re.search(r"""(?:null|empty|''|"")[^.;]*auto-detect""", advice), message
+
+
+@pytest.mark.parametrize("name", ["transcribe_file", "transcribe_url"])
+def test_language_help_distinguishes_saved_from_automatic(tmp_path, monkeypatch, name):
+    cfg = {**config.DEFAULT_CONFIG, "mcp_language": "fa", "mcp_allowed_folders": [str(tmp_path)]}
+    monkeypatch.setattr(config, "load_config", lambda: cfg)
+    monkeypatch.setattr(transcriber, "config", {**config.DEFAULT_CONFIG, "transcribe_backend": "faster_whisper"})
+    persian = language_models.LANGUAGE_MODELS["fa"]
+    monkeypatch.setattr(language_models, "installed_here",
+                        lambda row, cfg=None: name == "transcribe_file" and row == persian)
+    media = tmp_path / "sample.wav"
+    media.write_bytes(b"audio")
+    links = _StubManager()
+    with _Server(tmp_path) as server, closing(server.conn()) as conn:
+        server.manager.stop()  # Inspect staged jobs without decoding.
+        monkeypatch.setattr(server.manager, "submit_url", links.submit_url)  # No DNS or download.
+        tools = _post_rpc(conn, _rpc("tools/list"))["result"]["tools"]
+        tool = next(t for t in tools if t["name"] == name)
+        help_text = tool["inputSchema"]["properties"]["language"]["description"].lower()
+        manager = server.manager if name == "transcribe_file" else links
+        jobs = []
+        for i, override in enumerate(({}, {"language": None}, {"language": ""}), start=2):
+            args = {"path": str(media)} if name == "transcribe_file" else {"url": "https://example.invalid/a"}
+            request = _rpc("tools/call", {"name": name, "arguments": {**args, **override}}, i)
+            job_id = _tool_ok(_post_rpc(conn, request))["structuredContent"]["job_id"]
+            jobs.append(manager.get(job_id))
+
+    assert [job.language for job in jobs] == ["fa", "", ""]
+    if name == "transcribe_file":
+        assert [job.language_model for job in jobs] == [persian.model, "", ""]
+    assert re.search(r"omit\w*\b[^.;,]*\bsaved\b", help_text), help_text
+    assert re.search(r"null\b[^.;]*(?:empty|''|\"\")[^.;]*auto-detect", help_text), help_text
