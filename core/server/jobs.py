@@ -511,6 +511,8 @@ class Job:
     # Working files whose History row was committed entirely outside the job.
     archived_history_sources: frozenset[str] = frozenset()
     chapter_path: str = ""
+    # Keep producer-reported paths even if they cannot be offered for download.
+    unconfirmed_outputs: list[str] = field(default_factory=list)
 
     def retained_paths(self) -> list[str]:
         """Archive the companion last, outside the public transcript list."""
@@ -1683,7 +1685,9 @@ class JobManager:
             kept = job.retained_paths()
         # A path still inside the job folder is a copy that failed.
         unsaved = [p for p in kept if _relative_output_path(job.work_dir, p, resolve_links=False) is not None]
-        uncertain = guard_created and status != STATUS_FINISHED
+        uncertain = guard_created and (status != STATUS_FINISHED or bool(job.unconfirmed_outputs))
+        if job.unconfirmed_outputs:
+            job.set_warning("The server could not find a reported result. It kept the job folder for recovery.")
         if unsaved:
             logger.error("server: %d result file(s) of job %s have no copy "
                          "outside the job folder", len(unsaved), job.job_id)
@@ -1702,7 +1706,7 @@ class JobManager:
                     status = STATUS_ERROR
                     job.error = job.warning
         if uncertain:
-            self._write_keep_file(job, job.retained_paths(), uncertain=True)
+            self._write_keep_file(job, job.retained_paths() + job.unconfirmed_outputs, uncertain=True)
         elif unsaved:
             self._write_keep_file(job, unsaved)
         try:
@@ -1778,7 +1782,7 @@ class JobManager:
         if os.path.dirname(media) != work or os.path.dirname(work) != root:
             return
         if any(os.path.normcase(os.path.abspath(p)) == media
-               for _fmt, p in job.outputs):
+               for p in job.retained_paths() + job.unconfirmed_outputs):
             return
         for attempt in range(_MEDIA_REMOVE_ATTEMPTS):
             try:
@@ -1839,9 +1843,16 @@ class JobManager:
             ), "")
             requested = {key.lower() for key in job.formats}
             requested.add(PARTIAL_OUTPUT_KEY)
-            return [(key, path) for key, path in identities.items()
-                    if key in requested and isinstance(path, str)
-                    and path in written and _reported_file(path)]
+            confirmed: list[tuple[str, str]] = []
+            job.unconfirmed_outputs = []
+            for key, path in identities.items():
+                if key not in requested or not isinstance(path, str) or path not in written:
+                    continue
+                if _reported_file(path):
+                    confirmed.append((key, path))
+                else:
+                    job.unconfirmed_outputs.append(path)
+            return confirmed
         if written:
             try:
                 from core.transcriber import _FMT_EXTENSIONS

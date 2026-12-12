@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from core import history, transcriber
+from core.server import jobs
 from core.server.jobs import JobManager
 
 
@@ -65,3 +66,29 @@ def test_result_survives_transient_stat_failure_during_collection(tmp_path, monk
     manager.submit_upload("next.wav", b"next", ["txt"])
     copies = (live, archive / jid[:12] / live.name)
     assert any(p.is_file() and p.read_bytes() == content for p in copies)
+
+
+def test_temporarily_missing_result_leaves_a_recovery_receipt(tmp_path, monkeypatch):
+    monkeypatch.setattr(history, "default_db_path", lambda: tmp_path / "absent.db")
+
+    def write(task, *_):
+        result = Path(task.file_path).with_suffix(".txt")
+        result.write_bytes(b"only copy")
+        written = transcriber._WrittenOutputs()
+        written.append(str(result))
+        written.by_format["txt"] = str(result)
+        task.output_paths = written
+
+    archive = tmp_path / "archive"
+    manager = JobManager(write, max_jobs=1, jobs_root=str(tmp_path / "jobs"),
+                         outputs_root=str(archive), record_history=False)
+    jid = manager.submit_upload("talk.wav", b"audio", ["txt"])
+    job = manager.get(jid)
+    with monkeypatch.context() as fault:
+        fault.setattr(jobs, "_reported_file", lambda path: False)
+        manager._run_one(job)
+    assert not job.outputs and job.warning
+    receipt = jobs._read_keep_record(os.path.join(job.work_dir, jobs._KEEP_FILE))
+    assert receipt == (["talk.txt"], True)
+    manager.submit_upload("next.wav", b"next", ["txt"])
+    assert (archive / jid[:12] / "talk.txt").read_bytes() == b"only copy"
