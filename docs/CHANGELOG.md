@@ -97,6 +97,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - When several saved voices match the script, you choose the reference clips before generating speech.
 - An unfinished voice job can be found again even if it saved the same reference clip under two file extensions.
 - A cancelled voice worker can no longer replace a piece being saved by another window.
+- A busy window no longer leaves Generate and Save disabled after speech finishes.
 - Voice cloning keeps the confirmed recording even if the source changes before a job starts or resumes.
 - The Windows build check can no longer mistake an open copy for a successful launch or close that copy.
 - Quick start, Transcribe and Live now offer only spoken languages Whisper can use when a Whisper engine is selected.

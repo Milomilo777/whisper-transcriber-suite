@@ -37,7 +37,7 @@ import tkinter as tk
 from dataclasses import dataclass
 from pathlib import Path
 from tkinter import filedialog, ttk
-from typing import Any
+from typing import Any, Callable
 
 from app import rtl_layout
 from app.dpi import px
@@ -54,6 +54,20 @@ from core import offline
 logger = logging.getLogger(__name__)
 
 _SAMPLE_SECONDS = 6
+
+
+@dataclass
+class VoiceCompletion:
+    """A single handoff that must unlock the tab or advance to its next step."""
+
+    callback: Callable[[], None]
+
+    def __call__(self) -> None:
+        self.callback()
+
+
+def _post_result(app: Any, callback: Callable[[], None]) -> None:
+    app.post_to_main(VoiceCompletion(callback))
 
 # Always visible on the tab: the rules replace the old one-time
 # confirmation dialog, and consent is the per-voice tick below.
@@ -1064,9 +1078,9 @@ def _generate(app: Any) -> None:
                 app.vc_planning = False
                 _lock_draft(app, False)
                 _generate_failed(app, message)
-            app.post_to_main(failed)
+            _post_result(app, failed)
             return
-        app.post_to_main(lambda: _on_plan(app, plan, cancel_event))
+        _post_result(app, lambda: _on_plan(app, plan, cancel_event))
 
     from core._threads import safe_thread
     safe_thread(worker, name="voice-plan")
@@ -1467,13 +1481,13 @@ def _measure_speed(app: Any) -> None:
                 compute_seconds=result.elapsed_seconds, source="check")
         except Exception as e:  # noqa: BLE001
             if cancel_event.is_set():
-                app.post_to_main(lambda: _confirm_cancelled(app))
+                _post_result(app, lambda: _confirm_cancelled(app))
                 return
             logger.exception("Measuring the Kokoro speed failed")
             message = str(e)
-            app.post_to_main(lambda: _measure_failed(app, plan, message, cancel_event))
+            _post_result(app, lambda: _measure_failed(app, plan, message, cancel_event))
             return
-        app.post_to_main(lambda: _on_measured(app, plan, cal, cancel_event))
+        _post_result(app, lambda: _on_measured(app, plan, cal, cancel_event))
 
     from core._threads import safe_thread
     safe_thread(worker, name="kokoro-measure")
@@ -1642,7 +1656,7 @@ def _generate_kokoro(app: Any, text: str, play_when_done: bool = False) -> None:
                         cancel_event=cancel_event).elapsed_seconds
 
                 payload = _run_job(app, plan, speak, cancel_event, voice.label)
-                app.post_to_main(lambda: _generate_done(app, payload))
+                _post_result(app, lambda: _generate_done(app, payload))
                 return
             hint = _time_hint(plan) if plan is not None else ""
             status = _("Speaking as {voice}... {time}", voice=voice.label, time=hint).rstrip()
@@ -1656,16 +1670,16 @@ def _generate_kokoro(app: Any, text: str, play_when_done: bool = False) -> None:
             payload = {"output_path": result.output_path,
                        "elapsed_seconds": result.elapsed_seconds,
                        "audio_seconds": result.audio_seconds}
-            app.post_to_main(lambda: _generate_done(app, payload, play=play_when_done))
+            _post_result(app, lambda: _generate_done(app, payload, play=play_when_done))
         except Exception as e:  # noqa: BLE001
             kept = _kept(plan)
             if cancel_event.is_set():
-                app.post_to_main(lambda: _generate_cancelled(app, kept))
+                _post_result(app, lambda: _generate_cancelled(app, kept))
             else:
                 logger.exception("Kokoro generation failed")
                 message = str(e)  # `e` is unbound once this block exits
                 busy = _is_job_busy(e)
-                app.post_to_main(lambda: _generate_failed(app, message, kept, busy))
+                _post_result(app, lambda: _generate_failed(app, message, kept, busy))
 
     from core._threads import safe_thread
     safe_thread(worker, name="kokoro-generate")
@@ -1710,20 +1724,20 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                 )
                 if not ok:
                     if cancel_event.is_set():
-                        app.post_to_main(lambda: _generate_cancelled(app))
+                        _post_result(app, lambda: _generate_cancelled(app))
                     else:
                         reason = (
                             offline.message("downloading the speech model software")
                             if offline.is_offline()
                             else _("Could not download the speech model software.")
                         )
-                        app.post_to_main(lambda: _generate_failed(app, reason))
+                        _post_result(app, lambda: _generate_failed(app, reason))
                     return
 
             # Nothing else re-checks cancel_event before generate() below
             # (e.g. during the first `import torch` in default_device()).
             if cancel_event.is_set():
-                app.post_to_main(lambda: _generate_cancelled(app))
+                _post_result(app, lambda: _generate_cancelled(app))
                 return
 
             device = voice_clone.default_device()
@@ -1743,7 +1757,7 @@ def _generate_omnivoice(app: Any, text: str) -> None:
             _ensure_worker(app)
 
             if cancel_event.is_set():
-                app.post_to_main(lambda: _generate_cancelled(app, _kept(plan)))
+                _post_result(app, lambda: _generate_cancelled(app, _kept(plan)))
                 return
 
             loading = _("Loading the speech model (first time this session; "
@@ -1758,7 +1772,7 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                 payload = _run_omnivoice_job(
                     app, plan, samples, consent, device, _on_model_loading,
                     instruct, language, speed, cancel_event)
-                app.post_to_main(lambda: _generate_done(app, payload))
+                _post_result(app, lambda: _generate_done(app, payload))
                 return
 
             work_dir = voice_clone.session_work_dir()
@@ -1774,12 +1788,12 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                     # Generous: 3x the high estimate, never below the default.
                     timeout_s=(time_high or 0.0) * 3,
                 )
-            app.post_to_main(lambda: _generate_done(app, result))
+            _post_result(app, lambda: _generate_done(app, result))
         except Exception as e:  # noqa: BLE001
             kept = _kept(plan)
             if cancel_event.is_set():
                 logger.info("Voice-clone generation cancelled")
-                app.post_to_main(lambda: _generate_cancelled(app, kept))
+                _post_result(app, lambda: _generate_cancelled(app, kept))
             else:
                 logger.exception("Voice-clone generation failed")
                 # Capture the message now, not `e` itself: Python deletes
@@ -1788,7 +1802,7 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                 message = (_("The selected file changed. Choose it again.")
                            if isinstance(e, tts_job.ReferenceChanged) else str(e))
                 busy = _is_job_busy(e)
-                app.post_to_main(lambda: _generate_failed(app, message, kept, busy))
+                _post_result(app, lambda: _generate_failed(app, message, kept, busy))
 
     from core._threads import safe_thread
     safe_thread(worker, name="voice-clone-generate")

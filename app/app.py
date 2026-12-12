@@ -74,7 +74,7 @@ from app.widgets.live_tab import build_live_tab, stop_live_session
 from app.widgets.live_tab import apply_theme as live_tab_theme
 from app.widgets.live_tab import save_before_exit as live_save_before_exit
 from app.widgets.smtv_tab import build_smtv_tab
-from app.widgets.voice_clone_tab import build_voice_clone_tab, stop_voice_clone_worker
+from app.widgets.voice_clone_tab import VoiceCompletion, build_voice_clone_tab, stop_voice_clone_worker
 from app.widgets.tabs import (
     build_download_tab,
     build_queue_tab,
@@ -8797,7 +8797,18 @@ class App(tk.Tk):
             try:
                 fn = self._main_thread_calls.get_nowait()
             except Empty:
-                break
+                fn = self.__dict__.pop("_pending_voice_completion", None)
+                if fn is None:
+                    break
+            # Requeue at the tail so older progress cannot overwrite Done.
+            pending = self.__dict__.get("_pending_voice_completion")
+            if pending is not None:
+                try:
+                    self._main_thread_calls.put_nowait(pending)
+                except Full:
+                    pass  # Another producer took this slot. Retry on the next call.
+                else:
+                    del self.__dict__["_pending_voice_completion"]
             try:
                 fn()
             except Exception:  # noqa: BLE001
@@ -8816,6 +8827,11 @@ class App(tk.Tk):
         try:
             self._main_thread_calls.put_nowait(fn)
         except Full:
+            if isinstance(fn, VoiceCompletion):
+                # Only one voice operation runs at a time. The next step
+                # cannot post its result until this handoff has run.
+                self.__dict__["_pending_voice_completion"] = fn
+                return
             logger.warning("Main-thread call queue full; dropping callback")
 
     def _enqueue_watched_file(self, path: str) -> None:

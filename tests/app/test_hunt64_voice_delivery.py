@@ -36,3 +36,5 @@ def test_full_ui_queue_does_not_strand_a_finished_wav(tmp_path, monkeypatch):
         App._drain_main_calls(app)
     assert not app.vc_busy
     assert app.vc_last_output == str(output)
+    assert not vars(app).get("_pending_voice_completion")
+    app.vc_save_btn.configure.assert_called_with(state="normal")
