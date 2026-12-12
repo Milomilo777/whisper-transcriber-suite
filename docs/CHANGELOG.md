@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Work offline now marks delayed connection checks as stale and recovers missed updates.
 - Copy all in Network log now copies only the events shown at the last refresh.
 - Download sliders follow times entered while the video length is loading.
 - Resetting the End slider to zero keeps the download start time.

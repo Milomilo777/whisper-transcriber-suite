@@ -96,6 +96,34 @@ def test_poll_failure_is_a_reported_check_not_a_crash(root):
         bar.destroy()
 
 
+def test_offline_bar_recovers_lost_poll(root, monkeypatch):
+    posted = _Bridge()
+    workers = []
+    monkeypatch.setattr(osm.threading, "Thread", lambda target, **kw: SimpleNamespace(
+        start=lambda: workers.append(target)))
+    result = offline.ConnectionCheck(time.time(), False, error="unavailable")
+    bar = osm.OfflineStatusBar(root, post_to_main=posted, poll=lambda: result)
+    bar.pack()
+    try:
+        bar.check = offline.ConnectionCheck(time.time(), True)
+        bar.tick()
+        assert bar._after_id is not None
+        bar.check = offline.ConnectionCheck(time.time() - osm.FRESH_SECONDS - 1, True)
+        bar.tick()
+        assert "too old" in bar.text_var.get()
+        assert len(workers) == 1
+        workers.pop()()
+        assert posted.queue
+        bar.tick()  # no delivery from the main queue
+        assert bar.check is result and not bar._polling
+        assert bar._after_id is not None
+        bar.tick()
+        posted.drain()  # a delayed callback must not finish the next poll
+        assert bar._polling and len(workers) == 1
+    finally:
+        bar.destroy()
+
+
 def test_a_bar_hidden_during_a_poll_does_not_start_polling_again(root):
     bridge = _Bridge()
     started = threading.Event()

@@ -373,6 +373,7 @@ class OfflineStatusBar(ttk.Frame):
         self._after_id: str | None = None
         self._closed = False
         self._polling = False
+        self._poll_result: tuple[offline.ConnectionCheck, int] | None = None
         self._poll_generation = 0
         self.check: offline.ConnectionCheck | None = None
         self._log_window: NetworkLogWindow | None = None
@@ -434,8 +435,12 @@ class OfflineStatusBar(ttk.Frame):
         if self._closed:
             return
         self._cancel_tick()
+        if self._poll_result is not None:
+            self._deliver_poll()
+            return
+        # Stay on the timer even during a slow poll or a full callback queue.
+        self._after_id = self.after(POLL_MS, self.tick)
         if self._polling:
-            self._after_id = self.after(POLL_MS, self.tick)
             self.render()
             return
 
@@ -448,15 +453,26 @@ class OfflineStatusBar(ttk.Frame):
                 result = offline.ConnectionCheck(
                     time.time(), False, error=f"{type(e).__name__}: {e}"
                 )
-            self._post(lambda: self._land(result, generation))
+            self._poll_result = (result, generation)
+            self._post(self._deliver_poll)
 
         self._polling = True
-        threading.Thread(target=work, name="offline-bar-poll", daemon=True).start()
+        try:
+            threading.Thread(target=work, name="offline-bar-poll", daemon=True).start()
+        except RuntimeError as e:
+            self._land(offline.ConnectionCheck(time.time(), False, error=str(e)), generation)
+            return
         # Before the first result lands the bar stays empty rather than
         # flashing "not checked yet" — the poll takes a moment, not a
         # cadence. Later ticks re-render to refresh the activity counter.
         if self.check is not None:
             self.render()
+
+    def _deliver_poll(self) -> None:
+        pending = self._poll_result
+        if pending is not None:
+            self._poll_result = None
+            self._land(*pending)
 
     def _land(self, result: offline.ConnectionCheck, generation: int) -> None:
         """Take a finished poll back on the Tk thread and schedule the next."""
