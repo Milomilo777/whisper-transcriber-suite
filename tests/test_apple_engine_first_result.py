@@ -9,7 +9,7 @@ from core import config, model_manager
 from core.backends import availability, mlx_whisper_be as mlx
 
 
-def _require_rejection(tmp_path, monkeypatch, *, empty_first=False, last_end=3):
+def _check(tmp_path, monkeypatch, *, empty_first=False, empty_second=False, last_end=3):
     monkeypatch.setattr(sys, "path", sys.path.copy())
     from tools import apple_silicon_engine_check as check
 
@@ -19,7 +19,7 @@ def _require_rejection(tmp_path, monkeypatch, *, empty_first=False, last_end=3):
         "words": [{"word": word, "start": i, "end": i + 1} for i, word in enumerate(words)],
     }
     segment["words"][-1]["end"] = last_end
-    replies = iter([[] if empty_first else [segment], [segment]])
+    replies = iter([[] if empty_first else [segment], [] if empty_second else [segment]])
     present = iter([False, True])
     engine = SimpleNamespace(
         load=lambda: True, unload=lambda: None,
@@ -36,13 +36,27 @@ def _require_rejection(tmp_path, monkeypatch, *, empty_first=False, last_end=3):
     monkeypatch.setattr(mlx, "model_present", lambda cfg: next(present))
     monkeypatch.setattr(model_manager, "ensure_model", lambda cfg: str(tmp_path))
     monkeypatch.setattr(mlx, "MlxWhisperBackend", lambda **kw: engine)
+    return check.check_mlx("fixture.wav", "tiny", tuple(words), tmp_path)
+
+
+def _require_rejection(tmp_path, monkeypatch, **options):
     with pytest.raises(SystemExit) as error:
-        check.check_mlx("fixture.wav", "tiny", tuple(words), tmp_path)
+        _check(tmp_path, monkeypatch, **options)
     assert error.value.code == 1
 
 
 def test_empty_first_transcript_fails_even_when_second_succeeds(tmp_path, monkeypatch):
     _require_rejection(tmp_path, monkeypatch, empty_first=True)
+
+
+def test_empty_second_transcript_also_fails(tmp_path, monkeypatch):
+    _require_rejection(tmp_path, monkeypatch, empty_second=True)
+
+
+def test_both_valid_runs_report_timings(tmp_path, monkeypatch):
+    result = _check(tmp_path, monkeypatch)
+    assert result["words"] == 3 and result["text"] == "quick brown fox"
+    assert result["cold_s"] >= 0 and result["warm_s"] >= 0
 
 
 def test_word_ending_beyond_clip_fails_check(tmp_path, monkeypatch):

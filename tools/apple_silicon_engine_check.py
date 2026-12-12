@@ -84,15 +84,25 @@ def check_mlx(audio: str, model: str, expect: tuple[str, ...], workdir: Path) ->
 
     duration = _wav_seconds(audio)
     runs: list[float] = []
-    segments: list[dict] = []
-    info = None
-    for _ in range(2):  # the 2nd run is the warm one
-        t0 = time.perf_counter()
-        segments, info = backend.transcribe_to_segments(
-            audio, want_words=True, duration=duration, log_cb=print,
-        )
-        runs.append(time.perf_counter() - t0)
+    summary = {}
+    try:
+        for phase in ("cold", "warm"):
+            print(f"Checking {phase} transcription", flush=True)
+            t0 = time.perf_counter()
+            segments, info = backend.transcribe_to_segments(
+                audio, want_words=True, duration=duration, log_cb=print,
+            )
+            runs.append(time.perf_counter() - t0)
+            summary = _validate_result(segments, info, duration, expect)
+    finally:
+        backend.unload()
+    return {
+        **summary, "download_s": round(download_s, 2), "load_s": round(load_s, 2),
+        "cold_s": round(runs[0], 2), "warm_s": round(runs[1], 2), "audio_s": round(duration, 2),
+    }
 
+
+def _validate_result(segments: list[dict], info, duration: float, expect: tuple[str, ...]) -> dict:
     text = " ".join(s["text"] for s in segments).strip()
     print(f"MLX text: {text!r}  language={info.language if info else ''}", flush=True)
     if not text:
@@ -123,12 +133,7 @@ def check_mlx(audio: str, model: str, expect: tuple[str, ...], workdir: Path) ->
         _fail(f"language not detected as English: {info}")
     if "torch" in sys.modules:
         _fail("torch got imported; mlx-whisper must work with --no-deps")
-    backend.unload()
-    return {
-        "text": text, "segments": len(segments), "words": len(all_words), "found": found,
-        "download_s": round(download_s, 2), "load_s": round(load_s, 2),
-        "cold_s": round(runs[0], 2), "warm_s": round(runs[1], 2), "audio_s": round(duration, 2),
-    }
+    return {"text": text, "segments": len(segments), "words": len(all_words), "found": found}
 
 
 def time_faster_whisper(audio: str, model: str, workdir: Path) -> dict:

@@ -122,6 +122,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Open the correct recording when two transcript names differ by a letter such as German sharp s and double s.
 - Find and replace decomposed Japanese and Korean words without changing a different voiced syllable.
 - Keep short spoken corrections to signed numbers and decimals in the finished transcript.
+- Catch an empty first transcription on Apple silicon even if the next one succeeds.
 - Catch an unavailable Persian Quick start model in the weekly download check.
 - Prevent a failed build download from discarding another terminal’s completed transfer.
 - Keep existing Windows shortcuts if an upgrade stops before the new ones are installed.
