@@ -51,10 +51,13 @@ def test_current_mac_copy_is_selected_after_probe_recovers(copies, mac_copy, mon
     assert _version(updater.resolve_yt_dlp_path()) == result.after
 
 
-def test_newer_mac_path_copy_wins_when_reported_current(copies, mac_copy, monkeypatch):
+@pytest.mark.parametrize("relative", [False, True])
+def test_newer_mac_path_copy_wins_when_reported_current(copies, mac_copy, monkeypatch, relative):
     copies.write_bytes(b"2026.10.30")
+    monkeypatch.chdir(copies.parent.parent)
+    found = copies.relative_to(copies.parent.parent) if relative else copies
     monkeypatch.setattr(updater, "bundled_binary", lambda name: name)
-    monkeypatch.setattr(updater.shutil, "which", lambda name: str(copies))
+    monkeypatch.setattr(updater.shutil, "which", lambda name: str(found))
     monkeypatch.setattr(updater, "_fetch_checksum", lambda *_: ("2026.10.30", "a" * 64))
     monkeypatch.setattr(updater, "_download_checked", lambda *_: pytest.fail("unexpected ZIP"))
     result = updater.update_cached_copy(version_of=_version)

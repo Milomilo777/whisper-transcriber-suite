@@ -416,7 +416,9 @@ def _rejected(state: Mapping[str, Any], fingerprint: list[int] | None) -> bool:
 def _comparison_path(bundled: str) -> str:
     """A source Mac can have a PATH command alongside an installed folder."""
     if _is_macos() and not os.path.isabs(bundled):
-        return shutil.which(bundled) or bundled
+        found = shutil.which(bundled)
+        if found:
+            return os.path.abspath(found)
     return bundled
 
 
