@@ -36,3 +36,6 @@ def test_imported_older_finish_does_not_hide_a_newer_resume(tmp_path, monkeypatc
         assert len(db.list_transcriptions()) == 2
         assert cp.has_resume_checkpoint(source, receipt)
         assert [r["id"] for r in db.list_resumable_transcription_failures()] == [second]
+        newer = db.insert_transcription(source, started_at=300)
+        assert db.finish_transcription(newer, "finished")
+        assert db.list_resumable_transcription_failures() == []

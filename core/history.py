@@ -1174,7 +1174,9 @@ class HistoryDB:
             cur = self._conn.execute(
                 "SELECT original.*, EXISTS ("
                 " SELECT 1 FROM transcriptions AS finished"
-                " WHERE finished.status='finished' AND finished.id > original.id"
+                " WHERE finished.status='finished'"
+                " AND (COALESCE(finished.started_at, finished.finished_at, 0), finished.id)"
+                " > (COALESCE(original.started_at, original.finished_at, 0), original.id)"
                 " AND finished.file_path = original.file_path"
                 " AND COALESCE(finished.task, 'transcribe') = COALESCE(original.task, 'transcribe')"
                 # Each attempt has its own checkpoint owner, even for identical options.
@@ -1200,7 +1202,11 @@ class HistoryDB:
                 "AND CASE WHEN json_valid(failed.run_options) "
                 "THEN json_type(failed.run_options, '$.resume_checkpoint_id')='text' END "
                 "AND NOT EXISTS (SELECT 1 FROM transcriptions AS newer "
-                "WHERE newer.file_path=failed.file_path AND newer.id>failed.id "
+                # Import can place much older attempts above current IDs.
+                # Break same-second ties by insertion order as before.
+                "WHERE newer.file_path=failed.file_path "
+                "AND (COALESCE(newer.started_at, newer.finished_at, 0), newer.id) "
+                "> (COALESCE(failed.started_at, failed.finished_at, 0), failed.id) "
                 # Only a whole-file run can replace a whole-file checkpoint.
                 # Legacy or malformed options count as whole-file attempts.
                 "AND CASE WHEN json_valid(newer.run_options) THEN NOT EXISTS ("
