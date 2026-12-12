@@ -144,6 +144,22 @@ def test_replaced_download_before_delivery_is_not_transcribed(service, tmp_path,
     assert row["status"] == "error" and row["output_paths"] == []
 
 
+@pytest.mark.parametrize("announced", [True, False])
+def test_restored_download_is_never_recorded_as_success_before_poll(service, tmp_path, announced):
+    svc, task = service
+    path = tmp_path / "Clip.mp4"
+    path.write_bytes(b"our download")
+    task.completed_media = {ds.download_guard.norm(str(path)): ds._media_stamp(str(path))}
+    path.write_bytes(b"restored movie")
+    svc.app.history.finish_download.return_value = True
+    payload = {"status": "finished", "saved_path": str(path) if announced else None}
+    svc._post_terminal("done_full", task, payload, 1)
+    assert all(c.kwargs["status"] != "finished" for c in svc.app.history.finish_download.call_args_list)
+    svc.poll()
+    assert task.status == "error" and task.saved_path is None
+    svc.app.enqueue_transcription_from_download.assert_not_called()
+
+
 def test_offline_refusal_before_history_start_skips_row_zero(service, monkeypatch):
     svc, task = service
     task.history_id = 0

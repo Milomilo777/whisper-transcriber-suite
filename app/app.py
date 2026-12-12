@@ -5972,13 +5972,22 @@ class App(tk.Tk):
         base = os.path.basename(file_path)
         task = TranscriptionTask(file_path)
         if source_download is not None:
+            from core import download_guard
             from core.media_audio import repair_identity
 
-            try:
-                task.source_identity = repair_identity(Path(file_path))
-            except OSError:
-                # A missing download cannot be identified by a later stat.
-                pass
+            completed = getattr(source_download, "completed_media", None) or {}
+            if completed:
+                # Reuse the transfer's stamp. A model probe or log callback
+                # may have allowed the path to change before this handoff.
+                stamp = completed.get(download_guard.norm(file_path))
+                if stamp is not None:
+                    task.source_identity = stamp[2], stamp[3], stamp[1]
+            else:
+                try:
+                    task.source_identity = repair_identity(Path(file_path))
+                except OSError:
+                    # A missing download cannot be identified by a later stat.
+                    pass
 
         def _enqueue() -> None:
             # The model-load wait can run up to ~120 s. If the user cancelled

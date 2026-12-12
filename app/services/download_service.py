@@ -1263,6 +1263,11 @@ def _media_stamp(path: str) -> list[int] | None:
     return _stamp_fields(info) if info is not None else None
 
 
+def _changed_download(task: Any, path: str) -> bool:
+    completed = getattr(task, "completed_media", None) or {}
+    return bool(completed) and completed.get(download_guard.norm(path)) != _media_stamp(path)
+
+
 def _resume_paths(
     task: Any, created: list[str], claims: dict[str, dict[str, Any]], owned: set[str],
 ) -> dict[str, list[int]]:
@@ -2169,7 +2174,9 @@ class DownloadService:
         if getattr(task, "history_id", 0) and getattr(self.app, "history", None) is not None:
             if kind == "done_full" and payload.get("status") == "finished":
                 saved = payload.get("saved_path")
-                if not saved or not os.path.isfile(saved):
+                if saved and _changed_download(task, saved):
+                    saved = None
+                elif not saved or not os.path.isfile(saved):
                     saved = None if task.caption_only else self._recover_saved_path(task, saved)
                 if saved:
                     with task._history_lock:
@@ -2684,7 +2691,10 @@ class DownloadService:
             from core import convert as _convert
 
             try:
-                target_path = _convert._publish_staged_output(finished_part, target_path)
+                installed: dict[str, os.stat_result] = {}
+                target_path = _convert._publish_staged_output(finished_part, target_path, ownership=installed)
+                if not _superseded() and hasattr(task, "completed_media"):
+                    task.completed_media = {download_guard.norm(target_path): _stamp_fields(installed[target_path])}
             except (OSError, _convert.ConvertError) as e:
                 raise RuntimeError(f"could not finalise download to {target_path}: {e}") from e
 
@@ -4455,6 +4465,8 @@ class DownloadService:
             full = os.path.join(folder, name)
             if download_guard.norm(full) in before:
                 continue
+            if _changed_download(task, full):
+                continue
             if burn_subs.is_reserved(full) or burn_subs.is_own_output(full):
                 continue
             try:
@@ -4610,9 +4622,7 @@ class DownloadService:
             # still find it.
             # A replacement while the event was queued must not be accepted
             # directly or rediscovered by the title-based fallback.
-            completed = getattr(task, "completed_media", None) or {}
-            expected = completed.get(download_guard.norm(saved_path)) if saved_path else None
-            replaced = bool(saved_path and expected is not None and _media_stamp(saved_path) != expected)
+            replaced = bool(saved_path and _changed_download(task, saved_path))
             if replaced or not saved_path or not os.path.isfile(saved_path):
                 recovered, ambiguous = (None, replaced)
                 if not replaced and not getattr(task, "caption_only", False):
