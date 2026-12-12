@@ -35,3 +35,16 @@ def test_new_rerun_does_not_inherit_a_deleted_results_vote(tmp_path, monkeypatch
         db.prefer_transcript(original, current, current)
         run("large", "unrelated rerun")
         assert db.transcript_comparison_for(original) == (original, current, current)
+
+
+def test_duplicate_finish_keeps_vote_and_unencodable_output_is_saved(tmp_path):
+    original, result = str(tmp_path / "talk.json"), str(tmp_path / "talk (1).json")
+    with HistoryDB(tmp_path / "history.db") as db:
+        row = db.insert_transcription("talk.wav")
+        paths = [result, "bad\ud800.json"]
+        assert db.finish_transcription(row, "finished", paths)
+        assert db.list_transcriptions()[0]["output_paths"] == paths
+        db.record_transcript_comparison(original, result)
+        db.prefer_transcript(original, result, result)
+        assert db.finish_transcription(row, "finished", paths)
+        assert db.transcript_comparison_for(original) == (original, result, result)

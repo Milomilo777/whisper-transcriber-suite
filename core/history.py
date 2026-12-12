@@ -356,6 +356,25 @@ def _matches_transcript(path: str, stored: str, *, other_form: bool = False) -> 
         return False
 
 
+def _comparisons_for_path(conn: sqlite3.Connection, path: str) -> list[sqlite3.Row]:
+    """Use the same path matching rules for reading and invalidating votes."""
+    key = path_key(path)
+    matches = [row for row in _comparison_rows(conn, key) if any(
+        _matches_transcript(path, row[side + "_path"]) for side in ("result", "original")
+    )]
+    if matches or not names_alias_unicode_forms():
+        return matches
+    stored = conn.execute(
+        "SELECT original_key FROM transcript_comparisons UNION SELECT result_key FROM transcript_comparisons"
+    )
+    other = unique_other_form_key(key, (name[0] for name in stored))
+    if other is None:
+        return []
+    return [row for row in _comparison_rows(conn, other) if any(
+        _matches_transcript(path, row[side + "_path"], other_form=True) for side in ("result", "original")
+    )]
+
+
 class HistoryDB:
     def __init__(self, path: str | Path | None = None, *,
                  recover_corrupt: bool = True) -> None:
@@ -872,6 +891,14 @@ class HistoryDB:
         paths = list(output_paths)
         paths_json = json.dumps(paths)
         with self._txn() as conn:
+            fresh = False
+            if status == "finished" and paths:
+                if not conn.in_transaction:
+                    conn.execute("BEGIN IMMEDIATE")
+                previous = conn.execute(
+                    "SELECT status FROM transcriptions WHERE id=?", (row_id,),
+                ).fetchone()
+                fresh = previous is not None and previous[0] != "finished"
             cur = conn.execute(
                 "UPDATE transcriptions SET status=?, finished_at=?,"
                 " output_paths=?, duration_seconds=?,"
@@ -890,7 +917,7 @@ class HistoryDB:
                     "expected 1 -- the finished transcription was not "
                     "persisted.", row_id, cur.rowcount,
                 )
-            elif status == "finished":
+            elif fresh:
                 self._clear_reused_preferences(conn, paths)
             return cur.rowcount == 1
 
@@ -901,10 +928,14 @@ class HistoryDB:
         for path in paths:
             if not isinstance(path, str) or not path.lower().endswith(".json"):
                 continue
-            for row in _comparison_rows(conn, path_key(path)):
-                if row["preferred_path"] and any(
-                    _matches_transcript(path, row[side + "_path"]) for side in ("original", "result")
-                ):
+            try:
+                rows = _comparisons_for_path(conn, path)
+            except (UnicodeError, ValueError):
+                # JSON can store filenames that SQLite TEXT cannot represent
+                # as a comparison key. Still save these completed outputs.
+                continue
+            for row in rows:
+                if row["preferred_path"]:
                     conn.execute("UPDATE transcript_comparisons SET preferred_path=NULL WHERE id=?", (row["id"],))
 
     def relocate_transcription_outputs(self, replacements: dict[str, str]) -> int:
@@ -1118,22 +1149,9 @@ class HistoryDB:
         On macOS a path may arrive in another Unicode normal form than the one stored; see
         :func:`core.paths.unique_other_form_key`. Only a miss tries it, and only one candidate counts.
         """
-        key = path_key(path)
         with self._write_lock:
-            for row in _comparison_rows(self._conn, key):
-                if any(_matches_transcript(path, row[side + "_path"]) for side in ("result", "original")):
-                    return row["original_path"], row["result_path"], row["preferred_path"]
-            if names_alias_unicode_forms():
-                stored = self._conn.execute(
-                    "SELECT original_key FROM transcript_comparisons "
-                    "UNION SELECT result_key FROM transcript_comparisons",
-                ).fetchall()
-                other = unique_other_form_key(key, (name[0] for name in stored))
-                if other is not None:
-                    for row in _comparison_rows(self._conn, other):
-                        if any(_matches_transcript(path, row[side + "_path"], other_form=True)
-                               for side in ("result", "original")):
-                            return row["original_path"], row["result_path"], row["preferred_path"]
+            for row in _comparisons_for_path(self._conn, path):
+                return row["original_path"], row["result_path"], row["preferred_path"]
         return None
 
     @staticmethod

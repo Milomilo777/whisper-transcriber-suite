@@ -53,6 +53,15 @@ def test_comparison_is_found_in_the_other_normal_form(darwin, history, tmp_path,
     assert history.transcript_comparison_for(result[query]) == expected
 
 
+def test_reuse_of_same_file_under_another_normal_form_clears_vote(darwin, history, tmp_path):
+    original, result = names(tmp_path, "talk"), names(tmp_path, "talk (1)")
+    history.record_transcript_comparison(original[0], result[0])
+    history.prefer_transcript(original[0], result[0], result[0])
+    row = history.insert_transcription("talk.wav")
+    assert history.finish_transcription(row, "finished", [result[1]])
+    assert history.transcript_comparison_for(original[0])[2] is None
+
+
 def test_comparison_is_found_through_a_mixed_spelling(darwin, history, tmp_path):
     original, result = names(tmp_path, "talk"), names(tmp_path, "talk (1)")
     history.record_transcript_comparison(original[0], result[0])
