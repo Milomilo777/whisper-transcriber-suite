@@ -1,0 +1,43 @@
+"""A chapter still starts at the same time after editing an earlier cue."""
+import json
+from types import SimpleNamespace
+
+import pytest
+
+from app.dialogs import share_page, transcript_viewer as tv
+from core import chapters
+
+
+@pytest.mark.parametrize("operation, expected_index", [("join", 1), ("split", 3)])
+def test_share_keeps_chapter_after_earlier_edit(operation, expected_index, tmp_path, monkeypatch):
+    segments = [
+        {"start": 0.0, "end": 2.0, "text": "Opening remarks."},
+        {"start": 2.0, "end": 6.0, "text": "Some background."},
+        {"start": 12.0, "end": 15.0, "text": "Next steps."},
+    ]
+    path = tmp_path / "talk.json"
+    path.write_text(json.dumps(segments), encoding="utf-8")
+    markers = chapters.build_chapters(segments, min_chapter_seconds=5, gap_seconds=2)
+    assert [c["segment_start"] for c in markers] == [0, 2]
+    path.with_suffix(".chapters.json").write_text(json.dumps(markers), encoding="utf-8")
+    state = SimpleNamespace(
+        json_path=str(path), media_path="", language="en", segments=segments,
+        _dirty=False, _find_dialog=None, _populate_listbox=lambda: None,
+        _populate_chapters_list=lambda: None,
+    )
+    for method in ("_chapters_path", "_apply_edit", "_show_edit_revision"):
+        setattr(state, method, getattr(tv.TranscriptViewer, method).__get__(state))
+    tv.TranscriptViewer._load_chapters(state)
+    if operation == "join":
+        tv.TranscriptViewer._join_next(state, 0)
+    else:
+        tv.TranscriptViewer._split_at_caret(state, 0, len("Opening"))
+    assert state.segments[expected_index]["start"] == 12.0
+
+    page = tmp_path / "talk.html"
+    monkeypatch.setattr(share_page, "ask_options", lambda *a, **kw: (share_page.ACTION_SAVE, False))
+    monkeypatch.setattr(share_page.filedialog, "asksaveasfilename", lambda **kw: str(page))
+    tv.TranscriptViewer._save_shareable_page(state)
+    html = page.read_text(encoding="utf-8")
+    assert 'href="#s0" data-c="0"' in html
+    assert f'href="#s{expected_index}" data-c="1"' in html

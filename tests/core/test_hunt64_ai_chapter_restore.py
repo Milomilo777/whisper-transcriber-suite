@@ -1,0 +1,40 @@
+"""Restore a different chapter file while the preceding format renders."""
+import errno
+from pathlib import Path
+
+import pytest
+
+from core import convert
+from tests.core.test_chapters_sidecar_template import transcriber  # noqa: F401
+
+
+@pytest.mark.parametrize("disk_full", [False, True])
+def test_restored_chapter_file_survives_publication_and_cleanup(
+    transcriber, monkeypatch, tmp_path, disk_full,
+):
+    sidecar = tmp_path / "talk.chapters.json"
+    restored = tmp_path / "sync.json"
+    edited = b'[{"title":"Manually corrected title","start":0}]'
+    restored.write_bytes(edited)
+    render = transcriber.get_writer("json")
+    stage = convert._stage_output_chunks
+
+    def restore_then_render(*args, **kwargs):
+        if restored.exists():
+            restored.replace(sidecar)
+        return render(*args, **kwargs)
+
+    def stage_output(target, payload):
+        if disk_full and str(target).endswith(".chapters.json"):
+            raise OSError(errno.ENOSPC, "No room for chapter file")
+        return stage(target, payload)
+
+    monkeypatch.setattr(transcriber, "get_writer", lambda fmt: restore_then_render)
+    monkeypatch.setattr(convert, "_stage_output_chunks", stage_output)
+    written = transcriber._write_outputs(
+        str(tmp_path / "talk"), [{"text": "Next run.", "start": 0.0, "end": 2.0}],
+        str(tmp_path / "talk.wav"), ["json"], template="{base}.{ext}",
+        chapters=[{"title": "Generated title", "start": 0.0, "end": 2.0}],
+    )
+    assert not restored.exists() and any(Path(path).is_file() for path in written)
+    assert sidecar.is_file() and sidecar.read_bytes() == edited
