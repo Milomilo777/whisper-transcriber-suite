@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable
 
 from .loop_guard import repeat_key
-from .text_metrics import _CJK_RE, count_words
+from .text_metrics import count_cjk, count_words
 from .writers.base import coerce_seconds
 
 SAMPLE_RATE = 16000
@@ -109,7 +109,7 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float) -> list[
         if math.isfinite(start) and math.isfinite(end) and start >= 0 and end - start >= 8:
             units = count_words(text)
             if units:
-                rates[len(_CJK_RE.findall(text)) > units / 2].append(units / (end - start))
+                rates[count_cjk(text) > units / 2].append(units / (end - start))
     baselines = {script: median(values) for script, values in rates.items() if len(values) >= 5}
     spans: list[Span] = []
     previous_end = 0.0
@@ -123,7 +123,7 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float) -> list[
         length = end - start
         text = str(seg.get("text") or "")
         units = count_words(text)
-        baseline = baselines.get(len(_CJK_RE.findall(text)) > units / 2, 0.0)
+        baseline = baselines.get(count_cjk(text) > units / 2, 0.0)
         partial = length >= PIECE_MAX_S and units < length * baseline * 0.55
         if partial or (length >= MIN_COLLAPSED_S and units < length * MAX_UNITS_PER_S):
             spans.append(Span(start, end, i, i + 1, "collapsed"))

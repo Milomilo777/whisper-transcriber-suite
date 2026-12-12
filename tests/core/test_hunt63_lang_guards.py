@@ -1,11 +1,12 @@
 """Regression cases for text identity and counts during transcript cleanup."""
 
 import json
+import unicodedata
 from types import SimpleNamespace
 
 import pytest
 
-from core import loop_guard, subtitle_qc, transcriber
+from core import collapse_rescue, loop_guard, subtitle_qc, text_metrics, transcriber
 from core.task import TranscriptionTask
 from core.writers import json_writer
 
@@ -48,3 +49,29 @@ def test_fullwidth_minus_is_not_punctuation_in_a_number():
     segments = [{"start": 0, "end": 1, "text": "－５"},
                 {"start": 2, "end": 3, "text": "５"}]
     assert all(issue.code != "repeated" for issue in subtitle_qc.check_segments(segments))
+
+
+def test_rescue_counts_kana_once():
+    original = [{"text": "行こう。", "start": 0, "end": 22}]
+
+    def retry(form):
+        text = unicodedata.normalize(form, "がんばる。")
+        return collapse_rescue.rescue(
+            original, 22, speech_in=lambda start, end: [(1, 11)],
+            transcribe_piece=lambda start, end: [{"text": text, "start": start, "end": end}],
+        )
+
+    # Four kana fall short of both the five-unit minimum and twice the old count.
+    baseline, report = retry("NFC")
+    assert baseline == original and report.found == 1 and not report.rescued
+    repeated, report = retry("NFD")
+    assert repeated == original, report
+
+
+def test_isolated_kana_marks_do_not_shift_the_script_rate():
+    marks = "\u3099\u309a"
+    assert text_metrics.count_words(marks) == text_metrics.count_cjk(marks) == 0
+    for form in ("NFC", "NFD"):
+        text = unicodedata.normalize(form, "がぱ") + " two words " + marks
+        assert text_metrics.count_words(text) == 4
+        assert text_metrics.count_cjk(text) == 2

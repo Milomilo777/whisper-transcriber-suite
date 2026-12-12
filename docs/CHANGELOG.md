@@ -83,6 +83,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep large preset collections readable on Windows and reopen files that exceeded the size limit only because of Windows line endings.
 - Keep transcribing the remaining audio when a damaged checkpoint contains the text "false" in its completion flag.
 - Keep Work offline on and statistics and update checks off after settings damage until the user changes them, even when another window saves unrelated settings.
+- Count Japanese voicing marks with their syllables so equivalent spellings give the same retry decision.
 - Keep unspaced words together across segments in the local transcription API’s text and JSON responses.
 - Restore Korean word spaces when joining cues and reading paragraphs, including paired translations.
 - Keep Korean syllables together in PDF titles, speaker labels and transcript lines.
