@@ -29,3 +29,23 @@ def test_restore_during_export_keeps_corrected_subtitles(tmp_path, monkeypatch, 
     assert not restored.exists()
     assert target.is_file() and target.read_bytes() == corrected
     assert str(target) not in written
+    assert (tmp_path / "talk.txt").read_text(encoding="utf-8").strip() == "Fresh decode"
+    assert not list(tmp_path.glob("*.claim"))
+
+
+def test_chapter_publication_preserves_a_late_restore(tmp_path, monkeypatch):
+    target = tmp_path / "talk.chapters.json"
+    original = tr._write_chapter_sidecar
+
+    def restore(path, chapters):
+        target.write_bytes(b"corrected chapters")
+        return original(path, chapters)
+
+    monkeypatch.setattr(tr, "_write_chapter_sidecar", restore)
+    written = tr._write_outputs(
+        str(tmp_path / "talk"), [], "talk.wav", ["srt"],
+        chapters=[{"start": 0., "title": "One"}], template="{base}.{ext}",
+    )
+    assert target.read_bytes() == b"corrected chapters"
+    assert str(target) not in written
+    assert not list(tmp_path.glob("*.claim"))

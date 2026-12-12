@@ -67,7 +67,7 @@ def test_writer_crash_disk_full(tmp_path, monkeypatch):
     base = str(tmp_path / "base")
     def mock_replace(src, dst):
         raise OSError(28, "No space left on device")
-    monkeypatch.setattr("core.transcriber.os.replace", mock_replace)
+    monkeypatch.setattr("core.convert._install_new_output", mock_replace)
 
     with pytest.raises(RuntimeError) as exc_info:
         _write_outputs(base, [], "dummy.mp4", formats=["srt"])

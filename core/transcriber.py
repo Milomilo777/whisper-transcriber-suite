@@ -2087,6 +2087,15 @@ def _keep_output_recovery(
     return kept
 
 
+def _output_claim_path(path: str) -> str:
+    """Reserve a name without leaving a public file to replace or unlink."""
+    import hashlib
+
+    name = os.path.normcase(os.path.basename(path))
+    key = hashlib.blake2b(os.fsencode(name), digest_size=16).hexdigest()
+    return os.path.join(os.path.dirname(path), f".wts-{key}.claim")
+
+
 def _write_outputs_impl(
     base: str,
     segments_data: list[dict[str, Any]],
@@ -2104,12 +2113,8 @@ def _write_outputs_impl(
 ) -> _WrittenOutputs:
     """Write each requested format atomically.
 
-    Each writer uses a fresh exclusive ``.part`` file, then os.replace's onto
-    the final name. If anything raises mid-write — disk full, encoding
-    crash, the process dying — the user is left with either the
-    previous (intact) version of the file or nothing, never a half-
-    written SRT that some downstream tool will reject. The .part file
-    is cleaned up on the raise path.
+    Each writer stages the payload privately. Indexed outputs are installed
+    exclusively so even a file restored during rendering survives.
 
     When *chapters* is non-empty the auto-chapter sidecar is written as
     part of the same set and shares the outputs' one collision index
@@ -2240,14 +2245,9 @@ def _write_outputs_impl(
             logger.warning("Automatic chapter timing could not be represented; recovery data: %s", kept)
             chapters = []
     want_sidecar = bool(chapters)
-    #
-    # The index is CLAIMED, not just probed: every indexed name is created
-    # exclusively (O_CREAT|O_EXCL) as an empty placeholder, so two parallel
-    # workers with one stem (talk.mp4 + talk.m4a, two clips of one file)
-    # can never both settle on the same name. The loser sees
-    # FileExistsError and moves to the next index. Only placeholders THIS
-    # call created are ever removed again.
-    claimed: dict[str, os.stat_result] = {}
+    # Hold private claims until the whole set is finished. Public paths are
+    # never used for cleanup, even when another format forces an index retry.
+    claimed: dict[str, str] = {}
     claim_permission_failures = 0
 
     def _claim(path: str) -> bool:
@@ -2261,15 +2261,16 @@ def _write_outputs_impl(
                 # An existing file in the parent path is not a collision
                 # with the final output name; changing its index cannot help.
                 raise RuntimeError("Could not create the output directory.") from exc
+        marker = _output_claim_path(path)
         try:
-            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
+            fd = os.open(marker, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
         except FileExistsError:
             return False
         except PermissionError as exc:
             # Windows can deny an existing destination rather than report
             # EEXIST. Never publish to a name we failed to claim. One retry
             # also permits a transient scanner denial on an absent name.
-            if os.path.lexists(path):
+            if os.path.lexists(marker) or os.path.lexists(path):
                 return False
             claim_permission_failures += 1
             if claim_permission_failures < 2:
@@ -2279,26 +2280,21 @@ def _write_outputs_impl(
             # Changing the collision index cannot fix a full disk or an
             # invalid destination. Keep the OS identity for failure clues.
             raise RuntimeError("Could not create an output file.") from exc
-        try:
-            claimed[path] = os.fstat(fd)
-        finally:
-            os.close(fd)
-        return True
+        claimed[path] = marker
+        os.close(fd)
+        return not os.path.lexists(path)
 
     def _release(path: str) -> None:
-        reservation = claimed.pop(path, None)
-        if reservation is not None:
+        if marker := claimed.pop(path, None):
             try:
-                _check_output_reservation(path, reservation)
-                os.unlink(path)
+                os.unlink(marker)
             except OSError:
                 pass
 
     try:
         index = 0
         while True:
-            indexed_paths = {f: _final_path(f, p, index) for f, p in indexed_planned}
-            candidates = list(indexed_paths.values())
+            candidates = [_final_path(f, p, index) for f, p in indexed_planned]
             if want_sidecar:
                 candidates.append(
                     _indexed_sidecar_path(
@@ -2311,13 +2307,6 @@ def _write_outputs_impl(
                 if not _claim(cand):
                     taken = True
                     break
-            # The viewer pairs JSON and chapters by stem. Even if only one
-            # was requested, avoid attaching it to another run's sibling.
-            # Probe after claiming so concurrent disjoint jobs see each other.
-            if not taken and want_sidecar and "json" not in indexed_paths:
-                taken = os.path.lexists(candidates[-1].removesuffix(".chapters.json") + ".json")
-            if not taken and not want_sidecar and "json" in indexed_paths:
-                taken = os.path.lexists(os.path.splitext(indexed_paths["json"])[0] + ".chapters.json")
             if not taken:
                 break
             for cand in candidates:
@@ -2383,23 +2372,20 @@ def _write_outputs_impl(
                         moved = False
                     if not moved:
                         _remove_staging(part_path)
-                else:
-                    if path in claimed:
-                        _check_output_reservation(path, claimed[path])
+                elif fmt_name == "smtv_docx" and not smtv_moved:
                     os.replace(part_path, path)
-                claimed.pop(path, None)
+                elif not _install_new_output(part_path, path):
+                    _remove_staging(part_path)
             except Exception as e:  # noqa: BLE001
                 if part_path is not None:
                     try:
                         os.unlink(part_path)
                     except OSError:
                         pass
-                _release(path)
                 # Isolate per-format failures: one broken writer (a missing
                 # optional dependency, or a single format's encoding bug) must
                 # NOT discard the formats that wrote fine. Each format is
-                # already atomic (os.replace) and indexed (never overwrites a
-                # prior run), so there's nothing to roll back — log and move
+                # published independently, so there's nothing to roll back — log and move
                 # on to the next format.
                 logger.warning("output format %r failed: %s", fmt_name, e)
                 write_errors.append((fmt_name, str(e)))
@@ -2419,22 +2405,18 @@ def _write_outputs_impl(
         # Auto-chapter sidecar: same set, same index. A sidecar failure is
         # non-fatal (chapters are an optional extra, never worth failing the
         # transcript over) — _write_chapter_sidecar returns None on error.
-        if want_sidecar and ("json" not in indexed_paths or "json" in written.by_format):
-            # Use the exact claim even if a date token changed during export.
-            # Never attach our chapters to a failed/replaced JSON destination.
-            sidecar_path = candidates[-1]
+        if want_sidecar:
+            sidecar_path = _indexed_sidecar_path(
+                base, index, template=template, lang=lang,
+                speaker_count=speaker_count,
+            )
             written_sidecar = _write_chapter_sidecar(
-                sidecar_path, chapters or [], reservation=claimed[sidecar_path]
+                sidecar_path, chapters or []
             )
             if written_sidecar:
-                claimed.pop(written_sidecar, None)
                 written.append(written_sidecar)
-            else:
-                _release(sidecar_path)
         return written
     finally:
-        # Every claim that was not published (all writers failed, an
-        # unexpected error) goes away; published names left `claimed`.
         for leftover in list(claimed):
             _release(leftover)
 
@@ -3050,16 +3032,7 @@ def _indexed_sidecar_path(
     return f"{stem}{suffix}.chapters.json"
 
 
-def _check_output_reservation(path: str, reservation: os.stat_result) -> None:
-    """A sync or an editor may have replaced or filled our empty file."""
-    current = os.lstat(path)
-    if current.st_size or not os.path.samestat(reservation, current):
-        raise FileExistsError(errno.EEXIST, "Output changed during export", path)
-
-
-def _write_chapter_sidecar(
-    path: str, chapters: list[dict[str, Any]], *, reservation: os.stat_result | None = None,
-) -> str | None:
+def _write_chapter_sidecar(path: str, chapters: list[dict[str, Any]]) -> str | None:
     """Write the auto-chapter sidecar atomically. Returns *path* or None.
 
     *path* is the full target (``<base>.chapters.json`` or the shared
@@ -3072,7 +3045,7 @@ def _write_chapter_sidecar(
     import json as _json
     part: str | None = None
     try:
-        from .convert import _stage_output_chunks
+        from .convert import _install_new_output, _remove_staging, _stage_output_chunks
 
         def chunks() -> Iterator[bytes]:
             for piece in _json.JSONEncoder(indent=2, ensure_ascii=False).iterencode(chapters):
@@ -3080,9 +3053,8 @@ def _write_chapter_sidecar(
             yield b"\n"
 
         part = _stage_output_chunks(path, chunks())
-        if reservation is not None:
-            _check_output_reservation(path, reservation)
-        os.replace(part, path)
+        if not _install_new_output(part, path):
+            _remove_staging(part)
     except Exception:
         if part is not None:
             try:
