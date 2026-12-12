@@ -22,7 +22,7 @@ import os
 from typing import Any, Callable
 
 from . import pdf_bidi, pdf_fonts
-from .base import coerce_seconds, fmt_srt_time, normalize_text, replace_lone_surrogates
+from .base import coerce_seconds, fmt_srt_time, normalize_text, replace_lone_surrogates, unwrapped_text
 
 
 def replace_missing_lookalikes(text: str, has_glyph: Callable[[str], bool]) -> str:
@@ -202,7 +202,7 @@ def write_bytes(segments: list[dict], audio_path: str = "") -> bytes:
             if raw_speaker not in (None, "") else ""
         )
         speaker = replace_missing_lookalikes(speaker, has_glyph)
-        plain = normalize_text(seg.get("text", ""))
+        plain = normalize_text(unwrapped_text(seg))
         plain = replace_missing_lookalikes(plain, has_glyph)
         prefix = f"[{ts}] {speaker}:" if speaker else f"[{ts}]"
         shaped = bidi_markup(prefix, plain, body_style.fontSize, False)

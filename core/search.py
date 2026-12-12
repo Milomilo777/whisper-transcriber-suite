@@ -41,6 +41,7 @@ from typing import Any, Iterable
 
 from ._gc_import_guard import gc_disabled_import
 from .config import user_data_dir
+from .writers.base import unwrapped_text
 
 logger = logging.getLogger(__name__)
 
@@ -693,7 +694,7 @@ def _segment_text(seg: dict[str, Any]) -> str:
     raw = seg.get("text")
     if isinstance(raw, bool) or not isinstance(raw, (str, int, float)):
         return ""
-    return str(raw).strip()
+    return unwrapped_text(seg).strip()
 
 
 def _finite_seconds(value: object, default: float) -> float:

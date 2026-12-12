@@ -9,7 +9,7 @@ import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from core.writers.base import coerce_seconds, normalize_text, words_match_text
+from core.writers.base import coerce_seconds, normalize_text, unwrapped_text, words_match_text
 
 class SegmentOpError(ValueError):
     """Raised when a segment operation is rejected."""
@@ -121,8 +121,8 @@ def merge_with_next(segments: list[dict], index: int) -> list[dict]:
         if k not in new_seg:
             new_seg[k] = copy.deepcopy(v)
 
-    l_text = "" if left.get("text") is None else str(left.get("text"))
-    r_text = "" if right.get("text") is None else str(right.get("text"))
+    new_seg.pop("unspaced_break", None)
+    l_text, r_text = unwrapped_text(left), unwrapped_text(right)
 
     # Join on the whitespace-stripped edges: whisper texts carry a leading
     # space, and stacking it on the joiner made "hello " + " world" come out
@@ -179,7 +179,7 @@ def split_at(segments: list[dict], index: int, char_offset: int) -> list[dict]:
         raise SegmentOpError("Index out of range.")
 
     seg = segments[index]
-    text = "" if seg.get("text") is None else str(seg.get("text"))
+    text = unwrapped_text(seg)
 
     if char_offset <= 0 or char_offset >= len(text):
         raise SegmentOpError("char_offset out of bounds.")
@@ -277,6 +277,8 @@ def split_at(segments: list[dict], index: int, char_offset: int) -> list[dict]:
 
     left_seg = copy.deepcopy(seg)
     right_seg = copy.deepcopy(seg)
+    left_seg.pop("unspaced_break", None)
+    right_seg.pop("unspaced_break", None)
 
     left_seg["text"] = left_text_raw.rstrip()
     right_seg["text"] = right_text_raw.lstrip()
@@ -307,6 +309,7 @@ def set_text(segments: list[dict], index: int, text: str) -> list[dict]:
     if index < 0 or index >= len(segments):
         raise SegmentOpError("Index out of range.")
     res = copy.deepcopy(segments)
+    res[index].pop("unspaced_break", None)
     res[index]["text"] = (text or "").rstrip()
     return res
 
@@ -384,11 +387,13 @@ def _split_text(text: str, offset: int) -> tuple[str, str]:
 def split_viewer_cue(cue: dict, offset: int, translation_offset: int | None = None) -> list[dict]:
     """Split one cue without copying neighboring cues or losing word records."""
     start, end = _cue_clocks(cue)
-    text = str(cue.get("text") or "")
+    text = unwrapped_text(cue)
     left_text, right_text = _split_text(text, offset)
     ratio = len(left_text.strip()) / (len(left_text.strip()) + len(right_text.strip()))
     left_end = right_start = start + (end - start) * ratio
     left, right = {**cue, "text": left_text}, {**cue, "text": right_text}
+    left.pop("unspaced_break", None)
+    right.pop("unspaced_break", None)
     words = cue.get("words")
     if words:
         if not isinstance(words, list) or any(not isinstance(w, dict) for w in words):
@@ -433,7 +438,7 @@ def split_viewer_cue(cue: dict, offset: int, translation_offset: int | None = No
 
 def join_viewer_cues(left: dict, right: dict) -> dict:
     """Join a pair if a single cue can represent their metadata."""
-    changing = {"start", "end", "text", "words", "translation", "suspect", "suspect_reason"}
+    changing = {"start", "end", "text", "words", "translation", "suspect", "suspect_reason", "unspaced_break"}
     for field in {"speaker", "language"} | ((left.keys() & right.keys()) - changing):
         if left.get(field) != right.get(field):
             raise SegmentOpError("Cue metadata differs.")
@@ -506,7 +511,7 @@ def reading_paragraphs(segments: list[dict]) -> list[ReadingParagraph]:
         cue_start = coerce_seconds(cue.get("start"))
         cue_end = max(cue_start, coerce_seconds(cue.get("end"), cue_start))
         cue_speaker = normalize_text(cue.get("speaker"))
-        for chunk in _reading_chunks(normalize_text(cue.get("text"))):
+        for chunk in _reading_chunks(normalize_text(unwrapped_text(cue))):
             combined = _reading_join(text, chunk)
             if text and (cue_speaker != speaker or cue_start - last_end > 2.0
                          or sentences >= 4 or len(combined) > _PARAGRAPH_LIMIT):
@@ -541,7 +546,7 @@ def compare_time_blocks(original: list[dict], result: list[dict]) -> list[Compar
     entries: list[tuple[float, float, int, str]] = []
     for side, segments in enumerate((original, result)):
         for cue in segments:
-            text = normalize_text(cue.get("text"))
+            text = normalize_text(unwrapped_text(cue))
             if text:
                 start = coerce_seconds(cue.get("start"))
                 end = max(start, coerce_seconds(cue.get("end"), start))

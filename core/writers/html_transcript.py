@@ -44,7 +44,7 @@ import urllib.parse
 from pathlib import PurePath
 from typing import Any
 
-from .base import coerce_seconds, is_rtl_text, karaoke_tokens, normalize_text
+from .base import coerce_seconds, is_rtl_text, karaoke_tokens, normalize_text, unwrapped_text
 
 FOOTER_URL = "https://github.com/Milomilo777/whisper-transcriber-suite"
 FOOTER_TEXT = "made with Whisper Transcriber Suite"
@@ -152,7 +152,7 @@ def _csp(script: str) -> str:
 
 def _segment_html(index: int, seg: dict, start: float) -> tuple[str, list[list[float]] | None]:
     """One segment's markup and its word timings (None = line-level)."""
-    text = _text(seg.get("text"))
+    text = _text(unwrapped_text(seg))
     clean = dict(seg)
     clean["text"] = text
     words = seg.get("words")

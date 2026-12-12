@@ -20,6 +20,7 @@ import tempfile
 import zipfile
 
 from .base import (
+    unwrapped_text,
     escape_cue_separator,
     fmt_srt_time,
     normalize_text,
@@ -55,7 +56,7 @@ def write(
             # among the segments; skip it like the other writers do instead
             # of aborting the whole .srt on seg.get().
             continue
-        original = normalize_text(seg.get("text", ""))
+        original = normalize_text(unwrapped_text(seg))
         translated_line = normalize_text(translated or "")
         if not original and not translated_line:
             continue

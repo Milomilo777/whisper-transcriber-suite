@@ -50,6 +50,7 @@ from typing import Any
 
 from . import docx_writer as _docx_writer
 from .base import (
+    unwrapped_text,
     coerce_seconds,
     is_rtl_text,
     normalize_text,
@@ -437,7 +438,7 @@ def write_bytes(
         row_number = str(idx + 1)
         time_code = _fmt_smtv_time(coerce_seconds(seg.get("start")))
         prefix = speaker_prefix(seg)
-        text = normalize_text(seg.get("text"))
+        text = normalize_text(unwrapped_text(seg))
         body = sanitize_for_xml(prefix + text)
 
         # col1 = row number

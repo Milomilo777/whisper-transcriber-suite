@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import math
 
-from .base import MAX_SECONDS, replace_lone_surrogates
+from .base import MAX_SECONDS, replace_lone_surrogates, unwrapped_text
 
 
 def _safe_float(value: object, default: float = 0.0) -> float:
@@ -48,6 +48,9 @@ def write(segments: list[dict], audio_path: str = "", *, preserve_metadata: bool
             "end": max(start, _safe_float(seg.get("end", start), start)),
             "text": ("" if raw_text is None else str(raw_text)).strip(),
         }
+        if "unspaced_break" in seg and isinstance(raw_text, str) and unwrapped_text(seg) != raw_text:
+            marker = seg["unspaced_break"]
+            item["unspaced_break"] = {"offset": marker["offset"], "edge": marker["edge"]}
         language = seg.get("language")
         if language not in (None, ""):
             item["language"] = str(language)
@@ -71,7 +74,7 @@ def write(segments: list[dict], audio_path: str = "", *, preserve_metadata: bool
             item["suspect_reason"] = str(reason)
         if preserve_metadata:
             standard = {"start", "end", "text", "speaker", "language", "suspect",
-                        "suspect_reason", "words", "audio_track", "audio_repaired"}
+                        "suspect_reason", "words", "audio_track", "audio_repaired", "unspaced_break"}
             item.update((key, value) for key, value in seg.items() if key not in standard)
         words = seg.get("words")
         if isinstance(words, list):

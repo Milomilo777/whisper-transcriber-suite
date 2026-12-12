@@ -66,7 +66,7 @@ from core import segment_ops, subtitle_edit, subtitle_qc
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key
 from core.search import find_folded_span, folded_contains
-from core.writers.base import karaoke_tokens_with_breaks, words_match_text
+from core.writers.base import karaoke_tokens_with_breaks, unwrapped_text, words_match_text
 
 if TYPE_CHECKING:
     from core.history import HistoryDB
@@ -132,7 +132,7 @@ def _filler_words_for(language: str | None) -> tuple[str, ...]:
     return _FILLERS_BY_LANGUAGE.get(_language_code(language), ())
 
 
-def _seg_text(seg: dict[str, Any], key: str = "text") -> str:
+def _seg_text(seg: dict[str, Any], key: str = "text", *, subtitle: bool = False) -> str:
     """``seg[key]`` as a string for display and editing.
 
     Transcript JSON can be hand-edited: a number there becomes its digits, and
@@ -140,7 +140,7 @@ def _seg_text(seg: dict[str, Any], key: str = "text") -> str:
     """
     value = seg.get(key)
     if isinstance(value, str):
-        return value
+        return unwrapped_text(seg) if key == "text" and not subtitle else value
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return str(value)
     return ""
@@ -704,6 +704,7 @@ def _set_segment_text(seg: dict[str, Any], text: str) -> None:
     word-level exports would bring the corrected-away words back, so it is
     removed unless it still spells the new text.
     """
+    seg.pop("unspaced_break", None)
     seg["text"] = text
     if "words" in seg and not words_match_text(seg):
         del seg["words"]
@@ -1367,7 +1368,7 @@ class TranscriptViewer(tk.Toplevel):
         language = profile or _language_code(self.language)
         # Match the editor's defensive text display, without changing the original data.
         cues = [{"start": seg.get("start"), "end": seg.get("end"),
-                 "text": _seg_text(seg), "words": seg.get("words")}
+                 "text": _seg_text(seg, subtitle=True), "words": seg.get("words")}
                 for seg in self.segments]
         snapshot = (language, cues)
         if snapshot == self._qc_snapshot:
@@ -2501,7 +2502,7 @@ class TranscriptViewer(tk.Toplevel):
         # The edited words list may differ: let the next playhead tick rebuild the highlight.
         self._active_word_idx = None
         try:
-            label.configure(text="" if idx is None else _seg_text(self.segments[idx]).strip())
+            label.configure(text="" if idx is None else _seg_text(self.segments[idx], subtitle=True).strip())
         except tk.TclError:
             pass  # the window is closing
 
@@ -3451,7 +3452,7 @@ class TranscriptViewer(tk.Toplevel):
         try:
             seg = self.segments[idx] if 0 <= idx < len(self.segments) else None
             if seg is not None:
-                self._words_lbl.configure(text=_seg_text(seg).strip())
+                self._words_lbl.configure(text=_seg_text(seg, subtitle=True).strip())
         except Exception:  # noqa: BLE001
             pass
 
@@ -3512,7 +3513,7 @@ class TranscriptViewer(tk.Toplevel):
             self._set_active_segment(active_idx)
 
         seg = self.segments[active_idx]
-        text = _seg_text(seg)
+        text = _seg_text(seg, subtitle=True)
         words = _seg_words(seg)
         multiline = "\n" in text or "\r" in text
         aligned = karaoke_tokens_with_breaks(seg) if multiline else None

@@ -74,6 +74,24 @@ _CONTROL_STRIP: dict[int, None] = dict.fromkeys(
 )
 
 
+def unwrapped_text(seg: dict) -> str:
+    """Remove only a generated break that did not replace a space.
+
+    Check the two adjacent characters as well as the offset in the stripped
+    text because JSON saves trim outer whitespace and editors can move breaks.
+    """
+    raw = seg.get("text")
+    text = "" if raw is None else str(raw)
+    marker = seg.get("unspaced_break")
+    if isinstance(marker, dict) and text.count("\n") == 1 and "\r" not in text:
+        left, right = text.split("\n")
+        offset = marker.get("offset")
+        if (type(offset) is int and len(left.lstrip()) == offset > 0 and right.strip()
+                and marker.get("edge") == left[-1] + right[0]):
+            return left + right
+    return text
+
+
 def normalize_text(text: object) -> str:
     """Trim and collapse internal whitespace runs to a single space.
 
@@ -213,8 +231,8 @@ def _align_karaoke_tokens(seg: dict, *, preserve_breaks: bool) -> list[tuple[dic
     words = seg.get("words") if isinstance(seg, dict) else None
     if not isinstance(words, list) or not words:
         return None
-    normalize = normalize_subtitle_text if preserve_breaks else normalize_text
-    text = normalize(seg.get("text"))
+    text = (normalize_subtitle_text(seg.get("text")) if preserve_breaks
+            else normalize_text(unwrapped_text(seg)))
     pos = 0
     out: list[tuple[dict, str, str]] = []
     for w in words:
@@ -276,7 +294,7 @@ def speaker_prefix(seg: dict) -> str:
 def labelled_text(seg: dict) -> str:
     """The segment's normalised text with its speaker prefix; "" when the
     text is empty, so an empty segment gets no dangling label."""
-    text = normalize_text(seg.get("text", "")) if isinstance(seg, dict) else ""
+    text = normalize_text(unwrapped_text(seg)) if isinstance(seg, dict) else ""
     return speaker_prefix(seg) + text if text else ""
 
 
@@ -313,7 +331,7 @@ def _cue_identity(seg: object) -> tuple[str, str]:
     """
     if not isinstance(seg, dict):
         return ("", "")
-    return (speaker_prefix(seg), normalize_text(seg.get("text", "")))
+    return (speaker_prefix(seg), normalize_text(unwrapped_text(seg)))
 
 
 def prepare_cues(

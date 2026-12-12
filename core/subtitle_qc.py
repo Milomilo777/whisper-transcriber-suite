@@ -356,8 +356,9 @@ def summarize(issues: list[QcIssue]) -> dict[str, int]:
     return {k: counts[k] for k in sorted(counts.keys())}
 
 
-def _line_break_text(source: object, suggestion: Sequence[str]) -> str | None:
+def _wrapped_cue(cue: dict[str, Any], suggestion: Sequence[str]) -> dict[str, Any] | None:
     """Validate that the preview still only replaces a separator in this cue."""
+    source = cue.get("text")
     if not isinstance(source, str) or "\r" in source or "\n" in source or len(suggestion) != 2:
         return None
     left, right = suggestion
@@ -367,7 +368,12 @@ def _line_break_text(source: object, suggestion: Sequence[str]) -> str | None:
     separator = source[len(left):len(source) - len(right)]
     if separator.strip(" \t"):
         return None
-    return "\n".join(suggestion)
+    updated = {**cue, "text": "\n".join(suggestion)}
+    if separator:
+        updated.pop("unspaced_break", None)
+    else:
+        updated["unspaced_break"] = {"offset": len(left.lstrip()), "edge": left[-1] + right[0]}
+    return updated
 
 
 def apply_line_break(
@@ -383,12 +389,10 @@ def apply_line_break(
     """
     if not 0 <= index < len(segments):
         raise IndexError(f"Segment index {index} out of range.")
-    new_text = _line_break_text(segments[index].get("text"), suggestion)
-    if new_text is None:
+    updated = _wrapped_cue(segments[index], suggestion)
+    if updated is None:
         raise ValueError("Line-break suggestion does not match the cue text.")
     result = list(segments)
-    updated = dict(segments[index])
-    updated["text"] = new_text
     result[index] = updated
     return result
 
@@ -411,11 +415,9 @@ def apply_line_breaks(
         idx = issue.index
         if idx in seen or not 0 <= idx < len(result):
             continue
-        new_text = _line_break_text(result[idx].get("text"), issue.suggestion)
-        if new_text is None:
+        updated = _wrapped_cue(result[idx], issue.suggestion)
+        if updated is None:
             continue
-        updated = dict(result[idx])
-        updated["text"] = new_text
         result[idx] = updated
         seen.add(idx)
         applied += 1
