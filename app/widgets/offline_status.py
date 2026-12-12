@@ -277,6 +277,7 @@ class NetworkLogWindow(tk.Toplevel):
         self._probes_when: float | None = None
         self._probes_since: float | None = None
         self._verifying = False
+        self._verify_after: str | None = None
         body = ttk.Frame(self, padding=10)
         body.pack(fill="both", expand=True)
         buttons = ttk.Frame(body)
@@ -337,15 +338,44 @@ class NetworkLogWindow(tk.Toplevel):
         since = offline.activity().since
         self._verifying = True
         self.verify_button.configure(state="disabled")
+        pending: list[list[offline.ProbeResult]] = []
+
+        def deliver() -> None:
+            if not pending:
+                return
+            if self._verify_after is not None:
+                self.after_cancel(self._verify_after)
+                self._verify_after = None
+            self._show_probes(pending.pop(), since)
+
+        def poll() -> None:
+            # The main callback queue may have dropped the completion.
+            self._verify_after = None
+            if pending:
+                deliver()
+            else:
+                self._verify_after = self.after(500, poll)
 
         def work() -> None:
             try:
                 probes = offline.self_test()
-            except RuntimeError as e:
+            except Exception as e:
                 probes = [offline.ProbeResult(_("Verify offline now"), False, str(e))]
-            self._post(lambda: self._show_probes(probes, since))
+            pending.append(probes)
+            self._post(deliver)
 
-        threading.Thread(target=work, name="offline-verify", daemon=True).start()
+        self._verify_after = self.after(500, poll)
+        try:
+            threading.Thread(target=work, name="offline-verify", daemon=True).start()
+        except RuntimeError as e:
+            pending.append([offline.ProbeResult(_("Verify offline now"), False, str(e))])
+            deliver()
+
+    def destroy(self) -> None:
+        if self._verify_after is not None:
+            self.after_cancel(self._verify_after)
+            self._verify_after = None
+        super().destroy()
 
     def _show_probes(self, probes: list[offline.ProbeResult], since: float) -> None:
         self._verifying = False

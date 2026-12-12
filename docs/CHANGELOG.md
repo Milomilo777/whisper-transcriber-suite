@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Verify offline now becomes available again after a missed update or a worker startup failure.
 - Advanced settings stays modal when a file move finishes while an error is open.
 - A progress window opening over Advanced settings leaves a newer error dialog usable.
 - Switching books now keeps a single Escape shortcut on the Back button.
