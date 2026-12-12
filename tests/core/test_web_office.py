@@ -31,10 +31,13 @@ function el(id) {
   return elements.get(id);
 }
 const document = {getElementById: el, querySelectorAll: () => [], addEventListener() {}};
-const window = {isSecureContext: true, addEventListener() {}};
+const events = {}, timers = new Map();
+const window = {isSecureContext: true, addEventListener(name, fn) { events[name] = fn; }};
+function setInterval(fn, ms) { timers.set(ms, fn); return ms; }
+function clearInterval(ms) { timers.delete(ms); }
 const navigator = {clipboard: {writeText(text) { copied.push(text); return Promise.resolve(); }}};
 const location = {hash: "#result", search: ""};
-const setTimeout = () => {};
+const setTimeout = setInterval, clearTimeout = clearInterval;
 function fetch(path, options) {
   return new Promise(resolve => requests.push({path, options, resolve}));
 }
@@ -90,4 +93,32 @@ def test_late_job_or_error_cannot_replace_new_downloads():
     await reply("/api/jobs/second/result?fmt=json", [{text: "Late notes"}]);
     assert.equal(el("transcript").innerHTML, "");
     assert.equal(el("resultStatus").innerHTML, "");
+    """)
+
+
+def test_matching_sources_have_visible_job_references_from_acceptance_to_controls():
+    _run_page(r"""
+    const mine = "0123456789abcdef0123456789abcdef";
+    const next = "9876543210abcdef0123456789abcdef";
+    const visible = id => el(id).innerHTML.replace(/<[^>]+>/g, "");
+    el("fmts").querySelectorAll = () => [{value: "txt"}];
+    el("url").value = "https://example.org/meeting";
+    el("start").fire("click");
+    await reply("/api/jobs", {job_id: mine}, 202);
+    assert.ok(visible("submitStatus").includes(mine));
+    if (!requests.some(r => r.path === "/api/jobs/" + mine)) { timers.get(1500)(); }
+    await reply("/api/jobs/" + mine, {job_id: mine, status: "queued"});
+    assert.match(visible("submitStatus"), /0123456789ab/);
+    const jobs = [next, mine].map(job_id => ({
+      job_id, source: "https://example.org/meeting", status: "queued", formats: ["txt"]
+    }));
+    for (const [view, id] of [["#submit", "recentList"], ["#jobs", "jobsBody"]]) {
+      location.hash = view;
+      events.hashchange();
+      await reply("/api/jobs", {jobs});
+      assert.match(visible(id), /9876543210ab.*0123456789ab/);
+    }
+    for (const id of [mine, next]) {
+      assert.ok(el("jobsBody").innerHTML.includes('data-act="cancel" data-id="' + id + '"'));
+    }
     """)

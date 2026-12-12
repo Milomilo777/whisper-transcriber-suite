@@ -41,6 +41,9 @@
   button:disabled { background: #444; cursor: default; }
   .or { text-align: center; color: #666; margin: 4px 0; font-size: .8rem; }
   #submitStatus { margin-top: 18px; }
+  .job-ref { display: block; font-size: .8rem; color: #9ad; overflow-wrap: anywhere; }
+  .job-ref::before { content: "#"; }
+  .src .job-ref { white-space: normal; }
   .bar { height: 10px; background: #333; border-radius: 5px; overflow: hidden; margin: 8px 0; }
   .bar > span { display: block; height: 100%; width: 0; background: #2d6cdf; transition: width .3s; }
   .links a { display: inline-block; margin: 4px 10px 4px 0; color: #6cf; }
@@ -523,6 +526,14 @@
 
   function setSubmitStatus(html) { submitStatus.innerHTML = html; }
 
+  // Different people can submit the same file name or link. Show the full
+  // id for copying on Submit and the archive folder's prefix in each list.
+  function jobRef(jobId, full) {
+    var id = String(jobId || "");
+    return '<code class="job-ref" title="' + escapeHtml(id) + '">' +
+      escapeHtml(full ? id : id.slice(0, 12)) + '</code>';
+  }
+
   function start() {
     var file = document.getElementById("file").files[0];
     var url = document.getElementById("url").value.trim();
@@ -565,6 +576,7 @@
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         if (!res.ok) { throw new Error(res.d.error || "submit failed"); }
+        setSubmitStatus(jobRef(res.d.job_id, true));
         pollSubmit(res.d.job_id);
       })
       .catch(function (e) {
@@ -653,7 +665,8 @@
   }
 
   function renderSubmit(jobId, j) {
-    var html = "<p>Status: <b>" + escapeHtml(j.status) + "</b>" + (j.paused ? " (paused)" : "") + "</p>";
+    var html = jobRef(jobId, true);
+    html += "<p>Status: <b>" + escapeHtml(j.status) + "</b>" + (j.paused ? " (paused)" : "") + "</p>";
     html += '<div class="bar"><span style="width:' + (Number(j.progress) || 0) + '%"></span></div>';
     // j.error routinely embeds the submitted URL / filename — untrusted.
     if (j.status === "error") { html += '<p class="err">' + escapeHtml(j.error || "failed") + "</p>"; }
@@ -714,7 +727,7 @@
         ctrls += '<a class="openjob" data-id="' + escapeHtml(j.job_id) + '" style="color:#6cf;cursor:pointer">Result</a>';
       }
       var statusTxt = j.status + (j.paused ? " (paused)" : "");
-      return "<tr><td class=\"src\" title=\"" + escapeHtml(j.source) + "\">" + escapeHtml(j.source) +
+      return "<tr><td class=\"src\" title=\"" + escapeHtml(j.source) + "\">" + jobRef(j.job_id) + escapeHtml(j.source) +
         "</td><td>" + escapeHtml(statusTxt) + "</td><td><div class=\"minibar\"><span style=\"width:" +
         (Number(j.progress) || 0) + "%\"></span></div></td><td>" +
         (j.formats || []).map(escapeHtml).join(", ") +
@@ -754,7 +767,7 @@
     recentList.innerHTML = jobs.map(function (j) {
       var statusTxt = j.status + (j.paused ? " (paused)" : "");
       return '<div class="recent-row"><span class="src" title="' + escapeHtml(j.source) + '">' +
-        escapeHtml(j.source) + '</span><span class="st">' + escapeHtml(statusTxt) +
+        jobRef(j.job_id) + escapeHtml(j.source) + '</span><span class="st">' + escapeHtml(statusTxt) +
         '</span><span class="minibar"><span style="width:' + (Number(j.progress) || 0) +
         '%"></span></span></div>';
     }).join("");
