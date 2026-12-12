@@ -3561,6 +3561,12 @@ class DownloadService:
                     elif kind[0] == "already":
                         convert_open = None
                         last_source = path
+                        # A restart has no in-memory list of the last run's
+                        # sources. Preserve only the verified ones on retry.
+                        if download_guard.norm(path) in resumed_paths:
+                            _add_path(created, path)
+                            if audio:
+                                _add_path(sources, path)
                     elif kind[0] == "merge":
                         _add_path(created, path)
                     elif kind[0] == "extract":
@@ -3971,13 +3977,27 @@ class DownloadService:
         listing = getattr(task, "_start_listing", None) or frozenset()
         with _CLAIMS_LOCK:
             claims = _load_claims()
+
+        def protected(path: str) -> bool:
+            record = claims.get(download_guard.path_stem(path))
+            if record is None:
+                return False
+            if _held_by_another(record, task, self.app):
+                return True
+            # A user can replace a partial or an unconverted recording
+            # while the failed row is waiting for Retry or Cancel.
+            identities = record.get("identities")
+            if isinstance(identities, dict):
+                key = download_guard.norm(path)
+                return key not in identities or identities[key] != _media_stamp(path)
+            return False
+
         for dest in paths:
             for leftover in partial_download_files(dest, paths, getattr(task, "stream_format_ids", None) or None):
                 # A partial that another task holds (its claim is written under that task, which is
                 # running, paused or queued) is not this task's to delete, whatever name this task
                 # once announced. The claim of a task that is done with it protects nothing.
-                other = claims.get(download_guard.path_stem(leftover))
-                if other is not None and _held_by_another(other, task, self.app):
+                if protected(leftover):
                     continue
                 # A file that was in the folder before the run and that the job did not
                 # create is somebody else's, even when its name matches an announced one.
@@ -3992,8 +4012,7 @@ class DownloadService:
                     )
         # The audio sources a cancelled audio download had fetched but not converted.
         for source in list(getattr(task, "pending_sources", None) or []):
-            other = claims.get(download_guard.path_stem(source))
-            if other is not None and _held_by_another(other, task, self.app):
+            if protected(source):
                 continue
             if download_guard.is_own(source, created) and os.path.isfile(source):
                 try:

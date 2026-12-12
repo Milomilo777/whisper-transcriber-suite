@@ -322,3 +322,35 @@ def test_quick_resume_rechecks_finished_file_identity(env):
     rc, _, _, saved, _ = _run(svc, task)
     assert rc == 0 and saved == str(folder / "Title A (1).mp4")
     assert (folder / "Title A.mp4").read_bytes() == b"restored movie"
+
+
+def test_cancel_keeps_a_partial_replaced_after_the_download_stopped(env, monkeypatch):
+    svc, folder, _ = env
+    task = _video(folder)
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    assert _run(svc, task)[0] == 1
+    partial = folder / "Title A.mp4.part"
+    partial.write_bytes(b"replacement")
+    svc.remove_partial_files(task)
+    assert partial.read_bytes() == b"replacement"
+
+
+def test_restarted_audio_extraction_keeps_ownership_across_another_failure(env, monkeypatch):
+    svc, folder, _ = env
+    monkeypatch.setenv("FAKE_YTDLP_FAIL_CONVERT", "Title A")
+    assert _run(svc, _task(folder))[0] == 1
+    assert _run(svc, _task(folder))[0] == 1
+    monkeypatch.delenv("FAKE_YTDLP_FAIL_CONVERT")
+    assert _run(svc, _task(folder))[0] == 0
+    assert [p.name for p in folder.iterdir()] == ["Title A.mp3"]
+
+
+def test_cancel_keeps_a_replaced_source_after_failed_audio_extraction(env, monkeypatch):
+    svc, folder, _ = env
+    task = _task(folder)
+    monkeypatch.setenv("FAKE_YTDLP_FAIL_CONVERT", "Title A")
+    assert _run(svc, task)[0] == 1
+    source = folder / "Title A.webm"
+    source.write_bytes(b"replacement")
+    svc.remove_partial_files(task)
+    assert source.read_bytes() == b"replacement"
