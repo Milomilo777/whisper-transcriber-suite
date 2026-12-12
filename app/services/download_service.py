@@ -2047,7 +2047,17 @@ class DownloadService:
         app.refresh_download_queue()
 
         from core._threads import safe_thread
-        safe_thread(self._run_task, args=(task,), name="download-task")
+        try:
+            safe_thread(self._run_task, args=(task,), name="download-task")
+        except Exception as exc:
+            # No worker can post an error. Leave the next launch to the
+            # queue tick so repeated failures do not recurse through _finish.
+            app.download_current = None
+            task.status = "error"
+            task.end_time = _t.time()
+            self._finish_history(task, "error", [], error=str(exc))
+            app.log(str(exc))
+            app.refresh_download_queue()
 
     def _post_terminal(
         self, kind: str, task: "VideoDownloadTask", payload: Any, generation: int | None,
