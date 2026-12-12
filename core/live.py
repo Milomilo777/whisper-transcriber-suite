@@ -491,6 +491,7 @@ class LiveSession:
     _artifact_lock: Any = field(default_factory=threading.RLock, repr=False)
     # Keep the last known version across Stop and the eventual Save.
     _owned: dict[str, os.stat_result | None] = field(default_factory=dict, repr=False)
+    _recording_identity: os.stat_result | None = field(default=None, init=False, repr=False)
     _journal_path: str = field(default="", init=False, repr=False)
     _pending_lines: list[str] = field(default_factory=list, init=False, repr=False)
     _discarded_chunks: int = 0
@@ -515,7 +516,12 @@ class LiveSession:
         if self._recorder is not None:
             raise RuntimeError("LiveSession already started")
         os.makedirs(self.work_dir, exist_ok=True)
-        self.recording_path = os.path.join(self.work_dir, "live-session.wav")
+        path = os.path.join(self.work_dir, "live-session.wav")
+        # Reserve a new file before capture. At Stop only its length and
+        # write time may have changed, never its identity.
+        with open(path, "xb") as recording:
+            self._recording_identity = os.fstat(recording.fileno())
+        self.recording_path = path
         self._stopping.clear()
         self._capture_done.clear()
         self._started_at = time.monotonic()
@@ -751,7 +757,11 @@ class LiveSession:
             path = self.recording_path
             if path and path not in self._owned:
                 try:
-                    self._owned[path] = os.stat(path, follow_symlinks=False)
+                    stamp = os.stat(path, follow_symlinks=False)
+                    original = self._recording_identity
+                    self._owned[path] = (
+                        stamp if original is None or os.path.samestat(original, stamp) else None
+                    )
                 except OSError:
                     self._owned[path] = None
 

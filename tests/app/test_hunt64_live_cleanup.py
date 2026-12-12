@@ -53,3 +53,27 @@ def test_live_journal_replaced_while_listening_is_left_alone(tmp_path):
     session.transcript_saved = True
     session.finish_recording()
     assert target.read_text(encoding="utf-8") == "editor copy"
+
+
+@pytest.mark.parametrize("when", ["before_start", "before_stop"])
+def test_live_recording_replacement_is_never_adopted(tmp_path, monkeypatch, when):
+    recorder = Mock(last_error=None)
+    recorder.is_running.return_value = False
+    monkeypatch.setattr(live._rec, "Recorder", lambda **kw: recorder)
+    session = live.LiveSession(lambda path: "", str(tmp_path))
+    target = tmp_path / "live-session.wav"
+    other = tmp_path / "other.wav"
+    other.write_bytes(b"independent audio")
+    if when == "before_start":
+        other.replace(target)
+        with pytest.raises(FileExistsError):
+            session.start()
+        recorder.start.assert_not_called()
+    else:
+        session.start()
+        try:
+            other.replace(target)
+        finally:
+            session.stop()
+    session.finish_recording()
+    assert target.read_bytes() == b"independent audio"
