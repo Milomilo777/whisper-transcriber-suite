@@ -35,6 +35,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Quitting just after Cancel keeps files reported by a late worker error in History.
 - Answering a whole-file restart prompt keeps other interrupted time ranges available.
 - A subtitle recovered after a decoding error stays available without marking the recording complete.
+- Re-run selected and startup recovery keep separate time ranges of the same recording.
 - If saving a model or engine choice fails, the picker returns to the previous choice and the current worker keeps running.
 - Locate rechecks the confirmed recording before queueing it and before transcription starts.
 - Exit now asks before stopping a manual subtitle burn, even when the queue is finished.

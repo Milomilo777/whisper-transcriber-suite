@@ -519,6 +519,20 @@ def _resume_question(rows: list[dict[str, Any]]) -> str:
         "Resume them now?", n)
 
 
+def _clip_bounds(start: Any, end: Any) -> tuple[float, float]:
+    def positive(value: Any) -> float:
+        if type(value) in (int, float) and 0 < value < float("inf"):
+            return float(value)
+        return 0.0
+
+    left, right = positive(start), positive(end)
+    return left, right if right > left else 0.0
+
+
+def _task_bounds(task: Any) -> tuple[float, float]:
+    return _clip_bounds(getattr(task, "clip_start", None), getattr(task, "clip_end", None))
+
+
 def _resume_source_id(path: str) -> tuple[int, int] | None:
     """Identify hard links when the volume supplies a usable file number."""
     try:
@@ -6072,7 +6086,7 @@ class App(tk.Tk):
     def _resumable_tasks(self, tasks: list[Any]) -> list[Any]:
         return [task for task in tasks if self._task_has_checkpoint(task)]
 
-    def _active_dup_in_queue(self, file_path: str) -> bool:
+    def _active_dup_in_queue(self, file_path: str, *, rerun: TranscriptionTask | None = None) -> bool:
         """True if a non-terminal queue task already targets ``file_path``.
 
         Re-run / Resume re-enqueue a fresh task from a terminal (finished /
@@ -6090,6 +6104,8 @@ class App(tk.Tk):
                 # runs on the Tk thread, once per queue row, per candidate).
                 if getattr(existing, "status", "") in ("finished", "cancelled", "error"):
                     continue
+                if rerun is not None and _task_bounds(existing) != _task_bounds(rerun):
+                    continue
                 if _same_file(os.path.abspath(existing.file_path), os.path.abspath(file_path)):
                     return True
             except Exception:  # noqa: BLE001
@@ -6106,7 +6122,7 @@ class App(tk.Tk):
         if not _model_still_ready(self, selection):
             return
         for t in tasks:
-            if self._active_dup_in_queue(t.file_path):
+            if App._active_dup_in_queue(self, t.file_path, rerun=t):
                 self.log(
                     f"Re-run skipped: {os.path.basename(t.file_path)} is "
                     f"already in the queue."
@@ -9001,12 +9017,17 @@ class App(tk.Tk):
 
     def _maybe_offer_crash_resume(self) -> None:
         """Offer to resume interrupted jobs and failures with saved checkpoints."""
-        def clipped(row: dict[str, Any]) -> bool:
+        def bounds(row: dict[str, Any]) -> tuple[float, float]:
             options = row.get("run_options")
-            return isinstance(options, dict) and any(
-                isinstance(bound, (int, float)) and not isinstance(bound, bool) and 0 < bound < float("inf")
-                for bound in (options.get("clip_start"), options.get("clip_end"))
-            )
+            if not isinstance(options, dict):
+                return (0.0, 0.0)
+            return _clip_bounds(options.get("clip_start"), options.get("clip_end"))
+
+        def clipped(row: dict[str, Any]) -> bool:
+            return any(bounds(row))
+
+        def recovery_key(row: dict[str, Any]) -> tuple[str, tuple[float, float]]:
+            return os.path.normcase(os.path.abspath(row["file_path"])), bounds(row)
 
         if _inst_attr(self, "_accepted_crash_resume", False):
             return
@@ -9057,13 +9078,15 @@ class App(tk.Tk):
         candidates = [r for r in failed if os.path.isfile(r["file_path"])] + sorted(interrupted, key=clipped)
         if not candidates:
             return
-        by_source: dict[str, dict[str, Any]] = {}
+        by_source: dict[tuple[str, tuple[float, float]], dict[str, Any]] = {}
         interrupted_ids: dict[int, list[int]] = {}
         for r in candidates:
-            p = os.path.normcase(os.path.abspath(r["file_path"]))
-            choice = by_source.setdefault(p, r)
-            # Only one job per source can be offered. Retire equivalent
-            # attempts together, leaving other ranges and settings available.
+            key = recovery_key(r)
+            # Whole-file progress takes priority. Leave distinct settings and
+            # unoffered ranges pending, including when the offer is declined.
+            if any(key[1]) and (key[0], (0.0, 0.0)) in by_source:
+                continue
+            choice = by_source.setdefault(key, r)
             if r["status"] == "interrupted" and choice["status"] == "interrupted" and all(
                 r.get(key) == choice.get(key) for key in ("task", "language", "model", "run_options")
             ):
@@ -9147,20 +9170,20 @@ class App(tk.Tk):
 
             # Take the snapshot at readiness, after any manual additions
             # during model loading. Keep names for missing or ID-less files.
-            active_ids: set[tuple[int, int]] = set()
-            active_names: set[str] = set()
-            unknown_names: set[str] = set()
+            active_ids: set[tuple[tuple[int, int], tuple[float, float]]] = set()
+            active_names: set[tuple[str, tuple[float, float]]] = set()
+            unknown_names: set[tuple[str, tuple[float, float]]] = set()
 
-            def remember(name: str, identity: tuple[int, int] | None) -> None:
-                active_names.add(name)
+            def remember(name: str, identity: tuple[int, int] | None, span: tuple[float, float]) -> None:
+                active_names.add((name, span))
                 if identity is None:
-                    unknown_names.add(name)
+                    unknown_names.add((name, span))
                 else:
-                    active_ids.add(identity)
+                    active_ids.add((identity, span))
 
             for existing in self.queue:
                 if existing.status not in ("finished", "cancelled", "error"):
-                    remember(path_key(existing.file_path), _resume_source_id(existing.file_path))
+                    remember(path_key(existing.file_path), _resume_source_id(existing.file_path), _task_bounds(existing))
 
             dismiss: list[int] = []
             enqueued = 0
@@ -9168,8 +9191,9 @@ class App(tk.Tk):
             for r in unique:
                 name = path_key(r["file_path"])
                 identity = _resume_source_id(r["file_path"])
-                if (name in active_names if identity is None else
-                        identity in active_ids or name in unknown_names):
+                span = bounds(r)
+                if ((name, span) in active_names if identity is None else
+                        (identity, span) in active_ids or (name, span) in unknown_names):
                     continue
                 # A failed job was offered specifically because it had
                 # saved work. The checkpoint may have gone while we waited
@@ -9215,7 +9239,7 @@ class App(tk.Tk):
                 else:
                     dismiss.extend(ids)
                 self.queue.append(task)
-                remember(name, identity)
+                remember(name, identity, span)
                 enqueued += 1
             # A checkpoint-backed task may wait hours for dispatch. Only
             # retire immediate restarts before a replacement row exists.

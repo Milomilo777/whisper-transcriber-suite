@@ -63,5 +63,7 @@ def test_recovery_cannot_retire_a_different_unqueued_clip(tmp_path, monkeypatch)
         queued = {t.clip_start for t in app.queue}
         deferred = {r["run_options"]["clip_start"] for r in db.list_interrupted_transcriptions()}
         assert queued and queued | deferred == {10, 60}
+        assert queued == {10, 60}
+        assert not deferred
     finally:
         db.close()
