@@ -29,10 +29,16 @@ def test_signature_docx():
                 z.writestr(name, content)
         return buf.getvalue()
 
-    docx1 = build_docx({"word/document.xml": b"text1", "docProps/core.xml": b"volatile1"})
-    docx2 = build_docx({"word/document.xml": b"text1", "docProps/core.xml": b"volatile2"})
-    docx_changed = build_docx({"word/document.xml": b"text2", "docProps/core.xml": b"volatile1"})
+    props = b'<core xmlns:t="http://purl.org/dc/terms/"><t:modified>%s</t:modified></core>'
+    first = props % b"2026-01-01T00:00:00Z"
+    later = props % b"2026-01-02T00:00:00Z"
+    docx1 = build_docx({"word/document.xml": b"text1", "docProps/core.xml": first})
+    docx2 = build_docx({"word/document.xml": b"text1", "docProps/core.xml": later})
+    docx_changed = build_docx({"word/document.xml": b"text2", "docProps/core.xml": first})
+    malformed = build_docx({"word/document.xml": b"text1", "docProps/core.xml": b"broken"})
 
+    assert signature("docx", malformed) is None
+    assert signature("docx", docx1) is not None
     assert signature("docx", docx1) == signature("docx", docx2)
     assert signature("docx", docx1) != signature("docx", docx_changed)
 
