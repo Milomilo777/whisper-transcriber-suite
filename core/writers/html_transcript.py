@@ -35,6 +35,7 @@ viewer and the Last result card call :func:`write_page`.
 from __future__ import annotations
 
 import base64
+import errno
 import hashlib
 import html
 import json
@@ -124,6 +125,16 @@ def audio_href(media_path: str, out_path: str) -> str:
         rel = os.path.relpath(media, out_dir)
     except ValueError:
         rel = os.path.basename(media)
+        neighbor = os.path.join(out_dir, rel)
+        try:
+            os.lstat(neighbor)
+        except FileNotFoundError:
+            pass  # The user can still copy the media next to the page.
+        else:
+            from core.paths import same_existing_file
+
+            if not same_existing_file(neighbor, media):
+                raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), neighbor)
     parts = PurePath(rel).parts
     # clean_text: an unpaired surrogate (NTFS allows one in a name) would make
     # quote() raise; such a link cannot resolve anyway, so the page shows its

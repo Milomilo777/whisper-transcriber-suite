@@ -19,7 +19,8 @@ def test_cross_drive_export_does_not_link_an_unrelated_existing_neighbor(tmp_pat
     page = reports / "interview.html"
     monkeypatch.setattr(share_page, "ask_options", lambda *a, **kw: (share_page.ACTION_SAVE, False))
     monkeypatch.setattr(share_page.filedialog, "asksaveasfilename", lambda **kw: str(page))
-    monkeypatch.setattr(share_page.messagebox, "showerror", lambda *a, **kw: None)
+    errors = []
+    monkeypatch.setattr(share_page.messagebox, "showerror", lambda *a, **kw: errors.append(a))
 
     def different_drives(path, start):
         raise ValueError("path and start are on different drives")
@@ -31,3 +32,5 @@ def test_cross_drive_export_does_not_link_an_unrelated_existing_neighbor(tmp_pat
         media_path=str(media), json_path=str(work / "interview.json"),
     )
     assert not page.exists() or 'src="interview.wav"' not in page.read_text(encoding="utf-8")
+    assert errors and not page.exists()
+    assert other.read_bytes() == b"unrelated interview"
