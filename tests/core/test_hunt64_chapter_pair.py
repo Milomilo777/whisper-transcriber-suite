@@ -91,3 +91,45 @@ def test_json_restored_while_chapters_are_staged(tmp_path, monkeypatch, formats)
         assert written.by_format["srt"] == str(tmp_path / "talk.srt")
         expected.add(tmp_path / "talk.srt")
     assert set(tmp_path.iterdir()) == expected
+
+
+@pytest.mark.parametrize("fmt", ["json", "srt"])
+@pytest.mark.parametrize("during_install", [True, False])
+def test_replaced_indexed_result_is_recovered_without_chapters(
+    tmp_path, monkeypatch, fmt, during_install,
+):
+    from core import convert
+    from core.task import TranscriptionTask
+
+    target = tmp_path / f"talk.{fmt}"
+    monkeypatch.setattr(tr._checkpoint, "user_data_dir", lambda: tmp_path / "profile")
+    install = convert._install_new_output
+    writer = tr.get_writer
+
+    def restore():
+        old = tmp_path / "old"
+        old.write_text("Older speech", encoding="utf-8")
+        old.replace(target)
+
+    def publish(src, dst, **kwargs):
+        moved = install(src, dst, **kwargs)
+        if during_install and Path(dst) == target:
+            restore()
+        return moved
+
+    def render_text(*args):
+        if not during_install:
+            restore()
+        return writer("txt")(*args)
+
+    monkeypatch.setattr(convert, "_install_new_output", publish)
+    monkeypatch.setattr(tr, "get_writer", lambda name: render_text if name == "txt" else writer(name))
+    task = TranscriptionTask(str(tmp_path / "talk.wav"))
+    written = tr._write_task_outputs(
+        task, str(tmp_path / "talk"), [{"start": 0., "end": 1., "text": "New speech"}],
+        task.file_path, [fmt, "txt"], chapters=[], template="{base}.{ext}",
+    )
+    assert target.read_text(encoding="utf-8") == "Older speech"
+    assert str(target) not in task.output_paths
+    assert "New speech" in Path(written.by_format[fmt]).read_text(encoding="utf-8")
+    assert written.by_format["txt"] == str(tmp_path / "talk.txt")

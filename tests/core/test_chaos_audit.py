@@ -64,9 +64,9 @@ def test_write_outputs_ordering(tmp_path, monkeypatch):
         events.append(("fsync", fd))
         original_fsync(fd)
 
-    def mock_install(src, dst):
+    def mock_install(src, dst, **kwargs):
         events.append(("install", str(src), str(dst)))
-        return original_install(src, dst)
+        return original_install(src, dst, **kwargs)
 
     monkeypatch.setattr(os, "fsync", mock_fsync)
     monkeypatch.setattr(convert, "_install_new_output", mock_install)
@@ -140,9 +140,9 @@ def test_save_partial_subtitles_ordering(tmp_path, monkeypatch):
         events.append("fsync")
         original_fsync(fd)
 
-    def mock_install(src, dst):
+    def mock_install(src, dst, **kwargs):
         events.append("install")
-        return original_install(src, dst)
+        return original_install(src, dst, **kwargs)
 
     monkeypatch.setattr(os, "fsync", mock_fsync)
     monkeypatch.setattr(convert, "_install_new_output", mock_install)

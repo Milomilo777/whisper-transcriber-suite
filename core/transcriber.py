@@ -2124,14 +2124,6 @@ def _output_claim_path(path: str) -> str:
     return os.path.join(os.path.dirname(path), f".wts-{key}.claim")
 
 
-def _output_stamp(path: str) -> tuple[int, int, int, int] | None:
-    try:
-        st = os.lstat(path)
-    except OSError:
-        return None
-    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns
-
-
 def _write_outputs_impl(
     base: str,
     segments_data: list[dict[str, Any]],
@@ -2368,7 +2360,18 @@ def _write_outputs_impl(
                 )
             index += 1
 
-        json_stamp = None
+        import hashlib
+        from .convert import _copied_output_matches
+
+        owned: dict[str, os.stat_result] = {}
+        digests: dict[str, bytes] = {}
+
+        def still_ours(path: str) -> bool:
+            try:
+                return _copied_output_matches(path, owned[path], digests[path])
+            except OSError:
+                return False
+
         for fmt_name, rendered in planned:
             path = (
                 rendered if fmt_name == "smtv_docx" and not smtv_moved
@@ -2427,8 +2430,10 @@ def _write_outputs_impl(
                         _remove_staging(part_path)
                 elif fmt_name == "smtv_docx" and not smtv_moved:
                     os.replace(part_path, path)
-                elif not _install_new_output(part_path, path):
-                    _remove_staging(part_path)
+                else:
+                    digests[path] = hashlib.sha256(payload).digest()
+                    if not _install_new_output(part_path, path, ownership=owned):
+                        _remove_staging(part_path)
             except Exception as e:  # noqa: BLE001
                 if part_path is not None:
                     try:
@@ -2448,8 +2453,6 @@ def _write_outputs_impl(
                 continue
             written.append(path)
             written.by_format[fmt_name] = path
-            if fmt_name == "json" and want_sidecar:
-                json_stamp = _output_stamp(path)
 
         # Auto-chapter sidecar: same set, same index. A sidecar failure is
         # non-fatal (chapters are an optional extra, never worth failing the
@@ -2457,21 +2460,23 @@ def _write_outputs_impl(
         def partner_unchanged() -> bool:
             if "json" not in requested_known:
                 return not os.path.lexists(json_path)
-            return json_stamp is not None and json_stamp == _output_stamp(json_path)
+            return json_path in owned and still_ours(json_path)
 
         written_sidecar = None
         if written and want_sidecar and sidecar_path and partner_unchanged():
             written_sidecar = _write_chapter_sidecar(
                 sidecar_path, chapters or [], can_publish=partner_unchanged,
             )
-        if want_sidecar and "json" in written.by_format and not partner_unchanged():
-            # A restore displaced our transcript while another writer or
-            # chapter staging ran. Keep the restored file out of history and
-            # recover this run's text before its checkpoint can be retired.
-            written.remove(written.by_format.pop("json"))
-            last_write_error = FileExistsError(errno.EEXIST, "Transcript changed during export", json_path)
-            write_errors.append(("json", str(last_write_error)))
-        elif written_sidecar:
+        # A restore can displace any indexed format while later writers run.
+        # Use the private staging identity, never a first stat of the public name.
+        for name, result in list(written.by_format.items()):
+            if result in owned and not still_ours(result):
+                written.remove(written.by_format.pop(name))
+                last_write_error = FileExistsError(errno.EEXIST, "Transcript changed during export", result)
+                write_errors.append((name, str(last_write_error)))
+                if name == "json":
+                    written_sidecar = None
+        if written_sidecar:
             written.append(written_sidecar)
         if planned and not written:
             last_format, last_detail = write_errors[-1]

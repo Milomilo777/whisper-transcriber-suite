@@ -16,7 +16,7 @@ def test_restored_chapter_file_survives_publication_and_cleanup(
     restored = tmp_path / "sync.json"
     edited = b'[{"title":"Manually corrected title","start":0}]'
     restored.write_bytes(edited)
-    render = transcriber.get_writer("json")
+    render = transcriber.get_writer("srt")
     stage = convert._stage_output_chunks
 
     def restore_then_render(*args, **kwargs):
@@ -33,7 +33,7 @@ def test_restored_chapter_file_survives_publication_and_cleanup(
     monkeypatch.setattr(convert, "_stage_output_chunks", stage_output)
     written = transcriber._write_outputs(
         str(tmp_path / "talk"), [{"text": "Next run.", "start": 0.0, "end": 2.0}],
-        str(tmp_path / "talk.wav"), ["json"], template="{base}.{ext}",
+        str(tmp_path / "talk.wav"), ["srt"], template="{base}.{ext}",
         chapters=[{"title": "Generated title", "start": 0.0, "end": 2.0}],
     )
     assert not restored.exists() and any(Path(path).is_file() for path in written)
@@ -76,7 +76,7 @@ def test_sidecar_uses_the_claimed_date_after_midnight(transcriber, monkeypatch, 
         return "[]"
 
     monkeypatch.setattr(transcriber, "_render_filename_template",
-                        lambda *a, **kw: render(*a, date=day, **kw))
+                        lambda *a, **kw: render(*a, **{**kw, "date": day}))
     monkeypatch.setattr(transcriber, "get_writer", lambda fmt: write)
     written = transcriber._write_outputs(
         str(tmp_path / "talk"), [], "talk.wav", ["json"], template="{base}.{date}.{ext}",

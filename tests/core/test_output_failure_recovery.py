@@ -33,10 +33,10 @@ def test_task_exports_to_recovery_folder_when_destination_fails(tmp_path, monkey
     install = convert._install_new_output
     code = {FileNotFoundError: errno.ENOENT, PermissionError: errno.EACCES, OSError: errno.ENOSPC}[failure]
 
-    def refuse(src, dst):
+    def refuse(src, dst, **kwargs):
         if Path(dst).parent == destination:
             raise failure(code, "synthetic output refusal")
-        return install(src, dst)
+        return install(src, dst, **kwargs)
 
     monkeypatch.setattr(convert, "_install_new_output", refuse)
     task = TranscriptionTask(source)
@@ -73,10 +73,10 @@ def test_task_retries_the_failed_format_without_moving_successful_outputs(tmp_pa
     base = str(tmp_path / "audio")
     install = convert._install_new_output
 
-    def refuse(src, dst):
+    def refuse(src, dst, **kwargs):
         if Path(dst) == tmp_path / "audio.json":
             raise PermissionError(errno.EACCES, "synthetic publication refusal")
-        return install(src, dst)
+        return install(src, dst, **kwargs)
 
     monkeypatch.setattr(convert, "_install_new_output", refuse)
     task = TranscriptionTask(source)
@@ -102,10 +102,10 @@ def test_failed_outputs_keep_full_transcript_separate_from_success(tmp_path, mon
     formats = ["srt", "json"]
     if phase == "publish":
         install = convert._install_new_output
-        def refuse(src, dst):
+        def refuse(src, dst, **kwargs):
             if Path(dst).parent == destination:
                 raise PermissionError(errno.EACCES, "synthetic output refusal")
-            return install(src, dst)
+            return install(src, dst, **kwargs)
         monkeypatch.setattr(convert, "_install_new_output", refuse)
     elif phase == "writer":
         def fail(*args):

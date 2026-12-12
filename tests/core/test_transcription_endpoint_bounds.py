@@ -996,9 +996,9 @@ def test_partial_save_accepts_legacy_task_without_optional_bound(tmp_path, monke
         flush(stream)
         events.append("durable")
 
-    def observed_install(source, target):
+    def observed_install(source, target, **kwargs):
         assert events == ["durable"]
-        moved = install(source, target)
+        moved = install(source, target, **kwargs)
         events.append("published")
         return moved
 
