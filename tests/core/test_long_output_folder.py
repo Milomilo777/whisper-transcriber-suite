@@ -37,6 +37,35 @@ def test_short_transcript_fits_in_writable_deep_folder(tmp_path, length):
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Windows path lengths")
+def test_viewer_extends_its_temp_name_and_cleans_up_after_failure(tmp_path, monkeypatch):
+    from app.dialogs import viewer_exports
+
+    count = 230 - len(str(tmp_path).encode("utf-16-le")) // 2 - 1
+    if count < 1:
+        pytest.skip("Temporary root is already deeper than this test case")
+    folder = tmp_path / ("d" * count)
+    folder.mkdir()
+    target = folder / "a.json"
+    target.write_bytes(b"[]")
+    old = viewer_exports.file_stamp(str(target))
+    stamp = viewer_exports.write_atomically(str(target), b"[{}]", old)
+    sibling = folder / "a.srt"
+    viewer_exports.write_atomically(str(sibling), b"updated", create_only=True)
+    assert sibling.read_bytes() == b"updated"
+
+    def fail(part, final):
+        assert str(part).startswith("\\\\?\\")
+        assert Path(final) == target
+        raise PermissionError("cannot publish")
+
+    monkeypatch.setattr(os, "replace", fail)
+    with pytest.raises(PermissionError, match="cannot publish"):
+        viewer_exports.write_atomically(str(target), b"[]", stamp)
+    assert target.read_bytes() == b"[{}]"
+    assert set(folder.iterdir()) == {target, sibling}
+
+
+@pytest.mark.skipif(os.name != "nt", reason="Windows path lengths")
 def test_long_model_probe_and_staging_cleanup(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from app.dialogs.hub_setup import HubSetupDialog

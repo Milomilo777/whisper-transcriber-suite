@@ -292,7 +292,10 @@ def write_atomically(
     ``check_missing`` also checks an expected absent target. ``create_only``
     publishes only to a new name. Return the staged file's stamp.
     """
-    part = os.path.join(os.path.dirname(os.path.abspath(path)), f".viewer-{uuid.uuid4().hex}.part")
+    from core.paths import windows_io_path
+    part = windows_io_path(os.path.join(
+        os.path.dirname(os.path.abspath(path)), f".viewer-{uuid.uuid4().hex}.part",
+    ))
     created = False
     locks = ExitStack()
     try:
