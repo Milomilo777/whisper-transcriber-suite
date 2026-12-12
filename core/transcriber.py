@@ -5056,7 +5056,7 @@ def resume_transcription(
         # A COMPLETED checkpoint needs no slicer: only the post steps are
         # redone, so every backend may use it (a cloud engine would
         # otherwise bill the whole file a second time).
-        if backend and backend != "faster_whisper" and not data.get("transcription_completed"):
+        if backend and backend != "faster_whisper" and data.get("transcription_completed") is not True:
             log(
                 f"Resume: backend={backend!r} does not support resume; "
                 "falling back to full re-run.",
@@ -5150,7 +5150,7 @@ def resume_transcription(
             task.detected_language = cp_language
             task.language_probability = cp_lang_prob
 
-        if data.get("transcription_completed"):
+        if data.get("transcription_completed") is True:
             # The whole file was transcribed and saved before the post steps;
             # an earlier run died in them (e.g. a native diarisation crash).
             # Redo only the post steps and write the outputs.
