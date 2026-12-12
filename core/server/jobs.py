@@ -465,9 +465,8 @@ class Job:
     # _ServerTask.clip_start / clip_end attributes the engine already reads.
     clip_start: float | None = None
     clip_end: float | None = None
-    # Validated per-job advanced options (vad/diarization/etc.). Written into
-    # ``work_dir/.whisperproject.json`` before transcribe so they take effect
-    # for THIS job only via the audited per-folder override mechanism.
+    # Validated per-job advanced options (vad/diarization/etc.). Also written
+    # to work_dir/.whisperproject.json for file-based consumers.
     options: dict[str, Any] = field(default_factory=dict)
     # Set once the job is ending (outputs being saved): a cancel is refused.
     settling: bool = False
@@ -584,8 +583,19 @@ class _ServerTask:
     """
 
     def __init__(self, job: Job) -> None:
+        from pathlib import Path
+
+        from core.config import _validate_overrides
+
         self.file_path: str = job.media_path
         self.run_id: str = uuid.uuid4().hex[:16]
+        # Snapshot and apply the same validated options, even on a full disk
+        # or if the job's settings file is briefly unreadable.
+        options = getattr(job, "options", None)
+        self.server_overrides = (
+            _validate_overrides(options, Path(self.file_path).parent / PROJECT_FILE_NAME)
+            if options else None
+        )
         self.language: str | None = job.language or None
         self.languages: tuple[str, str] | None = (
             (job.language, job.language2)
@@ -1479,13 +1489,8 @@ class JobManager:
                 raise RuntimeError("no media file to transcribe")
 
             history_db, history_id = self._open_history(job)
-            # Write the per-job advanced options into a .whisperproject.json
-            # in the job's work_dir BEFORE transcribe. The engine's
-            # _runtime_overrides_scope calls load_project_overrides(
-            # task.file_path) at the start of each transcribe() and restores
-            # config after, so these options apply to THIS job only and the
-            # single-threaded worker stays race-free. The media lives in the
-            # SAME work_dir, so find_project_file walks up to this file.
+            # Keep the on-disk copy for consumers that read the job folder.
+            # The engine takes the same options directly from _ServerTask.
             self._write_override_file(job)
             # An empty keep file means uncertainty to current and older
             # readers. Persist it BEFORE the engine can produce irreplaceable
@@ -1692,14 +1697,7 @@ class JobManager:
     def _write_override_file(self, job: Job) -> None:
         """Drop the job's validated options into ``work_dir/.whisperproject.json``.
 
-        The engine's per-folder override mechanism
-        (``core.config.load_project_overrides`` →
-        ``core.transcriber._runtime_overrides_scope``) reads this file at the
-        start of transcribe() and restores ``config`` after, so the options
-        apply to THIS job only. The media file lives in the same work_dir, so
-        ``find_project_file`` walks up from ``task.file_path`` and finds it.
-        Never fatal: a write failure just means the job runs with the
-        server-level config (a worse result, not a crash).
+        Failure is nonfatal because the task also carries these settings.
         """
         if not job.options or not job.work_dir:
             return

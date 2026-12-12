@@ -3116,6 +3116,16 @@ _OVERRIDE_SCALAR_COERCIONS: tuple[tuple[str, str, Callable[[Any], Any]], ...] = 
 )
 
 
+def _project_overrides_for_task(task: "TranscriptionTask") -> dict[str, Any]:
+    """Prefer the server's validated job options to a second trip through disk."""
+    from .config import load_project_overrides
+
+    options = getattr(task, "server_overrides", None)
+    if isinstance(options, dict):
+        return options
+    return load_project_overrides(task.file_path)
+
+
 def _apply_runtime_overrides(task: "TranscriptionTask") -> dict[str, Any]:
     """Apply per-folder overrides + refresh diarisation defaults.
 
@@ -3131,8 +3141,7 @@ def _apply_runtime_overrides(task: "TranscriptionTask") -> dict[str, Any]:
     runtime_cfg = load_config()
     project_overrides: dict[str, Any] = {}
     try:
-        from .config import load_project_overrides
-        project_overrides = load_project_overrides(task.file_path)
+        project_overrides = _project_overrides_for_task(task)
         for k, v in project_overrides.items():
             if isinstance(v, dict) and isinstance(config.get(k), dict):
                 _deep_merge_dict(config[k], v)
@@ -3231,7 +3240,7 @@ def _runtime_overrides_scope(
     audit P0-6.
 
     The fix: snapshot exactly the keys the override is about to
-    write (read from disk before applying), then on exit put each
+    write (from the server task or project file), then on exit put each
     one back to its pre-override value. Keys that didn't exist in
     ``config`` before the override are removed on exit. We snapshot
     ONLY the keys the override touches — not the whole ``config`` —
@@ -3242,13 +3251,11 @@ def _runtime_overrides_scope(
     Yields the freshly-loaded ``runtime_cfg`` so callers don't have
     to call ``load_config()`` a second time.
     """
-    from .config import load_project_overrides
-
     snapshot: dict[str, Any] = {}
     added_keys: set[str] = set()
     try:
         try:
-            overrides = load_project_overrides(task.file_path)
+            overrides = _project_overrides_for_task(task)
         except Exception:  # noqa: BLE001
             # ``_apply_runtime_overrides`` has its own try/except for
             # the same call; mirror it so a corrupt project file never
