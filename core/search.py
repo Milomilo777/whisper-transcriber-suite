@@ -375,6 +375,44 @@ def fold_with_spans(
 fold_with_spans.cache_clear = _index.cache_clear  # type: ignore[attr-defined]
 
 
+# A voiced kana or Hangul syllable can span several source characters.
+# Compose after per-character folding so halfwidth kana work too. Keep the
+# character map above intact for callers that need individual code points.
+_COMPOSING_PART = re.compile(r"[\u3099\u309a\u1161-\u1175\u11a8-\u11c2]")
+
+
+@lru_cache(maxsize=16384)
+def _match_index(text: str, casefold: bool) -> _SpanIndex:
+    raw = _index(text, casefold)
+    if not _COMPOSING_PART.search(raw.folded):
+        return raw
+    chars: list[str] = []
+    starts: list[int] = []
+    ends: list[int] = []
+    for i, ch in enumerate(raw.folded):
+        if chars and _COMPOSING_PART.match(ch):
+            pair = unicodedata.normalize("NFC", chars[-1] + ch)
+            if len(pair) == 1:
+                chars[-1] = pair
+                ends[-1] = raw.end_of(i)
+                continue
+        chars.append(ch)
+        starts.append(raw.start_of(i))
+        ends.append(raw.end_of(i))
+    result = _SpanIndex("".join(chars))
+    result.starts = tuple(starts)
+    result.ends = tuple(ends)
+    return result
+
+
+@lru_cache(maxsize=16384)
+def _match_text(text: str, casefold: bool) -> str:
+    folded = _folded_text(text, casefold)
+    if not folded.isascii() and _COMPOSING_PART.search(folded):
+        return _match_index(text, casefold).folded
+    return folded
+
+
 def _literal_span(text: str, needle: str, start: int, casefold: bool) -> tuple[int, int] | None:
     """Plain substring search (case-insensitive when ``casefold``): no other folding."""
     start = max(0, start)
@@ -433,7 +471,14 @@ def find_folded_span(
     composed = unicodedata.normalize("NFC", needle)
     if composed != needle:
         hits.append(_find_spans(text, composed, start, casefold))
-    return min((h for h in hits if h is not None), default=None)
+    best = min((h for h in hits if h is not None), default=None)
+    # Explicitly typed jamo can also target the letters of a raw syllable.
+    # Prefer the complete folded span (including its marks) on a tie.
+    if "\u1100" <= needle[-1] <= "\u11ff":
+        literal = _literal_span(text, needle, start, casefold)
+        if literal and (best is None or literal[0] < best[0]):
+            return literal
+    return best
 
 
 def _find_spans(
@@ -442,10 +487,10 @@ def _find_spans(
     prefix, core, suffix = _split_edges(needle, casefold)
     if not core:
         return _literal_span(text, needle, start, casefold)
-    wanted = _folded_text(core, casefold)
-    if not wanted or wanted not in _folded_text(text, casefold):
+    wanted = _match_text(core, casefold)
+    if not wanted or wanted not in _match_text(text, casefold):
         return None
-    index = _index(text, casefold)
+    index = _match_index(text, casefold)
     folded = index.folded
     start = max(0, start)
     pos = folded.find(wanted, index.first_at(start))
@@ -453,12 +498,18 @@ def _find_spans(
         last = pos + len(wanted) - 1
         if index.whole_chars(pos, last):
             first_char = index.start_of(pos)
-            raw_end = index.start_of(last) + 1  # the core's last letter, without its marks
             end = index.end_of(last)
             begin = first_char - len(prefix)
             if begin >= start and text.startswith(prefix, begin):
                 if not suffix:
                     return begin, end
+                # Only step back over dropped marks. A composed syllable can
+                # include several original characters, even across a joiner.
+                raw_end = end
+                while raw_end > first_char and _is_mark(text[raw_end - 1]) and not _fold_char(
+                    text[raw_end - 1], casefold
+                ):
+                    raw_end -= 1
                 # The suffix follows the letter's own marks (a ZWNJ after "alef + hamza")
                 # or is one of them (a trailing fatha): take whichever really is there.
                 for after in dict.fromkeys((end, raw_end)):
@@ -485,12 +536,12 @@ def folded_contains(
     composed = unicodedata.normalize("NFC", query)
     for variant in dict.fromkeys((query, composed)):
         prefix, _core, suffix = _split_edges(variant, casefold)
-        if prefix or suffix:
+        if prefix or suffix or "\u1100" <= variant[-1] <= "\u11ff":
             if find_folded_span(text, variant, casefold=casefold) is not None:
                 return True
             continue
-        wanted = _folded_text(variant, casefold)
-        if wanted and wanted in _folded_text(text, casefold):
+        wanted = _match_text(variant, casefold)
+        if wanted and wanted in _match_text(text, casefold):
             return True
     return False
 
