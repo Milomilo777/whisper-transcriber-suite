@@ -15,7 +15,7 @@ from tests.core.test_transcription_endpoint_bounds import (
 )
 
 
-@pytest.mark.parametrize("replace_source", [False, True])
+@pytest.mark.parametrize("replace_source", [False, True, "during_rescue"])
 def test_rescue_does_not_splice_a_replacement_into_first_pass(
     endpoint_case, tmp_path, monkeypatch, replace_source,
 ):
@@ -27,6 +27,8 @@ def test_rescue_does_not_splice_a_replacement_into_first_pass(
             stream.writeframes(sample * (24 * 16000))
 
     def decode(path, start, end):
+        if replace_source == "during_rescue" and start > 0 and other.exists():
+            other.replace(source)
         with wave.open(str(path), "rb") as audio:
             audio.setpos(int(start * 16000))
             return audio.readframes(int((end - start) * 16000))
@@ -34,7 +36,7 @@ def test_rescue_does_not_splice_a_replacement_into_first_pass(
     def initial_segments():
         yield Segment(0, 3, "Original opening")
         yield Segment(3, 24, "Goodbye")
-        if replace_source:
+        if replace_source is True:
             other.replace(source)
 
     class Runner:
@@ -67,4 +69,7 @@ def test_rescue_does_not_splice_a_replacement_into_first_pass(
     assert "Original opening" in text
     if not replace_source:
         assert "first recording" in text
+    else:
+        assert "Goodbye" in text
+        assert not other.exists()
     assert "second recording" not in text

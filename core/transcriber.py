@@ -1406,6 +1406,15 @@ def _guarded_segment_to_dict(
     return payload
 
 
+def _decode_input_stamp(path: str) -> tuple[int, int, int, int, int] | None:
+    """Identify the actual decoder input, including a prepared audio file."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+
+
 def _rescue_collapsed(
     task: Any,
     segments_data: list[dict[str, Any]],
@@ -1416,6 +1425,7 @@ def _rescue_collapsed(
     duration: float,
     log_cb: Callable[[str], None] | None,
     before_piece: Callable[[], None] = lambda: None,
+    check_input: Callable[[], None] = lambda: None,
 ) -> list[dict[str, Any]]:
     """Read collapsed windows and long gaps of a finished transcript again (ADR 0017).
 
@@ -1456,14 +1466,20 @@ def _rescue_collapsed(
         vad = VadOptions(threshold=float(config.get("vad_threshold", 0.5)),
                          max_speech_duration_s=cr.PIECE_MAX_S, min_silence_duration_ms=300)
 
-        def speech_in(start: float, end: float) -> list[tuple[float, float]]:
+        def read_window(start: float, end: float) -> Any:
+            check_input()
             audio = _decode_window(audio_path, start, end)
+            check_input()
+            return audio
+
+        def speech_in(start: float, end: float) -> list[tuple[float, float]]:
+            audio = read_window(start, end)
             with _vad_window.windowed_vad(_vad_window_seconds()):
                 runs = get_speech_timestamps(audio, vad) if len(audio) else []
             return [(start + r["start"] / cr.SAMPLE_RATE, start + r["end"] / cr.SAMPLE_RATE) for r in runs]
 
         def transcribe_piece(start: float, end: float) -> list[dict[str, Any]]:
-            audio = _decode_window(audio_path, start, end)
+            audio = read_window(start, end)
             if not len(audio):
                 return []
             rescue_runner.language_offset = start
@@ -4137,6 +4153,7 @@ def transcribe(
             )
             # faster-whisper runs the VAD inside transcribe(), before it
             # returns the lazy iterator, so the window scope covers it.
+            decode_stamp = _decode_input_stamp(audio_path) if clip is None else None
             with _vad_window.windowed_vad(_vad_window_seconds()):
                 segments, info = runner.transcribe(audio_path, **transcribe_kwargs)
         except BaseException as exc:
@@ -4319,10 +4336,15 @@ def transcribe(
             # ADR 0017: read collapsed windows and long silent-looking gaps again, whole-file
             # runs only, while the decoded input (a denoised temp file) still exists.
             if clip is None and segments_data and not task.cancelled:
+                def check_rescue_input() -> None:
+                    if decode_stamp is None or _decode_input_stamp(audio_path) != decode_stamp:
+                        raise OSError("the source file changed or could not be verified")
+
                 rescued_segments = _rescue_collapsed(
                     task, segments_data, audio_path, transcribe_kwargs, want_words,
                     detected_lang_so_far, float(getattr(info, "duration", 0.0) or 0.0), log_cb,
                     before_piece=lambda: _wait_while_paused(task, meter),
+                    check_input=check_rescue_input,
                 )
                 _enforce_audio_end(task, rescued_segments, log_cb=log_cb)
                 segments_data = rescued_segments
