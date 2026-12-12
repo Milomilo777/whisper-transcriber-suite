@@ -46,6 +46,7 @@ from app.domain.task_outputs import (
     task_output_folder,
     task_srt_output,
     task_transcript_json,
+    task_transcript_language,
 )
 from app.domain.tasks import TranscriptionTask, VideoDownloadTask
 from app.observability import clear_telemetry, configure_telemetry, init_sentry, send_launch_ping_async
@@ -2244,7 +2245,7 @@ class App(tk.Tk):
         pop a confusing file picker even though a real transcript exists.
         Guess the beside-input name only for legacy jobs without an output
         list. Otherwise offer the picker if the JSON is unavailable. ``language`` (the
-        task's chosen or detected language) reaches the viewer for its
+        transcript's output language) reaches the viewer for its
         per-script fonts; a file picked by hand gets none.
         """
         # The task's own source is the viewer's media: pairing by the JSON's
@@ -5229,7 +5230,7 @@ class App(tk.Tk):
         json_path = self._task_json_output(task)
         if json_path and os.path.isfile(json_path):
             self.open_transcript_viewer_for(
-                task.file_path, json_path, task.language or task.detected_language
+                task.file_path, json_path, task_transcript_language(task)
             )
             return
         for out in task.output_paths or ():
@@ -5950,7 +5951,7 @@ class App(tk.Tk):
                     label=_("View transcript"),
                     command=lambda: self.open_transcript_viewer_for(
                         task.file_path, self._task_json_output(task),
-                        task.language or task.detected_language,
+                        task_transcript_language(task),
                         allow_guess=getattr(task, "output_paths", None) is None,
                         **({"playback_path": p} if (p := task_repair_path(task)) else {}),
                     ),
@@ -6929,7 +6930,7 @@ class App(tk.Tk):
         task = queue_result_task(list(self._selected_tasks()))
         if task is not None:
             self.open_transcript_viewer_for(
-                task.file_path, self._task_json_output(task), task.language or task.detected_language,
+                task.file_path, self._task_json_output(task), task_transcript_language(task),
                 allow_guess=getattr(task, "output_paths", None) is None,
                 **({"playback_path": p} if (p := task_repair_path(task)) else {}),
             )
@@ -7916,7 +7917,7 @@ class App(tk.Tk):
             ttk.Button(
                 button_row, text=_("View transcript"),
                 command=lambda jp=json_output: self.open_transcript_viewer_for(
-                    task.file_path, jp, task.language or task.detected_language,
+                    task.file_path, jp, task_transcript_language(task),
                     allow_guess=False,
                     **({"playback_path": p} if (p := task_repair_path(task)) else {}),
                 ),
@@ -7924,7 +7925,7 @@ class App(tk.Tk):
             ttk.Button(
                 button_row, text=translate(share_page.BUTTON_TEXT),
                 command=lambda jp=json_output: self._save_shareable_page_for(
-                    task.file_path, jp, task.language or task.detected_language
+                    task.file_path, jp, task_transcript_language(task)
                 ),
             ).pack(side="left", padx=(8, 0))
         # Windows only: open the best subtitle file in Subtitle Edit
@@ -9584,7 +9585,7 @@ class App(tk.Tk):
             return
         if not getattr(task, "no_speech", False) and task_transcript_json(task, must_exist=True):
             self.open_transcript_viewer_for(
-                task.file_path, self._task_json_output(task), task.language or task.detected_language,
+                task.file_path, self._task_json_output(task), task_transcript_language(task),
                 allow_guess=False,
                 **({"playback_path": p} if (p := task_repair_path(task)) else {}),
             )

@@ -15,6 +15,14 @@ from collections.abc import Sequence
 from typing import Any
 
 from core.paths import windows_io_path
+from core import translate_task
+
+
+def task_transcript_language(task: Any) -> str | None:
+    """Return the language of the written words, leaving the speech hint intact."""
+    if translate_task.normalise_task(getattr(task, "whisper_task", None)) == translate_task.TASK_TRANSLATE:
+        return translate_task.TRANSLATED_LANGUAGE
+    return getattr(task, "language", None) or getattr(task, "detected_language", None)
 
 
 def task_output_with_ext(task: Any, ext: str) -> str | None:

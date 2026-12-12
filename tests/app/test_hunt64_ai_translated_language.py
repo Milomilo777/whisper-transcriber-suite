@@ -41,3 +41,13 @@ def test_queue_translation_cleanup_keeps_english_verb(tmp_path, monkeypatch):
     monkeypatch.setattr(tv, "notify", lambda *args, **kwargs: None)
     desktop.App.queue_row_double_click(app, SimpleNamespace(y=1))
     assert opened == [("en", text)]
+    assert task.language == "fr"
+
+
+def test_original_output_keeps_spoken_or_detected_language():
+    task = SimpleNamespace(language="fr", detected_language="es")
+    assert desktop.task_transcript_language(task) == "fr"
+    task.language = ""
+    assert desktop.task_transcript_language(task) == "es"
+    task.whisper_task = "translate"
+    assert desktop.task_transcript_language(task) == "en"
