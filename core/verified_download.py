@@ -351,8 +351,8 @@ def sweep_fresh_parts(part: Path, *, lock_name: str = "") -> None:
 
 
 @contextlib.contextmanager
-def fresh_part(part: Path, reason: PartIdentityError, *, lock_name: str = "") -> Generator[Path]:
-    """Keep the unverifiable partial and put the new file on the same volume."""
+def fresh_part(part: Path, reason: DownloadError, *, lock_name: str = "") -> Generator[Path]:
+    """Keep the saved partial and put the new file on the same volume."""
     logger.warning("%s Preserving saved bytes and starting a fresh download for %s.", reason, part.name)
     folder = Path(tempfile.mkdtemp(prefix=_fresh_part_prefix(part, lock_name), dir=part.parent))
     created = _plain_dir_stat(folder)
@@ -922,11 +922,25 @@ def download_verified(
             return dest
         shared_part = part = part_path(dest)
         sweep_fresh_parts(part)
+        restarted = False
 
-        def fetch_whole_file(*, fresh: bool = False) -> None:
+        def restart(prefix: _PartFingerprint | None) -> Path:
+            # Keep the prepared prefix until a complete replacement verifies.
+            nonlocal part, saved, restarted
+            check_cancel()
+            saved = prefix
+            restarted = True
+            try:
+                part = stack.enter_context(fresh_part(shared_part, DownloadError("Resume range refused.")))
+            except OSError as exc:
+                raise DownloadError(f"Could not restart the download for {what}: {exc}") from exc
+            return part
+
+        def fetch_whole_file() -> None:
             for _attempt in range(_MAX_RESTARTS + 1):
                 if _fetch(url, part, size=size, what=what, progress_cb=progress_cb,
-                          cancel_event=cancel_event, chunk_size=chunk_size, timeout=timeout, fresh=fresh):
+                          cancel_event=cancel_event, chunk_size=chunk_size, timeout=timeout,
+                          fresh=part != shared_part, restart=restart):
                     return
             raise DownloadError(f"Could not download {what}: the server kept refusing the resume.")
 
@@ -935,7 +949,7 @@ def download_verified(
         try:
             fetch_whole_file()
             check_cancel()
-            if resumed and file_sha256(part, check_cancel=check_cancel) != sha256:
+            if resumed and part == shared_part and file_sha256(part, check_cancel=check_cancel) != sha256:
                 # The kept prefix may be from another pin. Give the server one clean transfer.
                 logger.info("Resumed %s does not verify; downloading it again from the start", dest.name)
                 _unlink(part)
@@ -944,7 +958,7 @@ def download_verified(
             check_cancel()
             saved = exc.retirement_fingerprint(saved)
             part = stack.enter_context(fresh_part(part, exc))
-            fetch_whole_file(fresh=True)
+            fetch_whole_file()
         check_cancel()
         checksum = file_sha256(part, check_cancel=check_cancel)
         check_cancel()
@@ -958,12 +972,20 @@ def download_verified(
             _move_with_retry(os.rename, src, dst, check_cancel=check_cancel)
 
         retirement = (retire_part(shared_part, saved, rename=rename)
-                      if part != shared_part else contextlib.nullcontext())
+                      if part != shared_part and not restarted else contextlib.nullcontext())
         try:
             with retirement:
                 replace_with_retry(part, dest, check_cancel=check_cancel)
         except OSError as e:
             raise DownloadError(f"Could not save the file for {what}: {e}") from e
+        # A refused range leaves a usable prefix. Retire it only after the
+        # verified replacement lands, so a failed install still resumes.
+        if restarted and saved is not None and partial_fingerprint(shared_part) == saved:
+            try:
+                with retire_part(shared_part, saved):
+                    pass
+            except (OSError, DownloadError):
+                logger.warning("Could not remove the old partial for %s", dest.name, exc_info=True)
     logger.info("Downloaded and verified %s (%d bytes)", dest, size)
     return dest
 
@@ -978,6 +1000,7 @@ def _fetch(
     cancel_event: threading.Event | None,
     chunk_size: int,
     timeout: float,
+    restart: Callable[[_PartFingerprint | None], Path],
     fresh: bool = False,
 ) -> bool:
     """Bring ``part`` to ``size`` bytes. False = start over (the range was refused)."""
@@ -994,6 +1017,11 @@ def _fetch(
     # Prefix copying has its own check. Measure the remaining transfer after
     # that temporary peak, when any retained alias is reflected in free space.
     _check_free_space(part.parent, size - offset)
+    # prepare_part may have changed the inode. Capture it before any network
+    # wait so retirement cannot mistake a concurrent replacement for ours.
+    prefix = partial_fingerprint(part) if offset else None
+    if prefix is not None and prefix[:2] != prepared:
+        prefix = None
     headers = {"User-Agent": _USER_AGENT}
     if offset:
         headers["Range"] = f"bytes={offset}-"
@@ -1004,7 +1032,9 @@ def _fetch(
         with context, _opener.open(req, timeout=timeout) as r:
             start = _resume_offset(r, offset)
             if offset and not start:
-                logger.info("Server ignored the resume range for %s; starting over", url)
+                _check_free_space(part.parent, size)
+                part = restart(prefix)
+                fresh = True
             done = start
             last_pct = -1
             # Return available payload before waiting for a full chunk, so a
@@ -1040,7 +1070,7 @@ def _fetch(
         raise
     except urllib.error.HTTPError as e:
         if e.code == 416 and offset:  # the range is past the server's end
-            _unlink(part)
+            restart(prefix)
             return False
         raise DownloadError(f"Could not download {what}: {e}") from e
     except Exception as e:  # noqa: BLE001 -- network drops, timeouts, cut streams

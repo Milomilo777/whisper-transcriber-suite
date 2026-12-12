@@ -91,6 +91,70 @@ def test_a_server_that_ignores_the_range_restarts_from_zero(server, tmp_path):
     server.state.ignore_range = True
     _get(server, dest)
     assert dest.read_bytes() == PAYLOAD  # the old prefix was dropped, not kept
+    assert not part.exists()
+    assert not any(p.is_dir() for p in tmp_path.iterdir())
+
+
+def test_interrupted_restart_keeps_the_longer_saved_prefix(server, tmp_path):
+    dest = tmp_path / "runtime.zip"
+    part = vd.part_path(dest)
+    prefix = PAYLOAD[:200_000]
+    part.write_bytes(prefix)
+    server.state.ignore_range = True
+    server.state.cut_after = 10_000
+    with pytest.raises(vd.DownloadError):
+        _get(server, dest)
+    assert server.state.ranges == ["bytes=200000-"]
+    assert not dest.exists()
+    assert part.stat().st_size == len(prefix)
+    assert part.read_bytes() == prefix
+    server.state.ignore_range = False
+    _get(server, dest)
+    assert server.state.ranges[-1] == "bytes=200000-"
+    assert dest.read_bytes() == PAYLOAD
+
+
+@pytest.mark.parametrize("failure", ["space", "cancel", "checksum"])
+def test_unverified_restart_preserves_prior_bytes(server, tmp_path, monkeypatch, failure):
+    dest = tmp_path / "runtime.zip"
+    part = vd.part_path(dest)
+    prefix = PAYLOAD[:200_000]
+    part.write_bytes(prefix)
+    server.state.ignore_range = True
+    cancel = threading.Event()
+    if failure == "space":
+        def check_space(folder, needed):
+            if needed == len(PAYLOAD):
+                raise vd.DownloadError("insufficient space")
+        monkeypatch.setattr(vd, "_check_free_space", check_space)
+    if failure == "checksum":
+        server.state.payload = b"x" * len(PAYLOAD)
+
+    def progress(*args):
+        if failure == "cancel":
+            cancel.set()
+
+    with pytest.raises(vd.DownloadError):
+        _get(server, dest, cancel_event=cancel, progress_cb=progress)
+    assert not dest.exists() and part.read_bytes() == prefix
+    assert not any(p.is_dir() for p in tmp_path.iterdir())
+
+
+def test_failed_restart_publication_keeps_resumable_path(server, tmp_path, monkeypatch):
+    dest = tmp_path / "runtime.zip"
+    part = vd.part_path(dest)
+    prefix = PAYLOAD[:1000]
+    part.write_bytes(prefix)
+    server.state.ignore_range = True
+
+    def refuse_install(src, dst, **kwargs):
+        assert dst == dest
+        raise OSError("destination unavailable")
+
+    monkeypatch.setattr(vd, "replace_with_retry", refuse_install)
+    with pytest.raises(vd.DownloadError, match="destination unavailable"):
+        _get(server, dest)
+    assert not dest.exists() and part.read_bytes() == prefix
 
 
 def test_a_resumed_part_of_another_file_is_downloaded_again_once(server, tmp_path):
@@ -116,6 +180,7 @@ def test_a_416_for_the_resume_range_starts_over(server, tmp_path):
     with pytest.raises(vd.DownloadError):  # pinned size no longer reachable
         _get(server, dest)
     assert server.state.ranges == ["bytes=1000-", None]
+    assert vd.part_path(dest).read_bytes() == PAYLOAD[:1000]
 
 
 def test_a_larger_file_than_pinned_is_refused_and_deleted(server, tmp_path):
