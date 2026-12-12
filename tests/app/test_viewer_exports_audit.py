@@ -38,7 +38,7 @@ def test_signature_docx():
 
 
 @pytest.mark.parametrize("fmt", ["srt", "vtt", "ass"])
-def test_scan_adopts_only_an_exact_legacy_subtitle_export(tmp_path, fmt):
+def test_flat_subtitle_is_updated_only_when_the_saved_transcript_is_flat(tmp_path, fmt):
     path = tmp_path / "transcript.json"
     subtitle = path.with_suffix(f".{fmt}")
     segments = [{
@@ -46,7 +46,8 @@ def test_scan_adopts_only_an_exact_legacy_subtitle_export(tmp_path, fmt):
         "words": [{"word": "First", "start": 0.0, "end": 1.0},
                   {"word": "second", "start": 1.0, "end": 2.0}],
     }]
-    legacy = viewer_exports.render_bytes(fmt, [{**segments[0], "text": "First second"}], "")
+    flat = [{**segments[0], "text": "First second"}]
+    legacy = viewer_exports.render_bytes(fmt, flat, "")
     edited = legacy.replace(b"First", b"Edited")
     assert legacy != edited
     subtitle.write_bytes(edited)
@@ -58,7 +59,16 @@ def test_scan_adopts_only_an_exact_legacy_subtitle_export(tmp_path, fmt):
 
     subtitle.write_bytes(legacy)
     scan = viewer_exports.scan_exports(str(path), segments, "")
+    assert str(subtitle) not in scan.synced
+    report = viewer_exports.update_exports(str(path), segments, scan)
+    assert report.stale == [str(subtitle)]
+    assert subtitle.read_bytes() == legacy
+
+    # An existing flat transcript matching the old export is safe to wrap.
+    path.write_bytes(viewer_exports.render_bytes("json", flat, ""))
+    scan = viewer_exports.scan_exports(str(path), flat, "")
     assert str(subtitle) in scan.synced
+    path.write_bytes(viewer_exports.render_bytes("json", segments, ""))
     report = viewer_exports.update_exports(str(path), segments, scan)
     assert report.updated == [str(subtitle)]
     wrapped = viewer_exports.render_bytes(fmt, segments, "")
