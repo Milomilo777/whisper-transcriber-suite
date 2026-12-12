@@ -36,6 +36,7 @@ import array
 import logging
 import os
 import queue
+import shutil
 import tempfile
 import threading
 import time
@@ -489,6 +490,7 @@ class LiveSession:
     _artifact_lock: Any = field(default_factory=threading.RLock, repr=False)
     # Keep the last known version across Stop and the eventual Save.
     _owned: dict[str, os.stat_result | None] = field(default_factory=dict, repr=False)
+    _journal_path: str = field(default="", init=False, repr=False)
     _discarded_chunks: int = 0
     #: The window removed finished sentences before they could be saved.
     cleared_unsaved_text: bool = field(default=False, init=False)
@@ -1068,7 +1070,37 @@ class LiveSession:
     @property
     def journal_path(self) -> str:
         """Plain-text journal of every finished sentence (one per line)."""
-        return os.path.join(self.work_dir, JOURNAL_NAME)
+        return self._journal_path or os.path.join(self.work_dir, JOURNAL_NAME)
+
+    def separate_journal(self, target: str) -> None:
+        """Move ongoing recovery writes off a user-selected export name."""
+        from ._checkpoint import _strict_sync
+
+        with self._artifact_lock:
+            old = self.journal_path
+            if not _same_file(old, target):
+                return
+            # Copy and sync before Save can replace the old name. A failed
+            # export still leaves both the original and a usable journal.
+            with tempfile.NamedTemporaryFile(
+                dir=self.work_dir, prefix="live-journal-", suffix=".txt", delete=False,
+            ) as dest:
+                try:
+                    source = open(old, "rb")
+                except FileNotFoundError:
+                    if old in self._owned:
+                        raise
+                else:
+                    with source:
+                        shutil.copyfileobj(source, dest)
+                _strict_sync(dest)
+                identity = os.fstat(dest.fileno())
+            stamp = os.stat(dest.name, follow_symlinks=False)
+            if not os.path.samestat(identity, stamp):
+                raise OSError("The live journal changed while saving")
+            self._owned.pop(old, None)
+            self._owned[dest.name] = stamp
+            self._journal_path = dest.name
 
     def _journal(self, text: str) -> None:
         """Append one finished sentence to the journal, flushed to disk.
@@ -1081,6 +1113,10 @@ class LiveSession:
         line = " ".join(text.splitlines()).strip()
         if not line:
             return
+        with self._artifact_lock:
+            self._append_journal(line)
+
+    def _append_journal(self, line: str) -> None:
         try:
             with open(self.journal_path, "a", encoding="utf-8",
                       errors="replace", newline="\n") as fp:
@@ -1163,13 +1199,18 @@ def find_leftover_sessions(live_root: str | None = None,
         folder = os.path.join(live_root, name)
         if os.path.normcase(os.path.abspath(folder)) in skip:
             continue
-        journal = os.path.join(folder, JOURNAL_NAME)
         try:
-            with open(journal, "r", encoding="utf-8", errors="replace") as fp:
-                if fp.read(65536).strip():
-                    found.append(folder)
+            journals = [Path(folder) / JOURNAL_NAME, *Path(folder).glob("live-journal-*.txt")]
         except OSError:
             continue
+        for journal in journals:
+            try:
+                with open(journal, "r", encoding="utf-8", errors="replace") as fp:
+                    if fp.read(65536).strip():
+                        found.append(folder)
+                        break
+            except OSError:
+                continue
     return found
 
 

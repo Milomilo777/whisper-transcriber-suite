@@ -1343,7 +1343,7 @@ def _report_leftover_sessions(app: Any) -> None:
     for folder in found[:20]:
         logger.warning("Unsaved live text from an earlier run: %s", folder)
         app.log(f"Live: unsaved text of an earlier run is in {folder} "
-                f"(live-journal.txt; the session audio is next to it)")
+                f"(live-journal*.txt and session audio)")
     if len(found) > 20:
         app.log(f"Live: {len(found) - 20} more earlier runs hold unsaved text in the same parent folder")
 
@@ -1385,7 +1385,7 @@ def _release_one(app: Any, session: Any, *, discard: bool = False) -> bool:
     if getattr(session, "cleared_unsaved_text", False):
         return False
     if not discard and getattr(session, "unreported_text_events", 0):
-        app.log(f"Live: text that could not reach the window remains in {session.work_dir} (live-journal.txt; the session audio is next to it)")
+        app.log(f"Live: text that could not reach the window remains in {session.work_dir} (live-journal*.txt and session audio)")
         return False
     _protect_saved(app, session)
     session.transcript_saved = True
@@ -1510,7 +1510,7 @@ def stop_live_session(app: Any) -> None:
             settled or discard) and (
                 discard or not getattr(session, "unreported_text_events", 0))
         if not discard and getattr(session, "unreported_text_events", 0):
-            app.log(f"Live: text that could not reach the window remains in {session.work_dir} (live-journal.txt; the session audio is next to it)")
+            app.log(f"Live: text that could not reach the window remains in {session.work_dir} (live-journal*.txt and session audio)")
         if not settled:
             try:
                 app.log(f"Live: the session was still transcribing at exit; its text and audio stay in {session.work_dir}")
@@ -1788,6 +1788,7 @@ def _save(app: Any) -> bool:
     # lines while it is open, and those must stay "unsaved".
     lines = getattr(app, "live_lines", None)
     count = len(lines or [])
+    active = getattr(app, "live_session", None)
     if not body:
         show_error(app, _("Nothing to save"),
                    _("The live transcript is empty."))
@@ -1803,6 +1804,16 @@ def _save(app: Any) -> bool:
     reservations = _reserve_save_target(app, path)
     aliases = _session_aliases(app, path)
     try:
+        # The dialog can run a nested event loop. A session may have
+        # finished, started or produced another sentence while it was open.
+        sessions = [active, getattr(app, "live_session", None)]
+        sessions.extend(s for s, _ in getattr(app, "_live_held", []) or []
+                        if getattr(s, "unreported_text_events", 0)
+                        or getattr(s, "cleared_unsaved_text", False))
+        for session in sessions:
+            separate = getattr(session, "separate_journal", None)
+            if callable(separate):
+                separate(path)
         _save_text_atomically(path, body + "\n")
     except OSError as e:
         for session, reserved_path in reservations:

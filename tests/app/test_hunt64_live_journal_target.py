@@ -37,6 +37,8 @@ def test_saving_to_active_journal_preserves_the_right_text(tmp_path, monkeypatch
     finish(1)
     monkeypatch.setattr(live_tab.filedialog, "asksaveasfilename", choose)
     assert live_tab._save(app)
+    assert journal.read_text(encoding="utf-8") == "first sentence\n"
+    assert Path(session.journal_path) != journal
     if timing == "during_dialog":
         live_tab._clear(app)
     else:
@@ -47,5 +49,7 @@ def test_saving_to_active_journal_preserves_the_right_text(tmp_path, monkeypatch
     if timing == "during_dialog":
         retained = [p.read_text(encoding="utf-8") for p in tmp_path.rglob("*.txt")]
         assert any("second sentence" in text for text in retained), retained
+        journal.unlink()  # the user moves the exported snapshot elsewhere
+        assert live.find_leftover_sessions(str(tmp_path)) == [session.work_dir]
     else:
         assert journal.read_text(encoding="utf-8") == "first sentence\n"
