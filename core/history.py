@@ -351,6 +351,7 @@ class HistoryDB:
         # Open lock file while this object holds the app-instance lock
         # (see claim_instance_lock); None otherwise.
         self._instance_lock: Any = None
+        self._schema_pending = False
         if self.path.exists() or not recover_corrupt:
             # Closing a writable connection after NOTADB can delete a hot WAL
             # without checkpointing it. Inspect existing files read-only first.
@@ -379,6 +380,7 @@ class HistoryDB:
         except sqlite3.Error as exc:
             if established and _is_transient_lock_error(exc):
                 logger.warning("History schema check deferred while the database is locked")
+                self._schema_pending = True
                 return
             self.close()
             raise
@@ -716,12 +718,26 @@ class HistoryDB:
             logger.error("history.db transaction failed: %s", e)
             raise
 
+    def _register_writer(self, conn: sqlite3.Connection) -> None:
+        """Register even non-GUI writers before their running rows become visible."""
+        if self._schema_pending:
+            self._setup_pragmas()
+            self._create_schema()
+            self._schema_pending = False
+        if self._instance_lock is None:
+            # Serialize with a competing launch, including a CLI that never
+            # performs a startup sweep or a window whose first scan failed.
+            if not conn.in_transaction:
+                conn.execute("BEGIN IMMEDIATE")
+            self.claim_instance_lock()
+
     # ----- downloads --------------------------------------------------
 
     def insert_download(self, url: str, title: str = "", folder: str = "",
                         format_label: str = "", started_at: int | None = None) -> int:
         started_at = started_at if started_at is not None else int(time.time())
         with self._txn() as conn:
+            self._register_writer(conn)
             cur = conn.execute(
                 "INSERT INTO downloads (url, title, folder, format_label, status, started_at)"
                 " VALUES (?, ?, ?, ?, 'running', ?)",
@@ -733,6 +749,7 @@ class HistoryDB:
         """Mark an existing row running again (a paused or retried download
         continues as the same job). Returns True iff the row exists."""
         with self._txn() as conn:
+            self._register_writer(conn)
             cur = conn.execute(
                 "UPDATE downloads SET status='running', finished_at=NULL, error=''"
                 " WHERE id=?",
@@ -790,6 +807,7 @@ class HistoryDB:
                              resume_interrupted_ids: Iterable[int] = ()) -> int:
         started_at = started_at if started_at is not None else int(time.time())
         with self._txn() as conn:
+            self._register_writer(conn)
             cur = conn.execute(
                 "INSERT INTO transcriptions"
                 " (file_path, model, status, started_at, language, task, run_options)"
@@ -1202,12 +1220,18 @@ class HistoryDB:
         """:meth:`mark_interrupted`, but only in the app instance that owns
         the history (:meth:`claim_instance_lock`). Returns None, touching
         nothing, while another instance runs: its rows are live."""
-        with self._txn() as conn:
-            # Serialize registration with the sweep and other windows' inserts.
-            conn.execute("BEGIN IMMEDIATE")
-            if not self.claim_instance_lock():
-                return None
-            return self._mark_interrupted(conn)
+        try:
+            with self._txn() as conn:
+                # Serialize registration with the sweep and other windows' inserts.
+                conn.execute("BEGIN IMMEDIATE")
+                if not self.claim_instance_lock():
+                    return None
+                return self._mark_interrupted(conn)
+        except sqlite3.Error as exc:
+            if not _is_transient_lock_error(exc):
+                raise
+            logger.warning("History busy at startup, deferring recovery until a later launch")
+            return None
 
     def mark_transcriptions_closed_by_user(self, row_ids: Iterable[int]) -> int:
         """Move the given still-running transcription rows to ``interrupted``

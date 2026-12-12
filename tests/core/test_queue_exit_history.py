@@ -117,6 +117,23 @@ def test_explicit_cancel_without_done_closes_only_open_rows(tmp_path):
         assert db.list_transcriptions()[0]["output_paths"] == []
 
 
+@pytest.mark.parametrize("gui_first", [False, True])
+def test_writer_without_a_startup_sweep_protects_its_running_job(tmp_path, gui_first):
+    path = tmp_path / "history.db"
+    with HistoryDB(path) as cli:
+        with HistoryDB(path) as gui:
+            if gui_first:
+                assert gui.mark_interrupted_on_launch() == 0
+            cli.insert_transcription("cli.wav")
+            if not gui_first:
+                assert gui.mark_interrupted_on_launch() is None
+        with HistoryDB(path) as reopened:
+            assert reopened.mark_interrupted_on_launch() is None
+            assert reopened.list_transcriptions()[0]["status"] == "running"
+    with HistoryDB(path) as reopened:
+        assert reopened.mark_interrupted_on_launch() == 1
+
+
 def test_reopening_first_window_does_not_interrupt_second_windows_live_job(tmp_path):
     path = tmp_path / "history.db"
     source = tmp_path / "meeting.wav"

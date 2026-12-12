@@ -105,5 +105,9 @@ def test_existing_history_recovers_from_a_startup_lock(tmp_path, monkeypatch):
         monkeypatch.setattr(sqlite3, "connect", lambda *a, **kw: connect(*a, timeout=0.01, **kw))
         owner._conn.execute("BEGIN EXCLUSIVE")
         with history.HistoryDB(path) as reopened:
+            assert reopened.mark_interrupted_on_launch() is None
             owner._conn.rollback()
             assert reopened.list_transcriptions()[0]["file_path"] == "keep.wav"
+            reopened.insert_transcription("next.wav")
+            assert reopened._instance_lock is not None
+            assert len(reopened.list_transcriptions()) == 2
