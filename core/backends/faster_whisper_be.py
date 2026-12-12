@@ -33,6 +33,7 @@ except ImportError:  # pragma: no cover
 from .. import gpu_temperature, loop_guard, speech_collect, vad_window
 from ..config import load_config
 from ..model_manager import DownloadCancelled, ensure_model
+from ..paths import audio_input_guard
 from .base import Backend, LanguageInfo
 
 logger = logging.getLogger(__name__)
@@ -317,6 +318,7 @@ class WhisperDecode:
 
     def transcribe(self, audio: Any, **kwargs: Any) -> tuple[Any, Any]:
         options = dict(kwargs)
+        check_input = audio_input_guard(str(audio)) if isinstance(audio, (str, os.PathLike)) else None
         vad_options = options.get("vad_parameters")
         padding_ms = (vad_options.get("speech_pad_ms", 400) if isinstance(vad_options, dict)
                       else getattr(vad_options, "speech_pad_ms", 400))
@@ -334,6 +336,8 @@ class WhisperDecode:
                         control = factory(runner) if factory is not None else None
                         if control is not None:
                             control.before_step()
+                        if check_input and source is audio:
+                            check_input()
                         segments, info = runner.transcribe(source, **options)
                         return (control.pace(segments) if control is not None else segments), info
                 except RuntimeError as exc:
@@ -377,6 +381,8 @@ class WhisperDecode:
                     iterator = None
                     self.before_retry()
                     self._recover(options, oom)
+                    if check_input:
+                        check_input()
                     # Pin the detected language for the remaining audio, unless
                     # mixed-language decoding deliberately detects each stretch.
                     if not options.get("language") and not options.get("multilingual"):
@@ -408,6 +414,8 @@ class WhisperDecode:
                         if isinstance(audio, (str, os.PathLike)):
                             source = _slice_audio_from(str(audio), cursor, _checkpoint.partials_dir())
                             temporary.append(source)
+                            if check_input:
+                                check_input()
                         else:
                             source = audio[round(cursor * 16000):]
                     offset = cursor
