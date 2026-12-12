@@ -19,3 +19,16 @@ def test_late_transcript_does_not_change_copy_or_preview():
     assert.equal(copied, "Second recording");
     assert.match(el("transcript").innerHTML, /Second recording/);
     """)
+
+
+def test_late_status_cannot_replace_new_links():
+    run_page("""
+    for (const id of ["a", "b"]) {
+      el("resultJobId").value = id;
+      el("loadResult").click();
+    }
+    await reply("/api/jobs/b", {status:"finished", outputs:[{fmt:"txt", name:"b.txt"}]});
+    await reply("/api/jobs/a", {status:"finished", outputs:[{fmt:"txt", name:"a.txt"}]});
+    assert.match(el("resultStatus").innerHTML, /b[.]txt/);
+    assert.doesNotMatch(el("resultStatus").innerHTML, /a[.]txt/);
+    """)
