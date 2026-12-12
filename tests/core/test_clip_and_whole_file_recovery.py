@@ -113,6 +113,25 @@ def test_inference_distinguishes_immediate_reruns_from_overlapping_writers(tmp_p
         assert db.can_infer_outputs(later, [str(tmp_path / "talk (2).srt")], ())
 
 
+def test_unreported_subfolder_writer_prevents_inference(tmp_path):
+    folder = tmp_path / "transcripts"
+    folder.mkdir()
+    a, b = folder / "talk.wav", tmp_path / "talk.mp3"
+    a.touch()
+    b.touch()
+    with HistoryDB(tmp_path / "history.db") as db:
+        row = db.insert_transcription(str(a))
+        db.insert_transcription(str(tmp_path / "unrelated" / "other.wav"))
+        expected = [str(folder / "talk.json")]
+        assert db.can_infer_outputs(row, expected, ())
+        db.insert_transcription(str(b))
+        written = tr._write_outputs(str(b.with_suffix("")),
+                                    [{"start": 0.0, "end": 1.0, "text": "B alone"}], str(b),
+                                    formats=["json"], template="transcripts/{base}.{ext}")
+        assert written == expected
+        assert not db.can_infer_outputs(row, written, ())
+
+
 def test_old_export_reappearing_under_an_alias_cannot_be_claimed(tmp_path):
     old = tmp_path / "old" / "talk.srt"
     old.parent.mkdir()

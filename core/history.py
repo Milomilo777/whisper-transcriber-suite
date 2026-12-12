@@ -1055,6 +1055,7 @@ class HistoryDB:
             candidates = {filename(p) for p in paths}
             matching = []
             overlapping = []
+            unreported = []
             for row in self._conn.execute(
                 "SELECT id, file_path, output_paths, finished_at, status FROM transcriptions WHERE id<>?",
                 (row_id,),
@@ -1071,8 +1072,20 @@ class HistoryDB:
                             and claimed and all(p in previous for p in claimed)):
                         continue
                     overlapping.append(row["file_path"])
+                    if not claimed:
+                        unreported.append(row["file_path"])
         if any(same_file(current["file_path"], other) for other in overlapping):
             return False
+        # A custom layout may omit the recording stem and write into any
+        # subfolder. Without a publication receipt, the candidate could
+        # belong to an overlapping job outside its immediate directory.
+        if unreported:
+            def resolved(path: str) -> Path:
+                return Path(unicodedata.normalize("NFC", path_key(path)))
+
+            writers = {resolved(os.path.dirname(other) or ".") for other in unreported}
+            if any(writers.intersection(resolved(path).parents) for path in paths):
+                return False
         return not any(same_file(path, other) for other in matching for path in paths)
 
     def outputs_for_transcript(self, transcript_path: str) -> list[str] | None:
