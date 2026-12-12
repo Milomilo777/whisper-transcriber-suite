@@ -1384,10 +1384,11 @@ class HistoryDB:
         Audit A10: this method spans 6 SELECTs. Without holding a
         consistent snapshot, a concurrent insert could land between
         two of them and produce inconsistent totals (downloads_total
-        less than downloads_finished, etc.). Take the write lock for
-        the read so every statement sees the same DB version.
+        less than downloads_finished, etc.). The lock protects this shared
+        connection. An explicit read transaction covers other desktops.
         """
-        with self._write_lock:
+        with self._txn() as conn:
+            conn.execute("BEGIN")
             rows = {}
             rows["downloads_total"] = self._conn.execute(
                 "SELECT COUNT(*) FROM downloads"

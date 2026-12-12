@@ -27,5 +27,7 @@ def test_statistics_cannot_count_minutes_before_counting_the_finished_job(tmp_pa
             db._conn.set_trace_callback(None)
 
         assert committed == [row]
+        assert not db._conn.in_transaction
+        assert db.stats()["transcriptions_finished"] == 1
         assert (values["transcriptions_finished"], values["transcription_minutes"],
                 values["top_languages"]) in [(0, 0.0, []), (1, 2.0, [("en", 1)])]
