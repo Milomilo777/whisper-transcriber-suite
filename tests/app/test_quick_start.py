@@ -624,6 +624,7 @@ def test_app_finish_saves_before_updating_the_widgets(monkeypatch, tmp_path):
     )
     assert order == ["save", "ui"]
     assert saved[-1]["whisper_model"] == "small" and saved[-1]["quick_start_done"] is True
+    assert fake._accuracy_choice == fake._accuracy_picked_level == "fast"
     fake.download_folder_var.set.assert_called_once_with(str(tmp_path))
     fake._ensure_hub_folder.assert_not_called()
 
@@ -649,6 +650,7 @@ def test_first_file_bar_opens_the_saved_result_once(tk_root, monkeypatch, tmp_pa
     fake._open_file = MagicMock()
     fake._task_json_output = app_type._task_json_output
     fake.open_sample_result = lambda task: app_type.open_sample_result(fake, task)
+    fake._run_input_check = lambda work, done: done(work())
     fake.browse = MagicMock()
     bar = app_mod.FirstFileBar(
         tk_root, on_pick=lambda: app_type._first_file_pick(fake),
@@ -678,6 +680,14 @@ def test_first_file_bar_opens_the_saved_result_once(tk_root, monkeypatch, tmp_pa
     task.output_paths = [str(transcript)]
     app_type.offer_first_file_result(fake, task)
     assert bar.action_button.cget("text") == "Open result"
+    alert = MagicMock()
+    monkeypatch.setattr(app_mod, "show_error", alert)
+    offline = transcript.with_suffix(".away")
+    transcript.rename(offline)
+    bar.action_button.invoke()
+    assert bar.visible and fake._first_file_result_task is task
+    alert.assert_called_once()
+    offline.rename(transcript)
     bar.action_button.invoke()
     fake._open_file.assert_called_once_with(str(transcript))
     assert not bar.visible

@@ -1958,6 +1958,9 @@ class App(tk.Tk):
         from app.dialogs.quick_start import language_name_for
         lang_var = getattr(self, "transcribe_lang_var", None)
         name = language_name_for(choice.language)
+        if (choice.language_model is None
+                and self.app_config.get("whisper_model") == choice.model_slug):
+            self._accuracy_choice = self._accuracy_picked_level = choice.mode
         if lang_var is not None and name:
             lang_var.set(name)
         self._refresh_model_selector()
@@ -6239,6 +6242,7 @@ class App(tk.Tk):
                 )
                 continue
             nt = TranscriptionTask(t.file_path)
+            nt.open_when_done = bool(getattr(t, "open_when_done", False))
             nt.audio_track = getattr(t, "audio_track", None)
             nt.repair_name = getattr(t, "repair_name", None)
             nt.repair_identity = getattr(t, "repair_identity", None)
@@ -8664,10 +8668,26 @@ class App(tk.Tk):
         if getattr(self, "_closing", False):
             return
         task = getattr(self, "_first_file_result_task", None)
-        self._first_file_result_task = None
-        self._hide_first_file_bar()
-        if task is not None:
+        if task is None:
+            return
+
+        def open_available(available: bool) -> None:
+            if self._first_file_result_task is not task:
+                return
+            if not available:
+                show_error(self, _("Error"), _("Could not check the files or folders."))
+                return
+            self._first_file_result_task = None
+            self._hide_first_file_bar()
             self.open_sample_result(task)
+
+        outputs = tuple(task.output_paths or ())
+        transcript = self._task_json_output(task)
+        self._run_input_check(
+            lambda: any(out and (out == transcript or not is_sidecar_json(out)) and os.path.isfile(out)
+                        for out in outputs),
+            open_available,
+        )
 
     # yt-dlp update bar (core.yt_dlp_update) ---------------------------------
     def _refresh_yt_dlp_versions(self) -> None:

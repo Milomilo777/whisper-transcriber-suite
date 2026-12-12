@@ -63,6 +63,7 @@ def test_crash_recovery_rejects_another_recordings_text(tmp_path, monkeypatch):
 
 def test_bulk_rerun_queues_both_distinct_recordings(recordings):
     tasks = [TranscriptionTask(str(path)) for path in recordings]
+    tasks[0].open_when_done = True
     for task in tasks:
         task.status = "finished"
     messages = []
@@ -74,6 +75,7 @@ def test_bulk_rerun_queues_both_distinct_recordings(recordings):
     App._bulk_rerun(app, tasks)
     pending = [task.file_path for task in app.queue if task.status == "waiting"]
     assert pending == [str(path) for path in recordings], messages
+    assert [task.open_when_done for task in app.queue if task.status == "waiting"] == [True, False]
 
 
 def test_empty_transcript_rerun_reuses_its_own_audio_track(tmp_path, recordings):
