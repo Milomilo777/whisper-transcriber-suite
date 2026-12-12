@@ -11,13 +11,14 @@ from app.i18n import _
 from core.config import LoadedConfig, _persistable_model_path, save_config
 from core.model_manager import catalog_resolve_entry
 from core.presets import PresetStore, capture_settings, valid_name
+from core.task_settings import with_disk_tuning
 
 if TYPE_CHECKING:
     from app.app import App
 
 
 def current_settings(app: App) -> dict[str, Any]:
-    settings = capture_settings(app.app_config)
+    settings = capture_settings(with_disk_tuning(app.app_config))
     settings["language"] = app.transcribe_lang_var.get()
     # Visible controls are authoritative, including a choice just made this session.
     settings["word_timestamps"] = bool(app.word_timestamps_var.get())

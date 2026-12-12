@@ -229,6 +229,11 @@ def output_template_for_preflight(cfg: Mapping[str, Any]) -> str:
                or "{base}.{ext}")
 
 
+def with_disk_tuning(cfg: Mapping[str, Any]) -> dict[str, Any]:
+    """Live controls plus the file-only options for a new task or preset."""
+    return {**cfg, **_no_ui_from_disk()}
+
+
 def stamp(task: Any, cfg: Mapping[str, Any]) -> dict[str, Any] | None:
     """Give ``task`` its snapshot once, at dispatch; return the snapshot.
 
@@ -241,7 +246,7 @@ def stamp(task: Any, cfg: Mapping[str, Any]) -> dict[str, Any] | None:
         if checked is not None:
             existing["output_filename_template"] = checked
         return existing
-    snap = snapshot({**cfg, **_no_ui_from_disk()})
+    snap = snapshot(with_disk_tuning(cfg))
     if checked is not None:
         snap["output_filename_template"] = checked
     try:
