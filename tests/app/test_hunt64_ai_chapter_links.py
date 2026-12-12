@@ -8,6 +8,20 @@ from app.dialogs import share_page, transcript_viewer as tv
 from core import chapters
 
 
+def test_second_recording_named_chapters_is_not_a_chapter_list(tmp_path):
+    path = tmp_path / "talk.json"
+    path.write_text("[]", encoding="utf-8")
+    second = tmp_path / "talk.chapters.json"
+    rows = [{"text": "Other recording", "start": 3, "end": 4}]
+    second.write_text(json.dumps(rows), encoding="utf-8")
+    state = SimpleNamespace(_chapters_path=lambda: str(second), _populate_chapters_list=lambda: None)
+    tv.TranscriptViewer._load_chapters(state)
+    assert state.chapters == share_page.load_chapters(str(path)) == []
+    assert json.loads(second.read_text(encoding="utf-8")) == rows
+    second.write_text('[{"start": 0, "segment_start": 0}]', encoding="utf-8")
+    assert share_page.load_chapters(str(path)) == [{"start": 0, "segment_start": 0}]
+
+
 @pytest.mark.parametrize("operation, expected_index", [("join", 1), ("split", 3)])
 def test_share_keeps_chapter_after_earlier_edit(operation, expected_index, tmp_path, monkeypatch):
     segments = [

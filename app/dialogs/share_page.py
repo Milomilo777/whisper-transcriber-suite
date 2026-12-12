@@ -43,6 +43,11 @@ def load_transcript(json_path: str) -> list[dict[str, Any]]:
 def load_chapters(json_path: str) -> list[dict[str, Any]]:
     """The ``<name>.chapters.json`` sidecar next to *json_path*; [] when absent or unreadable."""
     path = os.path.splitext(json_path)[0] + ".chapters.json"
+    return read_chapter_file(path)
+
+
+def read_chapter_file(path: str) -> list[dict[str, Any]]:
+    """A recording named talk.chapters.wav can own this same JSON name."""
     if not os.path.isfile(path):
         return []
     try:
@@ -50,7 +55,10 @@ def load_chapters(json_path: str) -> list[dict[str, Any]]:
             data = json.load(f)
     except (OSError, ValueError):
         return []
-    return [c for c in data if isinstance(c, dict)] if isinstance(data, list) else []
+    rows = [c for c in data if isinstance(c, dict)] if isinstance(data, list) else []
+    if any("text" in row and "title" not in row and "segment_start" not in row for row in rows):
+        return []
+    return rows
 
 
 def privacy_note(media_path: str | None) -> str:

@@ -1813,16 +1813,9 @@ class TranscriptViewer(tk.Toplevel):
         if present. Missing/corrupt/empty is a normal state — not every
         job has 'Generate auto-chapter markers' on — the tab shows a
         hint instead of a list in that case."""
-        self.chapters: list[dict[str, Any]] = []
-        path = self._chapters_path()
-        if os.path.isfile(path):
-            try:
-                with open(path, "r", encoding="utf-8-sig") as f:
-                    data = json.load(f)
-                if isinstance(data, list):
-                    self.chapters = [c for c in data if isinstance(c, dict)]
-            except (OSError, json.JSONDecodeError, UnicodeDecodeError):
-                self.chapters = []
+        from app.dialogs.share_page import read_chapter_file
+
+        self.chapters = read_chapter_file(self._chapters_path())
         self._populate_chapters_list()
 
     def _build_chapters_panel(self, parent: ttk.Frame) -> None:
