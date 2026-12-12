@@ -75,6 +75,7 @@ def test_no_invisible_subtitle_line():
 
 
 @pytest.mark.parametrize("parts", [
+    ("text", "\u0007\u2060"),
     ("text", "\u2060"), ("\u061c\u00a0", "text"), ("text", "\u200d\u2066"), ("text", "\u00ad"),
 ])
 def test_invisible_line_rejected_even_for_an_old_preview(parts):

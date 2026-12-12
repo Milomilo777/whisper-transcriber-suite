@@ -49,7 +49,7 @@ _CJK_BREAK_PUNCTUATION = frozenset("、。，！？；")
 
 def _line_content(ch: str) -> bool:
     return (not ch.isspace() and ord(ch) not in INVISIBLE_CONTROLS
-            and not unicodedata.category(ch).startswith(("M", "Cf")))
+            and not unicodedata.category(ch).startswith(("M", "Cf", "Cc")))
 
 
 def _is_cjk(ch: str) -> bool:
