@@ -185,9 +185,20 @@ def _word_times(chunk: dict[str, Any]) -> tuple[float, float] | None:
 def _word_segments(result: dict[str, Any], duration: float) -> list[dict[str, Any]]:
     """Keep a piece intact if grouping timed words would omit speech."""
     chunks = [c for c in result["chunks"] if isinstance(c, dict) and _clean_word(c.get("text"))]
-    if chunks and all(_word_times(c) is not None for c in chunks):
-        return chunks_to_segments(chunks)
-    text = _clean_word(result.get("text")) or " ".join(_clean_word(c["text"]) for c in chunks)
+    text = " ".join(_clean_word(result.get("text")).split())
+    words = " ".join(word for c in chunks for word in _clean_word(c["text"]).split())
+    # Prefer the decoded text unless it ends early at a word boundary.
+    if not text or words.startswith(text + " "):
+        text = words
+    if chunks and words == text:
+        last_start = last_end = 0.0
+        for chunk in chunks:
+            times = _word_times(chunk)
+            if times is None or times[0] < last_start or not last_end <= times[1] <= duration:
+                break
+            last_start, last_end = times
+        else:
+            return chunks_to_segments(chunks)
     if text:
         logger.warning("Parakeet returned incomplete word timings. Using the decoded audio bounds.")
     return text_to_segment(text, 0.0, duration)

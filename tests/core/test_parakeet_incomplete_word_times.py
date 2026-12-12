@@ -61,3 +61,32 @@ def test_only_affected_piece_loses_word_timing(monkeypatch, caplog, stamp):
     ]
     assert not segments[0]["words"] and segments[1]["words"][0]["start"] == 2.1
     assert "incomplete word timings" in caplog.text
+
+
+@pytest.mark.parametrize("chunks", [
+    [{"text": " Do", "timestamp": (0, .4)}],
+    [{"text": " Do", "timestamp": (0, .4)}, {"text": "", "timestamp": (.4, .6)}],
+    [{"text": " Do", "timestamp": (0, .4)}, {"text": " not", "timestamp": (1.2, 1.5)}],
+    [{"text": " Do", "timestamp": (.5, .8)}, {"text": " not", "timestamp": (0, .3)}],
+])
+def test_incomplete_word_coverage_keeps_the_decoded_piece(chunks):
+    piece = nvidia_asr._word_segments({"text": "Do not", "chunks": chunks}, 1.0)
+    assert piece == [{"text": "Do not", "start": 0.0, "end": 1.0, "words": []}]
+
+
+@pytest.mark.parametrize("last_end", [None, .8])
+def test_longer_chunk_transcript_keeps_its_last_word(last_end):
+    result = {"text": "Do", "chunks": [
+        {"text": " Do", "timestamp": (0, .4)}, {"text": " not", "timestamp": (.4, last_end)},
+    ]}
+    piece = nvidia_asr._word_segments(result, 1.0)
+    assert [s["text"] for s in piece] == ["Do not"]
+    assert bool(piece[0]["words"]) == (last_end is not None)
+
+
+def test_whitespace_differences_retain_word_times():
+    result = {"text": " Do   not ", "chunks": [
+        {"text": " Do", "timestamp": (0, .4)}, {"text": " not", "timestamp": (.4, .8)},
+    ]}
+    piece = nvidia_asr._word_segments(result, 1.0)
+    assert [w["word"] for w in piece[0]["words"]] == ["Do", "not"]
