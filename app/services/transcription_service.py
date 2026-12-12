@@ -3057,7 +3057,15 @@ class TranscriptionService:
             # now and keeps it (a later resume reuses it).
             task_settings.stamp(t, self.app.app_config)
             command = transcribe_command(t)
-            self._dispatch_command_async(worker, t, command)
+            try:
+                self._dispatch_command_async(worker, t, command)
+            except Exception as exc:
+                # No sender exists to post a terminal event. The worker
+                # itself is still idle and can accept the next task.
+                logger.exception("Could not start the transcription sender")
+                t.status = "error"
+                t.error_reason = t.recovery_note = f"Failed to dispatch task: {exc}"
+                self.finish_task(worker, keep_status=True)
 
     @staticmethod
     def _locked_stdin_write(worker: dict[str, Any], msg: str) -> None:
