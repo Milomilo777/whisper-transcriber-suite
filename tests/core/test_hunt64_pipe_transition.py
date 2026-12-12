@@ -20,6 +20,7 @@ def test_rejected_terminal_write_with_healthy_probe(monkeypatch, event, failure)
         failed = False
 
         def write(self, data):
+            assert data, "a transition must not issue a second, empty write"
             if failure == "write" and not self.failed and data.strip():
                 self.failed = True
                 raise OSError(errno.EINVAL, "Invalid argument")

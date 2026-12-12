@@ -98,6 +98,11 @@ def test_the_heartbeat_path_still_notices_a_closed_pipe(
 class _FakeStdout:
     def __init__(self, fd: int) -> None:
         self._fd = fd
+        self.writes: list[str] = []
+
+    def write(self, data: str) -> int:
+        self.writes.append(data)
+        return len(data)
 
     def fileno(self) -> int:
         if self._fd < 0:
@@ -204,14 +209,16 @@ def test_a_single_einval_on_a_live_pipe_neither_mutes_stdout_nor_cancels(
     checks: list[str] = []
     monkeypatch.setattr(worker, "_quiet_stdout_for_exit", lambda: quiet.append(1))
     monkeypatch.setattr(worker, "_on_pipe_closed", checks.append)
-    monkeypatch.setattr(sys, "stdout", _FakeStdout(1))
+    stream = _FakeStdout(1)
+    monkeypatch.setattr(sys, "stdout", stream)
     printed = _fail_n_times(monkeypatch, 1, OSError(errno.EINVAL, "Invalid argument"))
 
     worker.emit("log", message="first")  # fails once, the re-probe gets through
     worker.emit("done", file_path="a.wav", outputs=[])
 
     assert quiet == [] and checks == []  # stdout still goes to the app
-    assert any('"done"' in line for line in printed)  # the later event was delivered
+    assert any('"heartbeat"' in line for line in printed)
+    assert len(stream.writes) == 1 and '"done"' in stream.writes[0]
     # and a later, real closure is still noticed:
     _fail_n_times(monkeypatch, 99, OSError(errno.EINVAL, "Invalid argument"))
     worker.emit("log", message="again")

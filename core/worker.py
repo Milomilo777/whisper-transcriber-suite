@@ -688,11 +688,11 @@ def emit(event: str, **payload: Any) -> None:
                 # separating it from any unterminated native diagnostic.
                 line = "\n" + line + "\n"
                 try:
-                    print(line, end="")
+                    sys.stdout.write(line)
                 except OSError as error:
                     if not _is_output_pipe_closed(error):
                         raise
-                    print(line, end="")
+                    sys.stdout.write(line)
                 try:
                     sys.stdout.flush()
                 except OSError as error:
