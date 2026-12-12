@@ -570,6 +570,16 @@ def _resume_source_id(path: str) -> tuple[int, int] | None:
     return (stat.st_dev, stat.st_ino) if stat.st_ino else None
 
 
+def _resume_source_name(path: str) -> str:
+    # Match core.paths.same_existing_file on volumes without file IDs.
+    # A folded lookup key alone can merge distinct existing macOS names.
+    try:
+        return os.path.realpath(path, strict=True)
+    except OSError:
+        from core.paths import path_key
+        return path_key(path)
+
+
 def _record_exit_interruptions(history: Any, active: list[Any]) -> None:
     """Mark this app's running transcription rows as ended by a confirmed exit."""
     if history is None:
@@ -9318,8 +9328,6 @@ class App(tk.Tk):
         # wait (which froze the app while the model loaded). On timeout
         # the rows stay flagged interrupted for a later attempt.
         def _do_resume() -> None:
-            from core.paths import path_key
-
             if not still_solo():
                 self._accepted_crash_resume = False
                 return
@@ -9339,13 +9347,14 @@ class App(tk.Tk):
 
             for existing in self.queue:
                 if existing.status not in ("finished", "cancelled", "error"):
-                    remember(path_key(existing.file_path), _resume_source_id(existing.file_path), _task_bounds(existing))
+                    remember(_resume_source_name(existing.file_path), _resume_source_id(existing.file_path),
+                             _task_bounds(existing))
 
             dismiss: list[int] = []
             enqueued = 0
             resumed = 0
             for r in unique:
-                name = path_key(r["file_path"])
+                name = _resume_source_name(r["file_path"])
                 identity = _resume_source_id(r["file_path"])
                 span = bounds(r)
                 if ((name, span) in active_names if identity is None else

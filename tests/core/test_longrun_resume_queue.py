@@ -42,6 +42,27 @@ def test_reenqueue_does_not_recheck_every_pair_of_distinct_sources(tmp_path, mon
         assert comparisons <= 8 * len(paths), comparisons
 
 
+def test_existing_zero_id_sources_do_not_merge_on_a_folded_name(tmp_path, monkeypatch):
+    from core import paths
+
+    # Model a case-sensitive volume with no file IDs and colliding lookup keys.
+    first, second = tmp_path / "first.wav", tmp_path / "second.wav"
+    first.touch()
+    second.touch()
+    monkeypatch.setattr(paths, "path_key", lambda path: "folded")
+    monkeypatch.setattr(ui, "_resume_source_id", lambda path: None)
+    monkeypatch.setattr(ui.messagebox, "askyesno", lambda *args, **kwargs: True)
+    with HistoryDB(tmp_path / "history.db") as db:
+        db.insert_transcription(str(second))
+        db.mark_interrupted()
+        app = SimpleNamespace(
+            history=db, queue=[TranscriptionTask(str(first))], log=lambda message: None,
+            refresh=lambda: None, _when_worker_ready=lambda ready, **kw: ready(),
+        )
+        ui.App._maybe_offer_crash_resume(app)
+        assert [t.file_path for t in app.queue] == [str(first), str(second)]
+
+
 @pytest.mark.parametrize("file_ids", [True, False])
 def test_bulk_resume_checks_aliases_and_ignores_completed_tasks(tmp_path, monkeypatch, file_ids):
     original = tmp_path / "lecture.wav"
