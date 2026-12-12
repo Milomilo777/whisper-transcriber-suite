@@ -82,7 +82,8 @@ def starting(tmp_path, monkeypatch):
         live_tab.stop_live_session(app)
 
 
-def test_stop_after_full_callback_queue(starting):
+@pytest.mark.parametrize("timer_first", [False, True])
+def test_stop_after_full_callback_queue(starting, timer_first):
     app, worker, capture, pump = starting
 
     def busy_ui():
@@ -92,10 +93,14 @@ def test_stop_after_full_callback_queue(starting):
     worker.wait_ready.side_effect = busy_ui
     pump()
     worker.wait_ready.assert_called_once()
+    if timer_first:
+        app.after.call_args.args[1]()
+        assert app.live_session is not None
     if capture.is_running():
         live_tab._stop(app)
     pump()
     assert not capture.is_running(), "Stop lost the unpublished capture session"
+    assert app.live_session is None and app._live_startup is None
 
 
 def test_stop_while_loading_never_opens_capture(starting, tmp_path):

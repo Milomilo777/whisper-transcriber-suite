@@ -912,10 +912,21 @@ def _start_session(app: Any, mode: str) -> None:
     _report_leftover_sessions(app)
     startup = app._live_startup = _LiveStartup()
 
+    def check_startup() -> None:
+        # A full main-thread queue can drop the notification. Keep the
+        # result on the startup and also check it from a Tk timer.
+        if app._live_startup is not startup:
+            return
+        callback = startup.completion
+        if callback is None:
+            app.after(_POLL_MS, check_startup)
+            return
+        app._live_startup = None
+        callback()
+
     def complete(callback: Callable[[], None]) -> None:
-        if app._live_startup is startup:
-            app._live_startup = None
-            callback()
+        startup.completion = callback
+        app.post_to_main(check_startup)
 
     def _meter(pcm: bytes, rate: int) -> None:
         # Runs on the recorder's capture thread: push_frames is
@@ -998,11 +1009,13 @@ def _start_session(app: Any, mode: str) -> None:
             # error and _set_running never reset to False (same bug class
             # fixed in app/widgets/voice_clone_tab.py, 2026-09-14).
             failure = e
-            app.post_to_main(lambda: complete(lambda: _start_failed(app, failure)))
+            complete(lambda: _start_failed(app, failure))
             return
-        app.post_to_main(lambda: complete(lambda: _started(app, transcriber, session)))
+        complete(lambda: _started(app, transcriber, session))
 
     app.post_to_main  # touch attr early so a missing bridge fails loudly
+    if hasattr(app, "after"):
+        app.after(_POLL_MS, check_startup)
     threading.Thread(target=worker, name="live-start", daemon=True).start()
 
 
@@ -1013,6 +1026,7 @@ class _LiveStartup:
     lock: threading.Lock = field(default_factory=threading.Lock)
     transcriber: Any = None
     session: Any = None
+    completion: Callable[[], None] | None = None
 
 
 def _check_main_fallback(
@@ -1173,6 +1187,14 @@ def _stop(app: Any) -> None:
     app._live_language_check = None
     session = app.live_session
     transcriber = app.live_transcriber
+    startup = getattr(app, "_live_startup", None)
+    if session is None and startup is not None and startup.session is not None:
+        # Capture is already running. Claim it now, even if the queued
+        # notification is delayed or lost. Both later callbacks become stale.
+        app._live_startup = None
+        app._live_session_start_line = len(app.live_lines)
+        session = app.live_session = startup.session
+        transcriber = app.live_transcriber = startup.transcriber
     if session is None:
         # The worker is still loading the model and hasn't reached
         # _started yet. Recording the cancellation (instead of just
