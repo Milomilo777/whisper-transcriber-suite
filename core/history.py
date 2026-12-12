@@ -101,11 +101,7 @@ def has_transcript_comparison(path: Path, outputs: Iterable[str]) -> bool:
     uri = _read_only_uri(str(path.absolute()))
     with closing(sqlite3.connect(uri, uri=True, timeout=0.2)) as conn:
         for output in outputs:
-            key = path_key(output)
-            if conn.execute(
-                "SELECT 1 FROM transcript_comparisons WHERE original_key=? OR result_key=? LIMIT 1",
-                (key, key),
-            ).fetchone():
+            if _comparison_rows(conn, path_key(output)):
                 return True
     return False
 

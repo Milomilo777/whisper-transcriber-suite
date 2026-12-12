@@ -7,6 +7,19 @@ from core import history
 from core.server.jobs import JobManager, STATUS_FINISHED
 
 
+def test_eviction_checks_both_windows_comparison_key_formats(tmp_path, monkeypatch):
+    path = tmp_path / "history.db"
+    original, result = (str(tmp_path / name) for name in ("old.json", "NEW.json"))
+    with history.HistoryDB(path) as db:
+        monkeypatch.setattr(history.sys, "platform", "win32")
+        db.record_transcript_comparison(original, result)
+        assert history.has_transcript_comparison(path, [result])
+        with db._txn() as conn:
+            conn.execute("UPDATE transcript_comparisons SET result_key=?", (history.path_key(result).lower(),))
+        assert history.has_transcript_comparison(path, [result])
+        assert not history.has_transcript_comparison(path, [str(tmp_path / "other.json")])
+
+
 def test_evicting_already_archived_job_does_not_parse_unrelated_history(tmp_path, monkeypatch):
     def transcribe(task, *_):
         path = Path(task.file_path).with_suffix(".txt")
