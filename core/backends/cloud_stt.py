@@ -335,7 +335,7 @@ def parse_transcript_to_segments(text: str) -> list[dict[str, Any]]:
     model occasionally wraps a long utterance). When NO line matches the
     expected shape but there IS text, the whole thing is returned as a
     single ``start=0`` segment so the user still gets output instead of
-    an empty file.
+    an empty file. Empty cues and Markdown fences carry no speech.
     """
     segments: list[dict[str, Any]] = []
     stripped = text.strip()
@@ -368,6 +368,8 @@ def parse_transcript_to_segments(text: str) -> list[dict[str, Any]]:
                     segments[-1]["text"] = (
                         segments[-1]["text"] + " " + line
                     ).strip()
+                else:
+                    segments.append({"start": 0.0, "end": 0.0, "text": line})
                 continue
             segments.append({
                 "start": float(start),
@@ -380,8 +382,6 @@ def parse_transcript_to_segments(text: str) -> list[dict[str, Any]]:
         else:
             # First line had no timestamp — start a zero-based segment.
             segments.append({"start": 0.0, "end": 0.0, "text": line})
-    if not segments:
-        return [{"start": 0.0, "end": 0.0, "text": stripped}]
     return segments
 
 
