@@ -2009,6 +2009,11 @@ def update_config(fn: Callable[[dict[str, Any]], None]) -> dict[str, Any]:
                 fn(data)
             finally:
                 _FILE_LOCK_STATE.in_fn = False
+            # A partial writer can run during migration, before load_config
+            # has translated the old choice. Keep any explicit new mode.
+            if "auto_update_yt_dlp" in data:
+                data.setdefault("yt_dlp_update_mode",
+                                "auto" if data["auto_update_yt_dlp"] is True else "ask")
             for key in _NON_PERSISTED_KEYS - _DISK_ONLY_KEYS:
                 data.pop(key, None)
             _write_disk_dict(path, data)
