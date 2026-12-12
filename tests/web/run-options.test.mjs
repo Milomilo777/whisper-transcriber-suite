@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { demo, recording } from './demo.mjs';
+
+test('Transcribe binds the language and model before reading audio', async () => {
+  const page = await demo();
+  const file = recording('interview.wav', 10, 0.25);
+  const bytes = await file.arrayBuffer();
+  const read = Promise.withResolvers();
+  file.arrayBuffer = () => read.promise;
+  await page.choose(file)();
+  const language = page.field('language');
+  assert.equal(language.value, 'english');
+  const running = page.field('run').click();
+  if (!page.large.disabled) {
+    page.small.checked = false;
+    page.large.checked = true;
+    page.large.emit('change');
+  }
+  if (!language.disabled) {
+    language.value = 'french';
+    language.emit('change');
+  }
+  read.resolve(bytes);
+  await running;
+  const command = page.workers[0].command;
+  assert.deepEqual([command.model, command.language], ['small', 'english']);
+});

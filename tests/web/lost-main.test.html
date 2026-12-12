@@ -1,0 +1,38 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Downloads when the main script fails</title>
+<!-- Serve the repository root locally, then open this file through that server. -->
+<pre id="result">Waiting for the homepage</pre>
+<script type="module">
+const result = document.querySelector('#result');
+try {
+  const root = new URL('../../site/', location.href);
+  const html = await (await fetch(new URL('index.html', root))).text();
+  const withoutMain = html.replace(/<script src="js\/main\.js[^"]*"[^>]*><\/script>/, '');
+  if (withoutMain === html) throw new Error('Could not isolate the deferred script');
+  const frame = document.createElement('iframe');
+  frame.width = 1100;
+  frame.height = 720;
+  const loaded = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
+  frame.srcdoc = withoutMain.replace('<head>', '<head><base href="' + root.href + '">');
+  document.body.append(frame);
+  await loaded;
+  const doc = frame.contentDocument;
+  if (!doc.documentElement.classList.contains('js'))
+    throw new Error('Expected the pre-paint initializer to have run');
+  const cards = [...doc.querySelectorAll('#download [data-os]')];
+  if (cards.length !== 4) throw new Error('Missing platform cards');
+  if (![...doc.styleSheets].some(sheet => sheet.href?.includes('/styles.css') && sheet.cssRules.length))
+    throw new Error('Expected the actual homepage styles');
+  for (const card of cards) {
+    card.scrollIntoView({ block: 'center' });
+    await new Promise(resolve => setTimeout(resolve, 1600));
+    if (Number(frame.contentWindow.getComputedStyle(card).opacity) === 0)
+      throw new Error('Invisible download for ' + card.dataset.os);
+  }
+  result.textContent = 'PASS';
+} catch (error) {
+  result.textContent = 'FAIL ' + error.message;
+  throw error;
+}
+</script>
