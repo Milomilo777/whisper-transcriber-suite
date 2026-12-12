@@ -576,7 +576,7 @@ def _caption_stage_parent(folder: str, *, windows: bool | None = None) -> str:
     return "\\\\?\\" + folder
 
 
-def _unchanged_subtitle(path: str, owned: os.stat_result) -> bool:
+def _unchanged_file(path: str, owned: os.stat_result) -> bool:
     now = os.stat(path, follow_symlinks=False)
     return (os.path.samestat(owned, now) and owned.st_size == now.st_size
             and owned.st_mtime_ns == now.st_mtime_ns)
@@ -2792,7 +2792,7 @@ class DownloadService:
             if owned is None:
                 continue
             try:
-                if _unchanged_subtitle(path, owned):
+                if _unchanged_file(path, owned):
                     from core.convert import _retire_unchanged
                     _retire_unchanged(path, owned)
             except OSError as error:
@@ -2834,7 +2834,7 @@ class DownloadService:
                     # Repeating the caption phase on resume need not duplicate
                     # an identical, unchanged track from this same task.
                     previous = task.subtitle_files.get(target)
-                    if previous is not None and os.path.isfile(target) and _unchanged_subtitle(target, previous):
+                    if previous is not None and os.path.isfile(target) and _unchanged_file(target, previous):
                         import filecmp
                         if filecmp.cmp(path, target, shallow=False):
                             published.append(target)
@@ -3469,10 +3469,10 @@ class DownloadService:
                 del remaining[path]
                 target = os.path.splitext(after.final)[0] + "." + path[len(prefix):]
                 try:
-                    if not _unchanged_subtitle(path, snapshot):
+                    if not _unchanged_file(path, snapshot):
                         continue
                     moved = _install_new_output(path, target, ownership=files)
-                    if not moved and _unchanged_subtitle(path, snapshot):
+                    if not moved and _unchanged_file(path, snapshot):
                         _retire_unchanged(path, snapshot)
                     files.pop(path, None)
                 except OSError as error:
@@ -3491,6 +3491,13 @@ class DownloadService:
             except AttributeError:
                 pass
         command = download_guard.with_keep_source(command)
+        # A name claim cannot prove that a source survived a pause unchanged.
+        snapshots = getattr(task, "source_snapshots", {})
+        for source in getattr(task, "pending_sources", ()):
+            if os.path.lexists(source) and (
+                source not in snapshots or not _unchanged_file(source, snapshots[source])
+            ):
+                raise DownloadRefused(_taken_message(source))
         audio = download_guard.command_audio_format(command) is not None
         items = self._plan_pass(task, command, generation)
         if _stop_requested(task, generation):
@@ -3666,6 +3673,7 @@ class DownloadService:
                         download_guard.norm(p): stamp for p in [*created, *resumed_paths]
                         if (stamp := _media_stamp(p)) is not None
                     }
+                task.source_snapshots = {}
                 created.clear()
                 _forget_claims(task, release_names=False)
                 try:
@@ -3674,6 +3682,12 @@ class DownloadService:
                 except AttributeError:
                     pass
             else:
+                task.source_snapshots = {}
+                for source in task.pending_sources:
+                    try:
+                        task.source_snapshots[source] = os.stat(source, follow_symlinks=False)
+                    except OSError:
+                        logger.debug("Cannot verify paused source %s", source, exc_info=True)
                 _note_claim_files(task, [*created, *task.pending_sources])
         if refused is not None:
             raise DownloadRefused(_taken_message(refused))
@@ -4071,6 +4085,9 @@ class DownloadService:
                 continue
             if download_guard.is_own(source, created) and os.path.isfile(source):
                 try:
+                    snapshot = getattr(task, "source_snapshots", {}).get(source)
+                    if snapshot is None or not _unchanged_file(source, snapshot):
+                        continue
                     os.unlink(source)
                     removed.append(source)
                 except OSError as e:
@@ -4080,6 +4097,7 @@ class DownloadService:
         try:
             task.partial_paths = []
             task.pending_sources = []
+            task.source_snapshots = {}
             task.created_paths = []
         except AttributeError:
             pass

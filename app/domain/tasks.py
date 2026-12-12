@@ -109,6 +109,7 @@ class VideoDownloadTask:
         # deleted. ``pending_sources`` are the downloaded audio sources not converted yet.
         self.created_paths: list[str] = []
         self.pending_sources: list[str] = []
+        self.source_snapshots: dict[str, os.stat_result] = {}
         # Names (without extension) this job claimed for its output, kept across a pause and
         # recorded in the claims file so the same download resumes its partial after a restart.
         self.claimed_stems: list[str] = []

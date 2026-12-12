@@ -3,13 +3,16 @@ from queue import Queue
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import pytest
+
 from app.app import App
 from app.services import download_service as ds
 from core.download_guard import PlannedItem
 from tests.core.test_downloads_keep_user_files import _task
 
 
-def test_cancel_keeps_a_restored_source_after_pause(tmp_path, monkeypatch):
+@pytest.mark.parametrize("replace", [True, False])
+def test_cancel_keeps_a_restored_source_after_pause(tmp_path, monkeypatch, replace):
     task = _task(tmp_path)
     task.status = "running"
     app = SimpleNamespace(download_events=Queue(), entry_file=__file__,
@@ -40,7 +43,11 @@ def test_cancel_keeps_a_restored_source_after_pause(tmp_path, monkeypatch):
 
     restored = tmp_path / "archive.webm"
     restored.write_bytes(b"only copy of a different recording")
-    restored.replace(source)
+    if replace:
+        restored.replace(source)
     App.cancel_download(app, task)
     assert task.status == "cancelled"
-    assert source.read_bytes() == b"only copy of a different recording"
+    if replace:
+        assert source.read_bytes() == b"only copy of a different recording"
+    else:
+        assert not source.exists()
