@@ -2511,14 +2511,24 @@ class DownloadService:
                 episode, chosen.get("mode", "video-best")
             )
         mode = chosen.get("mode", "")
-        extract_audio = mode == smtv_mod.AUDIO_FROM_VIDEO
+        output = str(info.get("output") or "").lower()
+        from_video = mode == smtv_mod.AUDIO_FROM_VIDEO
+        extract_audio = from_video or (
+            mode == "audio" and output in _SMTV_AUDIO_OUTPUTS and output != "mp3"
+        )
+        convert_video = mode.startswith("video") and output in ("mkv", "webm")
         audio_args: list[str] = []
+        if (extract_audio or convert_video) and not _smtv_ffmpeg_available():
+            raise RuntimeError("ffmpeg is needed for the selected output format")
         if extract_audio:
-            if not _smtv_ffmpeg_available():
-                # Checked before the video download, not after it.
-                raise RuntimeError("ffmpeg is needed to take the audio out of the video")
-            audio_ext, audio_args = _smtv_audio_output(info.get("output"))
-            target_path = os.path.join(task.folder, _smtv_audio_stem(basename) + audio_ext)
+            audio_ext, audio_args = _smtv_audio_output(output)
+            if not from_video and "copy" in audio_args:
+                # The direct audio source is MP3. AAC containers need an encode.
+                audio_args = ["-c:a", "aac", "-b:a", "128k", *audio_args[audio_args.index("-f"):]]
+            stem = _smtv_audio_stem(basename) if from_video else os.path.splitext(basename)[0]
+            target_path = os.path.join(task.folder, stem + audio_ext)
+        elif convert_video:
+            target_path = os.path.join(task.folder, os.path.splitext(basename)[0] + "." + output)
         else:
             target_path = os.path.join(task.folder, basename)
 
@@ -2560,9 +2570,26 @@ class DownloadService:
                 if extract_audio:
                     finished_part = os.path.join(stage, os.path.basename(target_path) + tag + ".part")
                     app.download_events.put(
-                        ("log", task, f"--- Taking the audio out of the video: {os.path.basename(target_path)} ---")
+                        ("log", task, f"--- Preparing audio: {os.path.basename(target_path)} ---")
                     )
                     self._extract_smtv_audio(task, part_path, finished_part, audio_args, _superseded)
+                elif convert_video:
+                    finished_part = os.path.join(stage, "converted.part")
+                    codec = (["-c", "copy", "-f", "matroska"] if output == "mkv" else
+                             ["-c:v", "libvpx-vp9", "-row-mt", "1", "-cpu-used", "4",
+                              "-c:a", "libopus", "-f", "webm"])
+                    timeout = burn_subs.burn_timeout(burn_subs.probe_duration(part_path))
+                    if _superseded() or task.cancelled:
+                        raise burn_subs.BurnCancelled("Video conversion cancelled")
+                    burn_subs._run_ffmpeg(
+                        [_smtv_ffmpeg(), "-hide_banner", "-nostdin", "-y", "-loglevel", "error",
+                         "-i", part_path, "-map", "0:v:0", "-map", "0:a?", *codec, finished_part],
+                        timeout=timeout, cancel_check=lambda: bool(task.cancelled) or _superseded(),
+                        on_process=lambda proc: _register_media_process(task, proc, run_generation),
+                        **new_session_kwargs(),
+                    )
+                if not _is_nonempty_file(finished_part):
+                    raise RuntimeError("The selected output file is empty")
             except burn_subs.BurnCancelled:
                 if not _superseded():
                     self._post_terminal("done", task, "cancelled", run_generation)
@@ -2723,12 +2750,13 @@ class DownloadService:
         app.download_events.put(("log", task, (
             f"--- The download from the site's own server failed ({official_error}); "
             f"trying the same video on YouTube: {yt_url} ---")))
-        # yt-dlp's best audio (as mp3) or best video+audio (as mp4); no time range, as the
-        # site path has none.
+        output = str(info.get("output") or "").lower()
+        if output not in (_SMTV_AUDIO_OUTPUTS if audio else ("mp4", "mkv", "webm")):
+            output = "mp3" if audio else "mp4"
         fallback = VideoDownloadTask(
             folder=task.folder, url=yt_url, format_label="",
             format_info={"mode": "Audio" if audio else "Audio and video",
-                         "output": "mp3" if audio else "mp4"},
+                         "output": output},
         )
         self.maybe_update_yt_dlp(task)
         yt_dlp_update.begin_download(run_key)
@@ -2776,6 +2804,11 @@ class DownloadService:
                 "error", task, f"{official_error}; the YouTube copy failed too: {reason}",
                 run_generation,
             )
+        elif os.path.splitext(saved_path)[1].lower() != "." + output:
+            # A combined fallback stream can bypass the requested merge.
+            # Keep the file and report exactly what could not be delivered.
+            self._post_terminal("error", task, f"Could not save the requested {output} format.",
+                                run_generation, output_paths=[saved_path])
         else:
             if isinstance(episode, smtv_mod.SmtvEpisode):
                 self._write_smtv_transcript(task, episode, os.path.basename(saved_path))

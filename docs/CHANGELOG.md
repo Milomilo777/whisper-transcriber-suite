@@ -117,6 +117,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Finishing or resuming a transcription no longer erases newer progress saved by another worker on the same recording.
 - Successful runs now remove their own saved progress on drives that do not provide file IDs.
 - A switch from GPU to CPU now shows a warning even when the first CPU attempt fails before reporting progress.
+- Honor the selected audio or video format for direct downloads and their alternate source.
 - Trim downloaded captions to the selected clip and start their timeline at zero.
 - Keep completed downloads in History even when the app closes before the next queue update.
 - Report failed caption formats and list every successful export in History.
