@@ -1493,6 +1493,9 @@ def _confirm_restart(app: Any) -> None:
         app.vc_status_var.set(_("{error} The finished pieces are kept.", error=e))
         return
     except OSError as e:
+        # Reload or removal may have changed the job behind the visible
+        # buttons. Require a fresh plan before accepting another decision.
+        _confirm_cancelled(app)
         app.vc_status_var.set(_("Not started: {error}", error=e))
         return
     plan.resume_done = 0
