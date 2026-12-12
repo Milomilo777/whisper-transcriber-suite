@@ -851,6 +851,9 @@ class NvidiaAsrBackend(Backend):
                 raise RuntimeError(self._error or "NVIDIA Parakeet backend not ready")
         if self._pipe is None and self._runner is None:
             raise RuntimeError(self._error or "NVIDIA Parakeet model not loaded")
+        # The worker reuses this pipeline. A failed timing call on one file
+        # may reflect its memory needs, so probe support again on the next.
+        self._supports_word_ts = None
         from types import SimpleNamespace
         from .. import gpu_temperature
 

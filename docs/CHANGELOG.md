@@ -61,6 +61,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - View, export and burn actions no longer substitute an older transcript when a rerun lacks the requested file.
 - Transcribing a short clip no longer hides saved progress for the full recording after a restart.
 - A stopped transcription can no longer show another window's short clip as the finished recording.
+- Try NVIDIA word timing again on the next file after a temporary failure.
 - Release the previous Whisper model before retrying an early GPU memory failure.
 - Keep the selected Apple silicon model when another window changes settings during a retry.
 - Keep web jobs on the general model when cached Persian weights are empty.
