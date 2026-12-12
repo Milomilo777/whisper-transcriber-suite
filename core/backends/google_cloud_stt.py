@@ -1735,7 +1735,7 @@ class GoogleCloudSttBackend(Backend):
             # understate what was billed. (A cancel that worked, or an op that
             # failed, did not bill the file and stays at 0.)
             if _operation_completed(operation):
-                self._last_billable_seconds = _seconds_for(audio_path, duration)
+                self._last_billable_seconds = _seconds_for(source.path, duration)
             else:
                 self._last_billable_seconds = 0.0
             self._last_was_cancelled = True
@@ -1746,7 +1746,7 @@ class GoogleCloudSttBackend(Backend):
         # empty response that fails to parse does not discard real usage
         # from the local counter (same fail-safe as _run_standard, which
         # records each chunk before parsing its results).
-        self._last_billable_seconds = _seconds_for(audio_path, duration)
+        self._last_billable_seconds = _seconds_for(source.path, duration)
         self._last_was_cancelled = False
         segments = self._parse_batch_response(
             response, gcs_uri, want_words, language_code=language_code
