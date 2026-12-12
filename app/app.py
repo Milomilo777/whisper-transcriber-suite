@@ -110,7 +110,7 @@ from core.paths import bin_dir as _resource_bin_dir
 from core.paths import bundled_binary as _bundled_binary
 from core.paths import same_file as _same_file
 from app.domain.speed_text import speed_cell_text, task_summary_text
-from core.watcher import FolderWatcher
+from core.watcher import FolderWatcher, is_media_file
 
 if TYPE_CHECKING:
     from app.widgets.offline_status import NetworkLogWindow
@@ -8886,6 +8886,9 @@ class App(tk.Tk):
             if verdict == "empty":
                 self.log(f"Watched: skipped {base} — the file stayed empty.")
                 return
+            # An empty .ts file was provisionally accepted at creation.
+            if not is_media_file(path):
+                return
             # Don't re-enqueue a file that is already waiting or running;
             # a finished/cancelled/error row does not block a new copy.
             if self._active_dup_in_queue(path):
@@ -8911,6 +8914,8 @@ class App(tk.Tk):
                     # Written to again while the model loaded: wait until it
                     # settles once more.
                     self._enqueue_watched_file(path)
+                    return
+                if not is_media_file(path):
                     return
                 task = TranscriptionTask(path)
                 # A watched file uses one language and the whole recording.

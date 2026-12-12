@@ -26,6 +26,7 @@ def test_empty_ts_at_creation_is_checked_when_stable(tmp_path, monkeypatch, payl
         path.write_bytes(payload)
         assert watcher.is_media_file(str(path)) is media
         timer.run_all()
+        assert len(ready) == int(media)
         for callback in ready:
             callback()
         assert [task.file_path for task in app.queue] == ([str(path)] if media else [])
