@@ -147,11 +147,11 @@ class PresetsDialog(tk.Toplevel):
     def _save(self) -> None:
         try:
             name = valid_name(self.name_var.get())
-            exists = name in self.store.load()
-            if exists and not messagebox.askyesno(_("Replace preset?"),
+            previous = self.store.load().get(name)
+            if previous is not None and not messagebox.askyesno(_("Replace preset?"),
                     _("Replace this preset with the current transcription settings?"), parent=self, default="no"):
                 return
-            self.store.save(name, current_settings(self.app), replace=exists)
+            self.store.save(name, current_settings(self.app), replace=previous is not None, expected=previous)
             self.name_var.set(name)
             self._refresh()
             self._show_details()
@@ -171,11 +171,12 @@ class PresetsDialog(tk.Toplevel):
     def _delete(self) -> None:
         try:
             name = self.name_var.get()
-            if name not in self.store.load():
+            previous = self.store.load().get(name)
+            if previous is None:
                 raise ValueError(_("Choose a saved preset first."))
             if not messagebox.askyesno(_("Delete preset?"), _("Delete this saved preset?"), parent=self, default="no"):
                 return
-            self.store.delete(name)
+            self.store.delete(name, expected=previous)
             self.name_var.set("")
             self._refresh()
             self.details_var.set(_("Preset deleted. Current transcription settings are unchanged."))

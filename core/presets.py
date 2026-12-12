@@ -109,21 +109,28 @@ class PresetStore:
         # Keep the exact line endings counted above, including on Windows.
         _write_text_atomic(self.path, body, "\n")
 
-    def save(self, name: str, settings: Mapping[str, Any], *, replace: bool = False) -> None:
+    def save(
+        self, name: str, settings: Mapping[str, Any], *, replace: bool = False,
+        expected: Mapping[str, Any] | None = None,
+    ) -> None:
         name = valid_name(name)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         # Reuse the config writer's thread/process lock and atomic replacement discipline.
         with _SAVE_LOCK, _config_file_lock(str(self.path)):
             presets = self.load()
+            if expected is not None and presets.get(name) != expected:
+                raise ValueError("This preset changed. Review it before replacing it.")
             if name in presets and not replace:
                 raise ValueError("A preset with this name already exists.")
             presets[name] = capture_settings(settings)
             self._write(presets)
 
-    def delete(self, name: str) -> None:
+    def delete(self, name: str, *, expected: Mapping[str, Any] | None = None) -> None:
         with _SAVE_LOCK, _config_file_lock(str(self.path)):
             presets = self.load()
             if name not in presets:
                 raise ValueError("This preset no longer exists.")
+            if expected is not None and presets[name] != expected:
+                raise ValueError("This preset changed. Review it before deleting it.")
             del presets[name]
             self._write(presets)
