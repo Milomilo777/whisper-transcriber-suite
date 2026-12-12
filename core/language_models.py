@@ -197,11 +197,13 @@ def apply_language_model(cfg: dict[str, Any], row: LanguageModel) -> dict[str, A
         restore_previous(cfg)
         cfg[PREVIOUS_KEY] = remembered
     elif active(cfg) is None:
+        from .config import _persistable_model_path
+
         cfg[PREVIOUS_KEY] = {
             "transcribe_backend": str(cfg.get("transcribe_backend") or ENGINE_WHISPER),
             "whisper_model": str(cfg.get("whisper_model") or DEFAULT_MODEL_SLUG),
             "model": cfg.get("model"),
-            "model_path": str(cfg.get("model_path") or ""),  # a model folder the user picked
+            "model_path": _persistable_model_path(cfg),
             "nvidia_asr_model_id": str(cfg.get("nvidia_asr_model_id") or ""),
         }
     cfg["transcribe_backend"] = row.engine
