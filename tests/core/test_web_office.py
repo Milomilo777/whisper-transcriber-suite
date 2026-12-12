@@ -24,13 +24,17 @@ function el(id) {
       value: "", files: [], checked: false, textContent: "", innerHTML: "",
       classList: {add() {}, remove() {}, toggle() {}},
       querySelectorAll: () => [], querySelector: () => null,
+      appendChild() {},
       addEventListener(name, fn) { events[name] = fn; },
       fire(name) { events[name](); }
     });
   }
   return elements.get(id);
 }
-const document = {getElementById: el, querySelectorAll: () => [], addEventListener() {}};
+const document = {
+  getElementById: el, querySelectorAll: () => [], addEventListener() {},
+  createElement: () => el(Symbol())
+};
 const events = {}, timers = new Map();
 const window = {isSecureContext: true, addEventListener(name, fn) { events[name] = fn; }};
 function setInterval(fn, ms) { timers.set(ms, fn); return ms; }
@@ -101,6 +105,11 @@ def test_matching_sources_have_visible_job_references_from_acceptance_to_control
     const mine = "0123456789abcdef0123456789abcdef";
     const next = "9876543210abcdef0123456789abcdef";
     const visible = id => el(id).innerHTML.replace(/<[^>]+>/g, "");
+    await reply("/api/options", {
+      defaults: {word_timestamps: true}, formats: ["txt"], languages: [""],
+      mixed_language_available: true, diarization_available: true
+    });
+    assert.equal(el("o_word_timestamps").checked, true);
     el("fmts").querySelectorAll = () => [{value: "txt"}];
     el("url").value = "https://example.org/meeting";
     el("start").fire("click");
