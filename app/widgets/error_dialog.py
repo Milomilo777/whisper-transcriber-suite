@@ -13,8 +13,8 @@ from tkinter import ttk
 from app.dpi import px
 from app.i18n import _, plain
 from app.theme import tokens
+from app.widgets.grab import PREVIOUS_GRAB_ATTR as _PREVIOUS_GRAB_ATTR
 
-_PREVIOUS_GRAB_ATTR = "_wts_error_previous_grab"
 logger = logging.getLogger(__name__)
 
 

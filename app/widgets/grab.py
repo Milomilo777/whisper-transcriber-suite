@@ -17,6 +17,7 @@ import tkinter as tk
 #: (minimised main window, no visible desktop).
 _GRAB_TRIES = 50
 _GRAB_POLL_MS = 20
+PREVIOUS_GRAB_ATTR = "_wts_previous_grab"
 
 
 def take_grab_over(owner: tk.Misc, dlg: tk.Toplevel) -> None:
@@ -31,6 +32,9 @@ def take_grab_over(owner: tk.Misc, dlg: tk.Toplevel) -> None:
         previous = owner.grab_current()
     except (tk.TclError, KeyError):
         previous = None
+    # A later error can outlive this child and still needs the original owner.
+    if previous is owner:
+        setattr(dlg, PREVIOUS_GRAB_ATTR, owner)
     pending: str | None = None
 
     def _grab_when_viewable(tries: int = 0) -> None:

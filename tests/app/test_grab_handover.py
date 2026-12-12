@@ -80,6 +80,29 @@ def test_delayed_child_respects_newer_dialog():
     owner.grab_set.assert_called_once_with()
 
 
+def test_progress_closed_under_error_restores_owner(root):
+    from app.widgets.error_dialog import show_error
+    from app.widgets.grab import take_grab_over
+
+    owner = tk.Toplevel(root)
+    try:
+        owner.grab_set()
+        progress = tk.Toplevel(owner)
+        take_grab_over(owner, progress)
+        assert _pump_until(root, lambda: root.grab_current() is progress)
+        show_error(root, "Background error", "A job failed.")
+        error = root.grab_current()
+        assert isinstance(error, tk.Toplevel) and error not in (progress, owner)
+        try:
+            progress.destroy()
+            assert root.grab_current() is error
+        finally:
+            error.destroy()
+        assert root.grab_current() is owner
+    finally:
+        owner.destroy()
+
+
 def _top_level_child(dlg) -> tk.Toplevel:
     tops = [w for w in dlg.winfo_children() if isinstance(w, tk.Toplevel)]
     assert tops, "expected the popup Toplevel to exist"
