@@ -1770,9 +1770,12 @@ def _write_periodic_checkpoint(
             allow_missing=not selected and not _preserves_earlier_run(task),
         )
         task.checkpoint_guard = ("", b"")
-        task.resume_checkpoint_id = resume_id if segments_data and (
-            transcription_completed or backend in ("", "faster_whisper")
-        ) else ""
+        # A source without a file ID is saved with only the run owner.
+        # Never offer a generated receipt that the writer did not persist.
+        resumable = segments_data and (transcription_completed or backend in ("", "faster_whisper"))
+        task.resume_checkpoint_id = (
+            resume_id if resumable and _checkpoint.has_resume_checkpoint(task.file_path, resume_id) else ""
+        )
         task.checkpoint_failures = 0
     except Exception as e:  # noqa: BLE001
         task.checkpoint_failures += 1

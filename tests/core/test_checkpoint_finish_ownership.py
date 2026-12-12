@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 import json
+import os
+from pathlib import Path
 
 import pytest
 
 from core import _checkpoint as cp, transcriber as tr
+from core.task import TranscriptionTask, relocate_task
 from tests.core.test_transcription_endpoint_bounds import (
     Segment, endpoint_case, install_model, output_task,
 )
@@ -97,3 +100,56 @@ def test_legacy_tail_cannot_supersede_progress_published_during_decode(endpoint_
     task = output_task(endpoint_case)
     assert tr.resume_transcription(task) and task.output_paths
     assert cp.load_owned_checkpoint(other.file_path, other.run_id)["segments"][0]["text"] == "another worker"
+
+
+@pytest.mark.parametrize("mode", ["locate", "retry", "ordinary", "server"])
+def test_success_retires_owned_checkpoint_without_file_ids(endpoint_case, monkeypatch, mode):
+    task = output_task(endpoint_case)
+    if mode == "locate":
+        task = relocate_task(TranscriptionTask("missing.wav"), task.file_path)
+        task.output_formats = ["srt"]
+    elif mode == "server":
+        from core.server.jobs import Job, _ServerTask
+        task = _ServerTask(Job("a" * 32, "upload", ["srt"], media_path=task.file_path))
+    elif mode == "retry":
+        task.retry_output_id = "012345abcdef"
+    install_model(monkeypatch, [Segment(0.0, 1.0, "saved speech")])
+    # Only the source volume lacks file IDs. Checkpoint storage is ordinary.
+    fields = list(endpoint_case.audio.stat())
+    fields[1] = 0
+    note = cp.note_source_identity
+    monkeypatch.setattr(cp, "note_source_identity",
+                        lambda path, **kw: note(path, observed=os.stat_result(fields)))
+    path = cp.checkpoint_path(task.file_path)
+
+    def check_saved(*args, **kwargs):
+        assert cp._has_checkpoint_owner(path, task.run_id)
+        assert task.resume_checkpoint_id == ""
+        return 0
+
+    monkeypatch.setattr(tr, "_run_post_pipeline", check_saved)
+    tr.transcribe(task)
+    assert task.output_paths and all(Path(p).is_file() for p in task.output_paths)
+    assert not cp.has_checkpoint(task.file_path)
+
+
+def test_owner_alone_cannot_retire_a_receipted_generation(endpoint_case):
+    first = output_task(endpoint_case)
+    newer = output_task(endpoint_case)
+    newer.run_id = first.run_id
+    _save(newer, "later generation")
+    tr._clear_finished_checkpoint(first)
+    assert cp.has_resume_checkpoint(newer.file_path, newer.resume_checkpoint_id)
+
+
+def test_only_the_writer_can_retire_progress_without_file_ids(endpoint_case):
+    task = output_task(endpoint_case)
+    fields = list(endpoint_case.audio.stat())
+    fields[1] = 0
+    tr._note_run_identity(task, observed=os.stat_result(fields))
+    _save(task, "first")
+    _save(task, "second")
+    tr._clear_finished_checkpoint(output_task(endpoint_case))
+    assert cp.load_checkpoint(task.file_path)["segments"][0]["text"] == "second"
+    tr._clear_finished_checkpoint(task)
+    assert not cp.has_checkpoint(task.file_path)

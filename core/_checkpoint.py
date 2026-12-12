@@ -168,7 +168,7 @@ def _checkpoint_owner(value: Any) -> str:
     return value if isinstance(value, str) and re.fullmatch(r"[0-9a-f]{16}", value) else ""
 
 
-def _has_checkpoint_owner(path: Path, run_id: str) -> bool:
+def _has_checkpoint_owner(path: Path, run_id: str, *, unreceipted_only: bool = False) -> bool:
     if not _checkpoint_owner(run_id):
         return False
     try:
@@ -178,6 +178,8 @@ def _has_checkpoint_owner(path: Path, run_id: str) -> bool:
         return False
     # The receipt stays first for legacy readers. The owner immediately follows.
     # A volume without file IDs (st_ino 0) gets no receipt, so the owner leads.
+    if unreceipted_only:
+        return header.startswith(b'{"owner_run_id": "' + run_id.encode("ascii") + b'"')
     return bool(re.match(
         rb'\{(?:"resume_id": "[0-9a-f]{32}", )?"owner_run_id": "' + run_id.encode("ascii") + rb'"', header,
     ))
@@ -931,7 +933,7 @@ def delete_checkpoint(source_path: str, *, expected_resume_id: str = "", expecte
             with _checkpoint_lock(path):
                 if expected_resume_id and not _has_resume_id(path, expected_resume_id):
                     return
-                if expected_owner and not _has_checkpoint_owner(path, expected_owner):
+                if expected_owner and not _has_checkpoint_owner(path, expected_owner, unreceipted_only=True):
                     return
                 if expected_legacy and not _matches_legacy(source_path, expected_legacy):
                     return

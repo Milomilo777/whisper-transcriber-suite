@@ -34,6 +34,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Parakeet keeps the full text of a passage when a word is missing its start or end time.
 - Repetition cleanup keeps distinct words that differ by a vowel sign or another combining mark.
 - Finishing or resuming a transcription no longer erases newer progress saved by another worker on the same recording.
+- Successful runs now remove their own saved progress on drives that do not provide file IDs.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.
