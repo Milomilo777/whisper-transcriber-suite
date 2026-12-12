@@ -67,3 +67,21 @@ def test_recovery_cannot_retire_a_different_unqueued_clip(tmp_path, monkeypatch)
         assert not deferred
     finally:
         db.close()
+
+
+def test_interrupted_located_clip_keeps_its_settings_without_resuming(tmp_path, monkeypatch):
+    source = tmp_path / "located.wav"
+    source.touch()
+    clip = _clip(source, 10.0)
+    clip.preserve_existing_run = True
+    clip.task_settings = {"word_timestamps": False}
+    monkeypatch.setattr(main.messagebox, "askyesno", lambda *a, **kw: True)
+    with HistoryDB(tmp_path / "history.db") as db:
+        db.insert_transcription(str(source), run_options=task_run_options(clip))
+        db.mark_interrupted()
+        app = SimpleNamespace(history=db, queue=[], log=Mock(), refresh=Mock(),
+                              _when_worker_ready=lambda ready, **kw: ready())
+        main.App._maybe_offer_crash_resume(app)
+        restored, = app.queue
+        assert not restored.resume
+        assert restored.task_settings == clip.task_settings

@@ -9187,7 +9187,11 @@ class App(tk.Tk):
                         selected = r["run_options"]["resume_checkpoint_id"]
                         has_checkpoint = _checkpoint.has_resume_checkpoint(r["file_path"], selected)
                     else:
-                        receipt = "" if clipped(r) else _interrupted_checkpoint(r, task)
+                        # Also restores settings for separate runs, even
+                        # when a clip must start without a checkpoint.
+                        receipt = _interrupted_checkpoint(r, task)
+                        if clipped(r):
+                            receipt = ""
                         selected = receipt or ""
                         has_checkpoint = (has_resumable_checkpoint(r["file_path"])
                                           if receipt is None else bool(receipt))
