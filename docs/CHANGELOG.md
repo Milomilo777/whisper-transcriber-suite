@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
+- Quick start now labels its second action **Save & try English sample** so you know which audio it will transcribe.
 - Preview, apply, and undo subtitle line breaks in the transcript viewer. SRT, WebVTT, and ASS exports
   keep the breaks and preserve timing.
 - Locate a missing source file from a failed task and confirm its name and duration before starting a fresh run. Batch transcription checks that its output folders are writable before it starts.

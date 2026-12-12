@@ -725,7 +725,7 @@ the Persian model while it was only offered on the Transcribe tab, and ADR 0016 
 quality" in the quick start now switches to it (`core.language_models.QUICK_START_BEST`): that pick is the click.
 The window names the model and its download (model plus the one-time engine install); the Whisper pick is saved
 first, so the Transcribe tab's "Switch back" returns to Large v3. A computer with less than 8 GB of memory keeps
-Whisper, and "Finish and try it now" is off for this pick, because the bundled sample is English and the model
+Whisper. The sample button is disabled for the Persian model because the bundled sample is English and the model
 writes Persian only. Other languages keep Whisper in the quick start until their model is measured the same way.
 
 ## 0016 — Web / LAN jobs use an installed language model for their language; one model at a time

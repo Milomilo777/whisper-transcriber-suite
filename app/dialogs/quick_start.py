@@ -323,7 +323,7 @@ class QuickStartDialog(tk.Toplevel):
         self._try_button: ttk.Button | None = None
         if self._on_try_sample is not None:
             self._try_button = ttk.Button(
-                actions, text=_("Finish and try it now"), command=self.finish_and_try_sample,
+                actions, text=_("Save & try English sample"), command=self.finish_and_try_sample,
             )
             self._try_button.pack(side="right", padx=(0, 8))
         ttk.Button(actions, text=_("Skip"), command=self.skip).pack(side="right", padx=(0, 8))
@@ -398,8 +398,7 @@ class QuickStartDialog(tk.Toplevel):
         self._refresh_try_button()
 
     def _refresh_try_button(self) -> None:
-        """"Finish and try it now" transcribes the bundled English sample: off while the pick is a model that
-        writes another language only (the Persian model would turn it into Persian text)."""
+        """Disable the English sample for a model that writes only another language."""
         button = getattr(self, "_try_button", None)
         if button is None:
             return

@@ -9,6 +9,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from app import i18n
 from app.dialogs import quick_start as qs
 from core import hardware as hw
 from core.task import TranscriptionTask
@@ -53,13 +54,44 @@ def _button_texts(widget):
 
 # ------------------------------------------------------------ quick start window
 
+def test_sample_label_describes_the_action_and_finish_stays_primary(monkeypatch):
+    widgets = MagicMock()
+    monkeypatch.setattr(qs, "ttk", widgets)
+    dialog = MagicMock()
+    qs.QuickStartDialog._build(dialog)
+    buttons = {call.kwargs["text"]: call.kwargs for call in widgets.Button.call_args_list}
+    assert buttons["Finish"]["command"] == dialog.finish
+    assert buttons["Finish"]["style"] == "Accent.TButton"
+    sample = buttons["Save & try English sample"]
+    assert sample["command"] == dialog.finish_and_try_sample
+    assert sample.get("style") != "Accent.TButton"
+
+
 def test_the_button_is_offered_only_when_the_app_can_run_the_clip(tk_root, tmp_path):
     without, _ = _open(tk_root, tmp_path)
-    assert "Finish and try it now" not in set(_button_texts(without))
+    assert "Save & try English sample" not in set(_button_texts(without))
     without.skip()
     with_clip, _ = _open(tk_root, tmp_path, on_try_sample=MagicMock())
-    assert "Finish and try it now" in set(_button_texts(with_clip))
+    assert "Save & try English sample" in set(_button_texts(with_clip))
     with_clip.skip()
+
+
+@pytest.mark.parametrize("language", ["de", "fi", "fr", "pl", "pt-PT", i18n.PSEUDO_LOCALE])
+def test_translated_quick_start_actions_fit(tk_root, tmp_path, language):
+    previous = i18n.current_language()
+    try:
+        assert i18n.set_language(language) == language
+        tk_root.deiconify()
+        tk_root.update()
+        dialog, _results = _open(tk_root, tmp_path, on_try_sample=MagicMock())
+        actions = dialog._try_button.master
+        dialog.update_idletasks()
+        for button in actions.winfo_children():
+            assert button.winfo_ismapped()
+            assert button.winfo_width() >= button.winfo_reqwidth(), button.cget("text")
+        dialog.skip()
+    finally:
+        i18n.set_language(previous)
 
 
 def test_finish_and_try_saves_the_choice_first_then_runs_the_clip(tk_root, tmp_path):
@@ -152,6 +184,26 @@ def test_try_sample_stops_when_the_model_gate_says_no(monkeypatch, tmp_path):
     fake._ensure_transcribe_ready.return_value = False
     app_mod.App.try_sample_clip(fake)  # type: ignore[arg-type]
     assert fake.queue == []
+
+
+@pytest.mark.parametrize("agree, downloaded", [(False, False), (True, False), (True, True)])
+def test_try_sample_prompts_for_a_missing_model(monkeypatch, tmp_path, agree, downloaded):
+    from app.app import App
+    from core import sample_clip
+
+    monkeypatch.setattr(sample_clip, "prepare_working_copy", lambda: str(tmp_path / "c.mp3"))
+    fake = _fake_app(
+        app_config={}, _model_bytes_present=lambda: False, model_setup_running=False,
+        _ask_model_download=MagicMock(return_value=agree),
+        ensure_model_with_modal=MagicMock(return_value=downloaded),
+        transcription_service=MagicMock(),
+    )
+    fake._ensure_transcribe_ready = App._ensure_transcribe_ready.__get__(fake)
+    App.try_sample_clip(fake)
+    fake._ask_model_download.assert_called_once()
+    assert fake.ensure_model_with_modal.call_count == int(agree)
+    assert fake.transcription_service.ensure_worker_ready.call_count == int(downloaded)
+    assert len(fake.queue) == int(downloaded)
 
 
 def test_try_sample_reports_a_missing_clip_and_a_copy_failure(monkeypatch):

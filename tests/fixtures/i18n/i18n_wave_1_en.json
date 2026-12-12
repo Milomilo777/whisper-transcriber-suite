@@ -512,7 +512,7 @@
    "Browse…",
    "Transcripts are saved next to the file they come from. The model downloads the first time you transcribe and is kept in X:\\«hub» (Advanced settings > Model folder can move it).",
    "Finish",
-   "Finish and try it now",
+   "Save & try English sample",
    "Skip"
   ],
   "quick_hardware_known": [
@@ -620,7 +620,7 @@
    "Browse…",
    "Transcripts are saved next to the file they come from. The model downloads the first time you transcribe and is kept in X:\\«hub» (Advanced settings > Model folder can move it).",
    "Finish",
-   "Finish and try it now",
+   "Save & try English sample",
    "Skip"
   ],
   "quick_persian": [
@@ -728,7 +728,7 @@
    "Browse…",
    "Transcripts are saved next to the file they come from. The model downloads the first time you transcribe and is kept in X:\\«hub» (Advanced settings > Model folder can move it).",
    "Finish",
-   "Finish and try it now",
+   "Save & try English sample",
    "Skip"
   ],
   "quick_check_failed": [
@@ -836,7 +836,7 @@
    "Browse…",
    "Transcripts are saved next to the file they come from. The model downloads the first time you transcribe and is kept in X:\\«hub» (Advanced settings > Model folder can move it).",
    "Finish",
-   "Finish and try it now",
+   "Save & try English sample",
    "Skip"
   ],
   "quick_calls": [
