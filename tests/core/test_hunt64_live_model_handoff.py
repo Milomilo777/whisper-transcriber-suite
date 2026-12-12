@@ -10,6 +10,40 @@ from app.widgets import live_tab
 from core import hardware, live_model, model_manager
 
 
+def test_picker_matches_resolved_worker_but_not_an_override(tmp_path):
+    from core.config import _apply_runtime_fallbacks
+
+    ui = live_model.live_model_config({"hub_folder": str(tmp_path)}, "tiny")
+    assert ui
+    ui["model_path"] = ""
+    worker = _apply_runtime_fallbacks(dict(ui))
+    assert live_model.main_model_identity(ui) == live_model.main_model_identity(worker)
+    worker["model_path"] = str(tmp_path / "other")
+    assert live_model.main_model_identity(ui) != live_model.main_model_identity(worker)
+
+
+def test_same_live_slug_at_a_different_hub_is_rejected(monkeypatch, tmp_path):
+    first = live_model.live_model_config({"hub_folder": str(tmp_path / "first")}, "tiny")
+    assert first
+    monkeypatch.setenv(live_model.LIVE_MODEL_ENV, "tiny")
+    monkeypatch.setenv(live_model.LIVE_MAIN_ENV, live_model.main_model_identity(first))
+    monkeypatch.setattr(live_model, "is_downloaded", lambda cfg: True)
+    with pytest.raises(RuntimeError, match="settings changed"):
+        live_model.prepare_worker_model({"hub_folder": str(tmp_path / "second")})
+
+
+def test_main_persian_model_rejects_english_and_french():
+    cfg = dict(transcribe_backend="nvidia_asr", live_model="main", whisper_model="tiny",
+               nvidia_asr_model_id="mehdi-hf/nemotron-asr-streaming-farsi")
+    app = SimpleNamespace(app_config=cfg)
+    for lang in ("en", "fr"):
+        with pytest.raises(RuntimeError, match="fa"):
+            live_tab._prepare_live_model(app, lang)
+    assert live_tab._prepare_live_model(app, "fa") is None
+    assert live_model.live_alternative(dict(cfg, transcribe_backend="cloud_stt"),
+                                       "fr", "cuda", "tiny.en") == ("tiny", "tiny")
+
+
 @pytest.mark.parametrize("change", ["weights_moved", "second_window", "unchanged"])
 def test_french_start_cannot_silently_load_english_only(tmp_path, monkeypatch, change):
     from core import transcriber

@@ -101,8 +101,8 @@ class LiveTranscriber:
             env[LIVE_MODEL_ENV] = self.model_slug
         else:
             env.pop(LIVE_MODEL_ENV, None)
-            if self.expected_main:
-                env[LIVE_MAIN_ENV] = self.expected_main
+        if self.expected_main:
+            env[LIVE_MAIN_ENV] = self.expected_main
         kwargs: dict[str, Any] = {
             "cwd": os.path.dirname(os.path.abspath(self.entry_file)),
             "stdin": subprocess.PIPE,

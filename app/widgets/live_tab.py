@@ -158,11 +158,13 @@ def _is_catalog_slug(value: str) -> bool:
 
 def _slug_downloaded(app: Any, slug: str, *, main: bool = False) -> bool:
     try:
-        from core.model_manager import model_downloaded
+        from core.model_manager import model_downloaded, selected_model_downloaded
 
         # Catalog choices always download faster-whisper weights. Only an
         # offer to use the main model inherits the Transcribe engine.
-        config = app.app_config if main else {**app.app_config, "transcribe_backend": "faster_whisper"}
+        if main:
+            return selected_model_downloaded(app.app_config)
+        config = {**app.app_config, "transcribe_backend": "faster_whisper"}
         return model_downloaded(config, slug)
     except Exception:  # noqa: BLE001
         return False
@@ -378,6 +380,9 @@ def _english_only_slug(app: Any, language: str | None, device: str) -> str | Non
     if (language or "").strip().lower() == "en":
         return None
     config = app.app_config
+    if (_lm.resolve_live_slug(config, language, device) is None
+            and config.get("transcribe_backend") in ("nvidia_asr", "whisper_cpp")):
+        return None
     slug = _lm.effective_live_slug(config, language, device)
     if not english_only_mismatch(config, slug, language):
         return None
@@ -1064,7 +1069,7 @@ def _start_session(app: Any, mode: str) -> None:
     worker_log = _live_log(app)
 
     language = _selected_language_code(app)
-    expected_main = main_model_identity(app.app_config)
+    model_snapshot = dict(app.app_config)
     device_index = _selected_device_index(app) if mode == "mic" else None
     work_dir = _live.session_work_dir()
     keep = _keep_recording(app)
@@ -1112,6 +1117,11 @@ def _start_session(app: Any, mode: str) -> None:
         session = None
         try:
             model_slug = _prepare_live_model(app, language)
+            from core.live_model import live_model_config
+            expected = live_model_config(model_snapshot, model_slug) if model_slug else model_snapshot
+            if expected is None:
+                raise RuntimeError("Live model unavailable. Check the download and press Start again.")
+            expected_main = main_model_identity(expected)
             transcriber = LiveTranscriber(
                 app.entry_file, language=language, log=worker_log,
                 model_slug=model_slug, expected_main=expected_main,
@@ -1216,6 +1226,25 @@ class _LiveStartup:
     completion: Callable[[], None] | None = None
 
 
+def _check_main_engine(app: Any, language: str | None) -> None:
+    from core.live_model import require_local_engine
+
+    cfg = app.app_config
+    engine = str(cfg.get("transcribe_backend") or "faster_whisper").strip().lower()
+    require_local_engine(engine)
+    if engine == "nvidia_asr":
+        from core.backends.nvidia_asr import recipe_for
+        model = str(cfg.get("nvidia_asr_model_id") or "").strip()
+        fixed = (recipe_for(model) or {}).get("writes")
+        if fixed:
+            notice = _("{name} writes {language} only, whatever language is picked.",
+                       name=model, language=fixed)
+            if language and language != fixed:
+                raise RuntimeError(notice)
+            if not language:
+                app.post_to_main(lambda: app.log(notice))
+
+
 def _check_main_fallback(
     app: Any, language: str | None, slug: str, error: Exception | None = None
 ) -> None:
@@ -1228,6 +1257,9 @@ def _check_main_fallback(
     """
     from core.model_manager import DEFAULT_MODEL_SLUG, english_only_mismatch
 
+    _check_main_engine(app, language)
+    if app.app_config.get("transcribe_backend") in ("whisper_cpp", "nvidia_asr"):
+        return
     main = str(app.app_config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
     if not english_only_mismatch(app.app_config, main, language):
         return
@@ -1257,18 +1289,17 @@ def _prepare_live_model(app: Any, language: str | None) -> str | None:
     only and the language is not English (then this raises).
     """
     from core import live_model as _lm
-    from core.hardware import detect_device_for
 
-    try:
-        device, _ct = detect_device_for(app.app_config)
-    except Exception:  # noqa: BLE001
-        device = "cpu"
+    device = "cpu"
+    if app.app_config.get("live_model") == _lm.LIVE_AUTO:
+        device = _live_device(app.app_config)
     slug = _lm.resolve_live_slug(app.app_config, language, device)
     # Automatic may have probed a different device during the dialog.
     # Recheck the resolved choice and honor an explicit Keep for this pair.
     if _english_only_slug(app, language, device) is not None:
         raise RuntimeError("Live model settings changed. Check the model and press Start again.")
     if not slug:
+        _check_main_engine(app, language)
         return None
     model_cfg = _lm.live_model_config(app.app_config, slug)
     if model_cfg is None:

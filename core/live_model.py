@@ -43,6 +43,9 @@ def main_model_identity(config: dict[str, Any]) -> str:
         return json.dumps([engine, str(config.get("nvidia_asr_model_id") or "").strip()])
     slug = str(config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
     folder = config.get("hub_folder" if engine == "mlx_whisper" else "model_path")
+    if engine == "faster_whisper" and not str(folder or "").strip():
+        from .config import _apply_runtime_fallbacks
+        folder = _apply_runtime_fallbacks(dict(config))["model_path"]
     return json.dumps([engine, slug, os.path.normcase(str(folder or ""))])
 
 
@@ -58,13 +61,14 @@ def prepare_worker_model(config: dict[str, Any]) -> str | None:
         slug = apply_env_override(config)
         if not slug:
             raise RuntimeError("Live model unavailable. Check the download and press Start again.")
-        return slug
+    else:
+        slug = None
     expected = os.environ.get(LIVE_MAIN_ENV)
     if expected and expected != main_model_identity(config):
         raise RuntimeError("Live model settings changed. Check the model and press Start again.")
     if expected:
         require_local_engine(str(config.get("transcribe_backend") or "faster_whisper").strip().lower())
-    return None
+    return slug
 
 
 def recommended_cpu_slug(language: str | None, cpu_count: int | None = None) -> str:
@@ -122,7 +126,8 @@ def live_alternative(
         pick = recommended_cpu_slug(language)
         return pick, pick
     main = str(config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
-    if is_english_only(config, main) is False:
+    engine = str(config.get("transcribe_backend") or "faster_whisper").strip().lower()
+    if engine in ("faster_whisper", "mlx_whisper") and is_english_only(config, main) is False:
         return LIVE_MAIN, main
     pick = multilingual_counterpart(config, slug)
     return pick, pick
