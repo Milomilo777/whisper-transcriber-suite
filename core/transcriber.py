@@ -4182,13 +4182,15 @@ def transcribe(
         try:
             # audio_path already represents the clip/denoised input. Cap the
             # span on the source timeline so no sample can run past the clip.
+            check_decode_input = audio_input_guard(audio_path, require_stamp=True)
             prior = _apply_language_prior(
                 task, base_model, audio_path, _meter_end - _clip_start_s,
                 runtime_cfg, transcribe_kwargs, log_cb, backend_name=backend_name,
             )
+            if prior is not None:
+                check_decode_input()
             # faster-whisper runs the VAD inside transcribe(), before it
             # returns the lazy iterator, so the window scope covers it.
-            check_decode_input = audio_input_guard(audio_path, require_stamp=True)
             with _vad_window.windowed_vad(_vad_window_seconds()):
                 segments, info = runner.transcribe(audio_path, **transcribe_kwargs)
         except BaseException as exc:
