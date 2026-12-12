@@ -746,9 +746,10 @@ def find_kept_references(engine: str, text: str, voice: "dict[str, object]", spe
                          ) -> "tuple[list[str], bool] | None":
     """The reference clips a clone job for this exact *text*, voice
     settings (*voice* without its ``references``) and *speed* kept in its
-    folder, and whether that job is finished; None when there is no such
-    job. Hashes only the few clips of each job folder that kept some."""
+    folder, and whether that job is finished. Only offer an unambiguous
+    match. When several voices fit, the user needs to select the clips."""
     base = Path(root if root is not None else tts_plan.output_root())
+    match = None
     for refs_dir in sorted(base.glob(f"job-*/{REFERENCES_DIR}")):
         folder = refs_dir.parent
         # A folder that kept clips but finished no piece yet (cancelled or
@@ -767,8 +768,10 @@ def find_kept_references(engine: str, text: str, voice: "dict[str, object]", spe
         except OSError:
             continue
         if clips and folder.name == f"job-{job_key(engine, text, identity, speed)[:16]}":
-            return [str(p) for _n, p in clips], finished
-    return None
+            if match is not None:
+                return None
+            match = [str(p) for _n, p in clips], finished
+    return match
 
 
 # ------------------------------------------------------------------ running

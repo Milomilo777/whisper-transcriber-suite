@@ -36,5 +36,7 @@ def test_no_implicit_voice_choice_when_two_jobs_match(tmp_path, monkeypatch):
     app.vc_lang_value_var.get.return_value = ""
     monkeypatch.setattr(tab, "_sync_generate_state", lambda owner: None)
     monkeypatch.setattr(tab, "show_error", Mock())
-    tab._offer_kept_clips(app, text, 1.0)
+    assert not tab._offer_kept_clips(app, text, 1.0)
+    app.vc_consent_var.set.assert_not_called()
     assert not app.vc_samples, "Neither saved speaker was selected by the user"
+    assert tts_job.find_kept_references("omnivoice", text, settings, 1.0) is None
