@@ -1710,7 +1710,8 @@ class JobManager:
         except _ToolError as exc:
             raise ValueError(str(exc)) from exc
         for index, (_fmt, path) in enumerate(job.outputs):
-            target = source.parent / f"{source.stem[:80]}.{job.job_id}.{index}{Path(path).suffix}"
+            suffix = f".{job.job_id}.{index}{Path(path).suffix}"
+            target = source.parent / _fit_filename(source.stem[:80], suffix)
             # Publish only after the copy is complete and synced.
             with open(path, "rb") as src, confined_open(source.parent, Path(job.local_root), target.name, "xb") as dest:
                 shutil.copyfileobj(src, dest)
@@ -2177,6 +2178,14 @@ def redact_url(url: str) -> str:
     return f"{split.scheme}://{host}{f':{port}' if port else ''}/..."
 
 
+def _fit_filename(stem: str, suffix: str, limit: int = 255) -> str:
+    """Keep the complete suffix within a UTF-8 component budget."""
+    room = limit - len(suffix.encode("utf-8"))
+    if room < 1:
+        raise ValueError("filename suffix is too long")
+    return stem.encode("utf-8")[:room].decode("utf-8", "ignore") + suffix
+
+
 def _safe_filename(name: str) -> str:
     """Reduce an uploaded filename to a safe basename.
 
@@ -2213,7 +2222,8 @@ def _safe_filename(name: str) -> str:
     if len(ext) > _MAX_UPLOAD_EXT or " " in ext:
         # Not a real extension ("notes.from the meeting"): keep it whole.
         stem, ext = cleaned, ""
-    cleaned = (stem[:_MAX_UPLOAD_STEM] + ext).rstrip(" .")
+    # Leave room for the device-name prefix and generated output suffixes.
+    cleaned = _fit_filename(stem[:_MAX_UPLOAD_STEM], ext, 200).rstrip(" .")
     if not cleaned:
         return f"upload-{uuid.uuid4().hex[:8]}.bin"
     # Reserved-name guard: if the part before the FIRST dot is a reserved
