@@ -774,7 +774,7 @@
     "Missing URL": "Немає URL-адреси",
     "Missing audio format": "Немає аудіоформату",
     "Missing folder": "Немає папки",
-    "Missing output": "Немає результату",
+    "Missing output": "Не вибрано вихідний формат",
     "Missing video format": "Немає відеоформату",
     "Mixed-language audio (experimental)": "Аудіо зі змішаними мовами (експериментально)",
     "Mixed-language audio applies to files added on the Transcribe tab; {name} uses one language.": "Режим «Аудіо зі змішаними мовами» діє для файлів, доданих на вкладці «Транскрипція». Для {name} використовується одна мова.",

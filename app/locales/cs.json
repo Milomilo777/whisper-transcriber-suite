@@ -774,7 +774,7 @@
     "Missing URL": "Chybí URL",
     "Missing audio format": "Chybí zvukový formát",
     "Missing folder": "Chybí složka",
-    "Missing output": "Chybí výstup",
+    "Missing output": "Není vybrán výstupní formát",
     "Missing video format": "Chybí formát videa",
     "Mixed-language audio (experimental)": "Vícejazyčný zvuk (experimentální)",
     "Mixed-language audio applies to files added on the Transcribe tab; {name} uses one language.": "Vícejazyčný zvuk se vztahuje na soubory přidané na kartě Přepis; {name} používá jeden jazyk.",

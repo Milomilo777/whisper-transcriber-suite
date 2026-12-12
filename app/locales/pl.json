@@ -774,7 +774,7 @@
     "Missing URL": "Brak URL",
     "Missing audio format": "Brak formatu audio",
     "Missing folder": "Brak folderu",
-    "Missing output": "Brak wyniku",
+    "Missing output": "Nie wybrano formatu wyjściowego",
     "Missing video format": "Brak formatu wideo",
     "Mixed-language audio (experimental)": "Dźwięk wielojęzyczny (funkcja eksperymentalna)",
     "Mixed-language audio applies to files added on the Transcribe tab; {name} uses one language.": "Dźwięk wielojęzyczny dotyczy plików dodanych na karcie Transkrybuj; {name} używa jednego języka.",

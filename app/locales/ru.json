@@ -774,7 +774,7 @@
     "Missing URL": "Нет URL",
     "Missing audio format": "Нет аудиоформата",
     "Missing folder": "Нет папки",
-    "Missing output": "Нет результата",
+    "Missing output": "Не выбран выходной формат",
     "Missing video format": "Нет видеоформата",
     "Mixed-language audio (experimental)": "Два языка в записи (экспериментально)",
     "Mixed-language audio applies to files added on the Transcribe tab; {name} uses one language.": "Режим «Два языка в записи» действует для файлов, добавленных на вкладке «Транскрипция». Для «{name}» используется один язык.",
