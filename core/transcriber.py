@@ -1596,8 +1596,8 @@ def _protect_existing_checkpoint(
 ) -> None:
     """Keep an earlier run's checkpoint aside before a fresh whole-file run.
 
-    A fresh run overwrites the checkpoint with its first write and deletes it
-    on success (also with zero segments). A new job added for a path whose
+    A fresh run may supersede the checkpoint it saw at startup, never a
+    newer one. A new job added for a path whose
     media was replaced meanwhile never passes ``resume_transcription``'s
     check, so this runs at the start of every fresh route. Only the media
     identity is judged: a checkpoint that is unreadable or not verified to
@@ -1607,6 +1607,7 @@ def _protect_existing_checkpoint(
     the checkpoint and are skipped. A failure to keep it aside propagates and
     stops the task.
     """
+    task.checkpoint_guard = ("", b"")
     if _clip_timestamps_arg(task) is not None or getattr(task, "retry_output_id", ""):
         return
     if not _checkpoint.has_checkpoint(task.file_path):
@@ -1621,6 +1622,7 @@ def _protect_existing_checkpoint(
     else:
         reason = _checkpoint.media_identity_problem(data) or _checkpoint_track_problem(task, data)
         if not reason:
+            task.checkpoint_guard = _checkpoint.checkpoint_guard(data)
             return
     kept = _keep_checkpoint_aside(task, reason, log_cb)
     log(
@@ -1634,14 +1636,17 @@ def _preserves_earlier_run(task: TranscriptionTask) -> bool:
     return bool(getattr(task, "preserve_existing_run", False) or getattr(task, "retry_output_id", ""))
 
 
-def _clear_finished_checkpoint(task: TranscriptionTask) -> None:
-    if _preserves_earlier_run(task):
-        if receipt := getattr(task, "resume_checkpoint_id", ""):
-            _checkpoint.delete_checkpoint(task.file_path, expected_resume_id=receipt)
-        elif owner := getattr(task, "run_id", ""):
-            _checkpoint.delete_checkpoint(task.file_path, expected_owner=owner)
-    else:
-        _checkpoint.delete_checkpoint(task.file_path)
+def _clear_finished_checkpoint(task: TranscriptionTask, *, resumed: bool = False) -> None:
+    """Retire only what this run saved or explicitly consumed on resume."""
+    receipt = getattr(task, "resume_checkpoint_id", "")
+    legacy = b""
+    if resumed and not receipt:
+        receipt, legacy = getattr(task, "checkpoint_guard", None) or ("", b"")
+        receipt = receipt or getattr(task, "resume_from_checkpoint", "")
+    if receipt or legacy:
+        _checkpoint.delete_checkpoint(task.file_path, expected_resume_id=receipt, expected_legacy=legacy)
+    elif owner := getattr(task, "run_id", ""):
+        _checkpoint.delete_checkpoint(task.file_path, expected_owner=owner)
 
 
 def _checkpoint_track_problem(task: TranscriptionTask, data: dict[str, Any]) -> str:
@@ -1735,6 +1740,9 @@ def _write_periodic_checkpoint(
 
         resume_id = uuid.uuid4().hex
         selected = getattr(task, "resume_from_checkpoint", "")
+        guard = getattr(task, "checkpoint_guard", None)
+        previous, legacy = guard or ("", b"")
+        receipt = getattr(task, "resume_checkpoint_id", "") or selected or previous
         _checkpoint.write_checkpoint(
             task.file_path,
             backend=backend,
@@ -1755,10 +1763,13 @@ def _write_periodic_checkpoint(
             repair_identity=getattr(task, "repair_identity", None),
             resume_id=resume_id,
             owner_run_id=getattr(task, "run_id", ""),
-            protect_foreign=_preserves_earlier_run(task),
+            protect_foreign=guard is not None or _preserves_earlier_run(task),
             requested_language=getattr(task, "language", None) or "",
-            expected_resume_id=(getattr(task, "resume_checkpoint_id", "") or selected) if selected else "",
+            expected_resume_id=receipt,
+            expected_legacy=legacy if not receipt else b"",
+            allow_missing=not selected and not _preserves_earlier_run(task),
         )
+        task.checkpoint_guard = ("", b"")
         task.resume_checkpoint_id = resume_id if segments_data and (
             transcription_completed or backend in ("", "faster_whisper")
         ) else ""
@@ -4849,13 +4860,7 @@ def _write_resumed_outputs(
         f"{', '.join(os.path.basename(p) for p in written)}",
         log_cb,
     )
-    selected = getattr(task, "resume_from_checkpoint", "")
-    if selected:
-        _checkpoint.delete_checkpoint(
-            task.file_path, expected_resume_id=getattr(task, "resume_checkpoint_id", "") or selected,
-        )
-    else:
-        _checkpoint.delete_checkpoint(task.file_path)
+    _clear_finished_checkpoint(task, resumed=True)
     if progress_cb:
         progress_cb(100)
 
@@ -4989,6 +4994,7 @@ def resume_transcription(
                 log("Resume: no checkpoint on disk; falling back to full re-run.", log_cb)
             return False
 
+        task.checkpoint_guard = _checkpoint.checkpoint_guard(data)
         backend, model_name = _current_backend_and_model()
         # Resume currently supports only the faster_whisper path; alt
         # backends would need a per-backend slicer. Fall back to a
@@ -5055,7 +5061,7 @@ def resume_transcription(
             return False
         if reason:
             log(f"Resume: checkpoint invalid ({reason}); deleting partial.", log_cb)
-            _checkpoint.delete_checkpoint(task.file_path)
+            _clear_finished_checkpoint(task, resumed=True)
             return False
         if not _prepare_task_input(task, media):
             return True

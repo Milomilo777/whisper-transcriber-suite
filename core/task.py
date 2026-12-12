@@ -68,6 +68,8 @@ class TranscriptionTask:
         # A failed attempt offers only the checkpoint generation it can resume.
         self.resume_checkpoint_id: str = ""
         self.resume_from_checkpoint: str = ""
+        # Progress observed before this run's first write (receipt or legacy digest).
+        self.checkpoint_guard: tuple[str, bytes] | None = None
         self.preserve_existing_run: bool = False
         self.checked_output_template: str | None = None
         # Consecutive failed checkpoint writes in this run (reset by a

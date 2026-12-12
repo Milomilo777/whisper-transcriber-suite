@@ -38,7 +38,8 @@ def test_empty_resume_saves_outputs_before_dropping_checkpoint(t, monkeypatch, t
     task.output_formats = ["srt", "json"]
     dropped = []
 
-    def delete_checkpoint(path):
+    def delete_checkpoint(path, *, expected_owner):
+        assert expected_owner == task.run_id
         assert task.output_paths
         assert (tmp_path / "silence.srt").exists()
         dropped.append(path)

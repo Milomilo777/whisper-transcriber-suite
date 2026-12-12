@@ -199,6 +199,22 @@ def _has_resume_id(path: Path, checkpoint_id: str) -> bool:
         return False
 
 
+def checkpoint_guard(data: dict[str, Any]) -> tuple[str, bytes]:
+    """Identify the exact progress read, including pre-receipt checkpoints.
+
+    Keep only a digest of a legacy record. Its segments may be edited in
+    memory by the post-processing steps before the comparison under lock.
+    """
+    if receipt := resume_checkpoint_id(data.get("resume_id")):
+        return receipt, b""
+    return "", hashlib.sha256(json.dumps(data, ensure_ascii=True).encode("ascii")).digest()
+
+
+def _matches_legacy(source_path: str, digest: bytes) -> bool:
+    current = load_checkpoint(source_path)
+    return current is not None and checkpoint_guard(current) == ("", digest)
+
+
 @contextmanager
 def _checkpoint_lock(path: Path) -> Iterator[None]:
     """Serialise checkpoint replacement and removal, including across workers."""
@@ -679,6 +695,8 @@ def write_checkpoint(
     resume_id: str = "",
     requested_language: str = "",
     expected_resume_id: str = "",
+    expected_legacy: bytes = b"",
+    allow_missing: bool = False,
     owner_run_id: str = "",
     protect_foreign: bool = False,
 ) -> Path:
@@ -780,11 +798,21 @@ def write_checkpoint(
         deadline = _time.monotonic() + _REPLACE_RETRY_SECONDS
         delay = 0.005
         with _checkpoint_lock(path):
-            if expected_resume_id and not _has_resume_id(path, expected_resume_id):
-                raise OSError("Another run replaced the selected checkpoint.")
-            if protect_foreign and not expected_resume_id and not _has_checkpoint_owner(path, owner_run_id):
+            if ((expected_resume_id and not _has_resume_id(path, expected_resume_id))
+                    or (expected_legacy and not _matches_legacy(source_path, expected_legacy))):
+                # An ordinary decoder may continue after its last save was
+                # moved aside. A selected resume still requires its receipt.
                 try:
-                    path.stat()
+                    path.lstat()
+                except FileNotFoundError:
+                    if not allow_missing:
+                        raise OSError("Another run removed the selected checkpoint.") from None
+                else:
+                    raise OSError("Another run replaced the selected checkpoint.")
+            if (protect_foreign and not expected_resume_id and not expected_legacy
+                    and not _has_checkpoint_owner(path, owner_run_id)):
+                try:
+                    path.lstat()
                 except FileNotFoundError:
                     pass
                 else:
@@ -893,7 +921,8 @@ def _resumable_progress(data: dict[str, Any]) -> dict[str, Any] | None:
     return data
 
 
-def delete_checkpoint(source_path: str, *, expected_resume_id: str = "", expected_owner: str = "") -> None:
+def delete_checkpoint(source_path: str, *, expected_resume_id: str = "", expected_owner: str = "",
+                      expected_legacy: bytes = b"") -> None:
     """Remove the checkpoint file for ``source_path``, if any."""
     path = checkpoint_path(source_path)
     _RUN_IDENTITY.pop(os.path.abspath(source_path), None)
@@ -903,6 +932,8 @@ def delete_checkpoint(source_path: str, *, expected_resume_id: str = "", expecte
                 if expected_resume_id and not _has_resume_id(path, expected_resume_id):
                     return
                 if expected_owner and not _has_checkpoint_owner(path, expected_owner):
+                    return
+                if expected_legacy and not _matches_legacy(source_path, expected_legacy):
                     return
                 path.unlink()
     except FileNotFoundError:
