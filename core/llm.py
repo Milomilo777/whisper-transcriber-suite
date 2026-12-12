@@ -531,6 +531,10 @@ def _fit_messages_to_context(
     return fitted, output_tokens
 
 
+class _TranslationCutoff(ValueError):
+    """The provider returned only a prefix of the requested translation."""
+
+
 class LLMRunner:
     """Wraps a single llama_cpp.Llama instance.
 
@@ -598,7 +602,7 @@ class LLMRunner:
         try:
             choice = out["choices"][0]
             if require_complete and choice.get("finish_reason") == "length":
-                raise ValueError("Translation reached the model's answer limit.")
+                raise _TranslationCutoff("Translation reached the model's answer limit.")
             return str(choice["message"]["content"] or "").strip()
         except (KeyError, IndexError, TypeError):
             return ""
@@ -891,7 +895,7 @@ class RemoteLLMRunner:
             if not content and finish == "length":
                 raise RemoteLLMError(_empty_answer_message(more))
         if require_complete and finish == "length":
-            raise RemoteLLMError("Translation reached the model's answer limit.")
+            raise _TranslationCutoff("Translation reached the model's answer limit.")
         return content
 
     def _fit(self, messages: list[dict[str, str]], max_tokens: int) -> tuple[list[dict[str, str]], int]:
@@ -1228,6 +1232,9 @@ def _translate_segments(
                         out.shortened_count += 1
                         translated = ""
                     out.append(translated)
+                except _TranslationCutoff:
+                    out.shortened_count += 1
+                    out.append("")
                 except Exception as e:  # noqa: BLE001
                     refused = isinstance(e.__cause__, offline.OfflineModeError)
                     if refused and not any(out):

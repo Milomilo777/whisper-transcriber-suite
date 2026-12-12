@@ -38,6 +38,8 @@ def test_length_limited_translation_is_completed_or_flagged(provider, monkeypatc
     )
     assert attempts
     assert (translations, failed) in [([complete], []), ([""], [0])]
+    if failed:
+        assert translations.shortened_count == 1
 
 
 def test_cutoff_does_not_hide_the_next_complete_cue():
@@ -49,3 +51,4 @@ def test_cutoff_does_not_hide_the_next_complete_cue():
     failed = []
     translated = llm.translate_segments(runner, [{"text": "One"}, {"text": "Two"}], failed=failed)
     assert (translated, failed) == (["", "Translation"], [0])
+    assert translated.shortened_count == 1

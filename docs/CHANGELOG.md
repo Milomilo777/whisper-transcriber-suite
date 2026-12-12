@@ -41,6 +41,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Resume stays available if the transcription stops again before saving more progress.
 - Reopening a window while another is working no longer marks live downloads and transcriptions as interrupted.
 - Cancelling and immediately quitting now keeps the links to a transcript that finished just before the cancellation.
+- Count cut-off translations in the subtitle size-limit warning.
 - Show how many bilingual cues Work offline skipped instead of reporting a provider refusal.
 - Show both reasons when some subtitle cues are too long and others fail at the provider.
 - Keep manually named log backups when starting the standalone local AI server.
