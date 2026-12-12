@@ -44,6 +44,8 @@ def test_result_survives_transient_stat_failure_during_collection(tmp_path, monk
     monkeypatch.setattr(manager, "_collect_outputs", collect_with_failed_check)
     manager._run_one(job)
     assert failed == [live] or ("txt", str(live)) in job.outputs
+    assert job.outputs == [("txt", str(live))]
+    assert (archive / jid[:12] / live.name).read_bytes() == content
     assert live.read_bytes() == content
     manager.submit_upload("next.wav", b"next", ["txt"])
     copies = (live, archive / jid[:12] / live.name)

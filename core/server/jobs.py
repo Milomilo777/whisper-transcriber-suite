@@ -85,6 +85,18 @@ def _is_transcript_with_chapter_suffix(path: str) -> bool:
         return _JSON_TRANSCRIPT_HEADER.match(stream.read(256)) is not None
 
 
+def _reported_file(path: str) -> bool:
+    """Let archiving retry an engine-reported file on an inconclusive stat."""
+    try:
+        return stat.S_ISREG(os.stat(path).st_mode)
+    except FileNotFoundError:
+        return False
+    except OSError:
+        # isfile would silently drop a locked result. A failed archive copy
+        # instead records its path for recovery and warns the client.
+        return True
+
+
 def _same_output_contents(source: str, destination: str) -> bool:
     if os.path.getsize(source) != os.path.getsize(destination):
         return False
@@ -1761,7 +1773,7 @@ class JobManager:
             requested.add(PARTIAL_OUTPUT_KEY)
             return [(key, path) for key, path in identities.items()
                     if key in requested and isinstance(path, str)
-                    and path in written and os.path.isfile(path)]
+                    and path in written and _reported_file(path)]
         if written:
             try:
                 from core.transcriber import _FMT_EXTENSIONS
@@ -1817,7 +1829,7 @@ class JobManager:
                          if _FMT_EXTENSIONS.get(k.lower(), k.lower()).lower() == ext
                          and k.lower() not in seen_keys),
                         None)
-                if key and key not in seen_keys and os.path.isfile(p):
+                if key and key not in seen_keys and _reported_file(p):
                     out.append((key, p))
                     seen_keys.add(key)
             if out:
