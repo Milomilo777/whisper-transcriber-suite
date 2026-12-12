@@ -711,6 +711,12 @@ def _vetted_leftovers(
     return found
 
 
+def has_active_burns() -> bool:
+    """Whether quitting would abandon an encode, including a manual one."""
+    with _active_lock:
+        return any(entry.publication is None and not entry.abandoned.is_set() for entry in _active)
+
+
 def abandon_active_burns(patience: float = 5.0) -> int:
     """Stop every running burn and remove its leftovers (the app is closing).
 

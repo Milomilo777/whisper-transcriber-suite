@@ -2989,8 +2989,9 @@ class App(tk.Tk):
         active_downloads = [
             t for t in self.download_queue if t.status not in ("finished", "cancelled", "error")
         ]
+        from core import burn_subs
         if (active or active_downloads or self.__dict__.get("vc_busy")
-                or App.active_server_jobs(self)):
+                or App.active_server_jobs(self) or burn_subs.has_active_burns()):
             self._exit_prompt_open = True
             # Quit on macOS, Exit elsewhere (shortcuts.quit_label), as whole sentences.
             if shortcuts.is_mac():
@@ -3130,7 +3131,6 @@ class App(tk.Tk):
             # the work folder and the empty placeholder it leaves in the
             # user's folder (only files that burn created).
             try:
-                from core import burn_subs
                 burn_subs.abandon_active_burns()
             except Exception:  # noqa: BLE001
                 logger.exception("Could not stop the running subtitle burns on exit")

@@ -35,6 +35,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Quitting just after Cancel keeps files reported by a late worker error in History.
 - Answering a whole-file restart prompt keeps other interrupted time ranges available.
 - A subtitle recovered after a decoding error stays available without marking the recording complete.
+- Exit now asks before stopping a manual subtitle burn, even when the queue is finished.
+- Turning off or changing a watched folder also stops files awaiting a stability check or model load.
 - A download replaced while the model loads or the queue waits is no longer transcribed or subtitled automatically.
 - Installing optional alignment for another file no longer cancels a running transcription.
 - The desktop app offers to resume command-line transcriptions that saved progress before export failed.
