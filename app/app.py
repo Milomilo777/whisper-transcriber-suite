@@ -5292,7 +5292,7 @@ class App(tk.Tk):
         audio_track: int | None = None, repair_path: str | None = None,
     ) -> bool:
         """Queue an independent rerun without applying a preset to the app."""
-        from app.domain.languages import SUBTITLE_LANGUAGES
+        from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label, transcribe_language_names
         from core.presets import capture_settings
         from core.watcher import is_transcribable
         from core.writers import WRITERS
@@ -5348,6 +5348,12 @@ class App(tk.Tk):
             show_error(self, _("Transcribe again"), _("This file is already in the queue."))
             return False
         language = options.get("language")
+        if language not in (None, "Auto", "Automatic") and language not in transcribe_language_names(
+                self.app_config.get("transcribe_backend")):
+            reason = (_("Unavailable: {reason}", reason=subtitle_language_label(language))
+                      if language in dict(SUBTITLE_LANGUAGES) else _("This preset has an unknown language."))
+            show_error(self, _("Transcribe again"), reason)
+            return False
         task.language = (dict(SUBTITLE_LANGUAGES).get(language) if language is not None
                          else self._selected_transcribe_language())
         if language is None and _inst_attr(self, "mixed_lang_var") is not None:
@@ -9591,6 +9597,9 @@ class App(tk.Tk):
                     resumed += 1
                 else:
                     _restore_pending_retry(task, r.get("run_options"))
+                    if task.languages and _model_selection(self)[0] != "faster_whisper":
+                        self.log(f"{task.file_path}: " + _("Mixed-language audio works with the faster-whisper engine only."))
+                        continue
                     # An interruption is not permission to upload the full
                     # recording. Require an explicit new job for that.
                     if _inst_attr(self, "app_config", {}).get("transcribe_backend") in (

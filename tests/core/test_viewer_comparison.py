@@ -35,6 +35,19 @@ def test_long_cue_stays_aligned_with_every_overlapping_cue():
     ]
 
 
+def test_comparison_rejects_a_legacy_caption_only_preset_before_loading(tmp_path, monkeypatch):
+    media = tmp_path / "sample.wav"
+    media.touch()
+    fake = SimpleNamespace(queue=[], app_config={"transcribe_backend": "faster_whisper"},
+                           _same_job_active=lambda task: False)
+    errors = []
+    monkeypatch.setattr(app_module, "show_error", lambda *args: errors.append(args))
+    assert not app_module.App.queue_transcript_comparison(
+        fake, str(media), str(tmp_path / "sample.json"), {"language": "Cebuano"},
+    )
+    assert errors and not fake.queue
+
+
 def test_comparison_checks_the_preset_language_before_worker_readiness(tmp_path, monkeypatch):
     media = tmp_path / "sample.wav"
     media.touch()

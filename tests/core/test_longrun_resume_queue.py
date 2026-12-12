@@ -42,6 +42,24 @@ def test_reenqueue_does_not_recheck_every_pair_of_distinct_sources(tmp_path, mon
         assert comparisons <= 8 * len(paths), comparisons
 
 
+def test_mixed_clip_stays_interrupted_until_a_compatible_engine_is_selected(tmp_path, monkeypatch):
+    media = tmp_path / "pair.wav"
+    media.touch()
+    monkeypatch.setattr(ui.messagebox, "askyesno", lambda *a, **kw: True)
+    with HistoryDB(tmp_path / "history.db") as db:
+        row = db.insert_transcription(str(media), run_options={
+            "languages": ["en", "fr"], "clip_start": 2.0, "clip_end": 5.0,
+        })
+        db.mark_interrupted()
+        app = SimpleNamespace(
+            history=db, queue=[], app_config={"transcribe_backend": "mlx_whisper"},
+            log=lambda message: None, refresh=lambda: None, _when_worker_ready=lambda ready, **kw: ready(),
+        )
+        ui.App._maybe_offer_crash_resume(app)
+        assert not app.queue
+        assert [saved["id"] for saved in db.list_interrupted_transcriptions()] == [row]
+
+
 def test_existing_zero_id_sources_do_not_merge_on_a_folded_name(tmp_path, monkeypatch):
     from core import paths
 
