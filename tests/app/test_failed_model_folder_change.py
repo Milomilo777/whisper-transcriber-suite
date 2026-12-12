@@ -1,0 +1,43 @@
+"""A failed hub change in Advanced must not hitch a ride on a later save."""
+import errno
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+from app.dialogs import advanced, hub_setup
+from core import config
+
+
+def test_failed_picker_change_then_cancel_keeps_previous_model_location(tmp_path, monkeypatch):
+    monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path / "profile"))
+    old = str(tmp_path / "original")
+    custom = str(tmp_path / "custom")
+    config.save_config({"hub_folder": old, "model_path": custom})
+    cfg = config.load_config(fetch_online=False)
+    host = SimpleNamespace(
+        app=SimpleNamespace(app_config=cfg),
+        _hub_folder_display=Mock(), _refresh_model_picker_labels=Mock(),
+        _teardown_mousewheel=Mock(), destroy=Mock(),
+    )
+    on_ok = hub_setup.HubSetupDialog._on_ok
+    pickers = []
+
+    def open_picker(parent, shared, on_done):
+        dialog = SimpleNamespace(
+            _config=shared, _path_var=SimpleNamespace(get=lambda: str(tmp_path / "new")),
+            _probe_writable=lambda path: True, _close=on_done, saved=False,
+            _save=Mock(side_effect=OSError(errno.ENOSPC, "disk full")),
+        )
+        pickers.append(dialog)
+        return dialog
+
+    monkeypatch.setattr(hub_setup, "HubSetupDialog", open_picker)
+    monkeypatch.setattr(hub_setup.messagebox, "showerror", Mock())
+    advanced.AdvancedDialog._change_model_folder(host)
+    on_ok(pickers[0])
+    assert pickers[0]._save.called
+    advanced.AdvancedDialog._on_close(host)
+    cfg["hotwords"] = "Example"
+    config.save_config(cfg)
+    reopened = config.load_config(fetch_online=False)
+    assert reopened["hotwords"] == "Example"
+    assert (reopened["hub_folder"], reopened["model_path"]) == (old, custom)
