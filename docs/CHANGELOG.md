@@ -154,7 +154,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Hide the whole-video caption shortcut when a time range or a subtitled video is requested.
 - Continue a numbered partial download even if an earlier copy was moved away before the restart. Re-run prefers the selected row's partial when several downloads match.
 - Keep a recording restored beside an unfinished download out of the resumed job.
-- Ask for a single video when a link lists several videos. A link to one video in a playlist still works.
+- Ask for a single video when a link lists several videos, including when the list grows while queued. A link to one video in a playlist still works.
 - Remember the language used for captions-only downloads. It can also be changed when only automatic transcription is enabled.
 - Keep the selected transcript formats when a captions-only download waits in the queue or is retried.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.

@@ -218,6 +218,29 @@ def test_pause_during_conversion_removes_the_truncated_audio(env, monkeypatch):
     assert "Title A.webm" in _names(folder)       # the downloaded source stays for the resume
 
 
+@pytest.mark.parametrize("with_captions", [False, True])
+def test_queued_link_that_expands_after_lookup_stops_before_writing(env, monkeypatch, with_captions):
+    svc, folder, log = env
+    task = _task(folder, url="https://x.test/playlist/One,Two")
+    svc.app.download_current = task
+    task.status = "running"
+    task.subtitles_enabled = with_captions
+    task.subtitle_lang = "en"
+    command = svc.build_download_command(task)
+    command[:1] = [sys.executable, str(FAKE)]
+    monkeypatch.setattr(svc, "build_download_command", lambda *_a, **_kw: command)
+    monkeypatch.setattr(svc, "_fetch_subtitles", lambda *_a: pytest.fail("captions started"))
+
+    with pytest.raises(DownloadRefused, match="one video"):
+        if with_captions:
+            svc._subtitle_phase(task)
+        else:
+            svc._run_media_process(task, command)
+    assert _runs(log) == ["plan"]
+    assert not list(folder.iterdir())
+    assert not task.claimed_stems
+
+
 def test_playlist_failure_removes_only_the_failing_item(env, monkeypatch):
     svc, folder, _ = env
     task = _task(folder, url="https://x.test/playlist/One,Two")

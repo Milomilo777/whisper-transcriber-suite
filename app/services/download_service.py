@@ -2954,8 +2954,8 @@ class DownloadService:
                 preferred=preferred if isinstance(preferred, int) else 0, reserve=True,
             )
             task.name_number = number
-        except offline.OfflineModeError:
-            raise
+        except (offline.OfflineModeError, DownloadRefused):
+            raise  # A refused plan must stop the companion subtitle fetch too.
         except Exception:  # noqa: BLE001 - the captions then keep the plain name
             logger.warning("could not choose the file name before the captions", exc_info=True)
         finally:
@@ -3349,7 +3349,12 @@ class DownloadService:
                     remember_cookie_failure(app, value)
                 return self._plan_pass(task, stripped, run_generation, _retry_without_cookies=True)
             return None
-        return download_guard.parse_plan(out or "", command) or None
+        items = download_guard.parse_plan(out or "", command)
+        # A link can gain entries while waiting in the queue. The active row
+        # has just one output and one transcription, even for a new plan.
+        if len(items) > 1 and app.__dict__.get("download_current") is task:
+            raise DownloadRefused(_("This link opens several videos. Paste a link to one video."))
+        return items or None
 
     def _claim_names(
         self, task: "VideoDownloadTask", command: list[str],
