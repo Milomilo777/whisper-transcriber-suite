@@ -217,6 +217,31 @@ def test_auto_detect_locks_after_first_confident_chunk(wired):
     assert req["language"] == "fa"  # later chunks skip detection
 
 
+@pytest.mark.parametrize("replace", [False, True])
+def test_only_verified_live_audio_can_lock_the_language(wired, tmp_path, replace):
+    from pathlib import Path
+    from core import live
+
+    worker, proc = wired
+    session = live.LiveSession(
+        lambda path: worker.transcribe_chunk(path, defer_language=True),
+        str(tmp_path / "run"), on_result=worker.accept_language,
+    )
+    caller = threading.Thread(target=session._consume_one,
+                              args=((1, b"\x00\x20" * 16000, 0.0, 16000),), daemon=True)
+    caller.start()
+    assert _wait(lambda: _sent(proc))
+    request = _sent(proc)[0]
+    if replace:
+        Path(request["file_path"]).write_bytes(b"replacement")
+    proc.stdout.push({"event": "live_result", "id": request["id"], "text": "words",
+                      "language": "en", "language_probability": 0.99})
+    caller.join(timeout=3)
+    assert not caller.is_alive()
+    assert worker.locked_language == ("" if replace else "en")
+    assert session._failed_chunks == int(replace)
+
+
 def test_explicit_language_is_never_overridden(monkeypatch):
     proc = _FakeProc()
     monkeypatch.setattr(

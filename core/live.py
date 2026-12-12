@@ -441,6 +441,9 @@ class LiveSession:
     on_meter: Optional[Callable[[bytes, int], None]] = field(
         default=None, repr=False
     )
+    on_result: Callable[[dict[str, Any]], None] | None = field(
+        default=None, repr=False, kw_only=True,
+    )
 
     events: "queue.Queue[LiveEvent]" = field(
         default_factory=lambda: queue.Queue(maxsize=1000), repr=False
@@ -986,6 +989,11 @@ class LiveSession:
         # before the UI can show them.
         self._text_events += 1
         self._journal(text)
+        if self.on_result is not None and isinstance(result, dict):
+            try:
+                self.on_result(result)
+            except Exception:
+                logger.exception("Could not apply the verified live language")
         self._emit(LiveEvent(
             kind="text",
             text=text,

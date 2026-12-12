@@ -174,7 +174,7 @@ class LiveTranscriber:
 
     # ---------- the call core.live.LiveSession makes ------------------
 
-    def transcribe_chunk(self, wav_path: str) -> dict[str, Any]:
+    def transcribe_chunk(self, wav_path: str, *, defer_language: bool = False) -> dict[str, Any]:
         """Send one chunk and block until its text comes back.
 
         Runs on the live consumer thread. Raises on worker death or
@@ -224,10 +224,11 @@ class LiveTranscriber:
         if slot["error"]:
             raise LiveWorkerError(str(slot["error"]))
         result = slot["result"] or {"text": "", "language": ""}
-        self._maybe_lock_language(result)
+        if not defer_language:
+            self.accept_language(result)
         return result
 
-    def _maybe_lock_language(self, result: dict[str, Any]) -> None:
+    def accept_language(self, result: dict[str, Any]) -> None:
         """After auto-detect is confident once, stop re-detecting per chunk."""
         if self.language:
             return

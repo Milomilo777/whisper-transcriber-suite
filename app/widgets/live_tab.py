@@ -969,8 +969,10 @@ def _start_session(app: Any, mode: str) -> None:
                 startup.transcriber = transcriber
                 transcriber.start(wait_ready=False)
             transcriber.wait_ready()
+            decoder = transcriber
             session = _live.LiveSession(
-                transcribe_chunk=transcriber.transcribe_chunk,
+                transcribe_chunk=lambda path: decoder.transcribe_chunk(path, defer_language=True),
+                on_result=lambda result: decoder.accept_language(result),
                 work_dir=work_dir,
                 mode=mode,
                 device_index=device_index,
