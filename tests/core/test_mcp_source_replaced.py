@@ -2,10 +2,13 @@
 
 from pathlib import Path
 
+import pytest
+
 from core.server import jobs
 
 
-def test_local_export_detects_new_take_at_old_path(tmp_path, monkeypatch):
+@pytest.mark.parametrize("replacement", [b"completely different recording", b"other"])
+def test_local_export_detects_new_take_at_old_path(tmp_path, monkeypatch, replacement):
     recordings = tmp_path / "recordings"
     recordings.mkdir()
     source = recordings / "take.wav"
@@ -23,10 +26,10 @@ def test_local_export_detects_new_take_at_old_path(tmp_path, monkeypatch):
     jid = manager.submit_local(str(source), str(recordings), ["txt"])
     job = manager.get(jid)
     source.rename(recordings / "original.wav")
-    source.write_bytes(b"other")
+    source.write_bytes(replacement)
     manager._run_one(job)
 
-    assert source.read_bytes() == b"other"
+    assert source.read_bytes() == replacement
     assert Path(manager.output_path(jid, "txt")).read_bytes() == b"first take"
     exports = list(recordings.glob("take.*.txt"))
     assert not exports
