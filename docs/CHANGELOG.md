@@ -117,6 +117,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Finishing or resuming a transcription no longer erases newer progress saved by another worker on the same recording.
 - Successful runs now remove their own saved progress on drives that do not provide file IDs.
 - A switch from GPU to CPU now shows a warning even when the first CPU attempt fails before reporting progress.
+- Avoid opening the microphone if the Live model exits just after loading.
 - Keep the detected language and audio track when a transcription finishes during exit.
 - Keep the link between comparison runs when the second transcript finishes during exit.
 - Let users retry Pause or Resume when the worker command fails to send.

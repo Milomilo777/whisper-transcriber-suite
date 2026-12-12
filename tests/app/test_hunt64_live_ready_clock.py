@@ -6,6 +6,7 @@ from app.services import live_service
 
 def test_clock_correction_does_not_time_out_a_ready_live_worker(monkeypatch):
     worker = live_service.LiveTranscriber("gui.py")
+    worker._process = SimpleNamespace(poll=lambda: None)
     wall = [1000.0]
     elapsed = [0.0]
     monkeypatch.setattr(live_service, "time", SimpleNamespace(
@@ -29,5 +30,6 @@ def test_clock_correction_does_not_time_out_a_ready_live_worker(monkeypatch):
 
 def test_live_worker_already_ready_at_deadline():
     worker = live_service.LiveTranscriber("gui.py")
+    worker._process = SimpleNamespace(poll=lambda: None)
     worker._handle({"event": "ready"})
     worker.wait_ready(timeout=0)

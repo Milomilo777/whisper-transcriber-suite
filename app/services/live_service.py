@@ -128,14 +128,15 @@ class LiveTranscriber:
     def wait_ready(self, timeout: float = MODEL_READY_TIMEOUT_S) -> None:
         """Block until the worker's model is loaded. Raises on failure."""
         deadline = time.monotonic() + timeout
-        while not self._ready.is_set():
-            if self._dead.is_set():
+        while True:
+            remaining = deadline - time.monotonic()
+            ready = self._ready.wait(timeout=max(0.0, min(0.2, remaining)))
+            if self._dead.is_set() or (ready and not self.is_running()):
                 raise LiveWorkerError(
                     self._startup_error
                     or "The live worker exited while loading the model."
                 )
-            remaining = deadline - time.monotonic()
-            if self._ready.wait(timeout=max(0.0, min(0.2, remaining))):
+            if ready:
                 return
             if remaining <= 0:
                 raise LiveWorkerError(
