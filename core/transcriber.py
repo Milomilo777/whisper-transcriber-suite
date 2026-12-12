@@ -2450,13 +2450,7 @@ def _write_outputs_impl(
             written.by_format[fmt_name] = path
             if fmt_name == "json" and want_sidecar:
                 json_stamp = _output_stamp(path)
-        if planned and not written:
-            last_format, last_detail = write_errors[-1]
-            raise RuntimeError(
-                f"All output writers failed; last error: {last_format}: {last_detail}"
-            ) from (allocation_error if allocation_error is not None else last_write_error)
-        written.errors = write_errors
-        written.failure = allocation_error if allocation_error is not None else last_write_error
+
         # Auto-chapter sidecar: same set, same index. A sidecar failure is
         # non-fatal (chapters are an optional extra, never worth failing the
         # transcript over) — _write_chapter_sidecar returns None on error.
@@ -2465,12 +2459,27 @@ def _write_outputs_impl(
                 return not os.path.lexists(json_path)
             return json_stamp is not None and json_stamp == _output_stamp(json_path)
 
-        if want_sidecar and sidecar_path and partner_unchanged():
+        written_sidecar = None
+        if written and want_sidecar and sidecar_path and partner_unchanged():
             written_sidecar = _write_chapter_sidecar(
                 sidecar_path, chapters or [], can_publish=partner_unchanged,
             )
-            if written_sidecar:
-                written.append(written_sidecar)
+        if want_sidecar and "json" in written.by_format and not partner_unchanged():
+            # A restore displaced our transcript while another writer or
+            # chapter staging ran. Keep the restored file out of history and
+            # recover this run's text before its checkpoint can be retired.
+            written.remove(written.by_format.pop("json"))
+            last_write_error = FileExistsError(errno.EEXIST, "Transcript changed during export", json_path)
+            write_errors.append(("json", str(last_write_error)))
+        elif written_sidecar:
+            written.append(written_sidecar)
+        if planned and not written:
+            last_format, last_detail = write_errors[-1]
+            raise RuntimeError(
+                f"All output writers failed; last error: {last_format}: {last_detail}"
+            ) from (allocation_error if allocation_error is not None else last_write_error)
+        written.errors = write_errors
+        written.failure = allocation_error if allocation_error is not None else last_write_error
         return written
     finally:
         for leftover in list(claimed):
