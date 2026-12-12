@@ -805,11 +805,12 @@ def _record_sample(app: Any) -> None:
 
 
 def _tick_recording(app: Any, seconds_left: int) -> None:
+    from math import ceil
+
     recorder = app.vc_recorder
     if recorder is None or getattr(app, "vc_recording_stopping", False):
         return
-    if time.monotonic() >= app.vc_recording_end:
-        seconds_left = 0
+    seconds_left = max(0, min(seconds_left, ceil(app.vc_recording_end - time.monotonic())))
     if not (app.vc_busy or app.vc_confirm_open):
         app.vc_status_var.set(_("Recording... {seconds}s", seconds=seconds_left))
     if seconds_left <= 0:

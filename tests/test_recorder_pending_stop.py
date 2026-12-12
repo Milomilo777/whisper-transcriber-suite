@@ -74,7 +74,7 @@ def controller(recording, monkeypatch):
         cancelled.append(identifier)
         callbacks.pop(identifier, None)
 
-    app = SimpleNamespace(vc_recorder=recording.recorder, vc_recording_after_id=None,
+    app = SimpleNamespace(vc_recorder=recording.recorder, vc_recording_after_id=None, vc_recording_end=1,
         vc_recording_stopping=False, vc_worker=None, vc_cancel_event=None,
         vc_busy=False, vc_confirm_open=False, vc_load_btn=Widget(), vc_remove_btn=Widget(),
         vc_consent_check=Widget(), vc_mode_radios=[], vc_design_widgets=[],
@@ -82,6 +82,7 @@ def controller(recording, monkeypatch):
         vc_status_var=SimpleNamespace(set=statuses.append, get=lambda: statuses[-1] if statuses else ''),
         after=after, after_cancel=cancel)
     namespace = {'logger': logging.getLogger(__name__), 'os': __import__('os'),
+        'time': SimpleNamespace(monotonic=lambda: 0),
         '_': lambda text, **kwargs: text.format(**kwargs),
         'show_error': lambda *args, **kwargs: errors.append((args, kwargs)),
         '_validate_and_add_sample': lambda app, path: added.append(path),
@@ -170,6 +171,11 @@ def test_record_action_cannot_replace_a_retained_capture_owner(recording, contro
     controller.call('_record_sample')
     assert controller.app.vc_recorder is recording.recorder
     assert controller.stops == [True] and not controller.added
+
+
+def test_delayed_countdown_uses_only_the_remaining_seconds(controller):
+    controller.namespace['_tick_recording'](controller.app, 5)
+    assert controller.statuses == ['Recording... 1s']
 
 
 def test_close_during_countdown_cancels_timer_without_rescheduling(recording, controller):
