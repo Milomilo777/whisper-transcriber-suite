@@ -869,7 +869,8 @@ class HistoryDB:
         a corrupt-DB recovery reopened an empty database) must not be
         reported as a successful, durable finish.
         """
-        paths_json = json.dumps(list(output_paths))
+        paths = list(output_paths)
+        paths_json = json.dumps(paths)
         with self._txn() as conn:
             cur = conn.execute(
                 "UPDATE transcriptions SET status=?, finished_at=?,"
@@ -889,7 +890,22 @@ class HistoryDB:
                     "expected 1 -- the finished transcription was not "
                     "persisted.", row_id, cur.rowcount,
                 )
+            elif status == "finished":
+                self._clear_reused_preferences(conn, paths)
             return cur.rowcount == 1
+
+    @staticmethod
+    def _clear_reused_preferences(conn: sqlite3.Connection, paths: list[str]) -> None:
+        # Only a fresh output invalidates a vote. Reopening or recording the
+        # same comparison again must keep the user's choice.
+        for path in paths:
+            if not isinstance(path, str) or not path.lower().endswith(".json"):
+                continue
+            for row in _comparison_rows(conn, path_key(path)):
+                if row["preferred_path"] and any(
+                    _matches_transcript(path, row[side + "_path"]) for side in ("original", "result")
+                ):
+                    conn.execute("UPDATE transcript_comparisons SET preferred_path=NULL WHERE id=?", (row["id"],))
 
     def relocate_transcription_outputs(self, replacements: dict[str, str]) -> int:
         """Commit retained-file locations without changing completion metadata.
@@ -1323,6 +1339,7 @@ class HistoryDB:
         """
         if int(row_id or 0) <= 0:
             return False
+        paths = list(output_paths)
         with self._txn() as conn:
             n = conn.execute(
                 "UPDATE transcriptions SET status='finished', finished_at=?, output_paths=?,"
@@ -1330,10 +1347,12 @@ class HistoryDB:
                 " language=COALESCE(NULLIF(?, ''), language), speed_x=?, device=?,"
                 " model=COALESCE(NULLIF(?, ''), model)"
                 " WHERE id=? AND status IN ('running','waiting','interrupted')",
-                (int(time.time()), json.dumps(list(output_paths)), float(duration_seconds),
+                (int(time.time()), json.dumps(paths), float(duration_seconds),
                  int(word_count or 0), error, str(language or ""), float(speed_x or 0.0),
                  str(device or ""), str(model or ""), int(row_id)),
             ).rowcount
+            if n == 1:
+                self._clear_reused_preferences(conn, paths)
         return n == 1
 
     def dismiss_interrupted_transcriptions(self, row_ids: Iterable[int]) -> int:

@@ -24,6 +24,7 @@ def test_new_rerun_does_not_inherit_a_deleted_results_vote(tmp_path, monkeypatch
         prior = run("small", "reviewed")
         db.record_transcript_comparison(original, prior)
         db.prefer_transcript(original, prior, prior)
+        db.record_transcript_comparison(original, prior)
         assert db.transcript_comparison_for(original) == (original, prior, prior)
 
         Path(prior).unlink()
@@ -31,3 +32,6 @@ def test_new_rerun_does_not_inherit_a_deleted_results_vote(tmp_path, monkeypatch
         assert current == prior
         db.record_transcript_comparison(original, current)
         assert db.transcript_comparison_for(original) == (original, current, None)
+        db.prefer_transcript(original, current, current)
+        run("large", "unrelated rerun")
+        assert db.transcript_comparison_for(original) == (original, current, current)
