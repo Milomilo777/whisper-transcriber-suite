@@ -2132,6 +2132,7 @@ class TranscriptViewer(tk.Toplevel):
         state.set()
         self._bilingual_worker_state = state
         self._bilingual_busy_state = state
+        self._bilingual_delivery: Callable[[], None] | None = None
 
         def run() -> None:
             try:
@@ -2146,14 +2147,29 @@ class TranscriptViewer(tk.Toplevel):
             self._set_ai_buttons_busy(False)
             raise
 
+        def check_delivery() -> None:
+            # A full shared UI queue can silently drop the completion.
+            # This timer starts on the UI thread and never touches a later job.
+            if self._closing or self._bilingual_worker_state is not state:
+                return
+            if state.is_set():
+                self.after(250, check_delivery)
+            elif self._bilingual_delivery is not None:
+                self._bilingual_delivery()
+
+        if callable(getattr(self, "after", None)) and (state.is_set() or self._bilingual_delivery):
+            self.after(250, check_delivery)
+
     def _post_bilingual_result(
         self, state: threading.Event, segments: list[dict[str, Any]],
         translations: list[str] | None, lang: str, error: str | None,
     ) -> None:
         def deliver() -> None:
-            if getattr(self, "_bilingual_worker_state", None) is state:
+            if getattr(self, "_bilingual_worker_state", None) is state and self._bilingual_delivery is deliver:
+                self._bilingual_delivery = None
                 self._finish_bilingual_translate(segments, translations, lang, error)
 
+        self._bilingual_delivery = deliver
         self._post_to_main(deliver)
 
     def _run_bilingual_translate(self) -> None:
@@ -2213,14 +2229,26 @@ class TranscriptViewer(tk.Toplevel):
         self._ai_cancel_btn.pack(side="left", padx=(6, 0))
         self._ai_progress_var.set(_("Loading AI model…"))
 
+        progress_queued = threading.Event()
+        latest_done = 0
+
         def _progress(done: int, total: int, state: threading.Event) -> None:
+            nonlocal latest_done
+            latest_done = done
+            if progress_queued.is_set():
+                return
+            progress_queued.set()
+
             def update() -> None:
-                if getattr(self, "_bilingual_worker_state", None) is state and not self._closing:
-                    self._ai_progress_var.set(_("Translating {done}/{total}…", done=done, total=total))
+                progress_queued.clear()
+                if (getattr(self, "_bilingual_worker_state", None) is state and not self._closing
+                        and self._bilingual_cancel is cancel_event and not cancel_event.is_set()):
+                    self._ai_progress_var.set(_("Translating {done}/{total}…", done=latest_done, total=total))
 
             try:
                 self._post_to_main(update)
             except Exception:  # noqa: BLE001 - UI progress must not discard generated text
+                progress_queued.clear()
                 logger.debug("Bilingual progress delivery failed", exc_info=True)
 
         def _worker(state: threading.Event) -> None:

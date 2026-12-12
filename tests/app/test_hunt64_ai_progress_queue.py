@@ -2,13 +2,16 @@
 from queue import Queue
 from types import SimpleNamespace
 
+import pytest
+
 from app.app import App
 from app.dialogs import transcript_viewer as tv
 from core import _threads, config, llm
 from tests.app.test_ai_worker_startup import viewer
 
 
-def test_bilingual_completion_survives_a_full_progress_queue(tmp_path, monkeypatch):
+@pytest.mark.parametrize("already_full", [False, True])
+def test_bilingual_completion_survives_a_full_progress_queue(tmp_path, monkeypatch, already_full):
     capacity = 2000
     scheduled = []
     app = SimpleNamespace(
@@ -19,6 +22,11 @@ def test_bilingual_completion_survives_a_full_progress_queue(tmp_path, monkeypat
     app._drain_main_calls = App._drain_main_calls.__get__(app)
     state = viewer()
     state.master = app
+    timers = []
+    state.after = lambda delay, callback: timers.append(callback)
+    if already_full:
+        for _ in range(capacity):
+            app._main_thread_calls.put_nowait(lambda: None)
     state._post_to_main = tv.TranscriptViewer._post_to_main.__get__(state)
     state._finish_bilingual_translate = tv.TranscriptViewer._finish_bilingual_translate.__get__(state)
     state.json_path, state.media_path = str(tmp_path / "talk.json"), ""
@@ -42,7 +50,13 @@ def test_bilingual_completion_survives_a_full_progress_queue(tmp_path, monkeypat
     tv.TranscriptViewer._run_bilingual_translate(state)
     assert len(calls) == 2 and not state._bilingual_worker_state.is_set()
     assert "First response" in (tmp_path / "talk.bilingual.english.srt").read_text(encoding="utf-8")
+    if not already_full:
+        assert app._main_thread_calls.qsize() <= 2
     for _ in range(capacity // 64 + 2):
         app._drain_main_calls()
     assert app._main_thread_calls.empty()
+    if not already_full:
+        assert not state._ai_busy and len(warnings) == 1
+    for callback in list(timers):
+        callback()
     assert not state._ai_busy and len(warnings) == 1
