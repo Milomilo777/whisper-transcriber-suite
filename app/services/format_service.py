@@ -361,7 +361,8 @@ class FormatService:
         app.audio_format_map = audio_map
         app.video_format_map = video_map
         app.current_video_title = episode.title
-        app.current_video_language = episode.lang_prefix
+        # The page edition says nothing about which language the recording uses.
+        app.current_video_language = ""
         # SMTV downloads from the site's own server (DownloadService._run_smtv_task;
         # the page text it saves is a description, not a transcript) -- the
         # "use captions instead" shortcut is yt-dlp-specific and never offered here.

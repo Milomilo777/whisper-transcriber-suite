@@ -2377,7 +2377,7 @@ class DownloadService:
                     sib_episode.title,
                     subtitles_enabled=False,
                     subtitle_lang="",
-                    detected_language=sib_episode.lang_prefix,
+                    detected_language="",
                 )
             )
 
