@@ -1206,6 +1206,7 @@ def _on_plan(app: Any, plan: _JobPlan, cancel_event: threading.Event) -> None:
     # A job that cannot start (no disk space, too big) always gets the
     # confirm step, which says why: it never starts on its own.
     if (tts_plan.needs_confirm(plan.estimate) or plan.resume_done or _finished(plan)
+            or getattr(plan.job, "output_changed", False)
             or not _can_start(plan)):
         _show_confirm(app)
     else:
@@ -1217,6 +1218,8 @@ def _can_measure(plan: _JobPlan) -> bool:
     job is its measurement (one pass takes over a minute on a CPU)."""
     return (plan.engine == "kokoro" and plan.installed and not plan.resume_done
             and not _finished(plan)
+            and not getattr(plan.job, "read_error", None)
+            and not getattr(plan.job, "output_changed", False)
             and plan.calibration is None and not plan.measure_failed)
 
 
@@ -1288,6 +1291,8 @@ def _confirm_text(plan: _JobPlan) -> str:
     job = plan.job
     if getattr(job, "read_error", None):
         return _("Not started: {error}", error=job.read_error)
+    if getattr(job, "output_changed", False):
+        lines.append(_("The selected file changed. Choose it again."))
     if job is not None and _finished(plan):
         speech = tts_plan.format_duration_range(job.finished_audio_seconds,
                                                 job.finished_audio_seconds)
@@ -1347,9 +1352,11 @@ def _show_confirm(app: Any) -> None:
         text=_("Use the finished file") if finished
         else _("Continue the unfinished job") if plan.resume_done else _("Start"))
     shown = app.vc_confirm_measure_btn if measure else app.vc_confirm_start_btn
-    shown.pack(**rtl_layout.pack_kw(shown, side="left", before=app.vc_confirm_cancel_btn))
-    shown.configure(state="normal" if finished or _can_start(plan) else "disabled")
-    if plan.resume_done or finished:
+    changed = getattr(plan.job, "output_changed", False)
+    if not changed:
+        shown.pack(**rtl_layout.pack_kw(shown, side="left", before=app.vc_confirm_cancel_btn))
+    shown.configure(state="normal" if not changed and (finished or _can_start(plan)) else "disabled")
+    if plan.resume_done or finished or changed:
         app.vc_confirm_restart_btn.pack(**rtl_layout.pack_kw(
             app.vc_confirm_restart_btn, side="left", padx=(8, 0), before=app.vc_confirm_cancel_btn))
         app.vc_confirm_restart_btn.configure(
@@ -1360,7 +1367,9 @@ def _show_confirm(app: Any) -> None:
     _lock_draft(app, True)
     app.vc_confirm_open = True
     _sync_lock(app)
-    if getattr(plan.job, "read_error", None):
+    if changed:
+        app.vc_status_var.set(_("The selected file changed. Choose it again."))
+    elif getattr(plan.job, "read_error", None):
         app.vc_status_var.set(_("Failed."))
     elif _finished(plan):
         app.vc_status_var.set(_("This text was already spoken with this voice."))
@@ -1388,7 +1397,8 @@ def _confirm_start(app: Any) -> None:
         _close_confirm(app)
         _check_finished(app, plan)
         return
-    if not app.vc_confirm_open or plan is None or not _can_start(plan):
+    if (not app.vc_confirm_open or plan is None or not _can_start(plan)
+            or getattr(plan.job, "output_changed", False)):
         return
     # The panel may have been open for a while: check the space again.
     _check_disk(plan)
@@ -1456,7 +1466,7 @@ def _confirm_restart(app: Any) -> None:
     plan = app.vc_plan
     if (not app.vc_confirm_open or plan is None or plan.job is None
             or getattr(plan.job, "read_error", None)
-            or not (plan.resume_done or _finished(plan))):
+            or not (plan.resume_done or _finished(plan) or getattr(plan.job, "output_changed", False))):
         return
     # Check the space for the whole job first (the old pieces' space counts
     # as free once they are gone): never delete pieces for a job that then

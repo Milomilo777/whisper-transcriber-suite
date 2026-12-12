@@ -39,7 +39,15 @@ def test_finished_offer_rejects_an_unrelated_take(tmp_path, monkeypatch):
     tts_job.run(job, FakeEngine())
     assert _open(tmp_path).finished
     _replace_audio(job.output_path)
-    assert not _open(tmp_path).finished
+    changed = _open(tmp_path)
+    assert not changed.finished
+    previous = job.output_path.read_bytes()
+    with pytest.raises(tts_job.JobChanged):
+        tts_job.run(changed, FakeEngine())
+    assert job.output_path.read_bytes() == previous
+    changed.discard()
+    tts_job.run(changed, FakeEngine())
+    assert _open(tmp_path).finished
 
 
 def test_legacy_progress_without_audio_digest_still_resumes(tmp_path, monkeypatch):

@@ -449,11 +449,12 @@ class Job:
         if self.pieces is not self._new_pieces:
             self._set_pieces(self._new_pieces)
         self.read_error = None
+        self.output_changed = False
         self._revision = ""
         self.done.clear()
         self.finished = False
         self.finished_audio_seconds = 0.0
-        if not self._load_finished():
+        if not self._load_finished() and not self.output_changed:
             if self.pieces is not self._new_pieces:
                 self._set_pieces(self._new_pieces)
             self._load()
@@ -497,13 +498,20 @@ class Job:
             ok = (isinstance(data, dict) and data.get("version") == _PROGRESS_VERSION
                   and data.get("key") == self.key
                   and self._matches_split(data.get("pieces"))
-                  and _wav_complete(self.output_path, int(data["frames"]), data.get("sha256", "")))
+                  and _wav_complete(self.output_path, int(data["frames"])))
             seconds = float(data["audio_seconds"]) if ok else 0.0
         except (KeyError, TypeError, ValueError):
             return False
         if ok:
-            self.finished = True
             self._revision = str(data.get("revision", ""))
+            if "sha256" in data:
+                actual = synthetic_audio.sha256_file(self.output_path)
+                if actual != data["sha256"]:
+                    # Do not silently overwrite an unrelated intact recording.
+                    self._revision += ":" + actual
+                    self.output_changed = True
+                    return False
+            self.finished = True
             self.finished_audio_seconds = seconds
         return ok
 
@@ -617,6 +625,7 @@ class Job:
             self.done.clear()
             self._revision = ""
             self.finished = False
+            self.output_changed = False
             self._set_pieces(self._new_pieces)
 
     def reuse_finished(self) -> None:
@@ -897,6 +906,8 @@ def run(job: Job, speak: SpeakFn, *,
             seconds_left=seconds_left(job, piece_units, frac, elapsed, fallback_per_unit)))
 
     with job.claimed():  # reloads: another window may have done the work meanwhile
+        if job.output_changed:
+            raise JobChanged("The selected file changed. Choose it again.")
         if job.finished:  # joined by an earlier run: nothing to speak again
             return RunResult(str(job.output_path), job.finished_audio_seconds,
                              0, 0.0, 0.0, 0.0)
