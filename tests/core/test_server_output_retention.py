@@ -181,6 +181,9 @@ def test_nested_completed_output_survives_failed_copy_and_cleanup_retry(retained
     manager, job, source, destination = retained_job
     nested = source.parent / "exports" / "completed.srt"
     nested.parent.mkdir()
+    # Only this nested result belongs to the receipt. Extra siblings are
+    # deliberately retained and covered by the viewer export tests.
+    source.rename(nested)
     complete = b"1\n00:00:00,000 --> 00:00:01,000\nCompleted nested transcript.\n"
     nested.write_bytes(complete)
     job.outputs = [("srt", str(nested))]
@@ -243,6 +246,7 @@ def test_nested_receipt_round_trip_keeps_unicode_and_old_readers_conservative(re
     manager, job, source, destination = retained_job
     nested = source.parent / "captions" / "complete-\u00e9.srt"
     nested.parent.mkdir()
+    source.rename(nested)
     nested.write_bytes(b"completed transcript")
     manager._write_keep_file(job, [str(nested)])
     receipt = source.parent / J._KEEP_FILE

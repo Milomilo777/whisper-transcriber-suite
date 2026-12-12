@@ -893,7 +893,13 @@ class JobManager:
         work = Path(work_dir)
         # A failed copy can put this exact path in History. Keep a save
         # from landing after the copy but before removal, including on restart.
-        if (_JOB_DIR_NAME_RE.fullmatch(work.name) and os.path.lexists(work / _KEEP_FILE)
+        try:
+            (work / _KEEP_FILE).lstat()
+        except FileNotFoundError:
+            return self._discard_after_save(work_dir, job)
+        except OSError:
+            return False
+        if (_JOB_DIR_NAME_RE.fullmatch(work.name)
                 and _read_keep_record(str(work / _KEEP_FILE)) != ([], False)):
             try:
                 with history_output_lock(work):
@@ -926,7 +932,8 @@ class JobManager:
             self._write_marker(work_dir)
         return True
 
-    def _protected_files(self, work_dir: str, job: Job | None) -> list[str]:
+    def _protected_files(self, work_dir: str, job: Job | None,
+                         required: tuple[str, ...] = ()) -> list[str]:
         """Files of ``work_dir`` that must have a durable copy before it goes.
 
         * the job's outputs and the engine's own ``<media>.partial.srt``
@@ -940,7 +947,8 @@ class JobManager:
         """
         media = (os.path.normcase(os.path.abspath(job.media_path))
                  if job is not None and job.media_path else "")
-        found: dict[str, str] = {}
+        # A transient second stat must never drop a validated receipt entry.
+        found = {os.path.normcase(os.path.abspath(path)): path for path in required}
 
         def add(path: str, *, is_output: bool = False) -> None:
             if not path or not os.path.isfile(path):
@@ -958,11 +966,6 @@ class JobManager:
             names = os.listdir(work_dir)
         except OSError:
             return list(found.values())
-        if _KEEP_FILE in names:
-            record = _read_keep_record(os.path.join(work_dir, _KEEP_FILE))
-            listed = record[0] if record is not None else None
-            for name in listed or []:
-                add(os.path.join(work_dir, *name.split("/")))
         if job is None:
             for name in names:
                 partial = _PARTIAL_NAME.fullmatch(name)
@@ -985,22 +988,29 @@ class JobManager:
         uncertain = False
         record = None
         keep = os.path.join(work_dir, _KEEP_FILE)
-        if os.path.exists(keep):
+        required: tuple[str, ...] = ()
+        try:
+            os.lstat(keep)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            return False
+        else:
             record = _read_keep_record(keep)
             listed = record[0] if record is not None else None
             uncertain = record[1] if record is not None else False
+            required = tuple(os.path.join(work_dir, *name.split("/")) for name in listed or ())
             # A missing, escaped or unreadable named result is uncertainty,
             # not proof that every result has already been copied elsewhere.
             if listed is None or any(
-                _relative_output_path(work_dir, os.path.join(work_dir, *name.split("/"))) is None
-                or not os.path.isfile(os.path.join(work_dir, *name.split("/")))
-                for name in listed
+                _relative_output_path(work_dir, path) is None or not os.path.isfile(path)
+                for path in required
             ):
                 logger.error("server: the keep list of job folder %s is "
                              "unreadable or unresolved; the folder is kept",
                              os.path.basename(work_dir))
-                saved = False
-        for src in self._protected_files(work_dir, job):
+                return False
+        for src in self._protected_files(work_dir, job, required):
             relative = _relative_output_path(work_dir, src)
             if relative is None:
                 saved = False
@@ -1036,9 +1046,9 @@ class JobManager:
                 logger.warning("server: could not keep %s: %s",
                                os.path.basename(src), e)
                 saved = False
-        if saved and uncertain:
-            # A late engine failure can precede result registration. Known
-            # copies do not justify deleting an unreported sibling.
+        if saved and (uncertain or required):
+            # A retained folder may also contain a viewer export created
+            # after settlement. Leave its History paths and receipt intact.
             saved = self._only_retained_files(work_dir, set(relocated))
         if saved and relocated:
             try:
@@ -1063,7 +1073,7 @@ class JobManager:
         return saved
 
     def _only_retained_files(self, directory: str, retained: set[str]) -> bool:
-        """Prove an uncertain folder has no unaccounted-for files or links."""
+        """Prove a retained folder has no unaccounted-for files or links."""
         accounted = {os.path.normcase(os.path.abspath(path)) for path in retained}
         # PROJECT_FILE_NAME is the settings file this server wrote for the job
         # (never a result), so it must not keep the folder retained for ever.

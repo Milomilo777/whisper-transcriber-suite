@@ -181,6 +181,38 @@ def _failed_history_job(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("restart", [False, True])
+def test_cleanup_retains_new_viewer_exports_beside_unarchived_output(tmp_path, monkeypatch, restart):
+    manager, job, source = _failed_history_job(tmp_path, monkeypatch)
+    extra = source.with_suffix(".txt")
+    extra.write_bytes(b"only edited copy")
+    assert not manager._discard_dir(job.work_dir, None if restart else job)
+    assert extra.read_bytes() == b"only edited copy"
+    with history.HistoryDB() as saved:
+        assert saved.list_transcriptions()[0]["output_paths"] == [str(source)]
+    assert source.is_file()
+
+
+def test_restart_cannot_silently_drop_a_validated_receipt_entry(tmp_path, monkeypatch):
+    manager, job, source = _failed_history_job(tmp_path, monkeypatch)
+    isfile = J.os.path.isfile
+    probes = []
+
+    def flaky_probe(path):
+        if Path(path) == source:
+            probes.append(path)
+            return len(probes) == 1
+        return isfile(path)
+
+    with monkeypatch.context() as fault:
+        fault.setattr(J.os.path, "isfile", flaky_probe)
+        assert manager._discard_dir(job.work_dir)
+    with history.HistoryDB() as saved:
+        retained, = saved.list_transcriptions()[0]["output_paths"]
+    assert Path(retained).read_bytes() == b"complete retained result"
+    assert not source.exists()
+
+
+@pytest.mark.parametrize("restart", [False, True])
 def test_archive_retry_defers_while_viewer_publishes_a_correction(tmp_path, monkeypatch, restart):
     from app.dialogs import viewer_exports
 
