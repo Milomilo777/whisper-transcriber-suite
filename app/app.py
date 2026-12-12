@@ -6274,10 +6274,12 @@ class App(tk.Tk):
         ) or self._closing:
             return
 
+        fresh.source_identity = identity
+
         def enqueue_if_unchanged(valid: bool, selection: tuple[str, str]) -> None:
             if not current() or not _model_still_ready(self, selection):
                 return
-            if valid:
+            if valid and source_unchanged(fresh):
                 self.queue.append(fresh)
                 self.refresh()
             else:
@@ -6285,12 +6287,7 @@ class App(tk.Tk):
                            _("The selected file changed. Choose it again."))
 
         def unchanged() -> bool:
-            from core.media_audio import repair_identity
-
-            try:
-                return repair_identity(Path(fresh.file_path)) == identity
-            except OSError:
-                return False
+            return source_unchanged(fresh)
 
         def enqueue() -> None:
             selection = _model_selection(self)

@@ -1,13 +1,15 @@
 """Locate can receive an obsolete success after the last background check."""
 
 from unittest.mock import Mock
+import pytest
 
 from app import app as main
 from core import media_audio
 from core.task import TranscriptionTask
 
 
-def test_locate_rejects_replacement_before_last_callback(tmp_path, monkeypatch):
+@pytest.mark.parametrize("when", ["delivery", "waiting"])
+def test_locate_rejects_replacement_before_last_callback(tmp_path, monkeypatch, when):
     original = TranscriptionTask(str(tmp_path / "missing.wav"))
     original.status = "error"
     chosen = tmp_path / "meeting.wav"
@@ -38,7 +40,14 @@ def test_locate_rejects_replacement_before_last_callback(tmp_path, monkeypatch):
     posted.pop(0)()  # finish preflight, load the model and perform the last stat
     app._ensure_transcribe_ready.assert_called_once()
     assert len(posted) == 1 and app.queue == [original]
-    other.replace(chosen)
+    if when == "delivery":
+        other.replace(chosen)
     posted.pop(0)()  # deliver the old result on the main thread
 
-    assert app.queue == [original], "Locate accepted a recording that was never confirmed"
+    if when == "delivery":
+        assert app.queue == [original], "Locate accepted a recording that was never confirmed"
+    else:
+        _, waiting = app.queue
+        assert waiting.source_identity == media_audio.repair_identity(chosen)
+        other.replace(chosen)
+        assert not main.source_unchanged(waiting)
