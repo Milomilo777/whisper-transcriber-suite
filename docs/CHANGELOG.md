@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Saving a transcript keeps notes and other non-cue entries in mixed JSON lists.
 - Transcript saves still update matching exports if a background thread cannot start. The window may pause during that save.
 - The Windows taskbar keeps a download visible while its transcription model loads.
 - The language picker can load a temporarily locked translation file when reopened.

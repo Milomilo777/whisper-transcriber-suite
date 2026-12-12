@@ -2532,6 +2532,10 @@ class TranscriptViewer(tk.Toplevel):
                     "audio/video."
                 ))
             self.segments = segments
+            # The cue list ignores other entries, but Save replaces the entire file.
+            self._other_entries = tuple(
+                (i, item) for i, item in enumerate(payload) if not isinstance(item, dict)
+            )
         except Exception as e:  # noqa: BLE001
             messagebox.showerror(
                 _("Failed to load transcript"),
@@ -3127,6 +3131,18 @@ class TranscriptViewer(tk.Toplevel):
             payload_s = json_writer.write(
                 self.segments, audio_path=self.media_path or "", preserve_metadata=True,
             )
+            if other_entries := getattr(self, "_other_entries", ()):
+                cues = json.loads(payload_s)
+                restored: list[Any] = []
+                previous = 0
+                for offset, (index, entry) in enumerate(other_entries):
+                    # Keep the original slot, or append if cues have been merged.
+                    before = index - offset
+                    restored.extend(cues[previous:before])
+                    restored.append(entry)
+                    previous = before
+                restored.extend(cues[previous:])
+                payload_s = json.dumps(restored, indent=2, allow_nan=False) + "\n"
             written_stamp = _write_text_atomically(
                 self.json_path, payload_s, expect_stamp=disk_stamp, check_missing=True,
             )
