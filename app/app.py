@@ -3839,6 +3839,9 @@ class App(tk.Tk):
         "change" a model the next transcription would silently ignore — the
         unusable-combination class this feature greys out.
         """
+        warned = _inst_attr(self, "_low_memory_selection")
+        if warned is not None and warned != _model_selection(self):
+            self._dismiss_low_memory_warning()
         combo = _inst_attr(self, "transcribe_model_combo")
         if combo is None:
             return
@@ -4603,6 +4606,8 @@ class App(tk.Tk):
         if banner is None or var is None:
             return
         try:
+            # The worker may report a catalog name instead of the picker slug.
+            self._low_memory_selection = _model_selection(self)
             var.set(display(text))
             if not banner.winfo_manager():
                 if nb is not None:
@@ -4613,6 +4618,7 @@ class App(tk.Tk):
             pass
 
     def _dismiss_low_memory_warning(self) -> None:
+        self._low_memory_selection = None
         banner = _inst_attr(self, "low_memory_banner")
         if banner is not None:
             try:
