@@ -26,6 +26,7 @@ def test_clip_past_eof_counts_only_available_audio(tmp_path, monkeypatch, source
         def transcribe_to_segments(self, path, *, duration, **kwargs):
             assert path == str(tail)
             chunks.extend(plan_chunks(duration, 480.0, chunk_when_unknown=True))
+            self.completed_seconds = duration
             return [{"start": 0.0, "end": 1.0, "text": "Weather"}], LanguageInfo("en", 1.0)
 
     monkeypatch.setattr(tr, "config", {"transcribe_backend": "cloud_stt"})
