@@ -5,6 +5,45 @@ from pathlib import Path
 from core import config
 
 
+def test_legacy_switches_migrate_from_latest_disk_values(tmp_path, monkeypatch):
+    import json
+
+    monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path))
+    path = Path(config.config_path())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b'{"work_offline":"off","telemetry_opt_in":"on","update_check_enabled":1}')
+    first = config.load_config(fetch_online=False)
+    stale = config.load_config(fetch_online=False)
+    first.update(work_offline=True, telemetry_opt_in=False, update_check_enabled=False)
+    config.save_config(first)
+    stale["theme"] = "dark"
+    config.save_config(stale)
+    saved = json.loads(path.read_bytes())
+    assert saved["work_offline"] is True
+    assert saved["telemetry_opt_in"] is False
+    assert saved["update_check_enabled"] is False
+    assert saved["theme"] == "dark"
+
+
+def test_old_disabled_identity_is_retired_on_first_opt_in(tmp_path, monkeypatch):
+    monkeypatch.setenv("WTS_PROFILE_DIR", str(tmp_path))
+    path = Path(config.config_path())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(b'{"telemetry_opt_in":false,"install_id":"12345678-abcd-4000-8000-000000000001"}')
+    Path(str(path) + ".corrupt").write_bytes(b"{")
+    first = config.load_config(fetch_online=False)
+    second = config.load_config(fetch_online=False)
+    assert not first["install_id"]
+    first["telemetry_opt_in"] = True
+    config.save_config(first)
+    assert not config.load_config(fetch_online=False)["install_id"]
+    first["install_id"] = "12345678-abcd-4000-8000-000000000002"
+    config.save_config(first)
+    second["telemetry_opt_in"] = True
+    config.save_config(second)
+    assert config.load_config(fetch_online=False)["install_id"] == first["install_id"]
+
+
 def test_stale_window_save_after_profile_damage_keeps_privacy_closed(tmp_path, monkeypatch):
     def switches():
         current = config.load_config(fetch_online=False)

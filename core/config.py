@@ -2327,6 +2327,12 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
             baseline[key] = closed
         elif key in merged:
             merged[key] = offline.coerce_flag(merged[key], closed)
+            # Legacy spellings are not an edit by this window. Normalize
+            # the winning value under the write lock instead.
+            baseline[key] = merged[key]
+    if not merged.get("telemetry_opt_in"):
+        # Older recovered profiles could retain the pre-recovery identity.
+        merged["install_id"] = baseline["install_id"] = ""
     # A config.json written before the quick start existed belongs to someone
     # who already uses the app: the window is only for a new install. So does
     # an unreadable one (renamed to ".corrupt"): Finish would otherwise reset a
@@ -2857,7 +2863,8 @@ def save_config(config: dict[str, Any]) -> None:
                 del to_persist["config_url"]
             for key in _NON_PERSISTED_KEYS:
                 to_persist.pop(key, None)
-            if os.path.exists(path + ".corrupt"):
+            damaged = os.path.exists(path + ".corrupt")
+            if damaged:
                 # A full snapshot can predate the damage. Compare effective
                 # values so converting an old spelling to bool is not consent.
                 # Without a baseline a caller can only tighten privacy.
@@ -2869,8 +2876,12 @@ def save_config(config: dict[str, Any]) -> None:
                     else:
                         edited = key in baseline and value != offline.coerce_flag(baseline[key], closed)
                     to_persist[key] = value if edited else offline.coerce_flag(saved.get(key), closed)
-            elif (
-                "telemetry_opt_in" in to_persist
+            else:
+                for key, closed in _PRIVACY_CLOSED.items():
+                    if key in to_persist:
+                        to_persist[key] = offline.coerce_flag(to_persist[key], closed)
+            if (
+                not damaged and "telemetry_opt_in" in to_persist
                 and to_persist["telemetry_opt_in"] == DEFAULT_CONFIG["telemetry_opt_in"]
             ):
                 # Store the usage-stats choice only when it departs from the
@@ -2879,8 +2890,13 @@ def save_config(config: dict[str, Any]) -> None:
                 # later change of the default still reaches users who never
                 # made a choice.
                 del to_persist["telemetry_opt_in"]
+            old_disabled_id = (
+                on_disk is not None
+                and not offline.coerce_flag(on_disk.get("telemetry_opt_in", not damaged), False)
+                and to_persist.get("install_id") == on_disk.get("install_id")
+            )
             if ("install_id" in to_persist
-                    and not offline.coerce_flag(to_persist.get("telemetry_opt_in", True), False)):
+                    and (old_disabled_id or not to_persist.get("telemetry_opt_in", True))):
                 # An opt-out also revokes an identity sent by a stale window.
                 to_persist["install_id"] = ""
 
