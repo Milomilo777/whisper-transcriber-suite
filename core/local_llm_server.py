@@ -475,8 +475,11 @@ def _open_log(path: Path) -> tuple[Any, Path]:
     Owner-only on Linux/macOS: error lines can quote parts of a prompt.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Side logs of earlier runs whose main log was still open (see below).
+    # Only the PID and epoch-second names generated below are side logs.
+    side_log = re.compile(re.escape(path.stem) + r"-[1-9][0-9]*-[1-9][0-9]*" + re.escape(path.suffix))
     for old in path.parent.glob(f"{path.stem}-*{path.suffix}"):
+        if not side_log.fullmatch(old.name):
+            continue
         try:
             old.unlink()
         except OSError:
