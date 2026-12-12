@@ -551,7 +551,8 @@ class ModelDownloader:
         return offset, prepared
 
     def _fetch(self, url: str, part: Path, info: FileInfo,
-               cancel: threading.Event | None, *, fresh: bool = False) -> str | None:
+               cancel: threading.Event | None, *, fresh: bool = False,
+               restart: bool = False) -> str | None:
         if fresh:
             # Only attempts in our private directory use this path. A short
             # response is retried from byte zero without trusting file IDs.
@@ -564,7 +565,9 @@ class ModelDownloader:
         # Preparation checks its temporary prefix space separately. Recheck
         # after it finishes, including when an aliased original retained bytes.
         mm._require_free_space(part.parent, info.size - offset, "the model download")
-        headers = {"Range": f"bytes={offset}-"} if offset else {}
+        # After a rejected Range, request the full body but retain the
+        # offset so it gets the same private staging as an ignored Range.
+        headers = {"Range": f"bytes={offset}-"} if offset and not restart else {}
         target = part
         try:
             with self._open(url, headers, cancel) as response:
@@ -688,6 +691,8 @@ class ModelDownloader:
             try:
                 if fresh:
                     return self._fetch(url, part, info, cancel, fresh=True)
+                if restarts:
+                    return self._fetch(url, part, info, cancel, restart=True)
                 return self._fetch(url, part, info, cancel)
             except _Stalled:
                 stalls += 1
@@ -697,7 +702,6 @@ class ModelDownloader:
             except urllib.error.HTTPError as exc:
                 exc.close()
                 if exc.code == 416 and restarts == 0:
-                    self._file_op(lambda: part.unlink(missing_ok=True), cancel)
                     restarts += 1
                     continue
                 if exc.code < 500 and exc.code not in (408, 429):
