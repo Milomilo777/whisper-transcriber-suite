@@ -193,13 +193,21 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
 
     if history_db is not None and history_id is not None:
         try:
+            options = task_run_options(task)
+            if status == "error" and task.resume_checkpoint_id:
+                from core import task_settings
+                options.update(
+                    resume_checkpoint_id=task.resume_checkpoint_id,
+                    resume_language=task.language or "",
+                    resume_settings=task_settings.history_snapshot(cfg),
+                )
             history_db.finish_transcription(
                 history_id, status,
                 output_paths=written,
                 duration_seconds=duration_s,
                 language=getattr(task, "detected_language", "") or args.language or "",
                 error=error_msg,
-                **({"run_options": task_run_options(task)} if task.audio_track is not None else {}),
+                **({"run_options": options} if options else {}),
             )
         except Exception as e:  # noqa: BLE001
             print(f"[cli] could not finish history row: {e}", flush=True)
