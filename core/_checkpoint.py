@@ -29,7 +29,7 @@ import re
 import tempfile
 import time
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 from typing import Any
 
@@ -241,6 +241,12 @@ def _checkpoint_lock(path: Path) -> Iterator[None]:
                     raise
                 time.sleep(0.02)
         yield
+
+
+def _repair_lock(folder: Path):
+    # A repair can be referenced by more than one source. Use one separate
+    # profile lock for publishing those references and reaping old repairs.
+    return _checkpoint_lock(folder.parent / "repairs")
 
 
 def config_fingerprint(
@@ -799,7 +805,7 @@ def write_checkpoint(
         # writers raised PermissionError about once in 100 rounds).
         deadline = _time.monotonic() + _REPLACE_RETRY_SECONDS
         delay = 0.005
-        with _checkpoint_lock(path):
+        with _checkpoint_lock(path), (_repair_lock(path.parent) if repair_name else nullcontext()):
             if ((expected_resume_id and not _has_resume_id(path, expected_resume_id))
                     or (expected_legacy and not _matches_legacy(source_path, expected_legacy))):
                 # An ordinary decoder may continue after its last save was
@@ -949,6 +955,27 @@ def has_checkpoint(source_path: str) -> bool:
     return checkpoint_path(source_path).exists()
 
 
+def _checkpoint_for_cleanup(path: Path) -> dict[str, Any] | None:
+    """Read only the metadata before a potentially large list of segments.
+
+    The writer puts repair_name before segments. Keep an unfamiliar or
+    truncated record and its possible audio dependency on uncertainty.
+    """
+    limit = 64 * 1024
+    with path.open("rb") as stream:
+        header = stream.read(limit)
+    try:
+        if len(header) == limit:
+            prefix, separator, _ = header.partition(b', "segments": [')
+            if not separator or b'"repair_name": ' not in prefix:
+                return None
+            header = prefix + b', "segments": []}'
+        data = json.loads(header)
+    except (ValueError, RecursionError):
+        return None if header.lstrip().startswith(b"{") else {}
+    return data if isinstance(data, dict) else {}
+
+
 def sweep_partials(
     *, max_age_days: float = 14.0, slice_max_age_minutes: float = 10.0
 ) -> int:
@@ -963,15 +990,13 @@ def sweep_partials(
     than the same short window — a
     worker killed mid-write leaves one behind, and it would otherwise never
     be reclaimed (only ``*.json``/``*.slice.wav`` were swept before); and
-    (c) checkpoint ``<sha1>.json`` older than ``max_age_days`` — a
-    cancelled-but-never-resumed or crashed-then-declined partial that would
-    otherwise live (and hold its full captured-segments list, potentially
-    MBs) on disk forever. Timing-recovery records and other names are
-    retained regardless of age: they may be the only surviving text.
+    (c) empty checkpoint files older than ``max_age_days`` and abandoned
+    audio repairs. A saved transcript and its repair must survive until
+    completion or explicit removal, even if another window runs cleanup
+    before the worker takes an accepted resume.
 
     Intended to run once at startup. Never raises — a sweep failure must
-    never block launch. ``max_age_days`` is generous so a partial the user
-    might still want to resume isn't reaped prematurely.
+    never block launch.
     """
     import time as _time
     from .media_audio import PREPARED_NAME, REPAIR_NAME
@@ -985,6 +1010,7 @@ def sweep_partials(
     json_cutoff = now - max(0.0, max_age_days) * 86400.0
     slice_cutoff = now - max(0.0, slice_max_age_minutes) * 60.0
     removed = 0
+    repairs: list[Path] = []
     for p in entries:
         try:
             name = p.name
@@ -1010,16 +1036,44 @@ def sweep_partials(
                             continue
                     except Exception:  # noqa: BLE001 - unknown is not abandoned
                         continue
+                    if REPAIR_NAME.fullmatch(name):
+                        repairs.append(p)
+                        continue
                     p.unlink()
                     removed += 1
             elif _CHECKPOINT_NAME.fullmatch(name):
                 if p.stat().st_mtime < json_cutoff:
                     with _checkpoint_lock(p):
                         if p.stat().st_mtime < json_cutoff:
+                            data = _checkpoint_for_cleanup(p)
+                            if data is None or "segments" in data or data.get("transcription_completed"):
+                                continue
                             p.unlink()
                             removed += 1
         except OSError:
             continue
+    if repairs:
+        # A fresh checkpoint can still reference a much older repair.
+        # Failure to read even one dependency makes deletion unsafe.
+        try:
+            with _repair_lock(d):
+                needed: set[str] = set()
+                for path in d.iterdir():
+                    if _CHECKPOINT_NAME.fullmatch(path.name):
+                        data = _checkpoint_for_cleanup(path)
+                        if data is None:
+                            return removed
+                        if isinstance(name := data.get("repair_name"), str):
+                            needed.add(name)
+                for repair in repairs:
+                    if repair.name not in needed:
+                        try:
+                            repair.unlink()
+                            removed += 1
+                        except OSError:
+                            continue
+        except OSError:
+            return removed
     return removed
 
 

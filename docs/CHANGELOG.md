@@ -59,6 +59,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Remove fillers leaves cues tagged with a different language alone, so English cleanup keeps German words such as “Er” and “um”.
 - Opening Subtitle Edit keeps an SRT created by another program while the transcript viewer was exporting.
 - Protect changes made in another editor when saving a transcript, even if the file size and modification time stayed the same.
+- Keep saved transcripts and their repaired audio available for Resume after more than two weeks away.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.
