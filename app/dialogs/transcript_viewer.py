@@ -192,9 +192,9 @@ def _render_sibling(fmt: str, segments: list[dict[str, Any]]) -> str:
 
 
 def _write_text_atomically(
-    path: str, text: str, expect_stamp: tuple[int, int] | None = None,
+    path: str, text: str, expect_stamp: viewer_exports.FileStamp | None = None,
     *, check_missing: bool = False,
-) -> tuple[int, int]:
+) -> viewer_exports.FileStamp:
     """Write ``text`` to a temp sibling of ``path``, then move it into place."""
     return viewer_exports.write_atomically(
         path, text.encode("utf-8"), expect_stamp=expect_stamp, check_missing=check_missing,
@@ -753,7 +753,7 @@ class TranscriptViewer(tk.Toplevel):
     # queue and the About/Settings items do not treat it as a modal (app/mac_native.py).
     _non_modal = True
     # (mtime_ns, size) of the JSON when it was loaded or last saved here.
-    _disk_stamp: tuple[int, int] | None = None
+    _disk_stamp: viewer_exports.FileStamp | None = None
     _registry_key: str | None = None
     # Defaults for a viewer built without __init__ (tests drive _load_segments that way).
     media_path: str | None = None
@@ -805,7 +805,7 @@ class TranscriptViewer(tk.Toplevel):
         mac_native.set_title_path(self, json_path)
         # Export next to the JSON -> its stamp, for the ones that still
         # match the JSON (see _scan_siblings); Save rewrites only those.
-        self._synced_siblings: dict[str, tuple[int, int] | None] = {}
+        self._synced_siblings: dict[str, viewer_exports.FileStamp | None] = {}
         # The same files -> (writer key, audio_path) that rebuilds each one exactly.
         self._sibling_plan: dict[str, tuple[str, str]] = {}
         # Exports that could not be read or rebuilt for the comparison.
@@ -2302,11 +2302,12 @@ class TranscriptViewer(tk.Toplevel):
 
     def _load_segments(self) -> None:
         try:
-            self._disk_stamp = _file_stamp(self.json_path)
             # utf-8-sig: a transcript re-saved by an editor that adds a BOM
             # still loads.
-            with open(self.json_path, "r", encoding="utf-8-sig") as f:
-                opened_text = f.read()
+            with open(self.json_path, "rb") as f:
+                raw = f.read()
+                self._disk_stamp = viewer_exports.stamp_for_bytes(os.fstat(f.fileno()), raw)
+            opened_text = raw.decode("utf-8-sig")
             payload = json.loads(opened_text)
             if not isinstance(payload, list):
                 # A transcript JSON is always a list of segment dicts. A dict
@@ -2825,7 +2826,7 @@ class TranscriptViewer(tk.Toplevel):
         if not self._dirty:
             return
         disk_stamp = _file_stamp(self.json_path)
-        if self._disk_stamp is not None and disk_stamp != self._disk_stamp:
+        if disk_stamp != self._disk_stamp:
             if not messagebox.askyesno(
                 _("Transcript changed on disk"),
                 _("{name} was changed or removed by "

@@ -14,6 +14,7 @@ quietly, and is left exactly as it is.
 from __future__ import annotations
 
 import glob
+import hashlib
 import io
 import json
 import logging
@@ -89,13 +90,23 @@ def responsive_threads() -> Iterator[None]:
                 sys.setswitchinterval(_SWITCH_SAVED)
 
 
-def file_stamp(path: str) -> tuple[int, int] | None:
-    """``(mtime_ns, size)`` of ``path``, or None when it cannot be read."""
+FileStamp = tuple[int, int, bytes]
+
+
+def stamp_for_bytes(st: os.stat_result, data: bytes) -> FileStamp:
+    return (st.st_mtime_ns, st.st_size, hashlib.sha256(data).digest())
+
+
+def file_stamp(path: str, raw: bytes | None = None) -> FileStamp | None:
+    """Identify the exact bytes read, even if an edit preserved size and mtime."""
     try:
-        st = os.stat(path)
+        if raw is not None:
+            return stamp_for_bytes(os.stat(path), raw)
+        with open(path, "rb") as stream:
+            st = os.fstat(stream.fileno())
+            return (st.st_mtime_ns, st.st_size, hashlib.file_digest(stream, "sha256").digest())
     except OSError:
         return None
-    return (st.st_mtime_ns, st.st_size)
 
 
 def link_reason(path: str) -> str | None:
@@ -244,9 +255,9 @@ class ChangedWhileBuilding(Exception):
 
 
 def write_atomically(
-    path: str, data: bytes, expect_stamp: tuple[int, int] | None = None,
+    path: str, data: bytes, expect_stamp: FileStamp | None = None,
     *, check_missing: bool = False, create_only: bool = False,
-) -> tuple[int, int]:
+) -> FileStamp:
     """Write ``data`` to a temp sibling of ``path``, then move it into place.
 
     With ``expect_stamp`` the target is checked once more right before the move and left
@@ -262,12 +273,14 @@ def write_atomically(
             created = True
             f.write(data)
             _checkpoint._flush_to_disk(f)
-        staged = os.stat(part)
-        stamp = (staged.st_mtime_ns, staged.st_size)
+        stamp = stamp_for_bytes(os.stat(part), data)
         if (expect_stamp is not None or check_missing) and (
             file_stamp(path) != expect_stamp or link_reason(path) is not None
         ):
             raise ChangedWhileBuilding(path)
+        # An unreadable destination must never count as an absent one.
+        if check_missing and expect_stamp is None:
+            create_only = True
         if create_only and os.name != "nt":
             try:
                 os.link(part, path)  # publish atomically without replacing an existing name
@@ -281,6 +294,7 @@ def write_atomically(
                 with confined_open(parent, parent, destination.name, "xb") as output:
                     output.write(data)
                     _checkpoint._flush_to_disk(output)
+                    stamp = stamp_for_bytes(os.fstat(output.fileno()), data)
         else:
             publish = os.rename if create_only else os.replace
             publish(part, path)  # Windows rename fails if the target already exists
@@ -326,7 +340,7 @@ def _matching_audio_path(
 class ScanResult:
     """Per export path: the stamp it matched with and how to rebuild it."""
 
-    synced: dict[str, tuple[int, int] | None] = field(default_factory=dict)
+    synced: dict[str, FileStamp | None] = field(default_factory=dict)
     plan: dict[str, tuple[str, str]] = field(default_factory=dict)  # path -> (writer, audio_path)
     unchecked: set[str] = field(default_factory=set)  # unreadable, or its writer failed
 
@@ -351,8 +365,8 @@ def scan_exports(
     for path, formats in sibling_files(json_path):
         if slow is not None and _is_slow(formats) != slow:
             continue
-        stamp = file_stamp(path)
         raw = read_bytes(path)
+        stamp = file_stamp(path, raw) if raw is not None else None
         if stamp is None or raw is None:
             result.unchecked.add(path)
             continue
@@ -438,12 +452,14 @@ def update_exports(
 def _update_one(
     path: str, scan: ScanResult, segments: list[dict[str, Any]], report: ExportReport,
 ) -> None:
-    stamp = file_stamp(path)
-    if stamp is None:
-        return  # gone since the scan: nothing to update
     plan = scan.plan.get(path)
     if plan is None:
         (report.unchecked if path in scan.unchecked else report.stale).append(path)
+        return
+    stamp = file_stamp(path)
+    if stamp is None:
+        if os.path.lexists(path):
+            report.unchecked.append(path)
         return
     if scan.synced.get(path) != stamp:
         report.stale.append(path)
