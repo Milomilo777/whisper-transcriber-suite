@@ -24,3 +24,4 @@ def test_eaf_to_text_preserves_the_order_of_questions_and_answers(tmp_path):
     result = Path(convert.convert_file(str(source), "txt"))
 
     assert result.read_text(encoding="utf-8-sig").splitlines() == lines
+    assert [cue["start"] for cue in convert.parse_to_segments(str(source))] == [0, 1, 2, 3]

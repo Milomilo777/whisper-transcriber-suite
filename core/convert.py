@@ -437,6 +437,9 @@ def _parse_eaf(text: str, path: str) -> list[dict]:
         if not body:
             continue
         segments.append({"start": start, "end": end, "text": body})
+    # ELAN groups speakers by tier. Stable ordering keeps simultaneous
+    # annotations in document order while interleaving turns across tiers.
+    segments.sort(key=lambda cue: cue["start"])
     return segments
 
 
