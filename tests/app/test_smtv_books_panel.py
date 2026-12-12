@@ -224,6 +224,39 @@ def test_cover_downloads_on_a_worker_thread_and_shows_on_the_main_thread(built, 
     assert st.panel.note_var.get() == ""
 
 
+def test_cover_survives_lost_callback(built, monkeypatch):
+    panel = built.smtv_state.panel
+    late = []
+    monkeypatch.setattr(panel, "_post", late.append)
+    monkeypatch.setattr(smtv_books, "fetch_cover", lambda book: _jpeg())
+    built.smtv_state.show_book(LOVE.title)
+    built.pump(lambda: panel.cover_state == "cover")
+    assert late and panel.cover_state == "cover"
+    assert LOVE.key not in panel._inflight
+    photo = panel._photos[LOVE.key]
+    late.pop()()
+    assert panel._photos[LOVE.key] is photo
+
+
+def test_cover_rejected_by_pool_stops_loading(built, monkeypatch):
+    panel = built.smtv_state.panel
+    queued, late = [], []
+
+    def reject(work):
+        queued.append(work)
+        raise RuntimeError("no thread")
+
+    monkeypatch.setattr(panel, "_submit", reject)
+    monkeypatch.setattr(panel, "_post", late.append)
+    monkeypatch.setattr(smtv_books, "fetch_cover", lambda book: _jpeg())
+    built.smtv_state.show_book(LOVE.title)
+    assert panel.cover_state == "placeholder" and LOVE.key not in panel._inflight
+    assert "not available" in panel.note_var.get()
+    queued.pop()()
+    late.pop()()
+    assert panel.cover_state == "placeholder"
+
+
 def test_cover_is_fetched_once_per_book(built, monkeypatch):
     calls: list[str] = []
 

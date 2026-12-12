@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Book covers no longer stay on Loading cover after a missed update or a worker startup failure.
 - Load more can finish after a missed update and can retry if the search worker fails to start.
 - The hardware wizard allows another attempt if a check or diagnostics worker cannot start.
 - Verify offline now becomes available again after a missed update or a worker startup failure.
