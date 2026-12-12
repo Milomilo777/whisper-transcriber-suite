@@ -183,3 +183,23 @@ def test_failed_caption_retry_does_not_roll_back_an_earlier_track(tmp_path, monk
         service._run_subtitle_process(task, "en")
     assert kept.read_bytes() == b"complete track"
     assert str(kept) in task.subtitle_files
+
+
+def test_cancel_after_refetch_keeps_identical_captions(tmp_path, monkeypatch):
+    service = DownloadService(SimpleNamespace(download_events=Queue()))
+    task = VideoDownloadTask("url", str(tmp_path), "Captions", {}, subtitle_lang="en", caption_only=True)
+    old, new = tmp_path / "Talk.en.vtt", tmp_path / "Talk.fr.vtt"
+    old.write_bytes(b"from first run")
+    task.subtitle_files[str(old)] = old.stat()
+
+    def fetch(*args):
+        new.write_bytes(b"from retry")
+        task.subtitle_files[str(new)] = new.stat()
+        task.cancelled = True
+        return [str(old), str(new)], False, 0
+
+    monkeypatch.setattr(service, "_fetch_subtitles", fetch)
+    service._run_caption_only_task(task)
+    assert old.read_bytes() == b"from first run"
+    assert not new.exists()
+    assert list(task.subtitle_files) == [str(old)]

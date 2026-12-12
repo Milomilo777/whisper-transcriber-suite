@@ -3006,8 +3006,12 @@ class DownloadService:
             raise RuntimeError("SMTV CDN read timeout") from e
 
     @staticmethod
-    def _remove_owned_subtitles(task: "VideoDownloadTask", paths: list[str]) -> None:
+    def _remove_owned_subtitles(
+        task: "VideoDownloadTask", paths: list[str], *, previous: dict[str, os.stat_result] | None = None,
+    ) -> None:
         for path in paths:
+            if previous and previous.get(path) is task.subtitle_files.get(path):
+                continue  # Reused from before this retry.
             owned = task.subtitle_files.pop(path, None)
             if owned is None:
                 continue
@@ -3238,6 +3242,7 @@ class DownloadService:
         self._subtitle_status(task, _("fetching subtitles ({language})...", language=sub_lang), run_generation)
         app.download_events.put(("log", task, f"--- Subtitle phase: requesting {sub_lang} ---"))
         self._reserve_name(task, run_generation)
+        prior_files = dict(getattr(task, "subtitle_files", {}))
         wrote_files, no_subs_warning, sub_rc = self._fetch_subtitles(
             task, sub_lang, run_generation
         )
@@ -3246,7 +3251,7 @@ class DownloadService:
             # a caption file with this name may already be that run's.
             return False
         if task.cancelled:
-            self._remove_owned_subtitles(task, wrote_files)
+            self._remove_owned_subtitles(task, wrote_files, previous=prior_files)
             self._subtitle_status(task, pgettext("subtitles", "cancelled"), run_generation)
             self._post_terminal("done", task, "cancelled", run_generation)
             return True
@@ -3324,6 +3329,7 @@ class DownloadService:
 
         self._subtitle_status(task, _("fetching captions ({language})...", language=sub_lang), run_generation)
         app.download_events.put(("log", task, f"--- Caption-only phase: requesting {sub_lang} ---"))
+        prior_files = dict(getattr(task, "subtitle_files", {}))
         wrote_files, no_subs_warning, sub_rc = self._fetch_subtitles(
             task, sub_lang, run_generation
         )
@@ -3339,7 +3345,7 @@ class DownloadService:
             return
 
         if task.cancelled:
-            self._remove_owned_subtitles(task, wrote_files)
+            self._remove_owned_subtitles(task, wrote_files, previous=prior_files)
             self._subtitle_status(task, pgettext("subtitles", "cancelled"), run_generation)
             self._post_terminal("done", task, "cancelled", run_generation)
             return
@@ -3456,7 +3462,7 @@ class DownloadService:
         ):
             return
         if task.cancelled:
-            self._remove_owned_subtitles(task, wrote_files)
+            self._remove_owned_subtitles(task, wrote_files, previous=prior_files)
             self._subtitle_status(task, pgettext("subtitles", "cancelled"), run_generation)
             self._post_terminal("done", task, "cancelled", run_generation)
             return
