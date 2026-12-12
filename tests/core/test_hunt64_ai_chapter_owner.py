@@ -30,3 +30,18 @@ def test_page_omits_another_recordings_chapters(transcriber, tmp_path, monkeypat
     assert "Current agenda." in html
     assert "Unrelated planning notes" in titles.read_text(encoding="utf-8")
     assert "Unrelated planning notes" not in html
+
+
+def test_new_chapters_move_away_from_an_earlier_json(transcriber, tmp_path):
+    base = str(tmp_path / "talk")
+    old = tmp_path / "talk.en.json"
+    old.write_bytes(b"[]")
+    written = transcriber._write_outputs(
+        base, [{"text": "New", "start": 0., "end": 1.}], "talk.wav", ["srt"],
+        lang="en", template="{base}.{lang}.{ext}", chapters=[{"start": 0., "title": "New"}],
+    )
+    assert sorted(Path(p).name for p in written) == [
+        "talk.en (1).chapters.json", "talk.en (1).srt",
+    ]
+    assert not (tmp_path / "talk.en.chapters.json").exists()
+    assert old.read_bytes() == b"[]"

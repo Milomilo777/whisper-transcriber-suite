@@ -2286,7 +2286,8 @@ def _write_outputs_impl(
     try:
         index = 0
         while True:
-            candidates = [_final_path(f, p, index) for f, p in indexed_planned]
+            indexed_paths = {f: _final_path(f, p, index) for f, p in indexed_planned}
+            candidates = list(indexed_paths.values())
             if want_sidecar:
                 candidates.append(
                     _indexed_sidecar_path(
@@ -2299,6 +2300,13 @@ def _write_outputs_impl(
                 if not _claim(cand):
                     taken = True
                     break
+            # The viewer pairs JSON and chapters by stem. Even if only one
+            # was requested, avoid attaching it to another run's sibling.
+            # Probe after claiming so concurrent disjoint jobs see each other.
+            if not taken and want_sidecar and "json" not in indexed_paths:
+                taken = os.path.lexists(candidates[-1].removesuffix(".chapters.json") + ".json")
+            if not taken and not want_sidecar and "json" in indexed_paths:
+                taken = os.path.lexists(os.path.splitext(indexed_paths["json"])[0] + ".chapters.json")
             if not taken:
                 break
             for cand in candidates:
