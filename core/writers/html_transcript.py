@@ -208,6 +208,7 @@ def build_page(
     chapters: list[Any] | None = None,
     language: str | None = None,
     footer: bool = True,
+    single_track_copy: bool = False,
 ) -> str:
     """The whole page as a string. *audio_href* is the already encoded link
     to the media (None = no player)."""
@@ -277,10 +278,10 @@ def build_page(
         # track. Only enable playback once the browser confirms our choice.
         from core.media_audio import audio_ordinal
 
-        track = next((n for _, seg in shown if seg.get("audio_repaired") is not True
-                      and (n := audio_ordinal(seg.get("audio_track"))) is not None), None)
+        track = next((n for _, seg in shown
+                      if (n := audio_ordinal(seg.get("audio_track"))) is not None), None)
         controls = "controls"
-        if track is not None:
+        if track is not None and not single_track_copy:
             controls = f'hidden data-track="{track}"'
             out.append(f'<p class="note">This transcript uses audio track {track + 1}. '
                        'If the player is unavailable, select that track in a media player.</p>')
@@ -370,12 +371,22 @@ def write_page(
     except FileNotFoundError:
         previous = None
     href = audio_href(audio_path, out_path) if (audio == "linked" and audio_path) else None
+    single_track_copy = False
+    if href and any(isinstance(s, dict) and s.get("audio_repaired") is True for s in segments):
+        # Last result links the original container. Only the viewer's
+        # managed repair copy already contains just the selected stream.
+        from core._checkpoint import partials_dir
+        from core.media_audio import repair_input
+        from core.paths import same_file
+
+        copy = repair_input(partials_dir(), os.path.basename(audio_path))
+        single_track_copy = copy is not None and same_file(str(copy), audio_path)
     if title is None:
         source = audio_path or out_path
         title = os.path.splitext(os.path.basename(source))[0]
     page = build_page(
         segments, audio_href=href, title=title, chapters=chapters,
-        language=language, footer=footer,
+        language=language, footer=footer, single_track_copy=single_track_copy,
     )
     from core import convert
 
