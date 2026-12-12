@@ -774,6 +774,20 @@ def english_only_problem(language: str) -> str | None:
     """
     if not language or language == "en":
         return None
+    models = _english_only_model()
+    if models is None:
+        return None
+    slug, alt = models
+    return (
+        f"The server's Whisper model '{slug}' understands English only, so it "
+        f"cannot transcribe language '{language}'. Send language=en, or ask "
+        f"the server's operator to switch to a multilingual model such as "
+        f"'{alt}'."
+    )
+
+
+def _english_only_model() -> tuple[str, str] | None:
+    """Share the admission decision with the browser's language picker."""
     try:
         from core.backends.availability import normalise_engine
         from core.model_manager import (
@@ -788,16 +802,10 @@ def english_only_problem(language: str) -> str | None:
         slug = str(cfg.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
         if is_english_only(cfg, slug) is not True:
             return None
-        alt = multilingual_counterpart(cfg, slug)
+        return slug, multilingual_counterpart(cfg, slug)
     except Exception:  # noqa: BLE001 - a guard must never block a request
         logger.debug("server: English-only model check failed", exc_info=True)
         return None
-    return (
-        f"The server's Whisper model '{slug}' understands English only, so it "
-        f"cannot transcribe language '{language}'. Send language=en, or ask "
-        f"the server's operator to switch to a multilingual model such as "
-        f"'{alt}'."
-    )
 
 
 def _server_engine_is_faster_whisper() -> bool:
@@ -1974,15 +1982,16 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             diar_available = bool(_diar.is_available())
         except Exception:  # noqa: BLE001
             diar_available = False
+        english_only = _english_only_model() is not None
         return {
             "formats": supported_formats(),
             "defaults": {"word_timestamps": _server_word_timestamps_default()},
-            "languages": list(WEB_LANGUAGE_CODES),
+            "languages": ["", "en"] if english_only else list(WEB_LANGUAGE_CODES),
             "diarization_available": diar_available,
             # The page offers the "two languages in this file" tick only here.
-            "mixed_language_available": _server_engine_is_faster_whisper(),
+            "mixed_language_available": not english_only and _server_engine_is_faster_whisper(),
             # Languages with a model trained for them (ADR 0016): the page says whether it is used.
-            "language_models": language_model_notes(),
+            "language_models": {} if english_only else language_model_notes(),
             # Backend is a server-level setting and NOT switchable per job
             # over the web (cloud engines need keys + upload audio; an
             # alt-backend switch is a heavy server-global reload).
@@ -1995,7 +2004,11 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         from core import language_model_fetch as fetch
         from core import transcriber as _trans
 
-        outcome, message = fetch.start(language, _trans.config)
+        problem = english_only_problem(language)
+        if problem and language in WEB_LANGUAGE_CODES:
+            outcome, message = "refused", problem
+        else:
+            outcome, message = fetch.start(language, _trans.config)
         status = {"started": HTTPStatus.ACCEPTED, "installed": HTTPStatus.OK,
                   "busy": HTTPStatus.CONFLICT, "unknown": HTTPStatus.NOT_FOUND}.get(
                       outcome, HTTPStatus.CONFLICT)

@@ -913,7 +913,8 @@ Behaviour to know:
   (`tiny.en`, `small.en`, ...), a job or `/v1` request that names another
   language is refused with HTTP 400 and a message naming a multilingual model;
   such a model would otherwise return invented English. A request without a
-  language (auto-detect) or with `en` is accepted.
+  language (auto-detect) or with `en` is accepted. The browser offers only those
+  two choices and hides language model downloads until a multilingual model is selected.
 - **Web options are clamped.** `vad_min_silence_ms` and
   `diarization_num_speakers` above their limits (60000 ms, 100 speakers) are
   set to the limit instead of being dropped.

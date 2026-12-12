@@ -334,6 +334,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep settings repaired in another editor while the app is copying a damaged profile.
 - Stop adding files from the old watched folder when watching is disabled or switched to another folder.
 - Apply changed cloud settings and the selected NVIDIA model to the next recording, even when the engine stays the same.
+- An English-only server no longer offers languages or model downloads that it would refuse at submission.
 - The watched folder now rechecks files that started empty so TypeScript source files are skipped and transport streams still queue.
 - Disabling or changing the watched folder now invalidates pending file checks and model callbacks from the previous folder.
 - If the web listener fails to start, the server now closes its socket and stops the background worker.
