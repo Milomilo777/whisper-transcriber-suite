@@ -415,6 +415,8 @@ class Job:
     # A published copy can be edited independently of the running server.
     archived_outputs: dict[str, str] = field(default_factory=dict)
     shared_history: set[str] = field(default_factory=set)
+    # A failed local export changes the job status after transcription succeeded.
+    export_failed_after_completion: bool = False
 
     def add_warning(self, text: str) -> None:
         """Add one note for the client; blank and repeated notes are ignored.
@@ -1499,6 +1501,7 @@ class JobManager:
                 logger.exception("server: local export failed for job %s", job.job_id)
                 job.warning = "Results retained by the server; saving beside the original failed."
                 if status == STATUS_FINISHED:
+                    job.export_failed_after_completion = True
                     status = STATUS_ERROR
                     job.error = job.warning
         if uncertain:

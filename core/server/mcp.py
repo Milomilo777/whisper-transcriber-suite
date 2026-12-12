@@ -22,7 +22,7 @@ import logging
 import math
 from typing import Any, Callable
 
-from core.server.jobs import STATUS_FINISHED, QueueFull, public_error_text
+from core.server.jobs import STATUS_ERROR, STATUS_FINISHED, QueueFull, public_error_text
 from core.writers import BINARY_WRITERS, extension_for, supported_formats
 
 logger = logging.getLogger(__name__)
@@ -326,7 +326,9 @@ def _get_result(args: dict[str, Any], manager: Any) -> dict[str, Any]:
     job = manager.get(job_id)
     if job is None:
         raise _ToolError(f"no such job: {job_id}")
-    if job.status != STATUS_FINISHED:
+    if job.status != STATUS_FINISHED and not (
+        job.status == STATUS_ERROR and getattr(job, "export_failed_after_completion", False)
+    ):
         raise _ToolError(f"job {job_id} is not finished (status: "
                          f"{job.status})")
     route = f"/api/jobs/{job_id}/result?fmt={fmt}"
