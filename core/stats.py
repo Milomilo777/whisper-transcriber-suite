@@ -535,12 +535,24 @@ def diagnostics_enabled(config: dict[str, Any]) -> bool:
 
 
 def _saved_consent_allows(path: Path) -> bool:
-    """Recheck an explicit saved opt-out in another app instance, off the UI thread."""
+    """Check both saved switches even when this process was started online."""
+    from core import offline
+
     try:
-        saved = _read_saved_stats_config(path)
-        return saved is not None and saved.get("telemetry_opt_in", True) is True
-    except FileNotFoundError:
-        return True  # A new install has no saved override of the default.
+        try:
+            saved = _read_saved_stats_config(path)
+        except FileNotFoundError:
+            saved = {}
+        if saved is None or offline.flag_from(saved) or saved.get("telemetry_opt_in", True) is not True:
+            return False
+        if "telemetry_opt_in" not in saved or offline.CONFIG_KEY not in saved:
+            # Missing choices mean defaults only for an undamaged profile.
+            try:
+                path.with_name(path.name + ".corrupt").stat()
+            except FileNotFoundError:
+                return True
+            return False
+        return True
     except (OSError, ValueError, UnicodeError):
         return False  # Unreadable preferences must never become consent.
 
