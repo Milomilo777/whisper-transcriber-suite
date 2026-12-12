@@ -80,6 +80,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep corrections saved in History when the server clears older jobs to make room for new ones.
 - Burning subtitles into a video now keeps the audio track selected for transcription.
 - Saving a transcript leaves subtitle files alone if their lines were joined in another editor.
+- Save As keeps a recording that another window saved to the same new name during the copy.
 - Voice cloning keeps the confirmed recording even if the source changes before a job starts or resumes.
 - The Windows build check can no longer mistake an open copy for a successful launch or close that copy.
 - Quick start, Transcribe and Live now offer only spoken languages Whisper can use when a Whisper engine is selected.

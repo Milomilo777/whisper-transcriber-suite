@@ -15,7 +15,8 @@ def test_voice_export_keeps_destination_created_during_copy(tmp_path, monkeypatc
         _write_wav(str(path), 1, value=value)
         synthetic_audio.tag_wav(path)
     assert source.read_bytes() != other.read_bytes()
-    app = SimpleNamespace(vc_last_output=str(source), log=lambda message: None)
+    logs, errors = [], []
+    app = SimpleNamespace(vc_last_output=str(source), log=logs.append)
 
     def choose_name(**kwargs):
         assert not target.exists()
@@ -30,7 +31,9 @@ def test_voice_export_keeps_destination_created_during_copy(tmp_path, monkeypatc
         return result
 
     monkeypatch.setattr(tab.filedialog, "asksaveasfilename", choose_name)
-    monkeypatch.setattr(tab, "show_error", lambda *args, **kwargs: None)
+    monkeypatch.setattr(tab, "show_error", lambda *args, **kwargs: errors.append(args))
     monkeypatch.setattr(shutil, "copyfile", copy_with_other_save)
     tab._save(app)
     assert target.read_bytes() == other.read_bytes()
+    assert len(errors) == 1 and not logs
+    assert not list(tmp_path.glob(".voice-save-*"))

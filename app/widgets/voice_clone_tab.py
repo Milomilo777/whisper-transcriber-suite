@@ -1963,9 +1963,13 @@ def _save(app: Any) -> None:
     staging = None
     try:
         import shutil
-        import tempfile
         from core._checkpoint import _strict_sync
+        from core.convert import _install_new_output
 
+        try:
+            previous = os.lstat(dest)
+        except FileNotFoundError:
+            previous = None
         # A failed copy must not truncate an earlier export at the chosen path.
         fd, staging = tempfile.mkstemp(
             prefix=".voice-save-", suffix=".tmp",
@@ -1975,8 +1979,17 @@ def _save(app: Any) -> None:
         shutil.copyfile(path, staging)
         with open(staging, "r+b") as saved:
             _strict_sync(saved)
-        os.replace(staging, dest)
-        staging = None
+        if previous is None:
+            if _install_new_output(staging, dest):
+                staging = None
+        else:
+            current = os.lstat(dest)
+            if (not os.path.samestat(previous, current)
+                    or previous.st_mtime_ns != current.st_mtime_ns
+                    or previous.st_size != current.st_size):
+                raise FileExistsError(dest)
+            os.replace(staging, dest)
+            staging = None
     except OSError as e:
         show_error(app, _("Could not save the file"), str(e))
         return
