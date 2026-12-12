@@ -10,6 +10,7 @@ NO_SPEECH_NOTE = "No speech recognised (check the audio track, or the file may b
 class TranscriptionTask:
     def __init__(self, file_path: str) -> None:
         self.file_path: str = file_path
+        self.queue_file_id: tuple[int, int] | None = None
         self.source_identity: tuple[int, int, int] | None = None
         self.audio_track: int | None = None
         self.repair_name: str | None = None
@@ -324,6 +325,19 @@ def apply_run_options(task: TranscriptionTask, options: Any) -> None:
         settings = options.get("comparison_settings")
         if isinstance(settings, dict):
             task.task_settings = history_snapshot(settings) or None
+
+
+def cache_queue_identity(task: TranscriptionTask) -> None:
+    """Recognize Finder aliases without filesystem calls on the dispatch timer."""
+    from .paths import names_alias_unicode_forms
+
+    if names_alias_unicode_forms():
+        try:
+            info = os.stat(task.file_path)
+        except OSError:
+            return
+        if info.st_ino:
+            task.queue_file_id = (info.st_dev, info.st_ino)
 
 
 def source_unchanged(task: TranscriptionTask, path: str | None = None) -> bool:

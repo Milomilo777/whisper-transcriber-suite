@@ -5414,7 +5414,11 @@ class App(tk.Tk):
             if getattr(existing, "status", "") not in ("waiting", "running", "paused"):
                 continue
             other = (_task_bounds(existing), getattr(existing, "audio_track", None))
-            if other == key and _same_file(existing.file_path, task.file_path):
+            fid = getattr(task, "queue_file_id", None)
+            if other == key and (
+                (fid and fid == getattr(existing, "queue_file_id", None))
+                or _same_file(existing.file_path, task.file_path)
+            ):
                 return True
         return False
 
@@ -5879,8 +5883,15 @@ class App(tk.Tk):
             return
         selection = _model_selection(self)
         cfg = dict(self.app_config)
+        active: list[TranscriptionTask] = []
+        if sys.platform == "darwin":
+            active = [t for t in self.queue if t.status in ("waiting", "running", "paused")
+                      and getattr(t, "queue_file_id", None) is None]
 
         def check() -> tuple[bool, str, str] | None:
+            from core.task import cache_queue_identity
+            for source in [*active, *tasks]:
+                cache_queue_identity(source)
             if validate_source is not None and not validate_source():
                 return None
             # A checked template and format list must still apply at dispatch,

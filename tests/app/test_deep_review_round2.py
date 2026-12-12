@@ -48,6 +48,33 @@ def test_the_same_file_and_range_counts_as_the_same_job(tmp_path):
         assert fake._same_job_active(_task(path.upper(), "waiting"))
 
 
+def test_mac_queue_checks_file_ids_but_serializes_different_clips(tmp_path, monkeypatch):
+    from app.services.transcription_service import _dispatchable_sources
+    from core import paths
+    from core.task import cache_queue_identity
+
+    monkeypatch.setattr(paths.sys, "platform", "darwin")
+    first = tmp_path / "café.wav"
+    second = tmp_path / "cafe\u0301.wav"
+    first.touch()
+    if not second.exists():
+        second.hardlink_to(first)
+    active = _task(str(first), "running")
+    duplicate = _task(str(second), "waiting")
+    clip = _task(str(second), "waiting", clip=(1.0, 2.0))
+    other = tmp_path / "other.wav"
+    other.touch()
+    independent = _task(str(other), "waiting")
+    for task in (active, duplicate, clip, independent):
+        cache_queue_identity(task)
+    host = _dup_host([active])
+    assert host._same_job_active(duplicate)
+    assert not host._same_job_active(clip)
+    assert _dispatchable_sources([clip, independent], [active]) == [independent]
+    assert _dispatchable_sources([duplicate, clip], []) == [duplicate]
+    assert _dispatchable_sources([clip], []) == [clip]
+
+
 def test_a_second_transcribe_click_does_not_queue_it_again(tmp_path, run_batch_checks_inline):
     media = tmp_path / "talk.mp3"
     media.write_bytes(b"x")

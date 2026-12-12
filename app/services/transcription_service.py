@@ -651,11 +651,15 @@ def _dispatchable_sources(waiting: list[Any], occupied: list[Any]) -> list[Any]:
     busy = {
         os.path.normcase(os.path.abspath(t.file_path)) for t in occupied
     }
+    identities = {fid for t in occupied if (fid := getattr(t, "queue_file_id", None))}
     ready = []
     for task in waiting:
         key = os.path.normcase(os.path.abspath(task.file_path))
-        if key not in busy:
+        identity = getattr(task, "queue_file_id", None)
+        if key not in busy and (not identity or identity not in identities):
             busy.add(key)
+            if identity:
+                identities.add(identity)
             ready.append(task)
     return ready
 
