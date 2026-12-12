@@ -2408,6 +2408,9 @@ class AdvancedDialog(tk.Toplevel):
             cfg.update(before)
             self.app.log(f"Could not save model choice: {e}")
             return
+        service = getattr(self.app, "transcription_service", None)
+        if service is not None and (before.get("whisper_model") != slug or before.get("model_path")):
+            service.restart_when_idle()
         # Close Advanced first, then open the download modal on the app so
         # two modal grabs don't stack. Tear down the global mousewheel binds
         # before destroy() — same as _save_and_close / _on_close. Without
