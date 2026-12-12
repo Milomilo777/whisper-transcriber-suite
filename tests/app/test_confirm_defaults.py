@@ -30,6 +30,7 @@ DESTRUCTIVE = {
     ("app/dialogs/presets.py", "'Replace preset?'"): "no",
     ("app/dialogs/presets.py", "'Delete preset?'"): "no",
     ("app/services/integrations_service.py", "'Replace .otr file?'"): "cancel",   # Yes replaces
+    ("app/services/integrations_service.py", "'Some files were not updated'"): "no",  # stale SRT
 }
 
 # "Yes" is the helpful, harmless answer (open, save, download, show, continue).
