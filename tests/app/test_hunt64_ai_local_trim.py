@@ -35,8 +35,10 @@ def test_local_action_items_disclose_omitted_assignment(monkeypatch, tmp_path):
     padding = "Background discussion. " * 500
     assignment = "Please send the contract by noon."
     trimmed = extract(padding + assignment + padding)
+    assert runner.last_trimmed is True
     assert llm._TRUNCATION_MARKER in prompts[0] and assignment not in prompts[0]
     full = extract("Nothing was agreed.")
+    assert runner.last_trimmed is False
     assert llm._TRUNCATION_MARKER not in prompts[1]
     assert full == "(no action items detected)"
     assert trimmed == tv._with_trim_note(SimpleNamespace(last_trimmed=True), full)

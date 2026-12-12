@@ -111,7 +111,7 @@ _LANGUAGE_NAMES = {
 
 
 def _with_trim_note(runner: Any, result: str) -> str:
-    """Tell the user when a remote provider only saw a shortened transcript."""
+    """Tell the user when the model only saw a shortened transcript."""
     if result and getattr(runner, "last_trimmed", False) is True:
         return result + "\n\n" + _("(Shortened to fit the AI provider's size limit.)")
     return result

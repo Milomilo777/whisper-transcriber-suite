@@ -532,6 +532,7 @@ class LLMRunner:
 
     def __init__(self, cfg: LLMConfig) -> None:
         self.cfg = cfg
+        self.last_trimmed = False
         self._llama: Any = None
         self._lock = threading.Lock()
 
@@ -576,11 +577,12 @@ class LLMRunner:
         with self._lock:
             self.load()
             assert self._llama is not None
-            messages, max_tokens = _fit_messages_to_context(
+            fitted, max_tokens = _fit_messages_to_context(
                 messages, max_tokens, self.cfg.n_ctx, _token_counter(self._llama)
             )
+            self.last_trimmed = fitted != messages
             out = self._llama.create_chat_completion(
-                messages=messages,
+                messages=fitted,
                 max_tokens=max_tokens,
                 temperature=temperature,
             )
