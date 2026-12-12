@@ -129,6 +129,7 @@ Version 2.1 added the interface in 42 languages, reliable speaker labels and saf
    them, opens the transcript viewer, or saves a shareable web page.
 
 No file at hand? **Try it now (sample clip)** transcribes an 18-second public-domain clip that ships with the app.
+The button appears when the queue is empty and returns after the sample finishes if the queue contains only finished samples.
 
 Prefer to see it first? [Watch the step-by-step video tour](https://www.youtube.com/watch?v=pfnjrinmayA) (13 minutes, with chapters).
 
@@ -420,7 +421,8 @@ elsewhere can be converted too.
 ### Transcribe
 
 - A drop target with **Browse files…** and **Try it now (sample clip)**, and a **File or video link** box: a
-  link downloads first, then transcribes.
+  link downloads first, then transcribes. The sample button appears with an empty queue or just
+  finished sample runs. You can also select a finished sample in **Transcription Queue** and click **Re-run**.
 - The **Transcribe** button turns blue once a real file or link is in the box, with a line such as
   *Ready: class.flac (1:46:12, 52.3 MB)*. A file that is not audio or video gets a message instead.
 - **Language** and **Accuracy** pickers, the model line, **Check this computer**, and the language-model

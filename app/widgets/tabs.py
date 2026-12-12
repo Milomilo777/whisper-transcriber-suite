@@ -896,13 +896,19 @@ def sync_transcribe_empty_state(app: "App") -> None:
     if app.queue:
         if frame.winfo_manager():
             frame.pack_forget()
-        if sample_row is not None and sample_row.winfo_manager():
-            sample_row.pack_forget()
-    else:
-        if not frame.winfo_manager():
-            frame.pack(fill="x", before=app.transcribe_browse_row)
-        if sample_row is not None and not sample_row.winfo_manager():
+    elif not frame.winfo_manager():
+        frame.pack(fill="x", before=app.transcribe_browse_row)
+    # A finished sample opens its result automatically. Keep the button
+    # available for another run without bringing back the empty headline.
+    if sample_row is not None:
+        show_sample = all(
+            getattr(task, "open_when_done", False) and task.status == "finished"
+            for task in app.queue
+        )
+        if show_sample and not sample_row.winfo_manager():
             sample_row.pack(pady=(10, 0), after=app.transcribe_browse_row)
+        elif not show_sample and sample_row.winfo_manager():
+            sample_row.pack_forget()
 
 
 def _check_diarization_availability(app: "App", check: ttk.Checkbutton) -> None:
