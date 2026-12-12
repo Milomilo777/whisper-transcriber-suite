@@ -1638,7 +1638,7 @@ def _preserves_earlier_run(task: TranscriptionTask) -> bool:
 
 def _clear_finished_checkpoint(task: TranscriptionTask, *, resumed: bool = False) -> None:
     """Retire only what this run saved or explicitly consumed on resume."""
-    receipt = getattr(task, "resume_checkpoint_id", "")
+    receipt = getattr(task, "published_checkpoint_id", "") or getattr(task, "resume_checkpoint_id", "")
     legacy = b""
     if resumed and not receipt:
         receipt, legacy = getattr(task, "checkpoint_guard", None) or ("", b"")
@@ -1742,7 +1742,9 @@ def _write_periodic_checkpoint(
         selected = getattr(task, "resume_from_checkpoint", "")
         guard = getattr(task, "checkpoint_guard", None)
         previous, legacy = guard or ("", b"")
-        receipt = getattr(task, "resume_checkpoint_id", "") or selected or previous
+        receipt = (getattr(task, "published_checkpoint_id", "") or
+                   getattr(task, "resume_checkpoint_id", "") or selected or previous)
+        published: list[str] = []
         _checkpoint.write_checkpoint(
             task.file_path,
             backend=backend,
@@ -1768,7 +1770,12 @@ def _write_periodic_checkpoint(
             expected_resume_id=receipt,
             expected_legacy=legacy if not receipt else b"",
             allow_missing=not selected and not _preserves_earlier_run(task),
+            published_receipts=published,
         )
+        # Advance the writer's guard at publication. A transient failure
+        # reading the new file may suppress a UI offer but must never make
+        # the next write expect the predecessor we just replaced.
+        task.published_checkpoint_id = published[0] if published else ""
         task.checkpoint_guard = ("", b"")
         # A source without a file ID is saved with only the run owner.
         # Never offer a generated receipt that the writer did not persist.
@@ -3906,6 +3913,7 @@ def transcribe(
     language_cb: Callable[[str, float], None] | None = None,
 ) -> None:
     task.resume_checkpoint_id = ""
+    task.published_checkpoint_id = ""
     # QW-12 / audit B6: prefix every log message with the source
     # file basename so parallel-worker output stays attributable.
     # We wrap log_cb at the top of transcribe so every downstream
@@ -4962,6 +4970,7 @@ def resume_transcription(
     post-processing and output writing without another decoder call.
     """
     task.resume_checkpoint_id = ""
+    task.published_checkpoint_id = ""
     selected = getattr(task, "resume_from_checkpoint", "")
     _remember_task_device(task)
     _clue_phase(task, "worker.prepare")

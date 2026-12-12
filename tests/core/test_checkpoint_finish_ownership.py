@@ -43,6 +43,28 @@ def _save(task, text, *, complete=False):
     )
 
 
+@pytest.mark.parametrize("competing", [False, True])
+def test_selected_resume_advances_even_if_receipt_probe_fails(endpoint_case, monkeypatch, competing):
+    original = output_task(endpoint_case)
+    _save(original, "before")
+    assert original.resume_checkpoint_id
+    resumed = output_task(endpoint_case)
+    resumed.resume_from_checkpoint = original.resume_checkpoint_id
+    with monkeypatch.context() as patch:
+        patch.setattr(cp, "has_resume_checkpoint", lambda *args: False)
+        _save(resumed, "middle")
+    assert cp.load_owned_checkpoint(resumed.file_path, resumed.run_id)["segments"][0]["text"] == "middle"
+    if competing:
+        other = output_task(endpoint_case)
+        tr._protect_existing_checkpoint(other, None)
+        _save(other, "other")
+    _save(resumed, "last", complete=True)
+    expected = "other" if competing else "last"
+    assert cp.load_checkpoint(resumed.file_path)["segments"][0]["text"] == expected
+    tr._clear_finished_checkpoint(resumed, resumed=True)
+    assert cp.has_checkpoint(resumed.file_path) == competing
+
+
 @pytest.mark.parametrize("prior", [False, True])
 def test_late_periodic_write_cannot_replace_a_concurrent_run(endpoint_case, prior):
     first, second = output_task(endpoint_case), output_task(endpoint_case)

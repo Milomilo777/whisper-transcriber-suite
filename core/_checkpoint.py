@@ -707,6 +707,7 @@ def write_checkpoint(
     allow_missing: bool = False,
     owner_run_id: str = "",
     protect_foreign: bool = False,
+    published_receipts: list[str] | None = None,
 ) -> Path:
     """Atomically persist a checkpoint.
 
@@ -829,6 +830,8 @@ def write_checkpoint(
                 try:
                     os.replace(tmp, path)
                     replaced = True
+                    if receipt and published_receipts is not None:
+                        published_receipts.append(resume_id)
                     break
                 except PermissionError:
                     if _time.monotonic() >= deadline:
