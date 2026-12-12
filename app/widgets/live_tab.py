@@ -928,6 +928,10 @@ def _start_session(app: Any, mode: str) -> None:
         startup.completion = callback
         app.post_to_main(check_startup)
 
+    def cancelled() -> None:
+        app._live_cancel_pending = False
+        _stopped(app)
+
     def _meter(pcm: bytes, rate: int) -> None:
         # Runs on the recorder's capture thread: push_frames is
         # thread-safe (stores under a lock; drawing stays on Tk).
@@ -969,6 +973,13 @@ def _start_session(app: Any, mode: str) -> None:
             )
             with startup.lock:
                 if app._live_startup is not startup:
+                    return
+                if app._live_cancel_pending:
+                    # Stop was pressed during loading. No device has been
+                    # opened, so only the model worker needs teardown.
+                    transcriber.stop()
+                    startup.transcriber = None
+                    complete(cancelled)
                     return
             # A native device probe can stall. Exit must still be able to
             # claim and stop the speech worker while capture is being set up.

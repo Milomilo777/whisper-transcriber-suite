@@ -180,6 +180,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep completed bilingual cues when Work offline interrupts translation.
 - Keep a shareable page from showing chapter titles from another recording with the same name.
 - Keep chapter and transcript files restored or edited while an export is running.
+- Avoid recording new speech after Stop was pressed while the Live model was loading.
 - Stop the Live microphone even if the computer cannot start another background thread.
 - Keep Live Stop working when the window is too busy to receive the startup notification.
 - Keep another window’s Live transcript when an exit autosave cannot create its file.

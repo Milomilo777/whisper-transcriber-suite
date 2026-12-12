@@ -111,3 +111,5 @@ def test_stop_while_loading_never_opens_capture(starting, tmp_path):
     recorded = (tmp_path / "session/live-session.wav").exists()
     assert (capture.start.call_count, recorded, worker.transcribe_chunk.call_count,
             app.live_lines) == (0, False, 0, [])
+    worker.stop.assert_called_once()
+    assert app._live_startup is None and not app._live_cancel_pending
