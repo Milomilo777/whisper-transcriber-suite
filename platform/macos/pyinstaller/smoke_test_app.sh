@@ -30,9 +30,9 @@ TOOLS="$APP/Contents/Frameworks/bin"
 # The path the app itself resolves at runtime via core.paths.bundled_binary()
 # (core.paths.resource_base() = dirname(sys.executable) = Contents/MacOS/).
 RUNTIME_BIN="$APP/Contents/MacOS/bin"
-LOG_DIR="$HOME/Library/Logs/WhisperTranscriberSuite"
 WORK="$(mktemp -d)"
 export WTS_PROFILE_DIR="$WORK/profile"
+LOG_DIR="$WTS_PROFILE_DIR/logs"
 fail=0
 
 cleanup() {
@@ -96,7 +96,7 @@ done
 
 echo "== 4. GUI launch through LaunchServices"
 before="$(grep -c 'App startup' "$LOG_DIR/app.log" 2>/dev/null || true)"
-open "$APP"
+open -n --env "WTS_PROFILE_DIR=$WTS_PROFILE_DIR" "$APP"
 ok=0
 for _ in $(seq 1 90); do
   now="$(grep -c 'App startup' "$LOG_DIR/app.log" 2>/dev/null || true)"
