@@ -1839,6 +1839,22 @@ def _back_up_config(path: str) -> bool:
     return True
 
 
+def _pending_legacy_path() -> str | None:
+    """Find the existing settings that a failed first transfer left behind."""
+    if _profile_root() is not None:
+        return None
+    source = _legacy_config_path()
+    if os.path.exists(source):
+        return source
+    try:
+        legacy = _legacy_app_dirs()
+        if legacy and (legacy["config"] / "config.json").is_file():
+            return str(legacy["config"] / "config.json")
+    except Exception:  # noqa: BLE001 - profile discovery must not break launch
+        pass
+    return None
+
+
 def _privacy_evidence_lost() -> bool:
     """True when the saved privacy choices cannot be known.
 
@@ -1852,15 +1868,7 @@ def _privacy_evidence_lost() -> bool:
     path = config_path()
     if os.path.exists(path + ".corrupt"):
         return True
-    if os.path.exists(path) or _profile_root() is not None:
-        return False
-    if os.path.exists(_legacy_config_path()):
-        return True
-    try:
-        legacy = _legacy_app_dirs()
-        return bool(legacy and (legacy["config"] / "config.json").is_file())
-    except Exception:  # noqa: BLE001 - profile discovery must not break launch
-        return False
+    return not os.path.exists(path) and _pending_legacy_path() is not None
 
 
 def _closed_switches(data: dict[str, Any]) -> dict[str, Any]:
@@ -2131,6 +2139,12 @@ def _read_local_config_state() -> tuple[dict[str, Any], bool]:
         _remember_last_good(data)
         return data, False
     if status == "missing" and not os.path.exists(path + ".corrupt"):
+        pending = _pending_legacy_path()
+        if pending:
+            # This is an upgrade. Keep the old profile available without
+            # offering first-run setup or reopening its network switches.
+            _, original = _read_config_file(pending, retry_seconds=_READ_RETRY_SECONDS)
+            return _closed_switches(original or {}), True
         if path not in _MISSING_LOGGED:
             logger.info("config.json not found at %s; using defaults", path)
             _MISSING_LOGGED.add(path)
@@ -2758,6 +2772,14 @@ def save_config(config: dict[str, Any]) -> None:
         Path(directory).mkdir(parents=True, exist_ok=True)
         with _config_file_lock(path, _SAVE_LOCK_DEADLINE_SECONDS):
             on_disk = _read_for_write(path)
+            pending = None
+            if on_disk is None and not os.path.exists(path + ".corrupt"):
+                pending = _pending_legacy_path()
+                if pending:
+                    _, original = _read_config_file(pending, retry_seconds=_READ_RETRY_SECONDS)
+                    if original is None or baseline is None:
+                        raise ConfigSaveError(0, "Could not safely merge pending legacy settings")
+                    on_disk = _closed_switches(original)
             if baseline is not None and on_disk is not None:
                 changes = _leaf_changes(baseline, snapshot)
                 changed = {p[0] for p, _ in changes}
@@ -2851,7 +2873,8 @@ def save_config(config: dict[str, Any]) -> None:
                         f"Refused to save {len(to_persist)} settings over "
                         f"{len(on_disk)} in {path}; the file is unchanged",
                     )
-                _back_up_config(path)
+                if not pending:
+                    _back_up_config(path)
             _write_disk_dict(path, to_persist)
         if isinstance(config, LoadedConfig):
             config._config_baseline = snapshot

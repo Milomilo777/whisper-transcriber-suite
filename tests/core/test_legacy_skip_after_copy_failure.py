@@ -22,3 +22,18 @@ def test_skip_after_recovering_disk_space_preserves_legacy_prompt(migration, mon
 
     reloaded = config.load_config(fetch_online=False)
     assert reloaded["initial_prompt"] == data["initial_prompt"]
+
+
+def test_save_during_copy_failure_merges_legacy_preferences(migration, monkeypatch):
+    source, target, data = migration
+    data.update(initial_prompt="Legacy terms", work_offline=False, telemetry_opt_in=True)
+    source.write_text(json.dumps(data), encoding="utf-8")
+    interrupted_copy(monkeypatch, source, partial=True)
+    settings = config.load_config(fetch_online=False)
+    assert settings["quick_start_done"] and settings["work_offline"]
+    settings["hotwords"] = "Current terms"
+    config.save_config(settings)
+    disk = json.loads(target.read_text(encoding="utf-8"))
+    assert disk["initial_prompt"] == "Legacy terms"
+    assert disk["hotwords"] == "Current terms"
+    assert disk["work_offline"] and not disk["telemetry_opt_in"]
