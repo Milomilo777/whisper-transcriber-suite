@@ -165,6 +165,60 @@ _OPEN_VIEWERS: dict[str, "TranscriptViewer"] = {}
 _EXPORTING: list["TranscriptViewer"] = []
 
 
+class _SubtitleSave(NamedTuple):
+    ready: threading.Event
+    published: dict[str, viewer_exports.FileStamp]
+    transcript: str
+    stamp: viewer_exports.FileStamp | None
+
+
+# Retain revision information across window closure, without retaining widgets.
+_SUBTITLE_SAVES: dict[str, _SubtitleSave] = {}
+
+
+def _subtitle_state(path: str) -> str:
+    save = _SUBTITLE_SAVES.get(os.path.abspath(path))
+    if save is None:
+        return "untracked"
+    if not save.ready.is_set():
+        return "pending"
+    if (path in save.published and save.published[path] == _file_stamp(path)
+            and save.stamp == _file_stamp(save.transcript)):
+        return "current"
+    return "stale"
+
+
+def can_burn_subtitle(parent: tk.Misc, path: str) -> bool:
+    """Never send an older subtitle to the encoder without a decision."""
+    state = _subtitle_state(path)
+    if state == "pending":
+        notify(parent, _("Some files were not updated") + "\n" + path, "warning")
+        return False
+    if state == "stale":
+        return messagebox.askyesno(
+            _("Some files were not updated"), path + "\n" + _("Save burned-in video as...") + "?",
+            parent=parent, default="no",
+        )
+    return True
+
+
+def open_result_subtitle(parent: tk.Misc, config: dict[str, Any], outputs: list[str]) -> None:
+    """Resolve the task's latest successful subtitle when the button is pressed."""
+    candidates = [p for p in outputs if subtitle_edit.pick_subtitle_file([p]) and os.path.isfile(p)]
+    states = {p: _subtitle_state(p) for p in candidates}
+    if "pending" in states.values():
+        notify(parent, _("Some files were not updated"), "warning")
+        return
+    path = subtitle_edit.pick_subtitle_file(p for p in candidates if states[p] == "current")
+    path = path or subtitle_edit.pick_subtitle_file(candidates)
+    if path and states[path] == "stale" and not messagebox.askyesno(
+        _("Open in Subtitle Edit"), _("Some files were not updated") + "\n" + path
+        + "\n" + _("Open in Subtitle Edit") + "?", parent=parent, default="no",
+    ):
+        return
+    subtitle_edit_ui.open_in_subtitle_edit(parent, config, path)
+
+
 def _bilingual_lang_slug(lang: str) -> str:
     """File-name part for the target language typed in the AI panel.
 
@@ -2869,18 +2923,37 @@ class TranscriptViewer(tk.Toplevel):
                 self._save_changes()
                 if self._dirty:
                     return
-        # An earlier Save may still be rebuilding the quick files. A Word
-        # rebuild can continue while the subtitle editor opens.
+        self._open_saved_subtitles(time.monotonic() + 60)
+
+    def _open_saved_subtitles(self, deadline: float) -> None:
+        if self.__dict__.get("_closing"):
+            return
+        # A second Save may still be waiting for the first Word rebuild.
+        # Keep processing UI events while waiting for the newest subtitles.
         published = self._saved_exports
+        possible = (subtitle_edit.sibling_subtitle_candidates(self.json_path)
+                    if self._output_paths is None else self._output_paths)
+        saves = [_SUBTITLE_SAVES[os.path.abspath(p)] for p in possible
+                 if os.path.abspath(p) in _SUBTITLE_SAVES]
+        if any(not save.ready.wait(0.05) for save in saves):
+            if time.monotonic() >= deadline:
+                notify(self, _("Some files were not updated"), "warning")
+                return
+            if self.after(100, self._open_saved_subtitles, deadline) is not None:
+                return
         if published is not None and not self._wait_for_subtitle_files():
             notify(self, _("Some files were not updated"), "warning")
             return
-        possible = (subtitle_edit.sibling_subtitle_candidates(self.json_path)
-                    if self._output_paths is None else self._output_paths)
+        if self._disk_stamp is not None and self._disk_stamp != _file_stamp(self.json_path):
+            notify(self, _("Transcript changed on disk"), "warning")
+            return
         candidates = [p for p in possible if subtitle_edit.pick_subtitle_file([p])
                       if os.path.isfile(p)]
         subtitle_path = subtitle_edit.pick_subtitle_file(candidates)
         config = self._app_config()
+        if saves and published is None and subtitle_path:
+            open_result_subtitle(self, config, candidates)
+            return
         if subtitle_path is None and subtitle_edit.find_subtitle_edit(
             str(config.get(subtitle_edit.CONFIG_KEY) or "")
         ) is not None:
@@ -2903,11 +2976,14 @@ class TranscriptViewer(tk.Toplevel):
 
     def _segments_on_disk(self) -> list[dict[str, Any]] | None:
         """The segments as saved in the JSON (the viewer's may hold unsaved edits)."""
-        if not self._dirty:
+        if self._disk_stamp is None and not self._dirty:
             return self.segments
         try:
-            with open(self.json_path, "r", encoding="utf-8-sig") as f:
-                payload = json.load(f)
+            with open(self.json_path, "rb") as f:
+                raw = f.read()
+                if viewer_exports.stamp_for_bytes(os.fstat(f.fileno()), raw) != self._disk_stamp:
+                    return None
+                payload = json.loads(raw.decode("utf-8-sig"))
         except (OSError, ValueError):
             return None
         if not isinstance(payload, list):
@@ -2918,12 +2994,15 @@ class TranscriptViewer(tk.Toplevel):
         """Write ``<json name>.srt`` from the saved transcript; its path, or None."""
         segments = self._segments_on_disk()
         if segments is None:
+            notify(self, _("Transcript changed on disk"), "warning")
             return None
         path = os.path.splitext(self.json_path)[0] + ".srt"
         try:
-            written_stamp = _write_text_atomically(
-                path, _render_sibling("srt", segments), create_only=True,
-            )
+            text = _render_sibling("srt", segments)
+            if self._disk_stamp is not None and _file_stamp(self.json_path) != self._disk_stamp:
+                notify(self, _("Transcript changed on disk"), "warning")
+                return None
+            written_stamp = _write_text_atomically(path, text, create_only=True)
         except Exception as e:  # noqa: BLE001
             show_error(
                 self, _("Export failed"),
@@ -2932,6 +3011,9 @@ class TranscriptViewer(tk.Toplevel):
             return None
         # It matches the saved JSON, so the next Save keeps it in step.
         self._wait_for_subtitle_files()  # the open-time scan must not overwrite this entry
+        if self._disk_stamp is not None and _file_stamp(self.json_path) != self._disk_stamp:
+            notify(self, _("Transcript changed on disk"), "warning")
+            return None
         self._synced_siblings[path] = written_stamp
         if self._saved_exports is not None:
             self._saved_exports[path] = written_stamp
@@ -3219,6 +3301,11 @@ class TranscriptViewer(tk.Toplevel):
             self._saved_exports = {}
             self._export_pending = saved_json_text
             self._export_fast_done.clear()
+            save = _SubtitleSave(self._export_fast_done, self._saved_exports, self.json_path,
+                                 getattr(self, "_disk_stamp", None))
+            for path in self._export_remaining:
+                if subtitle_edit.pick_subtitle_file([path]):
+                    _SUBTITLE_SAVES[os.path.abspath(path)] = save
             start = not self._export_running
             if start:
                 self._export_running = True
@@ -3310,12 +3397,19 @@ class TranscriptViewer(tk.Toplevel):
         else:
             self._schedule_export_poll()
 
-    def _deliver_export_reports(self) -> None:
+    def _report_after_close(self, root: tk.Misc) -> None:
+        idle = self._export_idle.is_set()
+        self._deliver_export_reports(root)
+        if not idle:
+            root.after(150, self._report_after_close, root)
+
+    def _deliver_export_reports(self, recipient: tk.Misc | None = None) -> None:
         with self._export_lock:
             reports, self._export_reports = self._export_reports, []
         for report in reports:
             for text, kind in viewer_exports.report_notices(report, self.json_path):
-                notify(self, text, kind)  # type: ignore[arg-type]
+                if recipient is None or kind == "warning":
+                    notify(recipient if recipient is not None else self, text, kind)  # type: ignore[arg-type]
 
     def _set_busy(self, busy: bool) -> None:
         try:
@@ -3875,6 +3969,8 @@ class TranscriptViewer(tk.Toplevel):
                 self.vlc_instance.release()
             except Exception:  # noqa: BLE001
                 pass
+        if self.__dict__.get("_export_idle") is not None:
+            self._report_after_close(self.master)
         self.destroy()
 
     def _bring_forward(self) -> None:

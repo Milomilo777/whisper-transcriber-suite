@@ -36,6 +36,7 @@ from app.model_text import localize_size_text
 from app.dialogs.transcript_viewer import confirm_unsaved_before_exit as confirm_unsaved_viewers_before_exit
 from app.dialogs.transcript_viewer import dirty_viewers as _dirty_viewers_now
 from app.dialogs.transcript_viewer import open_viewer as _open_transcript_viewer
+from app.dialogs.transcript_viewer import open_result_subtitle
 from app.domain.task_outputs import (
     check_output_folders_writable,
     is_sidecar_json,
@@ -8105,8 +8106,8 @@ class App(tk.Tk):
         if subtitle_output is not None and subtitle_edit.is_supported():
             ttk.Button(
                 button_row, text=translate(subtitle_edit_ui.BUTTON_TEXT),
-                command=lambda sp=subtitle_output: subtitle_edit_ui.open_in_subtitle_edit(
-                    self, self.app_config, sp
+                command=lambda outputs=list(existing): open_result_subtitle(
+                    self, self.app_config, outputs
                 ),
             ).pack(side="left", padx=(8, 0))
 

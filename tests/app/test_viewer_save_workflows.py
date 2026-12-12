@@ -334,3 +334,68 @@ def test_failed_second_export_needs_consent_to_open_the_previous_version(viewer,
     monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: True)
     viewer._open_in_subtitle_edit()
     assert b"First version." in opened[0]
+
+
+def test_burn_and_result_card_refuse_a_pending_or_conflicted_subtitle(viewer, monkeypatch):
+    path = Path(viewer.json_path)
+    srt = str(path.with_suffix(".srt"))
+    vtt = str(path.with_suffix(".vtt"))
+    render = viewer_exports.render_bytes
+    entered, release = threading.Event(), threading.Event()
+    opened = []
+
+    def pause(fmt, cues, audio):
+        if fmt == "srt":
+            entered.set()
+            assert release.wait(5)
+        return render(fmt, cues, audio)
+
+    monkeypatch.setattr(viewer_exports, "render_bytes", pause)
+    monkeypatch.setattr(tv.subtitle_edit_ui, "open_in_subtitle_edit",
+                        lambda parent, cfg, name: opened.append(name))
+    monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: False)
+    viewer._apply_cue_text(0, "Corrected.", "Edit cue")
+    viewer._save_changes()
+    try:
+        assert entered.wait(5)
+        assert not tv.can_burn_subtitle(viewer, srt)
+        tv.open_result_subtitle(viewer, {}, [srt, vtt])
+        assert not opened
+    finally:
+        release.set()
+    assert viewer._export_idle.wait(5)
+    assert tv.can_burn_subtitle(viewer, srt)
+    Path(srt).write_bytes(b"timing edits")
+    assert not tv.can_burn_subtitle(viewer, srt)
+    tv.open_result_subtitle(viewer, {}, [srt, vtt])
+    assert opened == [vtt]
+
+
+def test_closed_viewer_hands_failed_reports_to_root_once(viewer, monkeypatch):
+    notices = []
+    root = object()
+    monkeypatch.setattr(tv, "notify", lambda *args: notices.append(args))
+    viewer._export_reports.append(viewer_exports.ExportReport(failed=["missed.docx"]))
+    viewer._report_after_close(root)
+    viewer._report_after_close(root)
+    assert len(notices) == 1
+    assert notices[0][0] is root and "missed.docx" in notices[0][1]
+
+
+@pytest.mark.parametrize("when", ["before", "during"])
+def test_subtitle_creation_rejects_an_obsolete_json(viewer, monkeypatch, when):
+    path = Path(viewer.json_path)
+    path.with_suffix(".srt").unlink()
+    path.with_suffix(".vtt").unlink()
+    render = tv._render_sibling
+
+    def replace(*args):
+        path.write_bytes(b"[]")
+        return render(*args)
+
+    if when == "before":
+        path.write_bytes(b"[]")
+    else:
+        monkeypatch.setattr(tv, "_render_sibling", replace)
+    assert viewer._export_srt_for_subtitle_edit() is None
+    assert not path.with_suffix(".srt").exists()
