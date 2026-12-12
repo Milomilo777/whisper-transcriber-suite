@@ -31,3 +31,9 @@ def test_joining_earlier_cues_keeps_the_final_chapter_in_html(tmp_path, monkeypa
 
     html = page.read_text(encoding="utf-8")
     assert "Opening" in html and "Closing vote" in html
+    assert 'href="#s1" data-c="1"' in html
+
+    # An old index can also land on a later, unrelated cue.
+    viewer.segments.append({"start": 80, "end": 85, "text": "Goodbye."})
+    TranscriptViewer._save_shareable_page(viewer)
+    assert 'href="#s1" data-c="1"' in page.read_text(encoding="utf-8")

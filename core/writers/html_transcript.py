@@ -222,7 +222,7 @@ def build_page(
         start, end = _times(seg)
         if chapters:
             # Index cue times once, before word alignment expands the playback range.
-            first_at_time.setdefault(start, index)
+            first_at_time.setdefault(_t(start), index)
         markup, timings = _segment_html(index, seg, start)
         seg_html.append(markup)
         if timings:
@@ -319,14 +319,14 @@ def _chapter_target(
         pos = bisect_left(shown, first, key=lambda item: item[0])
         if pos < len(shown):
             indexed = pos
-            if shown[pos][0] == first and coerce_seconds(shown[pos][1].get("start"), -1.0) == c_start:
+            if shown[pos][0] == first and _t(coerce_seconds(shown[pos][1].get("start"), -1.0)) == _t(c_start):
                 return pos  # The saved index disambiguates simultaneous speakers.
     elif shown and c_start == 0:
         indexed = 0
     if coerce_seconds(chapter.get("start"), -1.0) >= 0:
         # A join or split may have shifted the saved index.
-        if c_start in first_at_time:
-            return first_at_time[c_start]
+        if _t(c_start) in first_at_time:
+            return first_at_time[_t(c_start)]
         for index, row in enumerate(island):
             if row[1] > c_start or row[0] >= c_start:
                 return index
