@@ -507,6 +507,7 @@ class Job:
     # A published copy can be edited independently of the running server.
     archived_outputs: dict[str, str] = field(default_factory=dict)
     shared_history: dict[str, bytes | None] = field(default_factory=dict)
+    output_digests: dict[str, bytes] = field(default_factory=dict)
     # A failed local export changes the job status after transcription succeeded.
     export_failed_after_completion: bool = False
     # Working files whose History row was committed entirely outside the job.
@@ -1726,8 +1727,12 @@ class JobManager:
                 # Even a matching archive may be replaced by the viewer
                 # between comparison and deletion. Keep an independent
                 # original for readers holding this job through eviction.
-                for path in kept:
+                for original, path in zip(job.retained_paths(), kept):
                     # If publication failed, History exposes the working file itself.
+                    digest = job.output_digests.get(original)
+                    if digest is not None:
+                        job.shared_history[path] = digest
+                        continue
                     job.shared_history[path] = None
                     try:
                         with open(path, "rb") as stream:
@@ -1857,11 +1862,14 @@ class JobManager:
             requested.add(PARTIAL_OUTPUT_KEY)
             confirmed: list[tuple[str, str]] = []
             job.unconfirmed_outputs = []
+            digests = getattr(written, "digests", None)
             for key, path in identities.items():
                 if key not in requested or not isinstance(path, str) or path not in written:
                     continue
                 if _reported_file(path):
                     confirmed.append((key, path))
+                    if isinstance(digests, dict) and isinstance(digests.get(path), bytes):
+                        job.output_digests[path] = digests[path]
                 else:
                     job.unconfirmed_outputs.append(path)
             return confirmed

@@ -1889,10 +1889,13 @@ def _save_partial_subtitles(
             kept = _keep_timing_recovery(task.file_path, segments, str(error))
             raise _TimingBoundsError(f"{error} Recovery data: {kept}") from error
         text = get_writer("srt")(bounded, task.file_path)
+        import hashlib
         from .convert import _publish_new_output
-        path = _publish_new_output(path, text.encode("utf-8"))
+        payload = text.encode("utf-8")
+        path = _publish_new_output(path, payload)
         written.append(path)
         written.by_format["partial_srt"] = path
+        written.digests[path] = hashlib.sha256(payload).digest()
         detail = f"Kept the {len(segments)} finished segment(s) in {path}."
     except Exception as e:  # noqa: BLE001
         logger.warning("Could not save the partial subtitles: %s", e)
@@ -1973,6 +1976,7 @@ class _WrittenOutputs(list[str]):
     def __init__(self) -> None:
         super().__init__()
         self.by_format: dict[str, str] = {}
+        self.digests: dict[str, bytes] = {}
         self.failure: Exception | None = None
         self.errors: list[tuple[str, str]] = []
 
@@ -2009,6 +2013,7 @@ def _retry_output_destination(
         return False
     written.extend(retry)
     written.by_format.update(retry.by_format)
+    written.digests.update(retry.digests)
     if retry.failure is not None:
         return False
     written.failure = None
@@ -2502,6 +2507,7 @@ def _write_outputs_impl(
                 continue
             written.append(path)
             written.by_format[fmt_name] = path
+            written.digests[path] = digests.get(path) or hashlib.sha256(payload).digest()
 
         # Auto-chapter sidecar: same set, same index. A sidecar failure is
         # non-fatal (chapters are an optional extra, never worth failing the
@@ -2522,6 +2528,7 @@ def _write_outputs_impl(
         for name, result in list(written.by_format.items()):
             if result in owned and not still_ours(result):
                 written.remove(written.by_format.pop(name))
+                written.digests.pop(result, None)
                 last_write_error = FileExistsError(errno.EEXIST, "Transcript changed during export", result)
                 write_errors.append((name, str(last_write_error)))
                 if name == "json":

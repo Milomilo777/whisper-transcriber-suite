@@ -19,6 +19,55 @@ def _write_transcript(task, *_args):
     task.output_paths = [str(result)]
 
 
+def test_temporary_read_lock_at_settlement_does_not_lose_verified_result(tmp_path, monkeypatch):
+    import pytest
+    from unittest.mock import Mock
+
+    from core import history, transcriber
+    from core.server import jobs
+
+    monkeypatch.setattr(history, "default_db_path", lambda: tmp_path / "history.db")
+    real_open = open
+    locked = set()
+
+    def render(task, *_):
+        task.output_paths = transcriber._write_outputs(
+            str(Path(task.file_path).with_suffix("")),
+            [{"start": 0, "end": 1, "text": "Original"}],
+            task.file_path, formats=["txt"], template="{base}.{ext}",
+        )
+        locked.update(task.output_paths)
+
+    def fail_read(file, mode="r", *args, **kwargs):
+        if "r" in mode and str(file) in locked:
+            raise PermissionError("temporarily locked")
+        return real_open(file, mode, *args, **kwargs)
+
+    manager = JobManager(render, jobs_root=str(tmp_path / "jobs"), max_jobs=1)
+    try:
+        job_id = manager.submit_upload("talk.wav", b"audio", ["txt"])
+        job = manager.get(job_id)
+        with monkeypatch.context() as fault:
+            fault.setattr(jobs, "_copy_output_atomic", Mock(side_effect=PermissionError("locked")))
+            fault.setattr("builtins.open", fail_read)
+            manager._run_one(job)
+        live, = manager.output_candidates(job, "txt")
+        assert live in locked and job.warning
+        assert _call(manager, "get_result", job_id)["content"][0]["text"].strip() == "Original"
+        manager.submit_upload("next.wav", b"audio", ["txt"])
+
+        def candidates():
+            return manager.output_candidates(job, "txt")
+
+        archived, data = jobs.read_output(job, candidates(), refresh=candidates)
+        assert archived != live and data.decode("utf-8-sig").strip() == "Original"
+        Path(archived).write_bytes(b"later edit")
+        with pytest.raises(FileNotFoundError):
+            jobs.read_output(job, candidates(), refresh=candidates)
+    finally:
+        manager.stop()
+
+
 def test_incomplete_local_result_stays_unavailable_after_export_failure(tmp_path):
     def fail_after_write(task, *_args):
         _write_transcript(task)
