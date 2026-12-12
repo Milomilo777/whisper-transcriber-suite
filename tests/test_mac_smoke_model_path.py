@@ -36,3 +36,4 @@ def test_tiny_smoke_setup_avoids_saved_large_model_folder(tmp_path, monkeypatch)
     exec(compile(body, str(script), "exec"), {})
     assert len(seen) == 1 and seen[0][0] == "faster-whisper-tiny"
     assert seen[0][1] != old_folder
+    assert json.loads(settings.read_text(encoding="utf-8"))["whisper_model"] == "tiny"

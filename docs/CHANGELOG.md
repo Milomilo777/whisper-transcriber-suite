@@ -216,6 +216,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep one date for the whole export so chapters stay with the transcript when a save crosses midnight.
 - Keep finished cloud speech in the recovery folder if partial subtitles cannot be saved beside the recording. Report the saved location only after writing succeeds.
 - Keep transcripts and chapters restored while an export is running, even if a writer fails.
+- Keep the selected model and its label consistent when a Mac check stops during model setup.
 - Prevent a Mac build check from putting a small model in a custom folder for a larger model.
 - Keep changes saved in an open Mac window while the build checks run.
 - Keep sample transcriptions from Mac build checks out of History and usage totals.
