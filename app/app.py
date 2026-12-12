@@ -103,7 +103,7 @@ from core.config import (
 )
 from core.history import EXIT_REASON, HistoryDB
 from core.stats import forget_install_id
-from core.task import apply_run_options, relocate_task, task_repair_path, task_run_options
+from core.task import apply_run_options, relocate_task, source_unchanged, task_repair_path, task_run_options
 from core.hub import voice_clone_tab_enabled
 from core.logging_setup import active_log_file, get_ui_logger, open_log_folder, setup_logging
 from core.paths import bin_dir as _resource_bin_dir
@@ -5742,6 +5742,15 @@ class App(tk.Tk):
         never run.
         """
         base = os.path.basename(file_path)
+        task = TranscriptionTask(file_path)
+        if source_download is not None:
+            from core.media_audio import repair_identity
+
+            try:
+                task.source_identity = repair_identity(Path(file_path))
+            except OSError:
+                # A missing download cannot be identified by a later stat.
+                pass
 
         def _enqueue() -> None:
             # The model-load wait can run up to ~120 s. If the user cancelled
@@ -5759,9 +5768,12 @@ class App(tk.Tk):
             # same guard the watched folder and Re-run use — and the
             # download row is handed back instead of mirroring a run that
             # will never happen.
-            task = TranscriptionTask(file_path)
-            if App._same_job_active(self, task):
-                self.log(f"Auto-transcribe skipped: {base} is already in the queue.")
+            changed = source_download is not None and (
+                task.source_identity is None or not source_unchanged(task)
+            )
+            if changed or App._same_job_active(self, task):
+                reason = "changed or disappeared" if changed else "is already in the queue"
+                self.log(f"Auto-transcribe skipped: {base} {reason}.")
                 if source_download is not None:
                     source_download.transcription_task = None
                     if getattr(source_download, "make_subbed_video", False):
@@ -5769,8 +5781,9 @@ class App(tk.Tk):
 
                         end_chain(
                             self, source_download, "error",
-                            error="The file was already queued for transcription; "
-                                  "no subtitled video was made.",
+                            error=("The downloaded file changed; no subtitled video was made."
+                                   if changed else "The file was already queued for transcription; "
+                                   "no subtitled video was made."),
                         )
                         return
                     source_download.status = "finished"

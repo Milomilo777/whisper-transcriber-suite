@@ -35,6 +35,12 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Quitting just after Cancel keeps files reported by a late worker error in History.
 - Answering a whole-file restart prompt keeps other interrupted time ranges available.
 - A subtitle recovered after a decoding error stays available without marking the recording complete.
+- A download replaced while the model loads or the queue waits is no longer transcribed or subtitled automatically.
+- Installing optional alignment for another file no longer cancels a running transcription.
+- The desktop app offers to resume command-line transcriptions that saved progress before export failed.
+- Clearing completed jobs keeps repaired audio needed to resume a saved transcript after an export error.
+- Removing a repaired task now leaves a different recording restored at the same location alone.
+- Keep the chosen spoken language and English translation when transcribing a download or making a subtitled video.
 - Changing the model or engine through a preset or Advanced settings clears the previous model's low-memory advice.
 - Locate file, Re-run and pending file selections now check the job's language before using an English-only model.
 - Batches keep the selected time range, languages, translation and formats even if you change them while files are being checked.

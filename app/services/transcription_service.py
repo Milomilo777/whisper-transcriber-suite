@@ -29,7 +29,7 @@ from core._errors import OUT_OF_MEMORY_NOTE
 from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs
 from core._proc import stop_transcription_tree as kill_process_tree
 from core.speed_meter import apply_final_speed, apply_live_speed, reset_speed
-from core.task import TranscriptionTask, apply_run_options, task_output_stem, task_run_options
+from core.task import TranscriptionTask, apply_run_options, source_unchanged, task_output_stem, task_run_options
 from core.media_audio import audio_ordinal
 from core.paths import same_existing_file
 from core.translate_task import TRANSLATED_SUFFIX
@@ -2904,6 +2904,15 @@ class TranscriptionService:
             return
         import time as _time
         for worker, t in zip(idle, waiting):
+            if not source_unchanged(t):
+                t.status = "error"
+                t.end_time = _time.time()
+                t.error_reason = "The selected file changed. Choose it again."
+                if getattr(t, "source_download", None) is not None:
+                    app._release_waiting_download(t)
+                app.log(f"{t.file_path}: {t.error_reason}")
+                app.refresh()
+                continue
             # History must identify the very same attempt as the worker, even
             # if the app stops between the insert and delivery of the command.
             try:

@@ -8,6 +8,7 @@ from typing import Any
 class TranscriptionTask:
     def __init__(self, file_path: str) -> None:
         self.file_path: str = file_path
+        self.source_identity: tuple[int, int, int] | None = None
         self.audio_track: int | None = None
         self.repair_name: str | None = None
         self.repair_identity: tuple[int, int, int] | None = None
@@ -292,6 +293,20 @@ def apply_run_options(task: TranscriptionTask, options: Any) -> None:
         settings = options.get("comparison_settings")
         if isinstance(settings, dict):
             task.task_settings = history_snapshot(settings) or None
+
+
+def source_unchanged(task: TranscriptionTask, path: str | None = None) -> bool:
+    """Recheck a recording selected before a model load or a queue wait."""
+    expected = getattr(task, "source_identity", None)
+    if expected is None:
+        return True
+    from pathlib import Path
+    from .media_audio import repair_identity
+
+    try:
+        return repair_identity(Path(path or task.file_path)) == expected
+    except (OSError, ValueError):
+        return False
 
 
 def task_repair_path(task: TranscriptionTask) -> str | None:

@@ -21,6 +21,7 @@ from app import desktop_alert
 from app.domain.task_outputs import task_output_with_ext
 from app.i18n import _
 from core import burn_subs
+from core.task import source_unchanged
 
 logger = logging.getLogger(__name__)
 
@@ -99,6 +100,9 @@ def after_transcription(app: Any, dl: Any, tr: Any, finished: bool) -> None:
         return
     if getattr(tr, "no_speech", False):
         end_chain(app, dl, "error", error="No speech was found; no subtitled video was made.")
+        return
+    if not source_unchanged(tr, getattr(dl, "saved_path", None)):
+        end_chain(app, dl, "error", error="The downloaded file changed; no subtitled video was made.")
         return
     srt = task_output_with_ext(tr, ".srt")
     if srt is None:

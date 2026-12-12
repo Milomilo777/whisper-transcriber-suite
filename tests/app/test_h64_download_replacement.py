@@ -36,3 +36,28 @@ def test_download_replaced_while_waiting_for_model(tmp_path, burn):
     assert not app.queue, "The queued file now contains an unrelated recording"
     assert download.status != "transcribing"
     assert media.read_bytes() == b"a different recording"
+
+
+def test_changed_download_is_rejected_before_dispatch(tmp_path):
+    from app.services.transcription_service import TranscriptionService
+
+    media = tmp_path / "talk.mp4"
+    media.write_bytes(b"original")
+    download = VideoDownloadTask("https://example.invalid/talk", str(tmp_path), "Video", {})
+    download.saved_path = str(media)
+    download.status = "transcribing"
+    worker = dict(process=Mock(poll=lambda: None), ready=True, task=None)
+    app = SimpleNamespace(
+        queue=[], workers=[worker], app_config={}, log=Mock(), refresh=Mock(),
+        refresh_download_queue=Mock(), _warn_english_only=Mock(),
+        _when_worker_ready=lambda ready, **kw: ready(),
+    )
+    app._release_waiting_download = App._release_waiting_download.__get__(app)
+    App.enqueue_transcription_from_download(app, str(media), "en", download)
+    queued, = app.queue
+    media.write_bytes(b"another recording")
+    service = TranscriptionService(app)
+    service._dispatch_command_async = Mock()
+    service.dispatch_waiting()
+    service._dispatch_command_async.assert_not_called()
+    assert queued.status == "error" and download.status == "finished"
