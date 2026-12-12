@@ -23,6 +23,10 @@ class _Manager:
             raise self._counts
         return self._counts
 
+    def prepare_stop(self) -> int:
+        counts = self.queue_counts()
+        return counts["queued"] + counts["running"]
+
 
 def _handle(counts: dict[str, int] | Exception | None) -> ServerHandle:
     handle = ServerHandle(transcribe_fn=lambda *a, **k: None, load_model=False)
@@ -123,3 +127,42 @@ def test_confirmed_stop_and_idle_stop(monkeypatch: Any) -> None:
     App.toggle_server(idle)
     ask.assert_called_once()
     idle._stop_server_async.assert_called_once()
+
+
+def test_stop_during_queue_maintenance_asks_without_waiting(monkeypatch: Any, tmp_path) -> None:
+    from core.server.jobs import JobManager
+
+    fake = _running_server(0, 0)
+    manager = JobManager(Mock(), jobs_root=str(tmp_path / "jobs"), record_history=False)
+    fake._server_handle._manager = manager
+    lock = Mock()
+    lock.acquire.return_value = False
+    monkeypatch.setattr(manager, "_lock", lock)
+    ask = Mock(return_value=False)
+    monkeypatch.setattr(app_module.messagebox, "askyesno", ask)
+    App.toggle_server(fake)
+    lock.acquire.assert_called_once_with(blocking=False)
+    ask.assert_called_once()
+    fake._stop_server_async.assert_not_called()
+
+
+def test_idle_stop_prevents_a_last_submission_and_can_be_undone(tmp_path) -> None:
+    import pytest
+    from core.server.jobs import JobManager, QueueFull
+
+    handle = _handle(None)
+    manager = JobManager(Mock(), jobs_root=str(tmp_path / "jobs"), record_history=False)
+    handle._manager = manager
+    try:
+        assert handle.prepare_stop() == 0
+        with pytest.raises(QueueFull, match="stopping"):
+            manager.submit_upload("late.wav", b"recording", ["txt"])
+        assert manager.list() == []
+        handle.abandon_stop()
+        manager.submit_upload("first.wav", b"recording", ["txt"])
+        assert handle.prepare_stop() == 1
+        # A pending question must not stop other submissions.
+        manager.submit_upload("second.wav", b"recording", ["txt"])
+        assert handle.active_jobs() == 2
+    finally:
+        manager.stop()

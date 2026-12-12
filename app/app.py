@@ -7165,13 +7165,15 @@ class App(tk.Tk):
         if self._server_is_running():
             # Stopping the listener also cancels the shared queue. These jobs
             # do not appear in the desktop transcription queue.
-            active = App.active_server_jobs(self)
-            if active:
+            active = self._server_handle.prepare_stop()
+            if active != 0:
                 self._server_busy = True
                 try:
+                    detail = (ngettext("{n} job", "{n} jobs", active)
+                              if active is not None else _("Web / LAN access"))
                     if not messagebox.askyesno(
                         _("Stop web access"),
-                        ngettext("{n} job", "{n} jobs", active) + "\n\n" + _("Cancel transcription?"),
+                        detail + "\n\n" + _("Cancel transcription?"),
                         parent=self, default="no",
                     ):
                         return
@@ -7296,6 +7298,8 @@ class App(tk.Tk):
             # The stop never happened: the server is still running, so restore
             # the toggle instead of leaving it disabled on "Stopping...".
             logger.exception("Could not start the server-stop thread")
+            if handle is not None:
+                handle.abandon_stop()
             self._server_busy = False
             running = handle is not None and handle.is_running()
             self.server_toggle_btn.config(

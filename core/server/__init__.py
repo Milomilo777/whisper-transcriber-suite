@@ -608,6 +608,19 @@ class ServerHandle:
             logger.exception("Could not count the active server jobs")
             return 0
 
+    def prepare_stop(self) -> int | None:
+        """Return the active count, closing admission if idle, or None if busy."""
+        with self._lock:
+            manager = self._manager
+        return manager.prepare_stop() if manager is not None else 0
+
+    def abandon_stop(self) -> None:
+        """Reopen an idle queue if the desktop could not start the stop thread."""
+        with self._lock:
+            manager = self._manager
+        if manager is not None:
+            manager.abandon_stop()
+
     def start(
         self,
         host: str = HOST_LOOPBACK,

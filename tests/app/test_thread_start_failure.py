@@ -78,7 +78,8 @@ def test_server_stop_thread_failure_restores_the_running_toggle(monkeypatch) -> 
     _cant_start(monkeypatch)
     logs: list[str] = []
     toggle, open_btn = _Btn(), _Btn()
-    handle = SimpleNamespace(is_running=lambda: True)
+    reopened = []
+    handle = SimpleNamespace(is_running=lambda: True, abandon_stop=lambda: reopened.append(True))
     fake = SimpleNamespace(
         _server_handle=handle, _server_busy=False,
         server_toggle_btn=toggle, server_open_btn=open_btn,
@@ -88,6 +89,7 @@ def test_server_stop_thread_failure_restores_the_running_toggle(monkeypatch) -> 
 
     App._stop_server_async(fake)  # type: ignore[arg-type]
 
+    assert reopened == [True]
     assert fake._server_busy is False  # type: ignore[attr-defined]
     assert any(c.get("state") == "normal" for c in toggle.calls)
     # The stop never happened: the button keeps its Stop label.

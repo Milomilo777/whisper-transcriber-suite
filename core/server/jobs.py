@@ -711,6 +711,7 @@ class JobManager:
         self._order: list[str] = []
         self._queue: "queue.Queue[str]" = queue.Queue()
         self._lock = threading.Lock()
+        self._idle_stop_pending = threading.Event()
         self._stop = threading.Event()
         self._worker: threading.Thread | None = None
 
@@ -734,6 +735,7 @@ class JobManager:
             os.makedirs(self._jobs_root, exist_ok=True)
             self._purge_stale_dirs_locked()
             self._stop.clear()
+            self._idle_stop_pending.clear()
             self._worker = threading.Thread(
                 target=self._drain, name="server-job-worker", daemon=True
             )
@@ -1053,6 +1055,27 @@ class JobManager:
                 "results without a copy in %s: %s",
                 job.job_id, e, job.work_dir, ", ".join(names))
 
+    def prepare_stop(self) -> int | None:
+        """Count active jobs without blocking Tk on a folder copy.
+
+        Only an idle queue may stop without confirmation. Close admission
+        under the same lock so a new job cannot slip into that interval.
+        None means the count is unknown and a prompt is needed.
+        """
+        if not self._lock.acquire(blocking=False):
+            return None
+        try:
+            active = sum(job.status not in _TERMINAL for job in self._jobs.values())
+            if not active:
+                self._idle_stop_pending.set()
+            return active
+        finally:
+            self._lock.release()
+
+    def abandon_stop(self) -> None:
+        """The desktop could not launch the stop thread. Keep serving."""
+        self._idle_stop_pending.clear()
+
     def stop(self, *, timeout: float = 5.0) -> None:
         """Signal the worker to exit, wait briefly, reclaim work_dirs.
 
@@ -1116,6 +1139,8 @@ class JobManager:
 
         Caller must hold ``self._lock``.
         """
+        if self._idle_stop_pending.is_set():
+            raise QueueFull("server is stopping; try again later")
         if len(self._queued_ids()) >= self._max_queued:
             raise QueueFull("too many queued jobs; try again later")
         # Evict the oldest terminal job(s) once we exceed the total cap so a
