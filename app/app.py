@@ -2989,7 +2989,8 @@ class App(tk.Tk):
         active_downloads = [
             t for t in self.download_queue if t.status not in ("finished", "cancelled", "error")
         ]
-        if active or active_downloads or App.active_server_jobs(self):
+        if (active or active_downloads or self.__dict__.get("vc_busy")
+                or App.active_server_jobs(self)):
             self._exit_prompt_open = True
             # Quit on macOS, Exit elsewhere (shortcuts.quit_label), as whole sentences.
             if shortcuts.is_mac():

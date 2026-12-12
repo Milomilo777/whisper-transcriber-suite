@@ -20,7 +20,8 @@ def test_decline_exit_keeps_one_pass_voice_job_running(monkeypatch):
                                 settings={"mode": "design"}, job=None),
         vc_worker=worker, vc_cancel_event=cancel,
     )
-    monkeypatch.setattr(desktop.messagebox, "askyesno", lambda *a, **k: False)
+    prompt = Mock(return_value=False)
+    monkeypatch.setattr(desktop.messagebox, "askyesno", prompt)
     monkeypatch.setattr(desktop, "confirm_unsaved_viewers_before_exit", lambda *a, **k: True)
     monkeypatch.setattr(desktop, "live_save_before_exit", lambda owner: True)
     monkeypatch.setattr(desktop, "_dirty_viewers_now", lambda: [])
@@ -31,6 +32,8 @@ def test_decline_exit_keeps_one_pass_voice_job_running(monkeypatch):
     monkeypatch.setattr(burn_subs, "abandon_active_burns", Mock())
 
     desktop.App.on_exit(app)
+    prompt.assert_called_once()
+    assert not app._closing and not app._exit_prompt_open
     assert not cancel.is_set()
     worker.stop.assert_not_called()
     app.destroy.assert_not_called()
