@@ -179,10 +179,12 @@ def failure_reason(file_path: str, message: object) -> str:
     """
     from core.watcher import is_media_file
 
+    text = _short_message(message)
+    if text == "The selected file changed. Choose it again.":
+        return _("The selected file changed. Choose it again.")
     name = os.path.basename(file_path or "")
     if name and not is_media_file(file_path):
         return _("{name} could not be read as audio or video.", name=name)
-    text = _short_message(message)
     if text == "The smaller model changed. Choose Retry with a smaller model again.":
         return _("The smaller model changed. Choose Retry with a smaller model again.")
     if text == "Saved progress belongs to a different or unknown run.":
@@ -2907,7 +2909,7 @@ class TranscriptionService:
             if not source_unchanged(t):
                 t.status = "error"
                 t.end_time = _time.time()
-                t.error_reason = "The selected file changed. Choose it again."
+                t.error_reason = failure_reason(t.file_path, "The selected file changed. Choose it again.")
                 if getattr(t, "source_download", None) is not None:
                     app._release_waiting_download(t)
                 app.log(f"{t.file_path}: {t.error_reason}")

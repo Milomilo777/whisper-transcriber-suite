@@ -38,9 +38,12 @@ def test_download_replaced_while_waiting_for_model(tmp_path, burn):
     assert media.read_bytes() == b"a different recording"
 
 
-def test_changed_download_is_rejected_before_dispatch(tmp_path):
+def test_changed_download_is_rejected_before_dispatch(tmp_path, monkeypatch):
+    from app.services import transcription_service
     from app.services.transcription_service import TranscriptionService
 
+    message = "The selected file changed. Choose it again."
+    monkeypatch.setattr(transcription_service, "_", lambda text, **kw: "translated " + text)
     media = tmp_path / "talk.mp4"
     media.write_bytes(b"original")
     download = VideoDownloadTask("https://example.invalid/talk", str(tmp_path), "Video", {})
@@ -61,3 +64,5 @@ def test_changed_download_is_rejected_before_dispatch(tmp_path):
     service.dispatch_waiting()
     service._dispatch_command_async.assert_not_called()
     assert queued.status == "error" and download.status == "finished"
+    assert queued.error_reason == "translated " + message
+    assert transcription_service.failure_reason(str(media), message) == queued.error_reason
