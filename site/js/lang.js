@@ -42,6 +42,8 @@
       }
     };
     new ResizeObserver(() => fit()).observe(row);
+    // The language name appears above 1500px even when the row is already at its maximum width.
+    matchMedia('(max-width: 1500px)').addEventListener('change', () => fit(true));
     if (document.fonts) document.fonts.ready.then(() => fit(true));
   }
 
