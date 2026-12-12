@@ -22,6 +22,7 @@ def test_burn_callback_retries_after_history_returns_false(tmp_path, monkeypatch
     app.download_service = DownloadService(app)
     history.finish_download.side_effect = OSError("database is busy")
     monkeypatch.setattr(subbed_video.desktop_alert, "burn_done", Mock())
+    monkeypatch.setattr("core.media_audio.probe_audio_tracks", lambda path: [])
     monkeypatch.setattr("core._threads.safe_thread", lambda fn, name: fn())
 
     def burn(source, subtitles, output, **kwargs):

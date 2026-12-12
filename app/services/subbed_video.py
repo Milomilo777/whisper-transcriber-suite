@@ -215,11 +215,10 @@ def _record_finished(app: Any, dl: Any, burned: str) -> bool:
         return False
     paths = [p for p in (getattr(dl, "saved_path", None), burned) if p]
     try:
-        service._finish_history(dl, "finished", paths)
+        return service._finish_history(dl, "finished", paths) is not False
     except Exception:  # noqa: BLE001 - end_chain tries again on the main thread
         logger.exception("Could not record the finished subtitled video in the history")
         return False
-    return True
 
 
 def end_chain(
