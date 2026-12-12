@@ -305,6 +305,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Avoid starting a cloud request after Stop during audio preparation.
 - Keep model files restored from backup while a download is running.
 - Stop cloud transcription and keep earlier text if the recording changes between chunks.
+- Keep the profile readable when cloud usage is saved alongside an overflowing number.
 - Keep the previous model location after an unsuccessful folder change in Advanced.
 - Keep Advanced accessible when a cloud usage counter is malformed.
 - Use each project’s export formats for desktop jobs, including batches spanning several folders.

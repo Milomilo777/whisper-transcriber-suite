@@ -1798,7 +1798,18 @@ def _write_disk_dict(
     fd, tmp_path = tempfile.mkstemp(prefix=".config-", suffix=".tmp", dir=directory)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+            # An overflowing exponent in otherwise valid JSON becomes inf.
+            # Match the loader's repair for numeric settings on partial saves
+            # too. Refuse other non-finite values before publication.
+            for key, value in data.items():
+                if isinstance(value, float) and not math.isfinite(value):
+                    default = DEFAULT_CONFIG.get(key)
+                    if type(default) in (int, float):
+                        data[key] = default
+            try:
+                json.dump(data, f, indent=2, ensure_ascii=False, allow_nan=False)
+            except ValueError as exc:
+                raise ConfigSaveError(0, "Settings contain an invalid JSON value") from exc
             f.write("\n")
             f.flush()
             os.fsync(f.fileno())

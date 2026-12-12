@@ -21,4 +21,6 @@ def test_recording_minutes_keeps_a_profile_with_an_overflowing_number(tmp_path, 
 
     reopened = config.load_config(fetch_online=False)
     assert reopened["initial_prompt"] == "original terms"
+    assert reopened["cloud_stt_minutes_used"] == 1.0
+    assert reopened["vad_threshold"] == config.DEFAULT_CONFIG["vad_threshold"]
     assert not path.with_suffix(".json.corrupt").exists()
