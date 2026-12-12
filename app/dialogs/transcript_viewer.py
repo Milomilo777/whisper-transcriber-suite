@@ -1092,9 +1092,13 @@ class TranscriptViewer(tk.Toplevel):
         ttk.Checkbutton(bar, text=_("Reading view"), variable=self._reading_enabled,
                         command=self._toggle_reading).pack(side="left")
         export = ttk.Menubutton(bar, text=_("Export paragraphs"))
-        menu = tk.Menu(export, tearoff=False)
+        menu = tk.Menu(export, tearoff=False, postcommand=lambda: menu.entryconfigure(
+            "end", label=self._copy_transcript_label(),
+        ))
         menu.add_command(label=_("Plain text (.txt)"), command=lambda: self._export_paragraphs("txt"))
         menu.add_command(label=_("Markdown (.md)"), command=lambda: self._export_paragraphs("md"))
+        menu.add_separator()
+        menu.add_command(label=_("Copy full transcript"), command=self._copy_full_transcript)
         export.configure(menu=menu)
         export.pack(side="left", padx=(8, 0))
         if callable(getattr(self.master, "queue_transcript_comparison", None)):
@@ -1158,6 +1162,23 @@ class TranscriptViewer(tk.Toplevel):
                 self._seek_to(self._reading_paragraphs[int(tag.split("_", 1)[1])].start)
                 break
         return "break"
+
+    def _copy_transcript_label(self) -> str:
+        # Count only on menu open. Reading view shows every paragraph even with a saved search.
+        if not self._reading_enabled.get() and len(self.filtered_indices) < len(self.segments):
+            return _("Copy all paragraphs ({count})", count=len(segment_ops.reading_paragraphs(self.segments)))
+        return _("Copy full transcript")
+
+    def _copy_full_transcript(self) -> None:
+        # Use the current edits in logical order, before any display-only RTL shaping.
+        paragraphs = segment_ops.reading_paragraphs(self.segments)
+        if not paragraphs:
+            notify(self, _("The transcript is empty."), "info")
+            return
+        if self._copy_to_clipboard(segment_ops.render_reading(paragraphs, "txt"), verify=True):
+            notify(self, _("Copied."), "success")
+        else:
+            notify(self, _("Could not copy the transcript."), "warning")
 
     def _export_paragraphs(self, format_key: str) -> None:
         paragraphs = segment_ops.reading_paragraphs(self.segments)
@@ -3034,12 +3055,13 @@ class TranscriptViewer(tk.Toplevel):
         self._start_scan()
         return self._scan_fast_done.wait(timeout) and self._export_fast_done.wait(timeout)
 
-    def _copy_to_clipboard(self, text: str) -> None:
+    def _copy_to_clipboard(self, text: str, *, verify: bool = False) -> bool:
         try:
             self.clipboard_clear()
             self.clipboard_append(text)
+            return not verify or self.clipboard_get().replace("\r\n", "\n") == text
         except Exception:  # noqa: BLE001
-            pass
+            return False
 
     # -- VLC + karaoke ---------------------------------------------------
 

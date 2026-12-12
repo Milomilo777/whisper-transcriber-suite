@@ -155,6 +155,10 @@
    "Markdown (.md)"
   ],
   [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#3",
+   "Copy full transcript"
+  ],
+  [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook:.!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame",
    "Media"
   ],
@@ -761,6 +765,10 @@
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#1",
    "Markdown (.md)"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#3",
+   "Copy full transcript"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook:.!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame",

@@ -18,6 +18,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
   `clip_end`). A local file has no size cap any more; it is refused only when the disk has no room to stage a copy.
 - Say it when a GPU job falls back to the CPU: the worker sends a `warning` event (`gpu_fallback_cpu`) and server jobs
   and the MCP `job_status` tool list it under `warnings`. The device badge also turns amber when a running worker moves to the CPU.
+- In the viewer, **Export paragraphs → Copy full transcript** copies all paragraphs with speaker names and unsaved edits, including lines hidden by search.
 
 ### Fixed
 
