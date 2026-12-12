@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .. import offline
+from ..keep_awake import keep_awake
 from .._gc_import_guard import gc_disabled_import
 from .._liveness_tick import liveness_tick
 from ..config import load_config, user_cache_dir
@@ -123,7 +124,7 @@ def download_default_model(
     fd, staged = tempfile.mkstemp(prefix=".whisper-cpp-", suffix=".part", dir=dest.parent)
     digest = hashlib.sha256() if url == DEFAULT_MODEL_URL else None
     try:
-        with os.fdopen(fd, "wb") as fp:
+        with os.fdopen(fd, "wb") as fp, keep_awake():
             # Bound each blocking socket operation as before. Closing either
             # context on failure precedes cleanup, including on Windows.
             with urllib.request.urlopen(url, timeout=60) as resp:  # noqa: S310 — known URL

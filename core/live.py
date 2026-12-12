@@ -47,6 +47,7 @@ from typing import Any, Callable, Optional
 
 from . import recorder as _rec
 from . import recording_recovery as _recovery
+from .keep_awake import keep_awake
 
 logger = logging.getLogger(__name__)
 
@@ -533,10 +534,6 @@ class LiveSession:
         self._stopping.clear()
         self._capture_done.clear()
         self._started_at = time.monotonic()
-        self._consumer = threading.Thread(
-            target=self._consume, name="live-transcribe", daemon=True
-        )
-        self._consumer.start()
         rec = _rec.Recorder(
             output_path=self.recording_path,
             mode=self.mode,
@@ -547,9 +544,13 @@ class LiveSession:
         rec.reserved_output = self._recording_identity
         if self.mode == "loopback":
             rec.on_idle = self._on_loopback_idle
+        self._consumer = threading.Thread(
+            target=self._consume, name="live-transcribe", daemon=True
+        )
+        self._consumer.start()
         try:
             rec.start()
-        except Exception:
+        except BaseException:
             # Never leave the consumer thread running behind a failed start.
             self._stopping.set()
             self._capture_done.set()
@@ -589,18 +590,24 @@ class LiveSession:
                 self._capture_failed = True
                 logger.exception("Stopping the recorder failed: %s", e)
                 self._emit(LiveEvent(kind="error", detail=str(e)))
-        self._remember_recording()
-        # Flush whatever was mid-utterance when the user hit stop. Guarded
-        # by the same lock _on_frames takes around feed(): Segmenter has
-        # no lock of its own, and a capture-thread call still in flight
-        # when rec.stop()'s join times out (a wedged backend) would
-        # otherwise race flush() over the same buffer.
-        with self._lock:
-            tail = self._segmenter.flush()
-            if tail:
-                self._submit(tail)
-            self._capture_done.set()
-        self._put_sentinel()
+        try:
+            self._remember_recording()
+            # Serialize the final flush with any late frame from a device
+            # whose stop timed out. Close admission before releasing the lock.
+            with self._lock:
+                tail = self._segmenter.flush()
+                if tail:
+                    self._submit(tail)
+                self._capture_done.set()
+        except BaseException:
+            # Preserve the recording and let the consumer finish its queue
+            # and release its sleep request even if the last chunk failed.
+            with self._lock:
+                self._capture_failed = True
+                self._capture_done.set()
+            raise
+        finally:
+            self._put_sentinel()
         if rec is not None and rec.last_error:
             self._emit(LiveEvent(kind="error", detail=rec.last_error))
         return self.recording_path
@@ -673,6 +680,11 @@ class LiveSession:
         """The capture backend's last error (None while all is well)."""
         rec = self._recorder
         return rec.last_error if rec is not None else None
+
+    @property
+    def gap_detected(self) -> bool:
+        """Keep capture loss separate from transcription errors and backlog."""
+        return bool(getattr(self._recorder, "gap_detected", False))
 
     def capture_error(self) -> str:
         """Why capture ended on its own, or "" while it runs / after Stop.
@@ -928,6 +940,8 @@ class LiveSession:
 
     # ---------- transcribe side (its own thread) ---------------------
 
+    # The last utterances can take minutes after the recorder has closed.
+    @keep_awake()
     def _consume(self) -> None:
         while True:
             try:

@@ -91,7 +91,7 @@ def flow(tmp_path, monkeypatch):
                  "_poll_recording_stop": forbidden, "_SAMPLE_SECONDS": 10}
     compile_selected(ROOT / "app/widgets/voice_clone_tab.py", namespace, {
         "_record_sample", "_finish_recording", "_remove_sample", "_validate_and_add_sample",
-        "_finish_adding_sample", "_samples_changed_status",
+        "_finish_adding_sample", "_samples_changed_status", "_show_capture_gap",
     })
     app = SimpleNamespace(vc_samples=[], vc_recorder=None, vc_busy=False, vc_confirm_open=False,
                           vc_record_btn=SimpleNamespace(configure=lambda **kwargs: None),

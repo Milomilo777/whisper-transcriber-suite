@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Callable
 
 from . import distribution, offline
+from .keep_awake import keep_awake
 from .config import user_cache_dir
 from .storage import cache_root
 from .paths import bundled_binary
@@ -229,7 +230,7 @@ def _download(url: str, dest: Path, progress_cb: Callable[[int], None] | None,
               cancel_event: threading.Event | None) -> None:
     import requests
 
-    with requests.get(url, stream=True, timeout=60) as r:
+    with keep_awake(), requests.get(url, stream=True, timeout=60) as r:
         r.raise_for_status()
         total = int(r.headers.get("content-length") or 0)
         done = 0

@@ -59,6 +59,25 @@ Recovery leaves the originals in place. The recording stays on the
 list while those files remain. A power cut can lose the last moments
 of sound, and the text only includes sentences saved before the interruption.
 
+## Sleep and recording gaps
+
+By default, the app asks Windows, macOS or Linux to stay awake during
+recording, live sessions, transcription and downloads. The screen can
+still turn off. After **Stop**, the request lasts until the last speech
+has been transcribed. Other running jobs keep their own requests.
+
+To turn this off, open **Advanced settings → App behaviour**, clear
+**Keep the computer awake while recording or running jobs** and save.
+The change applies to new sessions and jobs. Your system power settings
+stay the same. On Linux, support depends on the system's idle policy.
+
+Closing the lid, choosing Sleep or running low on battery can still
+interrupt a recording. If capture stalls for two seconds or the microphone
+reports dropped samples, a warning appears under the input meter or the
+voice sample controls. Check the recording around the interruption.
+Speech missed during sleep cannot be recovered from the recording, and
+later timestamps may be earlier than you expect.
+
 ## Requirements
 
 | Source | Needs | Notes |

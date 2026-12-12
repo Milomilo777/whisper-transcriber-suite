@@ -505,6 +505,7 @@ DEFAULT_CONFIG = {
     #     requests skip themselves, user actions that need the internet say
     #     so, and the online config is not fetched. Local only.
     "work_offline": False,
+    "prevent_idle_sleep": True,
     #   tts_no_text_limit — Advanced > App behaviour, "No text length limit
     #     (advanced)". True lifts core.tts_plan.MAX_TEXT_CHARS for Text to
     #     Voice; the estimate, the free-disk check and the piece-by-piece
@@ -641,6 +642,7 @@ LOCAL_ONLY_KEYS: frozenset[str] = frozenset({
     "telemetry_notice_version",  # Retired local key; ignored, never accepted remotely.
     "install_id",
     "work_offline",
+    "prevent_idle_sleep",
     "tts_no_text_limit",
     "subtitle_edit_path",
     "obsidian_vault_dir",

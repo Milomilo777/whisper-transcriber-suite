@@ -27,6 +27,7 @@ import urllib.error
 import urllib.request
 
 from core import distribution, download_guard, offline
+from core.keep_awake import keep_awake
 from core._proc import kill_download_tree, new_session_kwargs
 from core.download_guard import DownloadRefused
 from core.js_runtime import (
@@ -2184,6 +2185,13 @@ class DownloadService:
                         self._finish_history(task, "cancelled", [])
             if task._run_generation != my_gen:
                 return
+        # Acquiring the OS request may block. Claim the run first so a
+        # pause and resume during acquisition cannot revive this run.
+        with keep_awake():
+            self._run_claimed_task(task, my_gen)
+
+    def _run_claimed_task(self, task: "VideoDownloadTask", my_gen: int) -> None:
+        app = self.app
 
         def _superseded() -> bool:
             # A pause+resume re-uses the SAME task object and spawns a NEW
@@ -2194,6 +2202,9 @@ class DownloadService:
             # run must stay silent and launch nothing, or it would start
             # a duplicate download concurrently with the fresh run.
             return getattr(task, "_run_generation", my_gen) != my_gen
+
+        if _superseded():
+            return
 
         # Registered while this run's yt-dlp works, so an update of the
         # user-writable copy never runs during it (core.yt_dlp_update). The

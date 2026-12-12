@@ -29,6 +29,7 @@ import time
 from typing import Callable, Generator, Literal
 
 from . import _proc, offline, storage
+from .keep_awake import keep_awake
 from .config import user_cache_dir
 
 logger = logging.getLogger(__name__)
@@ -863,7 +864,8 @@ def install(
     with _activity:
         _active_installs += 1
     try:
-        return _install_impl(feature, log_cb, cancel_event, timeout, force, packages)
+        with keep_awake():
+            return _install_impl(feature, log_cb, cancel_event, timeout, force, packages)
     finally:
         with _activity:
             _active_installs -= 1

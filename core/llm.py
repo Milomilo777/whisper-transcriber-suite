@@ -63,6 +63,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from . import APP_USER_AGENT, offline
+from .keep_awake import keep_awake
 from ._gc_import_guard import gc_disabled_import
 from .config import user_cache_dir
 from .storage import cache_root
@@ -211,7 +212,7 @@ def download_default_model(
     cancelled = False
     digest = hashlib.sha256() if url == DEFAULT_MODEL_URL else None
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with keep_awake(), urllib.request.urlopen(req, timeout=60) as r:
             total = int(r.headers.get("content-length") or 0)
             from core import _checkpoint
             with open(part, "wb") as f:

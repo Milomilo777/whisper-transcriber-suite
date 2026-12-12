@@ -604,6 +604,7 @@ whatever the computer is playing (Windows) ([docs/LIVE.md](docs/LIVE.md)).
   loses both the words and the audio.
 - **Keep the audio** keeps the session as a WAV file (100 to 350 MB per hour).
 - After a crash or power cut, open **Live** to find interrupted recordings, read any saved text and make a copy of the audio for transcription.
+- By default, the app asks the computer to stay awake during recording, live sessions, transcription and downloads while letting the screen turn off.
 - Live has no speaker labels and no translation, and it is not a dictation tool: text appears per utterance.
 
 ## Text to Voice and voice cloning (optional)

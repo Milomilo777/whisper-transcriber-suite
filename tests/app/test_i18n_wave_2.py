@@ -568,6 +568,7 @@ def _fake_dialog(app: Any, provider_label: str) -> types.SimpleNamespace:
         _llm_remote_model=_V(""), _auto_chapters_enabled=_V(True), _model_display=_V("Large-v3"),
         _model_label_to_slug={"Large-v3": "large-v3"}, _telemetry_opt_in=_V(False),
         _work_offline=_V(False), _update_check_enabled=_V(True), _yt_dlp_update_mode=_V("ask"),
+        _prevent_idle_sleep=_V(True),
         _caption_choice_var=_V("ask"), _minimise_to_tray=_V(False), _tts_no_text_limit=_V(False),
         _subtitle_edit_path=_V(""), _obsidian_vault_dir=_V(""), _finish_webhook_url=_V(""),
         _finish_webhook_secret=_V(""), _finish_webhook_include_text=_V(False), _watched_folder=_V(""), _watched_folder_enabled=_V(False),

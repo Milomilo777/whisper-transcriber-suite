@@ -28,6 +28,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
 
+from .keep_awake import keep_awake
+
 logger = logging.getLogger(__name__)
 
 # The full-precision model, not the int8 one (~130 MB): on a CPU without
@@ -237,6 +239,7 @@ def _install_model(
     return target
 
 
+@keep_awake()
 def _fetch_archive(
     requests: Any,
     archive: Path,

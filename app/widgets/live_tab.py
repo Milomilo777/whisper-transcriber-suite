@@ -42,6 +42,7 @@ from app.widgets.tabs import translated_choice_var
 from app.widgets.tooltip import help_icon, section_labelframe
 from core import recording_recovery
 from core.writers.base import replace_lone_surrogates
+from core.keep_awake import keep_awake
 
 logger = logging.getLogger(__name__)
 
@@ -873,6 +874,10 @@ def build_live_tab(app: Any, parent: Any) -> None:
     lvl.columnconfigure(0, weight=1)
     app.live_visualizer = AudioVisualizer(lvl, height=scaled(lvl, 130))
     app.live_visualizer.frame.grid(row=0, column=0, sticky="ew", padx=8, pady=8)
+    app.live_gap_label = ttk.Label(
+        lvl, text=_("Some audio may be missing from this recording."),
+        foreground=tokens.themed(tokens.WARNING_TEXT), wraplength=scaled(lvl, 520),
+    )
 
     # ── Transcript ────────────────────────────────────────────────────
     out = section_labelframe(
@@ -1049,6 +1054,8 @@ def _start_session(app: Any, mode: str) -> None:
     from core.live_model import main_model_identity
 
     app.live_status_var.set(_("Loading the speech model…"))
+    if getattr(app, "live_gap_label", None) is not None:
+        app.live_gap_label.grid_remove()
     app._live_cancel_pending = False
     app._live_stop_reason = ""
     app._live_signal_hint = False
@@ -1094,6 +1101,7 @@ def _start_session(app: Any, mode: str) -> None:
         except Exception:  # noqa: BLE001
             logger.debug("Live meter push failed", exc_info=True)
 
+    @keep_awake()
     def worker() -> None:
         # Spawning a worker and loading a ~3 GB model takes tens of
         # seconds; doing it on the Tk thread would freeze the window.
@@ -1602,6 +1610,7 @@ def _release_all(app: Any, *, discard: bool = True) -> None:
 
 def _stopped(app: Any, kept: str = "") -> None:
     session = app.live_session
+    _show_capture_gap(app, session)
     # Drain whatever the tail produced before dropping the session.
     while _poll_once(app):
         pass
@@ -1748,9 +1757,18 @@ _SILENT_HINT = N_("Listening… the device sends only silence. Check that it is 
                   "not muted and that this app may use the microphone.")
 
 
+def _show_capture_gap(app: Any, session: Any) -> None:
+    # Status messages change on every chunk. Keep this visible through
+    # Stop, outside the transcript and independent of the event queue.
+    label = getattr(app, "live_gap_label", None)
+    if label is not None and getattr(session, "gap_detected", False) and not label.winfo_manager():
+        label.grid(row=1, column=0, sticky="w", padx=8, pady=(0, 6))
+
+
 def _check_health(app: Any) -> None:
     """Notice a dead microphone or worker while the tab says Listening."""
     session = app.live_session
+    _show_capture_gap(app, session)
     if session is None or getattr(app, "_live_draining", False):
         return
     reason = ""

@@ -18,6 +18,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Choose a drive for models, optional components and temporary media in Quick start. **Move files…** in Advanced settings checks the copies before switching folders.
 - See why a transcript line is flagged by hovering over it or selecting it with the keyboard. **Next flagged line** (F8) follows the current search results.
 - **Live** lists interrupted recordings by date and recorded length after a crash or power cut. Open the folder to find saved text or make a fresh audio copy for transcription.
+- The app now asks the computer to stay awake during recording, live sessions, transcription and downloads. You can turn this off in **Advanced settings → App behaviour**. A warning flags possible gaps in a recording.
 - Quick start now labels its second action **Save & try English sample** so you know which audio it will transcribe.
 - Preview, apply, and undo subtitle line breaks in the transcript viewer. SRT, WebVTT, and ASS exports
   keep the breaks and preserve timing.

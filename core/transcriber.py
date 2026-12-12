@@ -37,6 +37,7 @@ from . import language_prior as _language_prior
 from .language_prior import normalize_whisper_language as _normalize_language
 from .failure_clue import phase as _clue_phase
 from .job_progress import JobProgress
+from .keep_awake import set_job_paused
 from . import loop_guard as _loop_guard
 from . import mel_blocks as _mel_blocks
 from . import media_audio
@@ -553,6 +554,7 @@ def _whisper_runner(
         control = getattr(task, "_gpu_temperature_controller", None)
         if control is None:
             control = gpu_temperature.for_model(model, config, task=task,
+                                                paused=lambda: _task_paused(task),
                                                 log=lambda message: log(message, log_cb))
             task._gpu_temperature_controller = control
         return control
@@ -905,13 +907,20 @@ def _log_loop_guard_summary(
         )
 
 
+def _task_paused(task: Any) -> bool:
+    # Called on the decoding thread, where the sleep request was made.
+    paused = bool(task.paused and not task.cancelled)
+    set_job_paused(paused)
+    return paused
+
+
 def _wait_while_paused(task: Any, meter: "_speed_meter.SpeedMeter") -> None:
     """Block while the task is paused, with the speed clock stopped."""
-    if not (task.paused and not task.cancelled):
+    if not _task_paused(task):
         return
     meter.pause()
     try:
-        while task.paused and not task.cancelled:
+        while _task_paused(task):
             time.sleep(0.2)
     finally:
         meter.resume()
@@ -4591,7 +4600,7 @@ def _transcribe_via_alt_backend(
     task.speed_live = False
 
     def _paused_for_backend() -> bool:
-        if task.paused and not task.cancelled:
+        if _task_paused(task):
             meter.pause()
             return True
         meter.resume()

@@ -347,6 +347,10 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
         app.vc_clone_frame, text=translate(_CONSENT_TICK_TEXT), variable=app.vc_consent_var,
         command=lambda: _sync_generate_state(app))
     app.vc_consent_check.grid(row=2, column=0, sticky="w", padx=8, pady=(0, 6))
+    app.vc_gap_label = ttk.Label(
+        app.vc_clone_frame, text=_("Some audio may be missing from this recording."),
+        foreground=tokens.themed(tokens.WARNING_TEXT), wraplength=px(520),
+    )
 
     app.vc_design_frame = ttk.Frame(app.vc_omni_frame)
     app.vc_design_widgets = []
@@ -820,9 +824,17 @@ def _record_sample(app: Any) -> None:
         return
     app.vc_recorder = recorder
     app.vc_recording_end = time.monotonic() + _SAMPLE_SECONDS
+    if getattr(app, "vc_gap_label", None) is not None:
+        app.vc_gap_label.grid_remove()
     app.vc_recording_stopping = False
     app.vc_record_btn.configure(state="disabled")
     _tick_recording(app, _SAMPLE_SECONDS)
+
+
+def _show_capture_gap(app: Any, recorder: Any) -> None:
+    label = getattr(app, "vc_gap_label", None)
+    if label is not None and getattr(recorder, "gap_detected", False):
+        label.grid(row=3, column=0, sticky="w", padx=8, pady=(0, 6))
 
 
 def _tick_recording(app: Any, seconds_left: int) -> None:
@@ -834,6 +846,7 @@ def _tick_recording(app: Any, seconds_left: int) -> None:
     seconds_left = max(0, min(seconds_left, ceil(app.vc_recording_end - time.monotonic())))
     if not (app.vc_busy or app.vc_confirm_open):
         app.vc_status_var.set(_("Recording... {seconds}s", seconds=seconds_left))
+    _show_capture_gap(app, recorder)
     if seconds_left <= 0:
         app.vc_recording_after_id = None
         _finish_recording(app)
@@ -898,6 +911,7 @@ def _finish_recording(app: Any) -> None:
         app.vc_recorder = None
         app.vc_recording_stopping = False
     _sync_lock(app)  # stays off when a job started while this was recording
+    _show_capture_gap(app, recorder)
     recording_error = getattr(recorder, "last_error", None)
     if recording_error:
         report_failure(recording_error, path)

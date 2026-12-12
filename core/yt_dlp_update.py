@@ -68,6 +68,7 @@ from pathlib import Path
 from typing import IO, Any, Callable, Generator, Mapping
 
 from . import offline
+from .keep_awake import keep_awake
 from ._proc import kill_process_tree, new_session_kwargs
 from .config import user_cache_dir
 from .storage import cache_root
@@ -1107,6 +1108,7 @@ def _too_big() -> _BootstrapFailed:
     return _BootstrapFailed("The download is larger than expected, so it was not installed.")
 
 
+@keep_awake()
 def _download_checked(url: str, out: IO[bytes], expected: str, deadline: float) -> None:
     """Write ``url`` to ``out`` and raise unless it is complete and its SHA-256
     is ``expected``, all before ``deadline``."""

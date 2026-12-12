@@ -54,6 +54,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     from core.task import NO_SPEECH_NOTE, TranscriptionTask, task_run_options
     from core import transcriber as _trans
     from core.hub import model_weights_present
+    from core.keep_awake import keep_awake
 
     src = os.path.abspath(args.file)
     if not os.path.isfile(src):
@@ -185,7 +186,8 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     status = "finished"
     error_msg = ""
     try:
-        _trans.transcribe(task, _on_progress, _on_log, language_cb=None)
+        with keep_awake():
+            _trans.transcribe(task, _on_progress, _on_log, language_cb=None)
     except Exception as e:  # noqa: BLE001
         status = "error"
         error_msg = str(e)

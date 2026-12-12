@@ -63,6 +63,7 @@ def _advanced_fake(app, *, chosen_label, slug_map):
         _model_label_to_slug=slug_map,
         _telemetry_opt_in=_V(False),
         _work_offline=_V(False),
+        _prevent_idle_sleep=_V(True),
         _update_check_enabled=_V(True),
         _yt_dlp_update_mode=_V("ask"),
         _caption_choice_var=_V("ask"),

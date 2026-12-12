@@ -90,7 +90,7 @@ def controller(recording, monkeypatch):
     source = Path(__file__).resolve().parents[1] / 'app/widgets/voice_clone_tab.py'
     tree = ast.parse(source.read_text(encoding='utf-8'))
     names = {'_finish_recording', '_poll_recording_stop', 'stop_voice_clone_worker',
-             '_sync_lock', '_record_sample', '_tick_recording'}
+             '_sync_lock', '_record_sample', '_tick_recording', '_show_capture_gap'}
     selected = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in names]
     future = ast.ImportFrom(module='__future__', names=[ast.alias(name='annotations')], level=0)
     exec(compile(ast.fix_missing_locations(ast.Module(body=[future, *selected], type_ignores=[])), str(source), 'exec'), namespace)

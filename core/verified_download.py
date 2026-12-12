@@ -47,6 +47,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Callable, Generator
 
 from . import offline
+from .keep_awake import keep_awake
 
 logger = logging.getLogger(__name__)
 
@@ -920,6 +921,7 @@ def download_verified(
         if is_verified(dest, size, sha256, check_cancel=check_cancel):  # the prior holder finished it
             check_cancel()
             return dest
+        stack.enter_context(keep_awake())
         shared_part = part = part_path(dest)
         sweep_fresh_parts(part)
         restarted = False

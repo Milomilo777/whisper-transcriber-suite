@@ -56,6 +56,7 @@ from typing import Any, BinaryIO, Callable, Iterator, Protocol
 
 from core import __version__, distribution, offline
 from core._checkpoint import _strict_sync
+from core.keep_awake import keep_awake
 from core.config import (
     PROJECT_FILE_NAME,
     user_cache_dir,
@@ -1549,6 +1550,7 @@ class JobManager:
             if job.status in (STATUS_CANCELLED, STATUS_ERROR) and not job.outputs:
                 self._discard_dir(job.work_dir, job)
 
+    @keep_awake()
     def _run_one(self, job: Job) -> None:
         history_db = None
         history_id = None

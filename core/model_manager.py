@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any, Callable, Generator, Iterable
 
 from core import offline
+from core.keep_awake import keep_awake
 from core.logging_setup import redact_urls
 from core.hub import model_weights_present
 
@@ -1023,7 +1024,8 @@ def _progress_feed(
     thread measures the legacy folder or uses the pinned downloader's byte count.
     """
     if progress_cb is None or approx_bytes <= 0:
-        yield
+        with keep_awake():
+            yield
         return
     stop = threading.Event()
     def legacy_bytes() -> int:
@@ -1059,7 +1061,8 @@ def _progress_feed(
     feeder = threading.Thread(target=_feed, name="model-download-progress", daemon=True)
     feeder.start()
     try:
-        yield
+        with keep_awake():
+            yield
     finally:
         stop.set()
         feeder.join(timeout=interval + 1)

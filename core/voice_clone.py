@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from . import optional_deps, synthetic_audio
+from .keep_awake import keep_awake
 from .transcriber import get_duration, require_audio_stream
 # The length limits shared by both engines; MAX_TEXT_CHARS is re-exported
 # under its old name. One generate() call is one pass (MAX_PASS_CHARS).
@@ -463,6 +464,7 @@ def _local_reference_models(settings: dict[str, Any]) -> Iterator[str]:
             yield str(path.resolve())
 
 
+@keep_awake()
 def _transcribe_reference(path: str) -> str:
     """Consume local multilingual faster-whisper completely, then release it."""
     import gc
@@ -593,9 +595,10 @@ def load_model(device: str = "cpu") -> object:
     from omnivoice import OmniVoice  # type: ignore[import-not-found] # noqa: PLC0415
 
     imports_s = time.time() - t0
-    model = OmniVoice.from_pretrained(
-        "k2-fsa/OmniVoice", device_map=device, dtype=torch.float32,
-    )
+    with keep_awake():
+        model = OmniVoice.from_pretrained(
+            "k2-fsa/OmniVoice", device_map=device, dtype=torch.float32,
+        )
     _model_cache[device] = model
     logger.info(
         "voice_clone load_model: OmniVoice ready on %s in %.1fs (imports %.1fs)",

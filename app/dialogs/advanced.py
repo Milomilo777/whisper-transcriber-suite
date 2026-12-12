@@ -525,6 +525,7 @@ class AdvancedDialog(tk.Toplevel):
         )
         # Work offline (core.offline); also File → Work offline.
         self._work_offline = tk.BooleanVar(value=offline.flag_from(cfg))
+        self._prevent_idle_sleep = tk.BooleanVar(value=cfg.get("prevent_idle_sleep", True))
         # Updates: True = tell me about a new version (default), False = off.
         self._update_check_enabled = tk.BooleanVar(
             value=bool(cfg.get("update_check_enabled", True))
@@ -535,6 +536,7 @@ class AdvancedDialog(tk.Toplevel):
         self._switches_at_open = {
             "telemetry_opt_in": bool(self._telemetry_opt_in.get()),
             offline.CONFIG_KEY: bool(self._work_offline.get()),
+            "prevent_idle_sleep": bool(self._prevent_idle_sleep.get()),
             "update_check_enabled": bool(self._update_check_enabled.get()),
         }
         # Interface language: the picker shows a label (a language's own name); config stores
@@ -1874,6 +1876,10 @@ class AdvancedDialog(tk.Toplevel):
             misc, text=_("Send usage statistics (on by default; also in the Help menu)"),
             variable=self._telemetry_opt_in,
         ).pack(anchor="w", padx=8, pady=4)
+        ttk.Checkbutton(
+            misc, text=_("Keep the computer awake while recording or running jobs"),
+            variable=self._prevent_idle_sleep,
+        ).pack(anchor="w", padx=8, pady=4)
         offline_row = ttk.Frame(misc)
         offline_row.pack(anchor="w", fill="x")
         ttk.Checkbutton(
@@ -2668,6 +2674,7 @@ class AdvancedDialog(tk.Toplevel):
         for key, var in (
             ("telemetry_opt_in", self._telemetry_opt_in),
             (offline.CONFIG_KEY, self._work_offline),
+            ("prevent_idle_sleep", self._prevent_idle_sleep),
             ("update_check_enabled", self._update_check_enabled),
         ):
             value = bool(var.get())

@@ -202,6 +202,51 @@ def test_recorder_streams_to_wav_without_buffering(tmp_path, monkeypatch):
         assert wf.getsampwidth() == rec.SAMPLE_WIDTH_BYTES
 
 
+@pytest.mark.parametrize("delay, overflow, expected", [
+    (0.064, False, False), (20.0, False, True), (0.064, True, True),
+])
+def test_capture_gap_is_advisory_and_preserves_samples(tmp_path, monkeypatch, delay, overflow, expected):
+    out = tmp_path / "take.wav"
+    recorder = rec.Recorder(str(out))
+    clock = [100.0]
+    monkeypatch.setattr(rec, "time", types.SimpleNamespace(time=lambda: clock[0]))
+
+    class Stream:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def read(self, count):
+            clock[0] += delay
+            recorder._stop_event.set()
+            return b"\x01\x02" * count, overflow
+
+    monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace(
+        RawInputStream=lambda **kw: Stream()))
+    recorder._mic_loop()
+    clock[0] += 300  # time after Stop does not count
+    assert recorder.gap_detected is expected
+    assert recorder.last_error is None
+    with wave.open(str(out), "rb") as wf:
+        assert wf.readframes(1024) == b"\x01\x02" * 1024
+
+
+def test_silent_loopback_polls_and_stalled_read(tmp_path, monkeypatch):
+    recorder = rec.Recorder(str(tmp_path / "system.wav"), mode="loopback")
+    clock = [100.0]
+    monkeypatch.setattr(rec, "time", types.SimpleNamespace(time=lambda: clock[0]))
+    for _ in range(1000):
+        recorder._capture_tick()
+        clock[0] += 0.01
+    assert not recorder.gap_detected
+    clock[0] += 30
+    assert recorder.gap_detected  # still blocked on wake
+    recorder._capture_tick()
+    assert recorder.gap_detected
+
+
 def test_mic_loop_uses_the_stream_negotiated_rate_not_the_request(tmp_path, monkeypatch):
     """Found by an adversarial review (2026-09-22): the requested rate is
     a hint, not a guarantee -- a fixed-rate device can silently open at
