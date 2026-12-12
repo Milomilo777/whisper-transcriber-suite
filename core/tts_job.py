@@ -243,6 +243,7 @@ class PieceDone:
     frames: int
     audio_seconds: float
     compute_seconds: float
+    sha256: str = ""  # Older progress files only recorded the length.
 
 
 def _wav_frames(path: Path) -> "tuple[int, tuple[int, int, int]]":
@@ -251,7 +252,7 @@ def _wav_frames(path: Path) -> "tuple[int, tuple[int, int, int]]":
         return w.getnframes(), (w.getnchannels(), w.getsampwidth(), w.getframerate())
 
 
-def _wav_complete(path: Path, frames: int) -> bool:
+def _wav_complete(path: Path, frames: int, digest: str = "") -> bool:
     """True when the WAV at *path* says it holds *frames* frames and its
     last frame is really on disk (a write lost to a crash or power cut
     leaves the header claiming more than the file holds)."""
@@ -260,7 +261,9 @@ def _wav_complete(path: Path, frames: int) -> bool:
             if w.getnframes() != frames or frames <= 0:
                 return False
             w.setpos(frames - 1)
-            return len(w.readframes(1)) == w.getnchannels() * w.getsampwidth()
+            if len(w.readframes(1)) != w.getnchannels() * w.getsampwidth():
+                return False
+        return digest == "" or synthetic_audio.sha256_file(path) == digest
     except (FileNotFoundError, EOFError, wave.Error):
         return False
 
@@ -462,7 +465,7 @@ class Job:
             ok = (isinstance(data, dict) and data.get("version") == _PROGRESS_VERSION
                   and data.get("key") == self.key
                   and data.get("pieces") == self._piece_hashes()
-                  and _wav_complete(self.output_path, int(data["frames"])))
+                  and _wav_complete(self.output_path, int(data["frames"]), data.get("sha256", "")))
             seconds = float(data["audio_seconds"]) if ok else 0.0
         except (KeyError, TypeError, ValueError):
             return False
@@ -495,12 +498,12 @@ class Job:
             try:
                 index = int(raw_index)
                 rec = PieceDone(int(raw["frames"]), float(raw["audio_seconds"]),
-                                float(raw["compute_seconds"]))
+                                float(raw["compute_seconds"]), raw.get("sha256", ""))
             except (KeyError, TypeError, ValueError):
                 continue
             if not 0 <= index < len(self.pieces) or index in self.silent:
                 continue
-            if _wav_complete(self.piece_path(index), rec.frames):
+            if _wav_complete(self.piece_path(index), rec.frames, rec.sha256):
                 self.done[index] = rec
 
     def _save(self) -> None:
@@ -513,7 +516,7 @@ class Job:
             "engine": self.engine,
             "pieces": self._piece_hashes(),
             "done": {str(i): {"frames": d.frames, "audio_seconds": d.audio_seconds,
-                              "compute_seconds": d.compute_seconds}
+                              "compute_seconds": d.compute_seconds, "sha256": d.sha256}
                      for i, d in sorted(self.done.items())},
             "updated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         })
@@ -529,7 +532,8 @@ class Job:
         # On disk before the progress file says so: a power cut must not
         # leave a recorded piece that is only half written.
         _fsync_file(path)
-        rec = PieceDone(frames, frames / float(rate), max(0.0, float(compute_seconds)))
+        rec = PieceDone(frames, frames / float(rate), max(0.0, float(compute_seconds)),
+                        synthetic_audio.sha256_file(path))
         self.done[index] = rec
         self._save()
         return rec
@@ -609,7 +613,7 @@ class Job:
         params = None
         total_frames = 0
         for i in self.spoken():
-            if not _wav_complete(self.piece_path(i), self.done[i].frames):
+            if not _wav_complete(self.piece_path(i), self.done[i].frames, self.done[i].sha256):
                 self._drop(i)
                 raise RuntimeError(f"piece {i + 1} changed on disk; press Generate again "
                                    "to speak that piece again")
@@ -649,6 +653,7 @@ class Job:
                 raise RuntimeError(f"joined file has {frames} frames, expected {total_frames}")
             if synthetic_audio.read_info(tmp).get("ICMT") != synthetic_audio.AI_COMMENT:
                 raise RuntimeError("joined file lost its AI-generated tag")
+            digest = synthetic_audio.sha256_file(tmp)
             synthetic_audio._replace_with_retry(tmp, str(self.output_path))
             _fsync_file(self.output_path)  # on disk before the pieces go
             if on_joined is not None:
@@ -659,6 +664,7 @@ class Job:
                 "revision": revision,
                 "version": _PROGRESS_VERSION, "key": self.key,
                 "pieces": self._piece_hashes(), "frames": total_frames,
+                "sha256": digest,
                 "audio_seconds": audio_seconds,
                 "updated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             })

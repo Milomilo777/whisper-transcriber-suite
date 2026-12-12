@@ -1,4 +1,5 @@
 """A complete WAV of the expected duration may still be someone else's audio."""
+import json
 import threading
 import wave
 
@@ -39,3 +40,22 @@ def test_finished_offer_rejects_an_unrelated_take(tmp_path, monkeypatch):
     assert _open(tmp_path).finished
     _replace_audio(job.output_path)
     assert not _open(tmp_path).finished
+
+
+def test_legacy_progress_without_audio_digest_still_resumes(tmp_path, monkeypatch):
+    monkeypatch.setitem(tts_job.PIECE_CHARS, "kokoro", 60)
+    job = _open(tmp_path)
+    cancel = threading.Event()
+    with pytest.raises(tts_job.Cancelled):
+        tts_job.run(job, FakeEngine(1, cancel), cancel_event=cancel)
+    data = json.loads(job.progress_path.read_text(encoding="utf-8"))
+    del data["done"]["0"]["sha256"]
+    data.pop("revision", None)
+    job.progress_path.write_text(json.dumps(data), encoding="utf-8")
+    assert set(_open(tmp_path).done) == {0}
+    tts_job.run(_open(tmp_path), FakeEngine())
+    marker = json.loads(job.finished_path.read_text(encoding="utf-8"))
+    del marker["sha256"]
+    marker.pop("revision", None)
+    job.finished_path.write_text(json.dumps(marker), encoding="utf-8")
+    assert _open(tmp_path).finished
