@@ -1369,6 +1369,25 @@ def _install_onedir(
         return UpdateResult("failed", message=f"Could not save the video downloader: {e}")
 
 
+def _record_mac_versions(
+    state: dict[str, Any], bundled: str, bundled_v: tuple[int, ...],
+    program: Path, installed_v: tuple[int, ...],
+) -> None:
+    """Pair the installed folder with its version in the same state write."""
+    fingerprint = _fingerprint(program)
+    if fingerprint is None:
+        raise OSError("Missing installed video downloader")
+    state["cached"] = {"fingerprint": fingerprint, "version": list(installed_v)}
+    if os.path.isabs(bundled) and os.path.isfile(bundled):
+        fingerprint = _fingerprint(bundled)
+        version = bundled_v or _known_version(
+            state.get("bundled"), fingerprint, path=_norm(bundled),
+        )
+        state["bundled"] = {
+            "path": _norm(bundled), "fingerprint": fingerprint, "version": list(version),
+        }
+
+
 def _install_locked(
     bundled: str, log: Callable[[str], None], version_of: VersionOf,
 ) -> UpdateResult:
@@ -1392,11 +1411,13 @@ def _install_locked(
     switched = False
     try:
         tag, expected = _fetch_checksum(BOOTSTRAP_ASSET, deadline)
-        previous = _installed_onedir(_prune_onedirs())
+        state = _prune_onedirs()
+        previous = _installed_onedir(state)
         installed_v: tuple[int, ...] = ()
         if previous is not None and (folder / previous["dir"] / ONEDIR_EXE).is_file():
             installed_v = version_of(str(folder / previous["dir"] / ONEDIR_EXE))
-        have = max(installed_v, version_of(bundled))
+        bundled_v = version_of(bundled)
+        have = max(installed_v, bundled_v)
         latest = _tag_version(tag)
         if latest and have and latest <= have:
             return UpdateResult("current", before=have, after=have, completed=True)
@@ -1424,37 +1445,22 @@ def _install_locked(
         final = folder / f"onedir-{tag or 'latest'}-{secrets.token_hex(3)}"
         os.replace(part, final)
         part = None
+        program = final / ONEDIR_EXE
+        after = version_of(str(program))
+        if not after:
+            raise _BootstrapFailed(
+                "The installed video downloader does not start, so it is not used.", completed=True,
+            )
         with _state_lock:  # the switch: only now does state.json name the new folder
-            state = load_state()
-            retired_before = [r for r in (state.get("onedir_retired") or []) if isinstance(r, dict)]
-            retired = list(retired_before)
+            retired = [r for r in (state.get("onedir_retired") or []) if isinstance(r, dict)]
             if previous is not None:
                 retired.append({"dir": previous["dir"], "at": now_utc().isoformat()})
             state["onedir"] = {"dir": final.name, "tag": tag, "sha256": expected}
             if retired:
                 state["onedir_retired"] = retired
-            state.pop("cached", None)
+            _record_mac_versions(state, bundled, bundled_v, program, after)
             _save_state(state)
-        switched = True
-        after = _as_version((refresh_state(version_of=version_of).get("cached") or {}).get("version"))
-        if not after:  # cannot happen right after the check; never leave a broken pointer
-            with _state_lock:
-                state = load_state()
-                if previous is not None:
-                    state["onedir"] = previous
-                else:
-                    state.pop("onedir", None)
-                if retired_before:
-                    state["onedir_retired"] = retired_before
-                else:
-                    state.pop("onedir_retired", None)
-                state.pop("cached", None)
-                _save_state(state)
-            switched = False
-            refresh_state(version_of=version_of)
-            raise _BootstrapFailed(
-                "The installed video downloader does not start, so it is not used.", completed=True,
-            )
+            switched = True
         log(f"Installed yt-dlp {version_label(after)} in {final}")
         return UpdateResult("updated", before=have, after=after, completed=True)
     except _BootstrapFailed as e:
