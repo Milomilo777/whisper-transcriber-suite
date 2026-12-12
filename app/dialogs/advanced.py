@@ -2447,7 +2447,12 @@ class AdvancedDialog(tk.Toplevel):
         cfg["vad_min_silence_ms"] = int(self._vad_min_silence.get())
         cfg["vad_threshold"] = round(float(self._vad_threshold.get()), 2)
         cfg["vad_speech_pad_ms"] = int(self._vad_speech_pad.get())
-        cfg["output_formats"] = [name for name, v in self._format_vars.items() if v.get()] or ["srt"]
+        formats = [name for name, v in self._format_vars.items() if v.get()]
+        # Registry order differs from saved order. Preserve an untouched
+        # list, including any names this version does not offer.
+        previous = set(cfg.get("output_formats") or [])
+        if set(formats) != previous.intersection(self._format_vars) or not previous:
+            cfg["output_formats"] = formats or ["srt"]
         # Settings with no control in this dialog are left exactly as they
         # are: batch_size (GPU tuning; only "Restore transcription defaults"
         # resets it), output_filename_template (config.json only), and
@@ -2486,7 +2491,11 @@ class AdvancedDialog(tk.Toplevel):
         cfg["gcloud_stt_diarization"] = bool(self._gcloud_diarization.get())
         # NVIDIA Parakeet / FastConformer (local transformers) settings.
         cfg["nvidia_asr_model_id"] = self._nvidia_model_id.get().strip()
-        cfg["alignment"] = "stable_ts" if self._alignment_enabled.get() else "none"
+        alignment = "stable_ts" if self._alignment_enabled.get() else "none"
+        # Missing means off. Materializing it in a merged save would undo
+        # another window's later choice even when the box was untouched.
+        if self._reset_hidden_tuning or alignment != "none" or "alignment" in cfg or not isinstance(cfg, LoadedConfig):
+            cfg["alignment"] = alignment
         cfg["hallucination_detect_enabled"] = bool(self._hallucination_detect.get())
         cfg["demucs_enabled"] = bool(self._demucs_enabled.get())
         cfg["denoise_enabled"] = bool(self._denoise_enabled.get())
