@@ -29,11 +29,12 @@ def test_both_orders_offer_multilingual_model_before_add(tmp_path, monkeypatch, 
     app.mixed_lang_var.get.return_value = True
     app.transcribe_start_time_var = app.transcribe_end_time_var = Mock()
     app.transcribe_start_time_var.get.return_value = ""
-    app._check_task_destinations = Mock()
+    # Destination preflight now checks the captured pair before scheduling I/O.
+    app._run_input_check = Mock()
     pair, reason = app._selected_language_pair()
     assert not reason and pair and set(pair) == {"en", "fr"}
 
     app.add()
 
     ask.assert_called_once()
-    app._check_task_destinations.assert_not_called()
+    app._run_input_check.assert_not_called()
