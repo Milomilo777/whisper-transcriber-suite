@@ -139,18 +139,25 @@ def test_a_marked_folder_with_other_files_keeps_everything(tmp_path, no_file_ids
     assert (folder / "user-data").read_bytes() == b"keep" and (folder / "payload").exists()
 
 
-def test_a_forged_or_damaged_marker_is_not_proof(tmp_path, no_file_ids):
+@pytest.mark.parametrize("damage", [
+    pytest.param(b"", id="empty"),
+    pytest.param(b"not json", id="invalid-json"),
+    pytest.param(json.dumps({"name": "other", "token": "0" * 32}).encode(), id="wrong-folder"),
+    pytest.param(json.dumps({"name": None, "token": "short"}).encode(), id="malformed"),
+])
+def test_a_forged_or_damaged_marker_is_not_proof(tmp_path, no_file_ids, damage):
+    # Let pytest clean each tmp_path after real file IDs are restored. POSIX
+    # rmtree compares lstat with fstat, which still sees the real inode.
     part = tmp_path / "test.part"
-    for damage in (b"", b"not json", json.dumps({"name": "other", "token": "0" * 32}).encode(),
-                   json.dumps({"name": None, "token": "short"}).encode()):
-        with vd.fresh_part(part, REASON) as payload:
-            payload.write_bytes(b"scratch bytes")
-            (marker,) = marker_files(payload.parent)
-            marker.write_bytes(damage)
-            vd.sweep_fresh_parts(part)
-            assert payload.read_bytes() == b"scratch bytes"
-        assert payload.exists(), "the app's own cleanup needs its intact marker as well"
-        shutil.rmtree(payload.parent)
+    with vd.fresh_part(part, REASON) as payload:
+        payload.write_bytes(b"scratch bytes")
+        (marker,) = marker_files(payload.parent)
+        marker.write_bytes(damage)
+        vd.sweep_fresh_parts(part)
+        assert payload.read_bytes() == b"scratch bytes"
+    assert payload.exists(), "the app's own cleanup needs its intact marker as well"
+    assert payload.read_bytes() == b"scratch bytes"
+    assert marker.read_bytes() == damage
 
 
 def test_a_payload_replaced_during_the_cleanup_is_kept(tmp_path, no_file_ids, monkeypatch):

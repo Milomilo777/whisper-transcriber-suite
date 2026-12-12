@@ -4,7 +4,8 @@
 bumped and the [changelog](CHANGELOG.md) has its 2.6.0 section (the date there is provisional). No release date is
 set; known defects are fixed first, and more changes may still land before the release.
 
-Testing status of 2.6.0: commit cbb4e020 passed the full test suite, the CI on Windows and Linux, and hands-on
+GitHub CI failed on Windows and Linux for 2.6.0 at cbb4e020. Check both platforms on the release candidate.
+That commit passed the local test suite and hands-on
 acceptance runs in a Windows Sandbox (upgrade from 2.5.1, short-window viewer, an exFAT volume, Locate file with a
 restored original; CPU only) and on macOS 13 with the Intel build (first transcription, accented file names in
 Compare runs, short-window viewer). A release still gets fresh builds and the same checks on its final commit.

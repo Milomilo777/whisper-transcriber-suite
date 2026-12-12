@@ -45,6 +45,19 @@ def _partial_hf_folder(model_path: Path) -> Path:
     return blob
 
 
+def _installed_with_partial(model_path: Path, *, partial_offset: int = 60) -> Path:
+    """Set the partial's time relative to the installed weights, independent of disk speed."""
+    blob = _partial_hf_folder(model_path)
+    weights = model_path / "model.bin"
+    weights.write_bytes(b"weights")
+    # A strictly older partial would be a leftover from a finished download.
+    installed = 1_700_000_000
+    interrupted = installed + partial_offset
+    os.utime(weights, (installed, installed))
+    os.utime(blob, (interrupted, interrupted))
+    return blob
+
+
 @pytest.fixture
 def fake_hf(monkeypatch):
     """Replace ``faster_whisper.utils.download_model`` with a recorder.
@@ -171,30 +184,41 @@ def test_retired_mirror_url_in_an_old_config_is_never_fetched(tmp_path, fake_hf)
     assert len(responses.calls) == 0
 
 
-def test_installed_model_with_an_unfinished_blob_resumes(tmp_path, fake_hf):
-    """model.bin alone is not the whole model: a download cut off while a
-    tokenizer / vocabulary file was still an ``.incomplete`` blob resumes."""
+@pytest.mark.parametrize("seconds_later", [0, 60], ids=["same-tick", "newer"])
+def test_installed_model_with_an_unfinished_blob_resumes(tmp_path, fake_hf, seconds_later):
+    """An interrupted model.bin update resumes even if both writes share a timestamp."""
     model_path = tmp_path / "cache" / f"models--Systran--{HF_ONLY_ENTRY['name']}"
-    blob = _partial_hf_folder(model_path)
-    (model_path / "model.bin").write_bytes(b"weights")
+    blob = _installed_with_partial(model_path, partial_offset=seconds_later)
     assert Path(mm.ensure_model(_config(model_path, HF_ONLY_ENTRY))) == model_path
     assert fake_hf["seen_blobs"] == [[blob.name]]
     assert not mm._hf_download_unfinished(model_path)
 
 
+@pytest.mark.parametrize("offset", [-60, 0, 60])
+def test_hashed_hub_partial_resumes_even_if_copying_changed_file_times(tmp_path, fake_hf, offset):
+    """A hash prefix cannot establish that the installed file supersedes this partial."""
+    blob = _installed_with_partial(tmp_path, partial_offset=offset)
+    # Example produced by Hub's get_local_download_paths for model.bin.
+    blob = blob.rename(blob.with_name("mBG94Lz8EYH5gU8b5axgj2RF9Tk=.0123abcd.incomplete"))
+    assert Path(mm.ensure_model(_config(tmp_path, HF_ONLY_ENTRY))) == tmp_path
+    assert fake_hf["seen_blobs"] == [[blob.name]]
+    assert not mm._hf_download_unfinished(tmp_path)
+
+
 def test_failed_resume_keeps_and_uses_the_installed_model(tmp_path, fake_hf):
     """An installed model is never deleted or refused because the resume of
-    a leftover blob failed (huggingface.co unreachable)."""
+    an interrupted update failed (huggingface.co unreachable)."""
     class ConnectError(Exception):
         pass
 
     model_path = tmp_path / "cache" / f"models--Systran--{HF_ONLY_ENTRY['name']}"
-    _partial_hf_folder(model_path)
-    (model_path / "model.bin").write_bytes(b"weights")
+    blob = _installed_with_partial(model_path)
     fake_hf["raise"] = ConnectError("down")
     statuses: list[str] = []
     result = mm.ensure_model(_config(model_path, HF_ONLY_ENTRY), status_cb=statuses.append)
     assert Path(result) == model_path
+    assert fake_hf["seen_blobs"] == [[blob.name]]
+    assert blob.read_bytes() == b"0" * 4096
     assert (model_path / "model.bin").read_bytes() == b"weights"
     assert any("using the installed model" in m for m in statuses)
 
@@ -202,10 +226,10 @@ def test_failed_resume_keeps_and_uses_the_installed_model(tmp_path, fake_hf):
 def test_offline_installed_model_with_an_unfinished_blob_is_used(tmp_path, fake_hf, monkeypatch):
     monkeypatch.setattr(offline, "is_offline", lambda *a, **k: True)
     model_path = tmp_path / "cache" / f"models--Systran--{HF_ONLY_ENTRY['name']}"
-    _partial_hf_folder(model_path)
-    (model_path / "model.bin").write_bytes(b"weights")
+    blob = _installed_with_partial(model_path)
     assert Path(mm.ensure_model(_config(model_path, HF_ONLY_ENTRY))) == model_path
     assert fake_hf["calls"] == []
+    assert blob.read_bytes() == b"0" * 4096
 
 
 def test_unfinished_resume_does_not_claim_the_download_finished(tmp_path, fake_hf, monkeypatch):
@@ -537,17 +561,18 @@ def test_download_dialog_retry_resets_the_start_time(monkeypatch):
 # --- C2.51b review: a full disk never refuses an installed model -------------
 
 
+@pytest.mark.parametrize("offset", [-60, 60], ids=["leftover", "interrupted-update"])
 def test_full_disk_does_not_refuse_an_installed_model_with_a_stale_blob(
-        tmp_path, fake_hf, monkeypatch):
+        tmp_path, fake_hf, monkeypatch, offset):
     class ConnectError(Exception):
         pass
 
     model_path = tmp_path / "cache" / f"models--Systran--{HF_ONLY_ENTRY['name']}"
-    _partial_hf_folder(model_path)
-    (model_path / "model.bin").write_bytes(b"weights")
+    blob = _installed_with_partial(model_path, partial_offset=offset)
     _fake_free(monkeypatch, 1024)  # far below the 64 MB margin
     fake_hf["raise"] = ConnectError("down")
     assert Path(mm.ensure_model(_config(model_path, HF_ONLY_ENTRY))) == model_path
+    assert fake_hf["seen_blobs"] == ([[blob.name]] if offset > 0 else [])
 
 
 def test_hub_download_reports_progress(tmp_path, monkeypatch):
