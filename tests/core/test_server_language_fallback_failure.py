@@ -23,7 +23,7 @@ def test_later_failure_preserves_language_model_fallback(tmp_path, monkeypatch, 
         result.write_bytes(b"transcript")
         task.output_paths = [str(result)]
 
-    def full(*args):
+    def full(*args, **kwargs):
         raise OSError("disk full")
 
     monkeypatch.setattr(transcriber, "transcribe_with_language_model", unavailable)

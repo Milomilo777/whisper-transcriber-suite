@@ -97,8 +97,8 @@ def _transcribe_locked(task: Any, progress_cb: Any, log_cb: Any, language_cb: An
             logger.warning("server: language model %s did not load (%s); using the general model",
                            model_id, e)
             task.route_warning = (
-                f"The model trained for this language could not load ({e}); the general model "
-                "transcribed this file instead.")
+                f"The model trained for this language could not load ({e}). "
+                "Switched to the general model.")
     _trans.release_language_model()
 
     def watched(percent: int) -> None:

@@ -528,6 +528,12 @@ class Job:
             return
         self.warnings = [*self.warnings, text]
 
+    def set_warning(self, text: str) -> None:
+        """Keep earlier diagnostics when another warning takes priority."""
+        if self.warning and self.warning != text:
+            self.add_warning(self.warning)
+        self.warning = text
+
     def public_warnings(self) -> list[str]:
         """The client-safe copy of :attr:`warnings`: at most ``MAX_JOB_WARNINGS``, no host paths.
 
@@ -1581,10 +1587,12 @@ class JobManager:
             def _progress(p: int) -> None:
                 job.progress = max(0, min(100, int(p)))
 
-            self._transcribe(task, _progress, None, None)
-            if getattr(task, "route_warning", ""):
-                job.language_model_name = ""  # the general model ran instead
-                job.warning = job.warning or task.route_warning
+            try:
+                self._transcribe(task, _progress, None, None)
+            finally:
+                if task.route_warning:
+                    job.language_model_name = ""
+                    job.set_warning(task.route_warning)
 
             # Set before the status flips: a client polling for "finished"
             # (the OpenAI-compatible route) must never read the old value.
@@ -1674,13 +1682,13 @@ class JobManager:
         if unsaved:
             logger.error("server: %d result file(s) of job %s have no copy "
                          "outside the job folder", len(unsaved), job.job_id)
-            job.warning = _UNSAVED_WARNING
+            job.set_warning(_UNSAVED_WARNING)
         if job.local_source and job.outputs:
             try:
                 self._export_local_outputs(job)
             except (OSError, ValueError):
                 logger.exception("server: local export failed for job %s", job.job_id)
-                job.warning = "Results retained by the server; saving beside the original failed."
+                job.set_warning("Results retained by the server; saving beside the original failed.")
                 if status == STATUS_FINISHED:
                     job.export_failed_after_completion = True
                     status = STATUS_ERROR
