@@ -90,6 +90,80 @@ class _Server:
             conn.close()
 
 
+@pytest.mark.parametrize("during_cleanup", [False, True])
+def test_eviction_preserves_saved_edits_to_history_transcript(tmp_path, monkeypatch, during_cleanup):
+    from pathlib import Path
+
+    from app.dialogs import viewer_exports
+    from core import history
+    from core.writers import json_writer
+
+    monkeypatch.setattr(history, "default_db_path", lambda: tmp_path / "history.db")
+    manager = JobManager(_json_transcribe, jobs_root=str(tmp_path / "jobs"),
+                         outputs_root=str(tmp_path / "archive"), max_jobs=1)
+    try:
+        first = manager.submit_upload("clip.mp4", b"media", ["json"])
+        held = manager.get(first)
+        manager._run_one(held)
+        with history.HistoryDB() as db:
+            row, = db.list_transcriptions()
+        assert row["status"] == STATUS_FINISHED
+        path, = row["output_paths"]
+        assert Path(path).is_relative_to(tmp_path / "archive")
+        segments = json.loads(Path(path).read_bytes())
+        assert segments[0]["text"] == "Hello world"
+        segments[0]["text"] = "Corrected by the editor"
+        edited = json_writer.write(segments, preserve_metadata=True).encode("utf-8")
+
+        def save():
+            viewer_exports.write_atomically(path, edited, expect_stamp=viewer_exports.file_stamp(path),
+                                            check_missing=True)
+            assert Path(path).read_bytes() == edited
+
+        if during_cleanup:
+            discard = jobs_mod._rmtree_quiet
+
+            def edit_before_delete(folder):
+                if folder == held.work_dir:
+                    save()
+                discard(folder)
+
+            monkeypatch.setattr(jobs_mod, "_rmtree_quiet", edit_before_delete)
+        else:
+            save()
+
+        manager.submit_upload("next.mp4", b"media", ["json"])
+        assert manager.get(first) is None
+        with history.HistoryDB() as db:
+            reopened, = db.list_transcriptions()
+        saved, = reopened["output_paths"]
+        assert json.loads(Path(saved).read_bytes())[0]["text"] == "Corrected by the editor"
+        assert saved == path and Path(saved).read_bytes() == edited
+        original = manager.output_candidates(held, "json")[-1]
+        assert json.loads(Path(original).read_bytes()) == SEGMENTS
+    finally:
+        manager.stop()
+
+
+def test_cleanup_after_restart_keeps_edited_archive_and_original(tmp_path):
+    from pathlib import Path
+
+    manager = JobManager(_json_transcribe, jobs_root=str(tmp_path / "jobs"),
+                         outputs_root=str(tmp_path / "archive"), record_history=False)
+    first = manager.submit_upload("clip.mp4", b"media", ["json"])
+    job = manager.get(first)
+    manager._run_one(job)
+    live, archive = manager.output_candidates(job, "json")
+    manager._write_keep_file(job, [live], uncertain=True)
+    Path(archive).write_bytes(b"edited")
+    manager.stop()
+    assert manager._discard_dir(job.work_dir, None)
+    assert Path(archive).read_bytes() == b"edited"
+    copies = list((tmp_path / "archive").rglob("clip.json"))
+    assert len(copies) == 2
+    assert json.loads(next(p for p in copies if p != Path(archive)).read_bytes()) == SEGMENTS
+
+
 def _multipart(boundary: str) -> bytes:
     parts = [
         f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; "

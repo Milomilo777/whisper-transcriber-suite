@@ -159,14 +159,20 @@ def _pick_output(outputs: list[tuple[str, str]], fmt: str) -> str | None:
     return None
 
 
-def _copy_output_atomic(source: str, destination: str) -> None:
+def _copy_output_atomic(source: str, destination: str, *, exclusive: bool = False) -> None:
     fd, staging = tempfile.mkstemp(prefix=".server-output-", suffix=".tmp",
                                    dir=os.path.dirname(destination))
     try:
         with os.fdopen(fd, "r+b") as kept:
             shutil.copy2(source, staging)
             _strict_sync(kept)
-        os.replace(staging, destination)
+        if exclusive and os.name != "nt":
+            os.link(staging, destination)
+            os.unlink(staging)
+        elif exclusive:
+            os.rename(staging, destination)  # Windows refuses an existing name.
+        else:
+            os.replace(staging, destination)
         staging = None
     finally:
         if staging is not None:
@@ -406,6 +412,9 @@ class Job:
     local_source: str = ""
     local_root: str = ""
     no_speech: bool = False
+    # A published copy can be edited independently of the running server.
+    archived_outputs: dict[str, str] = field(default_factory=dict)
+    shared_history: set[str] = field(default_factory=set)
 
     def add_warning(self, text: str) -> None:
         """Add one note for the client; blank and repeated notes are ignored.
@@ -854,9 +863,24 @@ class JobManager:
             try:
                 if _relative_output_path(self._outputs_root, dest) is None:
                     raise OSError("Output archive path escapes its directory")
-                if not (os.path.isfile(dest) and _same_output_contents(src, dest)):
+                # A published archive may now be the user's only saved edit.
+                # The job marker survives a restart even when the map is gone.
+                published = (job is not None and src in job.archived_outputs
+                             or os.path.lexists(os.path.join(work_dir, _JOB_DIR_MARKER))
+                             or uncertain)
+                shared = job is not None and dest in job.shared_history and os.path.lexists(dest)
+                identical = not shared and os.path.isfile(dest) and _same_output_contents(src, dest)
+                if shared or (published and not identical and os.path.lexists(dest)):
+                    folder = os.path.basename(os.path.normpath(work_dir)) + "-original"
+                    dest = os.path.join(self._outputs_root, folder, *relative.split("/"))
+                    if _relative_output_path(self._outputs_root, dest) is None:
+                        raise OSError("Original output path escapes its directory")
+                    identical = os.path.isfile(dest) and _same_output_contents(src, dest)
+                if not identical:
                     os.makedirs(os.path.dirname(dest), exist_ok=True)
-                    _copy_output_atomic(src, dest)
+                    _copy_output_atomic(src, dest, exclusive=published)
+                if job is not None:
+                    job.archived_outputs[src] = dest
                 relocated[src] = dest
             except OSError as e:
                 logger.warning("server: could not keep %s: %s",
@@ -1187,7 +1211,8 @@ class JobManager:
             return []
         found = [path]
         relative = _relative_output_path(work_dir, path) or os.path.basename(path)
-        copy = os.path.join(self._outputs_root, job.job_id[:12], *relative.split("/"))
+        copy = job.archived_outputs.get(path) or os.path.join(
+            self._outputs_root, job.job_id[:12], *relative.split("/"))
         if _relative_output_path(self._outputs_root, copy) is not None:
             found.append(copy)
         return found
@@ -1481,6 +1506,11 @@ class JobManager:
         elif unsaved:
             self._write_keep_file(job, unsaved)
         try:
+            if db is not None and rid is not None:
+                # Even a matching archive may be replaced by the viewer
+                # between comparison and deletion. Keep an independent
+                # original for readers holding this job through eviction.
+                job.shared_history.update(kept)
             self._finish_history(db, rid, job, duration_s, language,
                                  error=error, status=status, output_paths=kept)
         except Exception:  # noqa: BLE001
@@ -1780,7 +1810,9 @@ class JobManager:
                 if _relative_output_path(self._outputs_root, dest) is None:
                     raise OSError("Output archive path escapes its directory")
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
-                _copy_output_atomic(src, dest)
+                _copy_output_atomic(src, dest, exclusive=(
+                    src in job.archived_outputs or os.path.lexists(os.path.join(job.work_dir, _JOB_DIR_MARKER))))
+                job.archived_outputs[src] = dest
                 paths.append(dest)
             except OSError as e:
                 logger.warning("server: could not keep output %s of job %s: %s",
