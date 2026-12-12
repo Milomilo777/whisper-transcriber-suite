@@ -7,6 +7,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 ### Fixed
 
 - If unrelated chapters appear during export, the Queue links to a separate recovered transcript.
+- Check for synced replacements while verifying saved transcripts and their chapter files.
 - A temporary read error after a successful recovery save no longer prevents later progress from being saved.
 - Opening another window leaves command-line transcriptions running. A temporary database lock at startup no longer disables History for the session.
 - Leave active jobs alone if another window cannot check the History locks.

@@ -2492,6 +2492,8 @@ def _write_outputs_impl(
         # in place. Recover the transcript away from that unrelated title.
         if written_sidecar and (written_sidecar not in owned or not still_ours(written_sidecar)):
             written_sidecar = None
+        if written_sidecar and "json" not in requested_known and not partner_unchanged():
+            written_sidecar = None
         if "json" in written.by_format and not written_sidecar and os.path.lexists(sidecar_path):
             written.remove(written.by_format.pop("json"))
             last_write_error = FileExistsError(errno.EEXIST, "Chapters changed during export", sidecar_path)

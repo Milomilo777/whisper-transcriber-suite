@@ -178,3 +178,49 @@ def test_restored_chapters_cannot_follow_a_new_transcript_into_history(tmp_path,
     assert share_page.load_transcript(recovered)[0]["text"] == "New speech"
     assert share_page.load_chapters(recovered) == chapters
     assert not list(tmp_path.rglob("*.claim"))
+
+
+def test_recheck_chapter_name_after_reading_the_old_file(tmp_path, monkeypatch):
+    import hashlib
+    from contextlib import contextmanager
+    from core import convert
+
+    target = tmp_path / "talk.chapters.json"
+    expected = b"original"
+    target.write_bytes(expected)
+    owned = target.stat()
+    restored = tmp_path / "restored.json"
+    restored.write_bytes(b"restored")
+    open_fd = convert.os.fdopen
+
+    @contextmanager
+    def replace_on_close(*args, **kwargs):
+        with open_fd(*args, **kwargs) as stream:
+            yield stream
+        restored.replace(target)
+
+    monkeypatch.setattr(convert.os, "fdopen", replace_on_close)
+    assert not convert._copied_output_matches(str(target), owned, hashlib.sha256(expected).digest())
+    assert target.read_bytes() == b"restored"
+
+
+def test_late_json_restore_keeps_a_chapter_only_export_out_of_history(tmp_path, monkeypatch):
+    from core import convert
+
+    sidecar = tmp_path / "talk.chapters.json"
+    transcript = tmp_path / "talk.json"
+    install = convert._install_new_output
+
+    def publish(src, dst, **kwargs):
+        moved = install(src, dst, **kwargs)
+        if Path(dst) == sidecar:
+            transcript.write_bytes(b"other recording")
+        return moved
+
+    monkeypatch.setattr(convert, "_install_new_output", publish)
+    written = tr._write_outputs(
+        str(tmp_path / "talk"), [{"text": "New speech", "start": 0., "end": 1.}],
+        "talk.wav", ["srt"], chapters=[{"title": "New"}], template="{base}.{ext}",
+    )
+    assert written == [str(tmp_path / "talk.srt")]
+    assert transcript.read_bytes() == b"other recording"

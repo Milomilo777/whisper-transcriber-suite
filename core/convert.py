@@ -1077,7 +1077,18 @@ def _copied_output_matches(path: str, owned: os.stat_result, expected: bytes) ->
         digest = hashlib.sha256()
         for chunk in iter(lambda: stream.read(1 << 20), b""):
             digest.update(chunk)
-        return digest.digest() == expected
+        if digest.digest() != expected:
+            return False
+    # A sync client may have replaced the pathname during the read.
+    # An open descriptor still returns all the old bytes in that case.
+    try:
+        final = os.lstat(path)
+    except FileNotFoundError:
+        return False
+    return (
+        stat.S_ISREG(final.st_mode) and os.path.samestat(current, final)
+        and final.st_size == current.st_size and final.st_mtime_ns == current.st_mtime_ns
+    )
 
 
 def _copy_new_output(staged: str, target: str) -> os.stat_result:
