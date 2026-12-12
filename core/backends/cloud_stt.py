@@ -817,6 +817,10 @@ class CloudSttBackend(Backend):
                     with liveness_tick(
                         log_cb, f"Cloud STT chunk {idx + 1}/{total}"
                     ):
+                        if cancelled and cancelled():
+                            if log_cb:
+                                log_cb("Task cancelled")
+                            break
                         text = call_with_retries(
                             lambda: self._transcribe_one_chunk(
                                 flac_path, prompt, log_cb),

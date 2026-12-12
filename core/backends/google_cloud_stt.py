@@ -1492,6 +1492,11 @@ class GoogleCloudSttBackend(Backend):
                     with liveness_tick(
                         log_cb, f"Google Cloud STT chunk {idx + 1}/{total}"
                     ):
+                        if cancelled and cancelled():
+                            was_cancelled = True
+                            if log_cb:
+                                log_cb("Task cancelled")
+                            break
                         # Bounded RPC deadline: liveness_tick would otherwise
                         # keep the parent watchdog from killing a worker wedged
                         # on a half-open connection. timeout= caps the hang.
