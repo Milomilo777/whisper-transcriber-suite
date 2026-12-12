@@ -117,6 +117,9 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Finishing or resuming a transcription no longer erases newer progress saved by another worker on the same recording.
 - Successful runs now remove their own saved progress on drives that do not provide file IDs.
 - A switch from GPU to CPU now shows a warning even when the first CPU attempt fails before reporting progress.
+- Reject clips starting at or past the end instead of downloading the whole recording.
+- Show the time warning even when a saved choice would use existing captions.
+- Forget a pending automatic download when the link changes.
 - Let Automatic detect speech independently of the language of the download page.
 - Prefer the original automatic captions over translations when identifying the spoken language.
 - Retry saving the subtitled video link after a temporary History failure.

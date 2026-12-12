@@ -183,13 +183,15 @@ def test_end_beyond_duration_is_dropped(monkeypatch, tmp_path):
     assert task.section_end is None
 
 
-def test_start_beyond_duration_is_dropped(monkeypatch, tmp_path):
-    # start past the end is an empty slice -> dropped (not a broken "*300-").
-    task = _enqueue_with_range(
-        monkeypatch, tmp_path, duration=120.0, start="5:00", end=""
-    )
-    assert task.section_start is None
-    assert task.section_end is None
+def test_start_beyond_duration_is_refused(monkeypatch, tmp_path):
+    app, svc, _ = _bare_app(monkeypatch, tmp_path, url="https://youtu.be/abc", episode=None)
+    app.audio_format_var = _Var("Best audio")
+    app.audio_format_map = {"Best audio": {"kind": "best_audio"}}
+    app.video_format_map = {"SD 396p": {"kind": "format_id", "format_id": "18"}}
+    app._download_duration = 120.0
+    app.download_start_time_var = _Var("5:00")
+    svc.enqueue_from_form()
+    assert not app.download_queue
 
 
 def test_in_range_bounds_survive(monkeypatch, tmp_path):

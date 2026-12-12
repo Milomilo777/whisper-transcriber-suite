@@ -1772,7 +1772,7 @@ class DownloadService:
                 _("Invalid time range"), _("End time must be after start time."), parent=app,
             )
             return
-        # Drop any bound at/beyond the probed video length. A user can TYPE a
+        # Check bounds at/beyond the probed video length. A user can TYPE a
         # timecode past the end (the slider clamps, the entry field doesn't);
         # an end >= duration is just "to the end" so dropping it is exactly
         # equivalent, and a start >= duration is an empty slice that would
@@ -1788,7 +1788,8 @@ class DownloadService:
                 probed_duration = 0.0
         if probed_duration > 0:
             if section_start is not None and section_start >= probed_duration:
-                section_start = None
+                messagebox.showwarning(_("Invalid time range"), _("Invalid start time."), parent=app)
+                return
             if section_end is not None and section_end >= probed_duration:
                 section_end = None
         any_range = section_start is not None or section_end is not None
