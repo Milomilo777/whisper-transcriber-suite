@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper Transcriber Suite — Ilmainen offline-litterointi</title>
-<meta name="description" content="Ilmainen työpöytäsovellus, joka ajaa OpenAI Whisper -mallia omalla tietokoneellasi. Litteroi ääntä ja videota muotoihin SRT, VTT, DOCX ja PDF. Windows, macOS ja Linux.">
+<meta name="description" content="Ilmainen sovellus offline-litterointiin Whisperillä Windowsissa, Macissa ja Linuxissa. Muunna ääni ja video SRT-, VTT-, DOCX- ja PDF-muotoon lähettämättä ääntä verkkoon.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<link rel="stylesheet" href="/styles.css?v=20261212home">
 
 <script type="application/ld+json">
 {
@@ -367,7 +367,7 @@
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
   "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Explore the free offline transcription app in a 13-minute tour, with English narration and subtitles in 13 languages.",
+  "description": "Tutustu ilmaiseen offline-litterointisovellukseen 13 minuutin esittelyvideolla. Videossa on englanninkielinen selostus ja tekstitys 13 kielellä.",
   "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
   "uploadDate": "2026-10-30",
   "duration": "PT13M16S",
@@ -490,16 +490,13 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Ilmainen &amp; avoin lähdekoodi · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="eyebrow reveal">Ääni sisään. Teksti ulos.</p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">Ääni sisään.</span></span> <span class="line"><span class="rise" style="--d:2">Teksti ulos.</span></span> <span class="line"><span class="rise grad-text" style="--d:3">Äänesi pysyy omalla tietokoneellasi.</span></span>
+          <span class="line"><span class="rise" style="--d:1">Litteroi Whisperillä</span></span> <span class="line"><span class="rise" style="--d:2">ilmaiseksi ilman nettiä</span></span> <span class="line"><span class="rise grad-text" style="--d:3">omalla tietokoneellasi</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">Whisper Transcriber Suite ajaa OpenAI:n Whisper-mallia täysin omalla tietokoneellasi — faster-whisper-, whisper.cpp- tai NVIDIA Parakeet -moottorin avulla. Vedä ääni- tai videotiedosto sovellukseen ja saat aikaleimallisen litteroinnin. Ei pilveä, ei käyttäjätiliä, ei minuuttimaksuja.</p>
+        <p class="hero-lede reveal" style="--d:4">Muunna ääni tai video tekstiksi ja tekstityksiksi omalla tietokoneellasi. Paikallinen litterointi ei vaadi tiliä. Puhemalli ladataan vain kerran, kun litteroit ensimmäistä kertaa.</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener">
-            <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Download for Windows</span>
-          </a>
-          <a class="btn btn-ghost btn-lg" href="#showreel">Take the tour<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          <a class="btn btn-ghost btn-lg" href="/tour/">Watch the 13-minute tour</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Lataa Windowsille</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Tutustu esittelyyn<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Katso 13 minuutin esittelyvideo</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="Yhdellä silmäyksellä">
           <li><strong data-count="14">14</strong><span>litterointimuotoa</span></li>
@@ -537,6 +534,29 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ START IN THREE STEPS ============ -->
+  <section class="try-strip" aria-labelledby="start-steps-title">
+    <div class="wrap">
+      <div class="try-strip-copy">
+        <h2 id="start-steps-title">Aloita kolmessa vaiheessa</h2>
+      </div>
+      <ol class="pipeline">
+        <li class="step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <p><strong><a href="#download">Lataa sovellus</a>.</strong> Valitse Windowsin asennusohjelma tai siirrettävä ZIP-paketti, Mac-versio tai Linuxin asennusohje.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <p><strong>Valitse laatu.</strong> Aloita asetuksella ”Nopea”. Sovellus näyttää ensin mallin koon.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <p><strong>Tee ensimmäinen litterointi.</strong> Vedä tiedosto ikkunaan ja napsauta ”Litteroi” tai kokeile mukana tulevaa esimerkkiä.</p>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -1140,7 +1160,7 @@ python gui.py</code></pre>
 }
 </script>
 <script src="/js/main.js?v=20261030a" defer></script>
-<script src="/js/lang.js?v=20261020a" defer></script>
+<script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>
 </html>

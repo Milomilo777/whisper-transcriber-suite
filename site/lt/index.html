@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper Transcriber Suite — nemokama transkripcija neprisijungus</title>
-<meta name="description" content="Nemokama darbalaukio programa, paleidžianti OpenAI Whisper jūsų pačių kompiuteryje. Transkribuokite garso ir vaizdo įrašus į SRT, VTT, DOCX ir PDF. Windows, macOS ir Linux.">
+<meta name="description" content="Nemokama programa „Windows“, „Mac“ ir „Linux“ sistemoms. Su „Whisper“ be interneto paverskite garso ir vaizdo įrašus SRT, VTT, DOCX ir PDF failais, nesiųsdami garso į serverį.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<link rel="stylesheet" href="/styles.css?v=20261212home">
 
 <script type="application/ld+json">
 {
@@ -367,7 +367,7 @@
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
   "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Explore the free offline transcription app in a 13-minute tour, with English narration and subtitles in 13 languages.",
+  "description": "Susipažinkite su nemokama transkripcijos be interneto programa. 13 minučių vaizdo įrašas įgarsintas anglų kalba, subtitrai pateikiami 13 kalbų.",
   "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
   "uploadDate": "2026-10-30",
   "duration": "PT13M16S",
@@ -490,16 +490,13 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Nemokama ir atvirojo kodo · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="eyebrow reveal">Iš garso į tekstą.</p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">Garsas įeina.</span></span> <span class="line"><span class="rise" style="--d:2">Tekstas išeina.</span></span> <span class="line"><span class="rise grad-text" style="--d:3">Jūsų garso įrašai lieka jūsų kompiuteryje.</span></span>
+          <span class="line"><span class="rise" style="--d:1">Nemokama transkripcija</span></span> <span class="line"><span class="rise" style="--d:2">su „Whisper“ be interneto</span></span> <span class="line"><span class="rise grad-text" style="--d:3">jūsų kompiuteryje</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">Whisper Transcriber Suite paleidžia OpenAI Whisper modelį tik jūsų pačių kompiuteryje — per faster-whisper, whisper.cpp arba NVIDIA Parakeet. Įvilkite garso ar vaizdo įrašą ir gaukite transkripciją su laiko žymomis. Jokios debesijos, jokios paskyros, jokio mokesčio už minutes.</p>
+        <p class="hero-lede reveal" style="--d:4">Paverskite garso ar vaizdo įrašą tekstu ir subtitrais savo kompiuteryje. Vietinei transkripcijai paskyros nereikia. Kalbos atpažinimo modelis atsisiunčiamas tik kartą, kai pirmą kartą transkribuojate įrašą.</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener">
-            <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Download for Windows</span>
-          </a>
-          <a class="btn btn-ghost btn-lg" href="#showreel">Take the tour<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          <a class="btn btn-ghost btn-lg" href="/tour/">Watch the 13-minute tour</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Atsisiųsti „Windows“ versiją</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Susipažinti su programa<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Žiūrėti 13 min. vaizdo įrašą</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="Trumpai">
           <li><strong data-count="14">14</strong><span>transkripcijos formatų</span></li>
@@ -537,6 +534,29 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ START IN THREE STEPS ============ -->
+  <section class="try-strip" aria-labelledby="start-steps-title">
+    <div class="wrap">
+      <div class="try-strip-copy">
+        <h2 id="start-steps-title">Pradėkite nuo trijų žingsnių</h2>
+      </div>
+      <ol class="pipeline">
+        <li class="step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <p><strong><a href="#download">Atsisiųskite programą</a>.</strong> „Windows“ naudotojams – diegimo programa arba nešiojamoji versija ZIP faile, „Mac“ – programa, „Linux“ – diegimo instrukcija.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <p><strong>Pasirinkite kokybę.</strong> Pradėkite nuo parinkties „Greitas“. Programa pirmiausia parodys modelio dydį.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <p><strong>Sukurkite pirmąją transkripciją.</strong> Nuvilkite failą į programą ir spustelėkite „Transkribuoti“ arba išbandykite pavyzdinį įrašą.</p>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -1140,7 +1160,7 @@ python gui.py</code></pre>
 }
 </script>
 <script src="/js/main.js?v=20261030a" defer></script>
-<script src="/js/lang.js?v=20261020a" defer></script>
+<script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>
 </html>

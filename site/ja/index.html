@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper Transcriber Suite — 無料のオフライン文字起こし</title>
-<meta name="description" content="お使いのコンピューター上で OpenAI Whisper を実行する無料デスクトップアプリ。音声や動画を SRT、VTT、DOCX、PDF に文字起こし。Windows、macOS、Linux に対応。">
+<meta name="description" content="Windows、Mac、LinuxでWhisperを使ってオフラインで文字起こしができる無料デスクトップアプリ。音声をアップロードせずに、音声や動画からSRT、VTT、DOCX、PDFを作成できます。">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -82,7 +82,7 @@
 
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<link rel="stylesheet" href="/styles.css?v=20261212home">
 
 <script type="application/ld+json">
 {
@@ -365,7 +365,7 @@
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
   "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Explore the free offline transcription app in a 13-minute tour, with English narration and subtitles in 13 languages.",
+  "description": "無料のオフライン文字起こしアプリを13分の動画でご紹介します。英語のナレーションと13言語の字幕付きです。",
   "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
   "uploadDate": "2026-10-30",
   "duration": "PT13M16S",
@@ -488,16 +488,13 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>無料・オープンソース · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="eyebrow reveal">音声を入れると、文字になる。</p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">音声を入力。</span></span> <span class="line"><span class="rise" style="--d:2">テキストを出力。</span></span> <span class="line"><span class="rise grad-text" style="--d:3">音声データはお使いのコンピューター内にとどまります。</span></span>
+          <span class="line"><span class="rise" style="--d:1">お使いのパソコンで</span></span> <span class="line"><span class="rise" style="--d:2">Whisperによる</span></span> <span class="line"><span class="rise grad-text" style="--d:3">無料のオフライン文字起こし</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">Whisper Transcriber Suite は、faster-whisper、whisper.cpp、または NVIDIA Parakeet を介して、OpenAI の Whisper モデルをお使いのコンピューター上だけで実行します。音声や動画をドラッグ＆ドロップするだけで、タイムスタンプ付きの文字起こしが得られます。クラウド不要、アカウント不要、分単位の利用料もかかりません。</p>
+        <p class="hero-lede reveal" style="--d:4">パソコン上で音声や動画からテキストと字幕を作成できます。ローカルでの文字起こしにアカウントは不要です。初回起動時に一度だけ音声認識モデルをダウンロードします。初めて文字起こしをするときに、音声認識モデルを一度だけダウンロードします。</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener">
-            <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Download for Windows</span>
-          </a>
-          <a class="btn btn-ghost btn-lg" href="#showreel">Take the tour<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          <a class="btn btn-ghost btn-lg" href="/tour/">Watch the 13-minute tour</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows版をダウンロード</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">使い方を見る<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">13分の紹介動画を見る</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="主な特長">
           <li><strong data-count="14">14</strong><span>種類の文字起こし形式</span></li>
@@ -535,6 +532,29 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ START IN THREE STEPS ============ -->
+  <section class="try-strip" aria-labelledby="start-steps-title">
+    <div class="wrap">
+      <div class="try-strip-copy">
+        <h2 id="start-steps-title">3ステップでスタート</h2>
+      </div>
+      <ol class="pipeline">
+        <li class="step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <p><strong><a href="#download">アプリを入手</a>。</strong> Windows版のインストーラーかポータブル版のZIP、またはMac版をダウンロードしてください。Linuxではセットアップガイドをご覧ください。</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <p><strong>品質を選択。</strong> まずは「高速」がおすすめです。モデルのサイズが先に表示されます。</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <p><strong>初めての文字起こし。</strong> ファイルをドラッグ＆ドロップして「文字起こし」をクリックするか、付属のサンプルでお試しください。</p>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -1138,7 +1158,7 @@ python gui.py</code></pre>
 }
 </script>
 <script src="/js/main.js?v=20261030a" defer></script>
-<script src="/js/lang.js?v=20261020a" defer></script>
+<script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper Transcriber Suite — تفريغ صوتي مجاني دون اتصال</title>
-<meta name="description" content="تطبيق سطح مكتب مجاني يشغّل OpenAI Whisper على جهازك الخاص. يفرّغ الصوت والفيديو إلى صيغ SRT وVTT وDOCX وPDF. يعمل على Windows وmacOS وLinux.">
+<meta name="description" content="تطبيق مجاني لتفريغ الصوت دون اتصال باستخدام Whisper على أنظمة Windows وMac وLinux. حوّل الصوت والفيديو إلى ملفات SRT وVTT وDOCX وPDF دون رفع الصوت.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -82,7 +82,7 @@
 
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<link rel="stylesheet" href="/styles.css?v=20261212home">
 
 <script type="application/ld+json">
 {
@@ -365,7 +365,7 @@
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
   "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Explore the free offline transcription app in a 13-minute tour, with English narration and subtitles in 13 languages.",
+  "description": "تعرّف على تطبيق التفريغ المجاني الذي يعمل دون اتصال في جولة مدتها 13 دقيقة، مع تعليق صوتي بالإنجليزية وترجمة بـ13 لغة.",
   "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
   "uploadDate": "2026-10-30",
   "duration": "PT13M16S",
@@ -488,16 +488,13 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>مجاني ومفتوح المصدر · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="eyebrow reveal">أدخل صوتًا. احصل على نص.</p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">صوت دخل.</span></span> <span class="line"><span class="rise" style="--d:2">نص خرج.</span></span> <span class="line"><span class="rise grad-text" style="--d:3">يبقى صوتك على جهازك.</span></span>
+          <span class="line"><span class="rise" style="--d:1">تفريغ الصوت مع Whisper</span></span> <span class="line"><span class="rise" style="--d:2">مجانًا ودون اتصال</span></span> <span class="line"><span class="rise grad-text" style="--d:3">على حاسوبك</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">يشغّل Whisper Transcriber Suite نموذج Whisper من OpenAI بالكامل على جهازك الخاص — عبر faster-whisper أو whisper.cpp أو NVIDIA Parakeet. ما عليك سوى سحب ملف صوتي أو مرئي وإفلاته للحصول على تفريغ نصي مزود بالوقت. لا سحابة، لا حساب، ولا تكلفة لكل دقيقة.</p>
+        <p class="hero-lede reveal" style="--d:4">حوّل الصوت أو الفيديو إلى نص وترجمة مصاحبة على حاسوبك. لا تحتاج إلى حساب للتفريغ المحلي. يُنزَّل نموذج التعرّف على الكلام مرة واحدة عند تفريغ أول تسجيل.</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener">
-            <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Download for Windows</span>
-          </a>
-          <a class="btn btn-ghost btn-lg" href="#showreel">Take the tour<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          <a class="btn btn-ghost btn-lg" href="/tour/">Watch the 13-minute tour</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>تنزيل لنظام Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">جولة سريعة<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">شاهد الجولة التعريفية ومدتها 13 دقيقة</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="نظرة سريعة">
           <li><strong data-count="14">14</strong><span>صيغ نصوص مُفرَّغة</span></li>
@@ -535,6 +532,29 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ START IN THREE STEPS ============ -->
+  <section class="try-strip" aria-labelledby="start-steps-title">
+    <div class="wrap">
+      <div class="try-strip-copy">
+        <h2 id="start-steps-title">ابدأ بثلاث خطوات</h2>
+      </div>
+      <ol class="pipeline">
+        <li class="step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <p><strong><a href="#download">نزّل التطبيق</a>.</strong> اختر المثبّت أو ملف ZIP المحمول لنظام Windows، أو نزّل نسخة Mac، أو راجع دليل التثبيت على Linux.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <p><strong>اختر مستوى الجودة.</strong> ابدأ بخيار «سريع». يعرض التطبيق حجم النموذج أولًا.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <p><strong>فرّغ أول تسجيل.</strong> اسحب ملفًا إلى التطبيق وانقر على «تفريغ»، أو جرّب المقطع المرفق.</p>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -1138,7 +1158,7 @@ python gui.py</code></pre>
 }
 </script>
 <script src="/js/main.js?v=20261030a" defer></script>
-<script src="/js/lang.js?v=20261020a" defer></script>
+<script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>
 </html>

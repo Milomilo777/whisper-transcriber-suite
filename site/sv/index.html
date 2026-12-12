@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper Transcriber Suite — Gratis offline-transkribering</title>
-<meta name="description" content="Gratis skrivbordsprogram som kör OpenAI Whisper på din egen dator. Transkribera ljud och video till SRT, VTT, DOCX och PDF. Windows, macOS och Linux.">
+<meta name="description" content="Gratis app för att transkribera offline med Whisper på Windows, Mac och Linux. Konvertera ljud och video till SRT, VTT, DOCX och PDF utan att ladda upp ljudet.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<link rel="stylesheet" href="/styles.css?v=20261212home">
 
 <script type="application/ld+json">
 {
@@ -367,7 +367,7 @@
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
   "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Explore the free offline transcription app in a 13-minute tour, with English narration and subtitles in 13 languages.",
+  "description": "Upptäck gratisappen för offlinetranskribering i en 13 minuter lång videogenomgång med engelskt tal och undertexter på 13 språk.",
   "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
   "uploadDate": "2026-10-30",
   "duration": "PT13M16S",
@@ -490,16 +490,13 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Gratis &amp; öppen källkod · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="eyebrow reveal">Ljud in. Text ut.</p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">Ljud in.</span></span> <span class="line"><span class="rise" style="--d:2">Text ut.</span></span> <span class="line"><span class="rise grad-text" style="--d:3">Ditt ljud stannar på din dator.</span></span>
+          <span class="line"><span class="rise" style="--d:1">Transkribera gratis</span></span> <span class="line"><span class="rise" style="--d:2">och offline med Whisper</span></span> <span class="line"><span class="rise grad-text" style="--d:3">på din egen dator</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">Whisper Transcriber Suite kör OpenAI:s Whisper-modell helt och hållet på din egen dator — via faster-whisper, whisper.cpp eller NVIDIA Parakeet. Dra in ljud eller video och få en tidsstämplad transkription tillbaka. Inget moln, inget konto, ingen minutkostnad.</p>
+        <p class="hero-lede reveal" style="--d:4">Gör om ljud eller video till text och undertexter på din dator. Du behöver inget konto för att transkribera lokalt. Talmodellen hämtas bara en gång, första gången du transkriberar.</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener">
-            <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Download for Windows</span>
-          </a>
-          <a class="btn btn-ghost btn-lg" href="#showreel">Take the tour<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          <a class="btn btn-ghost btn-lg" href="/tour/">Watch the 13-minute tour</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Ladda ned för Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Se appen i bilder<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Se videoguiden (13 min)</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="Snabböverblick">
           <li><strong data-count="14">14</strong><span>transkriptionsformat</span></li>
@@ -537,6 +534,29 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ START IN THREE STEPS ============ -->
+  <section class="try-strip" aria-labelledby="start-steps-title">
+    <div class="wrap">
+      <div class="try-strip-copy">
+        <h2 id="start-steps-title">Kom igång i tre steg</h2>
+      </div>
+      <ol class="pipeline">
+        <li class="step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <p><strong><a href="#download">Ladda ned appen</a>.</strong> Välj installationsprogrammet eller den portabla ZIP-filen för Windows, Mac-versionen eller installationsguiden för Linux.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <p><strong>Välj kvalitet.</strong> Börja med ”Snabb”. Appen visar först hur stor modellen är.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <p><strong>Gör din första transkribering.</strong> Dra in en fil och klicka på ”Transkribera” eller prova exempelklippet som följer med.</p>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -1140,7 +1160,7 @@ python gui.py</code></pre>
 }
 </script>
 <script src="/js/main.js?v=20261030a" defer></script>
-<script src="/js/lang.js?v=20261020a" defer></script>
+<script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper Transcriber Suite — Chép lời ngoại tuyến miễn phí</title>
-<meta name="description" content="Ứng dụng màn hình nền miễn phí chạy OpenAI Whisper ngay trên máy tính của bạn. Chép lời âm thanh và video sang SRT, VTT, DOCX và PDF. Windows, macOS và Linux.">
+<meta name="description" content="Ứng dụng máy tính miễn phí để chép lời ngoại tuyến bằng Whisper trên Windows, Mac và Linux. Chuyển âm thanh và video thành tệp SRT, VTT, DOCX và PDF mà không cần tải âm thanh lên.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<link rel="stylesheet" href="/styles.css?v=20261212home">
 
 <script type="application/ld+json">
 {
@@ -367,7 +367,7 @@
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
   "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Explore the free offline transcription app in a 13-minute tour, with English narration and subtitles in 13 languages.",
+  "description": "Khám phá ứng dụng chép lời ngoại tuyến miễn phí qua video 13 phút có lời thuyết minh bằng tiếng Anh và phụ đề bằng 13 ngôn ngữ.",
   "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
   "uploadDate": "2026-10-30",
   "duration": "PT13M16S",
@@ -490,16 +490,13 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Miễn phí &amp; mã nguồn mở · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="eyebrow reveal">Đưa âm thanh vào. Nhận văn bản.</p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">Âm thanh vào.</span></span> <span class="line"><span class="rise" style="--d:2">Văn bản ra.</span></span> <span class="line"><span class="rise grad-text" style="--d:3">Âm thanh của bạn nằm trên máy tính.</span></span>
+          <span class="line"><span class="rise" style="--d:1">Chép lời bằng Whisper</span></span> <span class="line"><span class="rise" style="--d:2">miễn phí và ngoại tuyến</span></span> <span class="line"><span class="rise grad-text" style="--d:3">ngay trên máy tính của bạn</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">Whisper Transcriber Suite chạy hoàn toàn Mô hình Whisper của OpenAI trên máy tính của bạn — thông qua faster-whisper, whisper.cpp hoặc NVIDIA Parakeet. Kéo thả âm thanh hoặc video vào và nhận lại bản chép lời có thời gian. Không đám mây, không tài khoản, không tính phí theo phút.</p>
+        <p class="hero-lede reveal" style="--d:4">Chuyển âm thanh hoặc video thành văn bản và phụ đề ngay trên máy tính. Bạn không cần tài khoản để chép lời trên máy. Mô hình nhận dạng giọng nói chỉ được tải xuống một lần khi bạn chép lời lần đầu.</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener">
-            <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Download for Windows</span>
-          </a>
-          <a class="btn btn-ghost btn-lg" href="#showreel">Take the tour<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          <a class="btn btn-ghost btn-lg" href="/tour/">Watch the 13-minute tour</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Tải xuống cho Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Xem cách sử dụng<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Xem video hướng dẫn 13 phút</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="Tổng quan nhanh">
           <li><strong data-count="14">14</strong><span>định dạng bản chép lời</span></li>
@@ -537,6 +534,29 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ START IN THREE STEPS ============ -->
+  <section class="try-strip" aria-labelledby="start-steps-title">
+    <div class="wrap">
+      <div class="try-strip-copy">
+        <h2 id="start-steps-title">Bắt đầu với ba bước</h2>
+      </div>
+      <ol class="pipeline">
+        <li class="step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <p><strong><a href="#download">Tải ứng dụng</a>.</strong> Dùng bộ cài hoặc bản ZIP chạy ngay cho Windows, tải bản Mac hoặc xem hướng dẫn cài đặt Linux.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <p><strong>Chọn mức chất lượng.</strong> Hãy bắt đầu với “Nhanh”. Ứng dụng sẽ hiển thị trước dung lượng mô hình.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <p><strong>Tạo bản chép lời đầu tiên.</strong> Kéo thả tệp vào ứng dụng rồi nhấp vào “Chép lời” hoặc thử với đoạn mẫu có sẵn.</p>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -1140,7 +1160,7 @@ python gui.py</code></pre>
 }
 </script>
 <script src="/js/main.js?v=20261030a" defer></script>
-<script src="/js/lang.js?v=20261020a" defer></script>
+<script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>
 </html>

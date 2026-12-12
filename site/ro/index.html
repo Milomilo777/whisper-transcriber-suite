@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper Transcriber Suite — Transcriere offline gratuită</title>
-<meta name="description" content="Aplicație desktop gratuită care rulează OpenAI Whisper pe propriul computer. Transcrieți conținut audio și video în SRT, VTT, DOCX și PDF. Windows, macOS și Linux.">
+<meta name="description" content="Aplicație gratuită pentru transcriere offline cu Whisper pe Windows, Mac și Linux. Transformați înregistrările audio și video în fișiere SRT, VTT, DOCX și PDF fără a încărca sunetul pe un server.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<link rel="stylesheet" href="/styles.css?v=20261212home">
 
 <script type="application/ld+json">
 {
@@ -367,7 +367,7 @@
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
   "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Explore the free offline transcription app in a 13-minute tour, with English narration and subtitles in 13 languages.",
+  "description": "Descoperiți aplicația gratuită de transcriere offline într-un tur de 13 minute, cu prezentare în engleză și subtitrări în 13 limbi.",
   "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
   "uploadDate": "2026-10-30",
   "duration": "PT13M16S",
@@ -490,16 +490,13 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Gratuit &amp; open-source · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="eyebrow reveal">De la sunet la text.</p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">Intră sunet.</span></span> <span class="line"><span class="rise" style="--d:2">Iese text.</span></span> <span class="line"><span class="rise grad-text" style="--d:3">Conținutul audio rămâne pe computerul dumneavoastră.</span></span>
+          <span class="line"><span class="rise" style="--d:1">Transcriere gratuită</span></span> <span class="line"><span class="rise" style="--d:2">cu Whisper offline</span></span> <span class="line"><span class="rise grad-text" style="--d:3">pe propriul computer</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">Whisper Transcriber Suite rulează modelul Whisper de la OpenAI în întregime pe propriul computer — prin faster-whisper, whisper.cpp sau NVIDIA Parakeet. Trageți fișiere audio sau video și primiți o transcriere cu marcaje temporale. Fără cloud, fără cont, fără costuri pe minut.</p>
+        <p class="hero-lede reveal" style="--d:4">Transformați înregistrările audio sau video în text și subtitrări pe propriul computer. Pentru transcrierea locală nu aveți nevoie de cont. Modelul de recunoaștere a vorbirii se descarcă o singură dată, la prima transcriere.</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener">
-            <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Download for Windows</span>
-          </a>
-          <a class="btn btn-ghost btn-lg" href="#showreel">Take the tour<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          <a class="btn btn-ghost btn-lg" href="/tour/">Watch the 13-minute tour</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Descărcați pentru Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Descoperiți aplicația<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Urmăriți turul de 13 minute</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="Dintr-o privire">
           <li><strong data-count="14">14</strong><span>formate de transcriere</span></li>
@@ -537,6 +534,29 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ START IN THREE STEPS ============ -->
+  <section class="try-strip" aria-labelledby="start-steps-title">
+    <div class="wrap">
+      <div class="try-strip-copy">
+        <h2 id="start-steps-title">Începeți în trei pași</h2>
+      </div>
+      <ol class="pipeline">
+        <li class="step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <p><strong><a href="#download">Descărcați aplicația</a>.</strong> Pentru Windows aveți un program de instalare sau o versiune portabilă în format ZIP, pentru Mac aplicația, iar pentru Linux ghidul de instalare.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <p><strong>Alegeți calitatea.</strong> Începeți cu opțiunea „Rapid”. Aplicația afișează mai întâi dimensiunea modelului.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <p><strong>Creați prima transcriere.</strong> Trageți un fișier în aplicație și apăsați „Transcrieți” sau încercați înregistrarea demonstrativă inclusă.</p>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -1140,7 +1160,7 @@ python gui.py</code></pre>
 }
 </script>
 <script src="/js/main.js?v=20261030a" defer></script>
-<script src="/js/lang.js?v=20261020a" defer></script>
+<script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>
 </html>

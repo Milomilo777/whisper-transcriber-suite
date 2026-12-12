@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper Transcriber Suite — 免费离线转录</title>
-<meta name="description" content="免费的桌面应用，可在您自己的电脑上运行 OpenAI Whisper。将音频和视频转录为 SRT、VTT、DOCX 和 PDF。支持 Windows、macOS 和 Linux。">
+<meta name="description" content="适用于 Windows、Mac 和 Linux 的免费桌面应用，使用 Whisper 离线转录。无需上传音频，即可将音频和视频转换为 SRT、VTT、DOCX 和 PDF 文件。">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -82,7 +82,7 @@
 
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<link rel="stylesheet" href="/styles.css?v=20261212home">
 
 <script type="application/ld+json">
 {
@@ -365,7 +365,7 @@
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
   "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Explore the free offline transcription app in a 13-minute tour, with English narration and subtitles in 13 languages.",
+  "description": "通过 13 分钟的视频了解这款免费离线转录应用，配有英语解说和 13 种语言的字幕。",
   "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
   "uploadDate": "2026-10-30",
   "duration": "PT13M16S",
@@ -488,16 +488,13 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>免费且开源 · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="eyebrow reveal">输入音频，输出文字。</p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">输入声音。</span></span> <span class="line"><span class="rise" style="--d:2">输出文本。</span></span> <span class="line"><span class="rise grad-text" style="--d:3">您的音频保留在您的电脑上。</span></span>
+          <span class="line"><span class="rise" style="--d:1">在自己的电脑上</span></span> <span class="line"><span class="rise" style="--d:2">用 Whisper 免费</span></span> <span class="line"><span class="rise grad-text" style="--d:3">离线转录音频</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">Whisper Transcriber Suite 完全在您自己的电脑上运行 OpenAI 的 Whisper 模型——通过 faster-whisper、whisper.cpp 或 NVIDIA Parakeet。拖入音频或视频，即可获得带时间轴的转录文本。无云端，无账号，无按分钟计费费用。</p>
+        <p class="hero-lede reveal" style="--d:4">在电脑上将音频或视频转换成文字和字幕。本地转录无需账号。语音识别模型仅在首次启动时下载一次。首次转录时，应用会下载一次语音识别模型。</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener">
-            <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Download for Windows</span>
-          </a>
-          <a class="btn btn-ghost btn-lg" href="#showreel">Take the tour<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          <a class="btn btn-ghost btn-lg" href="/tour/">Watch the 13-minute tour</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>下载 Windows 版</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">快速了解<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">观看 13 分钟的视频导览</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="概览">
           <li><strong data-count="14">14</strong><span>种转录格式</span></li>
@@ -535,6 +532,29 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ START IN THREE STEPS ============ -->
+  <section class="try-strip" aria-labelledby="start-steps-title">
+    <div class="wrap">
+      <div class="try-strip-copy">
+        <h2 id="start-steps-title">三步上手</h2>
+      </div>
+      <ol class="pipeline">
+        <li class="step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <p><strong><a href="#download">获取应用</a>。</strong> 下载 Windows 安装包、免安装 ZIP 压缩包或 Mac 版，或查看 Linux 安装指南。</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <p><strong>选择质量。</strong> 建议先选“快速”。应用会先显示模型大小。</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <p><strong>首次转录。</strong> 拖入文件并点击“转录”，也可以用自带的示例片段试一试。</p>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -1138,7 +1158,7 @@ python gui.py</code></pre>
 }
 </script>
 <script src="/js/main.js?v=20261030a" defer></script>
-<script src="/js/lang.js?v=20261020a" defer></script>
+<script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>
 </html>

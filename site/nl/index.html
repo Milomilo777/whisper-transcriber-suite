@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper Transcriber Suite — Gratis offline transcriptie</title>
-<meta name="description" content="Gratis desktop-app die OpenAI Whisper op je eigen computer draait. Transcribeer audio en video naar SRT, VTT, DOCX en PDF. Windows, macOS en Linux.">
+<meta name="description" content="Gratis desktopapp om offline te transcriberen met Whisper op Windows, Mac en Linux. Zet audio en video om naar SRT, VTT, DOCX en PDF zonder audio te uploaden.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<link rel="stylesheet" href="/styles.css?v=20261212home">
 
 <script type="application/ld+json">
 {
@@ -367,7 +367,7 @@
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
   "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Explore the free offline transcription app in a 13-minute tour, with English narration and subtitles in 13 languages.",
+  "description": "Ontdek de gratis app voor offline transcriptie in een rondleiding van 13 minuten met Engelse uitleg en ondertitels in 13 talen.",
   "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
   "uploadDate": "2026-10-30",
   "duration": "PT13M16S",
@@ -490,16 +490,13 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Gratis &amp; open-source · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="eyebrow reveal">Geluid erin. Tekst eruit.</p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">Geluid erin.</span></span> <span class="line"><span class="rise" style="--d:2">Tekst eruit.</span></span> <span class="line"><span class="rise grad-text" style="--d:3">Je audio blijft op je computer.</span></span>
+          <span class="line"><span class="rise" style="--d:1">Gratis en offline</span></span> <span class="line"><span class="rise" style="--d:2">transcriberen met Whisper</span></span> <span class="line"><span class="rise grad-text" style="--d:3">op je eigen computer</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">Whisper Transcriber Suite draait het Whisper-model van OpenAI volledig op je eigen computer — via faster-whisper, whisper.cpp of NVIDIA Parakeet. Sleep audio of video naar binnen en krijg een transcriptie met tijdstempels terug. Geen cloud, geen account, geen kosten per minuut.</p>
+        <p class="hero-lede reveal" style="--d:4">Zet audio of video op je computer om in tekst en ondertitels. Voor lokale transcriptie heb je geen account nodig. Het spraakmodel wordt eenmalig gedownload bij je eerste transcriptie.</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener">
-            <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Download for Windows</span>
-          </a>
-          <a class="btn btn-ghost btn-lg" href="#showreel">Take the tour<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          <a class="btn btn-ghost btn-lg" href="/tour/">Watch the 13-minute tour</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Downloaden voor Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Bekijk de app<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Bekijk de video (13 min)</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="In een oogopslag">
           <li><strong data-count="14">14</strong><span>transcriptieformaten</span></li>
@@ -537,6 +534,29 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ START IN THREE STEPS ============ -->
+  <section class="try-strip" aria-labelledby="start-steps-title">
+    <div class="wrap">
+      <div class="try-strip-copy">
+        <h2 id="start-steps-title">In drie stappen aan de slag</h2>
+      </div>
+      <ol class="pipeline">
+        <li class="step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <p><strong><a href="#download">Download de app</a>.</strong> Kies het installatieprogramma of de portable versie (ZIP) voor Windows, de Mac-versie of de installatiehandleiding voor Linux.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <p><strong>Kies de kwaliteit.</strong> Begin met ‘Snel’. De app laat eerst zien hoe groot het model is.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <p><strong>Maak je eerste transcriptie.</strong> Sleep een bestand naar het venster en klik op ‘Transcriberen’ of probeer het meegeleverde voorbeeldfragment.</p>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -1140,7 +1160,7 @@ python gui.py</code></pre>
 }
 </script>
 <script src="/js/main.js?v=20261030a" defer></script>
-<script src="/js/lang.js?v=20261020a" defer></script>
+<script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>
 </html>

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper Transcriber Suite — ถอดเสียงออฟไลน์ฟรี</title>
-<meta name="description" content="แอปเดสก์ท็อปฟรีที่รัน OpenAI Whisper บนคอมพิวเตอร์ของคุณเอง ถอดเสียงไฟล์เสียงและวิดีโอเป็น SRT, VTT, DOCX และ PDF รองรับ Windows, macOS และ Linux">
+<meta name="description" content="แอปเดสก์ท็อปฟรีสำหรับถอดเสียงแบบออฟไลน์ด้วย Whisper บน Windows, Mac และ Linux แปลงเสียงและวิดีโอเป็นไฟล์ SRT, VTT, DOCX และ PDF โดยไม่ต้องอัปโหลดเสียง">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -82,7 +82,7 @@
 
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<link rel="stylesheet" href="/styles.css?v=20261212home">
 
 <script type="application/ld+json">
 {
@@ -365,7 +365,7 @@
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
   "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Explore the free offline transcription app in a 13-minute tour, with English narration and subtitles in 13 languages.",
+  "description": "ทำความรู้จักแอปถอดเสียงออฟไลน์ฟรีในวิดีโอ 13 นาที พร้อมเสียงบรรยายภาษาอังกฤษและคำบรรยาย 13 ภาษา",
   "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
   "uploadDate": "2026-10-30",
   "duration": "PT13M16S",
@@ -488,16 +488,13 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>ฟรีและโอเพนซอร์ส · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="eyebrow reveal">ใส่เสียง ได้ข้อความ</p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">รับเสียงเข้า</span></span> <span class="line"><span class="rise" style="--d:2">ส่งข้อความออก</span></span> <span class="line"><span class="rise grad-text" style="--d:3">ไฟล์เสียงของคุณจะอยู่บนคอมพิวเตอร์ของคุณ</span></span>
+          <span class="line"><span class="rise" style="--d:1">ถอดเสียงด้วย Whisper</span></span> <span class="line"><span class="rise" style="--d:2">ฟรีแบบออฟไลน์</span></span> <span class="line"><span class="rise grad-text" style="--d:3">บนคอมพิวเตอร์ของคุณ</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">Whisper Transcriber Suite รันโมเดล Whisper ของ OpenAI บนคอมพิวเตอร์ของคุณเองทั้งหมด — ผ่าน faster-whisper, whisper.cpp หรือ NVIDIA Parakeet ลากไฟล์เสียงหรือวิดีโอเข้ามาแล้วรับไฟล์ถอดเสียงพร้อมไทม์สแตมป์กลับไป ไม่มีคลาวด์ ไม่ต้องสร้างบัญชี ไม่มีค่าใช้จ่ายต่อนาที</p>
+        <p class="hero-lede reveal" style="--d:4">แปลงเสียงหรือวิดีโอเป็นข้อความและคำบรรยายบนคอมพิวเตอร์ของคุณ ถอดเสียงในเครื่องได้โดยไม่ต้องมีบัญชี แอปจะดาวน์โหลดโมเดลรู้จำเสียงพูดเพียงครั้งเดียวเมื่อคุณถอดเสียงครั้งแรก</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener">
-            <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Download for Windows</span>
-          </a>
-          <a class="btn btn-ghost btn-lg" href="#showreel">Take the tour<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          <a class="btn btn-ghost btn-lg" href="/tour/">Watch the 13-minute tour</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>ดาวน์โหลดสำหรับ Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">ดูวิธีใช้<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">ชมวิดีโอแนะนำการใช้งาน 13 นาที</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="ภาพรวม">
           <li><strong data-count="14">14</strong><span>รูปแบบข้อความถอดเสียง</span></li>
@@ -535,6 +532,29 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ START IN THREE STEPS ============ -->
+  <section class="try-strip" aria-labelledby="start-steps-title">
+    <div class="wrap">
+      <div class="try-strip-copy">
+        <h2 id="start-steps-title">เริ่มได้ใน 3 ขั้นตอน</h2>
+      </div>
+      <ol class="pipeline">
+        <li class="step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <p><strong><a href="#download">ดาวน์โหลดแอป</a></strong> เลือกตัวติดตั้งหรือไฟล์ ZIP แบบพกพาสำหรับ Windows ดาวน์โหลดรุ่น Mac หรือดูคู่มือติดตั้งสำหรับ Linux</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <p><strong>เลือกระดับคุณภาพ</strong> เริ่มด้วย “เร็ว” แอปจะแสดงขนาดโมเดลให้ดูก่อน</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <p><strong>ถอดเสียงครั้งแรก</strong> ลากไฟล์มาวางแล้วคลิก “ถอดเสียง” หรือลองใช้คลิปตัวอย่างในแอป</p>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -1138,7 +1158,7 @@ python gui.py</code></pre>
 }
 </script>
 <script src="/js/main.js?v=20261030a" defer></script>
-<script src="/js/lang.js?v=20261020a" defer></script>
+<script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>
 </html>

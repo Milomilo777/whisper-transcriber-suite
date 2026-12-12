@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper Transcriber Suite — Ücretsiz Çevrimdışı Yazıya Dökme</title>
-<meta name="description" content="OpenAI Whisper&#39;ı kendi bilgisayarınızda çalıştıran ücretsiz masaüstü uygulaması. Ses ve videoları SRT, VTT, DOCX ve PDF olarak yazıya dökün. Windows, macOS ve Linux.">
+<meta name="description" content="Windows, Mac ve Linux için Whisper ile çevrimdışı çalışan ücretsiz bir uygulama. Sesinizi sunucuya yüklemeden ses ve video kayıtlarını SRT, VTT, DOCX ve PDF dosyalarına dönüştürün.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<link rel="stylesheet" href="/styles.css?v=20261212home">
 
 <script type="application/ld+json">
 {
@@ -367,7 +367,7 @@
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
   "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Explore the free offline transcription app in a 13-minute tour, with English narration and subtitles in 13 languages.",
+  "description": "Ücretsiz çevrimdışı yazıya dökme uygulamasını İngilizce anlatım ve 13 dilde altyazı içeren 13 dakikalık videoda keşfedin.",
   "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
   "uploadDate": "2026-10-30",
   "duration": "PT13M16S",
@@ -490,16 +490,13 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Ücretsiz &amp; açık kaynak · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="eyebrow reveal">Sesten metne.</p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">Ses girer.</span></span> <span class="line"><span class="rise" style="--d:2">Metin çıkar.</span></span> <span class="line"><span class="rise grad-text" style="--d:3">Sesiniz bilgisayarınızda kalır.</span></span>
+          <span class="line"><span class="rise" style="--d:1">Whisper ile sesi</span></span> <span class="line"><span class="rise" style="--d:2">ücretsiz ve çevrimdışı</span></span> <span class="line"><span class="rise grad-text" style="--d:3">bilgisayarınızda yazıya dökün</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">Whisper Transcriber Suite, OpenAI'ın Whisper modelini faster-whisper, whisper.cpp veya NVIDIA Parakeet aracılığıyla tamamen kendi bilgisayarınızda çalıştırır. Ses veya videoyu sürükleyip bırakın ve zaman damgalı transkriptinizi alın. Bulut yok, hesap yok, dakika başına ücret yok.</p>
+        <p class="hero-lede reveal" style="--d:4">Ses veya video kaydını kendi bilgisayarınızda metne ve altyazıya dönüştürün. Bilgisayarınızda yazıya dökmek için hesap gerekmez. Konuşma tanıma modeli yalnızca ilk yazıya dökme işleminde indirilir.</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener">
-            <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Download for Windows</span>
-          </a>
-          <a class="btn btn-ghost btn-lg" href="#showreel">Take the tour<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          <a class="btn btn-ghost btn-lg" href="/tour/">Watch the 13-minute tour</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows için indir</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Uygulamayı tanıyın<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">13 dakikalık videoyu izleyin</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="Bir bakışta">
           <li><strong data-count="14">14</strong><span>transkript formatı</span></li>
@@ -537,6 +534,29 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ START IN THREE STEPS ============ -->
+  <section class="try-strip" aria-labelledby="start-steps-title">
+    <div class="wrap">
+      <div class="try-strip-copy">
+        <h2 id="start-steps-title">Üç adımda başlayın</h2>
+      </div>
+      <ol class="pipeline">
+        <li class="step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <p><strong><a href="#download">Uygulamayı indirin</a>.</strong> Windows için yükleyici veya taşınabilir ZIP sürümü, Mac için uygulama, Linux için kurulum kılavuzu var.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <p><strong>Kalite düzeyini seçin.</strong> “Hızlı” seçeneğiyle başlayın. Uygulama önce model boyutunu gösterir.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <p><strong>İlk dökümünüzü oluşturun.</strong> Bir dosyayı sürükleyip bırakın ve “Yazıya dök” düğmesine tıklayın veya örnek kaydı deneyin.</p>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -1140,7 +1160,7 @@ python gui.py</code></pre>
 }
 </script>
 <script src="/js/main.js?v=20261030a" defer></script>
-<script src="/js/lang.js?v=20261020a" defer></script>
+<script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>
 </html>

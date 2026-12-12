@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Whisper Transcriber Suite — bezplatný offline přepis</title>
-<meta name="description" content="Bezplatná desktopová aplikace, která spouští OpenAI Whisper na vašem vlastním počítači. Přepisujte zvuk i video do SRT, VTT, DOCX a PDF. Windows, macOS a Linux.">
+<meta name="description" content="Bezplatná aplikace pro offline přepis řeči pomocí modelu Whisper ve Windows, macOS a Linuxu. Převeďte zvuk i video do SRT, VTT, DOCX a PDF bez nahrávání zvuku na server.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<link rel="stylesheet" href="/styles.css?v=20261212home">
 
 <script type="application/ld+json">
 {
@@ -367,7 +367,7 @@
   "@type": "VideoObject",
   "@id": "https://whisper-transcriber-suite.com/tour/#video",
   "name": "Whisper Transcriber Suite: free offline transcription, full tour",
-  "description": "Explore the free offline transcription app in a 13-minute tour, with English narration and subtitles in 13 languages.",
+  "description": "Seznamte se s bezplatnou aplikací pro offline přepis řeči ve 13minutovém videu s anglickým komentářem a titulky ve 13 jazycích.",
   "thumbnailUrl": "https://whisper-transcriber-suite.com/assets/tour-thumbnail.jpg",
   "uploadDate": "2026-10-30",
   "duration": "PT13M16S",
@@ -490,16 +490,13 @@
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Zdarma &amp; open-source · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="eyebrow reveal">Ze zvuku na text.</p>
         <h1 class="hero-title" id="hero-title">
-          <span class="line"><span class="rise" style="--d:1">Zvuk dovnitř.</span></span> <span class="line"><span class="rise" style="--d:2">Text ven.</span></span> <span class="line"><span class="rise grad-text" style="--d:3">Váš zvuk zůstává na vašem počítači.</span></span>
+          <span class="line"><span class="rise" style="--d:1">Přepis s modelem Whisper</span></span> <span class="line"><span class="rise" style="--d:2">zdarma a offline</span></span> <span class="line"><span class="rise grad-text" style="--d:3">na vašem počítači</span></span>
         </h1>
-        <p class="hero-lede reveal" style="--d:4">Whisper Transcriber Suite spouští model Whisper od OpenAI zcela na vašem vlastním počítači — přes faster-whisper, whisper.cpp nebo NVIDIA Parakeet. Přetáhněte zvuk nebo video a získejte přepis s časovými značkami. Žádný cloud, žádný účet, žádné poplatky za minutu.</p>
+        <p class="hero-lede reveal" style="--d:4">Převeďte zvuk nebo video na text a titulky přímo na svém počítači. K místnímu přepisu nepotřebujete účet. Model pro rozpoznávání řeči se stáhne jen jednou, při prvním přepisu.</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener">
-            <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Download for Windows</span>
-          </a>
-          <a class="btn btn-ghost btn-lg" href="#showreel">Take the tour<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-          <a class="btn btn-ghost btn-lg" href="/tour/">Watch the 13-minute tour</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Stáhnout pro Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Prohlídka aplikace<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Přehrát 13minutové video</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="Stručný přehled">
           <li><strong data-count="14">14</strong><span>formátů přepisu</span></li>
@@ -537,6 +534,29 @@
           </div>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ============ START IN THREE STEPS ============ -->
+  <section class="try-strip" aria-labelledby="start-steps-title">
+    <div class="wrap">
+      <div class="try-strip-copy">
+        <h2 id="start-steps-title">Začněte ve třech krocích</h2>
+      </div>
+      <ol class="pipeline">
+        <li class="step">
+          <span class="step-num" aria-hidden="true">1</span>
+          <p><strong><a href="#download">Stáhněte si aplikaci</a>.</strong> Pro Windows je tu instalátor i přenosná verze v ZIPu, pro Mac aplikace a pro Linux návod k instalaci.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">2</span>
+          <p><strong>Vyberte kvalitu.</strong> Začněte volbou „Rychlý“. Aplikace nejdřív ukáže velikost modelu.</p>
+        </li>
+        <li class="step">
+          <span class="step-num" aria-hidden="true">3</span>
+          <p><strong>Vytvořte první přepis.</strong> Přetáhněte soubor do aplikace a klikněte na „Přepsat“ nebo vyzkoušejte ukázkovou nahrávku.</p>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -1140,7 +1160,7 @@ python gui.py</code></pre>
 }
 </script>
 <script src="/js/main.js?v=20261030a" defer></script>
-<script src="/js/lang.js?v=20261020a" defer></script>
+<script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>
 </html>
