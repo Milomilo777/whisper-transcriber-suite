@@ -164,7 +164,7 @@ def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = 
             lines.append(_("- Optional usage statistics: sends run details and an install ID, "
                            "without file names or audio."))
         if _has_web_endpoint(os.environ.get("WHISPER_TELEMETRY_URL")):
-            lines.append(_("- Launch ping: sends app and system details."))
+            lines.append(_("- Launch ping: sends a separate install ID along with app and system details."))
         if os.environ.get("SENTRY_DSN", "").strip():
             lines.append(_("- Crash reports: may be sent automatically."))
     if (config.get("ai_enabled") and str(config.get("llm_provider") or "").strip().lower() == "remote"

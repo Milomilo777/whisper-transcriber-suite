@@ -26,7 +26,7 @@
     "- Crash reports: may be sent automatically.": "- รายงานการขัดข้อง: อาจส่งโดยอัตโนมัติ",
     "- Finish webhook: sends job details and transcript text on completion.": "- เว็บฮุกเมื่องานเสร็จ: ส่งรายละเอียดงานและข้อความถอดเสียงเมื่องานเสร็จ",
     "- Finish webhook: sends job details on completion.": "- เว็บฮุกเมื่องานเสร็จ: ส่งรายละเอียดงานเมื่องานเสร็จ",
-    "- Launch ping: sends app and system details.": "- สัญญาณเริ่มต้น: ส่งรายละเอียดแอปและระบบ",
+    "- Launch ping: sends a separate install ID along with app and system details.": "- สัญญาณเริ่มต้น: ส่งรายละเอียดแอปและระบบ รวมถึง ID การติดตั้งแยกต่างหาก",
     "- Link lookups and downloads go online. See docs/CONFIG.md for other uses.": "- การตรวจสอบลิงก์และการดาวน์โหลดใช้อินเทอร์เน็ต ดูการใช้งานอื่นใน docs/CONFIG.md",
     "- One-time model download: each local model downloads if it is missing.": "- ดาวน์โหลดโมเดลครั้งเดียว: โมเดลในเครื่องแต่ละตัวจะดาวน์โหลดหากยังไม่มี",
     "- Optional cloud engine ({engine}): sends audio to that service.": "- เอนจินคลาวด์ (เลือกใช้) ({engine}): ส่งเสียงไปยังบริการนั้น",

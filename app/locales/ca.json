@@ -26,7 +26,7 @@
     "- Crash reports: may be sent automatically.": "- Informes d’errors: es poden enviar automàticament.",
     "- Finish webhook: sends job details and transcript text on completion.": "- Webhook de finalització: envia les dades de la tasca i el text de la transcripció en acabar.",
     "- Finish webhook: sends job details on completion.": "- Webhook de finalització: envia les dades de la tasca en acabar.",
-    "- Launch ping: sends app and system details.": "- Avís d’inici: envia dades de l’aplicació i del sistema.",
+    "- Launch ping: sends a separate install ID along with app and system details.": "- Avís d’inici: envia dades de l’aplicació i del sistema i un identificador d’instal·lació independent.",
     "- Link lookups and downloads go online. See docs/CONFIG.md for other uses.": "- Les consultes d’enllaços i les baixades utilitzen Internet. Consulta docs/CONFIG.md per a altres usos.",
     "- One-time model download: each local model downloads if it is missing.": "- Baixada única de models: cada model local es baixa si falta.",
     "- Optional cloud engine ({engine}): sends audio to that service.": "- Motor al núvol opcional ({engine}): envia l'àudio a aquest servei.",

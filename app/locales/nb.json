@@ -26,7 +26,7 @@
     "- Crash reports: may be sent automatically.": "- Krasjrapporter: kan sendes automatisk.",
     "- Finish webhook: sends job details and transcript text on completion.": "- Webhook ved fullføring: sender jobbdetaljer og transkripsjonstekst når jobben er ferdig.",
     "- Finish webhook: sends job details on completion.": "- Webhook ved fullføring: sender jobbdetaljer når jobben er ferdig.",
-    "- Launch ping: sends app and system details.": "- Oppstartssignal: sender app- og systeminformasjon.",
+    "- Launch ping: sends a separate install ID along with app and system details.": "- Oppstartssignal: sender app- og systeminformasjon og en egen installasjons-ID.",
     "- Link lookups and downloads go online. See docs/CONFIG.md for other uses.": "- Lenkeoppslag og nedlastinger bruker Internett. Se docs/CONFIG.md for annen bruk.",
     "- One-time model download: each local model downloads if it is missing.": "- Engangsnedlasting av modeller: hver lokal modell lastes ned hvis den mangler.",
     "- Optional cloud engine ({engine}): sends audio to that service.": "- Valgfri skymotor ({engine}): sender lyd til denne tjenesten.",

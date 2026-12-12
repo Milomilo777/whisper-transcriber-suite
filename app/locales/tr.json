@@ -26,7 +26,7 @@
     "- Crash reports: may be sent automatically.": "- Çökme raporları: otomatik olarak gönderilebilir.",
     "- Finish webhook: sends job details and transcript text on completion.": "- Tamamlanma webhook’u: iş bitince iş ayrıntılarını ve döküm metnini gönderir.",
     "- Finish webhook: sends job details on completion.": "- Tamamlanma webhook’u: iş bitince iş ayrıntılarını gönderir.",
-    "- Launch ping: sends app and system details.": "- Başlatma bildirimi: uygulama ve sistem ayrıntılarını gönderir.",
+    "- Launch ping: sends a separate install ID along with app and system details.": "- Başlatma bildirimi: uygulama ve sistem ayrıntılarının yanı sıra ayrı bir kurulum kimliği gönderir.",
     "- Link lookups and downloads go online. See docs/CONFIG.md for other uses.": "- Bağlantı sorguları ve indirmeler interneti kullanır. Diğer kullanımlar için docs/CONFIG.md dosyasına bakın.",
     "- One-time model download: each local model downloads if it is missing.": "- Tek seferlik model indirme: eksik olan her yerel model indirilir.",
     "- Optional cloud engine ({engine}): sends audio to that service.": "- İsteğe bağlı bulut motoru ({engine}): sesi bu hizmete gönderir.",

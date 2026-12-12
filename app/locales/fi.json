@@ -26,7 +26,7 @@
     "- Crash reports: may be sent automatically.": "- Kaatumisraportit: voidaan lähettää automaattisesti.",
     "- Finish webhook: sends job details and transcript text on completion.": "- Valmistumiswebhook: lähettää työn tiedot ja litteroinnin tekstin työn valmistuttua.",
     "- Finish webhook: sends job details on completion.": "- Valmistumiswebhook: lähettää työn tiedot työn valmistuttua.",
-    "- Launch ping: sends app and system details.": "- Käynnistysilmoitus: lähettää sovelluksen ja järjestelmän tietoja.",
+    "- Launch ping: sends a separate install ID along with app and system details.": "- Käynnistysilmoitus: lähettää sovelluksen ja järjestelmän tiedot sekä erillisen asennustunnisteen.",
     "- Link lookups and downloads go online. See docs/CONFIG.md for other uses.": "- Linkkien tarkistus ja lataukset käyttävät internetiä. Katso muut käyttötavat tiedostosta docs/CONFIG.md.",
     "- One-time model download: each local model downloads if it is missing.": "- Mallin kertalataus: kukin paikallinen malli ladataan, jos se puuttuu.",
     "- Optional cloud engine ({engine}): sends audio to that service.": "- Valinnainen pilvimoottori ({engine}): lähettää äänen kyseiseen palveluun.",

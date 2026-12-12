@@ -26,7 +26,7 @@
     "- Crash reports: may be sent automatically.": "- クラッシュ報告：自動で送信されることがあります。",
     "- Finish webhook: sends job details and transcript text on completion.": "- 完了時の Webhook：作業の完了時に詳細と文字起こしの本文を送信します。",
     "- Finish webhook: sends job details on completion.": "- 完了時の Webhook：作業の完了時に詳細を送信します。",
-    "- Launch ping: sends app and system details.": "- 起動通知：アプリとシステムの情報を送信します。",
+    "- Launch ping: sends a separate install ID along with app and system details.": "- 起動通知：アプリとシステムの情報に加え、専用のインストール ID を送信します。",
     "- Link lookups and downloads go online. See docs/CONFIG.md for other uses.": "- リンクの確認とダウンロードにはインターネットを使用します。その他の用途は docs/CONFIG.md を参照してください。",
     "- One-time model download: each local model downloads if it is missing.": "- モデルの初回ダウンロード: ローカルモデルがない場合にダウンロードします。",
     "- Optional cloud engine ({engine}): sends audio to that service.": "- 任意のクラウドエンジン（{engine}）: 音声をそのサービスに送信します。",

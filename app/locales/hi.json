@@ -26,7 +26,7 @@
     "- Crash reports: may be sent automatically.": "- क्रैश रिपोर्ट: अपने आप भेजी जा सकती हैं।",
     "- Finish webhook: sends job details and transcript text on completion.": "- पूरा होने का वेबहुक: काम पूरा होने पर उसका विवरण और प्रतिलेख का पाठ भेजता है।",
     "- Finish webhook: sends job details on completion.": "- पूरा होने का वेबहुक: काम पूरा होने पर उसका विवरण भेजता है।",
-    "- Launch ping: sends app and system details.": "- स्टार्टअप सिग्नल: ऐप और सिस्टम की जानकारी भेजता है।",
+    "- Launch ping: sends a separate install ID along with app and system details.": "- स्टार्टअप सिग्नल: ऐप और सिस्टम की जानकारी के साथ एक अलग इंस्टॉल आईडी भेजता है।",
     "- Link lookups and downloads go online. See docs/CONFIG.md for other uses.": "- लिंक जाँच और डाउनलोड इंटरनेट का इस्तेमाल करते हैं। अन्य उपयोगों के लिए docs/CONFIG.md देखें।",
     "- One-time model download: each local model downloads if it is missing.": "- मॉडल का एक बार डाउनलोड: जो स्थानीय मॉडल मौजूद नहीं है, वह डाउनलोड होता है।",
     "- Optional cloud engine ({engine}): sends audio to that service.": "- वैकल्पिक क्लाउड इंजन ({engine}): उस सेवा को ऑडियो भेजता है।",

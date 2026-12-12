@@ -26,7 +26,7 @@
     "- Crash reports: may be sent automatically.": "- Strigčių ataskaitos: gali būti siunčiamos automatiškai.",
     "- Finish webhook: sends job details and transcript text on completion.": "- Baigimo žiniatinklio pranešimas: baigus siunčiami užduoties duomenys ir transkripcijos tekstas.",
     "- Finish webhook: sends job details on completion.": "- Baigimo žiniatinklio pranešimas: baigus siunčiami užduoties duomenys.",
-    "- Launch ping: sends app and system details.": "- Paleidimo signalas: siunčiami programos ir sistemos duomenys.",
+    "- Launch ping: sends a separate install ID along with app and system details.": "- Paleidimo signalas: siunčiami programos ir sistemos duomenys bei atskiras diegimo ID.",
     "- Link lookups and downloads go online. See docs/CONFIG.md for other uses.": "- Nuorodų tikrinimui ir atsisiuntimui naudojamas internetas. Kiti atvejai aprašyti docs/CONFIG.md.",
     "- One-time model download: each local model downloads if it is missing.": "- Vienkartinis modelio atsisiuntimas: kiekvienas vietinis modelis atsisiunčiamas, jei jo trūksta.",
     "- Optional cloud engine ({engine}): sends audio to that service.": "- Pasirenkamas debesijos variklis ({engine}): siunčia garsą tai paslaugai.",

@@ -26,7 +26,7 @@
     "- Crash reports: may be sent automatically.": "- گزارش‌های خرابی: ممکن است خودکار ارسال شوند.",
     "- Finish webhook: sends job details and transcript text on completion.": "- وب‌هوک پایان کار: بعد از پایان، جزئیات کار و متن پیاده‌شده را می‌فرستد.",
     "- Finish webhook: sends job details on completion.": "- وب‌هوک پایان کار: بعد از پایان، جزئیات کار را می‌فرستد.",
-    "- Launch ping: sends app and system details.": "- اعلان شروع: اطلاعات برنامه و سیستم را می‌فرستد.",
+    "- Launch ping: sends a separate install ID along with app and system details.": "- اعلان شروع: اطلاعات برنامه و سیستم و یک شناسهٔ نصب جداگانه را می‌فرستد.",
     "- Link lookups and downloads go online. See docs/CONFIG.md for other uses.": "- بررسی پیوندها و دانلودها به اینترنت نیاز دارند. برای موارد دیگر به docs/CONFIG.md مراجعه کنید.",
     "- One-time model download: each local model downloads if it is missing.": "- دانلود یک‌باره مدل: هر مدل محلی در صورت نبودن دانلود می‌شود.",
     "- Optional cloud engine ({engine}): sends audio to that service.": "- موتور ابری اختیاری ({engine}): صدا را به آن سرویس می‌فرستد.",

@@ -26,7 +26,7 @@
     "- Crash reports: may be sent automatically.": "- Hlásenia o zlyhaniach: môžu sa odosielať automaticky.",
     "- Finish webhook: sends job details and transcript text on completion.": "- Webhook pri dokončení: odošle údaje o úlohe a text prepisu.",
     "- Finish webhook: sends job details on completion.": "- Webhook pri dokončení: odošle údaje o úlohe.",
-    "- Launch ping: sends app and system details.": "- Signál pri spustení: odošle údaje o aplikácii a systéme.",
+    "- Launch ping: sends a separate install ID along with app and system details.": "- Signál pri spustení: odošle údaje o aplikácii a systéme aj samostatné ID inštalácie.",
     "- Link lookups and downloads go online. See docs/CONFIG.md for other uses.": "- Kontrola odkazov a sťahovanie využívajú internet. Ďalšie použitia sú v docs/CONFIG.md.",
     "- One-time model download: each local model downloads if it is missing.": "- Jednorazové stiahnutie modelu: každý miestny model sa stiahne, ak chýba.",
     "- Optional cloud engine ({engine}): sends audio to that service.": "- Voliteľný cloudový modul ({engine}): odosiela zvuk do tejto služby.",

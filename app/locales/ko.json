@@ -26,7 +26,7 @@
     "- Crash reports: may be sent automatically.": "- 충돌 보고서: 자동으로 전송될 수 있습니다.",
     "- Finish webhook: sends job details and transcript text on completion.": "- 완료 웹훅: 작업 완료 시 작업 정보와 전사문을 전송합니다.",
     "- Finish webhook: sends job details on completion.": "- 완료 웹훅: 작업 완료 시 작업 정보를 전송합니다.",
-    "- Launch ping: sends app and system details.": "- 시작 신호: 앱과 시스템 정보를 전송합니다.",
+    "- Launch ping: sends a separate install ID along with app and system details.": "- 시작 신호: 앱과 시스템 정보 및 별도의 설치 ID를 전송합니다.",
     "- Link lookups and downloads go online. See docs/CONFIG.md for other uses.": "- 링크 조회와 다운로드에 인터넷을 사용합니다. 다른 사용 사례는 docs/CONFIG.md를 참조하세요.",
     "- One-time model download: each local model downloads if it is missing.": "- 최초 모델 다운로드: 각 로컬 모델이 없으면 다운로드합니다.",
     "- Optional cloud engine ({engine}): sends audio to that service.": "- 선택적 클라우드 엔진({engine}): 해당 서비스로 오디오를 전송합니다.",
