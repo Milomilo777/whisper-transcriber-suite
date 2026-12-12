@@ -11,12 +11,14 @@ test('failure of a fallback image cannot schedule that same image again', async 
   const writes = [];
   const img = {
     ...control(), dataset: { still, anim },
+    getAttribute(name) { return name === 'src' ? current : null; },
     get src() { return new URL(current, 'https://example.org/').href; },
     set src(value) { writes.push(value); current = value; },
   };
   await home({ lists: { 'img[data-anim]': [img] } });
   img.emit('error');
   assert.equal(current, still);
+  img.emit('error');
   img.emit('error');
   assert.deepEqual(writes, [still]);
 });

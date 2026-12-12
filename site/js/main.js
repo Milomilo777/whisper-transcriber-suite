@@ -149,7 +149,10 @@
      The SVG ends on the same frame as the still, so "off" (or no JS) simply keeps the still. */
   const promos = $$('img[data-anim]');
   const playPromo = (img) => { if (motion() !== 'off' && !img.dataset.played) { img.dataset.played = '1'; img.src = img.dataset.anim; } };
-  promos.forEach((img) => img.addEventListener('error', () => { if (img.src !== img.dataset.still) img.src = img.dataset.still; }));
+  promos.forEach((img) => img.addEventListener('error', () => {
+    // Compare the original attributes. The src property resolves relative paths into absolute URLs.
+    if (img.getAttribute('src') === img.dataset.anim) img.src = img.dataset.still;
+  }));
   if (hasIO) {
     const promoIO = new IntersectionObserver((entries) => {
       for (const e of entries) {
