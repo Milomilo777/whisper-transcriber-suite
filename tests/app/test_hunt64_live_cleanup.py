@@ -3,9 +3,43 @@ from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
+from pathlib import Path
 
 from app.widgets import live_tab
 from core import live
+
+
+@pytest.mark.parametrize("following", [True, False])
+@pytest.mark.parametrize("removed", [True, False])
+def test_clear_recovers_every_line_after_journal_change(tmp_path, following, removed):
+    session = live.LiveSession(lambda path: "", str(tmp_path))
+    session._journal("first")
+    target = Path(session.journal_path)
+    if removed:
+        target.unlink()
+    else:
+        target.write_text("outside changes", encoding="utf-8")
+    lines = ["first"]
+    if following:
+        session._journal("second")
+        lines.append("second")
+    app = SimpleNamespace(live_session=session, live_lines=list(lines), live_text=Mock())
+    live_tab._clear(app)
+    assert not app.live_lines
+    assert Path(session.journal_path).read_text(encoding="utf-8").splitlines() == lines
+    if not removed:
+        assert target.read_text(encoding="utf-8") == "outside changes"
+
+
+def test_clear_refuses_without_a_complete_recovery_copy(tmp_path, monkeypatch):
+    session = live.LiveSession(lambda path: "", str(tmp_path))
+    session._journal("first")
+    Path(session.journal_path).write_text("outside changes", encoding="utf-8")
+    app = SimpleNamespace(live_session=session, live_lines=["first"], live_text=Mock(),
+                          log=Mock(), live_status_var=Mock())
+    monkeypatch.setattr(live.tempfile, "NamedTemporaryFile", Mock(side_effect=OSError("full")))
+    live_tab._clear(app)
+    assert app.live_lines == ["first"]
 
 
 @pytest.mark.parametrize("filename", [

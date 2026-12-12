@@ -501,6 +501,7 @@ class LiveSession:
     _recording_identity: os.stat_result | None = field(default=None, init=False, repr=False)
     _journal_path: str = field(default="", init=False, repr=False)
     _pending_lines: list[str] = field(default_factory=list, init=False, repr=False)
+    _journal_lines: list[str] = field(default_factory=list, init=False, repr=False)
     _discarded_chunks: int = 0
     #: The window removed finished sentences before they could be saved.
     cleared_unsaved_text: bool = field(default=False, init=False)
@@ -1173,13 +1174,14 @@ class LiveSession:
         if not line:
             return
         with self._artifact_lock:
+            self._journal_lines.append(line)
             self._pending_lines.append(line)
             self.retry_journal()
 
     def retry_journal(self) -> bool:
         """Keep failed lines in order until the recovery file accepts them."""
         with self._artifact_lock:
-            if self._pending_lines:
+            if self._journal_lines:
                 try:
                     self._append_journal()
                 except OSError as error:
@@ -1198,7 +1200,11 @@ class LiveSession:
             current = os.stat(path, follow_symlinks=False)
         except FileNotFoundError:
             current = None
-        if current is not None and (previous is None or not _same_version(previous, current)):
+        rebuild = (
+            (current is None and previous is not None)
+            or (current is not None and (previous is None or not _same_version(previous, current)))
+        )
+        if rebuild:
             # An editor replaced the journal or a failed append left a
             # partial line. Preserve those bytes and restart on a fresh file.
             with tempfile.NamedTemporaryFile(
@@ -1211,12 +1217,15 @@ class LiveSession:
             self._owned.pop(path, None)
             path = self._journal_path = fresh.name
             self._owned[path] = current
+        elif not self._pending_lines:
+            return
         with open(path, "a" if current else "x", encoding="utf-8",
                   errors="replace", newline="\n") as fp:
             identity = os.fstat(fp.fileno())
             if current is not None and not os.path.samestat(identity, current):
                 raise OSError("The live journal changed before writing")
-            fp.writelines(line + "\n" for line in self._pending_lines)
+            lines = self._journal_lines if rebuild or current is None else self._pending_lines
+            fp.writelines(line + "\n" for line in lines)
             _strict_sync(fp)
         stamp = os.stat(path, follow_symlinks=False)
         if not os.path.samestat(identity, stamp):
