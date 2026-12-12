@@ -12,6 +12,17 @@ from core import config, finish_hooks, offline
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@pytest.mark.parametrize("language, phrases", [
+    ("de", ("ganzen Datei", "Anfang des Ausschnitts", "optionale Webhook", "ausdrücklich aktivieren")),
+    ("fr", ("fichier entier", "début de l’extrait", "webhook facultatif", "activez explicitement")),
+    ("fa", ("کل فایل", "ابتدای همان بخش", "وب‌هوک اختیاری", "گزینهٔ ارسال متن")),
+])
+def test_linked_guides_explain_clip_restart_and_optional_text_delivery(language, phrases):
+    guide = (ROOT / "docs" / "i18n" / f"README.{language}.md").read_text(encoding="utf-8")
+    for phrase in phrases:
+        assert phrase in " ".join(guide.split())
+
+
 @pytest.mark.parametrize("heading", [
     "## What leaves your computer",
     "### Does it upload my audio or video anywhere?",

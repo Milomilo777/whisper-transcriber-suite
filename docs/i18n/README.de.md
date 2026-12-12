@@ -113,8 +113,8 @@ Vollständige Liste: [CHANGELOG](../CHANGELOG.md).
   Kapiteln.
 - **Sprecher-Labels** ohne Hugging Face-Konto, plus wortgenaue Zeitstempel und
   Zuschnitt von Zeitbereichen.
-- **Unterbrochene Aufträge werden fortgesetzt** ab ihrem letzten Speicherpunkt, anstatt von vorne
-  zu beginnen (Standard-Engine).
+- **Unterbrochene Aufträge fortsetzen** – Bei einer ganzen Datei kann die Standard-Engine am letzten
+  Speicherpunkt fortfahren. Ein ausgewählter Ausschnitt beginnt wieder am Anfang des Ausschnitts.
 - **Online-Videos:** Herunterladen von jeder Seite, die [yt-dlp](https://github.com/yt-dlp/yt-dlp)
   unterstützt, und transkribieren, sobald der Download abgeschlossen ist.
 - **Link zum untertitelten Video:** Ein Häkchen verwandelt einen Link in `<title>-subbed.mp4`
@@ -186,8 +186,9 @@ Die App nutzt das Netzwerk für:
   Speichergröße sowie Region, aber niemals den Dateinamen. Schalten Sie diese unter
   **Help → Usage statistics** ab.
 
-Audio- oder Transkripttexte werden nur gesendet, wenn Sie eine Cloud-Engine (Gemini API
-oder Google Cloud Speech-to-Text) auswählen oder selbst einen entfernten KI-Anbieter anbinden.
+Eine Cloud-Engine (Gemini API oder Google Cloud Speech-to-Text) erhält die Audiodaten.
+Ein externer KI-Anbieter kann den Transkripttext erhalten. Der optionale Webhook der Desktop-App
+sendet den Text bei Auftragsende nur mit, wenn Sie diese Option ausdrücklich aktivieren.
 **File → Work offline** stoppt all dies. Jede Verbindung ist in
 [docs/CONFIG.md](../CONFIG.md#network-use) aufgelistet.
 

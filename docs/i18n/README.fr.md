@@ -113,8 +113,8 @@ Liste complète : [CHANGELOG](../CHANGELOG.md).
   de chapitre en chapitre.
 - **Étiquettes de locuteurs** sans aucun compte Hugging Face, avec en plus l'horodatage mot à mot et
   le découpage par intervalles de temps.
-- **Reprise des tâches interrompues :** elles redémarrent depuis leur dernière sauvegarde au lieu de recommencer
-  depuis le début (moteur par défaut).
+- **Reprise des tâches interrompues** – Pour un fichier entier, le moteur par défaut peut reprendre à la
+  dernière sauvegarde. Pour un extrait, la transcription reprend au début de l’extrait.
 - **Vidéos en ligne :** téléchargez depuis n'importe quel site pris en charge par [yt-dlp](https://github.com/yt-dlp/yt-dlp)
   et transcrivez le fichier une fois le téléchargement terminé.
 - **Lien vers une vidéo sous-titrée :** une case à cocher transforme un lien en un fichier `<title>-subbed.mp4`
@@ -186,8 +186,9 @@ L'application utilise néanmoins le réseau pour :
   quantité de RAM, et région, mais jamais le nom du fichier. Vous pouvez les désactiver sous
   **Help → Usage statistics**.
 
-Le texte de la transcription ou le fichier audio ne sont envoyés que si vous choisissez un moteur dans le cloud (API Gemini
-ou Google Cloud Speech-to-Text) ou si vous vous connectez vous-même à un fournisseur d'IA distant.
+Un moteur dans le cloud (API Gemini ou Google Cloud Speech-to-Text) reçoit l’audio.
+Un fournisseur d’IA distant peut recevoir le texte de la transcription. Le webhook facultatif de
+l’application de bureau ne joint ce texte en fin de tâche que si vous activez explicitement cette option.
 **File → Work offline** (Mode hors ligne) bloque l'ensemble de ces connexions. Chaque connexion est détaillée dans
 [docs/CONFIG.md](../CONFIG.md#network-use).
 
