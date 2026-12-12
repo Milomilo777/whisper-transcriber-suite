@@ -34,7 +34,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("FAKE_YTDLP_LOG", str(log))
     monkeypatch.setattr(ds, "_claims_path", lambda: tmp_path / "claims.json")
     for var in ("FAKE_YTDLP_PLAN_FAIL", "FAKE_YTDLP_FAIL_CONVERT", "FAKE_YTDLP_SLOW", "FAKE_YTDLP_DIE_PART",
-                "FAKE_YTDLP_HANG_CONVERT"):
+                "FAKE_YTDLP_HANG_CONVERT", "FAKE_YTDLP_FAIL_BEFORE_OUTPUT"):
         monkeypatch.delenv(var, raising=False)
     folder = tmp_path / "dl"
     folder.mkdir()
@@ -186,20 +186,23 @@ def test_audio_run_removes_only_its_own_source(env):
     assert (folder / "Title A.mp3").read_bytes().startswith(b"audio:")
 
 
-def test_failed_conversion_leaves_no_truncated_audio_and_a_retry_works(env, monkeypatch):
+def test_failed_conversion_never_reuses_unverified_audio_on_retry(env, monkeypatch):
     svc, folder, _ = env
     task = _task(folder)
     monkeypatch.setenv("FAKE_YTDLP_FAIL_CONVERT", "Title A")
     rc, *_ = _run(svc, task)
     assert rc == 1
-    assert "Title A.mp3" not in _names(folder)    # the truncated audio would be taken as finished
+    unknown = folder / "Title A.mp3"
+    assert unknown.read_bytes() == b"trunc"
+    assert str(unknown) not in task.created_paths
     monkeypatch.delenv("FAKE_YTDLP_FAIL_CONVERT")
-    rc, _e, _l, saved, _f = _run(svc, task)       # the job's own source is accepted again
-    assert rc == 0 and saved == str(folder / "Title A.mp3")
-    assert (folder / "Title A.mp3").read_bytes().startswith(b"audio:")
+    rc, _e, _l, saved, _f = _run(svc, task)
+    assert rc == 0 and saved == str(folder / "Title A (1).mp3")
+    assert Path(saved).read_bytes().startswith(b"audio:")
+    assert unknown.read_bytes() == b"trunc"
 
 
-def test_pause_during_conversion_removes_the_truncated_audio(env, monkeypatch):
+def test_pause_during_conversion_does_not_claim_the_announced_output(env, monkeypatch):
     svc, folder, _ = env
     task = _task(folder)
     monkeypatch.setenv("FAKE_YTDLP_HANG_CONVERT", "Title A")
@@ -214,7 +217,8 @@ def test_pause_during_conversion_removes_the_truncated_audio(env, monkeypatch):
     threading.Thread(target=pause_when_converting, daemon=True).start()
     rc, *_ = _run(svc, task)
     assert rc != 0
-    assert "Title A.mp3" not in _names(folder)
+    assert (folder / "Title A.mp3").read_bytes() == b"trunc"
+    assert str(folder / "Title A.mp3") not in task.created_paths
     assert "Title A.webm" in _names(folder)       # the downloaded source stays for the resume
 
 
@@ -241,7 +245,7 @@ def test_queued_link_that_expands_after_lookup_stops_before_writing(env, monkeyp
     assert not task.claimed_stems
 
 
-def test_playlist_failure_removes_only_the_failing_item(env, monkeypatch):
+def test_playlist_failure_keeps_the_finished_item_and_disowns_the_failure(env, monkeypatch):
     svc, folder, _ = env
     task = _task(folder, url="https://x.test/playlist/One,Two")
     monkeypatch.setenv("FAKE_YTDLP_FAIL_CONVERT", "Two")
@@ -249,7 +253,8 @@ def test_playlist_failure_removes_only_the_failing_item(env, monkeypatch):
     assert rc == 1
     names = _names(folder)
     assert "One.mp3" in names                     # the finished first item survives
-    assert "Two.mp3" not in names
+    assert (folder / "Two.mp3").read_bytes() == b"trunc"
+    assert str(folder / "Two.mp3") not in task.created_paths
     assert "One.webm" not in names                # its own source was removed after conversion
 
 

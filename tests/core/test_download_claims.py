@@ -436,10 +436,10 @@ def test_cancel_keeps_a_partial_replaced_after_the_download_stopped(env, monkeyp
 
 def test_restarted_audio_extraction_keeps_ownership_across_another_failure(env, monkeypatch):
     svc, folder, _ = env
-    monkeypatch.setenv("FAKE_YTDLP_FAIL_CONVERT", "Title A")
+    monkeypatch.setenv("FAKE_YTDLP_FAIL_BEFORE_OUTPUT", "Title A")
     assert _run(svc, _task(folder))[0] == 1
     assert _run(svc, _task(folder))[0] == 1
-    monkeypatch.delenv("FAKE_YTDLP_FAIL_CONVERT")
+    monkeypatch.delenv("FAKE_YTDLP_FAIL_BEFORE_OUTPUT")
     assert _run(svc, _task(folder))[0] == 0
     assert [p.name for p in folder.iterdir()] == ["Title A.mp3"]
 
@@ -449,11 +449,11 @@ def test_numbered_audio_source_survives_an_offline_launch_and_a_new_gap(env, mon
     svc, folder, _ = env
     old = folder / "Title A.mp3"
     old.write_bytes(b"older audio")
-    monkeypatch.setenv("FAKE_YTDLP_FAIL_CONVERT", "Title A")
+    monkeypatch.setenv("FAKE_YTDLP_FAIL_BEFORE_OUTPUT", "Title A")
     failed = _task(folder)
     assert _run(svc, failed)[0] == 1
     failed.status = "error"
-    monkeypatch.delenv("FAKE_YTDLP_FAIL_CONVERT")
+    monkeypatch.delenv("FAKE_YTDLP_FAIL_BEFORE_OUTPUT")
     source = folder / "Title A (1).webm"
     assert source.is_file()
     old.rename(folder / "Archived.mp3")
@@ -482,9 +482,9 @@ def test_replaced_numbered_audio_source_does_not_win_over_a_free_name(env, monke
     svc, folder, _ = env
     old = folder / "Title A.mp3"
     old.write_bytes(b"older audio")
-    monkeypatch.setenv("FAKE_YTDLP_FAIL_CONVERT", "Title A")
+    monkeypatch.setenv("FAKE_YTDLP_FAIL_BEFORE_OUTPUT", "Title A")
     assert _run(svc, _task(folder))[0] == 1
-    monkeypatch.delenv("FAKE_YTDLP_FAIL_CONVERT")
+    monkeypatch.delenv("FAKE_YTDLP_FAIL_BEFORE_OUTPUT")
     source = folder / "Title A (1).webm"
     source.write_bytes(b"unrelated recording")
     old.rename(folder / "Archived.mp3")
@@ -497,7 +497,7 @@ def test_replaced_numbered_audio_source_does_not_win_over_a_free_name(env, monke
 def test_unstamped_claim_only_proves_an_interrupted_transfer(env, monkeypatch, partial):
     svc, folder, _ = env
     task = _video(folder) if partial else _task(folder)
-    failure = "FAKE_YTDLP_DIE_PART" if partial else "FAKE_YTDLP_FAIL_CONVERT"
+    failure = "FAKE_YTDLP_DIE_PART" if partial else "FAKE_YTDLP_FAIL_BEFORE_OUTPUT"
     monkeypatch.setenv(failure, "1" if partial else "Title A")
     assert _run(svc, task)[0] == 1
     monkeypatch.delenv(failure)
@@ -528,6 +528,36 @@ def test_cancel_keeps_a_replaced_source_after_failed_audio_extraction(env, monke
     source.write_bytes(b"replacement")
     svc.remove_partial_files(task)
     assert source.read_bytes() == b"replacement"
+
+
+def test_failed_extraction_does_not_remove_a_restored_audio_output(env, monkeypatch):
+    from types import SimpleNamespace
+
+    svc, folder, _ = env
+    source = folder / "Title A.webm"
+    audio = folder / "Title A.mp3"
+    task = _task(folder)
+
+    def lines():
+        yield f"[download] Destination: {source}"
+        source.write_bytes(b"download")
+        yield f"[ExtractAudio] Destination: {audio}"
+        audio.write_bytes(b"truncated")
+
+    def wait():
+        restored = folder / "restored.mp3"
+        restored.write_bytes(b"only copy")
+        restored.replace(audio)
+        return 1
+
+    with monkeypatch.context() as patch:
+        patch.setattr(svc, "_plan_pass", lambda *_: [ds.download_guard.PlannedItem(str(source), str(audio))])
+        patch.setattr(ds.subprocess, "Popen", lambda *a, **kw: SimpleNamespace(stdout=lines(), wait=wait))
+        assert _run(svc, task)[0] == 1
+    assert audio.read_bytes() == b"only copy"
+    assert _run(svc, task)[3] == str(folder / "Title A (1).mp3")
+    svc.remove_partial_files(task)
+    assert audio.read_bytes() == b"only copy"
 
 
 @pytest.mark.parametrize("exit_code", [0, 1])

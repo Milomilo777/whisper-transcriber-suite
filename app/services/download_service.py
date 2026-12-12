@@ -1391,19 +1391,16 @@ def _drop_path(paths: list[str], path: str) -> None:
 
 
 def _remove_job_file(
-    app: Any, task: Any, path: str, what: str, *, owned: os.stat_result | None = None,
+    app: Any, task: Any, path: str, what: str, *, owned: os.stat_result,
 ) -> bool:
     """Delete a file the job created. Retries briefly (ffmpeg may still hold the handle) and
     reports in the task log; False when the file is still there."""
     for attempt in range(5):
         try:
-            if owned is None:
-                os.unlink(path)
-            else:
-                from core.convert import _retire_unchanged
-                if _media_stamp(path) != _stamp_fields(owned):
-                    return False
-                _retire_unchanged(path, owned)
+            from core.convert import _retire_unchanged
+            if _media_stamp(path) != _stamp_fields(owned):
+                return False
+            _retire_unchanged(path, owned)
             break
         except FileNotFoundError:
             return True
@@ -3957,10 +3954,15 @@ class DownloadService:
                     _drop_path(sources, source)
                     resumed_paths.discard(key)
             if convert_open and stopped:
-                # A stopped or failed conversion leaves a truncated audio file; the next run
-                # would take it for the finished result. Only the one being written goes.
-                _remove_job_file(app, task, convert_open, "unfinished audio file")
+                # ExtractAudio announces this name before opening it. We cannot
+                # distinguish a partial from a recording restored during wait.
+                # Leave it alone and make a retry pick a free destination.
+                if os.path.lexists(convert_open):
+                    app.download_events.put((
+                        "log", task, f"Audio conversion stopped. Check this unverified file: {convert_open}",
+                    ))
                 _drop_path(created, convert_open)
+                resumed_paths.discard(download_guard.norm(convert_open))
                 pairs = [p for p in pairs if p[1] != convert_open]
             # The source of a converted item is the job's own copy (yt-dlp was told to keep
             # it): remove it once the audio file is complete, never a file the job did not create.
