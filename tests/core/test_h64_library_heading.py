@@ -1,5 +1,7 @@
 """Both media files still exist and their names disagree."""
 import json
+import threading
+from types import SimpleNamespace
 
 from app.dialogs import viewer_exports
 
@@ -31,3 +33,22 @@ def test_save_leaves_another_recordings_markdown_alone(tmp_path, monkeypatch):
     viewer_exports.update_exports(str(transcript), edited, scan)
 
     assert document.read_bytes() == before
+
+
+def test_repaired_playback_does_not_replace_source_for_export_scan(tmp_path):
+    from app.dialogs.transcript_viewer import TranscriptViewer
+
+    segments = [{"start": 0, "end": 1, "text": "Yes"}]
+    doc = tmp_path / "answer.md"
+    doc.write_bytes(viewer_exports.render_bytes("md", segments, "answer.wav"))
+    window = SimpleNamespace(
+        json_path=str(tmp_path / "answer.json"), media_path="repaired.wav",
+        _comparison_media_path="answer.wav", _scan_generation=0,
+        _scan_fast_done=threading.Event(), _scan_done=threading.Event(),
+        _synced_siblings={}, _sibling_plan={}, _sibling_unchecked=set(),
+        after=lambda *args: None, _start_scan=lambda: None,
+    )
+    TranscriptViewer._scan_siblings(window, json.dumps(segments))
+    window._scan_start()
+    assert window._scan_done.wait(5)
+    assert window._sibling_plan[str(doc)] == ("md", "answer.wav")

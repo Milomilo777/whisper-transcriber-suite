@@ -2453,7 +2453,7 @@ class TranscriptViewer(tk.Toplevel):
         """
         self._scan_generation += 1
         generation = self._scan_generation
-        media_path = self.media_path
+        media_path = getattr(self, "_comparison_media_path", None) or self.media_path
         json_path = self.json_path
         if not viewer_exports.exports_exist(json_path):
             # Nothing to check. (getattr: a bare viewer built without __init__, as some
