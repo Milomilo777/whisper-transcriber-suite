@@ -12,6 +12,44 @@ import pytest
 tk = pytest.importorskip("tkinter")
 
 
+def _search_with_callbacks(monkeypatch):
+    from unittest.mock import Mock
+    from app.dialogs.search_dialog import SearchDialog
+
+    callbacks = []
+    dialog = SearchDialog.__new__(SearchDialog)
+    dialog._search_seq = 1
+    dialog._can_update = lambda: True
+    dialog._reindex_btn = Mock()
+    dialog.status_var = Mock()
+    dialog.query_var = Mock()
+    dialog.tree = Mock()
+    dialog.tree.get_children.return_value = ("0",)
+    dialog._hits = [object()]
+    dialog.master = Mock(post_to_main=callbacks.append)
+    dialog.after = lambda delay, callback: callbacks.append(callback)
+    monkeypatch.setattr("core._threads.safe_thread", lambda target, name: target())
+    return dialog, callbacks
+
+
+def test_failed_reindex_survives_pending_query(monkeypatch):
+    from unittest.mock import Mock
+
+    dialog, callbacks = _search_with_callbacks(monkeypatch)
+    dialog.query_var.get.return_value = "old query"
+    monkeypatch.setattr("core.search.reindex_all_history", Mock(side_effect=OSError("locked")))
+    search = Mock(return_value=[])
+    monkeypatch.setattr("core.search.search", search)
+    dialog._reindex()
+    callbacks.pop(0)()
+    dialog._finish_search([], None, 1)
+    assert "locked" in dialog.status_var.set.call_args.args[0]
+    assert dialog._hits == []
+    dialog.tree.delete.assert_called_once_with("0")
+    search.assert_not_called()
+    assert not dialog._reindexing
+
+
 def test_dialog_builds_and_starts_indexing(monkeypatch):
     import app.dialogs.search_dialog as sd
 

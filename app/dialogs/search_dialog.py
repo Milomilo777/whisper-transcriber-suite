@@ -155,6 +155,7 @@ class SearchDialog(tk.Toplevel):
 
         def _worker() -> None:
             from core import search as _search
+            failed = False
             try:
                 count = _search.reindex_all_history()
                 # Both forms keep the English "segment(s)"; other languages get real plurals.
@@ -163,17 +164,24 @@ class SearchDialog(tk.Toplevel):
             except Exception as e:  # noqa: BLE001
                 logger.warning("Transcript reindex failed: %s", e)
                 message = _("Indexing failed: {error}", error=e)
-            self._post_to_main(lambda: self._finish_reindex(message))
+                failed = True
+            self._post_to_main(lambda: self._finish_reindex(message, failed=failed))
 
         from core._threads import safe_thread
         safe_thread(_worker, name="search-reindex")
 
-    def _finish_reindex(self, message: str) -> None:
+    def _finish_reindex(self, message: str, *, failed: bool = False) -> None:
         if not self._can_update():
             return
         self._reindexing = False
         self._reindex_btn.state(["!disabled"])
         self.status_var.set(message)
+        if failed:
+            # A pending search can still finish against the previous index.
+            self._search_seq += 1
+            self.tree.delete(*self.tree.get_children())
+            self._hits = []
+            return
         # Re-run whatever query is already typed so a reindex (the
         # "Reindex now" button, a fresh transcription that just finished,
         # or — since this dialog's own reindex is asynchronous — a query
