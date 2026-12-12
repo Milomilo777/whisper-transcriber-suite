@@ -653,13 +653,13 @@ def _decode_json_list(raw: str) -> list[Any] | None:
         if lines and lines[-1].strip().startswith("```"):
             lines = lines[:-1]
         text = "\n".join(lines).strip()
-    # Find the first '[' that opens the array; leading prose and any
-    # trailing prose after the array's closing bracket are both ignored.
-    start = text.find("[")
-    if start == -1:
+    # Start at the outer container. An array nested in an object can
+    # describe an unrelated field, even when it is empty.
+    opening = re.search(r"[\[{]", text)
+    if opening is None:
         return None
     try:
-        data, _end = json.JSONDecoder().raw_decode(text, start)
+        data, _end = json.JSONDecoder().raw_decode(text, opening.start())
     except (ValueError, RecursionError):
         return None
     if not isinstance(data, list):

@@ -41,6 +41,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Resume stays available if the transcription stops again before saving more progress.
 - Reopening a window while another is working no longer marks live downloads and transcriptions as interrupted.
 - Cancelling and immediately quitting now keeps the links to a transcript that finished just before the cancellation.
+- Keep the original AI reply when a nested empty list could hide action items.
 - Cancel stops remote retries during bilingual translation and chapter naming, including retries after a wait.
 - Stop asking for more chapter titles when a transcription is cancelled.
 - Warn when a bilingual cue exceeded the model’s input limit and leave its translation blank.

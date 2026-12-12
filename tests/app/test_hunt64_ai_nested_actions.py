@@ -28,3 +28,14 @@ def test_nested_empty_array_does_not_erase_later_tasks(tmp_path, monkeypatch, ru
     for result in (state.results[-1][0], state._ai_copy_text, saved):
         assert "Send the report" in result
         assert "(no action items detected)" not in result
+
+
+@pytest.mark.parametrize("raw", [
+    'Here are the tasks: {"completed":[],"action_items":["Send it"]}',
+    '```json\n{"note":"[]","action_items":["Send it"]}\n```',
+    '{"completed":[],"action_items":',
+])
+def test_preserve_wrapped_or_incomplete_object_as_raw_reply(raw):
+    with pytest.raises(llm.ActionItemsFormatError) as error:
+        llm._parse_action_items(raw)
+    assert error.value.reply == raw
