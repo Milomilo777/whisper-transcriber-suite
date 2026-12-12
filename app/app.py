@@ -1703,6 +1703,7 @@ class App(tk.Tk):
         self.audio_format_map: dict[str, dict[str, Any]] = {}
         self.video_format_map: dict[str, dict[str, Any]] = {}
         self.current_video_title = ""
+        self.current_video_id = ""
         self.current_video_language = ""
         # code -> "manual" / "auto"; set by format_service after each
         # lookup, read by update_caption_shortcut_state.

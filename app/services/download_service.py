@@ -547,6 +547,10 @@ def build_subtitle_command(
     command += ["--newline", *_YT_DLP_UTF8_ARGS]
     command.extend(js_runtime_args or [])
     command.extend(_cookies_from_browser_args(cookies_from_browser))
+    if getattr(task, "caption_only", False):
+        # Count actual videos in this fetch, independent of how many tracks
+        # each has. Keep normal file announcements and disable simulation.
+        command.extend(["--print=video:wts-caption-id:%(id)j", "--no-simulate", "--no-quiet"])
     if clip_tag:
         command.extend(["--sub-format", "vtt/srt"])
     command.extend([
@@ -2098,6 +2102,7 @@ class DownloadService:
         task = VideoDownloadTask(
             url, folder, f"Captions only ({display_lang})",
             {"mode": "Captions", "audio": None, "video": None, "output": "",
+             "caption_video_id": app.__dict__.get("current_video_id", ""),
              "caption_formats": tuple(app.app_config.get("output_formats") or ["srt"])},
             f"{title} (captions only)",
             subtitles_enabled=True,
@@ -3127,11 +3132,18 @@ class DownloadService:
             # The stop landed between the check above and the slot: it could not see this process.
             kill_download_tree(proc)
         wrote_files: list[str] = []
+        video_ids: list[str] = []
         no_subs_warning = False
         last_error_line = ""
         last_line = ""
         for line in proc.stdout:  # type: ignore[union-attr]
             line = line.rstrip()
+            if line.startswith("wts-caption-id:"):
+                try:
+                    video_ids.append(str(json.loads(line.partition(":")[2])))
+                except ValueError:
+                    video_ids.append("")
+                continue
             if not line:
                 continue
             last_line = line
@@ -3154,6 +3166,12 @@ class DownloadService:
         # yt-dlp prints "Writing video subtitles to:" BEFORE it writes: after an Errno 22 the
         # file is missing or empty, and reporting it as downloaded gave "could not be read".
         wrote_files = [p for p in wrote_files if _is_nonempty_file(p)]
+        if getattr(task, "caption_only", False) and not sub_rc and not _stop_requested(task, run_generation):
+            expected = task.format_info.get("caption_video_id")
+            if len(video_ids) > 1:
+                raise DownloadRefused(_("This link opens several videos. Paste a link to one video."))
+            if wrote_files and expected and video_ids != [expected]:
+                raise DownloadRefused(_("The downloaded file could not be identified in the folder."))
         return wrote_files, no_subs_warning, sub_rc, last_error_line or last_line
 
     def _fetch_subtitles(

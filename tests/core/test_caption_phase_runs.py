@@ -151,6 +151,36 @@ def test_r1_stale_run_never_starts_download(monkeypatch, tmp_path):
     assert not started, "Stale run started a caption download"
 
 
+@pytest.mark.parametrize("ids", [["chosen", "other"], ["other"], [], ["chosen"]])
+def test_caption_only_validates_video_before_publishing_tracks(tmp_path, monkeypatch, ids):
+    from pathlib import Path
+    from app.services import download_service as ds
+
+    service = DownloadService(build_app(tmp_path))
+    task = VideoDownloadTask("url", str(tmp_path), "Captions", {"caption_video_id": "chosen"},
+                             subtitle_lang="en", caption_only=True)
+    monkeypatch.setattr(ds, "yt_dlp_js_args", lambda *_: [])
+
+    def fetch(command, **kwargs):
+        assert "--print=video:wts-caption-id:%(id)j" in command
+        stage = Path(command[command.index("-o") + 1]).parent
+        lines = [f'wts-caption-id:"{video}"' for video in ids]
+        for name in ("Talk.en.vtt", "Talk.en-US.vtt"):
+            path = stage / name
+            path.write_bytes(b"caption")
+            lines.append(f"Writing video subtitles to: {path}")
+        return types.SimpleNamespace(stdout=iter(lines), wait=lambda: 0)
+
+    monkeypatch.setattr(ds.subprocess, "Popen", fetch)
+    if ids == ["chosen"]:
+        paths, *_ = service._run_subtitle_process(task, "en")
+        assert len(paths) == 2
+    else:
+        with pytest.raises(ds.DownloadRefused):
+            service._run_subtitle_process(task, "en")
+        assert not list(tmp_path.iterdir()) and not task.subtitle_files
+
+
 def test_r1_cancelled_run_never_starts_download(monkeypatch, tmp_path):
     app = build_app(tmp_path)
     svc = DownloadService.__new__(DownloadService)

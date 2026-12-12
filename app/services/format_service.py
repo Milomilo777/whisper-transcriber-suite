@@ -127,6 +127,7 @@ class FormatService:
             app.audio_format_var.set("")
             app.video_format_var.set("")
             app.current_video_title = ""
+            app.current_video_id = ""
             app.current_video_language = ""
             app.current_video_caption_langs = {}
             app.pending_link_start = ""
@@ -157,6 +158,7 @@ class FormatService:
         # "Use the subtitles" button built from them stayed on and queued the new link under
         # the old link's title, language and caption kind within the same wait.
         self.app.current_video_title = ""
+        self.app.current_video_id = ""
         self.app.current_video_language = ""
         self.app.current_video_caption_langs = {}
         subtitle_status = getattr(self.app, "__dict__", {}).get("subtitle_status_var")
@@ -175,6 +177,7 @@ class FormatService:
         self.app.audio_format_map = {}
         self.app.video_format_map = {}
         self.app.current_video_title = ""
+        self.app.current_video_id = ""
         self.app.current_video_language = ""
         self.app.current_video_caption_langs = {}
         self.app.format_lookup_error = ""
@@ -375,6 +378,7 @@ class FormatService:
         app.audio_format_map = audio_map
         app.video_format_map = video_map
         app.current_video_title = episode.title
+        app.current_video_id = ""
         # The page edition says nothing about which language the recording uses.
         app.current_video_language = ""
         # SMTV downloads from the site's own server (DownloadService._run_smtv_task;
@@ -506,6 +510,7 @@ class FormatService:
             if callable(offer) and yt_dlp_update.should_offer_update(str(payload)):
                 offer(str(payload))
             app.current_video_caption_langs = {}
+            app.current_video_id = ""
             if hasattr(app, "update_caption_shortcut_state"):
                 app.update_caption_shortcut_state()
             return
@@ -533,6 +538,7 @@ class FormatService:
         app.audio_format_map = {best_audio: {"kind": "best_audio"}}
         app.video_format_map = {best_video: {"kind": "best_video"}}
         app.current_video_title = payload.get("title", "")
+        app.current_video_id = str(payload.get("id") or "")
         lang = payload.get("language") or ""
         if not lang:
             auto_caps = payload.get("automatic_captions")

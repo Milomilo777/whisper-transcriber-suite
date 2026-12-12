@@ -444,10 +444,12 @@ def test_queued_caption_formats_survive_settings_changes(tmp_path, monkeypatch, 
     from queue import Queue
 
     app = _form_app(tmp_path, config={"output_formats": ["txt"]})
+    app.current_video_id = "selected-video"
     app.download_events = Queue()
     app.download_service = svc_factory(app)
     DownloadService.enqueue_caption_only_from_form(app.download_service)
     task = app.download_queue[0]
+    assert task.format_info["caption_video_id"] == "selected-video"
     app.app_config["output_formats"][:] = ["srt"]
     if retry:
         task.status = "error"
