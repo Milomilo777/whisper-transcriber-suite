@@ -1645,7 +1645,7 @@
     "Your NVIDIA GPU": "내 NVIDIA GPU",
     "Your NVIDIA GPU needs NVIDIA's cuBLAS library, which the graphics driver does not include.\n\nDownload and install it now? It is a one-time download of about 550 MB from NVIDIA (via PyPI) into:\n{folder}": "NVIDIA GPU에는 그래픽 드라이버에 포함되지 않은 NVIDIA cuBLAS 라이브러리가 필요합니다.\n\n지금 다운로드해 설치하시겠습니까? NVIDIA에서(PyPI 경유) 약 550 MB를 한 번 다운로드하여 다음 위치에 설치합니다:\n{folder}",
     "Your first transcript is ready.": "첫 전사 결과가 준비되었습니다.",
-    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n{files}\n\nTo update them, open the transcript again and save it once more. The transcript (JSON) and the other files are saved.": "전사본은 저장되었지만 앱이 닫혀야 했을 때 다음 파일들은 아직 다시 만드는 중이어서 이전 텍스트가 남아 있습니다:\n\n{files}\n\n업데이트하려면 전사본을 다시 열고 한 번 더 저장하세요. 전사본(JSON)과 다른 파일은 저장되었습니다.",
+    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n{files}\n\nCheck these files against the saved JSON transcript before using them.": "전사본은 저장되었지만 앱이 닫혀야 했을 때 다음 파일들은 아직 다시 만드는 중이어서 이전 텍스트가 남아 있습니다:\n\n{files}\n\n이 파일들을 사용하기 전에 저장된 JSON 전사본과 대조하세요.",
     "Your transcription jobs": "내 전사 작업",
     "Your transcripts are saved. The other files next to them are being updated with the same text; the app closes as soon as they are done.": "전사본이 저장되었습니다. 옆에 있는 다른 파일들을 같은 텍스트로 업데이트하는 중이며, 끝나는 즉시 앱이 닫힙니다.",
     "Zulu": "줄루어",

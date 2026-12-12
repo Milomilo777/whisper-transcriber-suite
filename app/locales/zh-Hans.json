@@ -1645,7 +1645,7 @@
     "Your NVIDIA GPU": "你的 NVIDIA GPU",
     "Your NVIDIA GPU needs NVIDIA's cuBLAS library, which the graphics driver does not include.\n\nDownload and install it now? It is a one-time download of about 550 MB from NVIDIA (via PyPI) into:\n{folder}": "你的 NVIDIA GPU 需要 NVIDIA 的 cuBLAS 库，而显卡驱动程序并不包含它。\n\n现在下载并安装吗？这是从 NVIDIA（通过 PyPI）一次性下载约 550 MB，安装到：\n{folder}",
     "Your first transcript is ready.": "你的第一份转录已就绪。",
-    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n{files}\n\nTo update them, open the transcript again and save it once more. The transcript (JSON) and the other files are saved.": "你的转录文本已保存，但应用必须关闭时以下文件仍在重建中，因此它们仍是旧文本：\n\n{files}\n\n如需更新它们，请再次打开转录文本并再保存一次。转录文本（JSON）和其他文件均已保存。",
+    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n{files}\n\nCheck these files against the saved JSON transcript before using them.": "你的转录文本已保存，但应用必须关闭时以下文件仍在重建中，因此它们仍是旧文本：\n\n{files}\n\n使用这些文件前，请先将其与已保存的 JSON 转录文本进行核对。",
     "Your transcription jobs": "你的转录任务",
     "Your transcripts are saved. The other files next to them are being updated with the same text; the app closes as soon as they are done.": "你的转录文本已保存。旁边的其他文件正在用相同的文本更新；完成后应用会立即关闭。",
     "Zulu": "祖鲁语",

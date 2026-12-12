@@ -1645,7 +1645,7 @@
     "Your NVIDIA GPU": "お使いの NVIDIA GPU",
     "Your NVIDIA GPU needs NVIDIA's cuBLAS library, which the graphics driver does not include.\n\nDownload and install it now? It is a one-time download of about 550 MB from NVIDIA (via PyPI) into:\n{folder}": "お使いの NVIDIA GPU には NVIDIA の cuBLAS ライブラリが必要ですが、グラフィックス ドライバーには含まれていません。\n\n今すぐダウンロードしてインストールしますか？ NVIDIA から（PyPI 経由で）約 550 MB を一度だけ次の場所にダウンロードします:\n{folder}",
     "Your first transcript is ready.": "最初の文字起こしができました。",
-    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n{files}\n\nTo update them, open the transcript again and save it once more. The transcript (JSON) and the other files are saved.": "文字起こしは保存されましたが、アプリを閉じる必要があったときに次のファイルはまだ再構築中だったため、古いテキストのままです:\n\n{files}\n\n更新するには、文字起こしをもう一度開いて再度保存してください。文字起こし（JSON）とその他のファイルは保存されています。",
+    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n{files}\n\nCheck these files against the saved JSON transcript before using them.": "文字起こしは保存されましたが、アプリを閉じる必要があったときに次のファイルはまだ再構築中だったため、古いテキストのままです:\n\n{files}\n\nこれらのファイルを使用する前に、保存された JSON 形式の文字起こしと照合してください。",
     "Your transcription jobs": "文字起こしジョブ一覧",
     "Your transcripts are saved. The other files next to them are being updated with the same text; the app closes as soon as they are done.": "文字起こしは保存されました。横にある他のファイルを同じテキストで更新しています。完了しだいアプリを閉じます。",
     "Zulu": "ズールー語",

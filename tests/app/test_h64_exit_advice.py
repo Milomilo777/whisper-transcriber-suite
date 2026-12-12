@@ -16,6 +16,7 @@ def test_exit_does_not_recommend_a_save_that_leaves_subtitles_stale(tmp_path, mo
     transcript.write_bytes(exports.render_bytes("json", edited, ""))
     message = _not_updated_message([str(subtitles)])
     assert subtitles.name in message
+    assert "saved JSON transcript" in message
 
     # After restart no update thread or old scan survives. Save without an edit.
     segments = exports.segments_from_json(transcript.read_text(encoding="utf-8"))

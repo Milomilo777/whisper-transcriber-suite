@@ -1409,7 +1409,7 @@
    ],
    [
     "showwarning.message",
-    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n  talk.docx\n\nTo update them, open the transcript again and save it once more. The transcript (JSON) and the other files are saved."
+    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n  talk.docx\n\nCheck these files against the saved JSON transcript before using them."
    ]
   ],
   "model_setup": [
@@ -1449,15 +1449,15 @@
   "not_updated": [
    [
     "showwarning.message",
-    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n  talk.docx\n\nTo update them, open the transcript again and save it once more. The transcript (JSON) and the other files are saved."
+    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n  talk.docx\n\nCheck these files against the saved JSON transcript before using them."
    ],
    [
     "showwarning.message",
-    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n  talk.docx (a)\n  talk.docx (b)\n\nTo update them, open the transcript again and save it once more. The transcript (JSON) and the other files are saved."
+    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n  talk.docx (a)\n  talk.docx (b)\n\nCheck these files against the saved JSON transcript before using them."
    ],
    [
     "showwarning.message",
-    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n  part0.srt\n  part1.srt\n  part2.srt\n  part3.srt\n  part4.srt\n  part5.srt\n  part6.srt\n  part7.srt\n  ...and 3 more\n\nTo update them, open the transcript again and save it once more. The transcript (JSON) and the other files are saved."
+    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n  part0.srt\n  part1.srt\n  part2.srt\n  part3.srt\n  part4.srt\n  part5.srt\n  part6.srt\n  part7.srt\n  ...and 3 more\n\nCheck these files against the saved JSON transcript before using them."
    ]
   ],
   "resume_prompt": [

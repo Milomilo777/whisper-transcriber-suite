@@ -1135,8 +1135,7 @@ def _not_updated_message(left: list[str]) -> str:
     return _(
         "Your transcript was saved, but these files were still being rebuilt when the "
         "app had to close, so they still hold the old text:\n\n{files}\n\n"
-        "To update them, open the transcript again and save it once more. "
-        "The transcript (JSON) and the other files are saved.",
+        "Check these files against the saved JSON transcript before using them.",
         files="\n".join(lines),
     )
 

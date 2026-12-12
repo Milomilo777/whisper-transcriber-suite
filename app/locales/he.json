@@ -1709,7 +1709,7 @@
     "Your NVIDIA GPU": "ה-GPU של NVIDIA שלך",
     "Your NVIDIA GPU needs NVIDIA's cuBLAS library, which the graphics driver does not include.\n\nDownload and install it now? It is a one-time download of about 550 MB from NVIDIA (via PyPI) into:\n{folder}": "ה-GPU של NVIDIA שלך צריך את ספריית cuBLAS של NVIDIA, שאינה כלולה במנהל ההתקן של כרטיס המסך.\n\nלהוריד ולהתקין אותה עכשיו? זו הורדה חד-פעמית של כ-550 MB מ-NVIDIA (דרך PyPI) אל:\n{folder}",
     "Your first transcript is ready.": "התמלול הראשון שלך מוכן.",
-    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n{files}\n\nTo update them, open the transcript again and save it once more. The transcript (JSON) and the other files are saved.": "התמליל שלך נשמר, אך הקבצים האלה עדיין נבנו מחדש כשהיישום נאלץ להיסגר, ולכן הם עדיין מכילים את הטקסט הישן:\n\n{files}\n\nכדי לעדכן אותם, פתח שוב את התמליל ושמור אותו פעם נוספת. התמליל (JSON) והקבצים האחרים נשמרו.",
+    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n{files}\n\nCheck these files against the saved JSON transcript before using them.": "התמליל שלך נשמר, אך הקבצים האלה עדיין נבנו מחדש כשהיישום נאלץ להיסגר, ולכן הם עדיין מכילים את הטקסט הישן:\n\n{files}\n\nלפני השימוש בקבצים אלה, השווה אותם לתמליל השמור בפורמט JSON.",
     "Your transcription jobs": "משימות התמלול שלך",
     "Your transcripts are saved. The other files next to them are being updated with the same text; the app closes as soon as they are done.": "התמלילים שלך נשמרו. הקבצים האחרים שלידם מתעדכנים באותו טקסט; היישום ייסגר מיד כשהם יסתיימו.",
     "Zulu": "זולו",
