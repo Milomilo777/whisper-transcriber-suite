@@ -1,4 +1,5 @@
 """Viewer operations must stay attached to the selected run."""
+import os
 from types import SimpleNamespace
 
 import pytest
@@ -90,6 +91,20 @@ def test_comparison_never_borrows_a_sibling_run_or_superseded_clip(tmp_path):
             row = history.insert_transcription(source, run_options={"clip_start": start} if start else {})
             history.finish_transcription(row, "finished", output_paths=[output])
         assert history.run_options_for_transcript(media, path) == {}
+
+
+def test_newer_alias_of_the_same_recording_supersedes_old_clip_and_track(tmp_path):
+    media = tmp_path / "meeting.wav"
+    media.touch()
+    alias = os.path.join(str(tmp_path), ".", media.name)
+    path = str(tmp_path / "meeting.json")
+    with HistoryDB(tmp_path / "history.db") as history:
+        old = history.insert_transcription(str(media), run_options={"clip_start": 15, "audio_track": 1})
+        history.finish_transcription(old, "finished", output_paths=[path])
+        latest = history.insert_transcription(alias)
+        history.finish_transcription(latest, "finished", output_paths=[path])
+        assert history.run_options_for_transcript(str(media), path) == {}
+        assert history.audio_track_for_transcript(str(media), path) is None
 
 
 @pytest.mark.parametrize("bad", [{"clip_end": "30"}, {"clip_start": 60, "clip_end": 50}])

@@ -891,8 +891,7 @@ class HistoryDB:
         with self._write_lock:
             rows = self._conn.execute(
                 "SELECT file_path, output_paths, run_options FROM transcriptions "
-                "WHERE status='finished' AND output_paths IS NOT NULL "
-                "ORDER BY (file_path = ?) DESC, id DESC", (media_path,),
+                "WHERE status='finished' AND output_paths IS NOT NULL ORDER BY id DESC",
             ).fetchall()
         for row in rows:
             saved_media = row["file_path"]

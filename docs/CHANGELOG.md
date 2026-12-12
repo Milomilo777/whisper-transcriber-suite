@@ -53,7 +53,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The transcript viewer’s search filter keeps matching a phrase after a subtitle line break splits it.
 - After saving, Open in Subtitle Edit waits for the latest subtitles and prefers a current file over an older SRT.
 - Find and Replace now matches phrases across subtitle line breaks and keeps breaks outside the match. Match case still searches the exact text.
-- Transcribe again keeps the original clip range when comparing a transcript from the queue or history.
+- Transcribe again keeps the clip range of the latest matching run, even when the same recording has more than one path.
 - Remove fillers leaves cues tagged with a different language alone, so English cleanup keeps German words such as “Er” and “um”.
 - Opening Subtitle Edit keeps an SRT created by another program while the transcript viewer was exporting.
 - Protect changes made in another editor when saving a transcript, even if the file size and modification time stayed the same.
