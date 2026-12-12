@@ -117,6 +117,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Finishing or resuming a transcription no longer erases newer progress saved by another worker on the same recording.
 - Successful runs now remove their own saved progress on drives that do not provide file IDs.
 - A switch from GPU to CPU now shows a warning even when the first CPU attempt fails before reporting progress.
+- Give imported subtitles a numbered name if another file appears while converting.
+- Keep existing subtitles if an oTranscribe import contains no usable cues.
 - Keep a replacement recording when cancelling a paused audio conversion.
 - A leftover transfer from an earlier model download no longer hides a newer, complete installation from the assistant.
 - Keep previously downloaded runtime data if a server forces a restart and the replacement download is interrupted or fails verification.

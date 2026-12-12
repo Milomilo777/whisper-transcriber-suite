@@ -108,6 +108,7 @@ class IntegrationsService:
         if not srt_path:
             return
         try:
+            replace = os.path.exists(srt_path)
             text = otr_to_srt(otr_path)
             if not text.strip():
                 raise convert.ConvertError(f"{os.path.basename(otr_path)} has no subtitle cues to convert.")
@@ -116,8 +117,10 @@ class IntegrationsService:
                 srt_path = convert._publish_new_output(
                     str(Path(srt_path).with_suffix(".converted.srt")), text.encode("utf-8"),
                 )
-            else:
+            elif replace:
                 _write_text_atomic(srt_path, text)
+            else:
+                srt_path = convert._publish_new_output(srt_path, text.encode("utf-8"))
         except Exception as e:  # noqa: BLE001
             logger.exception("Import .otr → SRT failed")
             show_error(
