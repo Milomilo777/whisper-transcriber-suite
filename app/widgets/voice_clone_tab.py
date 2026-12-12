@@ -755,19 +755,28 @@ def _validate_and_add_sample(app: Any, path: str) -> None:
                 )
                 # Fall through with the original clip + its "too long"
                 # warning, same as before this auto-trim existed.
-        app.post_to_main(lambda: _finish_adding_sample(app, use_path, issue))
+        from core.synthetic_audio import sha256_file
+        from core.voice_clone import ReferenceIssue
+
+        digest = ""
+        if issue is None or not issue.blocking:
+            try:
+                digest = sha256_file(use_path)
+            except OSError:
+                issue = ReferenceIssue(use_path, _("The selected file changed. Choose it again."), blocking=True)
+        app.post_to_main(lambda: _finish_adding_sample(app, use_path, issue, digest))
 
     from core._threads import safe_thread
     safe_thread(worker, name="voice-clone-validate-sample")
 
 
-def _finish_adding_sample(app: Any, path: str, issue: "Any") -> None:
+def _finish_adding_sample(app: Any, path: str, issue: "Any", digest: str = "") -> None:
     from core.voice_clone import MAX_REFERENCE_SAMPLES
 
     # A recording or a slow validation can finish after Generate locked
     # the list. Keep the clip for the next draft without changing consent.
     if app.vc_busy or app.vc_confirm_open:
-        vars(app).setdefault("vc_deferred_samples", []).append((path, issue))
+        vars(app).setdefault("vc_deferred_samples", []).append((path, issue, digest))
         return
 
     # Re-check the limit here (not just in _validate_and_add_sample): two
@@ -789,6 +798,7 @@ def _finish_adding_sample(app: Any, path: str, issue: "Any") -> None:
             return
         # Still added -- the user may know better than the heuristic
         # (e.g. a clip a hair under/over the recommended range).
+    vars(app).setdefault("vc_sample_digests", [""] * len(app.vc_samples)).append(digest)
     app.vc_samples.append(path)
     _refresh_samples_listbox(app)
     app.vc_status_var.set(_samples_changed_status(app, _reset_consent(app)))
@@ -961,6 +971,8 @@ def _remove_sample(app: Any) -> None:
         return
     idx = sel[0]
     del app.vc_samples[idx]
+    if idx < len(vars(app).get("vc_sample_digests", [])):
+        del app.vc_sample_digests[idx]
     _refresh_samples_listbox(app)
     app.vc_status_var.set(_samples_changed_status(app, _reset_consent(app)))
 
@@ -1037,12 +1049,14 @@ def _offer_kept_clips(app: Any, text: str, speed: float) -> bool:
 
     if app.vc_mode_var.get() != _MODE_CLONE or app.vc_samples:
         return False
+    digests: list[str] = []
     found = tts_job.find_kept_references(
-        "omnivoice", text, {"mode": _MODE_CLONE, "language": _omni_language(app)}, speed)
+        "omnivoice", text, {"mode": _MODE_CLONE, "language": _omni_language(app)}, speed, digests=digests)
     if found is None:
         return False
     clips, finished = found
     app.vc_samples[:] = clips
+    app.vc_sample_digests = digests
     _refresh_samples_listbox(app)
     _reset_consent(app)
     app.vc_status_var.set(
@@ -1096,6 +1110,7 @@ def _generate(app: Any) -> None:
     engine = "kokoro" if kokoro else "omnivoice"
     settings = _voice_settings(app, engine)
     voice = _job_voice(engine, settings)
+    approved = tuple(vars(app).get("vc_sample_digests", ())) if settings.get("samples") else ()
     _set_busy(app, True)
     cancel_event = threading.Event()
     app.vc_cancel_event = cancel_event
@@ -1106,6 +1121,14 @@ def _generate(app: Any) -> None:
     def worker() -> None:
         try:
             plan = _make_plan(engine, text, speed, voice)
+            if approved and approved != plan.reference_hashes:
+                def changed() -> None:
+                    app.vc_planning = False
+                    _lock_draft(app, False)
+                    _reset_consent(app)
+                    _generate_failed(app, _("The selected file changed. Choose it again."))
+                _post_result(app, changed)
+                return
             plan.settings = settings
         except Exception as e:  # noqa: BLE001
             logger.exception("Could not plan the text-to-voice job")
@@ -1919,7 +1942,14 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                 message = (_("The selected file changed. Choose it again.")
                            if isinstance(e, tts_job.ReferenceChanged) else str(e))
                 busy = _is_job_busy(e)
-                _post_result(app, lambda: _generate_failed(app, message, kept, busy))
+                changed_reference = isinstance(e, tts_job.ReferenceChanged)
+
+                def failed() -> None:
+                    if changed_reference and vars(app).get("vc_consent_var") is not None:
+                        _reset_consent(app)
+                    _generate_failed(app, message, kept, busy)
+
+                _post_result(app, failed)
 
     from core._threads import safe_thread
     safe_thread(worker, name="voice-clone-generate")
@@ -1998,8 +2028,8 @@ def _ensure_worker(app: Any) -> None:
 def _finish(app: Any) -> None:
     _set_busy(app, False)
     app.vc_cancel_event = None
-    for path, issue in vars(app).pop("vc_deferred_samples", []):
-        _finish_adding_sample(app, path, issue)
+    for path, issue, digest in vars(app).pop("vc_deferred_samples", []):
+        _finish_adding_sample(app, path, issue, digest)
     try:
         app.vc_progress.stop()
         app.vc_progress.configure(mode="determinate")

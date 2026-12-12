@@ -7,6 +7,22 @@ from tests.app.test_voice_clone_tab import (
 from tests.core.test_tts_job import _write_wav
 
 
+def test_replacing_a_checked_clip_requires_reselection(root, fakes, tmp_path, monkeypatch, no_dialogs):
+    app = _build(root, fakes)
+    _engine(app, tab._ENGINE_OMNI, LONG, mode=tab._MODE_CLONE)
+    monkeypatch.setattr(voice_clone, "validate_reference_sample", lambda path: None)
+    path = str(tmp_path / "sample.wav")
+    _write_wav(path, 5, value=1)
+    tab._validate_and_add_sample(app, path)
+    for _ in range(2):
+        _tick(app)
+        _write_wav(path, 5, value=2)
+        app.vc_generate_btn.invoke()
+        assert not app.vc_consent_var.get()
+        assert not _confirm_shown(app)
+        assert not fakes["generate"]
+
+
 def test_late_clip_cannot_change_locked_selection_under_start(
         root, fakes, tmp_path, monkeypatch, no_dialogs):
     app = _build(root, fakes)

@@ -813,6 +813,7 @@ def is_unfinished_job_dir(folder: Path) -> bool:
 
 def find_kept_references(engine: str, text: str, voice: "dict[str, object]", speed: float,
                          root: "str | os.PathLike[str] | None" = None,
+                         *, digests: list[str] | None = None,
                          ) -> "tuple[list[str], bool] | None":
     """The reference clips a clone job for this exact *text*, voice
     settings (*voice* without its ``references``) and *speed* kept in its
@@ -820,6 +821,7 @@ def find_kept_references(engine: str, text: str, voice: "dict[str, object]", spe
     match. When several voices fit, the user needs to select the clips."""
     base = Path(root if root is not None else tts_plan.output_root())
     match = None
+    hashes: list[str] = []
     for refs_dir in sorted(base.glob(f"job-*/{REFERENCES_DIR}")):
         folder = refs_dir.parent
         # A folder that kept clips but finished no piece yet (cancelled or
@@ -849,6 +851,9 @@ def find_kept_references(engine: str, text: str, voice: "dict[str, object]", spe
             if match is not None:
                 return None
             match = [str(path) for path, _ in by_index.values()], finished
+            hashes = [digest for _, digest in by_index.values()]
+    if digests is not None and match is not None:
+        digests.extend(hashes)
     return match
 
 
