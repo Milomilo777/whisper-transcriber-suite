@@ -52,8 +52,9 @@ def flow(tmp_path, monkeypatch):
     state = SimpleNamespace(mode="complete", captures=[], errors=[], statuses=[])
 
     class Recorder:
-        def __init__(self, output_path, mode):
+        def __init__(self, output_path, mode, *, max_mic_seconds):
             assert mode == "mic"
+            assert max_mic_seconds == 10
             self.output_path, self.last_error = output_path, None
             state.captures.append(self)
 
@@ -81,7 +82,8 @@ def flow(tmp_path, monkeypatch):
     threads = ModuleType("core._threads")
     threads.safe_thread = lambda worker, **kwargs: worker()
     monkeypatch.setitem(sys.modules, "core._threads", threads)
-    namespace = {"os": os, "_": lambda text, **values: text.format(**values),
+    namespace = {"os": os, "time": SimpleNamespace(monotonic=lambda: 0),
+                 "_": lambda text, **values: text.format(**values),
                  "ngettext": lambda one, many, n: one.format(n=n), "display": lambda text: text,
                  "show_error": lambda *args, **kwargs: state.errors.append((args, kwargs)),
                  "_sync_lock": lambda app: None, "_refresh_samples_listbox": lambda app: None,
