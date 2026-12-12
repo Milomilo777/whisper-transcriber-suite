@@ -2593,13 +2593,11 @@ def _persistable_model_path(config: dict[str, Any]) -> str:
         return os.path.normcase(os.path.normpath(os.path.abspath(p)))
 
     def _same_path(a: str, b: str) -> bool:
-        # os.path.samefile (st_dev/st_ino) is authoritative on case-insensitive
-        # macOS (APFS) / Windows volumes when both paths exist; os.path.normcase
-        # only folds case on Windows (identity on POSIX), so use it only as the
-        # fallback for a path that is not yet on disk.
+        from .paths import same_existing_file
+        # Some shares return zero for every file ID. A matching pair of
+        # zeros cannot prove the selected folder is the derived default.
         try:
-            if os.path.exists(a) and os.path.exists(b):
-                return os.path.samefile(a, b)
+            return same_existing_file(a, b)
         except OSError:
             pass
         return _norm(a) == _norm(b)

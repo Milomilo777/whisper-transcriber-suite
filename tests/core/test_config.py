@@ -191,6 +191,30 @@ def test_save_preserves_custom_model_path(isolated_dirs, monkeypatch):
     assert on_disk["model_path"] == custom
 
 
+def test_explicit_model_on_zero_id_volume_survives_save(isolated_dirs, monkeypatch):
+    from core import hub
+
+    folder = isolated_dirs / "hub"
+    derived = hub.model_folder_for(str(folder), cfg.DEFAULT_CONFIG["model"]["name"])
+    custom = folder / "custom"
+    derived.mkdir(parents=True)
+    custom.mkdir()
+    original = os.stat
+
+    def zero_id(path, *args, **kwargs):
+        result = original(path, *args, **kwargs)
+        if str(path) in {str(custom), str(derived)}:
+            fields = list(result)
+            fields[1] = 0
+            return os.stat_result(fields)
+        return result
+
+    monkeypatch.setattr(os, "stat", zero_id)
+    payload = dict(cfg.DEFAULT_CONFIG, hub_folder=str(folder), model_path=str(custom))
+    cfg.save_config(payload)
+    assert cfg.load_config()["model_path"] == str(custom)
+
+
 def test_persistable_model_path_strips_trailing_and_redundant_separators(isolated_dirs):
     """A hand-edited model_path equal to the hub-derived path but with a
     trailing / doubled / dotted separator is still recognised as derived
