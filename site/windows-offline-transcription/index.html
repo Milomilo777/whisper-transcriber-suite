@@ -124,14 +124,14 @@
 
     <h2>2. First launch and model download</h2>
     <p>Because the Windows builds are unsigned, Windows Defender SmartScreen may show <em>Windows protected your PC</em> on first launch. If the file came from the project’s GitHub Releases page, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
-    <p>The one-time <strong>Quick start</strong> window lets you choose your main language, <strong>Fast</strong> or <strong>Best quality</strong>, and a download folder for online videos. Click <strong>Finish</strong> to apply your choices, or <strong>Skip</strong> to keep the defaults.</p>
+    <p>The one-time <strong>Quick start</strong> window lets you choose your main language, <strong>Fast</strong> or <strong>Best quality</strong>, a drive for models and temporary files, and a download folder for online videos. Click <strong>Finish</strong> to apply your choices, or <strong>Skip</strong> to keep the defaults. To transcribe the built-in clip, choose <strong>Save &amp; try English sample</strong>.</p>
     <p>Stay online for your first run. On the <strong>Transcribe</strong> tab, pick an <strong>Accuracy</strong> level. Drop one file and click <strong>Transcribe</strong>. With an empty queue, you can instead click <strong>Try it now (sample clip)</strong>. The 18-second sample starts immediately once the model is ready.</p>
     <ul>
       <li><strong>Fast</strong> (Small, about 500 MB): quick drafts and older PCs.</li>
       <li><strong>Balanced</strong> (Large v3 Turbo, about 1.6 GB): used by default on suitable hardware. The app can choose a smaller model on low-memory PCs.</li>
       <li><strong>Best</strong> (up to about 3 GB): the app selects a model based on your language and available memory.</li>
     </ul>
-    <p>The app fetches the weights once from Hugging Face Hub and resumes if a download stops. Move models to another drive anytime via <strong>Advanced settings → Model folder → Change…</strong>.</p>
+    <p>The app fetches the weights once from Hugging Face Hub and resumes if a download stops. To move existing files, use <strong>Advanced settings → Move files…</strong>. The app checks the copies before switching folders. Restart if prompted.</p>
 
     <h2>3. CPU vs NVIDIA GPU</h2>
     <p>Every local Whisper model runs on the CPU (faster-whisper uses <code>int8</code> by default). On a 4-core / 8-thread desktop CPU with 16 GB RAM and no GPU, the project benchmark took about 28 minutes per hour of audio with Small, 1 hour 25 minutes with Large v3 Turbo, and 2 hours 15 minutes with Large v3. Your PC will differ; the queue shows live speed and time left.</p>
@@ -144,7 +144,9 @@
 
     <h2>4. Batch queue and watched folder</h2>
     <p>For a batch, set the language, time range and output formats first. On <strong>Transcribe</strong>, drop the files or a folder, or select multiple files with <strong>Browse files…</strong> (<code>Ctrl+O</code>) and confirm. They queue automatically. The app opens MP3, WAV, M4A, FLAC, OGG, MP4, MKV, MOV, WebM and most FFmpeg formats. You can also set a <strong>Watched folder</strong> in Advanced settings to transcribe new files automatically.</p>
-    <p>Track jobs in <strong>Transcription Queue</strong> (and on the Windows taskbar icon), where you can <strong>Pause</strong>, <strong>Resume</strong>, <strong>Cancel</strong>, <strong>Re-run</strong> or <strong>Remove</strong> rows. Whole-file faster-whisper jobs can resume from a valid checkpoint. Time ranges restart from the beginning of the selected range. Double-click a finished row to open the transcript viewer, or right-click to open the folder, export to oTranscribe or burn subtitles into the video.</p>
+    <p>Track jobs in <strong>Transcription Queue</strong> (and on the Windows taskbar icon), where you can <strong>Pause</strong>, <strong>Resume</strong>, <strong>Cancel</strong>, <strong>Re-run</strong> or <strong>Remove</strong> rows. The app checks that it can write to the output folders before starting a batch. Whole-file faster-whisper jobs can resume from a valid checkpoint. Time ranges restart from the beginning of the selected range. Double-click a finished row to open the transcript viewer, or right-click to open the folder, export to oTranscribe or burn subtitles into the video.</p>
+
+    <p>By default, the app asks Windows to stay awake during recording, transcription and downloads. After a crash, check <strong>Live → Interrupted recordings</strong> for saved audio or text.</p>
 
     <h2>5. Exporting SRT, DOCX and other formats</h2>
     <p>Fresh installs write <code>.srt</code>, <code>.json</code> and <code>.txt</code> beside each source file by default (for example, <code>lecture.mp4</code> → <code>lecture.srt</code>). Open <strong>Advanced settings → Output formats</strong> to add any of the 14 formats, including <strong>DOCX</strong> (Word with timestamps, bold speaker names and right-to-left support for Arabic-script and Hebrew), <strong>PDF</strong>, <strong>VTT</strong>, <strong>ASS</strong>, <strong>Markdown</strong>, <strong>TSV</strong>, <strong>LRC</strong>, oTranscribe, ELAN, InqScribe and Express Scribe.</p>
@@ -157,7 +159,8 @@
     <ul>
       <li><strong>SmartScreen ("Windows protected your PC"):</strong> unsigned build warning. Click <strong>More info → Run anyway</strong> if you trust the download from the project’s GitHub Releases page.</li>
       <li><strong>Missing runtime files:</strong> reinstall or extract a fresh copy of the entire ZIP. If a file was quarantined, check the detection details before restoring or running it.</li>
-      <li><strong>Disk space or stopped model download:</strong> free ~5 GB (or ~2 GB for Small), or move the model cache in <strong>Advanced settings → Model folder → Change…</strong>. Restarting transcription resumes an interrupted download.</li>
+      <li><strong>Disk space or stopped model download:</strong> free ~5 GB (or ~2 GB for Small), or move the model files via <strong>Advanced settings → Move files…</strong>. Restarting transcription resumes an interrupted download.</li>
+      <li><strong>Out of memory:</strong> if offered, choose <strong>Retry with a smaller model</strong>. A new run starts after you confirm. Your saved text is kept.</li>
       <li><strong>Slow speed:</strong> pick <strong>Balanced</strong> or <strong>Fast</strong> on CPU, or run <strong>Advanced → Re-detect hardware…</strong> and <strong>Install GPU support</strong> for NVIDIA cards.</li>
       <li><strong>Reset config or read logs:</strong> run <code>python\pythonw.exe gui.py --safe-mode</code> from the app folder to reset <code>config.json</code> with a backup. Logs are in <code>%LOCALAPPDATA%\WhisperTranscriberSuite\Logs\app.log</code> (<strong>Help → Open log folder</strong>).</li>
     </ul>
