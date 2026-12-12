@@ -2128,6 +2128,12 @@ class DownloadService:
                         self._start_history(task)
                     finally:
                         task._history_opening = False
+                    # The click may have arrived before the insert returned
+                    # its ID. A queued resume will reopen this row on dispatch.
+                    if task.paused or task.status == "waiting" and task.queued_generation is not None:
+                        self._finish_history(task, "paused", [])
+                    elif task.cancelled:
+                        self._finish_history(task, "cancelled", [])
             if task._run_generation != my_gen:
                 return
 

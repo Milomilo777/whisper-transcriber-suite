@@ -117,6 +117,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Finishing or resuming a transcription no longer erases newer progress saved by another worker on the same recording.
 - Successful runs now remove their own saved progress on drives that do not provide file IDs.
 - A switch from GPU to CPU now shows a warning even when the first CPU attempt fails before reporting progress.
+- Show a download paused during the update check as Paused in History.
 - Keep a single History entry if a download resumes while its first entry is being saved.
 - Ignore a delayed offline error after the download has resumed online.
 - Keep a resumed download waiting until the current transfer releases its slot.

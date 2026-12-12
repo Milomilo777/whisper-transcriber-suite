@@ -2,6 +2,8 @@
 from queue import Queue
 from unittest.mock import Mock
 
+import pytest
+
 from app.app import App
 from app.services import download_service as ds
 from core.history import HistoryDB
@@ -9,8 +11,10 @@ from tests.core.test_downloads_keep_user_files import _task
 from tests.core.test_worker_lifecycle_c251b import _app
 
 
-def test_prelaunch_pause_reaches_history(tmp_path, monkeypatch):
+@pytest.mark.parametrize("captions", [False, True])
+def test_prelaunch_pause_reaches_history(tmp_path, monkeypatch, captions):
     task = _task(tmp_path)
+    task.caption_only = captions
     task.status = "running"
     db = HistoryDB(tmp_path / "history.db")
     try:

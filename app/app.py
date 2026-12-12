@@ -6659,6 +6659,10 @@ class App(tk.Tk):
             return
         task.paused = True
         task.status = "paused"
+        # During the updater wait there may be no process to report a
+        # pause. Close the open download row even in that case.
+        if getattr(task, "history_id", 0):
+            self.download_service._finish_history(task, "paused", [])
         if task.end_time is None:
             task.end_time = time.time()
         # Snapshot once (see cancel_download): the worker thread may null
