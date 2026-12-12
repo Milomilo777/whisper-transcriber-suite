@@ -146,7 +146,6 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Release the transcription queue if the system cannot start a command sender.
 - Distinguish a numbered copy from a different title ending in the same digits during download recovery.
 - Offer Resume for a saved transcription when an unresponsive worker is restarted.
-- Protect the source recording while a paused converter is still stopping.
 - Recognize completed JSON transcripts of recordings whose names end in .chapters.
 - Keep Resume available when an unrelated Word document appears during a special transcription export.
 - Reject partial video responses before reporting a direct download as complete.
@@ -154,7 +153,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep completed videos whose title ends in .temp when a playlist is cancelled.
 - Give imported subtitles a numbered name if another file appears while converting.
 - Keep existing subtitles if an oTranscribe import contains no usable cues.
-- Keep a replacement recording when cancelling a paused audio conversion.
+- Keep a replacement recording when pausing, retrying or cancelling an audio conversion.
 - A leftover transfer from an earlier model download no longer hides a newer, complete installation from the assistant.
 - Keep previously downloaded runtime data if a server forces a restart and the replacement download is interrupted or fails verification.
   Work offline also stops the next request if you turn it on while the app prepares to resume or restart.

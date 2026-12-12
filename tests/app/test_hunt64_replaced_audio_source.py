@@ -54,3 +54,30 @@ def test_cancel_keeps_a_restored_source_after_pause(tmp_path, monkeypatch, repla
         assert source.read_bytes() == b"only copy of a different recording"
     else:
         assert not source.exists()
+
+
+def test_rerun_transfers_the_source_identity_and_merge_evidence(tmp_path, monkeypatch):
+    task = _task(tmp_path)
+    task.status = "error"
+    app = SimpleNamespace(download_queue=[task], refresh_download_queue=Mock(),
+                          download_service=Mock(), download_events=Queue())
+    monkeypatch.setattr(ds, "_claims_path", lambda: tmp_path / "claims.json")
+    source = tmp_path / "Talk.webm"
+    source.write_bytes(b"download")
+    task.pending_sources = [str(source)]
+    task.created_paths = [str(source)]
+    task.source_snapshots = {str(source): source.stat()}
+    task.merge_temps = {"Talk.temp.mp4"}
+    task.stream_format_ids = {"137", "140"}
+    task._start_listing = frozenset({"other.mp4"})
+
+    App._rerun_download(app, task)
+    retry = app.download_queue[-1]
+    assert retry.source_snapshots == {str(source): source.stat()}
+    assert retry.merge_temps == {"Talk.temp.mp4"}
+    assert retry.stream_format_ids == {"137", "140"}
+    assert retry._start_listing == task._start_listing
+    assert not task.source_snapshots and not task.merge_temps and not task.stream_format_ids
+    service = ds.DownloadService(app)
+    assert service.remove_partial_files(task) == []
+    assert service.remove_partial_files(retry) == [str(source)]
