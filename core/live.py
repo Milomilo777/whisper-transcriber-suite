@@ -475,6 +475,7 @@ class LiveSession:
     _resampler: Optional[RateConverter] = field(default=None, repr=False)
     _consecutive_errors: int = 0
     _fatal_emitted: bool = False
+    _pending_fatal: LiveEvent | None = field(default=None, init=False, repr=False)
     #: Text events produced so far (each was journaled before it was shown).
     _text_events: int = 0
     #: Text events the UI acknowledged after appending their words.
@@ -1189,6 +1190,11 @@ class LiveSession:
         try:
             self.events.put_nowait(event)
         except queue.Full:
+            if event.kind == "fatal":
+                # One terminal signal per session. Give it a dedicated
+                # slot instead of evicting text or blocking the consumer.
+                self._pending_fatal = event
+                return
             # The UI is not draining; dropping a status line is better
             # than blocking the capture or transcribe thread.
             logger.warning("Live event queue full; dropped %s", event.kind)
@@ -1196,7 +1202,10 @@ class LiveSession:
     def drain_events(self, limit: int = 64) -> list[LiveEvent]:
         """Pop up to ``limit`` events. Called from the Tk main thread."""
         out: list[LiveEvent] = []
-        for _ in range(max(0, limit)):
+        if limit > 0 and self._pending_fatal is not None:
+            out.append(self._pending_fatal)
+            self._pending_fatal = None
+        for _ in range(max(0, limit - len(out))):
             try:
                 event = self.events.get_nowait()
             except queue.Empty:

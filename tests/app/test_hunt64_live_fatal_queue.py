@@ -26,6 +26,9 @@ def test_decoder_failure_still_stops_capture_after_ui_catches_up(tmp_path, monke
     for number in range(1, limit + 1):
         fail(number)
     assert decode.call_count == limit
+    assert not session.drain_events(limit=0)
+    assert live_tab._poll_once(app) == 64
+    stop.assert_called_once_with(app)
     while not session.events.empty():
         live_tab._poll_once(app)
         live_tab._check_health(app)
