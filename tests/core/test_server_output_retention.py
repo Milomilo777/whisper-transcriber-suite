@@ -1,6 +1,7 @@
 """Cleanup must verify output contents before deleting the complete original."""
 import errno
 import json
+import os
 from pathlib import Path
 import stat
 
@@ -112,6 +113,45 @@ def test_identical_readonly_archive_is_reused_without_copy(retained_job, monkeyp
         assert destination.read_bytes() == complete and not source.parent.exists()
     finally:
         destination.chmod(stat.S_IREAD | stat.S_IWRITE)
+
+
+@pytest.mark.skipif(os.name == "nt", reason="Windows publishes with exclusive rename")
+@pytest.mark.parametrize("failure", [None, "collision", "disk-full"])
+def test_archive_on_volume_without_hard_links(retained_job, monkeypatch, failure):
+    manager, job, source, destination = retained_job
+    manager._write_marker(job.work_dir)
+    original = source.read_bytes()
+
+    def unavailable(*args, **kwargs):
+        raise OSError(errno.EOPNOTSUPP, "no hard links")
+
+    def interrupted(reader, writer, *args):
+        writer.write(reader.read(3))
+        raise OSError(errno.ENOSPC, "volume full")
+
+    monkeypatch.setattr(os, "link", unavailable)
+    if failure == "collision":
+        destination.write_bytes(b"saved corrections")
+    elif failure == "disk-full":
+        from types import SimpleNamespace
+        from core.server import mcp_files
+
+        monkeypatch.setattr(mcp_files, "shutil", SimpleNamespace(copyfileobj=interrupted))
+    kept = manager._archive_outputs(job)
+    assert source.read_bytes() == original
+    if failure is None:
+        assert kept == [str(destination)]
+        assert destination.read_bytes() == original
+        assert manager._discard_dir(job.work_dir, job)
+        assert not source.exists()
+    else:
+        assert kept == [str(source)]
+        assert manager.output_candidates(job, "srt") == [str(source)]
+        if failure == "collision":
+            assert destination.read_bytes() == b"saved corrections"
+        else:
+            assert not destination.exists()
+    assert not list(destination.parent.glob(".server-output-*"))
 
 
 def test_readonly_source_can_be_archived(retained_job):

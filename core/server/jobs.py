@@ -166,8 +166,17 @@ def _copy_output_atomic(source: str, destination: str, *, exclusive: bool = Fals
         with os.fdopen(fd, "r+b") as kept:
             shutil.copy2(source, staging)
             _strict_sync(kept)
+            if exclusive and os.name != "nt":
+                # Reuse the local export path's exclusive, synced copy on
+                # volumes without hard links. It also cleans a failed copy.
+                from core.server.mcp_files import _publish_posix
+
+                directory = os.open(os.path.dirname(destination), os.O_RDONLY)
+                try:
+                    _publish_posix(kept, os.path.basename(staging), os.path.basename(destination), directory)
+                finally:
+                    os.close(directory)
         if exclusive and os.name != "nt":
-            os.link(staging, destination)
             os.unlink(staging)
         elif exclusive:
             os.rename(staging, destination)  # Windows refuses an existing name.
