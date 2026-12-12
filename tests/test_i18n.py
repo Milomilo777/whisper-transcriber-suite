@@ -378,6 +378,7 @@ AVAILABLE = {"en": "source", "de": "reviewed", "fr": "machine", "pt-BR": "review
     ("de-DE", "de"), ("de_AT.UTF-8", "de"), ("fr-FR", "fr"),  # machine translations count too
     ("pt-BR", "pt-BR"), ("pt_PT", "en"), ("zh-TW", "zh-Hant"), ("zh-HK", "zh-Hant"),
     ("zh_CN", "zh-Hans"), ("zh-SG", "zh-Hans"), ("zh-Hant-TW", "zh-Hant"), ("en-GB", "en"),
+    ("zh-Hans-HK", "zh-Hans"), ("zh_Hans_TW", "zh-Hans"), ("zh-Hant-CN", "zh-Hant"),
     ("no_NO", "nb"), ("ja-JP", "en"), (None, "en"), ("", "en"), ("C", "en"),
 ])
 def test_auto_takes_a_shipped_os_language(os_language: str | None, expected: str) -> None:

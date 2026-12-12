@@ -467,6 +467,8 @@ def _canonical(tag: str) -> str | None:
         return _CODE_BY_LOWER[low]
     parts = low.split("-")
     if parts[0] == "zh" and len(parts) > 1:
+        if parts[1] == "hans":
+            return "zh-Hans"
         if "hant" in parts[1:] or any(p in _ZH_HANT_REGIONS for p in parts[1:]):
             return "zh-Hant"
         return "zh-Hans"
