@@ -59,3 +59,29 @@ def test_second_task_cannot_relabel_the_first_tasks_segments(endpoint_case, tmp_
     saved = cp.load_checkpoint(first.file_path)
     assert saved["source_size"] == original_size
     assert cp.media_identity_problem(saved)
+
+
+def test_checkpoint_stat_does_not_replace_the_selected_source_tuple(endpoint_case):
+    from app.services.transcription_service import transcribe_command
+    from core.media_audio import repair_identity
+    from core.task import source_unchanged
+
+    task = output_task(endpoint_case)
+    chosen = task.source_identity = repair_identity(endpoint_case.audio)
+    tr._note_run_identity(task)
+    assert source_unchanged(task)
+    assert transcribe_command(task)["source_identity"] == list(chosen)
+    tr._write_periodic_checkpoint(
+        task, [{"start": 0., "end": .4, "text": "kept"}], .4, "en", 1., None,
+    )
+    assert cp.has_resume_checkpoint(task.file_path, task.resume_checkpoint_id)
+    endpoint_case.audio.write_bytes(b"replaced")
+    assert not source_unchanged(task)
+
+
+def test_recording_a_checkpoint_identity_does_not_invent_a_selection(endpoint_case):
+    from app.services.transcription_service import transcribe_command
+
+    task = output_task(endpoint_case)
+    tr._note_run_identity(task)
+    assert "source_identity" not in transcribe_command(task)

@@ -1610,7 +1610,7 @@ def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | 
     """
     identity = _checkpoint.note_source_identity(task.file_path, observed=observed, cache=False)
     try:
-        task.source_identity = identity
+        task.checkpoint_source_stat = identity
         task.identity_noted = True
     except AttributeError:
         pass
@@ -1773,7 +1773,7 @@ def _write_periodic_checkpoint(
         published: list[str] = []
         _checkpoint.write_checkpoint(
             task.file_path,
-            source_identity=getattr(task, "source_identity", None),
+            source_identity=getattr(task, "checkpoint_source_stat", None),
             backend=backend,
             model_name=model_name,
             language=detected_language or "",
