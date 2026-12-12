@@ -673,7 +673,7 @@ class LiveSession:
 
     def input_signal_state(self, *, grace_s: float = 5.0,
                            now: Optional[float] = None) -> str:
-        """``"ok"``, ``"no_audio"`` (no blocks at all) or ``"silent"``.
+        """``"ok"``, ``"no_audio"`` (no recent blocks) or ``"silent"``.
 
         ``"silent"`` = only exact digital zeros for ``grace_s``: a muted
         device, or an OS that denied microphone access and delivers
@@ -690,7 +690,7 @@ class LiveSession:
             last_signal = self._last_signal_at
         if now - started < grace_s:
             return "ok"
-        if not last_frames:
+        if not last_frames or now - last_frames >= grace_s:
             return "no_audio"
         if now - (last_signal or started) >= grace_s:
             return "silent"
