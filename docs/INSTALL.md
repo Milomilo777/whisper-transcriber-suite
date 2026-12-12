@@ -282,7 +282,9 @@ corrupted (non-UTF8 bytes, malformed JSON), the app moves it aside as
 
 Log path: `%LOCALAPPDATA%\WhisperTranscriberSuite\Logs\app.log`
 
-Paste that file into a GitHub issue along with a short description of what you were doing.
+GitHub issues are public. Describe what you were doing when the app crashed.
+Paste only the relevant error lines after you remove private file names, paths,
+links and other identifying details. Keep the full log on your computer.
 
 ---
 
