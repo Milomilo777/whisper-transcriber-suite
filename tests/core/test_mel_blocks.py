@@ -157,18 +157,66 @@ def test_fft_memory_retry_keeps_finished_frames_and_global_scale(monkeypatch):
     np.testing.assert_allclose(got, want, rtol=0, atol=1e-5)
 
 
-def test_one_frame_memory_failure_reaches_caller(monkeypatch):
+@pytest.mark.parametrize("completed_blocks", [0, 2])
+def test_one_frame_memory_failure_reaches_caller(monkeypatch, completed_blocks):
+    rfft = np.fft.rfft
     attempts = []
 
     def fail_fft(frames, *args, **kwargs):
         attempts.append(len(frames))
         assert len(attempts) <= 3
+        if len(attempts) <= completed_blocks:
+            return rfft(frames, *args, **kwargs)
         raise MemoryError("cannot allocate a single frame")
 
     monkeypatch.setattr(np.fft, "rfft", fail_fft)
     with pytest.raises(MemoryError, match="single frame"):
         mel_blocks.blockwise_log_mel(FeatureExtractor(), _signal(1000), block_frames=3)
-    assert attempts[-1] == 1
+    assert attempts == ([3, 3, 1] if completed_blocks else [3, 1])
+
+
+def test_retry_after_edge_buffer_allocation_fails(monkeypatch):
+    fe = FeatureExtractor(feature_size=80)
+    x = _signal(16000 * 3)
+    want = _upstream()(fe, x, padding=0)
+    zeros = np.zeros
+    first_size = 127 * fe.hop_length + fe.n_fft
+    failures = []
+
+    def limited_zeros(shape, *args, **kwargs):
+        if shape == first_size:
+            assert not failures, "retried the same oversized edge buffer"
+            failures.append(shape)
+            raise MemoryError("edge buffer")
+        return zeros(shape, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(np, "zeros", limited_zeros)
+        got = mel_blocks.blockwise_log_mel(fe, x, padding=0, block_frames=128)
+    assert failures == [first_size]
+    np.testing.assert_allclose(got, want, rtol=0, atol=1e-5)
+
+
+def test_retry_reduces_actual_tail_after_mel_product_failure():
+    fe = FeatureExtractor(feature_size=80)
+    x = _signal(16000 * 3)
+    want = _upstream()(fe, x, padding=0)
+    filters = fe.mel_filters
+    widths = []
+
+    class LimitedFilters:
+        shape = filters.shape
+
+        def __matmul__(self, power):
+            widths.append(power.shape[1])
+            if len(widths) == 3:
+                raise MemoryError("mel product")
+            return filters @ power
+
+    fe.mel_filters = LimitedFilters()
+    got = mel_blocks.blockwise_log_mel(fe, x, padding=0, block_frames=128)
+    assert widths == [128, 128, 44, 22, 22]
+    np.testing.assert_allclose(got, want, rtol=0, atol=1e-5)
 
 
 hypothesis = pytest.importorskip("hypothesis")
