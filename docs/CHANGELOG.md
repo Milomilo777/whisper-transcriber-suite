@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Search and Reindex now finish even when the main window is busy processing other updates.
 - Search keeps indexing errors visible and clears results from the old index.
 - Repair audio closes and shows a warning if the copy cannot start.
 - Model setup reports a failed download launch and releases the window, including on a retry.
