@@ -184,18 +184,13 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     except Exception as e:  # noqa: BLE001
         status = "error"
         error_msg = str(e)
-        print(f"[cli] ERROR: {e}", file=sys.stderr, flush=True)
     duration_s = time.time() - started
 
     written = [
         p for p in list(getattr(task, "output_paths", None) or [])
         if os.path.isfile(p)
     ]
-    if status == "finished":
-        print(f"[cli] wrote {len(written)} output(s) next to {src}", flush=True)
-        for p in written:
-            print(f"  {p}", flush=True)
-
+    # Settle both success and failure before writing to a possibly closed pipe.
     if history_db is not None and history_id is not None:
         try:
             options = task_run_options(task)
@@ -222,6 +217,12 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
         except Exception:  # noqa: BLE001
             pass
 
+    if status == "finished":
+        print(f"[cli] wrote {len(written)} output(s) next to {src}", flush=True)
+        for p in written:
+            print(f"  {p}", flush=True)
+    else:
+        print(f"[cli] ERROR: {error_msg}", file=sys.stderr, flush=True)
     return 0 if status == "finished" else 4
 
 
