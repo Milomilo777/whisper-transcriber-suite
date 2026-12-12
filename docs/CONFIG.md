@@ -303,7 +303,9 @@ usage note are in [`CLOUD_STT_GOOGLE.md`](CLOUD_STT_GOOGLE.md).
 | `gcloud_stt_chunk_seconds` | int | `55` | Standard-mode chunk length (seconds). Kept under the ~1-minute online-`recognize()` inline cap; each chunk's timestamps are offset and stitched back into one timeline. |
 | `gcloud_stt_batch_timeout_s` | int | `3600` | How long (seconds) to wait on the batch long-running operation before giving up. Batch turnaround can be long; raise this if a large job times out. |
 | `gcloud_stt_minutes_used` | float | `0.0` | Minutes of audio transcribed via this backend **this calendar month**, accumulated locally after each successful run. Resets when `gcloud_stt_minutes_month` rolls over. The real $300-credit balance is NOT readable from a service-account key, so this local counter (and its cost estimate) is the only usage signal shown. |
-| `gcloud_stt_minutes_month` | string | `""` | The `"YYYY-MM"` marker for the month `gcloud_stt_minutes_used` belongs to. When the current month differs, the counter resets to 0 before the run is added. |
+| `gcloud_stt_standard_minutes` | float | `0.0` | Minutes recorded in Standard mode this month, included in the total above. |
+| `gcloud_stt_batch_minutes` | float | `0.0` | Minutes recorded in Batch mode this month, included in the total above. |
+| `gcloud_stt_minutes_month` | string | `""` | The `"YYYY-MM"` marker for the month `gcloud_stt_minutes_used` belongs to. When the current month differs, the counters reset to 0 before the run is added. |
 | `gcloud_stt_free_minutes_cap` | int | `60` | Informational free-tier figure (60 min/month) shown in the live usage display. Not enforced — it does not block transcription. |
 
 ### NVIDIA Parakeet / FastConformer — local (optional)

@@ -1026,7 +1026,10 @@ def format_usage(
     month_stored: str,
     month_now: str,
     cap: int,
-    batch: bool,
+    batch: bool | None = None,
+    *,
+    standard_minutes: float = 0.0,
+    batch_minutes: float = 0.0,
 ) -> str:
     """Build the one-line usage/cost string shown in the Advanced dialog.
 
@@ -1043,12 +1046,25 @@ def format_usage(
     """
     effective = effective_minutes_this_month(minutes_used, month_stored, month_now)
     cap_int = int(cap) if cap and int(cap) > 0 else 60
-    cost = estimate_cost(effective, batch)
+    if batch is not None:  # A caller reporting a single known mode.
+        standard_minutes, batch_minutes = (0.0, effective) if batch else (effective, 0.0)
+    standard = min(effective, max(0.0, standard_minutes))
+    batched = min(effective - standard, max(0.0, batch_minutes))
+    unknown = round(effective - standard - batched, 3)
+    cost = estimate_cost(standard, False) + estimate_cost(batched, True)
+    amount = f"${cost:.2f}"
+    rate = "batch rate" if batched else "standard rate"
+    if unknown:
+        # Older profiles kept only a total. Bound its cost without
+        # assigning today's checkbox value to historical recordings.
+        amount = (f"${cost + estimate_cost(unknown, True):.2f}–"
+                  f"${cost + estimate_cost(unknown, False):.2f}")
+    if unknown or (standard and batched):
+        rate = "standard + batch rates"
     return (
         f"This month: {effective:.1f} / {cap_int} free minutes  -  "
-        f"estimated cost ~ ${cost:.2f} of your "
-        f"${int(NEW_CUSTOMER_CREDIT_USD)} credit "
-        f"({'batch' if batch else 'standard'} rate)"
+        f"estimated cost ~ {amount} of your "
+        f"${int(NEW_CUSTOMER_CREDIT_USD)} credit ({rate})"
     )
 
 
@@ -1945,18 +1961,25 @@ class GoogleCloudSttBackend(Backend):
                 return
             from ..config import update_config
             cfg = self._cfg()
-            result: list[tuple[float, str]] = []
+            result: dict[str, Any] = {}
 
             def _roll(target: dict[str, Any]) -> None:
-                try:
-                    prev = float(target.get("gcloud_stt_minutes_used") or 0.0)
-                except (TypeError, ValueError):
-                    prev = 0.0
+                def previous(key: str) -> float:
+                    try:
+                        value = float(target.get(key) or 0.0)
+                    except (TypeError, ValueError, OverflowError):
+                        return 0.0
+                    return max(0.0, value) if math.isfinite(value) else 0.0
+
                 prev_month = str(target.get("gcloud_stt_minutes_month") or "")
-                total, month = accumulate_minutes(prev, prev_month, minutes)
-                target["gcloud_stt_minutes_used"] = round(total, 3)
-                target["gcloud_stt_minutes_month"] = month
-                result.append((total, month))
+                total, month = accumulate_minutes(previous("gcloud_stt_minutes_used"), prev_month, minutes)
+                result["gcloud_stt_minutes_used"] = round(total, 3)
+                result["gcloud_stt_minutes_month"] = month
+                for mode, active in (("standard", not self._batch_mode), ("batch", self._batch_mode)):
+                    key = f"gcloud_stt_{mode}_minutes"
+                    prior = previous(key) if prev_month == month else 0.0
+                    result[key] = round(prior + (minutes if active else 0.0), 3)
+                target.update(result)
 
             # With a live config (the default) the counter is rolled on the
             # file itself in one locked transaction, so the app's own save of
@@ -1964,11 +1987,11 @@ class GoogleCloudSttBackend(Backend):
             # dict, it is updated in place and nothing is written.
             if self._config is None:
                 update_config(_roll)
-                cfg["gcloud_stt_minutes_used"] = round(result[-1][0], 3)
-                cfg["gcloud_stt_minutes_month"] = result[-1][1]
+                cfg.update(result)
             else:
                 _roll(cfg)
-            new_total, marker = result[-1]
+            new_total = result["gcloud_stt_minutes_used"]
+            marker = result["gcloud_stt_minutes_month"]
             if log_cb:
                 log_cb(
                     f"Google Cloud STT minutes this month ({marker}): "

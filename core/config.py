@@ -80,6 +80,7 @@ LEGACY_OUTPUT_FORMATS: tuple[str, ...] = ("srt", "json")
 # no window ever opened: alone they do not mean the install was set up before.
 _COUNTER_ONLY_KEYS = frozenset({
     "cloud_stt_minutes_used", "gcloud_stt_minutes_used", "gcloud_stt_minutes_month",
+    "gcloud_stt_standard_minutes", "gcloud_stt_batch_minutes",
     "word_timestamps_profile_default",
 })
 
@@ -312,6 +313,8 @@ DEFAULT_CONFIG = {
     "gcloud_stt_chunk_seconds": 55,
     "gcloud_stt_batch_timeout_s": 3600,
     "gcloud_stt_minutes_used": 0.0,
+    "gcloud_stt_standard_minutes": 0.0,
+    "gcloud_stt_batch_minutes": 0.0,
     "gcloud_stt_minutes_month": "",
     "gcloud_stt_free_minutes_cap": 60,
     # v0.8 — hallucination detector (BoH + repetition + optional VAD
@@ -2645,6 +2648,8 @@ _NON_PERSISTED_KEYS: frozenset[str] = frozenset({
 WORKER_OWNED_KEYS: tuple[str, ...] = (
     "cloud_stt_minutes_used",
     "gcloud_stt_minutes_used",
+    "gcloud_stt_standard_minutes",
+    "gcloud_stt_batch_minutes",
     "gcloud_stt_minutes_month",
 )
 

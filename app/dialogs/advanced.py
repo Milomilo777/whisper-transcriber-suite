@@ -3056,9 +3056,10 @@ class AdvancedDialog(tk.Toplevel):
         used = float(cfg.get("gcloud_stt_minutes_used") or 0.0)
         month_stored = str(cfg.get("gcloud_stt_minutes_month") or "")
         cap = int(cfg.get("gcloud_stt_free_minutes_cap") or 60)
-        batch = bool(self._gcloud_batch_mode.get())
         text = _g.format_usage(
-            used, month_stored, _g.month_marker(), cap, batch
+            used, month_stored, _g.month_marker(), cap,
+            standard_minutes=cfg.get("gcloud_stt_standard_minutes", 0.0),
+            batch_minutes=cfg.get("gcloud_stt_batch_minutes", 0.0),
         )
         self._gcloud_usage_text.set(text)
 

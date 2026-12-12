@@ -26,3 +26,18 @@ def test_switch_to_batch_keeps_estimate_for_completed_standard_work(monkeypatch)
     dialog._gcloud_batch_mode.set(True)
     advanced.AdvancedDialog._refresh_gcloud_usage(dialog)
     assert standard in dialog._gcloud_usage_text.set.call_args.args[0]
+
+    backend._batch_mode = True
+    backend._accumulate_usage(50 * 60, None)
+    advanced.AdvancedDialog._refresh_gcloud_usage(dialog)
+    assert "$1.80" in dialog._gcloud_usage_text.set.call_args.args[0]
+    monkeypatch.setattr(cloud, "month_marker", lambda now=None: "2027-01")
+    backend._accumulate_usage(10 * 60, None)
+    advanced.AdvancedDialog._refresh_gcloud_usage(dialog)
+    assert "$0.04" in dialog._gcloud_usage_text.set.call_args.args[0]
+    assert cfg["gcloud_stt_standard_minutes"] == 0
+
+
+def test_legacy_usage_shows_a_range_until_the_month_turns_over():
+    text = cloud.format_usage(100, "2026-12", "2026-12", 60)
+    assert "$0.40" in text and "$1.60" in text

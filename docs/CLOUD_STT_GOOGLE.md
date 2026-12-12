@@ -130,9 +130,10 @@ Be aware of what this is and is not:
   transcription with this backend finishes, the app adds the audio length
   to a per-month counter and **resets it to 0 at the start of each month**
   (matching the free tier, which is 60 minutes every month).
-- The **dollar figure is an estimate** computed from the published rate
-  (~$0.016/min standard, ~$0.004/min batch) times the minutes you have used
-  — **not** your real bill.
+- The **dollar figure is an estimate**. The app counts Standard and Batch
+  minutes separately and applies the corresponding rate to each group.
+  For older recordings with no saved mode, the estimate shows a range
+  using both rates until the monthly counters reset.
 - Your **real remaining credit and bill are not readable from the
   service-account file** (that needs extra billing APIs and permissions),
   so the app cannot show the true number. For the authoritative figure,
