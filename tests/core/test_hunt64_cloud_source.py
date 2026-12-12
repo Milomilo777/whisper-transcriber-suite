@@ -42,7 +42,8 @@ def cloud_backend(monkeypatch, module, encode, on_send):
 
 
 @pytest.mark.parametrize("module", [gemini, google])
-def test_replacement_audio_never_enters_a_later_request(tmp_path, monkeypatch, module):
+@pytest.mark.parametrize("during_encode", [False, True])
+def test_replacement_audio_never_enters_a_later_request(tmp_path, monkeypatch, module, during_encode):
     source, other = tmp_path / "meeting.wav", tmp_path / "replacement.wav"
     for path, sample in [(source, b"A"), (other, b"B")]:
         with wave.open(str(path), "wb") as audio:
@@ -51,6 +52,8 @@ def test_replacement_audio_never_enters_a_later_request(tmp_path, monkeypatch, m
 
     def encode(path, start, end):
         chunk = tmp_path / "piece.flac"
+        if start and during_encode:
+            other.replace(source)
         with wave.open(str(path), "rb") as audio:
             audio.setpos(int(start * 8000))
             chunk.write_bytes(audio.readframes(int((end - start) * 8000)))
@@ -60,7 +63,7 @@ def test_replacement_audio_never_enters_a_later_request(tmp_path, monkeypatch, m
 
     def on_send(content):
         sent.append(content)
-        if len(sent) == 1:
+        if len(sent) == 1 and not during_encode:
             other.replace(source)
 
     backend = cloud_backend(monkeypatch, module, encode, on_send)
@@ -71,3 +74,4 @@ def test_replacement_audio_never_enters_a_later_request(tmp_path, monkeypatch, m
     else:
         assert len(segments) == 2
     assert sent and all(chunk == b"A" * 80000 for chunk in sent)
+    assert not (tmp_path / "piece.flac").exists()

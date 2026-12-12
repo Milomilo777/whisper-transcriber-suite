@@ -415,6 +415,34 @@ def offset_segments(
     return out
 
 
+def _source_identity(path: str) -> tuple[int, ...] | None:
+    """Detect replacements and in-place edits across independent encoder opens."""
+    try:
+        info = os.stat(path)
+    except FileNotFoundError:
+        return None  # Let the encoder diagnose an initially absent input.
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+def _encode_checked(
+    encode: Callable[[str, float, float], str], path: str, start: float, end: float,
+    identity: tuple[int, ...] | None,
+) -> str:
+    if _source_identity(path) != identity:
+        raise RuntimeError("The recording changed during transcription.")
+    chunk = encode(path, start, end)
+    try:
+        if _source_identity(path) != identity:
+            raise RuntimeError("The recording changed during transcription.")
+    except Exception:
+        try:
+            os.unlink(chunk)
+        except OSError:
+            pass
+        raise
+    return chunk
+
+
 def plan_chunks(
     duration: float,
     chunk_seconds: float,
@@ -672,6 +700,7 @@ class CloudSttBackend(Backend):
         # ffprobe first; only if that still fails do we fall back to the
         # bounded unknown-length chunk plan (and stop early once we slice past
         # EOF). Mirrors google_cloud_stt._run_standard.
+        identity = _source_identity(audio_path)
         effective_duration = duration
         if effective_duration <= 0 or not math.isfinite(effective_duration):
             try:
@@ -735,8 +764,8 @@ class CloudSttBackend(Backend):
                 break
 
             try:
-                flac_path = _encode_chunk_flac(
-                    audio_path, chunk_start, chunk_end
+                flac_path = _encode_checked(
+                    _encode_chunk_flac, audio_path, chunk_start, chunk_end, identity
                 )
             except Exception as e:  # noqa: BLE001 - classified below
                 # An ffmpeg failure on chunk idx+1 (source file went

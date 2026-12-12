@@ -88,7 +88,7 @@ from .base import (
 # an ffprobe duration probe (probe_flac_slice), plus an up-front ffprobe
 # health check (ffprobe_is_usable) so a dead probe aborts the paid loop
 # instead of letting it fall back to its worst-case chunk plan.
-from .cloud_stt import ffprobe_is_usable, probe_flac_slice
+from .cloud_stt import _encode_checked, _source_identity, ffprobe_is_usable, probe_flac_slice
 
 logger = logging.getLogger(__name__)
 
@@ -1360,6 +1360,7 @@ class GoogleCloudSttBackend(Backend):
         # non-trivial file. Probe with the bundled ffprobe first; only if
         # that still fails do we fall back to the bounded unknown-length
         # chunk plan (and stop early once we slice past EOF).
+        identity = _source_identity(audio_path)
         effective_duration = duration
         if effective_duration <= 0 or not math.isfinite(effective_duration):
             try:
@@ -1432,7 +1433,9 @@ class GoogleCloudSttBackend(Backend):
                 break
 
             try:
-                flac_path = _encode_chunk_flac(audio_path, chunk_start, chunk_end)
+                flac_path = _encode_checked(
+                    _encode_chunk_flac, audio_path, chunk_start, chunk_end, identity
+                )
             except Exception as e:  # noqa: BLE001 - classified below
                 # An ffmpeg failure on chunk idx+1 (source file went
                 # unreadable / corrupt mid-run) must not discard the chunks
