@@ -783,9 +783,14 @@ class LiveSession:
                 try:
                     stamp = os.stat(path, follow_symlinks=False)
                     original = self._recording_identity
-                    self._owned[path] = (
-                        stamp if original is None or os.path.samestat(original, stamp) else None
-                    )
+                    if original is not None and self._recorder is None:
+                        # A failed device probe never handed this reservation
+                        # to a recorder. It may only retire the empty version.
+                        self._owned[path] = original if _same_version(original, stamp) else None
+                    else:
+                        self._owned[path] = (
+                            stamp if original is None or os.path.samestat(original, stamp) else None
+                        )
                 except OSError:
                     self._owned[path] = None
 
@@ -800,6 +805,13 @@ class LiveSession:
         if self.unsaved_text:
             self.retry_journal()
         self._remember_recording()
+        recording = self._owned.get(self.recording_path)
+        try:
+            own_audio = recording is not None and _same_version(
+                recording, os.stat(self.recording_path, follow_symlinks=False)
+            )
+        except OSError:
+            own_audio = False
         with self._artifact_lock:
             for path in list(self._owned):
                 if path not in (self.recording_path, self.journal_path):
@@ -810,18 +822,18 @@ class LiveSession:
             # copy. Nothing is deleted until the caller says they are safe.
             logger.info("Live session %s is kept until its transcript is saved",
                         work)
-            if self.recording_path and os.path.isfile(self.recording_path)                     and self.keep_recording:
+            if own_audio and self.keep_recording:
                 return self.recording_path
             return ""
         if self._lease is not None and (self._capture_failed or self.last_error):
             # A disk or device failure can leave the only copy of speech in
             # a short or incompletely patched WAV, even without any text.
             self._lease.release()
-            return self.recording_path if os.path.isfile(self.recording_path) else ""
+            return self.recording_path if own_audio else ""
         self._remove_own(self.journal_path)
         kept = ""
         incomplete = self.incomplete_reason
-        if self.recording_path and os.path.isfile(self.recording_path):
+        if own_audio:
             if self.keep_recording:
                 kept = self.recording_path
             elif incomplete:
@@ -1205,6 +1217,8 @@ class LiveSession:
             or (current is not None and (previous is None or not _same_version(previous, current)))
         )
         if rebuild:
+            # If opening the new file fails, retry the entire history.
+            self._pending_lines[:] = self._journal_lines
             # An editor replaced the journal or a failed append left a
             # partial line. Preserve those bytes and restart on a fresh file.
             with tempfile.NamedTemporaryFile(

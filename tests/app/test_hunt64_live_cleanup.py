@@ -9,6 +9,34 @@ from app.widgets import live_tab
 from core import live
 
 
+def test_failed_probe_does_not_adopt_an_in_place_write(tmp_path, monkeypatch):
+    session = live.LiveSession(lambda path: "", str(tmp_path))
+    target = tmp_path / "live-session.wav"
+
+    def fail_probe(rec):
+        target.write_bytes(b"independent content")
+        raise RuntimeError("probe failed")
+
+    monkeypatch.setattr(live._rec.Recorder, "start", fail_probe)
+    with pytest.raises(RuntimeError, match="probe failed"):
+        session.start()
+    assert session.wait_drained(timeout=2)
+    assert not session.finish_recording()
+    assert target.read_bytes() == b"independent content"
+
+
+def test_save_cannot_replace_the_recording_during_capture(tmp_path, monkeypatch):
+    target = tmp_path / "live-session.wav"
+    target.write_bytes(b"audio")
+    session = live.LiveSession(lambda path: "", str(tmp_path))
+    session.recording_path = str(target)
+    app = SimpleNamespace(live_session=session, live_lines=["first"], log=Mock())
+    monkeypatch.setattr(live_tab.filedialog, "asksaveasfilename", lambda **kw: str(target))
+    monkeypatch.setattr(live_tab, "show_error", Mock())
+    assert not live_tab._save(app)
+    assert target.read_bytes() == b"audio"
+
+
 @pytest.mark.parametrize("following", [True, False])
 @pytest.mark.parametrize("removed", [True, False])
 def test_clear_recovers_every_line_after_journal_change(tmp_path, following, removed):

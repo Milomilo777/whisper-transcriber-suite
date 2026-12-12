@@ -1071,6 +1071,7 @@ def _start_session(app: Any, mode: str) -> None:
     viz = getattr(app, "live_visualizer", None)
     _report_leftover_sessions(app)
     startup = app._live_startup = _LiveStartup()
+    startup.recording_path = os.path.join(work_dir, "live-session.wav")
 
     def check_startup() -> None:
         # A full main-thread queue can drop the notification. Keep the
@@ -1203,6 +1204,7 @@ class _LiveStartup:
     """Own the live worker and capture until the window can take over."""
 
     lock: threading.Lock = field(default_factory=threading.Lock)
+    recording_path: str = ""
     transcriber: Any = None
     session: Any = None
     completion: Callable[[], None] | None = None
@@ -2007,7 +2009,13 @@ def _save(app: Any) -> bool:
     try:
         # The dialog can run a nested event loop. A session may have
         # finished, started or produced another sentence while it was open.
-        sessions = [active, getattr(app, "live_session", None)]
+        sessions = [active, getattr(app, "live_session", None), getattr(app, "_live_startup", None)]
+        for session in sessions:
+            recording = getattr(session, "recording_path", "")
+            if isinstance(recording, str) and recording and (
+                os.path.normcase(os.path.realpath(path)) == os.path.normcase(os.path.realpath(recording))
+            ):
+                raise OSError("Choose a different filename. This file contains the live recording.")
         sessions.extend(s for s, _ in getattr(app, "_live_held", []) or []
                         if getattr(s, "unreported_text_events", 0)
                         or getattr(s, "cleared_unsaved_text", False))
