@@ -1157,8 +1157,8 @@ def _translate_segments(
     Returns a list the same length as ``segments``. An empty source
     segment or a translation failure yields ``""`` at that index
     rather than raising, so one bad segment doesn't discard an
-    otherwise-good pass (a remote provider refused by Work offline
-    raises at once instead); ``progress_cb(done, total)`` (if given) is
+    otherwise-good pass. Work offline raises only if nothing has been
+    translated yet. ``progress_cb(done, total)`` (if given) is
     called after every segment, and ``cancel_event`` (if set)
     short-circuits the remaining segments to ``""``. When ``failed`` is a
     list, the index of every segment that had text but got no translation
@@ -1167,7 +1167,7 @@ def _translate_segments(
     """
     out: list[str] = []
     total = len(segments)
-    limit_hit = False
+    stopped = False
     for i, seg in enumerate(segments):
         if cancel_event is not None and cancel_event.is_set():
             out.append("")
@@ -1175,18 +1175,19 @@ def _translate_segments(
             text = (seg.get("text") or "").strip()
             if not text:
                 out.append("")
-            elif limit_hit:
-                out.append("")  # the provider's limit is spent: no more calls this pass
+            elif stopped:
+                out.append("")  # No more calls this pass.
                 if failed is not None:
                     failed.append(i)
             else:
                 try:
                     out.append(runner.translate(text, target_language=target_language))
                 except Exception as e:  # noqa: BLE001
-                    if isinstance(e.__cause__, offline.OfflineModeError):
-                        raise  # Work offline: every segment would fail the same way
-                    if isinstance(e, RemoteLLMRateLimitError):
-                        limit_hit = True
+                    refused = isinstance(e.__cause__, offline.OfflineModeError)
+                    if refused and not any(out):
+                        raise
+                    if refused or isinstance(e, RemoteLLMRateLimitError):
+                        stopped = True
                         logger.warning(
                             "translate_segments: stopping at segment %d: %s", i, e)
                     else:

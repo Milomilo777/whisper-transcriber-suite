@@ -158,6 +158,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Remember the language used for captions-only downloads. It can also be changed when only automatic transcription is enabled.
 - Keep the selected transcript formats when a captions-only download waits in the queue or is retried.
 - Clear the previous link's subtitle status and ignore late updates from other downloads, even after the current download finishes.
+- Keep completed bilingual cues when Work offline interrupts translation.
 - Keep a shareable page from showing chapter titles from another recording with the same name.
 - Keep chapter and transcript files restored or edited while an export is running.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.

@@ -9,6 +9,22 @@ from core import _threads, config, llm
 from tests.app.test_ai_worker_startup import viewer
 
 
+def test_offline_after_translation_marks_remaining_nonempty_cues(monkeypatch):
+    replies = iter(["First", "unexpected"])
+    runner = llm.RemoteLLMRunner(llm.RemoteLLMConfig("https://example.invalid/v1", "test"))
+    checks = iter([False, True])
+    monkeypatch.setattr(llm.offline, "is_offline", lambda: next(checks))
+    monkeypatch.setattr(runner, "_post_once", lambda *args: json.dumps(
+        {"choices": [{"message": {"content": next(replies)}}]}).encode())
+    failed = []
+    result = llm.translate_segments(
+        runner, [{"text": text} for text in ("One", "Two", "", "Four")], failed=failed,
+    )
+    assert result == ["First", "", "", ""]
+    assert failed == [1, 3]
+    assert next(replies) == "unexpected"
+
+
 def test_going_offline_preserves_completed_bilingual_prefix(tmp_path, monkeypatch):
     state = viewer()
     state.segments.append({"start": 2.0, "end": 3.0, "text": "Second cue"})
