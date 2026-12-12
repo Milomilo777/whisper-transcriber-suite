@@ -21,6 +21,9 @@ def test_short_transcript_fits_in_writable_deep_folder(tmp_path, length):
     media = folder / "a.wav"
     media.touch()
     target = folder / "a.srt"
+    marker = transcriber._output_claim_path(str(target))
+    assert marker.startswith("\\\\?\\")
+    assert marker.endswith(".claim")
     target.write_bytes(b"write check")
     target.unlink()
 

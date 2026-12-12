@@ -148,7 +148,7 @@ def output_claim_path(path: str) -> str:
 
     name = os.path.normcase(os.path.basename(path))
     key = hashlib.blake2b(os.fsencode(name), digest_size=16).hexdigest()
-    return os.path.join(os.path.dirname(path), f".wts-{key}.claim")
+    return windows_io_path(os.path.join(os.path.dirname(path), f".wts-{key}.claim"))
 
 
 def windows_io_path(path: str) -> str:
