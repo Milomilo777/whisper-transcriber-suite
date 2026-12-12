@@ -26,3 +26,4 @@ def test_opener_failure_does_not_remove_other_completed_transfer(tmp_path):
 
     fetch.download(dep, target, opener=lambda *_: FirstResponse(data), retries=1)
     assert target.read_bytes() == data
+    assert list(tmp_path.iterdir()) == [target]

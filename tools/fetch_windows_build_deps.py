@@ -150,7 +150,16 @@ def download(dep: dict[str, Any], dest: Path, *, opener: Opener = _default_opene
     or a body larger than the pin fails at once.
     """
     dest.parent.mkdir(parents=True, exist_ok=True)
-    part = dest.with_name(dest.name + ".part")
+    # Keep retries private even for direct downloads into a shared output
+    # directory. Same-volume staging keeps publication atomic.
+    with tempfile.TemporaryDirectory(prefix=".fetch-", dir=dest.parent) as work:
+        part = Path(work) / "download.part"
+        _download_verified(dep, part, opener, retries, timeout)
+        os.replace(part, dest)
+
+
+def _download_verified(dep: dict[str, Any], part: Path, opener: Opener,
+                       retries: int, timeout: float) -> None:
     last_error: Exception | None = None
     for attempt in range(1, retries + 1):
         h = hashlib.sha256()
@@ -166,22 +175,16 @@ def download(dep: dict[str, Any], dest: Path, *, opener: Opener = _default_opene
             if size < dep["size"]:
                 raise _Incomplete(f"connection closed after {size} of {dep['size']} bytes")
         except (urllib.error.URLError, http.client.HTTPException, OSError, TimeoutError) as exc:
-            part.unlink(missing_ok=True)
             last_error = exc
             print(f"[fetch] {dep['name']}: attempt {attempt}/{retries} failed: {exc}", flush=True)
             if attempt < retries:
                 time.sleep(2 * attempt)
             continue
-        except BaseException:
-            part.unlink(missing_ok=True)
-            raise
         if size != dep["size"] or h.hexdigest() != dep["sha256"]:
-            part.unlink(missing_ok=True)
             raise FetchError(
                 f"{dep['name']}: got {size} bytes sha256 {h.hexdigest()}, "
                 f"pinned {dep['size']} bytes sha256 {dep['sha256']}"
             )
-        os.replace(part, dest)
         return
     raise FetchError(f"{dep['name']}: download failed after {retries} attempts: {last_error}")
 
