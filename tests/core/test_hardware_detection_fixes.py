@@ -119,15 +119,15 @@ def test_a_forced_cpu_gets_the_cpu_time_estimate():
 
 
 def test_cpu_forced_by_config_or_by_the_saved_hardware_choice(monkeypatch):
-    monkeypatch.setattr(hw, "device_choice_from_hardware_file", lambda: None)
+    monkeypatch.setattr(hw, "_saved_device_choice", lambda: None)
     assert hw.cpu_forced({"device": "cpu"})
     assert not hw.cpu_forced({"device": "auto"})
     assert not hw.cpu_forced({"device": "cuda"})
     assert not hw.cpu_forced({})
-    monkeypatch.setattr(hw, "device_choice_from_hardware_file", lambda: ("cpu", "int8"))
+    monkeypatch.setattr(hw, "_saved_device_choice", lambda: ("cpu", "int8"))
     assert hw.cpu_forced({"device": "auto"})
     assert not hw.cpu_forced({"device": "cuda"})  # an explicit setting wins over the file
-    monkeypatch.setattr(hw, "device_choice_from_hardware_file", lambda: ("cuda", "float16"))
+    monkeypatch.setattr(hw, "_saved_device_choice", lambda: ("cuda", "float16"))
     assert not hw.cpu_forced({"device": "auto"})
 
 
@@ -135,7 +135,7 @@ def test_a_saved_hardware_file_cannot_crash_the_cpu_check(monkeypatch):
     def boom() -> None:
         raise OSError("disk gone")
 
-    monkeypatch.setattr(hw, "device_choice_from_hardware_file", boom)
+    monkeypatch.setattr(hw, "_saved_device_choice", boom)
     assert hw.cpu_forced({"device": "auto"}) is False
 
 
