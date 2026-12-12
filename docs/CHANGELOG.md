@@ -83,6 +83,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep large preset collections readable on Windows and reopen files that exceeded the size limit only because of Windows line endings.
 - Keep transcribing the remaining audio when a damaged checkpoint contains the text "false" in its completion flag.
 - Keep Work offline on and statistics and update checks off after settings damage until the user changes them, even when another window saves unrelated settings.
+- Open the correct recording when two transcript names differ by a letter such as German sharp s and double s.
 - Find and replace decomposed Japanese and Korean words without changing a different voiced syllable.
 - Keep short spoken corrections to signed numbers and decimals in the finished transcript.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.

@@ -225,6 +225,7 @@ def _find_media_next_to(json_path: str) -> str | None:
     ``talk.mp4``. Extensions match case-insensitively (``clip.MP4``).
     Callers that know the real source pass it to the viewer instead.
     """
+    from core.paths import is_other_form, same_file
     from core.translate_task import TRANSLATED_SUFFIX
 
     folder = os.path.dirname(json_path) or "."
@@ -236,14 +237,33 @@ def _find_media_next_to(json_path: str) -> str | None:
     if stripped and stripped != stem:
         stems.append(stripped)
     try:
-        names = {n.casefold(): n for n in os.listdir(folder)}
+        names = os.listdir(folder)
     except OSError:
         return None
     for candidate_stem in stems:
-        for ext in _MEDIA_EXTENSIONS:
-            real = names.get((candidate_stem + ext).casefold())
-            if real is not None and os.path.isfile(os.path.join(folder, real)):
-                return os.path.join(folder, real)
+        # Compare stems literally. Unicode case folding can merge two
+        # different recordings even on a case-insensitive file system.
+        matches: dict[str, list[str]] = {}
+        aliases: dict[str, list[str]] = {}
+        for name in names:
+            base, suffix = os.path.splitext(name)
+            ext = suffix.lower()
+            if ext not in _MEDIA_EXTENSIONS:
+                continue
+            path = os.path.join(folder, name)
+            if base == candidate_stem:
+                if os.path.isfile(path):
+                    matches.setdefault(ext, []).append(path)
+            elif (base.lower() == candidate_stem.lower()
+                  or is_other_form(base.lower(), candidate_stem.lower())):
+                # Let the volume confirm this spelling names the listed file.
+                probe = os.path.join(folder, candidate_stem + suffix)
+                if os.path.isfile(probe) and same_file(path, probe):
+                    aliases.setdefault(ext, []).append(path)
+        for group in (matches, aliases):
+            for ext in _MEDIA_EXTENSIONS:
+                if paths := group.get(ext):
+                    return paths[0] if len(paths) == 1 else None
     return None
 
 
