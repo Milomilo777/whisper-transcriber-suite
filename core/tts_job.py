@@ -506,8 +506,10 @@ class Job:
             if _wav_complete(self.piece_path(index), rec.frames, rec.sha256):
                 self.done[index] = rec
 
-    def _save(self) -> None:
+    def _save(self, done: dict[int, PieceDone] | None = None) -> None:
         self.parts_dir.mkdir(parents=True, exist_ok=True)
+        if done is None:
+            done = self.done
         revision = uuid.uuid4().hex
         _write_json_atomic(self.progress_path, {
             "revision": revision,
@@ -517,7 +519,7 @@ class Job:
             "pieces": self._piece_hashes(),
             "done": {str(i): {"frames": d.frames, "audio_seconds": d.audio_seconds,
                               "compute_seconds": d.compute_seconds, "sha256": d.sha256}
-                     for i, d in sorted(self.done.items())},
+                     for i, d in sorted(done.items())},
             "updated_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         })
         self._revision = revision
@@ -534,8 +536,9 @@ class Job:
         _fsync_file(path)
         rec = PieceDone(frames, frames / float(rate), max(0.0, float(compute_seconds)),
                         synthetic_audio.sha256_file(path))
+        # Cancellation and error notices count only recoverable pieces.
+        self._save({**self.done, index: rec})
         self.done[index] = rec
-        self._save()
         return rec
 
     def pending(self) -> "list[int]":

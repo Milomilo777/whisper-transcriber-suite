@@ -26,4 +26,6 @@ def test_kept_count_after_progress_save_runs_out_of_space(tmp_path, monkeypatch)
     promised = tab._kept(SimpleNamespace(job=job))
     recovered = _open(tmp_path)
     assert 0 in recovered.done
+    assert job.done == recovered.done
+    assert job.piece_path(1).is_file()
     assert promised == (len(recovered.done), len(recovered.spoken()))
