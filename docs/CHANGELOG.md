@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- The language picker can load a temporarily locked translation file when reopened.
 - Automatic language selection respects an explicit Simplified Chinese preference in regions that default to Traditional Chinese.
 - Search and Reindex now finish even when the main window is busy processing other updates.
 - Search keeps indexing errors visible and clears results from the old index.

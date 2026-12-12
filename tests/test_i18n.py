@@ -222,6 +222,21 @@ def test_broken_catalog_gives_english_and_one_warning(locales: Path, content: by
     assert len([r for r in caplog.records if "not usable" in r.getMessage()]) == 1
 
 
+def test_catalog_recovers_from_temporary_read_failure(locales: Path, monkeypatch) -> None:
+    path = write_catalog(locales, "de", {"Save": "Save"})
+    original = Path.read_bytes
+
+    def locked(file):
+        if file == path:
+            raise PermissionError("busy")
+        return original(file)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "read_bytes", locked)
+        assert i18n.catalog_status("de") is None
+    assert i18n.catalog_status("de") == "reviewed"
+
+
 def test_deeply_nested_catalog_gives_english(locales: Path) -> None:
     (locales / "de.json").write_bytes(b"[" * 100000 + b"]" * 100000)
     assert i18n.set_language("de") == "en"
