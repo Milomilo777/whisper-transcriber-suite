@@ -1100,6 +1100,10 @@ def _prepare_live_model(app: Any, language: str | None) -> str | None:
     except Exception:  # noqa: BLE001
         device = "cpu"
     slug = _lm.resolve_live_slug(app.app_config, language, device)
+    # Automatic may have probed a different device during the dialog.
+    # Recheck the resolved choice and honor an explicit Keep for this pair.
+    if _english_only_slug(app, language, device) is not None:
+        raise RuntimeError("Live model settings changed. Check the model and press Start again.")
     if not slug:
         return None
     model_cfg = _lm.live_model_config(app.app_config, slug)

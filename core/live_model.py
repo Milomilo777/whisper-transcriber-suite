@@ -38,11 +38,12 @@ def main_model_identity(config: dict[str, Any]) -> str:
     """Only the main model selection checked in this window crosses to the worker."""
     from .model_manager import DEFAULT_MODEL_SLUG
 
-    return json.dumps([
-        str(config.get("transcribe_backend") or "faster_whisper").strip().lower(),
-        str(config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip(),
-        os.path.normcase(str(config.get("model_path") or "")),
-    ])
+    engine = str(config.get("transcribe_backend") or "faster_whisper").strip().lower()
+    if engine == "nvidia_asr":
+        return json.dumps([engine, str(config.get("nvidia_asr_model_id") or "").strip()])
+    slug = str(config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
+    folder = config.get("hub_folder" if engine == "mlx_whisper" else "model_path")
+    return json.dumps([engine, slug, os.path.normcase(str(folder or ""))])
 
 
 def require_local_engine(name: str) -> None:

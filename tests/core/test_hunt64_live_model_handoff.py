@@ -72,3 +72,26 @@ def test_french_start_cannot_silently_load_english_only(tmp_path, monkeypatch, c
     live_model.prepare_worker_model(disk)
     assert transcriber.load_existing_model()
     assert load.call_args.args[0] == tiny["model_path"]
+
+
+@pytest.mark.parametrize(("engine", "key"), [
+    ("nvidia_asr", "nvidia_asr_model_id"), ("mlx_whisper", "hub_folder"),
+])
+def test_live_detects_alternate_model_change(monkeypatch, engine, key):
+    config = {"transcribe_backend": engine, key: "first"}
+    monkeypatch.delenv(live_model.LIVE_MODEL_ENV, raising=False)
+    monkeypatch.setenv(live_model.LIVE_MAIN_ENV, live_model.main_model_identity(config))
+    assert live_model.prepare_worker_model(config) is None
+    config[key] = "second"
+    with pytest.raises(RuntimeError, match="Live model"):
+        live_model.prepare_worker_model(config)
+
+
+def test_live_device_change_cannot_bypass_language_check(monkeypatch):
+    app = SimpleNamespace(app_config={"live_model": "auto", "whisper_model": "tiny.en"})
+    assert live_tab._english_only_slug(app, "fr", "cpu") is None
+    monkeypatch.setattr(hardware, "detect_device_for", lambda config: ("cuda", "float16"))
+    with pytest.raises(RuntimeError, match="Live model"):
+        live_tab._prepare_live_model(app, "fr")
+    app._live_en_only_kept = {("tiny.en", "fr")}
+    assert live_tab._prepare_live_model(app, "fr") is None
