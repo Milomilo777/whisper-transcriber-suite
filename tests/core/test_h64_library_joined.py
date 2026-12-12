@@ -1,0 +1,33 @@
+"""Keep a chapter that still has an exact start time after a cue join."""
+from types import MethodType, SimpleNamespace
+
+from app.dialogs import share_page
+from app.dialogs.transcript_viewer import TranscriptViewer
+
+
+def test_joining_earlier_cues_keeps_the_final_chapter_in_html(tmp_path, monkeypatch):
+    page = tmp_path / "meeting.html"
+    monkeypatch.setattr(share_page, "ask_options", lambda *a, **kw: (share_page.ACTION_SAVE, False))
+    monkeypatch.setattr(share_page.filedialog, "asksaveasfilename", lambda **kw: str(page))
+    viewer = SimpleNamespace(
+        json_path=str(tmp_path / "meeting.json"), media_path=None, language="en",
+        _dirty=False, _find_dialog=None, _populate_listbox=lambda: None,
+        segments=[
+            {"start": 0, "end": 30, "text": "First point."},
+            {"start": 30, "end": 60, "text": "Second point."},
+            {"start": 65, "end": 70, "text": "Who is in favour?"},
+        ],
+        chapters=[
+            {"start": 0, "end": 60, "segment_start": 0, "segment_end": 1, "title": "Opening"},
+            {"start": 65, "end": 70, "segment_start": 2, "segment_end": 2, "title": "Closing vote"},
+        ],
+    )
+    viewer._apply_edit = MethodType(TranscriptViewer._apply_edit, viewer)
+    viewer._show_edit_revision = MethodType(TranscriptViewer._show_edit_revision, viewer)
+    TranscriptViewer._join_next(viewer, 0)
+    assert [s["start"] for s in viewer.segments] == [0, 65]
+
+    TranscriptViewer._save_shareable_page(viewer)
+
+    html = page.read_text(encoding="utf-8")
+    assert "Opening" in html and "Closing vote" in html

@@ -1,0 +1,31 @@
+"""A track change should be visible to the player or to the reader."""
+from types import SimpleNamespace
+
+from app.app import App
+from app.dialogs import share_page
+from core.writers import json_writer
+
+
+def test_share_page_distinguishes_two_selected_tracks_on_the_same_timeline(tmp_path, monkeypatch):
+    media = tmp_path / "film.mp4"
+    media.write_bytes(b"stand-in for the linked container")
+    transcript = tmp_path / "film.json"
+    destination = tmp_path / "film.html"
+    monkeypatch.setattr(share_page, "ask_options", lambda *a, **kw: (share_page.ACTION_SAVE, False))
+    monkeypatch.setattr(share_page.filedialog, "asksaveasfilename", lambda **kw: str(destination))
+
+    def export(track):
+        cue = {"start": 1, "end": 2, "text": "Welcome", "audio_track": track}
+        transcript.write_text(json_writer.write([cue]), encoding="utf-8")
+        App._save_shareable_page_for(SimpleNamespace(), str(media), str(transcript))
+        page = destination.read_text(encoding="utf-8")
+        destination.unlink()
+        return page
+
+    first = export(0)
+    second = export(1)
+    # Hold destination, transcript and template constant. A generic script
+    # mentioning tracks cannot distinguish these two playback requests.
+    assert first == export(0)
+    assert second == export(1)
+    assert first != second or "<audio " not in second
