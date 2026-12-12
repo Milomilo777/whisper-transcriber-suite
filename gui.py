@@ -52,7 +52,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     import time
     from core.config import ConfigSaveError, load_config, save_config
     from core.task import NO_SPEECH_NOTE, TranscriptionTask, task_run_options
-    from core import transcriber as _trans
+    from core import task_settings, transcriber as _trans
     from core.hub import model_weights_present
     from core.keep_awake import keep_awake
 
@@ -144,6 +144,8 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
         return 3
 
     task = TranscriptionTask(src)
+    task.output_formats = list(formats)
+    task.task_settings = task_settings.history_snapshot(cfg)
     task.audio_track = getattr(args, "audio_track", None)
     if args.language:
         task.language = args.language
@@ -159,7 +161,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
             src,
             model=(cfg.get("model") or {}).get("name", ""),
             language=args.language or "",
-            **({"run_options": task_run_options(task)} if task.audio_track is not None else {}),
+            run_options=task_run_options(task, dispatched=True),
         )
     except Exception as e:  # noqa: BLE001
         print(f"[cli] history.db unavailable: {e}", flush=True)
@@ -200,13 +202,19 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     # Settle both success and failure before writing to a possibly closed pipe.
     if history_db is not None and history_id is not None:
         try:
-            options = task_run_options(task)
+            options = task_run_options(task, dispatched=True)
+            if status == "error" and not task.resume_checkpoint_id:
+                # The immediate receipt read can fail even when the checkpoint
+                # is complete. Only recover a write made by this invocation.
+                from core import _checkpoint
+                saved = _checkpoint.load_owned_checkpoint(src, task.run_id)
+                if saved is not None:
+                    task.resume_checkpoint_id = _checkpoint.resume_checkpoint_id(saved.get("resume_id"))
             if status == "error" and task.resume_checkpoint_id:
-                from core import task_settings
                 options.update(
                     resume_checkpoint_id=task.resume_checkpoint_id,
                     resume_language=task.language or "",
-                    resume_settings=task_settings.history_snapshot(cfg),
+                    resume_settings=task.task_settings,
                 )
             silent = status == "finished" and task.no_speech
             history_db.finish_transcription(
