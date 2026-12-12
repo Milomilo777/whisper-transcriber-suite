@@ -2395,7 +2395,11 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 f"{self._srv.max_upload_bytes // (1024 * 1024)} MB cap",
             )
 
-        fd, tmp_path = tempfile.mkstemp(prefix="upload-", suffix=".part")
+        try:
+            fd, tmp_path = tempfile.mkstemp(prefix="upload-", suffix=".part")
+        except OSError as e:
+            logger.warning("server: could not create upload file: %s", e)
+            raise _UploadError(HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED) from e
         written = 0
         too_slow = False
         sanity_end = time.monotonic() + min(
@@ -2803,7 +2807,9 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         try:
             upload = self._receive_upload(boundary)
         except _UploadError as e:
-            self._send_openai_error_close(e.status, e.message)
+            self._send_openai_error_close(
+                e.status, e.message,
+                err_type="server_error" if e.status >= 500 else "invalid_request_error")
             return
         try:
             if not self._srv.take_sync_wait():

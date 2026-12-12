@@ -25,6 +25,6 @@ def test_spool_creation_failure_replies_to_upload(tmp_path, monkeypatch, route):
             headers={"Content-Type": "multipart/form-data; boundary=spool"},
         )
         assert server.manager.list() == []
-    assert 400 <= status < 600
+    assert status == 500
     error = json.loads(body)["error"]
     assert (error["message"] if route.startswith("/v1/") else error)
