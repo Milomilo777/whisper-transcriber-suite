@@ -20,6 +20,7 @@ import sys
 import tempfile
 import threading
 import time
+import unicodedata
 from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Any, Iterable
@@ -817,6 +818,47 @@ class HistoryDB:
                 "SELECT * FROM transcriptions ORDER BY id DESC LIMIT ?", (limit,)
             )
             return [_row_to_dict(r, ("output_paths", "run_options")) for r in cur.fetchall()]
+
+    def can_infer_outputs(self, row_id: int, paths: list[str], previous: tuple[str, ...]) -> bool:
+        """Reject ambiguous crash recovery when another job could own the files.
+
+        Each queue serializes by source, but another window can write the same
+        names. Check after finding the files, including jobs still publishing
+        and jobs that started first but finished during this attempt.
+        """
+        with self._write_lock:
+            current = self._conn.execute(
+                "SELECT file_path, started_at FROM transcriptions WHERE id=?", (row_id,),
+            ).fetchone()
+            if not current:
+                return False
+            # Even an old export can reappear with a fresh timestamp after a
+            # move. Only probe matching names, outside the database lock.
+            def filename(p: str) -> str:
+                return unicodedata.normalize("NFC", os.path.basename(p)).lower()
+
+            candidates = {filename(p) for p in paths}
+            matching = []
+            overlapping = []
+            for row in self._conn.execute(
+                "SELECT id, file_path, output_paths, finished_at, status FROM transcriptions WHERE id<>?",
+                (row_id,),
+            ):
+                outputs = _row_to_dict(row, ("output_paths",))["output_paths"]
+                claimed = [p for p in outputs if isinstance(p, str)] if isinstance(outputs, list) else []
+                matching.extend(p for p in claimed if filename(p) in candidates)
+                if (row["id"] > row_id or row["status"] == "running"
+                        or (row["finished_at"] or 0) >= current["started_at"]):
+                    # History timestamps have second precision. An immediate
+                    # rerun can prove its predecessor's outputs were present.
+                    if (row["id"] < row_id and row["status"] == "finished"
+                            and row["finished_at"] == current["started_at"]
+                            and claimed and all(p in previous for p in claimed)):
+                        continue
+                    overlapping.append(row["file_path"])
+        if any(same_file(current["file_path"], other) for other in overlapping):
+            return False
+        return not any(same_file(path, other) for other in matching for path in paths)
 
     def audio_track_for_transcript(self, media_path: str, transcript_path: str) -> int | None:
         """Look up the track for this output, including JSON with no cues."""

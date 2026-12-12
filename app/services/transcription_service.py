@@ -1765,6 +1765,10 @@ class TranscriptionService:
                 except OSError:
                     return False  # a missing file: the set is not complete
             if derived:
+                history = getattr(self.app, "history", None)
+                row_id = getattr(task, "history_id", 0)
+                if history is not None and row_id and not history.can_infer_outputs(row_id, paths, previous or ()):
+                    return False
                 # finish_task's own fallback derives names from the CONFIG formats only; hand it
                 # the files this task really wrote so history records all of them.
                 task.output_paths = paths
