@@ -42,10 +42,12 @@ class WhisperTranscriberSuite < Formula
     libexec.install Dir["*"]
     (bin/"whisper-transcriber-suite").write <<~SH
       #!/bin/bash
+      export PATH="#{libexec}/venv/bin:$PATH"
       exec "#{libexec}/venv/bin/python" "#{libexec}/gui.py" "$@"
     SH
     (bin/"whisper-transcribe").write <<~SH
       #!/bin/bash
+      export PATH="#{libexec}/venv/bin:$PATH"
       exec "#{libexec}/venv/bin/python" "#{libexec}/gui.py" transcribe "$@"
     SH
   end

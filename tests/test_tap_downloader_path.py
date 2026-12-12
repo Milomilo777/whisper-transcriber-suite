@@ -11,12 +11,13 @@ from core import paths
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Bash launcher")
-def test_tap_gui_can_find_its_own_yt_dlp(tmp_path, monkeypatch):
+@pytest.mark.parametrize("command", ["whisper-transcriber-suite", "whisper-transcribe"])
+def test_tap_gui_can_find_its_own_yt_dlp(tmp_path, monkeypatch, command):
     root = Path(__file__).resolve().parents[1]
     formula = (root / "platform/macos/homebrew/whisper-transcriber-suite.rb").read_text(
         encoding="utf-8",
     )
-    marker = '(bin/"whisper-transcriber-suite").write <<~SH\n'
+    marker = f'(bin/"{command}").write <<~SH\n'
     launcher = dedent(formula.split(marker, 1)[1].split("\n    SH", 1)[0])
     libexec = tmp_path / "tap prefix/libexec"
     venv = libexec / "venv/bin"
