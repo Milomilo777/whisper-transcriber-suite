@@ -6,6 +6,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Browsing many video searches releases old thumbnails and keeps repeated images visible.
 - New searches skip queued thumbnail downloads for earlier results.
 - Load more keeps the current video search and leaves draft text unsent.
 - A temporary read error after a successful recovery save no longer prevents later progress from being saved.

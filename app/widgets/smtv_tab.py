@@ -614,6 +614,7 @@ class _TabState:
                 except Exception:  # noqa: BLE001
                     pass
         self._cards = []
+        self._images.clear()
         self._remove_more_button()
 
     def set_wrap(self, canvas_width: int) -> None:
@@ -701,10 +702,13 @@ class _TabState:
         try:
             from PIL import ImageTk
 
-            photo = ImageTk.PhotoImage(img)
-            self._images[url] = photo
-            if label.winfo_exists():
-                label.configure(image=photo)
+            if not label.winfo_exists():
+                return
+            photo = self._images.get(url)
+            if photo is None:
+                photo = ImageTk.PhotoImage(img, master=label)
+                self._images[url] = photo
+            label.configure(image=photo)
         except Exception:  # noqa: BLE001
             logger.debug("Could not show thumbnail", exc_info=True)
 

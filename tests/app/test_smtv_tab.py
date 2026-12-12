@@ -116,6 +116,22 @@ def test_skips_queued_thumbnails_after_new_search(built, monkeypatch):
     assert fetched == ["new"]
 
 
+def test_search_releases_old_thumbnails(built):
+    from PIL import Image
+
+    built.pump()
+    st = built.smtv_state
+    first, second = (card["thumb"] for card in st._cards)
+    image = Image.new("RGB", (8, 8))
+    st._show_thumb("same", image, first)
+    st._show_thumb("same", image, second)
+    assert str(first.cget("image")) == str(second.cget("image")) == str(st._images["same"])
+    st.new_search()
+    built.pump()
+    st._show_thumb("late", image, first)
+    assert not st._images
+
+
 def test_program_shortcut_and_language_drive_the_query(built):
     built.pump()
     st = built.smtv_state
