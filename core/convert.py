@@ -923,6 +923,7 @@ def _prefix_suffix_overlap(prev: list[str], cur: list[str]) -> int:
 def convert_file(
     in_path: str, out_format: str, out_path: str | None = None,
     *, segments: list[dict] | None = None, overwrite: bool | None = None,
+    ownership: dict[str, os.stat_result] | None = None,
 ) -> str:
     """Convert *in_path* to *out_format*, writing beside the input by default.
 
@@ -994,6 +995,8 @@ def convert_file(
         # Preserve the writers' UTF-8 bytes and LF line endings on every OS.
         payload = body.encode("utf-8")
     if overwrite is False or (overwrite is None and automatic):
+        if ownership is not None:
+            return _publish_new_output(target, payload, ownership=ownership)
         return _publish_new_output(target, payload)
     _replace_atomically(target, payload)
     return target
@@ -1143,8 +1146,10 @@ def _install_new_output(
     return _IS_WINDOWS
 
 
-def _publish_new_output(path: str, payload: bytes) -> str:
-    return _publish_staged_output(_stage_output(path, payload), path)
+def _publish_new_output(
+    path: str, payload: bytes, *, ownership: dict[str, os.stat_result] | None = None,
+) -> str:
+    return _publish_staged_output(_stage_output(path, payload), path, ownership=ownership)
 
 
 def _publish_staged_output(

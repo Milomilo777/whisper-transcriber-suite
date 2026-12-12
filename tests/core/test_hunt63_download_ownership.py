@@ -60,3 +60,33 @@ def test_dotted_playlist_captions_move_once(tmp_path):
     plan = [PlannedItem(str(p), str(p)) for p in (tmp_path / "Talk.mp4", tmp_path / "Talk.Part2.mp4")]
     downloads.DownloadService._renumber_subtitles(task, plan, 0, 1)
     assert (tmp_path / "Talk.Part2 (1).en.vtt").read_bytes() == b"captions"
+
+
+def test_text_replaced_while_other_companions_render_stays_in_place(tmp_path, monkeypatch):
+    from core.download_guard import PlannedItem
+    from core.integrations import otranscribe
+
+    path = tmp_path / "Talk.en.vtt"
+    path.write_text("WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nSpeech\n", encoding="utf-8")
+    text = path.with_suffix(".txt")
+    render = otranscribe.whisper_json_to_otr
+
+    def restore(*args, **kwargs):
+        assert text.is_file()
+        replacement = tmp_path / "corrected.txt"
+        replacement.write_bytes(b"restored corrections")
+        replacement.replace(text)
+        return render(*args, **kwargs)
+
+    service = downloads.DownloadService(SimpleNamespace(download_events=Queue()))
+    task = VideoDownloadTask("url", str(tmp_path), "Video", {}, subtitle_lang="en")
+    task.subtitle_files[str(path)] = path.stat()
+    monkeypatch.setattr(service, "_reserve_name", lambda *_: None)
+    monkeypatch.setattr(service, "_fetch_subtitles", lambda *_: ([str(path)], False, 0))
+    monkeypatch.setattr(otranscribe, "whisper_json_to_otr", restore)
+    service._subtitle_phase(task)
+    media = str(tmp_path / "Talk.mp4")
+    service._renumber_subtitles(task, [PlannedItem(media, media)], 0, 1)
+    assert text.read_bytes() == b"restored corrections"
+    assert not (tmp_path / "Talk (1).en.txt").exists()
+    assert (tmp_path / "Talk (1).en.otr").is_file()

@@ -625,6 +625,7 @@ def _caption_track(task: "VideoDownloadTask", path: str, requested: str) -> tupl
 
 def write_subtitle_extra_formats(
     sub_path: str, *, language: str = "", work_title: str = "", dedupe: bool = False,
+    ownership: dict[str, os.stat_result] | None = None,
 ) -> list[str]:
     """Convert a downloaded ``.vtt``/``.srt`` subtitle into extra formats.
 
@@ -671,7 +672,7 @@ def write_subtitle_extra_formats(
     # Express Scribe .txt
     try:
         out = _convert.convert_file(
-            sub_path, "express_scribe", segments=segments,
+            sub_path, "express_scribe", segments=segments, ownership=ownership,
         )
         written.append(out)
     except (OSError, _convert.ConvertError) as e:
@@ -704,7 +705,7 @@ def write_subtitle_extra_formats(
             except OSError:
                 pass
         otr_path = f"{base}.otr"
-        written.append(_convert._publish_new_output(otr_path, otr_text.encode("utf-8")))
+        written.append(_convert._publish_new_output(otr_path, otr_text.encode("utf-8"), ownership=ownership))
     except (OSError, ValueError, TypeError, json.JSONDecodeError) as e:
         # TypeError included: a non-serialisable segment field raises it
         # from the json writer, and this function is documented to
@@ -719,7 +720,7 @@ def write_subtitle_extra_formats(
             segments, sub_path, language=language, work_title=work_title,
         )
         docx_path = f"{base}.smtv.docx"
-        written.append(_convert._publish_new_output(docx_path, payload))
+        written.append(_convert._publish_new_output(docx_path, payload, ownership=ownership))
     except (RuntimeError, OSError, _convert.ConvertError) as e:
         logger.info("SMTV docx export for %s skipped: %s", sub_path, e)
 
@@ -3208,6 +3209,9 @@ class DownloadService:
                 try:
                     extras = write_subtitle_extra_formats(
                         sub_file,
+                        # Record the install, before a later render gives
+                        # another writer time to replace the first export.
+                        ownership=getattr(task, "subtitle_files", None),
                         language=language,
                         work_title=os.path.splitext(os.path.basename(sub_file))[0],
                         # Only automatic tracks repeat lines; an uploader's
@@ -3220,10 +3224,6 @@ class DownloadService:
                     )
                     continue
                 for extra in extras:
-                    try:
-                        task.subtitle_files[extra] = os.stat(extra, follow_symlinks=False)
-                    except OSError as error:
-                        logger.debug("Could not track subtitle companion %s: %s", extra, error)
                     app.download_events.put(("log", task, f"Also wrote: {extra}"))
         elif no_subs_warning:
             app.download_events.put(("subtitle_status", task, _("no captions available")))
