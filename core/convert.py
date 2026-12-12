@@ -1043,7 +1043,7 @@ def _copied_output_matches(path: str, owned: os.stat_result, expected: bytes) ->
         return digest.digest() == expected
 
 
-def _copy_new_output(staged: str, target: str) -> None:
+def _copy_new_output(staged: str, target: str) -> os.stat_result:
     """Fallback for a filesystem without hard links: create only a NEW file.
 
     A failed copy may leave its new partial file; it is never unlinked through
@@ -1063,28 +1063,36 @@ def _copy_new_output(staged: str, target: str) -> None:
             owned = os.fstat(output.fileno())
     if not _copied_output_matches(target, owned, digest.digest()):
         raise FileExistsError(target)
+    return owned
 
 
-def _install_new_output(staged: str, target: str) -> bool:
+def _install_new_output(
+    staged: str, target: str, *, ownership: dict[str, os.stat_result] | None = None,
+) -> bool:
     """Install without replacing anything. Return whether staging was moved."""
+    stamp = os.stat(staged, follow_symlinks=False) if ownership is not None else None
     if _IS_WINDOWS:
         # Unlike POSIX rename, Windows rename always refuses an existing target.
         os.rename(staged, target)
-        return True
-    try:
-        os.link(staged, target)
-    except OSError as error:
-        if error.errno not in _LINK_UNAVAILABLE:
-            raise
-        _copy_new_output(staged, target)
-    return False
+    else:
+        try:
+            os.link(staged, target)
+        except OSError as error:
+            if error.errno not in _LINK_UNAVAILABLE:
+                raise
+            stamp = _copy_new_output(staged, target)
+    if ownership is not None and stamp is not None:
+        ownership[target] = stamp
+    return _IS_WINDOWS
 
 
 def _publish_new_output(path: str, payload: bytes) -> str:
     return _publish_staged_output(_stage_output(path, payload), path)
 
 
-def _publish_staged_output(staged: str, path: str) -> str:
+def _publish_staged_output(
+    staged: str, path: str, *, ownership: dict[str, os.stat_result] | None = None,
+) -> str:
     """Publish the complete private file *staged* as *path*, or as the first free ``name (N).ext``.
 
     Nothing that exists is replaced, not even a name created after it was checked. The staging
@@ -1100,7 +1108,10 @@ def _publish_staged_output(staged: str, path: str) -> str:
                 target = f"{root} ({number}){ext}"
                 continue
             try:
-                moved = _install_new_output(staged, target)
+                if ownership is None:
+                    moved = _install_new_output(staged, target)
+                else:
+                    moved = _install_new_output(staged, target, ownership=ownership)
                 return target
             except FileExistsError:
                 collisions += 1

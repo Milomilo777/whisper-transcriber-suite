@@ -48,3 +48,15 @@ def test_intervening_video_is_not_sent_to_transcription(tmp_path, monkeypatch):
 
     assert foreign.read_bytes() == b"another recording"
     assert [path.read_bytes() for path in handed_off] == [b"video:" + task.url.encode()]
+
+
+def test_dotted_playlist_captions_move_once(tmp_path):
+    from core.download_guard import PlannedItem
+
+    task = VideoDownloadTask("url", str(tmp_path), "Video", {})
+    path = tmp_path / "Talk.Part2.en.vtt"
+    path.write_bytes(b"captions")
+    task.subtitle_files[str(path)] = path.stat()
+    plan = [PlannedItem(str(p), str(p)) for p in (tmp_path / "Talk.mp4", tmp_path / "Talk.Part2.mp4")]
+    downloads.DownloadService._renumber_subtitles(task, plan, 0, 1)
+    assert (tmp_path / "Talk.Part2 (1).en.vtt").read_bytes() == b"captions"

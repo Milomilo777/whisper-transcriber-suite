@@ -103,3 +103,28 @@ def test_mixed_track_companions_keep_each_tracks_kind_and_language(monkeypatch, 
     monkeypatch.setattr("app.services.download_service.write_subtitle_extra_formats", extras)
     service._subtitle_phase(task)
     assert seen == [("en-US", False), ("en", True), ("en-GB", False)]
+
+
+def test_cleanup_tracks_identity_of_an_exclusively_copied_caption(tmp_path, monkeypatch):
+    import errno
+    from core import convert
+
+    def no_links(*args):
+        raise OSError(errno.ENOTSUP, "no hard links")
+
+    monkeypatch.setattr(convert, "_IS_WINDOWS", False)
+    monkeypatch.setattr(convert.os, "link", no_links)
+    service = DownloadService(SimpleNamespace())
+    task = VideoDownloadTask("url", str(tmp_path), "Captions", {})
+    monkeypatch.setattr(service, "build_subtitle_command", lambda *a, **kw: ["-o", "Talk.%(ext)s"])
+
+    def collect(task, command, generation):
+        staged = Path(command[1]).with_name("Talk.en.vtt")
+        staged.write_bytes(b"new captions")
+        return [str(staged)], False, 0, ""
+
+    monkeypatch.setattr(service, "_collect_subtitles", collect)
+    paths, *_ = service._run_subtitle_process(task, "en")
+    assert len(paths) == 1 and Path(paths[0]).read_bytes() == b"new captions"
+    service._remove_owned_subtitles(task, paths)
+    assert not list(tmp_path.iterdir())

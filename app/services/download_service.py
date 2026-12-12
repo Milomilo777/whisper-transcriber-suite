@@ -552,6 +552,17 @@ def build_subtitle_command(
 _CONVERTIBLE_SUB_EXTS = (".vtt", ".srt")
 
 
+def _caption_stage_parent(folder: str, *, windows: bool | None = None) -> str:
+    """Keep the public title budget even when the private folder exceeds MAX_PATH."""
+    if windows is None:
+        windows = sys.platform == "win32"
+    if not windows or folder.startswith("\\\\?\\") or _utf16_len(folder) < 160:
+        return folder
+    if folder.startswith("\\\\"):
+        return "\\\\?\\UNC\\" + folder[2:]
+    return "\\\\?\\" + folder
+
+
 def _unchanged_subtitle(path: str, owned: os.stat_result) -> bool:
     now = os.stat(path, follow_symlinks=False)
     return (os.path.samestat(owned, now) and owned.st_size == now.st_size
@@ -2735,8 +2746,8 @@ class DownloadService:
         # disabled. Give each attempt a new directory on the destination volume.
         command = self.build_subtitle_command(task, sub_lang, force_no_cookies=force_no_cookies)
         index = command.index("-o") + 1
-        with tempfile.TemporaryDirectory(dir=os.path.abspath(task.folder), prefix=".subs-",
-                                         ignore_cleanup_errors=True) as stage:
+        parent = _caption_stage_parent(os.path.abspath(task.folder))
+        with tempfile.TemporaryDirectory(dir=parent, prefix=".subs-", ignore_cleanup_errors=True) as stage:
             command[index] = os.path.join(stage, os.path.basename(command[index]))
             files, warning, rc, error = self._collect_subtitles(task, command, run_generation)
             published: list[str] = []
@@ -2749,7 +2760,6 @@ class DownloadService:
                             or os.path.islink(path) or not _is_nonempty_file(path)):
                         continue
                     target = os.path.join(task.folder, os.path.basename(path))
-                    original = os.stat(path, follow_symlinks=False)
                     # Repeating the caption phase on resume need not duplicate
                     # an identical, unchanged track from this same task.
                     previous = task.subtitle_files.get(target)
@@ -2758,8 +2768,7 @@ class DownloadService:
                         if filecmp.cmp(path, target, shallow=False):
                             published.append(target)
                             continue
-                    saved = _publish_staged_output(path, target)
-                    task.subtitle_files[saved] = original
+                    saved = _publish_staged_output(path, target, ownership=task.subtitle_files)
                     published.append(saved)
                     if _stop_requested(task, run_generation):
                         self._remove_owned_subtitles(task, published)
@@ -3354,23 +3363,24 @@ class DownloadService:
         files = getattr(task, "subtitle_files", None)
         if not files:
             return
-        # Match the longest stem first for playlists containing e.g. Talk and Talk.Part2.
+        # Match each original path only once, longest stem first (Talk and Talk.Part2).
+        remaining = dict(files)
         for item in sorted(plan, key=lambda i: len(i.final), reverse=True):
             before = download_guard.numbered(item, old) if old else item
             after = download_guard.numbered(item, new) if new else item
             prefix = os.path.splitext(before.final)[0] + "."
-            for path, snapshot in list(files.items()):
+            for path, snapshot in list(remaining.items()):
                 if not os.path.normcase(path).startswith(os.path.normcase(prefix)):
                     continue
+                del remaining[path]
                 target = os.path.splitext(after.final)[0] + "." + path[len(prefix):]
                 try:
                     if not _unchanged_subtitle(path, snapshot):
                         continue
-                    moved = _install_new_output(path, target)
+                    moved = _install_new_output(path, target, ownership=files)
                     if not moved and _unchanged_subtitle(path, snapshot):
                         os.unlink(path)
                     files.pop(path, None)
-                    files[target] = os.stat(target, follow_symlinks=False)
                 except OSError as error:
                     logger.warning("Could not move subtitle %s to %s: %s", path, target, error)
 

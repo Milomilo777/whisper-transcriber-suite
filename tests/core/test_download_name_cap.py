@@ -205,3 +205,10 @@ def test_the_cap_matches_what_the_installed_yt_dlp_really_writes():
     name = os.path.basename(out.replace("\\", "/"))
     for suffix in SUFFIXES:
         assert _units(os.path.splitext(name)[0] + suffix) <= 255
+
+
+def test_deep_windows_caption_stage_keeps_the_media_title_budget():
+    folder = "D:\\" + "a" * 197
+    assert ds._caption_stage_parent(folder, windows=True) == "\\\\?\\" + folder
+    assert ds._caption_stage_parent(r"\\nas\share" + folder[2:], windows=True).startswith("\\\\?\\UNC\\nas\\share")
+    assert ds._caption_stage_parent(r"D:\media", windows=True) == r"D:\media"
