@@ -16,6 +16,7 @@ import copy
 import hashlib
 import json
 import os
+import stat
 import tempfile
 import zipfile
 
@@ -160,12 +161,19 @@ def _valid_recovery(result: SavedBilingual) -> bool:
 
 def _valid_output(result: SavedBilingual) -> bool:
     """The worker's verified file may have changed before UI delivery."""
-    if result.saved_path is None:
+    from core.convert import _copied_output_matches
+
+    path = result.saved_path
+    if path is None:
         return False
     try:
+        current = os.lstat(path)
+        if not stat.S_ISREG(current.st_mode):
+            return False
         body = result.body.encode("utf-8")
-        with open(result.saved_path, "rb") as stream:
-            return stream.read(len(body) + 1) == body
+        return current.st_size == len(body) and _copied_output_matches(
+            path, current, hashlib.sha256(body).digest(),
+        )
     except OSError:
         return False
 
