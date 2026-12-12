@@ -23,6 +23,11 @@ def test_stalled_mic_after_speech_does_not_trigger_blocked_access_notice(tmp_pat
     live_tab._check_health(app)
     stalled = (session.input_signal_state(), list(notices))
     session._on_frames(b"\x00\x00" * 1024, 16000)
+    live_tab._check_health(app)
+    assert session.input_signal_state() == "ok" and not notices
+    for _ in range(80):
+        now[0] += .064
+        session._on_frames(b"\x00\x00" * 1024, 16000)
     assert session.input_signal_state() == "silent"
     assert stalled == ("no_audio", [])
     live_tab._check_health(app)

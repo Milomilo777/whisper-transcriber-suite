@@ -139,7 +139,7 @@ def test_input_signal_state_reports_no_audio_and_digital_silence(tmp_path):
     s._started_at = 100.0
     assert s.input_signal_state(now=102.0) == "ok", "grace period first"
     assert s.input_signal_state(now=106.0) == "no_audio"
-    s._on_frames(b"\x00\x00" * 1600, 16_000)
+    s._on_frames(b"\x00\x00" * 80_000, 16_000)
     assert s.input_signal_state(now=106.0) == "silent"
     s._on_frames(b"\x05\x00" * 1600, 16_000)
     assert s.input_signal_state(now=time.monotonic()) == "ok"

@@ -522,6 +522,7 @@ class LiveSession:
     _started_at: float = 0.0
     _last_frames_at: float = 0.0
     _last_signal_at: float = 0.0
+    _silent_seconds: float = 0.0
     # Feed and flush both submit chunks while holding the segmenter lock.
     _lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
 
@@ -728,12 +729,12 @@ class LiveSession:
         with self._lock:
             started = self._started_at
             last_frames = self._last_frames_at
-            last_signal = self._last_signal_at
+            silent_seconds = self._silent_seconds
         if now - started < grace_s:
             return "ok"
         if not last_frames or now - last_frames >= grace_s:
             return "no_audio"
-        if now - (last_signal or started) >= grace_s:
+        if silent_seconds >= grace_s:
             return "silent"
         return "ok"
 
@@ -898,6 +899,10 @@ class LiveSession:
         with self._lock:
             if self._capture_done.is_set():
                 return
+            if now - self._last_frames_at >= 1.0 or has_signal:
+                self._silent_seconds = 0.0
+            if not has_signal:
+                self._silent_seconds += len(pcm) / (rate * 2)
             self._last_frames_at = now
             if has_signal:
                 self._last_signal_at = now
