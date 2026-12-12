@@ -123,7 +123,8 @@ def _validate_result(segments: list[dict], info, duration: float, expect: tuple[
         _fail("no word timestamps")
     prev = 0.0
     for w in all_words:
-        if not (w["start"] <= w["end"] and w["start"] + 0.3 >= prev and w["word"].strip()):
+        if not (0.0 <= w["start"] <= w["end"] <= duration
+                and w["start"] + 0.3 >= prev and w["word"].strip()):
             _fail(f"bad word entry {w}")
         prev = w["start"]
     found = sorted(_words(text) & set(expect))

@@ -59,5 +59,6 @@ def test_both_valid_runs_report_timings(tmp_path, monkeypatch):
     assert result["cold_s"] >= 0 and result["warm_s"] >= 0
 
 
-def test_word_ending_beyond_clip_fails_check(tmp_path, monkeypatch):
-    _require_rejection(tmp_path, monkeypatch, last_end=600)
+@pytest.mark.parametrize("end", [4.01, 600, float("inf")])
+def test_word_ending_beyond_clip_fails_check(tmp_path, monkeypatch, end):
+    _require_rejection(tmp_path, monkeypatch, last_end=end)
