@@ -1,0 +1,64 @@
+"""The Live language check must cover the model the worker actually loads."""
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
+from app.services import live_service
+from app.widgets import live_tab
+from core import hardware, live_model, model_manager
+
+
+@pytest.mark.parametrize("change", ["weights_moved", "second_window"])
+def test_french_start_cannot_silently_load_english_only(tmp_path, monkeypatch, change):
+    from core import transcriber
+
+    base = dict(hub_folder=str(tmp_path), transcribe_backend="faster_whisper")
+    tiny = live_model.live_model_config(base, "tiny")
+    english = live_model.live_model_config(base, "tiny.en")
+    assert tiny and english
+    for config in (tiny, english):
+        folder = Path(config["model_path"])
+        folder.mkdir()
+        (folder / "model.bin").write_bytes(b"installed marker")
+    before = english.copy() if change == "weights_moved" else tiny.copy()
+    before["live_model"] = "tiny" if change == "weights_moved" else "main"
+    app = SimpleNamespace(
+        app_config=before, live_lang_var=SimpleNamespace(get=lambda: "French"),
+        post_to_main=lambda fn: fn(), log=Mock(),
+    )
+    monkeypatch.setattr(hardware, "detect_device_for", lambda cfg: ("cpu", "int8"))
+    ready = []
+    live_tab._check_model_language(app, lambda: ready.append(True))
+    assert ready == [True] and live_tab._selected_language_code(app) == "fr"
+    slug = live_tab._prepare_live_model(app, "fr")
+    assert live_model.effective_live_slug(before, "fr", "cpu") == "tiny"
+    if change == "weights_moved":
+        Path(tiny["model_path"]).rename(tmp_path / "moved")
+
+    # Capture the actual worker environment without launching a child.
+    launch = Mock(return_value=SimpleNamespace(stdout=None))
+    monkeypatch.setattr(hardware, "transcription_worker_env", lambda: {})
+    monkeypatch.setattr(live_service.subprocess, "Popen", launch)
+    worker = live_service.LiveTranscriber("gui.py", language="fr", model_slug=slug)
+    worker.start(wait_ready=False)
+    worker._reader.join(timeout=2)
+    env = launch.call_args.kwargs["env"]
+    key = live_model.LIVE_MODEL_ENV
+    if key in env:
+        monkeypatch.setenv(key, env[key])
+    else:
+        monkeypatch.delenv(key, raising=False)
+
+    # The worker reads the saved main model afresh on import.
+    disk = dict(english, live_model=before["live_model"])
+    live_model.apply_env_override(disk)
+    monkeypatch.setattr(transcriber, "config", disk)
+    load = Mock(return_value=object())
+    monkeypatch.setattr(transcriber, "_load_selected_whisper_model", load)
+    monkeypatch.setattr(transcriber, "_wrap_for_batched", lambda model: None)
+    assert transcriber.load_existing_model()
+    loaded = load.call_args.args[0]
+    assert model_manager.english_only_mismatch(disk, "tiny.en", "fr")
+    assert loaded != english["model_path"], "Tiny.en was never approved for French"

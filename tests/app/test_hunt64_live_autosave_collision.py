@@ -1,0 +1,34 @@
+"""An exit autosave that never acquired a file must not unlink a peer's save."""
+import errno
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+from app.widgets import live_tab
+
+
+def test_failed_exclusive_open_does_not_delete_peer_autosave(tmp_path, monkeypatch):
+    def window(text):
+        return SimpleNamespace(
+            live_lines=[text], log=Mock(), app_config={"download_folder": str(tmp_path)},
+        )
+
+    first = window("first window")
+    second = window("second window")
+    peer_saves = []
+    monkeypatch.setattr(live_tab, "time", SimpleNamespace(strftime=lambda fmt: "20261212-101010"))
+
+    def first_open(path, mode, **kwargs):
+        # The first process cannot open another file. The other process
+        # finishes saving the same name before the exception is handled.
+        with monkeypatch.context() as peer:
+            peer.setattr(live_tab, "open", open)
+            peer_saves.append(live_tab.autosave_unsaved_transcript(second))
+        raise OSError(errno.EMFILE, "too many open files", path)
+
+    monkeypatch.setattr(live_tab, "open", first_open, raising=False)
+    live_tab.autosave_unsaved_transcript(first)
+    assert len(peer_saves) == 1 and peer_saves[0]
+    assert not live_tab.has_unsaved_transcript(second)
+    saved = Path(peer_saves[0])
+    assert saved.is_file() and saved.read_text(encoding="utf-8") == "second window\n"
