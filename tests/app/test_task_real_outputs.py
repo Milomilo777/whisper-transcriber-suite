@@ -86,7 +86,7 @@ def test_burn_uses_the_srt_the_rerun_wrote(tmp_path, monkeypatch):
     task = _rerun_task(tmp_path)
     burned: list[tuple[str, str, str]] = []
     monkeypatch.setattr(
-        "core.burn_subs.burn", lambda src, srt, out: burned.append((src, srt, out))
+        "core.burn_subs.burn", lambda src, srt, out, *, audio_track, manual_target: burned.append((src, srt, out))
     )
     monkeypatch.setattr("core._threads.safe_thread", lambda fn, **k: fn())
     monkeypatch.setattr(

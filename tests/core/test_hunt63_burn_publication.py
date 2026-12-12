@@ -5,6 +5,30 @@ from app.services.subbed_video import subbed_output_path
 from core import burn_subs
 
 
+def test_picker_target_replaced_just_before_rename_is_restored(tmp_path, monkeypatch):
+    import os
+
+    path = tmp_path / "film.mp4"
+    path.write_bytes(b"approved")
+    target = burn_subs.manual_target(str(path))
+    staged = tmp_path / "staged.mp4"
+    staged.write_bytes(b"new encode")
+    rename = os.rename
+
+    def replace_first(source, destination):
+        if source == str(path):
+            other = tmp_path / "other.mp4"
+            other.write_bytes(b"restored")
+            other.replace(path)
+        return rename(source, destination)
+
+    monkeypatch.setattr(os, "rename", replace_first)
+    result = burn_subs._publish_burn(str(staged), str(path), False, manual_target=target)
+    assert path.read_bytes() == b"restored"
+    assert Path(result).read_bytes() == b"new encode"
+    assert not list(tmp_path.glob(".previous-*"))
+
+
 def test_changed_placeholder_survives_successful_burn(tmp_path, monkeypatch):
     video = tmp_path / "Talk.mp4"
     video.write_bytes(b"download")

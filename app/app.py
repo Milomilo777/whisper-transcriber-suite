@@ -2296,13 +2296,14 @@ class App(tk.Tk):
         if not out_path:
             return
 
+        target = burn_subs.manual_target(out_path)
         self.log(f"Burning subtitles into {os.path.basename(out_path)}...")
         audio_track = getattr(task, "audio_track", None)
 
         def worker() -> None:
             try:
                 final_out = burn_subs.burn(
-                    task.file_path, srt_path, out_path, audio_track=audio_track,
+                    task.file_path, srt_path, out_path, audio_track=audio_track, manual_target=target,
                 ) or out_path
                 # Tk methods touched from a thread → route via the
                 # main-thread queue (self.after(0, ...) from a worker

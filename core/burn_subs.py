@@ -21,6 +21,7 @@ import os
 import re
 import secrets
 import shutil
+import stat
 import subprocess
 import tempfile
 import threading
@@ -390,7 +391,72 @@ def _publish_reserved(staged: str, path: str) -> None:
     _install_new_output(staged, path)
 
 
-def _publish_burn(staged: str, path: str, automatic: bool) -> str:
+class ManualTarget(NamedTuple):
+    """The specific file the save dialog asked permission to replace, if any."""
+
+    approved: os.stat_result | None
+
+
+def manual_target(path: str) -> ManualTarget:
+    try:
+        info = os.stat(path, follow_symlinks=False)
+    except OSError:
+        return ManualTarget(None)
+    if not stat.S_ISREG(info.st_mode) or is_reserved(path) or not info.st_size:
+        return ManualTarget(None)
+    return ManualTarget(info)
+
+
+def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
+    """Never unlink a new arrival, even between checking and installing."""
+    from .convert import _install_new_output
+
+    approved = target.approved
+    if approved is None:
+        _install_new_output(staged, path)
+        return
+
+    def matches(info: os.stat_result) -> bool:
+        return (_file_id(info) == _file_id(approved) and info.st_size == approved.st_size)
+
+    try:
+        current = os.stat(path, follow_symlinks=False)
+    except FileNotFoundError:
+        _install_new_output(staged, path)
+        return
+    if not matches(current):
+        raise FileExistsError(path)
+    # Check the actual file moved aside as well. A second encoder or sync
+    # can win the name between stat and rename. Roll back on install errors.
+    folder = tempfile.mkdtemp(prefix=".previous-", dir=os.path.dirname(os.path.abspath(path)))
+    held = os.path.join(folder, os.path.basename(path))
+    try:
+        os.rename(path, held)
+        try:
+            if not matches(os.stat(held, follow_symlinks=False)):
+                raise FileExistsError(path)
+            _install_new_output(staged, path)
+        except BaseException:
+            if not _install_new_output(held, path):
+                os.unlink(held)
+            raise
+        try:
+            os.unlink(held)
+        except OSError:
+            logger.warning("Previous video kept at %s", held)
+    finally:
+        try:
+            os.rmdir(folder)
+        except OSError:
+            logger.warning("Previous file could not be restored or removed. Check %s", held)
+
+
+_manual_publish_lock = threading.Lock()
+
+
+def _publish_burn(
+    staged: str, path: str, automatic: bool, manual_target: ManualTarget | None = None,
+) -> str:
     """Only an explicit save may overwrite. Keep the staged encode across retries."""
     candidate = path
     for attempt in range(17):
@@ -407,12 +473,14 @@ def _publish_burn(staged: str, path: str, automatic: bool) -> str:
                 try:
                     if exclusive:
                         _publish_reserved(staged, candidate)
+                    elif manual_target is not None:
+                        _publish_manual(staged, candidate, manual_target)
                     else:
                         os.replace(staged, candidate)
                     published = True
                     return candidate
                 except FileExistsError:
-                    if not exclusive or attempt == 16:
+                    if (not exclusive and manual_target is None) or attempt == 16:
                         raise
                     break  # Another writer won this name. Try the next free number.
                 except PermissionError:
@@ -1100,6 +1168,7 @@ def burn(
     cancel_check: Callable[[], bool] | None = None,
     on_process: Callable[[Any], None] | None = None,
     placeholder: str = "",
+    manual_target: ManualTarget | None = None,
 ) -> str:
     """Write ``out_path`` with the SRT subtitles burned into the video.
 
@@ -1110,7 +1179,8 @@ def burn(
     ffmpeg. ``on_process(popen)`` receives each ffmpeg process as it starts.
     ``placeholder`` names an empty file the caller reserved for the output
     (``reserve_output_path``): if the app is closed during the burn, it is
-    removed with the burn's other leftovers. While it runs the burn is listed
+    removed with the burn's other leftovers. For a manual save, pass the
+    destination snapshot from the picker as ``manual_target``. While it runs the burn is listed
     for ``abandon_active_burns``, after which it stops and starts no ffmpeg.
 
     Returns:
@@ -1311,7 +1381,11 @@ def burn(
             # cannot later delete a finished video. A lock on the old record
             # leaves the staged update available to the startup sweep instead.
             _unlink_journal_files(entry.journal)
-        result = _publish_burn(tmp_out, out_path, automatic=bool(placeholder))
+        if manual_target is not None:
+            with _manual_publish_lock:
+                result = _publish_burn(tmp_out, out_path, automatic=False, manual_target=manual_target)
+        else:
+            result = _publish_burn(tmp_out, out_path, automatic=bool(placeholder))
         if result != out_path:
             logger.warning("Saved the subtitled video under a free name: %s", result)
         # Publication succeeded even on POSIX, where a hard link leaves the
@@ -1327,7 +1401,9 @@ def burn(
         shutil.rmtree(tmp_dir, ignore_errors=True)
         # A copy-only volume may run out of space after the encode succeeded.
         # Keep the complete private result and its journal for recovery.
-        keep_finished = not published and entry.publication is not None and (bool(placeholder) or _closing.is_set())
+        keep_finished = not published and entry.publication is not None and (
+            bool(placeholder) or manual_target is not None or _closing.is_set()
+        )
         if tmp_out and not keep_finished:
             try:
                 os.unlink(tmp_out)
