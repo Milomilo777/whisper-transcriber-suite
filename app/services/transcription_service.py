@@ -50,6 +50,9 @@ logger = logging.getLogger(__name__)
 
 def _apply_done_metadata(task: Any, event: dict[str, Any]) -> None:
     """Optional worker numbers must not prevent either completion path."""
+    track = audio_ordinal(event.get("audio_track"))
+    if track is not None:
+        task.audio_track = track
     try:
         count = int(event.get("word_count") or 0)
         # History binds counts as signed 64-bit SQLite integers.
@@ -1653,9 +1656,11 @@ class TranscriptionService:
             if wid not in by_worker:
                 continue
             kind = event.get("event")
-            worker, _task = by_worker[wid]
+            worker, current = by_worker[wid]
             if (event.get("_token") or event.get("_pid")) and self.worker_for_event(event) is not worker:
                 continue
+            if kind == "language_detected" and wid not in done and not self._is_stale_task_event(worker, event):
+                current.detected_language = event.get("language", "")
             if kind in ("done", "error") and not self._is_stale_task_event(worker, event):
                 # A late failure can carry exports too. Prefer the definitive
                 # completion if both replies were waiting for the last poll.
@@ -1903,6 +1908,7 @@ class TranscriptionService:
             speed_x=float(getattr(task, "speed_x", 0.0) or 0.0),
             device=str(getattr(task, "speed_device", "") or ""),
             model=str(getattr(task, "speed_model", "") or ""),
+            audio_track=audio_ordinal(getattr(task, "audio_track", None)),
         ))
         if ok:
             original = getattr(task, "comparison_source", None)
@@ -2522,9 +2528,6 @@ class TranscriptionService:
                             # workers) — the authoritative word count even when no
                             # machine-readable output format was selected.
                             _apply_done_metadata(worker["task"], event)
-                            track = audio_ordinal(event.get("audio_track"))
-                            if track is not None:
-                                worker["task"].audio_track = track
                             worker["task"].no_speech = bool(event.get("no_speech"))
                             worker["task"].speaker_labels_failed = bool(
                                 event.get("speaker_labels_failed")

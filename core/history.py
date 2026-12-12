@@ -1358,6 +1358,7 @@ class HistoryDB:
         self, row_id: int, output_paths: Iterable[str], duration_seconds: float,
         word_count: int, error: str = "", language: str = "",
         speed_x: float = 0.0, device: str = "", model: str = "",
+        audio_track: int | None = None,
     ) -> bool:
         """Finish a row whose job completed while the app was exiting.
 
@@ -1385,6 +1386,13 @@ class HistoryDB:
             ).rowcount
             if n == 1:
                 self._clear_reused_preferences(conn, paths)
+            if n == 1 and audio_track is not None:
+                row = conn.execute("SELECT run_options FROM transcriptions WHERE id=?", (row_id,)).fetchone()
+                options = _row_to_dict(row, ("run_options",))["run_options"]
+                if isinstance(options, dict):
+                    options["audio_track"] = audio_track
+                    conn.execute("UPDATE transcriptions SET run_options=? WHERE id=?",
+                                 (json.dumps(options), row_id))
         return n == 1
 
     def dismiss_interrupted_transcriptions(self, row_ids: Iterable[int]) -> int:
