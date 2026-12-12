@@ -39,8 +39,7 @@ def test_single_pass_consent_tracks_the_frozen_take(tmp_path, monkeypatch):
                              consent_accepted=True, prepared_reference=reference)
 
     assert synthetic_audio.sha256_file(source) != original
-    if result.warning and not log.exists():
-        return  # Explicitly declining to attest to an uncertain source is safe.
+    assert not result.warning
     record = json.loads(log.read_text(encoding="utf-8"))
     assert record["output_sha256"] == synthetic_audio.sha256_file(output)
     assert record["reference_sha256"] == [original]

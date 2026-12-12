@@ -398,6 +398,7 @@ class PreparedReference:
     path: str
     text: str
     source_paths: tuple[str, ...]
+    source_hashes: tuple[str, ...] = ()
 
 
 def release_models() -> None:
@@ -538,7 +539,10 @@ def prepare_reference(
     lock.acquire()
     path = None
     try:
+        source_hashes = tuple(synthetic_audio.sha256_file(p) for p in sources)
         path = _concat_references(sources, directory=str(folder))
+        if source_hashes != tuple(synthetic_audio.sha256_file(p) for p in sources):
+            raise tts_job.ReferenceChanged("The reference recording changed.")
         hasher = hashlib.sha256()
         with open(path, "rb") as audio:
             for chunk in iter(lambda: audio.read(1024 * 1024), b""):
@@ -553,7 +557,7 @@ def prepare_reference(
             if len(_reference_text_cache) >= _REFERENCE_TEXT_CACHE_SIZE:
                 del _reference_text_cache[next(iter(_reference_text_cache))]
             _reference_text_cache[digest] = text
-        yield PreparedReference(path, text, tuple(sources))
+        yield PreparedReference(path, text, tuple(sources), source_hashes)
     finally:
         try:
             if path is not None:
@@ -689,13 +693,14 @@ def generate(
             pass
         raise
     warning = ""
-    if reference_paths and consent_record:
+    if reference_paths and consent_record and prepared_reference is not None:
         try:
             # The clips actually fed to the model (_concat_references
             # takes at most MAX_REFERENCE_SAMPLES).
             synthetic_audio.append_consent_record(
                 output_path, reference_paths[:MAX_REFERENCE_SAMPLES],
                 consent_accepted=consent_accepted, engine="omnivoice",
+                reference_hashes=prepared_reference.source_hashes,
             )
         except OSError as e:
             # The clip is finished and tagged; failing the whole run

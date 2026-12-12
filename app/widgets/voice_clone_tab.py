@@ -1809,7 +1809,8 @@ def _run_omnivoice_job(app: Any, plan: _JobPlan, samples: "list[str]", consent: 
         try:
             synthetic_audio.append_consent_record(
                 output, samples[:voice_clone.MAX_REFERENCE_SAMPLES],
-                consent_accepted=consent, engine="omnivoice")
+                consent_accepted=consent, engine="omnivoice",
+                reference_hashes=plan.job.reference_hashes[:voice_clone.MAX_REFERENCE_SAMPLES])
         except OSError as e:
             # The joined file is finished and tagged; report, never discard it.
             logger.exception("Could not write the voice-clone consent record")

@@ -217,6 +217,7 @@ def append_consent_record(
     consent_accepted: bool,
     engine: str,
     log_path: "Path | None" = None,
+    reference_hashes: tuple[str, ...] = (),
 ) -> "dict[str, Any]":
     """Append one JSON line for a generation that used *reference_paths*.
 
@@ -230,11 +231,13 @@ def append_consent_record(
 
     if not reference_paths:
         raise ValueError("a consent record needs at least one reference file")
+    if reference_hashes and len(reference_hashes) != len(reference_paths):
+        raise ValueError("a consent record needs one digest per reference file")
     record: dict[str, Any] = {
         "time_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "output_file": os.path.abspath(output_path),
         "output_sha256": sha256_file(output_path),
-        "reference_sha256": [sha256_file(p) for p in reference_paths],
+        "reference_sha256": list(reference_hashes) or [sha256_file(p) for p in reference_paths],
         "consent_accepted": bool(consent_accepted),
         "engine": engine,
         "app_version": __version__,
