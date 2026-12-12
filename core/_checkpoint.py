@@ -986,6 +986,20 @@ def _checkpoint_for_cleanup(path: Path) -> dict[str, Any] | None:
     return data if isinstance(data, dict) else {}
 
 
+def discard_unused_repair(path: Path, identity: tuple[int, int, int]) -> None:
+    """Serialize last-holder cleanup with publication under any source key."""
+    from .media_audio import repair_identity
+
+    with _repair_lock(path.parent):
+        for candidate in path.parent.iterdir():
+            if _CHECKPOINT_NAME.fullmatch(candidate.name):
+                data = _checkpoint_for_cleanup(candidate)
+                if data is None or data.get("repair_name") == path.name:
+                    return
+        if not path.is_symlink() and repair_identity(path) == identity:
+            path.unlink()
+
+
 def sweep_partials(
     *, max_age_days: float = 14.0, slice_max_age_minutes: float = 10.0
 ) -> int:

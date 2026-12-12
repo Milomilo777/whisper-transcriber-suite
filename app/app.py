@@ -7108,8 +7108,7 @@ class App(tk.Tk):
         self.refresh()
 
     def _dismiss_repaired_audio(self, task: TranscriptionTask) -> None:
-        from core._checkpoint import checkpoint_path
-        from core.media_audio import repair_identity
+        from core._checkpoint import discard_unused_repair
 
         name = getattr(task, "repair_name", None)
         if not name or any(getattr(other, "repair_name", None) == name for other in self.queue):
@@ -7117,21 +7116,10 @@ class App(tk.Tk):
         if any(getattr(worker.get("task"), "repair_name", None) == name for worker in self.workers):
             return
         path = task_repair_path(task)
-        if path:
+        identity = getattr(task, "repair_identity", None)
+        if path and identity is not None:
             try:
-                # A checkpoint can outlive every queue row, even after an
-                # export error. Avoid parsing a large transcript on Tk.
-                try:
-                    checkpoint_path(task.file_path).stat()
-                except FileNotFoundError:
-                    pass
-                else:
-                    return
-                # A restored history row may know only a name. Leave unowned
-                # copies to the normal age sweep instead of guessing.
-                if repair_identity(Path(path)) != getattr(task, "repair_identity", None):
-                    return
-                os.unlink(path)
+                discard_unused_repair(Path(path), identity)
             except FileNotFoundError:
                 pass
             except OSError as error:

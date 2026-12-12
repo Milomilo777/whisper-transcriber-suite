@@ -1,6 +1,7 @@
 """Clearing the queue must leave a failed repair's saved transcript resumable."""
 
 from types import SimpleNamespace
+import json
 from unittest.mock import Mock
 
 from app import app as main
@@ -44,3 +45,19 @@ def test_clear_completed_keeps_audio_needed_by_restart_offer(endpoint_case, tmp_
         assert not transcriber._checkpoint_track_problem(restored, saved)
     finally:
         db.close()
+
+
+def test_other_source_checkpoint_holds_the_same_repair(endpoint_case, tmp_path):
+    task = output_task(endpoint_case)
+    repair = cp.partials_dir() / "repaired-audio-123-abcd1234.wav"
+    repair.write_bytes(b"required by the comparison")
+    task.repair_name = repair.name
+    task.repair_identity = media_audio.repair_identity(repair)
+    other = cp.checkpoint_path(str(tmp_path / "other.wav"))
+    other.write_text(json.dumps({"repair_name": repair.name, "segments": []}), encoding="utf-8")
+    app = SimpleNamespace(queue=[], workers=[])
+    main.App._dismiss_repaired_audio(app, task)
+    assert repair.exists()
+    other.unlink()
+    main.App._dismiss_repaired_audio(app, task)
+    assert not repair.exists()
