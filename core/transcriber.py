@@ -1922,6 +1922,9 @@ def _save_partial_subtitles(
         text = get_writer("srt")(bounded, task.file_path)
         import hashlib
         from .convert import _publish_new_output
+        expected = getattr(task, "publication_stamp", None)
+        if expected is not None and _publication_stamp(task.file_path) != expected:
+            raise _PublicationChanged("The recording or its folder changed during export.")
         payload = text.encode("utf-8")
         path = _publish_new_output(path, payload)
         written.append(path)
@@ -1935,7 +1938,8 @@ def _save_partial_subtitles(
         # copy can still save paid text when the source drive is full.
         if segments and not isinstance(e, _TimingBoundsError) and not _caused_by_memory_error(e):
             try:
-                kept = _keep_output_recovery(task.file_path, segments, language, None, "Partial transcript")
+                source = "" if isinstance(e, _PublicationChanged) else task.file_path
+                kept = _keep_output_recovery(source, segments, language, None, "Partial transcript")
             except Exception as recovery_error:
                 logger.warning("Could not keep partial output recovery: %s", recovery_error)
             else:
@@ -2012,6 +2016,10 @@ class _WrittenOutputs(list[str]):
         self.errors: list[tuple[str, str]] = []
 
 
+class _PublicationChanged(RuntimeError):
+    """The original source or destination disappeared while rendering an export."""
+
+
 class _OutputRecoveryError(RuntimeError):
     def __init__(self, message: str, recovery_path: str) -> None:
         super().__init__(f"{message} Recovery data: {recovery_path}")
@@ -2060,6 +2068,8 @@ def _write_task_outputs(
     formats: list[str] | None = None, *, log_cb: Callable[[str], None] | None = None, **kwargs: Any,
 ) -> list[str]:
     _guard_publication(task, segments_data, kwargs.get("lang", ""), kwargs.get("chapters"))
+    if getattr(task, "publication_stamp", None):
+        kwargs["publication_stamp"] = task.publication_stamp
     ordinal = getattr(task, "audio_track", None)
     if ordinal is not None:
         kwargs["audio_track"] = ordinal
@@ -2132,6 +2142,7 @@ def _write_outputs(
     audio_repaired: bool = False,
     preserve_existing: bool = False,
     template: str | None = None,
+    publication_stamp: tuple[int, ...] | None = None,
 ) -> list[str]:
     """Keep the completed transcript if normal output publication fails.
 
@@ -2145,7 +2156,7 @@ def _write_outputs(
             base, segments_data, audio_path, formats, lang=lang,
             speaker_count=speaker_count, chapters=chapters, audio_end=audio_end,
             audio_track=audio_track, audio_repaired=audio_repaired,
-            preserve_existing=preserve_existing, template=template,
+            preserve_existing=preserve_existing, template=template, publication_stamp=publication_stamp,
         )
     except Exception as error:
         # Per-format failures can wrap the backend's OOM in RuntimeError.
@@ -2153,7 +2164,8 @@ def _write_outputs(
         if _caused_by_memory_error(error):
             raise
         try:
-            kept = _keep_output_recovery(audio_path, segments_data, lang, chapters, str(error))
+            source = "" if isinstance(error, _PublicationChanged) else audio_path
+            kept = _keep_output_recovery(source, segments_data, lang, chapters, str(error))
         except Exception as recovery_error:
             logger.warning("Could not keep completed output recovery: %s", recovery_error)
             raise error
@@ -2206,6 +2218,7 @@ def _write_outputs_impl(
     audio_repaired: bool = False,
     template: str | None = None,
     preserve_existing: bool = False,
+    publication_stamp: tuple[int, ...] | None = None,
 ) -> _WrittenOutputs:
     """Write each requested format atomically.
 
@@ -2393,9 +2406,17 @@ def _write_outputs_impl(
     def _release(path: str) -> None:
         if marker := claimed.pop(path, None):
             try:
+                if publication_stamp is not None:
+                    parent = os.stat(os.path.dirname(os.path.abspath(audio_path)))
+                    if publication_stamp[-2:] != (parent.st_dev, parent.st_ino):
+                        return
                 os.unlink(marker)
             except OSError:
                 pass
+
+    def check_destination() -> None:
+        if publication_stamp is not None and _publication_stamp(audio_path) != publication_stamp:
+            raise _PublicationChanged("The recording or its folder changed during export.")
 
     try:
         index = 0
@@ -2482,7 +2503,9 @@ def _write_outputs_impl(
                                            for segment in format_segments]
                     payload = get_writer(fmt_name)(format_segments, audio_path).encode("utf-8")
                 from .convert import _install_new_output, _publish_staged_output, _remove_staging, _stage_output
+                check_destination()
                 part_path = _stage_output(path, payload)
+                check_destination()
                 if fmt_name == "json" and os.path.lexists(sidecar_path):
                     raise FileExistsError(errno.EEXIST, "Chapters appeared during export", sidecar_path)
                 if fmt_name == "smtv_docx" and not smtv_moved:
@@ -2520,6 +2543,9 @@ def _write_outputs_impl(
                     digests[path] = hashlib.sha256(payload).digest()
                     if not _install_new_output(part_path, path, ownership=owned):
                         _remove_staging(part_path)
+            except _PublicationChanged:
+                # A staging name on the replacement volume is not ours.
+                raise
             except Exception as e:  # noqa: BLE001
                 if part_path is not None:
                     try:
@@ -2551,6 +2577,7 @@ def _write_outputs_impl(
 
         written_sidecar = None
         if written and want_sidecar and sidecar_path and partner_unchanged():
+            check_destination()
             written_sidecar = _write_chapter_sidecar(
                 sidecar_path, chapters or [], can_publish=partner_unchanged,
                 ownership=owned, digests=digests,
