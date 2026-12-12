@@ -232,13 +232,14 @@ def auto_update_due(last: object, now: datetime) -> bool:
 
     ``last`` is the stored ISO timestamp. An unparsable value, or one without
     a UTC offset (a hand-edited config; subtracting a naive time from an aware
-    one raises TypeError), counts as "never checked".
+    one raises TypeError), or a future date after a clock correction,
+    counts as "never checked".
     """
     if not last:
         return True
     try:
         last_dt = datetime.fromisoformat(str(last))
-        return now - last_dt >= AUTO_INTERVAL
+        return last_dt > now or now - last_dt >= AUTO_INTERVAL
     except (ValueError, TypeError):
         return True
 
