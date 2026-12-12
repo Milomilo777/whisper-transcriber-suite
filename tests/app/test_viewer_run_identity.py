@@ -82,6 +82,48 @@ def test_comparison_checks_clip_identity_before_duplicate_detection(tmp_path, mo
     assert len(app.queue) == 3
 
 
+def test_imported_row_and_old_queue_cannot_expand_a_newer_clip(tmp_path, monkeypatch):
+    media, transcript = tmp_path / "talk.wav", tmp_path / "talk.json"
+    media.touch()
+    transcript.write_text("[]")
+    original = TranscriptionTask(str(media))
+    original.status, original.output_paths = "finished", [str(transcript)]
+    app = SimpleNamespace(
+        app_config={}, queue=[original], _same_job_active=lambda task: False,
+        _confirm_english_only_model=lambda **kw: True, _ensure_transcribe_ready=lambda: True,
+        _selected_transcribe_language=lambda: "fr", _selected_language_pair=lambda: (("fr", "de"), ""),
+        mixed_lang_var=True, refresh=lambda: None, show_task_in_queue=lambda task: None,
+    )
+    with HistoryDB(tmp_path / "history.db") as history:
+        app.history = history
+        recent = history.insert_transcription(str(media), started_at=300,
+                                              run_options={"clip_start": 30, "clip_end": 50, "audio_track": 1})
+        history.finish_transcription(recent, "finished", [str(transcript)])
+        old = history.insert_transcription(str(media), started_at=100)
+        history.finish_transcription(old, "finished", [str(transcript)])
+        original.history_id = old
+        with history._txn() as conn:
+            conn.execute("UPDATE transcriptions SET finished_at=200 WHERE id=?", (old,))
+        assert app_module.App.comparison_audio_track(app, str(media), str(transcript)) == 1
+        assert app_module.App.queue_transcript_comparison(app, str(media), str(transcript), {})
+    task = app.queue[-1]
+    assert (task.clip_start, task.clip_end, task.audio_track) == (30, 50, 1)
+    assert task.languages == ("fr", "de") and task.language is None
+
+
+def test_duplicate_clip_checks_identity_track_and_zero_start(tmp_path):
+    media, alias = tmp_path / "talk.wav", tmp_path / "alias.wav"
+    media.touch()
+    os.link(media, alias)
+    first, other = TranscriptionTask(str(media)), TranscriptionTask(str(alias))
+    first.clip_end = other.clip_end = 15
+    other.clip_start = 0
+    app = SimpleNamespace(queue=[first])
+    assert app_module.App._same_job_active(app, other)
+    other.audio_track = 2
+    assert not app_module.App._same_job_active(app, other)
+
+
 def test_comparison_never_borrows_a_sibling_run_or_superseded_clip(tmp_path):
     media = str(tmp_path / "meeting.wav")
     path = str(tmp_path / "meeting.json")

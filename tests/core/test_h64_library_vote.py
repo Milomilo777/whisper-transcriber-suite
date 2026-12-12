@@ -37,6 +37,18 @@ def test_new_rerun_does_not_inherit_a_deleted_results_vote(tmp_path, monkeypatch
         assert db.transcript_comparison_for(original) == (original, current, current)
 
 
+def test_reused_lower_number_becomes_the_latest_comparison(tmp_path):
+    original, first, second = [str(tmp_path / f"talk{i}.json") for i in ("", " (1)", " (2)")]
+    with HistoryDB(tmp_path / "history.db") as db:
+        db.record_transcript_comparison(original, first)
+        db.record_transcript_comparison(original, second)
+        assert db.transcript_comparison_for(original)[1] == second
+        run = db.insert_transcription("talk.wav")
+        db.finish_transcription(run, "finished", [first])
+        db.record_transcript_comparison(original, first)
+        assert db.transcript_comparison_for(original) == (original, first, None)
+
+
 def test_duplicate_finish_keeps_vote_and_unencodable_output_is_saved(tmp_path):
     original, result = str(tmp_path / "talk.json"), str(tmp_path / "talk (1).json")
     with HistoryDB(tmp_path / "history.db") as db:

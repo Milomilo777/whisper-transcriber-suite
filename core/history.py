@@ -938,7 +938,14 @@ class HistoryDB:
                 # as a comparison key. Still save these completed outputs.
                 continue
             for row in rows:
-                if row["preferred_path"]:
+                if row["result_path"] == os.path.abspath(path):
+                    # Reclaiming a lower numbered result is a new comparison.
+                    # Keep the pair, but order it after the older results.
+                    conn.execute(
+                        "UPDATE transcript_comparisons SET preferred_path=NULL,"
+                        " id=(SELECT MAX(id)+1 FROM transcript_comparisons) WHERE id=?", (row["id"],),
+                    )
+                elif row["preferred_path"]:
                     conn.execute("UPDATE transcript_comparisons SET preferred_path=NULL WHERE id=?", (row["id"],))
 
     def relocate_transcription_outputs(self, replacements: dict[str, str]) -> int:
@@ -1108,7 +1115,7 @@ class HistoryDB:
                 "SELECT file_path FROM transcriptions WHERE EXISTS ("
                 "SELECT 1 FROM json_each(CASE WHEN json_valid(output_paths) THEN output_paths END) "
                 "WHERE type='text' AND value=?) "
-                "ORDER BY COALESCE(started_at, finished_at, 0) DESC, id DESC LIMIT 1",
+                "ORDER BY COALESCE(finished_at, started_at, 0) DESC, COALESCE(started_at, 0) DESC, id DESC LIMIT 1",
                 (transcript_path,),
             ).fetchone()
             return row[0] if row and isinstance(row[0], str) and row[0] else None
@@ -1125,28 +1132,41 @@ class HistoryDB:
 
     def run_options_for_transcript(self, media_path: str, transcript_path: str) -> dict[str, Any]:
         """Return the latest finished run for this media/output pair, including plain runs."""
+        return self.matched_run_options(media_path, transcript_path) or {}
+
+    def matched_run_options(self, media_path: str, transcript_path: str) -> dict[str, Any] | None:
+        """Distinguish an unbounded run from no entry. Prefer recorded time to imported IDs."""
         with self._write_lock:
             rows = self._conn.execute(
                 "SELECT file_path, output_paths, run_options FROM transcriptions "
-                "WHERE status='finished' AND output_paths IS NOT NULL ORDER BY id DESC",
-            ).fetchall()
-        for row in rows:
-            saved_media = row["file_path"]
-            if not isinstance(saved_media, str):
-                continue
-            if saved_media != media_path and not same_file(saved_media, media_path):
-                continue
-            saved = _row_to_dict(row, ("output_paths", "run_options"))
-            outputs, options = saved["output_paths"], saved["run_options"]
-            if isinstance(outputs, list) and any(
-                isinstance(path, str) and same_file(path, transcript_path) for path in outputs
-            ):
+                "WHERE status='finished' AND output_paths IS NOT NULL "
+                "ORDER BY COALESCE(finished_at, started_at, 0) DESC, COALESCE(started_at, 0) DESC, id DESC",
+            )
+        while True:
+            with self._write_lock:
+                page = rows.fetchmany(128)
+            if not page:
+                return None
+            for row in page:
+                saved = _row_to_dict(row, ("output_paths", "run_options"))
+                outputs, options = saved["output_paths"], saved["run_options"]
+                if not isinstance(outputs, list):
+                    continue
+                # Compare output names first. Do not probe unrelated media
+                # on a disconnected drive for every row in the library.
+                if transcript_path not in outputs and not any(
+                    isinstance(p, str) and p.lower().endswith(".json") and same_file(p, transcript_path)
+                    for p in outputs
+                ):
+                    continue
+                saved_media = row["file_path"]
+                if not isinstance(saved_media, str) or (saved_media != media_path and not same_file(saved_media, media_path)):
+                    continue
                 if not row["run_options"]:
                     return {}
                 if not isinstance(options, dict):
                     raise ValueError("Invalid transcription options")
                 return options
-        return {}
 
     def record_transcript_comparison(self, original: str, result: str) -> None:
         """Remember two saved files without changing an existing preference."""

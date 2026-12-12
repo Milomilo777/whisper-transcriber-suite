@@ -5213,13 +5213,21 @@ class App(tk.Tk):
         """Recover the selected track when an empty transcript has no cue metadata."""
         from core.media_audio import audio_ordinal
 
+        history = _inst_attr(self, "history")
+        if isinstance(history, HistoryDB):
+            try:
+                saved = history.matched_run_options(media_path, source_json)
+                if saved is not None:
+                    return audio_ordinal(saved.get("audio_track"))
+            except (sqlite3.Error, ValueError):
+                logger.warning("Could not read the original transcription's audio track", exc_info=True)
+                return None
         previous = _comparison_source_task(self.queue, media_path, source_json)
         if previous is not None:
             track = audio_ordinal(getattr(previous, "audio_track", None))
             if track is not None:
                 return track
-        history = self.history
-        if history is not None:
+        if history is not None and not isinstance(history, HistoryDB):
             try:
                 return history.audio_track_for_transcript(media_path, source_json)
             except sqlite3.Error:
@@ -5249,20 +5257,25 @@ class App(tk.Tk):
         task = TranscriptionTask(media_path)
         previous = _comparison_source_task(self.queue, media_path, source_json)
         history = _inst_attr(self, "history")
-        if previous is not None:
-            task.clip_start, task.clip_end = previous.clip_start, previous.clip_end
-        elif history is not None:
+        saved = None
+        if history is not None:
             try:
-                saved = history.run_options_for_transcript(media_path, source_json)
+                saved = (history.matched_run_options(media_path, source_json) if isinstance(history, HistoryDB)
+                         else history.run_options_for_transcript(media_path, source_json))
             except (sqlite3.Error, ValueError) as exc:
                 show_error(self, _("Transcribe again"), _("Could not read comparison history."), detail=str(exc))
                 return False
-            # Restore only the bounds, never the preset, retry name or previous comparison.
+        if saved is not None:
+            from core.media_audio import audio_ordinal
+            if "audio_track" in saved:
+                audio_track = audio_ordinal(saved["audio_track"])
             bounds = {key: saved.get(key) for key in ("clip_start", "clip_end")}
             apply_run_options(task, bounds)
             if any(isinstance(value, bool) or getattr(task, key) != value for key, value in bounds.items()):
                 show_error(self, _("Transcribe again"), _("Invalid time range"))
                 return False
+        elif previous is not None:
+            task.clip_start, task.clip_end = previous.clip_start, previous.clip_end
         task.audio_track = audio_track
         if repair_path:
             task.repair_name = os.path.basename(repair_path)
@@ -5284,7 +5297,17 @@ class App(tk.Tk):
         language = options.get("language")
         task.language = (dict(SUBTITLE_LANGUAGES).get(language) if language is not None
                          else self._selected_transcribe_language())
-        if not self._confirm_english_only_model(language_override=task.language):
+        if language is None and _inst_attr(self, "mixed_lang_var") is not None:
+            pair, conflict = self._selected_language_pair()
+            if pair and options.get("translate_to_english"):
+                conflict = _("Mixed-language audio does not combine with English translation.")
+            if conflict:
+                show_error(self, _("Transcribe again"), conflict)
+                return False
+            if pair:
+                task.languages, task.language = pair, None
+        checked_language = next((code for code in task.languages or () if code != "en"), task.language)
+        if not self._confirm_english_only_model(language_override=checked_language):
             return False
         if not self._ensure_transcribe_ready():
             return False
@@ -5342,16 +5365,12 @@ class App(tk.Tk):
     def _same_job_active(self, task: TranscriptionTask) -> bool:
         """True when a waiting, running or paused job already does ``task``: the same
         file, time range and audio track."""
-        key = (os.path.normcase(os.path.abspath(task.file_path)),
-               getattr(task, "clip_start", None), getattr(task, "clip_end", None),
-               getattr(task, "audio_track", None))
+        key = (_task_bounds(task), getattr(task, "audio_track", None))
         for existing in self.queue:
             if getattr(existing, "status", "") not in ("waiting", "running", "paused"):
                 continue
-            other = (os.path.normcase(os.path.abspath(existing.file_path)),
-                     getattr(existing, "clip_start", None), getattr(existing, "clip_end", None),
-                     getattr(existing, "audio_track", None))
-            if other == key:
+            other = (_task_bounds(existing), getattr(existing, "audio_track", None))
+            if other == key and _same_file(existing.file_path, task.file_path):
                 return True
         return False
 
