@@ -122,6 +122,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Open the correct recording when two transcript names differ by a letter such as German sharp s and double s.
 - Find and replace decomposed Japanese and Korean words without changing a different voiced syllable.
 - Keep short spoken corrections to signed numbers and decimals in the finished transcript.
+- Keep Mac build checks separate from an open app when the supplied app path is a symbolic link.
 - Keep a Mac downloader update when a second window finishes checking an earlier copy.
 - Use the newest installed Mac downloader once its version check succeeds again.
 - Keep using the previous Mac downloader if the disk fills while saving an update.

@@ -115,7 +115,9 @@ done
 echo "== 4. GUI launch through LaunchServices"
 # The original bundle may already be open or launch again during the check.
 "$PY" "$PROOF" preflight
-cp -R "$APP" "$GUI_APP"
+# Follow an alias supplied as the argument, preserving internal bundle links.
+cp -RH "$APP" "$GUI_APP"
+[ ! -L "$GUI_APP" ] && [ -d "$GUI_APP" ] || exit 1
 before="$(grep -c 'App startup' "$LOG_DIR/app.log" 2>/dev/null || true)"
 GUI_STARTED="$("$PY" -c 'import time; print(time.time())')"
 open -n --env "WTS_PROFILE_DIR=$WTS_PROFILE_DIR" "$GUI_APP"

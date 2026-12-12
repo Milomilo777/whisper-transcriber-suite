@@ -56,7 +56,8 @@ def test_smoke_gui_cleanup_targets_only_the_private_copy():
     source = (Path(__file__).resolve().parents[1] / SCRIPT).read_text(encoding="utf-8")
     assert "pkill" not in source and "pgrep" not in source
     assert 'GUI_APP="$WORK/Whisper Transcriber Suite.app"' in source
-    assert 'cp -R "$APP" "$GUI_APP"' in source
+    assert 'cp -RH "$APP" "$GUI_APP"' in source
+    assert '[ ! -L "$GUI_APP" ]' in source
     assert 'open -n --env "WTS_PROFILE_DIR=$WTS_PROFILE_DIR" "$GUI_APP"' in source
     assert 'stop "$GUI_BIN" "$GUI_STARTED" "$RECEIPT"' in source
 
