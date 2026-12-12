@@ -1065,6 +1065,22 @@ class HistoryDB:
             return False
         return not any(same_file(path, other) for other in matching for path in paths)
 
+    def outputs_for_transcript(self, transcript_path: str) -> list[str] | None:
+        """Return only exports recorded alongside this exact transcript."""
+        with self._write_lock:
+            row = self._conn.execute(
+                "SELECT output_paths FROM transcriptions WHERE status='finished' AND EXISTS ("
+                "SELECT 1 FROM json_each(CASE WHEN json_valid(output_paths) THEN output_paths END) "
+                "WHERE type='text' AND value=?) "
+                "ORDER BY COALESCE(finished_at, started_at, 0) DESC, "
+                "COALESCE(started_at, 0) DESC, id DESC LIMIT 1",
+                (transcript_path,),
+            ).fetchone()
+        if row is None:
+            return None
+        paths = _row_to_dict(row, ("output_paths",))["output_paths"]
+        return [p for p in paths if isinstance(p, str)] if isinstance(paths, list) else []
+
     def iter_transcription_outputs(self) -> Iterable[dict[str, Any]]:
         """Walk all output rows newest first, releasing the lock before yielding."""
         before: int | None = None

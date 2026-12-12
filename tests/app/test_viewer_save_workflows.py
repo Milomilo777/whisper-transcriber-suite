@@ -184,6 +184,58 @@ def test_remove_fillers_keeps_real_words_in_a_different_language(viewer, monkeyp
     assert [saved[1]["text"], *(body.rstrip().splitlines()[-1] for body in outputs)] == [german] * 3
 
 
+def test_only_recorded_exports_are_rebuilt_even_across_directories(viewer):
+    path = Path(viewer.json_path)
+    unrelated = path.with_suffix(".srt")
+    before = unrelated.read_bytes()
+    other = path.parent / "srt" / "recovered.srt"
+    other.parent.mkdir()
+    other.write_bytes(before)
+    viewer._output_paths = (str(path), str(other))
+    viewer._load_segments()
+    viewer._start_scan()
+    assert viewer._scan_done.wait(5)
+    viewer._apply_cue_text(0, "Corrected.", "Edit cue")
+    viewer._save_changes()
+    assert viewer._export_idle.wait(5)
+    assert b"Corrected." in other.read_bytes()
+    assert unrelated.read_bytes() == before
+
+
+def test_listing_miss_after_scan_still_rebuilds(viewer, monkeypatch):
+    monkeypatch.setattr(viewer_exports, "exports_exist", lambda path: False)
+    monkeypatch.setattr(viewer_exports, "sibling_files", lambda path: [])
+    viewer._apply_cue_text(0, "Corrected.", "Edit cue")
+    viewer._save_changes()
+    assert viewer._export_idle.wait(5)
+    assert b"Corrected." in Path(viewer.json_path).with_suffix(".srt").read_bytes()
+
+
+def test_distinct_files_do_not_share_a_window_on_case_sensitive_volumes(tmp_path, monkeypatch):
+    first, second = tmp_path / "first.json", tmp_path / "other.json"
+    first.touch()
+    second.touch()
+    monkeypatch.setattr(tv, "path_key", lambda p: "same")
+    monkeypatch.setattr(tv, "_OPEN_VIEWERS", {tv._viewer_key(str(first)): object()})
+    assert tv._viewer_key(str(second)) != tv._viewer_key(str(first))
+    alias = tmp_path / "alias.json"
+    try:
+        alias.hardlink_to(first)
+    except OSError:
+        pytest.skip("hard links unavailable")
+    assert tv._viewer_key(str(alias)) == tv._viewer_key(str(first))
+
+
+def test_history_reopens_the_exact_output_set(tmp_path):
+    from core.history import HistoryDB
+    outputs = [str(tmp_path / "one.json"), str(tmp_path / "two" / "one.srt")]
+    with HistoryDB(tmp_path / "history.db") as history:
+        row = history.insert_transcription(str(tmp_path / "one.wav"))
+        assert history.finish_transcription(row, "finished", outputs)
+        assert history.outputs_for_transcript(outputs[0]) == outputs
+        assert history.outputs_for_transcript(str(tmp_path / "other.json")) is None
+
+
 @pytest.mark.parametrize("tag", [None, "en_GB", "English"])
 def test_fillers_apply_to_untagged_and_same_language_cues(viewer, monkeypatch, tag):
     viewer.language = "en-US"

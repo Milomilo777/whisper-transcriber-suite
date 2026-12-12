@@ -210,7 +210,7 @@ def test_last_result_card_gives_the_transcript_json_to_the_buttons(tk_root, tmp_
     buttons = _buttons(fake.last_result_body)
     buttons["View transcript"].invoke()
     fake.open_transcript_viewer_for.assert_called_once_with(
-        task.file_path, str(tmp_path / "talk.json"), "en", allow_guess=False
+        task.file_path, str(tmp_path / "talk.json"), "en", allow_guess=False, output_paths=task.output_paths
     )
     buttons["Save shareable page"].invoke()
     assert fake._save_shareable_page_for.call_args[0][1] == str(tmp_path / "talk.json")

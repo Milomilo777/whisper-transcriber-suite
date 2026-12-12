@@ -245,7 +245,9 @@ def test_the_result_opens_in_the_viewer_else_as_a_file(tmp_path):
         _open_file=MagicMock(), log=MagicMock(),
     )
     app_mod.App.open_sample_result(fake, task)  # type: ignore[arg-type]
-    fake.open_transcript_viewer_for.assert_called_once_with(task.file_path, str(js), "en")
+    fake.open_transcript_viewer_for.assert_called_once_with(
+        task.file_path, str(js), "en", output_paths=task.output_paths,
+    )
     fake._open_file.assert_not_called()
 
     os.remove(js)

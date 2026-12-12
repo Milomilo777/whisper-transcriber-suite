@@ -234,6 +234,21 @@ def sibling_files(json_path: str) -> list[tuple[str, list[str]]]:
     return list(by_path.items())
 
 
+def export_files(
+    json_path: str, output_paths: tuple[str, ...] | None,
+) -> list[tuple[str, list[str]]]:
+    """Respect recorded membership even for matching text and relocated exports."""
+    if output_paths is None:
+        return sibling_files(json_path)
+    files = []
+    for path in dict.fromkeys(output_paths):
+        suffix = os.path.splitext(path)[1].lower()
+        formats = [fmt for fmt, ext in SIBLING_FILES if ext == suffix]
+        if formats:
+            files.append((path, formats))
+    return files
+
+
 def unrebuildable_files(json_path: str) -> list[str]:
     """Exports next to the JSON that Save cannot rebuild: PDF and the SMTV team document."""
     base = os.path.splitext(json_path)[0]
@@ -383,6 +398,7 @@ class ScanResult:
     # Unlike synced (which survives a failed rebuild for retry), this belongs to one Save.
     published: dict[str, FileStamp] | None = None
     source: str | None = None
+    output_paths: tuple[str, ...] | None = None
 
 
 def _is_slow(formats: list[str]) -> bool:
@@ -402,7 +418,7 @@ def scan_exports(
     are added to ``result`` when given, so a quick pass can be shown before the slow one.
     """
     result = ScanResult() if result is None else result
-    for path, formats in sibling_files(json_path):
+    for path, formats in export_files(json_path, result.output_paths):
         if slow is not None and _is_slow(formats) != slow:
             continue
         raw = read_bytes(path)
@@ -463,7 +479,7 @@ def update_exports(
     file has been dealt with, whatever the outcome.
     """
     report = ExportReport()
-    files = sibling_files(json_path)
+    files = export_files(json_path, scan.output_paths)
     for slow in (False, True):
         if slow and wait_slow_scan is not None:
             if fast_done is not None:
@@ -474,7 +490,7 @@ def update_exports(
         # Retry it through the normal revision and deletion checks.
         listed = {path for path, _ in files}
         for path, (fmt, _) in list(scan.plan.items()):
-            if path not in listed and _is_slow([fmt]) == slow:
+            if (scan.output_paths is None and path not in listed and _is_slow([fmt]) == slow):
                 files.append((path, [fmt]))
         for path, formats in files:
             if _is_slow(formats) == slow:
@@ -483,7 +499,8 @@ def update_exports(
                     progress(path)
     if fast_done is not None:
         fast_done()
-    report.unrebuildable = unrebuildable_files(json_path)
+    report.unrebuildable = (unrebuildable_files(json_path) if scan.output_paths is None else
+                            [p for p in scan.output_paths if p.lower().endswith(UNREBUILDABLE_SUFFIXES)])
     report.other = other_files(json_path)
     # In the log too: the window that would show the notices may be closed by now.
     for label, paths in (("not matching", report.stale), ("unreadable", report.unchecked),

@@ -2325,7 +2325,7 @@ class App(tk.Tk):
     def open_transcript_viewer_for(
         self, file_path: str, json_path: str | None = None,
         language: str | None = None, *, playback_path: str | None = None,
-        allow_guess: bool = True,
+        allow_guess: bool = True, output_paths: list[str] | None = None,
     ) -> None:
         """Open the viewer for the transcript JSON belonging to a task.
 
@@ -2347,6 +2347,7 @@ class App(tk.Tk):
         if json_path and os.path.isfile(json_path):
             _open_transcript_viewer(
                 self, json_path, language=language, media_path=file_path, playback_path=playback_path,
+                output_paths=output_paths,
             )
             return
         base, _unused = os.path.splitext(file_path)
@@ -5386,7 +5387,7 @@ class App(tk.Tk):
         json_path = self._task_json_output(task)
         if json_path and os.path.isfile(json_path):
             self.open_transcript_viewer_for(
-                task.file_path, json_path, task_transcript_language(task)
+                task.file_path, json_path, task_transcript_language(task), output_paths=task.output_paths,
             )
             return
         for out in task.output_paths or ():
@@ -6112,6 +6113,7 @@ class App(tk.Tk):
                         task.file_path, self._task_json_output(task),
                         task_transcript_language(task),
                         allow_guess=getattr(task, "output_paths", None) is None,
+                        output_paths=getattr(task, "output_paths", None),
                         **({"playback_path": p} if (p := task_repair_path(task)) else {}),
                     ),
                 )
@@ -7095,6 +7097,7 @@ class App(tk.Tk):
             self.open_transcript_viewer_for(
                 task.file_path, self._task_json_output(task), task_transcript_language(task),
                 allow_guess=getattr(task, "output_paths", None) is None,
+                output_paths=getattr(task, "output_paths", None),
                 **({"playback_path": p} if (p := task_repair_path(task)) else {}),
             )
 
@@ -8086,6 +8089,7 @@ class App(tk.Tk):
                 command=lambda jp=json_output: self.open_transcript_viewer_for(
                     task.file_path, jp, task_transcript_language(task),
                     allow_guess=False,
+                    output_paths=getattr(task, "output_paths", None),
                     **({"playback_path": p} if (p := task_repair_path(task)) else {}),
                 ),
             ).pack(side="left", padx=(8, 0))
@@ -9818,6 +9822,7 @@ class App(tk.Tk):
             self.open_transcript_viewer_for(
                 task.file_path, self._task_json_output(task), task_transcript_language(task),
                 allow_guess=False,
+                output_paths=getattr(task, "output_paths", None),
                 **({"playback_path": p} if (p := task_repair_path(task)) else {}),
             )
             return

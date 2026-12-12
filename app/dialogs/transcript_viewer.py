@@ -64,7 +64,7 @@ from app.widgets.platform import (
 from app.widgets.tooltip import help_icon
 from core import segment_ops, subtitle_edit, subtitle_qc
 from core.media_types import MEDIA_EXTENSIONS
-from core.paths import path_key
+from core.paths import path_key, same_existing_file
 from core.search import find_folded_span, folded_contains
 from core.writers.base import karaoke_tokens_with_breaks, unwrapped_text, words_match_text
 
@@ -177,7 +177,19 @@ def _bilingual_lang_slug(lang: str) -> str:
 
 
 def _viewer_key(json_path: str) -> str:
-    # One viewer per file: macOS volumes ignore case like Windows ones, which normcase alone misses.
+    # A volume can distinguish names even if its platform normally folds case.
+    # Keep an exact slot, sharing only aliases verified against the live files.
+    exact = os.path.abspath(json_path)
+    if exact in _OPEN_VIEWERS:
+        return exact
+    if os.path.isfile(exact):
+        for registered in _OPEN_VIEWERS:
+            try:
+                if same_existing_file(exact, registered):
+                    return registered
+            except OSError:
+                continue
+        return exact
     try:
         return path_key(json_path)
     except (OSError, ValueError):
@@ -814,6 +826,7 @@ class TranscriptViewer(tk.Toplevel):
     _disk_stamp: viewer_exports.FileStamp | None = None
     # None before the first Save, when a hand-edited subtitle can be opened directly.
     _saved_exports: dict[str, viewer_exports.FileStamp] | None = None
+    _output_paths: tuple[str, ...] | None = None
     _registry_key: str | None = None
     # Defaults for a viewer built without __init__ (tests drive _load_segments that way).
     media_path: str | None = None
@@ -841,6 +854,7 @@ class TranscriptViewer(tk.Toplevel):
         playback_path: str | None = None,
         allow_media_guess: bool = True,
         initial_segment_index: int | None = None,
+        output_paths: list[str] | None = None,
     ) -> None:
         super().__init__(master)
         self.title(_("Transcript — {name}", name=os.path.basename(json_path)))
@@ -863,6 +877,7 @@ class TranscriptViewer(tk.Toplevel):
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
         self.json_path = json_path
+        self._output_paths = tuple(output_paths) if output_paths is not None else None
         # macOS: the transcript file as the window's proxy icon in the title bar.
         mac_native.set_title_path(self, json_path)
         # Export next to the JSON -> its stamp, for the ones that still
@@ -2573,7 +2588,8 @@ class TranscriptViewer(tk.Toplevel):
         generation = self._scan_generation
         media_path = getattr(self, "_comparison_media_path", None) or self.media_path
         json_path = self.json_path
-        if not viewer_exports.exports_exist(json_path):
+        outputs = getattr(self, "_output_paths", None)
+        if outputs is None and not viewer_exports.exports_exist(json_path):
             # Nothing to check. (getattr: a bare viewer built without __init__, as some
             # tests do for _load_segments, has no events; a real one always has them.)
             for name in ("_scan_fast_done", "_scan_done"):
@@ -2585,10 +2601,13 @@ class TranscriptViewer(tk.Toplevel):
         self._scan_fast_done.clear()
         self._scan_done.clear()
 
+        # A more authoritative reopen may supersede this scan before it starts.
+        result = viewer_exports.ScanResult(
+            self._synced_siblings, self._sibling_plan, self._sibling_unchecked,
+            output_paths=outputs,
+        )
+
         def work() -> None:
-            result = viewer_exports.ScanResult(
-                self._synced_siblings, self._sibling_plan, self._sibling_unchecked
-            )
             try:
                 with viewer_exports.responsive_threads():
                     segments = viewer_exports.segments_from_json(opened_text)
@@ -2856,7 +2875,9 @@ class TranscriptViewer(tk.Toplevel):
         if published is not None and not self._wait_for_subtitle_files():
             notify(self, _("Some files were not updated"), "warning")
             return
-        candidates = [p for p in subtitle_edit.sibling_subtitle_candidates(self.json_path)
+        possible = (subtitle_edit.sibling_subtitle_candidates(self.json_path)
+                    if self._output_paths is None else self._output_paths)
+        candidates = [p for p in possible if subtitle_edit.pick_subtitle_file([p])
                       if os.path.isfile(p)]
         subtitle_path = subtitle_edit.pick_subtitle_file(candidates)
         config = self._app_config()
@@ -2915,6 +2936,8 @@ class TranscriptViewer(tk.Toplevel):
         if self._saved_exports is not None:
             self._saved_exports[path] = written_stamp
         self._sibling_plan[path] = ("srt", "")
+        if self._output_paths is not None and path not in self._output_paths:
+            self._output_paths += (path,)
         self._sibling_unchecked.discard(path)
         notify(self, _("Wrote {name} for Subtitle Edit.", name=os.path.basename(path)), "info")
         return path
@@ -3174,11 +3197,17 @@ class TranscriptViewer(tk.Toplevel):
         A newer Save replaces one still waiting (only the last text matters); the worker
         reports when it is done (``_poll_exports``) and the window shows a busy cursor.
         """
-        if not viewer_exports.exports_exist(self.json_path) and not self.__dict__.get("_export_running"):
+        output_paths = getattr(self, "_output_paths", None)
+        if (not output_paths and not viewer_exports.exports_exist(self.json_path)
+                and not self.__dict__.get("_export_running")
+                and not self.__dict__.get("_sibling_plan") and not self.__dict__.get("_sibling_unchecked")
+                and ("_scan_done" not in self.__dict__ or self._scan_done.is_set())):
             self._saved_exports = {}
             return
         self._start_scan()
-        names = [p for p, _f in viewer_exports.sibling_files(self.json_path)]
+        names = [p for p, _f in viewer_exports.export_files(self.json_path, output_paths)]
+        names.extend(self._sibling_plan.copy())
+        names.extend(self._sibling_unchecked.copy())
         with self._export_lock:
             # Registered and listed before the thread exists: an exit that gives up early
             # can still name every file that was waiting.
@@ -3238,6 +3267,7 @@ class TranscriptViewer(tk.Toplevel):
                 scan = viewer_exports.ScanResult(
                     self._synced_siblings, self._sibling_plan, self._sibling_unchecked, published,
                     source=getattr(self, "_comparison_media_path", None),
+                    output_paths=getattr(self, "_output_paths", None),
                 )
                 with viewer_exports.responsive_threads():
                     report = viewer_exports.update_exports(
@@ -3247,7 +3277,7 @@ class TranscriptViewer(tk.Toplevel):
             except Exception:  # noqa: BLE001 - never leave a Save without a report
                 logger.exception("Updating the exports of %s failed", self.json_path)
                 report = viewer_exports.ExportReport(
-                    failed=[p for p, _f in viewer_exports.sibling_files(self.json_path)]
+                    failed=sorted(self._export_remaining)
                 )
             with self._export_lock:
                 self._export_reports.append(report)
@@ -4785,6 +4815,7 @@ def open_viewer(
     playback_path: str | None = None,
     allow_media_guess: bool = True,
     initial_segment_index: int | None = None,
+    output_paths: list[str] | None = None,
 ) -> "TranscriptViewer | None":
     """Open the viewer, or bring forward the one already showing this JSON.
 
@@ -4814,6 +4845,18 @@ def open_viewer(
             parent=master,
         )
         return None
+    from core.history import HistoryDB
+
+    history = getattr(master, "history", None)
+    if isinstance(history, HistoryDB):
+        try:
+            recorded = history.outputs_for_transcript(json_path)
+            if recorded is not None:
+                output_paths = recorded
+        except sqlite3.Error:
+            logger.warning("Could not look up transcript exports", exc_info=True)
+            if output_paths is None:
+                output_paths = []  # Never adopt unverified neighbors on a database error.
     key = _viewer_key(json_path)
     existing = _OPEN_VIEWERS.get(key)
     if existing is not None:
@@ -4822,6 +4865,13 @@ def open_viewer(
         except tk.TclError:
             alive = False
         if alive:
+            if output_paths is not None and tuple(output_paths) != existing._output_paths:
+                existing._output_paths = tuple(output_paths)
+                if not existing._export_running and existing._disk_stamp == _file_stamp(json_path):
+                    existing._synced_siblings = {}
+                    existing._sibling_plan = {}
+                    existing._sibling_unchecked = set()
+                    existing._scan_siblings(json.dumps(getattr(existing, "_saved_segments", existing.segments)))
             if not allow_media_guess and (media_path or getattr(existing, "media_path", None)):
                 existing._use_search_source(media_path)
             elif media_path:
@@ -4850,4 +4900,5 @@ def open_viewer(
         initial_seek_seconds=initial_seek_seconds, language=language, playback_path=playback_path,
         allow_media_guess=allow_media_guess,
         initial_segment_index=initial_segment_index,
+        output_paths=output_paths,
     )
