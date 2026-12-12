@@ -171,6 +171,28 @@ def _clean_word(text: Any) -> str:
     return str(text or "").strip()
 
 
+def _word_times(chunk: dict[str, Any]) -> tuple[float, float] | None:
+    stamp = chunk.get("timestamp")
+    if not isinstance(stamp, (tuple, list)) or len(stamp) < 2:
+        return None
+    try:
+        start, end = float(stamp[0]), float(stamp[1])
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return (start, end) if 0 <= start < end and math.isfinite(end) else None
+
+
+def _word_segments(result: dict[str, Any], duration: float) -> list[dict[str, Any]]:
+    """Keep a piece intact if grouping timed words would omit speech."""
+    chunks = [c for c in result["chunks"] if isinstance(c, dict) and _clean_word(c.get("text"))]
+    if chunks and all(_word_times(c) is not None for c in chunks):
+        return chunks_to_segments(chunks)
+    text = _clean_word(result.get("text")) or " ".join(_clean_word(c["text"]) for c in chunks)
+    if text:
+        logger.warning("Parakeet returned incomplete word timings. Using the decoded audio bounds.")
+    return text_to_segment(text, 0.0, duration)
+
+
 def chunks_to_segments(
     chunks: Any, max_segment_seconds: float = MAX_SEGMENT_SECONDS
 ) -> list[dict[str, Any]]:
@@ -191,11 +213,10 @@ def chunks_to_segments(
     for ch in chunks:
         if not isinstance(ch, dict):
             continue
-        ts = ch.get("timestamp")
-        if not ts or len(ts) < 2 or ts[0] is None or ts[1] is None:
+        ts = _word_times(ch)
+        if ts is None:
             continue
-        start = float(ts[0])
-        end = float(ts[1])
+        start, end = ts
         word = _clean_word(ch.get("text"))
         current.append({
             "word": word,
@@ -933,7 +954,7 @@ class NvidiaAsrBackend(Backend):
                         audio, self._run_pipe, log_cb, cancelled, paused,
                     ):
                         if has_words and isinstance(result, dict):
-                            part = chunks_to_segments(result.get("chunks"))
+                            part = _word_segments(result, (b - a) / TARGET_SR)
                         else:
                             text = result.get("text") if isinstance(result, dict) else result
                             part = text_to_segment(text, 0.0, (b - a) / TARGET_SR)
