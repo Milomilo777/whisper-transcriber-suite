@@ -2124,27 +2124,25 @@ def autosave_unsaved_transcript(app: Any) -> str:
     stem = f"live-transcript-{time.strftime('%Y%m%d-%H%M%S')}"
     path = ""
     try:
+        from core._checkpoint import _strict_sync
+        from core.convert import _install_new_output
+
         os.makedirs(folder, exist_ok=True)
+        staged = os.path.join(folder, f".live-{uuid.uuid4().hex}.part")
+        with open(staged, "x", encoding="utf-8", errors="replace") as fp:
+            fp.write(body + "\n")
+            _strict_sync(fp)
         for n in range(1, 100):
             candidate = os.path.join(folder, stem + (f"-{n}" if n > 1 else "") + ".txt")
             try:
-                # "x": never overwrite a file that already has this name.
-                # errors="replace": the exit autosave is the last copy of the
-                # text, so an unencodable character becomes "?" and never
-                # costs the whole transcript.
-                output = open(candidate, "x", encoding="utf-8", errors="replace")
+                moved = _install_new_output(staged, candidate)
             except FileExistsError:
                 continue
-            try:
-                with output as fp:
-                    fp.write(body + "\n")
-            except Exception:
-                # Only a successful exclusive open gives us a file to clean up.
+            if not moved:
                 try:
-                    os.unlink(candidate)
+                    os.unlink(staged)
                 except OSError:
                     pass
-                raise
             path = candidate
             break
     except Exception:  # noqa: BLE001 - OSError, or an encoding error in the text

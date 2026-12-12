@@ -7,6 +7,23 @@ from unittest.mock import Mock
 from app.widgets import live_tab
 
 
+def test_failed_sync_keeps_peer_and_unsaved_text(tmp_path, monkeypatch):
+    from core import _checkpoint
+
+    app = SimpleNamespace(live_lines=["local"], log=Mock(), app_config={"download_folder": str(tmp_path)})
+    target = tmp_path / "live-transcript-20261212-101010.txt"
+    monkeypatch.setattr(live_tab, "time", SimpleNamespace(strftime=lambda fmt: "20261212-101010"))
+
+    def fail(stream):
+        target.write_text("peer", encoding="utf-8")
+        raise OSError("disk full")
+
+    monkeypatch.setattr(_checkpoint, "_strict_sync", fail)
+    assert not live_tab.autosave_unsaved_transcript(app)
+    assert live_tab.has_unsaved_transcript(app)
+    assert target.read_text(encoding="utf-8") == "peer"
+
+
 def test_failed_exclusive_open_does_not_delete_peer_autosave(tmp_path, monkeypatch):
     def window(text):
         return SimpleNamespace(

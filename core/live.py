@@ -375,6 +375,17 @@ def write_wav(path: str, pcm: bytes, sample_rate: int) -> str:
     return path
 
 
+def _matches_pcm(path: str, pcm: bytes, rate: int) -> bool:
+    """Compare to the submitted block, even on a volume without usable file IDs."""
+    try:
+        with wave.open(path, "rb") as audio:
+            return (audio.getnchannels() == 1 and audio.getsampwidth() == 2
+                    and audio.getframerate() == rate and audio.getnframes() * 2 == len(pcm)
+                    and audio.readframes(len(pcm) // 2) == pcm)
+    except (OSError, EOFError, wave.Error):
+        return False
+
+
 def _write_pcm_wav(target: Any, pcm: bytes, sample_rate: int) -> None:
     """Write the same PCM header to a path or an already-owned file handle."""
     with wave.open(target, "wb") as wf:
@@ -996,7 +1007,8 @@ class LiveSession:
                     output.flush()
                     identity = os.fstat(output.fileno())
                 stamp = os.stat(path)
-                if (stamp.st_dev, stamp.st_ino) != (identity.st_dev, identity.st_ino):
+                if (not os.path.samestat(identity, stamp) or stamp.st_size != identity.st_size
+                        or not _matches_pcm(path, pcm, rate)):
                     raise OSError("Live chunk was replaced before transcription")
                 self._owned[path] = stamp
         except OSError as e:
@@ -1020,7 +1032,7 @@ class LiveSession:
             unchanged = False
             try:
                 current = os.stat(path, follow_symlinks=False)
-                unchanged = _same_version(stamp, current)
+                unchanged = _same_version(stamp, current) and _matches_pcm(path, pcm, rate)
             except OSError:
                 pass
             if unchanged:
@@ -1078,9 +1090,11 @@ class LiveSession:
         return not self._threads_alive()
 
     def _remove_own(self, path: str) -> None:
+        from .convert import _retire_unchanged
+
         with self._artifact_lock:
             stamp = self._owned.get(path)
-            if stamp is None:
+            if stamp is None or not stamp.st_ino:
                 return
             for saved in self._protected:
                 if _same_file(saved, path):
@@ -1090,7 +1104,7 @@ class LiveSession:
                 current = os.stat(path, follow_symlinks=False)
                 if not _same_version(stamp, current):
                     return
-                os.remove(path)
+                _retire_unchanged(path, stamp)
             except FileNotFoundError:
                 pass
             except OSError as error:

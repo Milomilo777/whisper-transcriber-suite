@@ -109,6 +109,16 @@ def test_unchanged_owned_chunk_is_still_removed(tmp_path):
     assert paths and not paths[0].exists()
 
 
+def test_new_chunk_bytes_are_checked_even_when_the_inode_is_unchanged(tmp_path, monkeypatch):
+    calls = []
+    session = make_session(tmp_path, lambda path: calls.append(path) or "")
+    write = live._write_pcm_wav
+    monkeypatch.setattr(live, "_write_pcm_wav", lambda out, pcm, rate: write(out, b"\x02\x00" * 512, rate))
+    session._consume_one((1, b"\x01\x00" * 512, 0.0, 16000))
+    assert not calls and session._failed_chunks == 1
+    assert session.finish_recording() == session.recording_path
+
+
 def test_replacement_before_transcription_preserves_new_file(tmp_path, monkeypatch):
     calls = []
     session = make_session(tmp_path, lambda path: calls.append(path) or "")
