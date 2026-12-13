@@ -62,6 +62,8 @@ def test_search_changes_guessed_playback_without_losing_viewer_edits(tmp_path, m
         _comparison_media_path=None, _dirty=True, segments=[{"text": "unsaved"}],
         _refresh_media_label=noop, vlc_player=player, play_btn=SimpleNamespace(configure=noop),
         vlc_instance=SimpleNamespace(media_new=lambda path: path),
+        _export_running=False, _disk_stamp=transcript_viewer._file_stamp(str(result)),
+        _scan_siblings=noop,
     )
     window._use_search_source = MethodType(transcript_viewer.TranscriptViewer._use_search_source, window)
     monkeypatch.setitem(transcript_viewer._OPEN_VIEWERS, transcript_viewer._viewer_key(str(result)), window)

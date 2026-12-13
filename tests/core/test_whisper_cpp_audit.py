@@ -18,6 +18,7 @@ def test_download_model_already_exists(tmp_path, monkeypatch):
     dest = tmp_path / "ggml.bin"
     with open(dest, "wb") as f:
         f.truncate(100_000_001)
+    monkeypatch.setattr(wc, "DEFAULT_MODEL_SIZE_BYTES", 100_000_001)
 
     logs = []
     def logger(msg): logs.append(msg)

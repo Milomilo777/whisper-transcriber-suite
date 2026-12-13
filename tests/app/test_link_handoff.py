@@ -116,10 +116,15 @@ def test_playlist_cannot_start_a_batch_as_one_video() -> None:
 def test_single_watch_link_in_playlist_still_starts() -> None:
     url = "https://example.invalid/watch?v=abc&list=xyz"
     app = _download_tab_app(url, pending=url)
+    started = []
+    app.add_download = lambda: started.append(url)
     fs.FormatService(app)._handle_event("formats", url, {  # type: ignore[arg-type]
         **_PAYLOAD, "playlist_count": 12, "playlist_index": 3,
     })
-    assert app.calls == [(0, "ADD_DOWNLOAD")]
+    (delay, start), = app.calls
+    assert delay == 0
+    start()
+    assert started == [url]
 
 
 def test_a_link_that_cannot_be_read_drops_the_waiting_start_and_says_so() -> None:

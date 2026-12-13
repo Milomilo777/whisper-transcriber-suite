@@ -96,7 +96,7 @@ def test_download_changed_between_delivery_and_enqueue_is_not_adopted(tmp_path):
     source = SimpleNamespace(status="transcribing", completed_media={
         ds.download_guard.norm(str(path)): ds._media_stamp(str(path)),
     })
-    path.write_bytes(b"another take")
+    path.write_bytes(b"another take with different length")
     App.enqueue_transcription_from_download(app, str(path), "en", source_download=source)
     assert not app.queue
     assert any("changed" in line for line in app.logs)

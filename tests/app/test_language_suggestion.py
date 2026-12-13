@@ -155,7 +155,7 @@ def test_model_question_raises_the_flag_while_it_is_open(monkeypatch: pytest.Mon
 
     seen: list[bool] = []
     fake = types.SimpleNamespace(
-        _model_question_open=False, model_setup_running=False, log=MagicMock(),
+        app_config={}, _model_question_open=False, model_setup_running=False, log=MagicMock(),
         _model_bytes_present=lambda: False, _model_download_question=lambda: "q",
     )
 

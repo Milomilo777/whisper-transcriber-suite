@@ -53,7 +53,8 @@ def _disk(ok: bool = True) -> Any:
 
 def _job(done: int = 0, total: int = 5, finished: bool = False) -> Any:
     return types.SimpleNamespace(
-        finished=finished, finished_audio_seconds=754.0, done=list(range(done)),
+        finished=finished, finished_audio_seconds=754.0, finished_sha256="",
+        done=list(range(done)),
         spoken=lambda: list(range(total)), pending=lambda: list(range(total - done)),
         total_units=100.0, done_units=40.0, output_path=Path("out.wav"))
 

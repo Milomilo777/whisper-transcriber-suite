@@ -21,6 +21,8 @@ DESTRUCTIVE = {
     ("app/app.py", "title"): "no",                    # switch engine; exit with queued tasks
     ("app/app.py", "'Cancel transcription?'"): "no",
     ("app/app.py", "'Cancel download?'"): "no",
+    ("app/app.py", "'Stop web access'"): "no",        # stops server and cancels active server jobs
+    ("app/dialogs/advanced.py", "title"): "no",       # move storage folder
     ("app/dialogs/transcript_viewer.py", "'Discard changes?'"): "no",
     ("app/dialogs/transcript_viewer.py", "'Transcript changed on disk'"): "no",   # overwrite
     ("app/dialogs/transcript_viewer.py", "'Open in Subtitle Edit'"): "no",        # outdated subtitle

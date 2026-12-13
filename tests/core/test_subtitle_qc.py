@@ -577,15 +577,16 @@ _BIDI_CONTROLS = frozenset({
     ("fa", "سلام دوستان عزیز امروز می‌خواهیم درباره ابزار Whisper صحبت کنیم", True),
 ])
 def test_check_segments_attaches_suggestion_and_apply_preserves_content(language, text, spaced):
-    split_at = {"zh": 7, "ja": 14}.get(language)
+    split_at = {"zh": 7, "ja": 13}.get(language)
     tokens = [text[:split_at], text[split_at:]] if split_at is not None else text.split()
     words = [{"start": float(i), "end": float(i + 1), "word": token, "probability": 0.9}
              for i, token in enumerate(tokens)]
+    speaker = "A"
     segments = [{
         "start": 1.0,
         "end": 6.0,
         "text": text,
-        "speaker": "Speaker 1",
+        "speaker": speaker,
         "words": deepcopy(words),
     }]
     original = deepcopy(segments)
@@ -606,7 +607,7 @@ def test_check_segments_attaches_suggestion_and_apply_preserves_content(language
     # Timings, words and metadata are unchanged.
     assert updated[0]["start"] == 1.0
     assert updated[0]["end"] == 6.0
-    assert updated[0]["speaker"] == "Speaker 1"
+    assert updated[0]["speaker"] == speaker
     assert updated[0]["words"] == words
 
     new_text = updated[0]["text"]

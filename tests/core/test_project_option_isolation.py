@@ -25,6 +25,7 @@ def test_project_sharing_error_cannot_disable_vad_for_another_job(tmp_path, monk
         return _ServerTask(job)
 
     first = server_task("first", vad_enabled=False)
+    first.server_overrides = None
     second = server_task("second")
     project = tmp_path / "first" / config.PROJECT_FILE_NAME
     busy = True

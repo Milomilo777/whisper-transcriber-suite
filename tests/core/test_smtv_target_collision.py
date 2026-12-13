@@ -279,7 +279,7 @@ def test_the_page_text_follows_the_name_the_media_was_saved_under(tmp_path):
 
 def test_a_refused_publication_cleans_up_and_reports(tmp_path, monkeypatch):
     """A name that cannot be written (here: every number is refused) leaves no .part behind."""
-    def refuse(staged, target):
+    def refuse(staged, target, *, ownership=None):
         raise PermissionError("synthetic permission failure")
 
     monkeypatch.setattr(convert, "_install_new_output", refuse)

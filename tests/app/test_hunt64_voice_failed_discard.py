@@ -21,7 +21,7 @@ def test_start_over_does_not_reuse_undeleted_voice_pieces(tmp_path, monkeypatch)
     assert len(job.done) == 2
     estimate = tts_plan.estimate(TEXT, "kokoro", "cpu")
     plan = SimpleNamespace(job=job, estimate=estimate, resume_done=2,
-                           disk=tts_plan.check_disk(estimate))
+                           disk=tts_plan.check_disk(estimate), reference_hashes=())
     app = SimpleNamespace(vc_confirm_open=True, vc_plan=plan, vc_status_var=Mock())
     engine = FakeEngine()
     original = tts_job.shutil.rmtree
@@ -58,7 +58,7 @@ def test_read_error_during_restart_retires_the_finished_offer(tmp_path, monkeypa
     previous = job.output_path.read_bytes()
     assert job.finished
     plan = SimpleNamespace(job=job, estimate=tts_plan.estimate(TEXT, "kokoro", "cpu"),
-                           resume_done=0)
+                           resume_done=0, reference_hashes=())
     app = SimpleNamespace(vc_confirm_open=True, vc_plan=plan, vc_status_var=Mock())
     monkeypatch.setattr(job, "_load_finished", Mock(side_effect=PermissionError("busy")))
     monkeypatch.setattr(tab, "_close_confirm", Mock())

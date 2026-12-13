@@ -139,12 +139,13 @@ def test_empty_second_chunk_keeps_first_chunk_segments(monkeypatch, tmp_path):
     # generateContent POSTs). A fresh file per chunk also survives the
     # per-chunk ``os.unlink`` cleanup in the loop's finally.
     flac = tmp_path / "chunk.flac"
+    source = tmp_path / "source.wav"
 
     def fake_encode(audio_path, start, end):  # noqa: ANN001
         flac.write_bytes(b"x" * 64)  # < INLINE_LIMIT_BYTES -> inline path
         return str(flac)
 
-    flac.write_bytes(b"x" * 64)  # also exists for the backend's audio_path arg
+    source.write_bytes(b"x" * 64)  # input recording stays intact across chunk cleanup
 
     monkeypatch.setattr(cs, "_encode_chunk_flac", fake_encode)
 
@@ -167,7 +168,7 @@ def test_empty_second_chunk_keeps_first_chunk_segments(monkeypatch, tmp_path):
     # encoder is stubbed so the temp file is never unlinked-from-disk twice
     # (os.unlink tolerates the shared path: second unlink raises OSError which
     # the finally swallows). Provide the duration so no ffprobe runs.
-    segs, info = b.transcribe_to_segments(str(flac), duration=600.0)
+    segs, info = b.transcribe_to_segments(str(source), duration=600.0)
 
     # Both chunks were sent; chunk 1's segment survived the empty chunk 2.
     gen_calls = [u for u in calls if ":generateContent" in u]

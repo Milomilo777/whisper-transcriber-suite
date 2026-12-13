@@ -474,7 +474,7 @@ def capture_live(mp: pytest.MonkeyPatch, root: tk.Tk, tmp_path: Path) -> dict[st
         raise OSError("CORE OFFLINE")
 
     mp.setattr(_mm, "ensure_model", ensure_fail)
-    mp.setattr(_mm, "english_only_mismatch", lambda *_a, **_k: True)
+    mp.setattr(_mm, "english_only_mismatch", lambda _c, slug, _l=None: slug != "tiny")
     refused: Rows = []
     for config in ({"whisper_model": "x"}, None):
         mp.setattr(_lm, "live_model_config", lambda cfg, slug, c=config: c)

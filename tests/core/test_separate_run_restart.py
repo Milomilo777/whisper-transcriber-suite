@@ -32,7 +32,7 @@ def _dispatch(monkeypatch, app):
 def _after_restart(monkeypatch, history):
     assert history.mark_interrupted() == 1
     app = _app(history=history, _when_worker_ready=lambda enqueue, **kw: enqueue(),
-               app_config={"output_formats": ["srt"]})
+               app_config={**tr.config, "output_formats": ["srt"]})
     monkeypatch.setattr(app_module.messagebox, "askyesno", lambda *a, **kw: True)
     app_module.App._maybe_offer_crash_resume(app)
     return app

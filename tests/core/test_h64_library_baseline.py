@@ -14,7 +14,7 @@ def test_missing_initial_stamp_does_not_authorize_replacing_newer_json(tmp_path,
     path.write_text(json.dumps(before), encoding="utf-8")
     window = SimpleNamespace(
         json_path=str(path), media_path=None, _scan_siblings=lambda text: None,
-        _queue_exports=lambda text: None,
+        _queue_exports=lambda text: None, _confirm_legacy_exports=False, _output_paths=None,
     )
 
     def unavailable(*args, **kwargs):

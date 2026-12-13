@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import os
 import posixpath
+import sys
+from types import SimpleNamespace
 import unicodedata
 
 import pytest
@@ -24,7 +26,7 @@ def forms(path: str) -> tuple[str, str]:
 @pytest.fixture
 def darwin(monkeypatch):
     monkeypatch.setattr(paths.os.path, "normcase", posixpath.normcase)
-    monkeypatch.setattr(paths.sys, "platform", "darwin")
+    monkeypatch.setattr(paths, "sys", SimpleNamespace(platform="darwin", executable=sys.executable))
 
 
 @pytest.fixture
@@ -97,7 +99,7 @@ def test_a_different_name_is_not_taken_for_a_normal_form_variant(darwin, history
 def test_other_platforms_keep_the_two_spellings_apart(monkeypatch, history, tmp_path, platform):
     """NTFS and Linux file systems store the two spellings as two different files."""
     monkeypatch.setattr(paths.os.path, "normcase", posixpath.normcase)
-    monkeypatch.setattr(paths.sys, "platform", platform)
+    monkeypatch.setattr(paths, "sys", SimpleNamespace(platform=platform, executable=sys.executable))
     original, result = names(tmp_path, "talk"), names(tmp_path, "talk (1)")
     history.record_transcript_comparison(original[1], result[1])
     assert history.transcript_comparison_for(original[0]) is None
@@ -163,7 +165,7 @@ def test_a_missing_comparison_is_still_reported(darwin, history, tmp_path):
 
 
 def test_unique_other_form_key_picks_only_an_unambiguous_spelling(monkeypatch):
-    monkeypatch.setattr(paths.sys, "platform", "darwin")
+    monkeypatch.setattr(paths, "sys", SimpleNamespace(platform="darwin", executable=sys.executable))
     composed = unicodedata.normalize("NFC", "/m/\u00e9\u00fc.json")
     decomposed = unicodedata.normalize("NFD", composed)
     mixed = "\u00e9" + "u\u0308"
@@ -174,5 +176,5 @@ def test_unique_other_form_key_picks_only_an_unambiguous_spelling(monkeypatch):
     assert paths.unique_other_form_key(composed, ["/m/other.json"]) is None
     assert paths.unique_other_form_key(composed, [decomposed, mixed]) is None  # two candidates: ambiguous
     assert paths.unique_other_form_key(composed, [decomposed, decomposed]) == decomposed  # one stored name, listed twice
-    monkeypatch.setattr(paths.sys, "platform", "linux")
+    monkeypatch.setattr(paths, "sys", SimpleNamespace(platform="linux", executable=sys.executable))
     assert paths.unique_other_form_key(composed, [decomposed]) is None

@@ -456,7 +456,7 @@ def test_no_speech_is_said_and_outputs_are_written(t, monkeypatch, tmp_path, scr
     assert "segs" in written
     assert task.output_paths == []
     assert task.no_speech is True
-    assert any("No speech recognised" in m and "saving outputs" in m for m in logs)
+    assert any("No speech recognised" in m and "saved outputs" in m for m in logs)
 
 
 def test_a_server_job_without_speech_still_gets_its_empty_outputs(t, monkeypatch, tmp_path):

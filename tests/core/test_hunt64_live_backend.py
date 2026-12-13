@@ -35,7 +35,10 @@ def test_ready_main_engine_can_decode_live_chunks(tmp_path, monkeypatch, choice,
         [dict(start=0, end=1, text="hello")],
         backends.LanguageInfo(language="en", probability=1.0),
     )
+    from core.backends import whisper_cpp
+
     monkeypatch.setattr(backends, "get_backend", lambda name: backend)
+    monkeypatch.setattr(whisper_cpp, "WhisperCppBackend", lambda model_path=None: backend)
     live_model.apply_env_override(transcriber.config)
     assert transcriber.load_existing_model() and transcriber.MODEL_READY
     backend.load.assert_called_once()

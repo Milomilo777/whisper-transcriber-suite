@@ -46,6 +46,7 @@ def dialog(tmp_path, on_done):
                 destroy=MagicMock(), _on_try_sample=MagicMock(),
                 choice=lambda: qs.QuickStartChoice("fa", "best", str(tmp_path), ram_gb=16))
     result._close = partial(qs.QuickStartDialog._close, result)
+    result._finish_choice = partial(qs.QuickStartDialog._finish_choice, result)
     result.skip = partial(qs.QuickStartDialog.skip, result)
     if hasattr(qs.QuickStartDialog, "dismiss"):
         result.dismiss = partial(qs.QuickStartDialog.dismiss, result)

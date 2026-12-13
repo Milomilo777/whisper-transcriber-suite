@@ -1516,7 +1516,7 @@ def test_quality_preview_undo_and_save_regenerates_multiline_exports(tmp_path, m
 
         viewer._qc_apply_break_btn.invoke()
         assert viewer.segments[0]["text"] == expected
-        assert viewer.tree.item("0", "values")[2] == expected.replace("\n", " ")
+        assert viewer.tree.item("0", "values")[2] == expected.replace("\n", "")
         assert viewer._qc_apply_break_btn.instate(["disabled"])
         assert json.loads(path.read_text(encoding="utf-8")) == segments
         viewer._undo_edit()
@@ -1525,7 +1525,11 @@ def test_quality_preview_undo_and_save_regenerates_multiline_exports(tmp_path, m
         viewer._save_changes()
         assert viewer._export_idle.wait(10)
         saved = viewer_exports.segments_from_json(path.read_text(encoding="utf-8"))
-        assert saved == [{**segments[0], "text": expected}]
+        assert saved == [{
+            **segments[0],
+            "text": expected,
+            "unspaced_break": {"offset": len(parts[0]), "edge": parts[0][-1] + parts[1][0]},
+        }]
         assert path.with_suffix(".srt").read_text(encoding="utf-8") == (
             f"1\n00:00:01,000 --> 00:00:06,000\n{expected}\n"
         )

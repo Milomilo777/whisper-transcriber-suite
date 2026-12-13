@@ -100,7 +100,7 @@ def _integrations(mp: pytest.MonkeyPatch, tmp: Path) -> States:
     errors.clear()
 
     out.clear()
-    mp.setattr(mod, "srt_to_otr", lambda *_a: "{}")
+    mp.setattr(mod, "srt_to_otr", lambda *_a: '{"text": "Hi"}')
     service.export_task_to_otr(task)  # type: ignore[arg-type]
     states["otr_exported"] = out[:]
 
@@ -248,7 +248,7 @@ def _subtitle_statuses(mp: pytest.MonkeyPatch, mod: Any, tmp: Path) -> States:
 
     def task(**kw: Any) -> SimpleNamespace:
         base = dict(subtitle_lang="en", detected_language="", cancelled=False, paused=False,
-                    caption_kind="manual")
+                    caption_kind="manual", subtitle_files={})
         base.update(kw)
         return SimpleNamespace(**base)
 
