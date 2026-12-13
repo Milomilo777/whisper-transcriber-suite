@@ -4347,6 +4347,14 @@
    " ⓘ "
   ],
   [
+   ".!frame7.!labelframe.!labelframe",
+   "Interrupted recordings"
+  ],
+  [
+   ".!frame7.!labelframe.!labelframe.!button",
+   "Open folder"
+  ],
+  [
    ".!frame7.!labelframe.!label",
    "Source:"
   ],
@@ -4887,6 +4895,10 @@
    " ⓘ "
   ],
   [
+   ".!frame7.!labelframe2.!label",
+   "Some audio may be missing from this recording."
+  ],
+  [
    ".!frame7.!labelframe3.!frame.!label",
    "Live transcript"
   ],
@@ -5249,6 +5261,14 @@
   [
    ".!frame7.!labelframe.!frame.!label2",
    " ⓘ "
+  ],
+  [
+   ".!frame7.!labelframe.!labelframe",
+   "Interrupted recordings"
+  ],
+  [
+   ".!frame7.!labelframe.!labelframe.!button",
+   "Open folder"
   ],
   [
    ".!frame7.!labelframe.!label",
@@ -5793,6 +5813,10 @@
   [
    ".!frame7.!labelframe2.!frame.!label2",
    " ⓘ "
+  ],
+  [
+   ".!frame7.!labelframe2.!label",
+   "Some audio may be missing from this recording."
   ],
   [
    ".!frame7.!labelframe3.!frame.!label",

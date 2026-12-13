@@ -16,8 +16,8 @@
    "• Browse… (Ctrl+O) for single or multi-select",
    "• Recent-files submenu (last 10 from history)",
    "Models",
-   "• Whisper Large v3 (default, ~3 GB)",
-   "• Whisper Large v3 Turbo (~5× faster, ~1.6 GB)",
+   "• Default: Whisper Large v3 Turbo (~5× faster, ~1.6 GB)",
+   "• Whisper Large v3 model: ~3 GB download on first use",
    "• Distil Large v3.5 (fastest English-only, ~1.5 GB)",
    "• Picker lives in the Advanced dialog",
    "Backends (pluggable)",
@@ -455,11 +455,11 @@
    ],
    [
     "about.bullet",
-    "Whisper Large v3 (default, ~3 GB)"
+    "Default: Whisper Large v3 Turbo (~5× faster, ~1.6 GB)"
    ],
    [
     "about.bullet",
-    "Whisper Large v3 Turbo (~5× faster, ~1.6 GB)"
+    "Whisper Large v3 model: ~3 GB download on first use"
    ],
    [
     "about.bullet",
@@ -1043,7 +1043,7 @@
    ],
    [
     "showwarning.message",
-    "This task has no SRT file on disk. Add SRT to the output formats and run it again.\nLooked for:\n\\media\\talks\\talk one.srt"
+    "This task has no SRT file on disk — add SRT to the output formats and run it again."
    ],
    [
     "asksaveasfilename.title",
