@@ -735,7 +735,7 @@ class Job:
                     # Hash exactly what the join will consume. Opening the
                     # public name again after verification lets a replacement
                     # with the same frame count silently change the speech.
-                    with tempfile.SpooledTemporaryFile(max_size=8 << 20, dir=self.folder) as take:
+                    with tempfile.SpooledTemporaryFile(max_size=8 << 20, dir=str(self.folder)) as take:
                         digest = hashlib.sha256()
                         with self.piece_path(i).open("rb") as source:
                             for chunk in iter(lambda: source.read(1 << 20), b""):

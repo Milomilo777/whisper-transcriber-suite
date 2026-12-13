@@ -2721,7 +2721,6 @@ class AdvancedDialog(tk.Toplevel):
         # Save + Download explicitly selects the displayed local engine,
         # model and hub together, even if another window changed one of
         # them while this dialog was open. Keep unrelated merge tracking.
-        from core.config import LoadedConfig
         candidate = cfg
         if download and isinstance(cfg, LoadedConfig):
             candidate = cfg.copy()

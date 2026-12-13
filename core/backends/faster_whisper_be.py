@@ -297,12 +297,12 @@ class WhisperDecode:
                 if control is None:
                     return runner.detect_language(**kwargs)
 
-                def detect() -> Any:
-                    yield runner.detect_language(**kwargs)
+                def detect(active: Any) -> Any:
+                    yield active.detect_language(**kwargs)
 
                 # Include language-ID work in the same cooling/cancel contract
                 # as decoding, including its final cooling gap before return.
-                results = list(control.pace(detect()))
+                results = list(control.pace(detect(runner)))
                 if not results:
                     raise RuntimeError("Language detection cancelled")
                 return results[0]

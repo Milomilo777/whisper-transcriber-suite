@@ -468,15 +468,58 @@ class FormatService:
             if not getattr(app, "_closing", False):
                 app.after(200, self.poll)
 
+    def _handle_error_event(self, url: str, message: str) -> None:
+        app = self.app
+        cfg = getattr(app, "app_config", None) or {}
+        cookie_setting = str(cfg.get("cookies_from_browser", "") or "").strip()
+        hint = login_required_hint(
+            message,
+            cookie_setting,
+            cookies_unreadable=cookies_failed_before(self.app, cookie_setting),
+        )
+        if not hint and mentions_missing_js_runtime(message):
+            hint = missing_js_runtime_hint(app.yt_dlp_path())
+        app.format_status_var.set(f"{hint}\n{message}" if hint else message)
+        app.format_lookup_error = message
+        if getattr(app, "pending_link_start", "") == url:
+            app.pending_link_start = ""
+            app.log("The link could not be read, so its download did not start; see the "
+                    "message on the Download Videos tab.")
+        offer = getattr(app, "offer_yt_dlp_update", None)
+        if callable(offer) and yt_dlp_update.should_offer_update(message):
+            offer(message)
+        app.current_video_caption_langs = {}
+        app.current_video_id = ""
+        if hasattr(app, "update_caption_shortcut_state"):
+            app.update_caption_shortcut_state()
+
     def _handle_event(self, kind: str, url: str, payload: Any) -> None:
         app = self.app
         if url != smtv_mod.clean_url(app.download_url_var.get()):
             return
 
+        if kind == "error":
+            self._handle_error_event(url, str(payload))
+            return
+
+        if kind == "smtv_formats":
+            # A lookup that worked: an earlier "may be out of date" offer no longer applies.
+            hide_offer = getattr(app, "hide_yt_dlp_offer", None)
+            if callable(hide_offer):
+                hide_offer()
+            self._apply_smtv_formats(payload)
+            self._start_pending_download(url)
+            return
+
+        if not isinstance(payload, dict):
+            # Defence-in-depth: run() already rejects non-dict JSON, but a
+            # future event source must not be able to crash the handler.
+            raise RuntimeError(f"format payload is not a dict: {type(payload).__name__}")
+
         # A standalone playlist can expand even with --no-playlist. One row can
         # only open, record and transcribe one result. A watch link inside a
         # playlist has playlist metadata but no list of separate entries.
-        if kind == "formats" and isinstance(payload, dict):
+        if kind == "formats":
             entries = payload.get("entries")
             if isinstance(entries, list) and len(entries) > 1:
                 app.audio_format_map = {}
@@ -487,48 +530,15 @@ class FormatService:
                 app.video_format_var.set("")
                 app.current_video_title = ""
                 app.current_video_language = ""
-                kind = "error"
-                payload = _("This link opens several videos. Paste a link to one video.")
-
-        if kind == "error":
-            cfg = getattr(app, "app_config", None) or {}
-            cookie_setting = str(cfg.get("cookies_from_browser", "") or "").strip()
-            hint = login_required_hint(
-                str(payload),
-                cookie_setting,
-                cookies_unreadable=cookies_failed_before(self.app, cookie_setting),
-            )
-            if not hint and mentions_missing_js_runtime(str(payload)):
-                hint = missing_js_runtime_hint(app.yt_dlp_path())
-            app.format_status_var.set(f"{hint}\n{payload}" if hint else payload)
-            app.format_lookup_error = str(payload)
-            if getattr(app, "pending_link_start", "") == url:
-                app.pending_link_start = ""
-                app.log("The link could not be read, so its download did not start; see the "
-                        "message on the Download Videos tab.")
-            offer = getattr(app, "offer_yt_dlp_update", None)
-            if callable(offer) and yt_dlp_update.should_offer_update(str(payload)):
-                offer(str(payload))
-            app.current_video_caption_langs = {}
-            app.current_video_id = ""
-            if hasattr(app, "update_caption_shortcut_state"):
-                app.update_caption_shortcut_state()
-            return
+                self._handle_error_event(
+                    url, _("This link opens several videos. Paste a link to one video."),
+                )
+                return
 
         # A lookup that worked: an earlier "may be out of date" offer no longer applies.
         hide_offer = getattr(app, "hide_yt_dlp_offer", None)
         if callable(hide_offer):
             hide_offer()
-
-        if kind == "smtv_formats":
-            self._apply_smtv_formats(payload)
-            self._start_pending_download(url)
-            return
-
-        if not isinstance(payload, dict):
-            # Defence-in-depth: run() already rejects non-dict JSON, but a
-            # future event source must not be able to crash the handler.
-            raise RuntimeError(f"format payload is not a dict: {type(payload).__name__}")
 
         # The labels are only this lookup's map keys (the choice is never saved
         # or matched by its text elsewhere), so the shown label can be translated.

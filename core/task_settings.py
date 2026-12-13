@@ -123,6 +123,7 @@ LOAD_TIME_KEYS: tuple[str, ...] = (
     "transcribe_backend",
     "model",
     "model_path",
+    "hub_folder",
     "whisper_model",
     "device",
     "compute_type",

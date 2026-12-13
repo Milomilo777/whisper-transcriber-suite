@@ -914,7 +914,7 @@ class NvidiaAsrBackend(Backend):
             else plan_chunks(effective_duration, self._chunk_seconds)
         )
         total = len(chunks)
-        if duration_unknown:
+        if duration_unknown and chunks:
             # One local second beyond the budget distinguishes EOF from a
             # truncated plan. Never submit this slice for recognition.
             limit = chunks[-1][1]

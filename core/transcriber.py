@@ -605,9 +605,10 @@ def load_existing_model(status_cb: Callable[[str], None] | None = None) -> bool:
                 status_cb(MODEL_ERROR)
             return False
         if not ok:
-            MODEL_ERROR = backend.get_error() or f"{backend_name} load returned False"
+            error = str(backend.get_error() or f"{backend_name} load returned False")
+            MODEL_ERROR = error
             if status_cb:
-                status_cb(MODEL_ERROR)
+                status_cb(error)
             return False
         _ALT_BACKEND = backend
         _ALT_BACKEND_NAME = backend_name

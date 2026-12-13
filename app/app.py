@@ -5928,20 +5928,21 @@ class App(tk.Tk):
             else:
                 template = task_settings.output_template_for_preflight(cfg)
             from core.config import load_project_overrides
-            folders: list[str] = []
+            folders: dict[str, str] = {}
             chapters = settings.get("auto_chapters_enabled", cfg.get("auto_chapters_enabled", True))
             for task in tasks:
                 project = load_project_overrides(task.file_path)
                 formats = output_formats_for(task, cfg.get("output_formats"), project=project)
                 task.checked_output_template = template
                 task.output_formats = formats
-                folders.extend(output_folders_for_paths(
+                for folder in output_folders_for_paths(
                     [task.file_path], template, formats=formats,
                     translated=task.whisper_task == "translate",
                     language=None if task.languages else task.language,
                     chapters=bool(project.get("auto_chapters_enabled", chapters)),
-                ))
-            result = check_output_folders_writable(folders)
+                ):
+                    folders.setdefault(os.path.normcase(folder), folder)
+            result = check_output_folders_writable(list(folders.values()))
             if result[0] and validate_source is not None and not validate_source():
                 return None
             return result

@@ -105,14 +105,25 @@ def file_stamp(path: str, raw: bytes | None = None) -> FileStamp | None:
             return stamp_for_bytes(os.stat(path), raw)
         with open(path, "rb") as stream:
             st = os.fstat(stream.fileno())
+            before_path = os.stat(path)
             digest = hashlib.file_digest(stream, "sha256").digest()
+            after_fd = os.fstat(stream.fileno())
+            after_path = os.stat(path)
             # On POSIX a rename can change the name without disturbing our
             # open handle. Neither that nor an in-place edit is a stable read.
-            for current in (os.fstat(stream.fileno()), os.stat(path)):
-                if (not os.path.samestat(st, current) or st.st_size != current.st_size
-                        or st.st_mtime_ns != current.st_mtime_ns
-                        or st.st_ctime_ns != current.st_ctime_ns):
-                    return None
+            # Compare st_ctime_ns only within the same stat call: on Windows,
+            # os.stat reports ChangeTime while os.fstat reports CreationTime.
+            if (not os.path.samestat(st, after_fd) or st.st_size != after_fd.st_size
+                    or st.st_mtime_ns != after_fd.st_mtime_ns
+                    or st.st_ctime_ns != after_fd.st_ctime_ns):
+                return None
+            if (not os.path.samestat(before_path, after_path) or before_path.st_size != after_path.st_size
+                    or before_path.st_mtime_ns != after_path.st_mtime_ns
+                    or before_path.st_ctime_ns != after_path.st_ctime_ns):
+                return None
+            if (not os.path.samestat(st, after_path) or st.st_size != after_path.st_size
+                    or st.st_mtime_ns != after_path.st_mtime_ns):
+                return None
             return (st.st_mtime_ns, st.st_size, digest)
     except OSError:
         return None

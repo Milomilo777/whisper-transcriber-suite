@@ -63,6 +63,19 @@ def _may_go_online(app: object, what: str) -> bool:
     return True
 
 
+def _app_attr(app: object, name: str, default: Any = None) -> Any:
+    """Read an optional attribute without triggering tkinter.Misc.__getattr__ on a Tk-less App."""
+    state = getattr(app, "__dict__", None)
+    if isinstance(state, dict):
+        if name in state:
+            return state[name]
+        if "tk" not in state and any(
+            cls.__module__ == "tkinter" and cls.__name__ == "Misc" for cls in type(app).__mro__
+        ):
+            return default
+    return getattr(app, name, default)
+
+
 def _make_subbed_video_requested(app: object) -> bool:
     """True when the Download tab's "Make subtitled video" box is ticked."""
     # The instance dict: getattr of a missing name on a Tk-less App recurses.
@@ -2181,7 +2194,7 @@ class DownloadService:
         event.output_paths = output_paths
         # History must survive an exit or a lost queue event. The poll
         # still reconciles late stops, missing files and chained jobs.
-        if getattr(task, "history_id", 0) and getattr(self.app, "history", None) is not None:
+        if getattr(task, "history_id", 0) and _app_attr(self.app, "history") is not None:
             if kind == "done_full" and payload.get("status") == "finished":
                 saved, ambiguous = self._download_result(task, payload.get("saved_path"))
                 if saved or ambiguous:
@@ -2216,7 +2229,7 @@ class DownloadService:
         return True
 
     def _run_task(self, task: "VideoDownloadTask", generation: int | None = None) -> None:
-        initial = getattr(task, "_run_generation", 0)
+        initial = int(getattr(task, "_run_generation", 0) or 0)
         if generation is not None and initial != generation:
             return
         if self._refused_store_policy(task, initial):
@@ -2236,9 +2249,10 @@ class DownloadService:
         # task.process still belongs to THIS run. (Mirrors the per-worker
         # token the transcription side already uses.)
         if generation is None:
-            generation = initial + 1
-            task._run_generation = generation
-        my_gen = generation
+            my_gen = initial + 1
+            task._run_generation = my_gen
+        else:
+            my_gen = generation
         if task._run_generation != my_gen:
             return
         self._subtitle_status(task, "", my_gen)
@@ -2246,7 +2260,7 @@ class DownloadService:
         # Serialize the decision to insert with publication of the row ID.
         # A resumed worker can arrive while the first insert is still in
         # progress. A reentrant callback shares that pending insert.
-        if getattr(app, "history", None) is not None:
+        if _app_attr(app, "history") is not None:
             with task._history_lock:
                 if task._run_generation != my_gen:
                     return

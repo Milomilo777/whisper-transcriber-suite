@@ -859,14 +859,27 @@ class ModelDownloader:
                         fresh, checkpoint = True, 0
                         self._verified_transfer(url, part, info, cancel, fresh=True)
                     _check_cancel(cancel)
+
+                    def publish() -> None:
+                        try:
+                            self._replace(part, final, cancel)
+                        except FileExistsError:
+                            if not verified.is_verified(
+                                final, info.size, info.sha256,
+                                check_cancel=lambda: _check_cancel(cancel),
+                            ):
+                                raise
+                            if not fresh:
+                                self._file_op(part.unlink, cancel)
+
                     if fresh:
                         def rename(source: Path, target: Path) -> None:
                             self._file_op(lambda: os.rename(source, target), cancel, rename=True)
 
                         with verified.retire_part(shared_part, saved, rename=rename):
-                            self._replace(part, final, cancel)
+                            publish()
                     else:
-                        self._replace(part, final, cancel)
+                        publish()
                         self._remove_restart(part, cancel)
                     self.preferred = host
                     return

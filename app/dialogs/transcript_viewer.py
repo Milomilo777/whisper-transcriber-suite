@@ -2788,7 +2788,7 @@ class TranscriptViewer(tk.Toplevel):
         self._hover_y = event.y
         self._show_flag_reason(self.tree.identify_row(event.y))
 
-    def _on_tree_scroll(self, first: str, last: str) -> None:
+    def _on_tree_scroll(self, first: float | str, last: float | str) -> None:
         self._reading_scroll.set(float(first), float(last))
         # Wheel or playback scrolling can move a different cue under a stationary pointer.
         if self._hover_y is not None:

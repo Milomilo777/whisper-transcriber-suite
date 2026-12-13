@@ -314,7 +314,10 @@ def render_filename_template(
         rendered = template.format_map(_Fmt(fields))
         if relative_prefix:
             # An empty leading language or speaker count leaves a separator.
-            rendered = os.path.join(os.path.dirname(base), rendered.lstrip(separators))
+            rel = rendered.lstrip(separators)
+            if os.altsep:
+                rel = rel.replace(os.altsep, os.sep)
+            rendered = os.path.join(os.path.dirname(base), rel)
     except (IndexError, KeyError, ValueError, TypeError, AttributeError):
         # Malformed template (unbalanced braces, positional `{0}`,
         # attribute access in a token, etc.). Fall back to the safe
