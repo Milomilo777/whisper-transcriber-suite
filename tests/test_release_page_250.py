@@ -22,8 +22,8 @@ def notes():
 
 def test_promo_has_current_callouts():
     svg = (page.ROOT / "docs/img/promo-release.svg").read_text(encoding="utf-8")
-    assert '>Pick the audio track · 2.5</text>' in svg
-    assert '>Compare a re-run</text>' in svg
+    assert '>Subtitle line breaks · 2.6</text>' in svg
+    assert '>Keeps computer awake</text>' in svg
 
 
 @pytest.fixture
