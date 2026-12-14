@@ -280,13 +280,27 @@ def test_unknown_model_has_no_estimate():
 # ------------------------------------------------------------ the window
 
 @pytest.fixture
-def tk_root():
+def tk_root(monkeypatch):
     tk = pytest.importorskip("tkinter")
     root = tk.Tk()
     root.withdraw()
+    threads: list = []
+    real_open = qs.QuickStartDialog._open_window
+
+    def tracked_open(self, *args, **kwargs):
+        try:
+            return real_open(self, *args, **kwargs)
+        finally:
+            thread = getattr(self, "_thread", None)
+            if thread is not None:
+                threads.append(thread)
+
+    monkeypatch.setattr(qs.QuickStartDialog, "_open_window", tracked_open)
     try:
         yield root
     finally:
+        for thread in threads:
+            thread.join(timeout=10)
         try:
             root.destroy()
         except tk.TclError:

@@ -72,6 +72,27 @@ def advisor_summary(
     return _("No usable NVIDIA GPU, so models run on {cpu}.", cpu=cpu)
 
 
+def _run_advisor_check(config: dict[str, Any], result: dict[str, Any]) -> None:
+    """Run the blocking hardware check off the Tk thread, holding no Tk objects."""
+    try:
+        status = _hw.isolated_cuda_status()
+        force_cpu = _hw.cpu_forced(config)
+        ram_gb = _hw.system_ram_gb()
+        cores = _hw.physical_cpu_cores()
+        result["done"] = (
+            status,
+            _hw.recommend_models(
+                status, ram_gb=ram_gb, cpu_cores=cores, force_cpu=force_cpu,
+            ),
+            ram_gb,
+            cores,
+            force_cpu,
+        )
+    except Exception as e:
+        logger.exception("Model recommendation failed")
+        result["error"] = e
+
+
 class ModelAdvisorDialog(tk.Toplevel):
     """Shows one or two recommended models with a "Use this model" button."""
 
@@ -95,30 +116,15 @@ class ModelAdvisorDialog(tk.Toplevel):
         ttk.Button(body, text=pgettext("button", "Close"), command=self.destroy).pack(anchor="e", pady=(12, 0))
         place_over(self, master)
 
-        self._thread = threading.Thread(target=self._check, daemon=True)
+        self._thread = threading.Thread(
+            target=_run_advisor_check,
+            args=(dict(app.app_config), self._result),
+            daemon=True,
+        )
         self._thread.start()
         self.after(100, self._poll)
 
     # ---------- background check ----------------------------------------
-
-    def _check(self) -> None:
-        try:
-            status = _hw.isolated_cuda_status()
-            force_cpu = _hw.cpu_forced(self.app.app_config)
-            ram_gb = _hw.system_ram_gb()
-            cores = _hw.physical_cpu_cores()
-            self._result["done"] = (
-                status,
-                _hw.recommend_models(
-                    status, ram_gb=ram_gb, cpu_cores=cores, force_cpu=force_cpu,
-                ),
-                ram_gb,
-                cores,
-                force_cpu,
-            )
-        except Exception as e:  # noqa: BLE001
-            logger.exception("Model recommendation failed")
-            self._result["error"] = e
 
     def _poll(self) -> None:
         try:

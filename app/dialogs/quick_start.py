@@ -187,6 +187,18 @@ def _probe_hardware() -> tuple[_hw.CudaStatus, int, float]:
     return _hw.isolated_cuda_status(), _hw.physical_cpu_cores(), _hw.system_ram_gb()
 
 
+def _run_hardware_check(
+    config: dict[str, Any], probe: Probe, result: dict[str, Any],
+) -> None:
+    """Run the blocking hardware check off the Tk thread, holding no Tk objects."""
+    try:
+        result["force_cpu"] = _hw.cpu_forced(config)
+        result["done"] = probe()
+    except Exception as e:
+        logger.exception("Quick start hardware check failed")
+        result["error"] = e
+
+
 def probe_storage(
     owner: tk.Misc, folder: Path, done: Callable[[int | Exception], None], *, existing: bool = True,
 ) -> None:
@@ -209,6 +221,11 @@ def probe_storage(
             result.append(error)
 
     def poll() -> None:
+        try:
+            if not owner.winfo_exists():
+                return
+        except tk.TclError:
+            return
         if result:
             done(result[0])
         else:
@@ -304,7 +321,9 @@ class QuickStartDialog(tk.Toplevel):
         self._center_on(master)
 
         self._thread = threading.Thread(
-            target=self._check, args=(probe or _probe_hardware,), daemon=True,
+            target=_run_hardware_check,
+            args=(dict(config), probe or _probe_hardware, self._result),
+            daemon=True,
         )
         self._thread.start()
         self._poll_id: str | None = self.after(100, self._poll)
@@ -502,14 +521,6 @@ class QuickStartDialog(tk.Toplevel):
 
     # ---------- background check ------------------------------------------
 
-    def _check(self, probe: Probe) -> None:
-        try:
-            self._force_cpu = _hw.cpu_forced(self._config)
-            self._result["done"] = probe()
-        except Exception as e:  # noqa: BLE001
-            logger.exception("Quick start hardware check failed")
-            self._result["error"] = e
-
     def _poll(self) -> None:
         self._poll_id = None
         if self._closed:
@@ -520,6 +531,7 @@ class QuickStartDialog(tk.Toplevel):
         if "done" not in self._result:
             self._poll_id = self.after(100, self._poll)
             return
+        self._force_cpu = bool(self._result.get("force_cpu", False))
         status, cores, *rest = self._result["done"]
         if rest:
             self._ram_gb = float(rest[0])

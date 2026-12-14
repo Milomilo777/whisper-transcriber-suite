@@ -30,6 +30,7 @@ on a silent clip says nothing about the tier being saved.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 import logging
 import threading
 import time
@@ -53,6 +54,25 @@ logger = logging.getLogger(__name__)
 
 # Tree iid of the informational "NVIDIA CUDA — needs setup" row; not a tier.
 _CUDA_INFO_ROW = "cuda_unusable"
+
+
+@dataclass
+class _ProbeBox:
+    """Plain shared state between the reprobe worker thread and the Tk poll."""
+
+    seq: int = 0
+    result: tuple[int, list[_hw.Tier], _hw.CudaStatus | None] | None = None
+
+
+def _run_reprobe_worker(lock: threading.Lock, box: _ProbeBox, seq: int) -> None:
+    """Daemon-thread body: run the blocking probe, stash the result without holding Tk objects."""
+    with lock:
+        if seq != box.seq:
+            return
+    tiers, status = _hw.probe_hardware_snapshot()
+    with lock:
+        if seq == box.seq:
+            box.result = (seq, tiers, status)
 
 
 class HardwareWizard(tk.Toplevel):
@@ -86,22 +106,19 @@ class HardwareWizard(tk.Toplevel):
         # True once the user clicked a tier; the pre-selected automatic pick
         # is not a choice (see _save_and_close).
         self._user_picked: bool = False
-        # Generation token: each _reprobe bumps it; a result from a superseded
-        # probe (stale token) is ignored.
-        self._probe_seq: int = 0
+        # Generation token and result box: kept in a plain object so the
+        # background thread holds no reference to this Tk widget.
+        self._probe_box = _ProbeBox()
         # Kept so tests / callers can join the in-flight probe before
         # asserting on the populated tree (the probe runs off-thread).
         self._probe_thread: threading.Thread | None = None
         self._probe_after_id: str | None = None
         self._probe_deadline = 0.0
-        # The worker thread stashes (seq, tiers) here under the lock; a
-        # main-thread after()-poll picks it up. We deliberately do NOT call
-        # self.after() from the worker thread — on Python 3.14 that raises
-        # "main thread is not in main loop".
+        # The worker thread stashes (seq, tiers, status) in _probe_box under
+        # the lock; a main-thread after()-poll picks it up. We deliberately do
+        # NOT call self.after() from the worker thread — on Python 3.14 that
+        # raises "main thread is not in main loop".
         self._probe_lock = threading.Lock()
-        self._probe_result: (
-            tuple[int, list[_hw.Tier], _hw.CudaStatus | None] | None
-        ) = None
         # Guard synchronous callbacks during a programmatic selection.
         # Queued TreeviewSelect events arrive after this resets, so their
         # handler must never write the widget selection back to itself.
@@ -178,6 +195,26 @@ class HardwareWizard(tk.Toplevel):
 
     # ---------- behaviour ----------------------------------------------
 
+    @property
+    def _probe_seq(self) -> int:
+        return self._probe_box.seq
+
+    @_probe_seq.setter
+    def _probe_seq(self, value: int) -> None:
+        self._probe_box.seq = value
+
+    @property
+    def _probe_result(
+        self,
+    ) -> tuple[int, list[_hw.Tier], _hw.CudaStatus | None] | None:
+        return self._probe_box.result
+
+    @_probe_result.setter
+    def _probe_result(
+        self, value: tuple[int, list[_hw.Tier], _hw.CudaStatus | None] | None,
+    ) -> None:
+        self._probe_box.result = value
+
     def _reprobe(self) -> None:
         """Re-run the hardware probe OFF the Tk main thread.
 
@@ -202,7 +239,9 @@ class HardwareWizard(tk.Toplevel):
         self.status_var.set(_("Probing…"))
         self._set_buttons_enabled(False)
         self._probe_thread = threading.Thread(
-            target=self._reprobe_worker, args=(seq,), daemon=True,
+            target=_run_reprobe_worker,
+            args=(self._probe_lock, self._probe_box, seq),
+            daemon=True,
         )
         self._probe_thread.start()
         # Drain the result on the Tk main thread. Scheduling the poll here
@@ -255,18 +294,8 @@ class HardwareWizard(tk.Toplevel):
         self._reprobe_done(seq, tiers, status)
 
     def _reprobe_worker(self, seq: int) -> None:
-        """Daemon-thread body: run the blocking probe, stash the result.
-
-        Must NOT touch Tk (no self.after / no widget calls) — the main-thread
-        _poll_probe_result picks the stashed result up.
-        """
-        with self._probe_lock:
-            if seq != self._probe_seq:
-                return
-        tiers, status = _hw.probe_hardware_snapshot()
-        with self._probe_lock:
-            if seq == self._probe_seq:
-                self._probe_result = (seq, tiers, status)
+        """Run the probe into this wizard's shared box (direct callers only)."""
+        _run_reprobe_worker(self._probe_lock, self._probe_box, seq)
 
     def _reprobe_done(
         self,
