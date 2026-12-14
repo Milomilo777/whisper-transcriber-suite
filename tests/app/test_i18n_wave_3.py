@@ -592,10 +592,53 @@ def test_pure_texts_are_translated_in_the_pseudo_locale(
     assert _shape(got) == {k: [w for w, _t in expected[k]] for k in got}
 
 
+def _expected_viewer_for_platform(expected: States) -> States:
+    """Adjust the Windows-captured viewer fixture for the exact macOS Finder label and ⌘ shortcuts."""
+    if sys.platform != "darwin":
+        return expected
+    adjusted = dict(expected)
+    viewer_edits = {
+        "Open JSON folder": "Reveal in Finder",
+        "Find & Replace  (Ctrl+F)": "Find & Replace  (⌘F)",
+        "Save changes  (Ctrl+S)": "Save changes  (⌘S)",
+    }
+    for state in ("viewer", "media_viewer"):
+        counts = {src: 0 for src in viewer_edits}
+        rows: Rows = []
+        for path, text in expected[state]:
+            if text in viewer_edits and (
+                text != "Open JSON folder" or path.endswith(".!frame.!frame.!button")
+            ):
+                counts[text] += 1
+                rows.append([path, viewer_edits[text]])
+            else:
+                rows.append([path, text])
+        assert all(count == 1 for count in counts.values()), (state, counts)
+        adjusted[state] = rows
+
+    edit_replacements = {
+        "Renamed 1 segment(s). Use Save changes (Ctrl+S) to write.":
+            "Renamed 1 segment(s). Use Save changes (⌘S) to write.",
+        "Fillers removed: updated 1 segment(s). Use Save changes (Ctrl+S) to write.":
+            "Fillers removed: updated 1 segment(s). Use Save changes (⌘S) to write.",
+    }
+    edit_counts = {src: 0 for src in edit_replacements}
+    edit_rows: Rows = []
+    for where, text in expected["edits"]:
+        if text in edit_replacements:
+            edit_counts[text] += 1
+            edit_rows.append([where, edit_replacements[text]])
+        else:
+            edit_rows.append([where, text])
+    assert all(count == 1 for count in edit_counts.values()), edit_counts
+    adjusted["edits"] = edit_rows
+    return adjusted
+
+
 def test_viewer_texts_match_the_english_capture(
         monkeypatch: pytest.MonkeyPatch, tmp_path: Path, english: Any) -> None:
     got = capture_viewer(monkeypatch, tmp_path)
-    expected = _fixture()
+    expected = _expected_viewer_for_platform(_fixture())
     assert got == {k: expected[k] for k in got}
     assert set(got) | set(capture_pure(monkeypatch)) == set(expected)
 

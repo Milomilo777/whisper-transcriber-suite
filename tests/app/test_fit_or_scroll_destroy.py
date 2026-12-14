@@ -7,6 +7,7 @@ hung. The calls must be cancelled when the canvas is destroyed.
 """
 from __future__ import annotations
 
+import sys
 import time
 import tkinter as tk
 from tkinter import ttk
@@ -16,6 +17,20 @@ from typing import Any
 import pytest
 
 from app.widgets import tabs
+
+
+def _update(root: tk.Tk, *, max_steps: int = 64) -> None:
+    """Pump Tk timer and idle events without entering Cocoa's blocking window loop on macOS."""
+    if sys.platform != "darwin":
+        root.update()
+        return
+    import _tkinter
+
+    flags = _tkinter.TIMER_EVENTS | _tkinter.IDLE_EVENTS | _tkinter.DONT_WAIT
+    for _ in range(max_steps):
+        if not root.tk.dooneevent(flags):
+            break
+    root.update_idletasks()
 
 
 @pytest.fixture
@@ -36,7 +51,7 @@ def _pending_scripts(root: tk.Tk) -> list[str]:
 def _pump(root: tk.Tk, seconds: float) -> None:
     end = time.monotonic() + seconds
     while time.monotonic() < end:
-        root.update()
+        _update(root)
         time.sleep(0.01)
 
 

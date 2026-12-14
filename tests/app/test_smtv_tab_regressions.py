@@ -1,3 +1,4 @@
+import sys
 import pytest
 import types
 from app.widgets import smtv_tab
@@ -5,6 +6,20 @@ from core.integrations import smtv_browse as sb
 
 tk = pytest.importorskip("tkinter")
 from tkinter import ttk
+
+
+def _update(root, *, max_steps=64):
+    """Pump Tk timer and idle events without entering Cocoa's blocking window loop on macOS."""
+    if sys.platform != "darwin":
+        root.update()
+        return
+    import _tkinter
+
+    flags = _tkinter.TIMER_EVENTS | _tkinter.IDLE_EVENTS | _tkinter.DONT_WAIT
+    for _ in range(max_steps):
+        if not root.tk.dooneevent(flags):
+            break
+    root.update_idletasks()
 
 @pytest.fixture(scope="module")
 def root():
@@ -46,7 +61,7 @@ def app_mock(root):
         while time.time() < deadline:
             while posted:
                 posted.pop(0)()
-            root.update()
+            _update(root)
             if not getattr(app, "smtv_state", types.SimpleNamespace(loading=False)).loading:
                 return
             time.sleep(0.01)

@@ -6,6 +6,7 @@ sound card, model, or subprocess is involved.
 """
 from __future__ import annotations
 
+import sys
 import threading
 import time
 import types
@@ -16,6 +17,20 @@ tk = pytest.importorskip("tkinter")
 from tkinter import ttk  # noqa: E402
 
 from app.widgets import live_tab  # noqa: E402
+
+
+def _update(root: tk.Tk, *, max_steps: int = 64) -> None:
+    """Pump Tk timer and idle events without entering Cocoa's blocking window loop on macOS."""
+    if sys.platform != "darwin":
+        root.update()
+        return
+    import _tkinter
+
+    flags = _tkinter.TIMER_EVENTS | _tkinter.IDLE_EVENTS | _tkinter.DONT_WAIT
+    for _ in range(max_steps):
+        if not root.tk.dooneevent(flags):
+            break
+    root.update_idletasks()
 
 
 @pytest.fixture
@@ -50,11 +65,23 @@ def app(root):
 
 
 @pytest.fixture
-def built(app, root):
+def built(app, root, monkeypatch):
+    app.mac_mic_gate_calls = []
+    app.mac_mic_notice_calls = []
+    if sys.platform == "darwin":
+        def _allow_mic_gate(target_app, mode="mic"):
+            app.mac_mic_gate_calls.append((target_app, mode))
+            return True
+
+        monkeypatch.setattr(live_tab, "_mac_mic_gate", _allow_mic_gate)
+        monkeypatch.setattr(
+            live_tab, "show_mic_notice",
+            lambda master, reason: app.mac_mic_notice_calls.append((master, reason)),
+        )
     frame = ttk.Frame(root)
     live_tab.build_live_tab(app, frame)
     frame.pack(fill="both", expand=True)
-    root.update()
+    _update(root)
     return app
 
 
@@ -92,7 +119,7 @@ def test_system_audio_is_only_offered_when_supported(app, root, monkeypatch):
     monkeypatch.setattr(_live, "is_available", lambda mode="mic": False)
     frame = ttk.Frame(root)
     live_tab.build_live_tab(app, frame)
-    root.update()
+    _update(root)
     assert list(app.live_source_combo.cget("values")) == ["Microphone"]
 
 
@@ -447,7 +474,7 @@ def _drain_posted(app, root, until, timeout=5.0):
     while time.time() < deadline and not until():
         while app.posted:
             app.posted.pop(0)()
-        root.update()
+        _update(root)
         time.sleep(0.01)
 
 
@@ -525,7 +552,7 @@ def test_missing_model_is_greyed_and_offers_download(app, root, monkeypatch, tmp
     frame = ttk.Frame(root)
     live_tab.build_live_tab(app, frame)
     frame.pack()
-    root.update()
+    _update(root)
     menu = app.live_model_menu
     tiny_label = app.live_model_var.get()  # the tiny default is selected
     tiny = next(i for i in range(menu.index("end") + 1)
@@ -541,7 +568,7 @@ def test_downloaded_model_is_bold_and_hides_download(app, root, monkeypatch):
     frame = ttk.Frame(root)
     live_tab.build_live_tab(app, frame)
     frame.pack()
-    root.update()
+    _update(root)
     assert not any("not downloaded" in lbl for lbl in _menu_labels(app))
     assert app.live_model_btn.cget("style") == live_tab._MODEL_READY_STYLE
     assert not app.live_model_dl_btn.grid_info()
@@ -552,7 +579,7 @@ def test_download_button_fetches_the_selected_model(app, root, monkeypatch, tmp_
     frame = ttk.Frame(root)
     live_tab.build_live_tab(app, frame)
     frame.pack()
-    root.update()
+    _update(root)
     got: list[str] = []
 
     def fake_ensure(cfg, progress_cb=None, **kw):
@@ -573,9 +600,9 @@ def test_download_button_fetches_the_selected_model(app, root, monkeypatch, tmp_
     while app._live_model_downloading and time.time() < deadline:
         while queued:
             queued.pop(0)()
-        root.update()
+        _update(root)
         time.sleep(0.02)
-    root.update()
+    _update(root)
     assert got == ["tiny"]
     assert app.live_model_btn.cget("style") == live_tab._MODEL_READY_STYLE
     assert not app.live_model_dl_btn.grid_info()
@@ -639,14 +666,14 @@ def test_keys_and_paste_cannot_change_the_transcript(built, root):
     root.clipboard_clear()
     root.clipboard_append("PASTED")
     text.focus_force()
-    root.update()
+    _update(root)
     for seq in ("<Tab>", "<Control-v>", "<Control-x>", "<Control-h>",
                 "<Control-d>", "<Control-k>", "<Control-o>", "<Control-t>",
                 "<BackSpace>", "<Delete>", "<Return>", "<Key-z>"):
         text.event_generate(seq, when="now")
     for virtual in ("<<Paste>>", "<<Cut>>", "<<Clear>>"):
         text.event_generate(virtual, when="now")
-    root.update()
+    _update(root)
     assert text.get("1.0", "end") == before
 
 
@@ -791,6 +818,8 @@ def test_failed_start_removes_the_session_folder(built, root, monkeypatch, tmp_p
     built.post_to_main = built.posted.append
     live_tab._start(built)
     _drain_posted(built, root, lambda: finished and "Idle" in built.live_status_var.get())
+    if sys.platform == "darwin":
+        assert built.mac_mic_gate_calls == [(built, "mic")]
     assert finished == [False]
 
 
@@ -911,6 +940,8 @@ def test_live_worker_gets_a_thread_safe_log(built, root, monkeypatch):
     built.post_to_main = built.posted.append
     live_tab._start(built)
     _drain_posted(built, root, lambda: "log" in got and built.live_session is not None)
+    if sys.platform == "darwin":
+        assert built.mac_mic_gate_calls == [(built, "mic")]
     assert got["log"] is not built.log
     assert got["keep"] is False
 
@@ -1030,7 +1061,7 @@ def test_theme_switch_recolours_the_model_picker(app, root, monkeypatch, tmp_pat
     frame = ttk.Frame(root)
     live_tab.build_live_tab(app, frame)
     frame.pack()
-    root.update()
+    _update(root)
     dark = tokens.DARK_VARIANTS[tokens.TEXT_MISSING]
     style = ttk.Style(root)
     assert str(style.lookup(live_tab._MODEL_MISSING_STYLE, "foreground")) == dark
@@ -1196,6 +1227,8 @@ def test_cancel_stops_start_before_anything_runs(built, ask, monkeypatch):
     monkeypatch.setattr(_live, "is_available", lambda mode="mic": True)
     _pick(built, "tiny.en", "Persian")
     live_tab._start(built)
+    if sys.platform == "darwin":
+        assert built.mac_mic_gate_calls == [(built, "mic")]
     _finish_device_check(built)
     assert len(ask.prompts) == 1
     assert built.live_status_var.get() == "Idle."
@@ -1213,7 +1246,7 @@ def test_choose_another_opens_the_model_menu(built, ask, monkeypatch, root):
     assert not _check_language(built)
     deadline = time.time() + 2
     while not opened and time.time() < deadline:
-        root.update()
+        _update(root)
         time.sleep(0.02)
     assert opened == [built]
 
@@ -1222,7 +1255,7 @@ def test_changing_the_language_asks(built, ask, root):
     _pick(built, "tiny.en", "English")
     built.live_lang_var.set("Persian")
     built.live_lang_combo.event_generate("<<ComboboxSelected>>")
-    root.update()
+    _update(root)
     _finish_device_check(built)
     assert len(ask.prompts) == 1
 
@@ -1245,7 +1278,7 @@ def test_live_language_callback_returns_during_device_probe(built, ask, root, mo
     monkeypatch.setattr(live_tab, "_live_device", device)
     try:
         built.live_lang_combo.event_generate("<<ComboboxSelected>>")
-        root.update()
+        _update(root)
         assert entered.wait(5)
         assert threads[0] is not threading.current_thread()
         assert ask.prompts == []
@@ -1269,6 +1302,8 @@ def test_pending_live_start_discards_stale_device_result(built, ask, monkeypatch
     monkeypatch.setattr(_live, "is_available", lambda mode="mic": True)
     monkeypatch.setattr(live_tab, "_start_session", lambda app, mode: starts.append(mode))
     built.live_start_btn.invoke()
+    if sys.platform == "darwin":
+        assert built.mac_mic_gate_calls == [(built, "mic")]
 
     if change == "language":
         # Change away and back while the result is queued. The newer checks
@@ -1308,6 +1343,8 @@ def test_current_live_start_continues_once_after_confirmation(built, ask, monkey
     monkeypatch.setattr(live_tab, "_start_session", lambda app, mode: starts.append(mode))
     built.live_start_btn.invoke()
     built.live_start_btn.invoke()
+    if sys.platform == "darwin":
+        assert built.mac_mic_gate_calls == [(built, "mic"), (built, "mic")]
     assert starts == []
     _finish_device_check(built)
     _finish_device_check(built)

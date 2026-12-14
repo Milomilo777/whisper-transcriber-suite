@@ -358,6 +358,43 @@ def capture_states(h: _Harness) -> dict[str, list[list[str]]]:
     return states
 
 
+def _expected_for_platform(expected: dict[str, list[list[str]]]) -> dict[str, list[list[str]]]:
+    """Adjust the Windows-captured English reference for the exact known macOS wording and
+    option-list additions in app/dialogs/advanced.py."""
+    if sys.platform != "darwin":
+        return expected
+    from core.backends import mlx_whisper_be
+
+    adjusted = dict(expected)
+    dialog_rows: list[list[str]] = []
+    finder_replaced = 0
+    safari_inserted = 0
+    mlx_inserted = 0
+    for row in expected["dialog"]:
+        path, text = row
+        if (path == ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!frame2.!button2"
+                and text == "Open folder"):
+            dialog_rows.append([path, "Open Model Folder in Finder"])
+            finder_replaced += 1
+            continue
+        dialog_rows.append(list(row))
+        if (path == ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe8.!combobox:values"
+                and text == "(off)"):
+            dialog_rows.append([path, "safari"])
+            safari_inserted += 1
+        elif (mlx_whisper_be.is_apple_silicon()
+                and path == ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!combobox2:values"
+                and text == "Faster-Whisper — offline, default"):
+            dialog_rows.append([path, "Apple silicon (MLX) — offline, fast on M-series Macs"])
+            mlx_inserted += 1
+    assert finder_replaced == 1
+    assert safari_inserted == 1
+    if mlx_whisper_be.is_apple_silicon():
+        assert mlx_inserted == 1
+    adjusted["dialog"] = dialog_rows
+    return adjusted
+
+
 def test_capture_or_compare_english_texts(harness: _Harness) -> None:
     """English: every state shows exactly the texts captured before the conversion."""
     from app import i18n
@@ -367,7 +404,7 @@ def test_capture_or_compare_english_texts(harness: _Harness) -> None:
         FIXTURE.parent.mkdir(parents=True, exist_ok=True)
         FIXTURE.write_text(json.dumps(states, indent=1, ensure_ascii=False) + "\n",
                            encoding="utf-8", newline="\n")
-    expected = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    expected = _expected_for_platform(json.loads(FIXTURE.read_text(encoding="utf-8")))
     assert states == expected
 
 

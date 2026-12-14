@@ -7,6 +7,7 @@ scrolls as a whole when the window is shorter than it.
 from __future__ import annotations
 
 import inspect
+import sys
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -18,6 +19,20 @@ from tkinter import ttk  # noqa: E402
 from app import app as appmod  # noqa: E402
 from app.widgets import tabs  # noqa: E402
 from core.task import TranscriptionTask  # noqa: E402
+
+
+def _update(root: tk.Tk, *, max_steps: int = 64) -> None:
+    """Pump Tk timer and idle events without entering Cocoa's blocking window loop on macOS."""
+    if sys.platform != "darwin":
+        root.update()
+        return
+    import _tkinter
+
+    flags = _tkinter.TIMER_EVENTS | _tkinter.IDLE_EVENTS | _tkinter.DONT_WAIT
+    for _ in range(max_steps):
+        if not root.tk.dooneevent(flags):
+            break
+    root.update_idletasks()
 
 
 @pytest.fixture
@@ -99,12 +114,12 @@ def test_long_list_scrolls_and_every_file_stays_reachable(root, tmp_path) -> Non
     assert canvas.yview()[0] == 0.0 and canvas.yview()[1] < 1.0
     # The wheel scrolls the list (X11 button 5 = down) and stops there: the page must not scroll too.
     canvas.event_generate("<Button-5>")
-    root.update()
+    _update(root)
     assert canvas.yview()[0] > 0.0
     # Tab focus on the last button scrolls it into view.
     open_buttons[-1].focus_force()
     open_buttons[-1].event_generate("<FocusIn>")
-    root.update()
+    _update(root)
     assert canvas.yview()[1] == pytest.approx(1.0, abs=0.01)
 
 

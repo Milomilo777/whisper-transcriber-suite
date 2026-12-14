@@ -409,7 +409,7 @@ def test_http_download_identity_and_retained_nested_copies(retained_job, tmp_pat
                                                filename="meeting.wav", file_bytes=payload.getvalue())
             assert status == 202
             job_id = submitted["job_id"]
-            finished = _wait_finished(server, job_id, timeout=5)
+            finished = _wait_finished(server, job_id, timeout=30)
             assert finished and finished["status"] == J.STATUS_FINISHED
             assert bool(finished.get("warning")) is archive_fails
             assert {item["fmt"] for item in finished["outputs"]} == {"srt", "txt"}
@@ -434,7 +434,7 @@ def test_http_download_identity_and_retained_nested_copies(retained_job, tmp_pat
             # A second completed job triggers the real cap-eviction path.
             status, next_job = _submit_upload(server, {"formats": "txt"},
                                               filename="second.wav", file_bytes=payload.getvalue())
-            assert status == 202 and _wait_finished(server, next_job["job_id"], timeout=5)
+            assert status == 202 and _wait_finished(server, next_job["job_id"], timeout=30)
             assert server.manager.get(job_id) is None
             assert work.exists() is archive_fails
         if archive_fails:

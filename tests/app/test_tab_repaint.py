@@ -9,6 +9,8 @@ timer, so an idle window stays idle (see ``test_idle_redraw``).
 """
 from __future__ import annotations
 
+import sys
+import time
 import tkinter as tk
 from tkinter import ttk
 from types import SimpleNamespace
@@ -17,6 +19,20 @@ from typing import Any
 import pytest
 
 from app.widgets import tabs
+
+
+def _update(root: tk.Tk, *, max_steps: int = 64) -> None:
+    """Pump Tk timer and idle events without entering Cocoa's blocking window loop on macOS."""
+    if sys.platform != "darwin":
+        root.update()
+        return
+    import _tkinter
+
+    flags = _tkinter.TIMER_EVENTS | _tkinter.IDLE_EVENTS | _tkinter.DONT_WAIT
+    for _ in range(max_steps):
+        if not root.tk.dooneevent(flags):
+            break
+    root.update_idletasks()
 
 
 @pytest.fixture
@@ -80,7 +96,7 @@ def test_page_map_repaints_once_on_macos(root: tk.Tk, monkeypatch: pytest.Monkey
     seen = _record_coords(canvas, monkeypatch)
 
     page.event_generate("<Map>")
-    root.update()
+    _update(root)
 
     assert seen == [(0.0, 1.0), (0.0, 0.0)]
 
@@ -94,7 +110,7 @@ def test_windows_and_linux_bind_nothing_and_never_move_the_window(
     seen = _record_coords(canvas, monkeypatch)
 
     page.event_generate("<Map>")
-    root.update()
+    _update(root)
 
     assert seen == []
 
@@ -104,11 +120,19 @@ def test_the_repaint_is_not_repeated_without_another_map(
 ) -> None:
     page, canvas = _build(root, "darwin", monkeypatch)
     page.event_generate("<Map>")
-    root.update()
+    _update(root)
     seen = _record_coords(canvas, monkeypatch)
 
-    root.update()
-    root.after(600, root.quit)
-    root.mainloop()  # long enough for the 400 ms layout poll to run once or twice
+    if sys.platform == "darwin":
+        # Pump Tcl timer/idle events for 600 ms so the 50 ms initial poll and 400 ms re-armed
+        # layout poll run without entering Cocoa's blocking mainloop on a withdrawn root.
+        deadline = time.monotonic() + 0.6
+        while time.monotonic() < deadline:
+            _update(root)
+            time.sleep(0.01)
+    else:
+        root.update()
+        root.after(600, root.quit)
+        root.mainloop()  # long enough for the 400 ms layout poll to run once or twice
 
     assert seen == []

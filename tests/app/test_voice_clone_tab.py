@@ -9,6 +9,7 @@ disabled for a clone until it is ticked, the tick reaches the worker as
 from __future__ import annotations
 
 import os
+import sys
 import types
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,20 @@ from tkinter import ttk  # noqa: E402
 
 from app.widgets import voice_clone_tab as vct  # noqa: E402
 from core import tts_job  # noqa: E402
+
+
+def _update(root: Any, *, max_steps: int = 64) -> None:
+    """Pump Tk timer and idle events without entering Cocoa's blocking window loop on macOS."""
+    if sys.platform != "darwin":
+        root.update()
+        return
+    import _tkinter
+
+    flags = _tkinter.TIMER_EVENTS | _tkinter.IDLE_EVENTS | _tkinter.DONT_WAIT
+    for _ in range(max_steps):
+        if not root.tk.dooneevent(flags):
+            break
+    root.update_idletasks()
 
 
 @pytest.fixture
@@ -141,7 +156,7 @@ def _build(root: Any, fakes: Any, config: "dict | None" = None) -> Any:
     frame = ttk.Frame(root)
     vct.build_voice_clone_tab(app, frame)
     frame.pack(fill="both", expand=True)
-    root.update()
+    _update(root)
     return app
 
 
@@ -583,7 +598,7 @@ def test_changing_the_language_retags_the_text(root, fakes, monkeypatch):
                         lambda _w: frozenset(tokens.FONT_FAMILIES_WINDOWS.values()))
     app = _build(root, fakes)
     app.vc_text.insert("1.0", "中文")
-    root.update()
+    _update(root)
 
     def font() -> str:
         tags = [t for t in app.vc_text.tag_names("1.0") if t.startswith("script-font-")]

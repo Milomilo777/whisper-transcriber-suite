@@ -1,4 +1,5 @@
 """Native Tk controls recover from deferred worker errors and cancellation."""
+import sys
 import threading
 import pytest
 
@@ -6,7 +7,7 @@ from app import i18n
 from app.services import voice_clone_service
 from app.widgets import voice_clone_tab as tab
 from tests.app.test_voice_clone_tab import (
-    _build, _clone_mode, _state, _tick, _write_wav, fakes, no_dialogs, root,
+    _build, _clone_mode, _state, _tick, _update, _write_wav, fakes, no_dialogs, root,
 )
 
 
@@ -72,7 +73,7 @@ def test_repeated_worker_failure_preserves_output_and_allows_retry(
                     break
                 callbacks.pop(0)()
             assert not callbacks
-            root.update()
+            _update(root)
             assert not callback_errors
 
         for attempt in range(2):

@@ -81,6 +81,8 @@ def _adv() -> Any:
 
 def test_every_catalog_is_listed_in_script_groups_alphabetically(
         locales: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.theme import bidi_display
+
     monkeypatch.setattr(i18n, "RTL_LAYOUT_READY", True)
     for lang in i18n.SUPPORTED_LANGUAGES[1:]:
         write_catalog(locales, lang.code, "reviewed")
@@ -88,8 +90,15 @@ def test_every_catalog_is_listed_in_script_groups_alphabetically(
     assert choices[0] == (AUTO_LABEL, "auto")
     assert [value for _label, value in choices[1:]] == ALL_IN_PICKER_ORDER
     by_code = {lang.code: lang.endonym for lang in i18n.SUPPORTED_LANGUAGES}
-    # Each language only by its own name, exactly as the table spells it.
-    assert [label for label, _value in choices[1:]] == [by_code[c] for c in ALL_IN_PICKER_ORDER]
+    # Each language only by its own name, with Aqua's leading LRM on right-to-left names.
+    expected_labels = [bidi_display.ltr_base(by_code[c]) for c in ALL_IN_PICKER_ORDER]
+    assert [label for label, _value in choices[1:]] == expected_labels
+    labels_by_code = {value: label for label, value in choices[1:]}
+    for rtl_code in ("he", "ar", "fa"):
+        if bidi_display.is_aqua():
+            assert labels_by_code[rtl_code] == bidi_display.LRM + by_code[rtl_code]
+        else:
+            assert labels_by_code[rtl_code] == by_code[rtl_code]
     assert len(choices) == 43
 
 
@@ -174,10 +183,13 @@ def test_an_appended_setting_is_the_entry_shown(locales: Path, setting: str) -> 
 
 
 def test_a_setting_the_list_does_not_offer_is_shown_as_it_is(locales: Path) -> None:
+    from app.theme import bidi_display
+
     adv = _adv()
     # A known language without a catalog (or an rtl one, not offered yet): its own name.
     assert adv._ui_language_choices("de")[-1] == ("Deutsch", "de")
-    assert adv._ui_language_choices("he")[-1] == ("עברית", "he")
+    expected_he = bidi_display.LRM + "עברית" if bidi_display.is_aqua() else "עברית"
+    assert adv._ui_language_choices("he")[-1] == (expected_he, "he")
     # The pseudo-locale or anything else: the stored text itself.
     assert adv._ui_language_choices("qps-ploc")[-1] == ("qps-ploc", "qps-ploc")
     assert adv._ui_language_choices("auto") == [(AUTO_LABEL, "auto"), ("English", "en")]

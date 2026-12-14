@@ -319,6 +319,7 @@ def _event(kind: str, text: str = "", detail: str = "") -> Any:
 
 
 def capture_live(mp: pytest.MonkeyPatch, root: tk.Tk, tmp_path: Path) -> dict[str, Rows]:
+    from app import mac_permissions
     from core import live as _live
     from core import live_model as _lm
     from core import model_manager as _mm
@@ -332,6 +333,9 @@ def capture_live(mp: pytest.MonkeyPatch, root: tk.Tk, tmp_path: Path) -> dict[st
     mp.setattr(_mm, "approx_download_size_text", lambda cfg, slug: "about 1 MB")
     mp.setattr("core.hardware.detect_device_for", lambda cfg: ("cpu", "int8"))
     mp.setattr(threading, "Thread", _FakeThread)
+    mic_notices: list[tuple[Any, str]] = []
+    mp.setattr(live_tab, "show_mic_notice",
+               lambda master, reason: mic_notices.append((master, reason)))
     dialogs: Rows = []
 
     def show_error(_parent: Any, title: str, message: str, detail: str | None = None) -> None:
@@ -414,6 +418,10 @@ def capture_live(mp: pytest.MonkeyPatch, root: tk.Tk, tmp_path: Path) -> dict[st
     listen_again()
     live_tab._fail_live(app, "CORE CAPTURE ERROR")
     run_afters()
+    if sys.platform == "darwin":
+        assert mic_notices == [(app, mac_permissions.REASON_BLOCKED)]
+    else:
+        assert mic_notices == []
     listen_again()
     app.live_transcriber = _Transcriber(running=False)
     live_tab._check_health(app)
@@ -502,13 +510,32 @@ def capture_all(mp: pytest.MonkeyPatch, root: tk.Tk, tmp_path: Path) -> dict[str
 # ----------------------------------------------------------------- tests
 
 
+def _expected_for_platform(expected: dict[str, Rows]) -> dict[str, Rows]:
+    """Adjust the Windows-captured Download tab fixture for the macOS 'safari' cookies entry."""
+    if sys.platform != "darwin":
+        return expected
+    adjusted = dict(expected)
+    dl_rows: Rows = []
+    safari_inserted = 0
+    for row in expected["download"]:
+        path, text = row
+        dl_rows.append(list(row))
+        if (path == ".!frame5.!frame.!disclosure.!frame.!frame.!combobox:values"
+                and text == "(off)"):
+            dl_rows.append([path, "safari"])
+            safari_inserted += 1
+    assert safari_inserted == 1
+    adjusted["download"] = dl_rows
+    return adjusted
+
+
 def test_english_texts_match_the_capture_made_before_translation(
         english: None, root: tk.Tk, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     states = capture_all(monkeypatch, root, tmp_path)
     if os.environ.get(CAPTURE_ENV) == "1" or CAPTURE_MARKER.exists():
         FIXTURE.parent.mkdir(parents=True, exist_ok=True)
         FIXTURE.write_text(json.dumps(states, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
-    expected = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    expected = _expected_for_platform(json.loads(FIXTURE.read_text(encoding="utf-8")))
     assert states == expected
 
 

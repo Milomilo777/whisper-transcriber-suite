@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 
 import pytest
 
@@ -1316,17 +1317,33 @@ def _viewer_with_fake_vlc(tmp_path, monkeypatch, root):
     return fake, tv_mod.TranscriptViewer(root, str(p))
 
 
+def _update(root, *, max_steps=64):
+    """Pump Tk timer and idle events without entering Cocoa's blocking window loop on macOS."""
+    if sys.platform != "darwin":
+        root.update()
+        return
+    import _tkinter
+
+    flags = _tkinter.TIMER_EVENTS | _tkinter.IDLE_EVENTS | _tkinter.DONT_WAIT
+    for _ in range(max_steps):
+        if not root.tk.dooneevent(flags):
+            break
+    root.update_idletasks()
+
+
 def _pump(root, rounds=30):
     import time
 
     for _ in range(rounds):
-        root.update()
+        _update(root)
         time.sleep(0.01)
 
 
 def test_vlc_bind_waits_for_unmapped_window_then_attaches(tmp_path, monkeypatch):
     """The bind runs before the window is mapped. It must not call set_hwnd on the
     unmapped canvas, must not drop the player, and must attach once the window appears."""
+    import time
+
     root = tk.Tk()
     root.withdraw()
     try:
@@ -1346,9 +1363,11 @@ def test_vlc_bind_waits_for_unmapped_window_then_attaches(tmp_path, monkeypatch)
             root.deiconify()
             viewer.deiconify()
             for _ in range(100):
-                root.update()
+                _update(root)
                 if fake.player.hwnd_calls:
                     break
+                if sys.platform == "darwin":
+                    time.sleep(0.01)
             assert fake.player.hwnd_calls == [viewer.video_canvas.winfo_id()]
             assert fake.player.hwnd_calls[0] != 0
             assert "disabled" not in viewer.play_btn.state()
