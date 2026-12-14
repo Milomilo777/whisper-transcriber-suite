@@ -120,6 +120,20 @@ def test_populate_listbox_survives_non_numeric_timestamps():
     assert rows[0]["values"][1] == "A"
 
 
+def test_large_clocks_leave_rows_and_timestamp_editing_available():
+    from app.dialogs.transcript_viewer import _fmt_hms_ms, _parse_hms_ms
+
+    viewer = _make_viewer([
+        {"start": 10**399, "end": 1e306, "text": "Bad clocks"},
+        {"start": 4, "end": 6, "text": "Normal"},
+    ])
+    viewer._populate_listbox()
+    assert [row["values"][0] for row in viewer.tree.rows] == ["00:00:00", "00:00:04"]
+    assert _parse_hms_ms("1e306") is None
+    assert _parse_hms_ms("00:00:1e306") is None
+    assert _parse_hms_ms(_fmt_hms_ms(1e306)) is not None
+
+
 def test_populate_listbox_survives_non_finite_timestamps():
     """A segment whose start is NaN / end is Infinity (bare literals
     Python's ``json`` accepts) must render as 00:00:00 instead of

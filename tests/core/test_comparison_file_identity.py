@@ -10,6 +10,38 @@ from core import paths
 from core.history import HistoryDB
 
 
+@pytest.mark.parametrize("alias", [True, False])
+def test_live_viewer_reuses_case_variant_only_for_the_same_file(tmp_path, monkeypatch, alias):
+    from unittest.mock import Mock
+    from app.dialogs import transcript_viewer as tv
+
+    # Model both Mac volume policies even on machines that cannot store
+    # two different files with these spellings.
+    first, second = (str(tmp_path / name) for name in ("Talk.json", "talk.json"))
+    monkeypatch.setattr(paths.sys, "platform", "darwin")
+    monkeypatch.setattr(tv.os.path, "realpath", lambda path, **kwargs: os.fspath(path))
+    monkeypatch.setattr(paths, "same_existing_file", lambda a, b: alias)
+    monkeypatch.setattr(tv.os.path, "isfile", lambda path: True)
+    window = Mock(json_path=first, segments=[{"text": "First edit"}])
+    monkeypatch.setattr(tv, "_OPEN_VIEWERS", {tv._viewer_key(first): window})
+    monkeypatch.setattr(tv.share_page, "load_transcript", lambda path: [{"text": "Second"}])
+    other = Mock()
+    monkeypatch.setattr(tv, "TranscriptViewer", lambda *a, **kw: other)
+    assert tv._segments_for_comparison(second) == (window.segments if alias else [{"text": "Second"}])
+    assert tv.open_viewer(None, second) is (window if alias else other)
+
+
+def test_viewer_registration_keeps_case_when_attributes_are_unavailable(monkeypatch):
+    from app.dialogs import transcript_viewer as tv
+
+    monkeypatch.setattr(paths.sys, "platform", "darwin")
+    monkeypatch.setattr(tv.os.path, "realpath", lambda path, **kwargs: path)
+    monkeypatch.setattr(tv.os.path, "isfile", lambda path: False)
+    monkeypatch.setattr(paths, "same_existing_file", lambda a, b: False)
+    monkeypatch.setattr(tv, "_OPEN_VIEWERS", {tv._viewer_path("Talk.json"): object()})
+    assert tv._viewer_key("talk.json") not in tv._OPEN_VIEWERS
+
+
 @pytest.fixture
 def separate_files(tmp_path, monkeypatch, request):
     if request.param == "mac-volume":

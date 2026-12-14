@@ -38,6 +38,20 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Browsing many video searches releases old thumbnails and keeps repeated images visible.
 - New searches skip queued thumbnail downloads for earlier results.
 - Load more keeps the current video search and leaves draft text unsent.
+- Open case-distinct transcripts in separate windows when they are different files.
+- Keep transcripts with oversized timestamps readable and allow corrections in the timestamp editor.
+- Find Subtitle Edit in custom installation folders containing .exe in their names.
+- Flag cues made entirely of invisible marks and prevent manual splits from creating them.
+- Preserve punctuation spacing and explicit word spaces when reading or rejoining split cues.
+- Leave files unchanged when Save cannot check whether they are links.
+- Keep duplicate cue warnings when only one copy has a line break.
+- Restore AI Tools and show the answer if the main window misses a completion callback.
+- Keep corrected word spacing in the playback caption.
+- Follow edited timestamps and return to ongoing speech after a shorter overlapping cue ends.
+- Keep the unit in measurements such as 12 mm when removing filler words.
+- Keep subtitle updates working after a background thread fails to start.
+- Open in Subtitle Edit uses the latest saved JSON when creating a new SRT.
+- Preserve notes stored between cues when saving a mixed transcript JSON file.
 - A temporary read error after a successful recovery save no longer prevents later progress from being saved.
 - Opening another window leaves command-line transcriptions running. A temporary database lock at startup no longer disables History for the session.
 - Leave active jobs alone if another window cannot check the History locks.

@@ -52,6 +52,11 @@ def _line_content(ch: str) -> bool:
             and not unicodedata.category(ch).startswith(("M", "Cf", "Cc")))
 
 
+def has_visible_text(text: str) -> bool:
+    """Require some content beyond whitespace, format controls and marks."""
+    return any(map(_line_content, text))
+
+
 def _is_cjk(ch: str) -> bool:
     cp = ord(ch)
     return (0x4E00 <= cp <= 0x9FFF) or \
@@ -203,7 +208,9 @@ def _normalize_text_for_repeated(text: str) -> str:
     res = []
     for i, ch in enumerate(nfc):
         cat = unicodedata.category(ch)
-        if not cat.startswith(('P', 'Z')) or is_number_punctuation(nfc, i):
+        if ch.isspace():
+            continue
+        if not cat.startswith('P') or is_number_punctuation(nfc, i):
             res.append(ch)
     return "".join(res)
 
@@ -294,11 +301,11 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
             prev_valid_end = end
 
         # text checks
-        stripped_text = text.strip()
-        if not stripped_text:
+        norm_text = ""
+        if not has_visible_text(text):
             issues.append(QcIssue(
                 index=i, code='empty_text', severity='error',
-                message='Text is empty after stripping whitespace.',
+                message='Text has no visible characters.',
                 value=None, limit=None
             ))
         else:
@@ -343,7 +350,7 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
                     value=None, limit=None
                 ))
 
-        prev_norm_text = _normalize_text_for_repeated(text) if text.strip() else ""
+        prev_norm_text = norm_text
 
     # Sort by index, then code
     issues.sort(key=lambda iss: (iss.index, iss.code))
@@ -365,7 +372,7 @@ def _wrapped_cue(cue: dict[str, Any], suggestion: Sequence[str]) -> dict[str, An
     if not isinstance(source, str) or "\r" in source or "\n" in source or len(suggestion) != 2:
         return None
     left, right = suggestion
-    if (not any(map(_line_content, left)) or not any(map(_line_content, right))
+    if (not has_visible_text(left) or not has_visible_text(right)
             or len(left) + len(right) > len(source)
             or not source.startswith(left) or not source.endswith(right)):
         return None

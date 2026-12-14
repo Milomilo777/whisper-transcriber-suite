@@ -66,7 +66,7 @@ from core import segment_ops, subtitle_edit, subtitle_qc
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key, same_existing_file
 from core.search import find_folded_span, folded_contains
-from core.writers.base import karaoke_tokens_with_breaks, unwrapped_text, words_match_text
+from core.writers.base import MAX_SECONDS, coerce_seconds, karaoke_tokens_with_breaks, unwrapped_text, words_match_text
 
 if TYPE_CHECKING:
     from core.history import HistoryDB
@@ -157,7 +157,7 @@ def _seg_words(seg: dict[str, Any]) -> list[Any]:
     return words if isinstance(words, list) else []
 
 
-# One viewer per transcript file, keyed by _viewer_key(json_path): two
+# One viewer per transcript file, keyed by its resolved path: two
 # viewers on one JSON would each save their own copy, the last one winning.
 _OPEN_VIEWERS: dict[str, "TranscriptViewer"] = {}
 # Viewers whose export rebuild is (or was) running, kept even after the window is closed:
@@ -230,27 +230,55 @@ def _bilingual_lang_slug(lang: str) -> str:
     return re.sub(r"[\W_]+", "-", lang).strip("-").lower() or "translated"
 
 
+_DEFAULT_SAME_EXISTING_FILE = same_existing_file
+
+
+def _viewer_path(json_path: str) -> str:
+    """Register the actual spelling even if a later attribute read fails."""
+    try:
+        return os.path.realpath(json_path)
+    except (OSError, ValueError):
+        return os.path.abspath(json_path)
+
+
 def _viewer_key(json_path: str) -> str:
     # A volume can distinguish names even if its platform normally folds case.
     # Keep an exact slot, sharing only aliases verified against the live files.
     exact = os.path.abspath(json_path)
+    resolved = _viewer_path(json_path)
+    if resolved in _OPEN_VIEWERS:
+        return resolved
     if exact in _OPEN_VIEWERS:
         return exact
-    if os.path.isfile(exact):
-        for registered in _OPEN_VIEWERS:
-            try:
-                if same_existing_file(exact, registered):
-                    return registered
-            except OSError:
-                continue
-        return exact
-    try:
-        return path_key(json_path)
-    except (OSError, ValueError):
-        return os.path.normcase(os.path.abspath(json_path))
+    if not _OPEN_VIEWERS and not os.path.isfile(resolved):
+        try:
+            return path_key(resolved)
+        except (OSError, ValueError):
+            return resolved
+    import core.paths as _paths
+
+    same = (same_existing_file if same_existing_file is not _DEFAULT_SAME_EXISTING_FILE
+            else _paths.same_existing_file)
+    for registered in _OPEN_VIEWERS:
+        try:
+            if same(resolved, registered):
+                return registered
+        except OSError:
+            continue
+    return resolved
 
 
 _file_stamp = viewer_exports.file_stamp
+
+
+def _start_export_thread(work: Callable[[], None], name: str, *, daemon: bool = False) -> None:
+    try:
+        threading.Thread(target=work, name=name, daemon=daemon).start()
+    except (RuntimeError, OSError):
+        # The scan and update have already reserved their completion events.
+        # Finish this pass here so later saves never wait for a missing worker.
+        logger.warning("Running %s synchronously after thread start failed", name, exc_info=True)
+        work()
 
 
 def _render_sibling(fmt: str, segments: list[dict[str, Any]]) -> str:
@@ -459,11 +487,26 @@ def _seg_float(seg: dict[str, Any], key: str, default: float = 0.0) -> float:
     """
     try:
         value = float(seg.get(key, default))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return default
     if not math.isfinite(value):
         return default
     return value
+
+
+def _cue_timeline(viewer: TranscriptViewer) -> list[tuple[float, int, float]]:
+    """Start, row index and furthest end so far, in playback order."""
+    # Timestamp edits replace the list but keep its display order. Build the
+    # time index once for each revision without moving rows or word records.
+    if getattr(viewer, "_timeline_revision", None) is not viewer.segments:
+        timeline: list[tuple[float, int, float]] = []
+        furthest = -math.inf
+        for start, row in sorted((_seg_float(cue, "start"), i) for i, cue in enumerate(viewer.segments)):
+            furthest = max(furthest, _seg_float(viewer.segments[row], "end", start))
+            timeline.append((start, row, furthest))
+        viewer._timeline = timeline
+        viewer._timeline_revision = viewer.segments
+    return viewer._timeline
 
 
 def _cue_seek_seconds(seg: dict[str, Any]) -> float | None:
@@ -478,7 +521,7 @@ def _fmt_hms_ms(seconds: float) -> str:
     segment-list Time column uses) because the list only needs
     whole-second granularity, but hand-editing a segment's start/end
     needs sub-second precision to be useful."""
-    seconds = max(0.0, float(seconds))
+    seconds = max(0.0, coerce_seconds(seconds))
     total_ms = round(seconds * 1000)
     h, rem_ms = divmod(total_ms, 3_600_000)
     m, rem_ms = divmod(rem_ms, 60_000)
@@ -502,7 +545,7 @@ def _parse_hms_ms(text: str) -> float | None:
             value = float(text)
         except ValueError:
             return None
-        if not math.isfinite(value) or value < 0:
+        if not 0 <= value <= MAX_SECONDS:
             return None
         return value
     raw_parts = text.split(":")
@@ -520,7 +563,7 @@ def _parse_hms_ms(text: str) -> float | None:
     else:
         h, m, s = parts
     total = h * 3600 + m * 60 + s
-    if not math.isfinite(total):
+    if not 0 <= total <= MAX_SECONDS:
         return None
     return total
 
@@ -846,6 +889,9 @@ def _strip_fillers(text: str, pattern: re.Pattern[str]) -> str:
         start = match.start()
         while start < match.end() and text[start].isspace():
             start += 1
+        if (match.start() and text[match.start() - 1].isdecimal()
+                and text[start:match.end()].lower() == "mm"):
+            return match.group()  # A measurement in millimetres.
         neighbours = [text[start - 1] if start else "",
                       text[match.end()] if match.end() < len(text) else ""]
         if any(char and (char == "\u00ad" or unicodedata.category(char).startswith("M")
@@ -898,6 +944,8 @@ class TranscriptViewer(tk.Toplevel):
     # Defaults for a viewer built without __init__ (tests drive _load_segments that way).
     media_path: str | None = None
     _scan_generation: int = 0
+    _timeline_revision: list[dict[str, Any]] | None = None
+    _timeline: list[tuple[float, int, float]]
 
     @property
     def _dirty(self) -> bool:
@@ -1063,7 +1111,7 @@ class TranscriptViewer(tk.Toplevel):
 
         # Registered last: a window that failed half-way is never the one
         # open_viewer brings forward.
-        self._registry_key = _viewer_key(json_path)
+        self._registry_key = _viewer_path(json_path)
         _OPEN_VIEWERS[self._registry_key] = self
 
     # -- widgets ---------------------------------------------------------
@@ -1889,13 +1937,13 @@ class TranscriptViewer(tk.Toplevel):
         active search query."""
         if not self.segments:
             return
-        from bisect import bisect_right
         if (segment_index is not None and 0 <= segment_index < len(self.segments)
                 and _seg_float(self.segments[segment_index], "start") == seconds):
             i = segment_index
         else:
-            starts = [_seg_float(s, "start") for s in self.segments]
-            i = max(0, bisect_right(starts, seconds) - 1)
+            timeline = _cue_timeline(self)
+            pos = bisect_right(timeline, (seconds, len(self.segments), math.inf))
+            i = timeline[max(0, pos - 1)][1]
         item = str(i)
         try:
             if self.tree.exists(item):
@@ -2190,7 +2238,8 @@ class TranscriptViewer(tk.Toplevel):
             self._post_to_main(deliver)
 
         def check_delivery() -> None:
-            # The shared callback queue can silently drop even a single result.
+            # A full main queue drops callbacks. The timer runs on the UI
+            # thread and shares the same one-shot delivery as the queue.
             if self._closing or self._ai_worker_state is not state:
                 return
             if state.is_set():
@@ -2627,6 +2676,9 @@ class TranscriptViewer(tk.Toplevel):
                     "transcript segments — pick the .json next to your "
                     "audio/video."
                 ))
+            # Display only cues, but keep other array entries in their original
+            # slots so that saving a correction cannot silently delete them.
+            self._non_cues = {i: item for i, item in enumerate(payload) if not isinstance(item, dict)}
             self.segments = segments
         except Exception as e:  # noqa: BLE001
             messagebox.showerror(
@@ -2690,8 +2742,7 @@ class TranscriptViewer(tk.Toplevel):
 
         # Started once the window is built (a busy thread slows every Tk call the window
         # makes while it fills its list); anything that needs the result starts it at once.
-        self._scan_start = lambda: threading.Thread(
-            target=work, name="viewer-export-scan", daemon=True).start()
+        self._scan_start = lambda: _start_export_thread(work, "viewer-export-scan", daemon=True)
         try:
             self._scan_start_id = self.after(100, self._start_scan)
         except tk.TclError:
@@ -2988,19 +3039,22 @@ class TranscriptViewer(tk.Toplevel):
 
     def _segments_on_disk(self) -> list[dict[str, Any]] | None:
         """The segments as saved in the JSON (the viewer's may hold unsaved edits)."""
-        if self._disk_stamp is None and not self._dirty:
-            return self.segments
+        # A clean window can still be older than the file.
         try:
             with open(self.json_path, "rb") as f:
                 raw = f.read()
-                if viewer_exports.stamp_for_bytes(os.fstat(f.fileno()), raw) != self._disk_stamp:
+                if (self._disk_stamp is not None
+                        and viewer_exports.stamp_for_bytes(os.fstat(f.fileno()), raw) != self._disk_stamp):
                     return None
-                payload = json.loads(raw.decode("utf-8-sig"))
-        except (OSError, ValueError):
+            return viewer_exports.segments_from_json(raw.decode("utf-8-sig"))
+        except (OSError, ValueError, RecursionError) as exc:
+            if (isinstance(exc, FileNotFoundError) and not self._dirty
+                    and self.segments and "_disk_stamp" not in self.__dict__):
+                return self.segments  # Standalone cues with no backing JSON.
+            if self._disk_stamp is None:
+                show_error(self, _("Export failed"), _("Could not write a subtitle file for Subtitle Edit."),
+                           detail=str(exc))
             return None
-        if not isinstance(payload, list):
-            return None
-        return [item for item in payload if isinstance(item, dict)]
 
     def _export_srt_for_subtitle_edit(self) -> str | None:
         """Write ``<json name>.srt`` from the saved transcript; its path, or None."""
@@ -3061,6 +3115,7 @@ class TranscriptViewer(tk.Toplevel):
             )
             if not self._dirty:
                 self._saved_segments = self.segments
+        segment_ops.discard_stale_split_edges(segments)
         history.push(segments, label)
         self._show_edit_revision(segments)
 
@@ -3288,6 +3343,18 @@ class TranscriptViewer(tk.Toplevel):
             payload_s = json_writer.write(
                 self.segments, audio_path=self.media_path or "", preserve_metadata=True,
             )
+            non_cues = getattr(self, "_non_cues", None)
+            if non_cues:
+                cues = json.loads(payload_s)
+                restored = []
+                pos = 0
+                for slot, item in non_cues.items():
+                    count = max(0, slot - len(restored))
+                    restored.extend(cues[pos:pos + count])
+                    pos += count
+                    restored.append(item)
+                restored.extend(cues[pos:])
+                payload_s = json.dumps(restored, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
             written_stamp = _write_text_atomically(
                 self.json_path, payload_s, expect_stamp=disk_stamp, check_missing=True,
             )
@@ -3349,7 +3416,7 @@ class TranscriptViewer(tk.Toplevel):
                 self._export_running = True
                 self._export_idle.clear()
         if start:
-            threading.Thread(target=self._export_worker, name="viewer-export-update").start()
+            _start_export_thread(self._export_worker, "viewer-export-update")
         self._set_busy(True)
         self._schedule_export_poll()
 
@@ -3863,34 +3930,20 @@ class TranscriptViewer(tk.Toplevel):
         return _cue_flags(self.segments, idx).tags() + font
 
     def _update_karaoke(self, t_seconds: float) -> None:
-        """Refresh the active segment + word highlight from the playhead.
-
-        Uses ``bisect_right`` over the sorted segment-start list to
-        find the candidate segment in O(log N) per tick — without
-        this, the 250-ms tick costs O(N) which becomes noticeable on
-        transcripts with thousands of segments.
-        """
-        from bisect import bisect_right
-
+        """Highlight the most recently started cue still covering the playhead."""
         if not self.segments:
             return
-        # Edits replace the segment list. Keep the editable row order intact
-        # even if a timestamp change moves a cue past its neighbor.
-        if self.__dict__.get("_playback_revision") is not self.segments:
-            self._playback_revision = self.segments
-            self._playback_order = sorted(
-                (_seg_float(s, "start"), index) for index, s in enumerate(self.segments)
-            )
-        # Candidate: largest start <= t_seconds.
-        i = bisect_right(self._playback_order, (t_seconds, len(self.segments))) - 1
+        timeline = _cue_timeline(self)
+        pos = bisect_right(timeline, (t_seconds, len(self.segments), math.inf))
         active_idx: int | None = None
-        if 0 <= i < len(self.segments):
-            row = self._playback_order[i][1]
-            seg = self.segments[row]
-            start = _seg_float(seg, "start")
-            end = _seg_float(seg, "end", start)
-            if start <= t_seconds <= end:
-                active_idx = row
+        while pos:
+            pos -= 1
+            start, i, furthest = timeline[pos]
+            if furthest < t_seconds:
+                break
+            if t_seconds <= _seg_float(self.segments[i], "end", start):
+                active_idx = i
+                break
         if active_idx is None:
             # Playhead in a gap between segments — clear any lingering
             # highlight rather than leaving the previous segment lit.
@@ -3903,10 +3956,8 @@ class TranscriptViewer(tk.Toplevel):
         seg = self.segments[active_idx]
         text = _seg_text(seg, subtitle=True)
         words = _seg_words(seg)
-        multiline = "\n" in text or "\r" in text
-        aligned = karaoke_tokens_with_breaks(seg) if multiline else None
-        has_timing = aligned is not None if multiline else words_match_text(seg)
-        if not words or not has_timing:
+        aligned = karaoke_tokens_with_breaks(seg)
+        if aligned is None:
             self._words_lbl.configure(text=text.strip())
             return
         # Find the active word inside the segment. Non-dict entries are
@@ -3920,7 +3971,7 @@ class TranscriptViewer(tk.Toplevel):
             try:
                 ws = float(w.get("start", 0.0))
                 we = float(w.get("end", ws))
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 continue
             if ws <= t_seconds <= we:
                 active_w_idx = w_idx
@@ -3928,26 +3979,11 @@ class TranscriptViewer(tk.Toplevel):
         if active_w_idx == self._active_word_idx:
             return
         self._active_word_idx = active_w_idx
-        if aligned is not None:
-            active_word = words[active_w_idx] if active_w_idx is not None else None
-            self._words_lbl.configure(text="".join(
-                f"{sep}[{token}]" if word is active_word else sep + token
-                for word, token, sep in aligned
-            ))
-            return
-        # Build the karaoke string. Active word wrapped in […].
-        parts: list[str] = []
-        for w_idx, w in enumerate(words):
-            if not isinstance(w, dict):
-                continue
-            token = str(w.get("word", "") or "").strip()
-            if not token:
-                continue
-            if w_idx == active_w_idx:
-                parts.append(f"[{token}]")
-            else:
-                parts.append(token)
-        self._words_lbl.configure(text=" ".join(parts))
+        active_word = words[active_w_idx] if active_w_idx is not None else None
+        self._words_lbl.configure(text="".join(
+            f"{sep}[{token}]" if word is active_word else sep + token
+            for word, token, sep in aligned
+        ))
 
     # -- cleanup ---------------------------------------------------------
 

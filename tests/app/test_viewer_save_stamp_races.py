@@ -52,6 +52,27 @@ def test_external_sibling_edit_after_replace_is_never_adopted(tmp_path, monkeypa
     assert report.stale == [sibling] and report.updated == []
 
 
+def test_lost_link_count_does_not_authorize_replacing_json(saved_viewer, monkeypatch):
+    viewer, path, _prompts, errors, queued = saved_viewer
+    alias = path.with_name("copy.json")
+    try:
+        os.link(path, alias)
+    except (OSError, NotImplementedError):
+        pytest.skip("Hard links unavailable")
+    lstat = os.lstat
+
+    def unavailable(name, *args, **kwargs):
+        if os.fspath(name) == str(path):
+            raise OSError("Temporary attribute failure")
+        return lstat(name, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ve.os, "lstat", unavailable)
+        tv.TranscriptViewer._save_changes(viewer)
+    assert viewer._dirty and errors and not queued
+    assert os.path.samefile(path, alias) and b"original" in path.read_bytes()
+
+
 def test_external_json_edit_during_render_keeps_dirty_revision(saved_viewer, monkeypatch):
     viewer, path, _prompts, errors, queued = saved_viewer
     render = json_writer.write

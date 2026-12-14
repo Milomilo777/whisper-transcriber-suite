@@ -168,6 +168,32 @@ def test_same_stamp_edit_during_staging_is_not_replaced(viewer, monkeypatch, suf
         assert viewer._export_reports[-1].raced == [str(path)]
 
 
+@pytest.mark.parametrize("worker", ["viewer-export-scan", "viewer-export-update"])
+def test_thread_start_failure_does_not_strand_export_updates(viewer, monkeypatch, worker):
+    path = Path(viewer.json_path)
+    start = threading.Thread.start
+    refused = []
+
+    def refuse_once(thread):
+        if thread.name == worker and not refused:
+            refused.append(worker)
+            raise RuntimeError("Cannot start another thread")
+        return start(thread)
+
+    monkeypatch.setattr(threading.Thread, "start", refuse_once)
+    viewer._synced_siblings.clear()
+    viewer._sibling_plan.clear()
+    viewer._scan_siblings(path.read_text(encoding="utf-8"))
+    for text in ("First correction.", "Final correction."):
+        viewer._apply_cue_text(0, text, "Edit")
+        viewer._save_changes()
+        assert viewer._export_idle.wait(5)
+        assert viewer._scan_done.is_set() and viewer._export_fast_done.is_set()
+        assert text in path.with_suffix(".srt").read_text(encoding="utf-8")
+    with viewer._export_lock:
+        assert refused == [worker] and viewer not in tv._EXPORTING
+
+
 def test_remove_fillers_keeps_real_words_in_a_different_language(viewer, monkeypatch):
     monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: True)
     path = Path(viewer.json_path)

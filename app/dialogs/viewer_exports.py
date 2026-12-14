@@ -20,6 +20,7 @@ import json
 import logging
 import os
 import re
+import stat
 import sys
 import threading
 import uuid
@@ -131,13 +132,13 @@ def file_stamp(path: str, raw: bytes | None = None) -> FileStamp | None:
 
 def link_reason(path: str) -> str | None:
     """Why ``path`` must not be replaced (a symlink, or a file with other hard links)."""
-    try:
-        if os.path.islink(path):
-            return "symbolic link"
-        if os.lstat(path).st_nlink > 1:
-            return "hard link"
-    except OSError:
-        return None
+    # One observation for both checks. An I/O failure cannot establish
+    # that replacing this directory entry is safe.
+    info = os.lstat(path)
+    if stat.S_ISLNK(info.st_mode):
+        return "symbolic link"
+    if info.st_nlink > 1:
+        return "hard link"
     return None
 
 
@@ -335,7 +336,7 @@ def write_atomically(
             key = hashlib.sha256(os.fsencode(path_key(path))).hexdigest()
             locks.enter_context(_checkpoint._checkpoint_lock(folder / key))
         if (expect_stamp is not None or check_missing) and (
-            file_stamp(path) != expect_stamp or link_reason(path) is not None
+            file_stamp(path) != expect_stamp or (expect_stamp is not None and link_reason(path) is not None)
         ):
             raise ChangedWhileBuilding(path)
         # An unreadable destination must never count as an absent one.
@@ -546,7 +547,12 @@ def _update_one(
     if scan.synced.get(path) != stamp:
         report.stale.append(path)
         return
-    if link_reason(path) is not None:
+    try:
+        linked = link_reason(path)
+    except OSError:
+        report.unchecked.append(path)
+        return
+    if linked is not None:
         report.linked.append(path)
         return
     fmt, audio_path = plan
@@ -574,7 +580,10 @@ def segments_from_json(text: str) -> list[dict[str, Any]]:
     payload = json.loads(text)
     if not isinstance(payload, list):
         raise ValueError("a transcript JSON is a list of segments")
-    return [item for item in payload if isinstance(item, dict)]
+    segments = [item for item in payload if isinstance(item, dict)]
+    if payload and not segments:
+        raise ValueError("The transcript contains no segment records.")
+    return segments
 
 
 def _names(paths: list[str]) -> str:
