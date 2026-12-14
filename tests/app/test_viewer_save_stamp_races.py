@@ -22,6 +22,7 @@ def saved_viewer(tmp_path, monkeypatch):
     viewer = SimpleNamespace(
         json_path=str(path), media_path="", segments=segments("edit A"),
         _disk_stamp=ve.file_stamp(str(path)), _dirty=True, _queue_exports=queued.append,
+        _confirm_legacy_exports=False, _output_paths=None,
     )
     monkeypatch.setattr(tv, "notify", lambda *a, **k: notices.append(a))
     monkeypatch.setattr(tv, "show_error", lambda *a, **k: errors.append(a))

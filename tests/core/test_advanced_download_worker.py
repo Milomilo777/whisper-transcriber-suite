@@ -27,7 +27,7 @@ def test_download_now_replaces_english_only_worker_before_french_dispatch(tmp_pa
     monkeypatch.setattr(svc, "retire_worker", app.workers.remove)
     recipients = []
     monkeypatch.setattr(svc, "_dispatch_command_async", lambda w, t, msg: recipients.append(w))
-    app._refresh_model_status = app._refresh_engine_status = Mock()
+    app._refresh_model_status = app._refresh_engine_status = app._refresh_accuracy_row = Mock()
     app.wait_window = Mock()
     app._engine_uses_whisper_model = lambda: True
     app._open_model_download_modal = desktop.App._open_model_download_modal.__get__(app)

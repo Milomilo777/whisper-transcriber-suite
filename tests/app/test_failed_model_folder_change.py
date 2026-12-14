@@ -42,10 +42,14 @@ def test_failed_picker_change_then_cancel_keeps_previous_model_location(tmp_path
     on_ok = hub_setup.HubSetupDialog._on_ok
     pickers = []
 
+    new_folder = tmp_path / "new"
+    new_folder.mkdir()
+
     def open_picker(parent, shared, on_done):
         dialog = SimpleNamespace(
-            _config=shared, _path_var=SimpleNamespace(get=lambda: str(tmp_path / "new")),
-            _probe_writable=lambda path: True, _close=on_done, saved=False,
+            _config=shared, _path_var=SimpleNamespace(get=lambda: str(new_folder)),
+            _probe_writable=lambda path: True, _warn_unwritable=Mock(),
+            _close=on_done, saved=False,
             _save=Mock(side_effect=OSError(errno.ENOSPC, "disk full")),
         )
         pickers.append(dialog)
