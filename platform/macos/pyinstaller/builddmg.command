@@ -77,7 +77,7 @@ fi
 "$VERIFY_PYTHON" "$CONTRACT" verify "$APP" "$MANIFEST"
 AUDIT_ARGS=("$IMAGE" --manifest "$MANIFEST" --verify-python "$VERIFY_PYTHON" --arch "$WANT")
 if [ "$GUI" = 0 ]; then AUDIT_ARGS+=(--no-gui); fi
-bash platform/macos/pyinstaller/test_dmg.sh "${AUDIT_ARGS[@]}"
+bash platform/macos/pyinstaller/test_dmg.sh ${AUDIT_ARGS[@]+"${AUDIT_ARGS[@]}"}
 "$VERIFY_PYTHON" "$CONTRACT" verify "$APP" "$MANIFEST"
 # Never replace an existing output, including one created during the audit.
 mv -n "$IMAGE" "$DMG"
