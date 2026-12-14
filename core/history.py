@@ -750,7 +750,7 @@ class HistoryDB:
     def _lock_slot(path: Path) -> Any:
         fh = open(path, "a+b")
         try:
-            if sys.platform == "win32":
+            if os.name == "nt":
                 import msvcrt
 
                 fh.seek(0)

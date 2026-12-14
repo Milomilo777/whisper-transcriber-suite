@@ -15,8 +15,17 @@ import unicodedata
 
 import pytest
 
-from core import paths
+from core import history as history_mod, paths
 from core.history import HistoryDB
+
+
+def _emulate_platform(monkeypatch, platform: str) -> None:
+    fake_sys = SimpleNamespace(
+        platform=platform, executable=sys.executable, float_info=sys.float_info,
+    )
+    monkeypatch.setattr(paths.os.path, "normcase", posixpath.normcase)
+    monkeypatch.setattr(paths, "sys", fake_sys)
+    monkeypatch.setattr(history_mod, "sys", fake_sys)
 
 
 def forms(path: str) -> tuple[str, str]:
@@ -25,8 +34,7 @@ def forms(path: str) -> tuple[str, str]:
 
 @pytest.fixture
 def darwin(monkeypatch):
-    monkeypatch.setattr(paths.os.path, "normcase", posixpath.normcase)
-    monkeypatch.setattr(paths, "sys", SimpleNamespace(platform="darwin", executable=sys.executable))
+    _emulate_platform(monkeypatch, "darwin")
 
 
 @pytest.fixture
@@ -98,8 +106,7 @@ def test_a_different_name_is_not_taken_for_a_normal_form_variant(darwin, history
 @pytest.mark.parametrize("platform", ["linux", "win32"])
 def test_other_platforms_keep_the_two_spellings_apart(monkeypatch, history, tmp_path, platform):
     """NTFS and Linux file systems store the two spellings as two different files."""
-    monkeypatch.setattr(paths.os.path, "normcase", posixpath.normcase)
-    monkeypatch.setattr(paths, "sys", SimpleNamespace(platform=platform, executable=sys.executable))
+    _emulate_platform(monkeypatch, platform)
     original, result = names(tmp_path, "talk"), names(tmp_path, "talk (1)")
     history.record_transcript_comparison(original[1], result[1])
     assert history.transcript_comparison_for(original[0]) is None
