@@ -16,6 +16,28 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep distinct files in a restored queue when a case-sensitive Mac volume supplies no file IDs.
 - Cancelling or removing a queued resume of a failed transcription stops the startup reminder and keeps the saved text.
 - Keep Resume available when a restarted worker stops before its first save. Leave newer saved progress untouched if it replaces the offered file before the worker starts.
+- Identify speakers becomes available after a successful check even if the first update is missed.
+- Book covers no longer stay on Loading cover after a missed update or a worker startup failure.
+- Load more can finish after a missed update and can retry if the search worker fails to start.
+- The hardware wizard allows another attempt if a check or diagnostics worker cannot start.
+- Verify offline now becomes available again after a missed update or a worker startup failure.
+- Advanced settings stays modal when a file move finishes while an error is open.
+- A progress window opening over Advanced settings leaves a newer error dialog usable.
+- Switching books now keeps a single Escape shortcut on the Back button.
+- Moving across video results and book panels no longer accumulates mouse wheel handlers.
+- The Live meter shows short peaks even when a quieter block arrives before the next redraw.
+- Right-to-left tooltips stay on a monitor to the left of the primary display.
+- Open output folder reports file manager failures on macOS and Linux.
+- The hardware wizard keeps a selection made while copying diagnostics.
+- A tray icon failure restores the hidden window even if the first notification is lost.
+- Work offline now marks delayed connection checks as stale and recovers missed updates.
+- Copy all in Network log now copies only the events shown at the last refresh.
+- Download sliders follow times entered while the video length is loading.
+- Resetting the End slider to zero keeps the download start time.
+- A long subtitle status no longer pushes Make subtitled video out of view.
+- Browsing many video searches releases old thumbnails and keeps repeated images visible.
+- New searches skip queued thumbnail downloads for earlier results.
+- Load more keeps the current video search and leaves draft text unsent.
 - A temporary read error after a successful recovery save no longer prevents later progress from being saved.
 - Opening another window leaves command-line transcriptions running. A temporary database lock at startup no longer disables History for the session.
 - Leave active jobs alone if another window cannot check the History locks.

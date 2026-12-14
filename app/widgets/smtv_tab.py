@@ -34,7 +34,7 @@ from typing import Any, Callable
 from app.dpi import scale_factor, scaled
 from app.theme import system_fonts, tokens
 from app.widgets.book_panel import BookPanel
-from app.widgets import chip_cloud
+from app.widgets import WidgetResult, chip_cloud
 from app.widgets.chip_cloud import ChipCloud
 from app.widgets.wheel import bind_wheel_while_inside
 from core._threads import safe_thread
@@ -450,6 +450,7 @@ class _TabState:
         self.has_more = False
         self.loading = False
         self._generation = 0
+        self._search_params: tuple[str, str, str, str] | None = None
         self._cards: list[dict[str, Any]] = []
         self._images: dict[str, Any] = {}   # url -> PhotoImage (keeps refs alive)
         self._pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="smtv-thumb")
@@ -486,8 +487,8 @@ class _TabState:
     def stats_text(self) -> str:
         from core.integrations import smtv_browse as sb
 
-        videos = f"{self.total:,} videos" if self.total and not self.query_var.get().strip() \
-            and self.program_var.get() == sb.PROGRAMS[0][0] else "Thousands of videos"
+        unfiltered = self._search_params is not None and self._search_params[1:] == ("", "all", "")
+        videos = f"{self.total:,} videos" if self.total and unfiltered else "Thousands of videos"
         return f"On air 24/7   ·   {len(sb.LANGUAGES)} languages   ·   {videos}"
 
     def show_program(self, label: str) -> None:
@@ -530,7 +531,8 @@ class _TabState:
         # the generation check in _on_page, so it must not block this one.
         self._generation += 1
         self.loading = False
-        self._rtl = self.lang_code() in _RTL_LANGS
+        self._search_params = self._params()
+        self._rtl = self._search_params[0] in _RTL_LANGS
         self.page = 0
         self.total = None
         self._clear_cards()
@@ -546,21 +548,27 @@ class _TabState:
         self.loading = True
         gen = self._generation
         page = self.page + 1
-        lang, query, type_, cat = self._params()
+        lang, query, type_, cat = self._search_params or self._params()
         self._set_status("Loading…" if page == 1 else "Loading more…")
         if self._more_btn is not None:
             self._more_btn.configure(state="disabled", text="Loading…")
 
+        delivery = WidgetResult(self.inner, self.app.post_to_main)
+
         def work() -> None:
             try:
                 result = sb.search(lang, query, type_, cat, page)
-                self.app.post_to_main(lambda: self._on_page(gen, result))
+                delivery.post(lambda: self._on_page(gen, result))
             except Exception as e:  # noqa: BLE001
                 logger.warning("SMTV search failed: %s", e)
                 msg = str(e)
-                self.app.post_to_main(lambda: self._on_error(gen, msg))
+                delivery.post(lambda: self._on_error(gen, msg))
 
-        safe_thread(work, name="smtv-search")
+        try:
+            safe_thread(work, name="video-search")
+        except RuntimeError as error:
+            delivery.cancel()
+            self._on_error(gen, str(error))
 
     def _on_page(self, gen: int, result: Any) -> None:
         if gen != self._generation:
@@ -612,6 +620,7 @@ class _TabState:
                 except Exception:  # noqa: BLE001
                     pass
         self._cards = []
+        self._images.clear()
         self._remove_more_button()
 
     def set_wrap(self, canvas_width: int) -> None:
@@ -676,7 +685,11 @@ class _TabState:
             label.configure(image=cached)
             return
 
+        generation = self._generation
+
         def work() -> None:
+            if generation != self._generation:
+                return
             try:
                 from core.integrations import smtv_browse as sb
                 from PIL import Image
@@ -695,10 +708,13 @@ class _TabState:
         try:
             from PIL import ImageTk
 
-            photo = ImageTk.PhotoImage(img)
-            self._images[url] = photo
-            if label.winfo_exists():
-                label.configure(image=photo)
+            if not label.winfo_exists():
+                return
+            photo = self._images.get(url)
+            if photo is None:
+                photo = ImageTk.PhotoImage(img, master=label)
+                self._images[url] = photo
+            label.configure(image=photo)
         except Exception:  # noqa: BLE001
             logger.debug("Could not show thumbnail", exc_info=True)
 

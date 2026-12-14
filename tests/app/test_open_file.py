@@ -239,6 +239,23 @@ def test_without_a_window_the_opener_runs_inline(platform_name, opener, srt) -> 
     assert seen == [None] and opener.calls == [["xdg-open", srt]]
 
 
+@pytest.mark.parametrize("system", ["linux", "darwin"])
+def test_failed_folder_command_reports_error(system, platform_name, tmp_path, monkeypatch):
+    platform_name(system)
+    errors = []
+
+    def failed(cmd, *, check, **kwargs):
+        result = subprocess.CompletedProcess(cmd, 4)
+        if check:
+            result.check_returncode()
+        return result
+
+    monkeypatch.setattr(plat.subprocess, "run", failed)
+    monkeypatch.setattr(plat.messagebox, "showerror", lambda title, msg: errors.append(msg))
+    assert not plat.open_folder(str(tmp_path))
+    assert len(errors) == 1 and "4" in errors[0]
+
+
 def test_macos_with_no_app_for_srt_opens_it_as_text(platform_name, opener, shown, srt) -> None:
     platform_name("darwin")
     opener.default = 1

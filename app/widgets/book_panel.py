@@ -21,6 +21,7 @@ from typing import Any, Callable
 
 from app.dpi import scale_factor
 from app.theme import system_fonts, tokens
+from app.widgets import WidgetResult
 from app.widgets.wheel import bind_wheel_while_inside
 from core import offline
 from core.integrations import smtv_books
@@ -131,6 +132,7 @@ class BookPanel(ttk.Frame):
         self.rowconfigure(1, weight=1)
         self.close_button = ttk.Button(self, text="←  Back to videos", command=self._close)
         self.close_button.grid(row=0, column=0, sticky="w", pady=(0, 14))
+        self.close_button.bind("<Escape>", lambda _e: self._close(), add="+")
 
         # The showcase scrolls when the window is too short to hold it (scrollbar only then).
         self._canvas = tk.Canvas(self, highlightthickness=0, borderwidth=0,
@@ -215,7 +217,6 @@ class BookPanel(ttk.Frame):
             button.grid(row=0, column=i, padx=(0, 10))
             button.bind("<Escape>", lambda _e: self._close(), add="+")
             self.link_buttons.append(button)
-        self.close_button.bind("<Escape>", lambda _e: self._close(), add="+")
 
     def _open(self, url: str) -> None:
         webbrowser.open(url)
@@ -312,6 +313,7 @@ class BookPanel(ttk.Frame):
         if book.key in self._inflight:
             return
         self._inflight.add(book.key)
+        delivery = WidgetResult(self, self._post)
         w, h, pad = self._mat
 
         def work() -> None:
@@ -326,12 +328,13 @@ class BookPanel(ttk.Frame):
             except Exception:  # noqa: BLE001 - any failure leaves the placeholder
                 logger.debug("Book cover failed: %s", book.cover_url, exc_info=True)
                 fitted, error = None, "Cover not available. Check the internet connection."
-            self._post(lambda: self._cover_ready(book, fitted, error))
+            delivery.post(lambda: self._cover_ready(book, fitted, error))
 
         try:
             self._submit(work)
-        except RuntimeError:       # the tab's pool was shut down with the window
-            self._inflight.discard(book.key)
+        except RuntimeError:
+            delivery.cancel()
+            self._cover_ready(book, None, "Cover not available.")
 
     def _cover_ready(self, book: Book, image: Any, error: str) -> None:
         self._inflight.discard(book.key)

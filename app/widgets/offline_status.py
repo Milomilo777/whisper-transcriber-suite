@@ -288,6 +288,7 @@ class NetworkLogWindow(tk.Toplevel):
         self._probes_when: float | None = None
         self._probes_since: float | None = None
         self._verifying = False
+        self._verify_after: str | None = None
         body = ttk.Frame(self, padding=10)
         body.pack(fill="both", expand=True)
         buttons = ttk.Frame(body)
@@ -330,16 +331,18 @@ class NetworkLogWindow(tk.Toplevel):
                 return
         except tk.TclError:
             return
+        content = self.content()
         self.text.configure(state="normal")
         self.text.delete("1.0", "end")
-        self.text.insert("1.0", self.content())
+        self.text.insert("1.0", content)
+        self._copy_text = plain(content)
         self.text.configure(state="disabled")
         can_verify = offline.is_offline() and not self._verifying
         self.verify_button.configure(state="normal" if can_verify else "disabled")
 
     def copy_all(self) -> None:
         self.clipboard_clear()
-        self.clipboard_append(plain(self.content()))
+        self.clipboard_append(self._copy_text)
 
     def verify(self) -> None:
         """Run :func:`core.offline.self_test` off the Tk thread, then show the result."""
@@ -348,15 +351,44 @@ class NetworkLogWindow(tk.Toplevel):
         since = offline.activity().since
         self._verifying = True
         self.verify_button.configure(state="disabled")
+        pending: list[list[offline.ProbeResult]] = []
+
+        def deliver() -> None:
+            if not pending:
+                return
+            if self._verify_after is not None:
+                self.after_cancel(self._verify_after)
+                self._verify_after = None
+            self._show_probes(pending.pop(), since)
+
+        def poll() -> None:
+            # The main callback queue may have dropped the completion.
+            self._verify_after = None
+            if pending:
+                deliver()
+            else:
+                self._verify_after = self.after(500, poll)
 
         def work() -> None:
             try:
                 probes = offline.self_test()
-            except RuntimeError as e:
+            except Exception as e:
                 probes = [offline.ProbeResult(_("Verify offline now"), False, str(e))]
-            self._post(lambda: self._show_probes(probes, since))
+            pending.append(probes)
+            self._post(deliver)
 
-        threading.Thread(target=work, name="offline-verify", daemon=True).start()
+        self._verify_after = self.after(500, poll)
+        try:
+            threading.Thread(target=work, name="offline-verify", daemon=True).start()
+        except RuntimeError as e:
+            pending.append([offline.ProbeResult(_("Verify offline now"), False, str(e))])
+            deliver()
+
+    def destroy(self) -> None:
+        if self._verify_after is not None:
+            self.after_cancel(self._verify_after)
+            self._verify_after = None
+        super().destroy()
 
     def _show_probes(self, probes: list[offline.ProbeResult], since: float) -> None:
         self._verifying = False
@@ -384,6 +416,7 @@ class OfflineStatusBar(ttk.Frame):
         self._after_id: str | None = None
         self._closed = False
         self._polling = False
+        self._poll_result: tuple[offline.ConnectionCheck, int] | None = None
         self._poll_generation = 0
         self.check: offline.ConnectionCheck | None = None
         self._log_window: NetworkLogWindow | None = None
@@ -445,8 +478,12 @@ class OfflineStatusBar(ttk.Frame):
         if self._closed:
             return
         self._cancel_tick()
+        if self._poll_result is not None:
+            self._deliver_poll()
+            return
+        # Stay on the timer even during a slow poll or a full callback queue.
+        self._after_id = self.after(POLL_MS, self.tick)
         if self._polling:
-            self._after_id = self.after(POLL_MS, self.tick)
             self.render()
             return
 
@@ -459,15 +496,26 @@ class OfflineStatusBar(ttk.Frame):
                 result = offline.ConnectionCheck(
                     time.time(), False, error=f"{type(e).__name__}: {e}"
                 )
-            self._post(lambda: self._land(result, generation))
+            self._poll_result = (result, generation)
+            self._post(self._deliver_poll)
 
         self._polling = True
-        threading.Thread(target=work, name="offline-bar-poll", daemon=True).start()
+        try:
+            threading.Thread(target=work, name="offline-bar-poll", daemon=True).start()
+        except RuntimeError as e:
+            self._land(offline.ConnectionCheck(time.time(), False, error=str(e)), generation)
+            return
         # Before the first result lands the bar stays empty rather than
         # flashing "not checked yet" — the poll takes a moment, not a
         # cadence. Later ticks re-render to refresh the activity counter.
         if self.check is not None:
             self.render()
+
+    def _deliver_poll(self) -> None:
+        pending = self._poll_result
+        if pending is not None:
+            self._poll_result = None
+            self._land(*pending)
 
     def _land(self, result: offline.ConnectionCheck, generation: int) -> None:
         """Take a finished poll back on the Tk thread and schedule the next."""

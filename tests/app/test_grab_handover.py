@@ -56,6 +56,53 @@ def _advanced(root, tmp_path, monkeypatch):
     return dlg
 
 
+def test_delayed_child_respects_newer_dialog():
+    from unittest.mock import Mock
+
+    from app.widgets.grab import take_grab_over
+
+    owner, child, error = Mock(), Mock(), Mock()
+    owner.grab_current.return_value = owner
+    child.winfo_viewable.return_value = False
+    take_grab_over(owner, child)
+    owner.grab_release.assert_not_called()
+
+    child.winfo_viewable.return_value = True
+    owner.grab_current.return_value = error
+    child.after.call_args.args[1]()
+    child.grab_set.assert_not_called()
+
+    owner.grab_current.return_value = owner
+    child.after.call_args.args[1]()
+    child.grab_set.assert_called_once_with()
+    owner.grab_current.return_value = child
+    child.bind.call_args.args[1](Mock(widget=child))
+    owner.grab_set.assert_called_once_with()
+
+
+def test_progress_closed_under_error_restores_owner(root):
+    from app.widgets.error_dialog import show_error
+    from app.widgets.grab import take_grab_over
+
+    owner = tk.Toplevel(root)
+    try:
+        owner.grab_set()
+        progress = tk.Toplevel(owner)
+        take_grab_over(owner, progress)
+        assert _pump_until(root, lambda: root.grab_current() is progress)
+        show_error(root, "Background error", "A job failed.")
+        error = root.grab_current()
+        assert isinstance(error, tk.Toplevel) and error not in (progress, owner)
+        try:
+            progress.destroy()
+            assert root.grab_current() is error
+        finally:
+            error.destroy()
+        assert root.grab_current() is owner
+    finally:
+        owner.destroy()
+
+
 def _top_level_child(dlg) -> tk.Toplevel:
     tops = [w for w in dlg.winfo_children() if isinstance(w, tk.Toplevel)]
     assert tops, "expected the popup Toplevel to exist"

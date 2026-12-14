@@ -208,6 +208,34 @@ def _xorg_pystray(created: list[str]):
     return types.SimpleNamespace(Menu=_FakeMenu, MenuItem=lambda *a, **k: None, Icon=_XorgIcon)
 
 
+def test_tray_refresh_recovers_dropped_exit(monkeypatch):
+    from app.widgets import tray
+
+    posted, actions = [], []
+    app = types.SimpleNamespace(
+        state=lambda: "withdrawn", post_to_main=posted.append,
+        deiconify=lambda: actions.append("show"), lift=lambda: actions.append("lift"),
+        withdraw=lambda: actions.append("hide"),
+    )
+    fake = _xorg_pystray([])
+    fake.Icon.__module__ = "fake"
+    fake.Icon.run = lambda self: None
+    monkeypatch.setattr(tray, "_try_load_pystray", lambda: (fake, object()))
+    monkeypatch.setattr(tray, "_build_icon_image", lambda active: object())
+    monkeypatch.setattr(sys, "platform", "win32")
+    runner = []
+    monkeypatch.setattr("core._threads.safe_thread", lambda fn, name: runner.append(fn) or object())
+    controller = app.tray = tray.TrayController(app)
+    controller.start()
+    runner.pop()()
+    assert not controller.is_supported()
+    controller.set_active(False)
+    assert app.tray is None
+    controller._hide_window()
+    posted.pop()()
+    assert actions == ["show", "lift"]
+
+
 def _fake_xlib(monkeypatch, owner):
     """Install fake Xlib.display / Xlib.X modules; the tray selection owner is ``owner``."""
     calls: list[str] = []

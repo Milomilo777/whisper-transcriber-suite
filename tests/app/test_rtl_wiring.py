@@ -406,6 +406,31 @@ def test_notice_bar_button_repacks_mirrored(rtl_app) -> None:
     bar.destroy()
 
 
+@pytest.mark.parametrize("host_x, expected_prefix", [(-900, "+-"), (2, "+0+")])
+def test_rtl_tooltip_preserves_left_monitor(monkeypatch, host_x, expected_prefix):
+    from app.widgets.tooltip import bind_tooltip
+
+    _force_rtl(monkeypatch)
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("No display available for Tkinter tests")
+    try:
+        host = ttk.Label(root, text="i")
+        host.pack()
+        root.update()
+        monkeypatch.setattr(host, "winfo_rootx", lambda: host_x)
+        monkeypatch.setattr(host, "winfo_rooty", lambda: 100)
+        positions = []
+        monkeypatch.setattr(tk.Toplevel, "wm_geometry", lambda self, pos: positions.append(pos))
+        bind_tooltip(host, "a longer help message", delay_ms=0)
+        host.event_generate("<Enter>")
+        root.update()
+        assert positions and positions[-1].startswith(expected_prefix)
+    finally:
+        root.destroy()
+
+
 def test_tooltip_is_right_justified_and_hangs_from_the_right_edge(monkeypatch) -> None:
     from app.widgets.tooltip import bind_tooltip
 

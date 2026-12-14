@@ -280,9 +280,9 @@ def open_folder(
         if os.name == "nt":
             os.startfile(folder)  # type: ignore[attr-defined]
         elif sys.platform == "darwin":
-            subprocess.run(["open", folder], stdin=subprocess.DEVNULL, check=False)
+            subprocess.run(["open", folder], stdin=subprocess.DEVNULL, check=True)
         else:
-            subprocess.run(["xdg-open", folder], stdin=subprocess.DEVNULL, check=False)
+            subprocess.run(["xdg-open", folder], stdin=subprocess.DEVNULL, check=True)
     except Exception as e:  # noqa: BLE001
         # show_error needs a real Tk/Toplevel to attach to and to read
         # geometry from; open_folder's own signature allows a looser

@@ -138,7 +138,7 @@ class TrayController:
         # (as start() does) silently no-ops there — worse, it would let
         # minimise-to-tray hide the window with no tray to restore it. So
         # the tray is disabled on macOS; the app lives in the Dock instead.
-        if getattr(self, "_start_failed", False):
+        if getattr(self, "_start_failed", False) or (self._thread is not None and self._icon is None):
             # Platform/libs support the tray, but bringing THIS icon up
             # failed; a dead controller must not count as usable.
             return False
@@ -237,6 +237,8 @@ class TrayController:
         the app as an invisible background process the user can only kill
         from Task Manager.
         """
+        if self.app.tray is not self or self._icon is not None:
+            return
         try:
             setattr(self.app, "tray", None)
         except Exception:  # noqa: BLE001
@@ -302,7 +304,12 @@ class TrayController:
     def set_active(self, active: bool) -> None:
         """Flip the icon colour between idle (hollow blue) and active
         (red dot). Safe to call from the Tk thread."""
-        if self._icon is None or active == self._active:
+        if self._icon is None:
+            # The periodic Tk refresh also covers a dropped tray exit callback.
+            if self._thread is not None and not self._stopping:
+                self._on_runner_exit()
+            return
+        if active == self._active:
             return
         try:
             self._icon.icon = _build_icon_image(active=active)
@@ -346,7 +353,7 @@ class TrayController:
 
     def _hide_window(self) -> None:
         # The tray's Hide must not take an open exit question away with its window.
-        if getattr(self.app, "_exit_prompt_open", False):
+        if getattr(self.app, "_exit_prompt_open", False) or getattr(self.app, "tray", self) is not self:
             return
         try:
             self.app.withdraw()

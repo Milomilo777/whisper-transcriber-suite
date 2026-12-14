@@ -507,6 +507,16 @@ def test_download_start_slider_clamps_past_end(App):
     assert a.download_end_scale.values == [90.0]
 
 
+@pytest.mark.parametrize("value", ["0", "0.001"])
+def test_reset_end_slider_keeps_start(App, value):
+    from app.services.download_service import _parse_time_range
+
+    a = _download_range_app(App)
+    App._on_download_scale(a, "end", value)
+    assert _parse_time_range(a.download_start_time_var.get(), a.download_end_time_var.get()) == (30, None)
+    assert not a.download_start_scale.values
+
+
 def test_download_end_slider_clamps_before_start(App):
     a = _download_range_app(App)
     App._on_download_scale(a, "end", "15")
@@ -521,6 +531,22 @@ def test_download_end_slider_clamps_before_start(App):
 # left the slider at its stale (usually 0:00:00) position, and the next
 # drag on EITHER knob silently snapped the typed value back to wherever
 # that slider still visually sat.
+
+
+def test_duration_syncs_already_typed_range(App):
+    from unittest.mock import Mock
+
+    a = _download_range_app(App)
+    a.download_start_scale = Mock()
+    a.download_end_scale = Mock()
+    a.download_duration_var = _Var("")
+    a._download_duration = 0
+    a.download_start_time_var.set("30.125")
+    App.set_download_duration(a, 120)
+    a.download_start_scale.set.assert_called_with(30.125)
+    a.download_end_scale.set.assert_called_with(60)
+    assert a.download_start_time_var.get() == "30.125"
+    assert a.download_end_time_var.get() == "0:01:00"
 
 
 def test_typing_start_field_syncs_the_start_slider(App):

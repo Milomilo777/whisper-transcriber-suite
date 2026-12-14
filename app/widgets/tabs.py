@@ -20,6 +20,7 @@ from app import rtl_layout
 from app.dpi import px
 from app.i18n import N_, _, pgettext, translate
 from app.theme import tokens
+from app.widgets import WidgetResult
 from app.widgets.disclosure import Disclosure
 from app.widgets.tooltip import bind_tooltip, help_icon, section_labelframe
 from app.widgets.wrap_row import WrapRow
@@ -922,7 +923,7 @@ def sync_transcribe_empty_state(app: "App") -> None:
 
 def _check_diarization_availability(app: "App", check: ttk.Checkbutton) -> None:
     """Resolve the optional native component without holding up tab setup."""
-    post_to_main = app.post_to_main
+    delivery = WidgetResult(check, app.post_to_main)
 
     def apply(available: bool, reason: str | None) -> None:
         # The checkbutton is the ticket for this particular tab build.
@@ -949,11 +950,12 @@ def _check_diarization_availability(app: "App", check: ttk.Checkbutton) -> None:
             reason = "" if available else diarization.availability_reason()
         except Exception:  # noqa: BLE001
             available, reason = False, None
-        post_to_main(lambda: apply(available, reason))
+        delivery.post(lambda: apply(available, reason))
 
     try:
         threading.Thread(target=worker, name="diarization-availability", daemon=True).start()
     except RuntimeError:
+        delivery.cancel()
         logger.exception("Could not start the diarization availability check")
         apply(False, None)
 
