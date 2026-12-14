@@ -20,7 +20,7 @@ import sys
 import unicodedata
 from ntpath import normcase as _windows_normcase
 from pathlib import Path
-from typing import Iterable
+from typing import Callable, Iterable
 
 APP_NAME = "WhisperTranscriberSuite"
 APP_AUTHOR = False  # platformdirs: omit author segment on Windows
@@ -41,6 +41,56 @@ def user_cache_dir() -> Path:
     import platformdirs
 
     return Path(platformdirs.user_cache_dir(APP_NAME, APP_AUTHOR))
+
+
+def _published_audio_render(path: str) -> bool:
+    """Only the app's atomically published cache entries get LRU touches."""
+    entry = Path(path)
+    key, _, suffix = entry.name.partition("_")
+    if len(key) != 32 or any(ch not in "0123456789abcdef" for ch in key):
+        return False
+    if suffix == "denoised.wav":
+        from .denoise import cache_dir
+    elif suffix == "vocals.wav":
+        from .separator import cache_dir
+    else:
+        return False
+    return entry.parent == cache_dir()
+
+
+def audio_input_guard(path: str, *, require_stamp: bool = False) -> Callable[[], None]:
+    """Check that a later read still refers to the same decoder input."""
+    def stamp() -> tuple[int, int, int, int, int] | None:
+        try:
+            st = os.stat(path)
+        except OSError:
+            return None
+        return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+
+    original = stamp()
+
+    def check() -> None:
+        current = stamp()
+        if current == original and (original is not None or not require_stamp):
+            return
+        # A second reader refreshes mtime. New renders replace the whole file.
+        if (original and current and original[1] and current[:3] == original[:3]
+                and _published_audio_render(path)):
+            return
+        raise OSError("the source file changed or could not be verified")
+
+    return check
+
+
+def truncated_wave(path: Path) -> bool:
+    """Reject a WAV shorter than its declared RIFF size without decoding it."""
+    with path.open("rb") as stream:
+        header = stream.read(12)
+        if header[:4] != b"RIFF" or header[8:] != b"WAVE":
+            return False
+        size = int.from_bytes(header[4:8], "little")
+        # Streaming writers can leave the length unspecified.
+        return size != 0xFFFFFFFF and size + 8 > os.fstat(stream.fileno()).st_size
 
 
 def audio_cache_key(source: str, option: str) -> str:

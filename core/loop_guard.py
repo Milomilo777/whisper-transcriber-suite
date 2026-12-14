@@ -124,7 +124,7 @@ def is_number_punctuation(text: str, i: int) -> bool:
     return ch in ".,٫٬" and i + 1 < len(text) and text[i + 1].isdecimal()
 
 
-def _repeat_words(text: str) -> Iterator[str]:
+def repeat_words(text: str) -> Iterator[str]:
     """Keep attached marks, numeric signs and separators with their words."""
     # Direction markers inside a signed number must not detach the sign.
     # Preserve thousands grouping before NFKC folds both spaces to ASCII.
@@ -135,6 +135,8 @@ def _repeat_words(text: str) -> Iterator[str]:
     for i, ch in enumerate(norm):
         if ch.isalnum() or (word and unicodedata.category(ch).startswith("M")) or is_number_punctuation(norm, i):
             word.append(ch)
+        elif word and ch in "'’" and i + 1 < len(norm) and norm[i + 1].isalnum():
+            word.append("'")
         elif word:
             yield "".join(word)
             word.clear()
@@ -144,7 +146,7 @@ def _repeat_words(text: str) -> Iterator[str]:
 
 def repeat_tokens(text: str) -> tuple[str, ...]:
     """Keep boundaries whenever a comparison can discard decoded speech."""
-    return tuple(_repeat_words(text))
+    return tuple(repeat_words(text))
 
 
 def repeat_key(text: str) -> str:
@@ -153,7 +155,7 @@ def repeat_key(text: str) -> str:
     "So good." and "so good" match; a line with no letters or digits (music
     notes, punctuation) gives "" and never counts as a repeat.
     """
-    return "".join(_repeat_words(text))
+    return "".join(repeat_words(text))
 
 
 def collapse_micro_cues(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -180,6 +182,7 @@ def collapse_micro_cues(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
     def adjacent(left: tuple, right: tuple, gap: float) -> bool:
         return (left[0].get("speaker") == right[0].get("speaker")
+                and left[0].get("language") == right[0].get("language")
                 and 0 <= round(right[1] - left[2], 6) <= gap)
 
     def contains(neighbour: tuple, cue: tuple) -> bool:
@@ -247,6 +250,17 @@ def _is_tight(prev: Any, cur: Any) -> bool:
     end = _time(cur, "end")
     if prev_end is None or start is None or end is None:
         return False
+    # A dropped copy bypasses the downstream timing validator. Let it see
+    # corrupt intervals even when the text matches a pending run.
+    if not (0 <= start <= end and math.isfinite(end)):
+        return False
+    words = getattr(cur, "words", None)
+    if words is not None and not isinstance(words, (list, tuple)):
+        return False  # Do not consume a one-shot word iterator.
+    for word in words or ():
+        begin, finish = _time(word, "start"), _time(word, "end")
+        if begin is None or finish is None or not (0 <= begin <= finish and math.isfinite(finish)):
+            return False
     # Timestamps carry two decimals; plain float subtraction reads a 0.25 s
     # pause as 0.2499... and would call it tight.
     gap = round(start - prev_end, 2)
@@ -378,7 +392,11 @@ def guard_repeats(
                         "found no more speech; the repeated lines were dropped."
                     )
                 break
-            except Exception as e:
+            except (Exception, KeyboardInterrupt, SystemExit) as e:
+                # The held copies have not reached the loop threshold.
+                # Let the caller checkpoint them before the failure escapes.
+                if held:
+                    yield from release()
                 # The decoder is lazy: a restart that fails while decoding
                 # raises here. The first decode is already closed, so the
                 # error is reported, never turned into a silently short file.
@@ -393,6 +411,7 @@ def guard_repeats(
             key = repeat_tokens(text)
             tight = (
                 bool(key) and key == anchor_key and prev_copy is not None
+                and getattr(prev_copy, "decoded_language", None) == getattr(seg, "decoded_language", None)
                 and _is_tight(prev_copy, seg)
             )
             if tight:

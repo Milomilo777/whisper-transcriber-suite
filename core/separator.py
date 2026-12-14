@@ -40,7 +40,7 @@ from ._gc_import_guard import gc_disabled_import
 from ._liveness_tick import liveness_tick
 from .config import user_cache_dir
 from .storage import cache_root
-from .paths import audio_cache_key
+from .paths import audio_cache_key, audio_input_guard, truncated_wave
 
 logger = logging.getLogger(__name__)
 
@@ -257,11 +257,12 @@ def _separate_vocals_inner(
     log: Callable[[str], None] | None,
 ) -> str:
     """Separate + cache. Raises on runtime failure; the caller falls back."""
+    check_input = audio_input_guard(audio_path)
     key = _cache_key(audio_path, model)
     cached = _cached_vocals_path(audio_path, model, key=key)
     hit = False
     try:
-        hit = cached.exists() and cached.stat().st_size > _MIN_STEM_BYTES
+        hit = cached.exists() and cached.stat().st_size > _MIN_STEM_BYTES and not truncated_wave(cached)
     except OSError:
         # A concurrent prune removed the stem between exists() and
         # stat() -- treat as a miss and regenerate it.
@@ -269,6 +270,7 @@ def _separate_vocals_inner(
     if hit:
         if not key or key != _cache_key(audio_path, model):
             return audio_path
+        check_input()
         # Count the hit as use: refresh mtime so LRU eviction and
         # the in-use grace period treat this stem as active.
         try:
@@ -324,7 +326,7 @@ def _separate_vocals_inner(
             stem_size = found.stat().st_size
         except OSError:
             stem_size = 0
-        if stem_size <= _MIN_STEM_BYTES:
+        if stem_size <= _MIN_STEM_BYTES or truncated_wave(found):
             if log:
                 log("Demucs produced a degenerate vocals stem; "
                     "using original audio.")
@@ -333,6 +335,7 @@ def _separate_vocals_inner(
         if key and key != _cache_key(audio_path, model):
             logger.warning("Source changed while separating vocals. Discarding the render.")
             return audio_path
+        check_input()
         try:
             os.replace(str(found), str(cached))
         except OSError:

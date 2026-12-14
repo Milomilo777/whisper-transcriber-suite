@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 import uuid
-from typing import Any
+from typing import Any, Callable
 
 NO_SPEECH_NOTE = "No speech recognised (check the audio track, or the file may be music only)"
 
@@ -17,6 +17,7 @@ class TranscriptionTask:
         self.repair_identity: tuple[int, int, int] | None = None
         self.can_repair_audio: bool = False
         self._prepared_audio: str | None = None
+        self._check_post_audio: Callable[[], None] | None = None
         self.status: str = "waiting"
         self.progress: int = 0
         self.start_time: float | None = None

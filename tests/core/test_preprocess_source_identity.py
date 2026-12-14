@@ -22,6 +22,27 @@ def _record(path, sample, mtime_ns):
     os.utime(path, ns=(mtime_ns, mtime_ns))
 
 
+@pytest.mark.parametrize("kind", ["denoise", "demucs"])
+def test_a_parallel_cache_hit_is_not_a_source_replacement(tmp_path, monkeypatch, kind):
+    from core.paths import audio_input_guard
+
+    process = _processor(monkeypatch, tmp_path, kind)
+    source = tmp_path / "lecture.wav"
+    _record(source, b"\x10\x00", 1_700_000_000_100_000_000)
+    cached = Path(process(str(source)))
+    assert cached != source
+    os.utime(cached, (1_700_000_000, 1_700_000_000))
+    check = audio_input_guard(str(cached), require_stamp=True)
+    assert Path(process(str(source))) == cached
+    assert cached.stat().st_mtime != 1_700_000_000
+    check()
+    replacement = tmp_path / "other.wav"
+    _record(replacement, b"\x20\x00", 1_700_000_002_100_000_000)
+    replacement.replace(cached)
+    with pytest.raises(OSError):
+        check()
+
+
 def _processor(monkeypatch, tmp_path, kind):
     # Replace the expensive audio operations with a lossless copy. Both
     # cache lookups and publication use the production paths.
@@ -43,6 +64,48 @@ def _processor(monkeypatch, tmp_path, kind):
     monkeypatch.setattr(denoise, "_apply_chain",
                         lambda src, dst, chain, **kw: bool(shutil.copyfile(src, dst)))
     return lambda path: denoise.denoise_audio(path, level="strong")
+
+
+@pytest.mark.parametrize("kind", ["denoise", "demucs"])
+@pytest.mark.parametrize("already_cached", [True, False])
+def test_reject_a_truncated_wave_even_above_the_size_threshold(tmp_path, monkeypatch, kind, already_cached):
+    process = _processor(monkeypatch, tmp_path, kind)
+    source = tmp_path / "lecture.wav"
+    _record(source, b"\x10\x00", 1_700_000_000_100_000_000)
+    if already_cached:
+        cached = Path(process(str(source)))
+        assert cached != source
+        cached.write_bytes(cached.read_bytes()[:4096])
+        assert Path(process(str(source))).read_bytes() == source.read_bytes()
+        assert cached.read_bytes() == source.read_bytes()
+    else:
+        def truncate(src, dst):
+            Path(dst).write_bytes(Path(src).read_bytes()[:4096])
+            return dst
+
+        monkeypatch.setattr(shutil, "copyfile", truncate)
+        assert Path(process(str(source))) == source
+        assert not list((tmp_path / "cache").rglob("*.wav"))
+
+
+@pytest.mark.parametrize("kind", ["denoise", "demucs"])
+def test_render_cannot_publish_a_replacement_under_the_old_key(tmp_path, monkeypatch, kind):
+    process = _processor(monkeypatch, tmp_path, kind)
+    source = tmp_path / "lecture.wav"
+    _record(source, b"\x10\x00", 1_700_000_000_100_000_000)
+    copy = shutil.copyfile
+    calls = []
+
+    def render(src, dst):
+        calls.append(src)
+        _record(source, b"\x20\x00", 1_700_000_002_100_000_000)
+        return copy(src, dst)
+
+    monkeypatch.setattr(shutil, "copyfile", render)
+    assert Path(process(str(source))) == source
+    assert calls
+    assert not list((tmp_path / "cache").rglob("*.wav"))
+    assert not list((tmp_path / "cache").rglob("*.part"))
 
 
 @pytest.mark.parametrize("kind, change", [

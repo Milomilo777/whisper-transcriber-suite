@@ -49,7 +49,7 @@ from . import vad_window as _vad_window
 from ._proc import new_session_kwargs
 from .config import effective_word_timestamps, load_config
 from .model_manager import DownloadCancelled, ensure_model
-from .paths import bundled_binary, render_filename_template as _render_filename_template
+from .paths import audio_input_guard, bundled_binary, render_filename_template as _render_filename_template
 from .task import TranscriptionTask, task_output_stem
 from .writers import (
     FORMAT_EXTENSIONS,
@@ -861,6 +861,7 @@ def _loop_guard_restart(
     offset: float,
     language: str,
     temp_files: list[str],
+    check_input: Callable[[], None] = lambda: None,
 ) -> Callable[[float], Iterator[Any]]:
     """Restart callback for :func:`core.loop_guard.guard_repeats`.
 
@@ -873,8 +874,10 @@ def _loop_guard_restart(
     """
     def restart(at: float) -> Iterator[Any]:
         rel = max(0.0, float(at) - offset)
+        check_input()
         sliced = _slice_audio_from(audio_path, rel, _checkpoint.scratch_dir())
         temp_files.append(sliced)
+        check_input()
         kwargs = dict(transcribe_kwargs)
         kwargs["condition_on_previous_text"] = False
         # Mixed-language audio keeps per-stretch detection: pinning one
@@ -1409,15 +1412,6 @@ def _guarded_segment_to_dict(
     return payload
 
 
-def _decode_input_stamp(path: str) -> tuple[int, int, int, int, int] | None:
-    """Identify the actual decoder input, including a prepared audio file."""
-    try:
-        st = os.stat(path)
-    except OSError:
-        return None
-    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
-
-
 def _rescue_collapsed(
     task: Any,
     segments_data: list[dict[str, Any]],
@@ -1487,7 +1481,11 @@ def _rescue_collapsed(
                 return []
             rescue_runner.language_offset = start
             segs, _info = rescue_runner.transcribe(audio, **kwargs)
-            return [_segment_to_dict(s, want_words) for s in _shift_segments(segs, start)]
+            raw = [_segment_to_dict(s, want_words) for s in _shift_segments(segs, start)]
+            # Padding must not count towards the gain that displaces real speech.
+            audio_end = _positive_duration(getattr(task, "_audio_end", None))
+            _enforce_audio_end(task, raw, audio_end=min(end, audio_end or end), log_cb=log_cb)
+            return raw
 
         result, report = cr.rescue(segments_data, duration, speech_in, transcribe_piece,
                                    cancelled=lambda: bool(task.cancelled), before_piece=before_piece)
@@ -1604,6 +1602,14 @@ def _current_backend_and_model() -> tuple[str, str]:
         # Fallback to the model slug if the dict form isn't populated.
         model_name = str(config.get("whisper_model") or "")
     return backend, model_name
+
+
+def _decode_input_stamp(path: str) -> tuple[int, int, int, int, int] | None:
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
 
 
 def _publication_stamp(path: str) -> tuple[int, ...] | None:
@@ -1773,6 +1779,13 @@ def _check_processed_source(task: TranscriptionTask, before: os.stat_result | No
 
 
 def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
+    def ready() -> bool:
+        # Optional post-processing reopens this file, even when the decoder
+        # itself reads a temporary denoised or clipped copy.
+        task._check_post_audio = audio_input_guard(_audio_input(task), require_stamp=True)
+        stack.callback(setattr, task, "_check_post_audio", None)
+        return not task.cancelled
+
     repair_name = getattr(task, "repair_name", None)
     if repair_name:
         path = media_audio.repair_input(_checkpoint.partials_dir(), repair_name)
@@ -1781,10 +1794,10 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
         task.repair_identity = media_audio.repair_identity(path)
         task._prepared_audio = str(path)
         stack.callback(setattr, task, "_prepared_audio", None)
-        return not task.cancelled
+        return ready()
     ordinal = getattr(task, "audio_track", None)
     if ordinal is None:
-        return not task.cancelled
+        return ready()
     _clue_phase(task, "worker.prepare")
     try:
         path = media_audio.prepare_audio_track(
@@ -1795,7 +1808,7 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
     task._prepared_audio = str(path)
     stack.callback(setattr, task, "_prepared_audio", None)
     stack.callback(_remove_quietly, str(path))
-    return not task.cancelled
+    return ready()
 
 
 def _write_periodic_checkpoint(
@@ -3018,6 +3031,7 @@ def _run_post_pipeline(
     speaker_count = 0
     task.speaker_labels_failed = False
     task.speaker_labels_missing = False
+    check_input = getattr(task, "_check_post_audio", None) or audio_input_guard(_audio_input(task))
     if config.get("diarization_enabled", False) and not task.cancelled:
         try:
             from . import diarization as _diar
@@ -3035,6 +3049,7 @@ def _run_post_pipeline(
                 _release_asr_for_diarization()
                 if progress_cb:
                     progress_cb(0.0)
+                check_input()
                 diar_segments = _diar.diarize(
                     _audio_input(task),
                     num_speakers=num_speakers,
@@ -3042,12 +3057,19 @@ def _run_post_pipeline(
                     progress_cb=_diar_progress,
                     cancelled=lambda: bool(task.cancelled),
                 )
+                check_input()
                 _diar.assign_speakers_to_segments(segments_data, diar_segments)
-                task.speaker_labels_missing = (
-                    any(str(s.get("text") or "").strip() for s in segments_data)
-                    and not any(s.get("speaker") for s in segments_data)
-                )
-                speakers = sorted({s.speaker for s in diar_segments})
+                has_speech = any(str(s.get("text") or "").strip() for s in segments_data)
+                if _clip_timestamps_arg(task) is not None:
+                    # Diarisation reads the entire recording, even for a clip.
+                    speakers = sorted({str(s["speaker"]) for s in segments_data if s.get("speaker")})
+                    if not speakers and has_speech:
+                        task.speaker_labels_failed = True
+                else:
+                    task.speaker_labels_missing = (
+                        has_speech and not any(s.get("speaker") for s in segments_data)
+                    )
+                    speakers = sorted({s.speaker for s in diar_segments})
                 speaker_count = len(speakers)
                 log(f"Diarisation: {len(speakers)} speaker(s) — {', '.join(speakers)}",
                     log_cb)
@@ -3082,12 +3104,14 @@ def _run_post_pipeline(
                 # Optional refinement cannot replace usable ASR clocks with
                 # timings that the subsequent media-bound guard would reject.
                 aligned_segments = copy.deepcopy(segments_data)
+                check_input()
                 ok = _align.refine_word_timestamps_in_place(
                     _audio_input(task),
                     aligned_segments,
                     language=detected_lang or None,
                     log_cb=log_cb,
                 )
+                check_input()
                 if ok:
                     audio_end = _positive_duration(getattr(task, "_audio_end", None))
                     if audio_end is not None:
@@ -4327,13 +4351,15 @@ def transcribe(
             _check_processed_source(task, source_before_processing)
             # audio_path already represents the clip/denoised input. Cap the
             # span on the source timeline so no sample can run past the clip.
+            check_decode_input = audio_input_guard(audio_path, require_stamp=True)
             prior = _apply_language_prior(
                 task, base_model, audio_path, _meter_end - _clip_start_s,
                 runtime_cfg, transcribe_kwargs, log_cb, backend_name=backend_name,
             )
+            if prior is not None:
+                check_decode_input()
             # faster-whisper runs the VAD inside transcribe(), before it
             # returns the lazy iterator, so the window scope covers it.
-            decode_stamp = _decode_input_stamp(audio_path) if clip is None else None
             with _vad_window.windowed_vad(_vad_window_seconds()):
                 segments, info = runner.transcribe(audio_path, **transcribe_kwargs)
         except BaseException as exc:
@@ -4408,7 +4434,7 @@ def transcribe(
             restart=(
                 None if use_batched else _loop_guard_restart(
                     runner, audio_path, transcribe_kwargs, _ts_offset,
-                    detected_lang_so_far, _guard_tmp,
+                    detected_lang_so_far, _guard_tmp, check_decode_input,
                 )
             ),
             on_event=lambda m: log(m, log_cb),
@@ -4516,15 +4542,11 @@ def transcribe(
             # ADR 0017: read collapsed windows and long silent-looking gaps again, whole-file
             # runs only, while the decoded input (a denoised temp file) still exists.
             if clip is None and segments_data and not task.cancelled:
-                def check_rescue_input() -> None:
-                    if decode_stamp is None or _decode_input_stamp(audio_path) != decode_stamp:
-                        raise OSError("the source file changed or could not be verified")
-
                 rescued_segments = _rescue_collapsed(
                     task, segments_data, audio_path, transcribe_kwargs, want_words,
                     detected_lang_so_far, float(getattr(info, "duration", 0.0) or 0.0), log_cb,
                     before_piece=lambda: _wait_while_paused(task, meter),
-                    check_input=check_rescue_input,
+                    check_input=check_decode_input,
                 )
                 _enforce_audio_end(task, rescued_segments, log_cb=log_cb)
                 segments_data = rescued_segments
@@ -5633,6 +5655,7 @@ def resume_transcription(
             runner.before_retry = _save_before_retry
 
             _clue_phase(task, "worker.language")
+            check_decode_input = audio_input_guard(transcribe_slice, require_stamp=True)
             with _vad_window.windowed_vad(_vad_window_seconds()):
                 new_segments_iter, info = runner.transcribe(
                     transcribe_slice, **transcribe_kwargs
@@ -5659,7 +5682,7 @@ def resume_transcription(
                     None if use_batched else _loop_guard_restart(
                         runner, transcribe_slice, transcribe_kwargs, 0.0,
                         cp_language or str(getattr(info, "language", "") or ""),
-                        guard_tmp,
+                        guard_tmp, check_decode_input,
                     )
                 ),
                 on_event=lambda m: log(m, log_cb),

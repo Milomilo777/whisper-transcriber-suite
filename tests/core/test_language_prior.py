@@ -254,6 +254,25 @@ def wiring(monkeypatch, tmp_path):
     return t, task, cfg, reads
 
 
+def test_a_replacement_file_cannot_inherit_the_sampled_language(wiring, monkeypatch):
+    t, task, cfg, reads = wiring
+    detector = FakeDetector([{"en": 1.0}] * 5)
+    detector.transcribe = lambda *a, **k: pytest.fail("decoded the replacement recording")
+    monkeypatch.setattr(t, "MODEL", detector)
+    read = t._read_language_window
+
+    def replace(*args, **kwargs):
+        sample = read(*args, **kwargs)
+        if len(reads) == 5:
+            Path(task.file_path).write_bytes(b"another recording")
+        return sample
+
+    monkeypatch.setattr(t, "_read_language_window", replace)
+    with pytest.raises(OSError, match="source file changed"):
+        t.transcribe(task)
+    assert len(reads) == 5
+
+
 @pytest.mark.parametrize("batched", [False, True])
 def test_transcribe_forces_choice_reports_share_and_persists_before_done(wiring, monkeypatch, caplog, batched):
     t, task, cfg, reads = wiring
@@ -358,6 +377,7 @@ def test_clip_sampling_is_bounded_and_uses_the_slice(wiring, monkeypatch, clip_s
     task.clip_start, task.clip_end = clip_start, clip_end
     monkeypatch.setattr(t, "get_duration", lambda path: 1000.0)
     slice_path = str(Path(task.file_path).with_name("slice.wav"))
+    Path(slice_path).write_bytes(b"clip")
     monkeypatch.setattr(t, "_slice_audio_from", lambda *args, **kwargs: slice_path)
     model = FakeDetector([{"en": 1.0}] * 5)
     model.transcribe = lambda *args, **kwargs: (iter([]), SimpleNamespace(language="en", language_probability=1))

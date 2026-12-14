@@ -703,7 +703,9 @@ def _parse_recognize_results(
         seg_start = prev_end
         seg_end = _offset_to_seconds(getattr(result, "result_end_offset", None))
         if valid and (not math.isfinite(seg_end) or seg_end <= seg_start):
+            # Keep the available interval when the result has no end offset.
             seg_end = max(w["end"] for w in valid)
+            seg_start = min(w["start"] for w in valid)
         if word_dicts and (not math.isfinite(seg_end) or seg_end <= seg_start):
             # No result interval to rescue a zero-length word fragment.
             continue

@@ -69,6 +69,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Search keeps indexing errors visible and clears results from the old index.
 - Repair audio closes and shows a warning if the copy cannot start.
 - Model setup reports a failed download launch and releases the window, including on a retry.
+- Transcript cleanup keeps short corrections after contractions, such as “Can!” after “I can’t.”
 - A temporary read error after a successful recovery save no longer prevents later progress from being saved.
 - Opening another window leaves command-line transcriptions running. A temporary database lock at startup no longer disables History for the session.
 - Leave active jobs alone if another window cannot check the History locks.

@@ -13,8 +13,35 @@ from core import transcriber as tr
 from core.backends import nvidia_asr
 from core.transcriber import _rescue_collapsed as real_rescue
 from tests.core.test_transcription_endpoint_bounds import (
-    Segment, endpoint_case, output_task,  # noqa: F401
+    Segment, Word, endpoint_case, output_task,  # noqa: F401
 )
+
+
+@pytest.mark.parametrize("only_words", [False, True])
+def test_rescue_padding_cannot_replace_the_original(endpoint_case, monkeypatch, only_words):
+    task = output_task(endpoint_case)
+    task._audio_end = 24.0
+    original = [{"start": 3, "end": 24, "text": "Do not sign"}]
+    calls = []
+
+    def transcribe(*args, **kwargs):
+        calls.append(True)
+        text = "one two three four five six"
+        words = [Word(10, 11, text)] if only_words else []
+        return iter([Segment(9 if only_words else 10, 11, text, words)]), None
+
+    vad = SimpleNamespace(
+        VadOptions=lambda **kw: object(),
+        get_speech_timestamps=lambda audio, options: [{"start": 11 * 16000, "end": 21 * 16000}],
+    )
+    monkeypatch.setitem(sys.modules, "faster_whisper.vad", vad)
+    monkeypatch.setattr(nvidia_asr, "_decode_window", lambda *a: b"audio")
+    monkeypatch.setattr(tr._vad_window, "windowed_vad", lambda seconds: nullcontext())
+    monkeypatch.setattr(tr, "_whisper_runner", lambda *a, **kw: SimpleNamespace(transcribe=transcribe))
+    monkeypatch.setattr(tr, "MODEL", object())
+    rescued = real_rescue(task, original, task.file_path, {}, True, "en", 24, None)
+    tr._enforce_audio_end(task, rescued)
+    assert calls and rescued == original
 
 
 @pytest.mark.parametrize("replace_source", [False, True, "during_rescue"])

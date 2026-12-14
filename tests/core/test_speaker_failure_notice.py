@@ -90,6 +90,64 @@ def test_diarization_without_overlap_warns_for_speech_only(transcriber, monkeypa
     assert not task.speaker_labels_missing
 
 
+@pytest.mark.parametrize("overlap", [True, False])
+def test_clip_counts_only_speakers_in_the_transcript(transcriber, monkeypatch, overlap):
+    from core import diarization as diar
+
+    _stub_config(monkeypatch, transcriber)
+    monkeypatch.setattr(transcriber, "_release_asr_for_diarization", lambda: None)
+    monkeypatch.setattr(diar, "is_available", lambda: True)
+    turns = [diar.DiarSegment(0, 10, "A"), diar.DiarSegment(20, 30, "B")]
+    monkeypatch.setattr(diar, "diarize", lambda *a, **kw: turns)
+    task = transcriber.TranscriptionTask("talk.wav")
+    start = 20 if overlap else 30
+    task.clip_start, task.clip_end = start, start + 10
+    rows = [{"start": start, "end": start + 4, "text": "Hello"}]
+    assert transcriber._run_post_pipeline(task, rows, "en", None) == int(overlap)
+    assert rows[0].get("speaker") == ("B" if overlap else None)
+    assert task.speaker_labels_failed == (not overlap)
+
+
+@pytest.mark.parametrize("during", [False, True])
+@pytest.mark.parametrize("stage", ["speakers", "alignment"])
+def test_replacement_audio_cannot_supply_labels_or_timings(
+    transcriber, monkeypatch, tmp_path, stage, during
+):
+    from contextlib import ExitStack
+    from core import alignment, diarization as diar
+
+    audio = tmp_path / "talk.wav"
+    audio.write_bytes(b"original")
+    task = transcriber.TranscriptionTask(str(audio))
+    _stub_config(monkeypatch, transcriber)
+    transcriber.config["diarization_enabled"] = stage == "speakers"
+    transcriber.config["alignment"] = "stable_ts" if stage == "alignment" else "none"
+    monkeypatch.setattr(transcriber, "_release_asr_for_diarization", lambda: None)
+    monkeypatch.setattr(diar, "is_available", lambda: True)
+    monkeypatch.setattr(alignment, "is_available", lambda: True)
+    calls = []
+
+    def analyze(path, *args, **kwargs):
+        calls.append(path)
+        audio.write_bytes(b"replacement")
+        if stage == "speakers":
+            return [diar.DiarSegment(0, 2, "Other")]
+        args[0][0]["words"] = [{"word": "Hello", "start": 1, "end": 2}]
+        return True
+
+    monkeypatch.setattr(diar, "diarize", analyze)
+    monkeypatch.setattr(alignment, "refine_word_timestamps_in_place", analyze)
+    rows = [{"start": 0, "end": 2, "text": "Hello"}]
+    with ExitStack() as stack:
+        assert transcriber._prepare_task_input(task, stack)
+        if not during:
+            audio.write_bytes(b"replacement")
+        assert transcriber._run_post_pipeline(task, rows, "en", None) == 0
+    assert bool(calls) == during
+    assert task.speaker_labels_failed == (stage == "speakers")
+    assert rows == [{"start": 0, "end": 2, "text": "Hello"}]
+
+
 def test_diarization_disabled_keeps_the_flag_off(transcriber, monkeypatch):
     """Diarisation being switched off is a choice, not a failure."""
     _stub_config(monkeypatch, transcriber)

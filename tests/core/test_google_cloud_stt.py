@@ -284,6 +284,25 @@ def test_parse_results_text_only_uses_result_end_offset():
     assert "words" not in segs[0]
 
 
+@pytest.mark.parametrize("reported_end, expected_end", [(2.0, 2.0), (0.0, 1.5)])
+def test_missing_word_record_keeps_the_full_result_in_order(reported_end, expected_end):
+    results = [
+        _result("Wait", [_word("Wait", 0, .2)]),
+        _result("Do not proceed", [_word("Do", .2, .5), _word("proceed", .8, 1.5)], reported_end),
+        _result("Please", [_word("Please", 2, 2.5)]),
+    ]
+    rows = g.parse_recognize_results(results, want_words=True)
+    assert [s["text"] for s in rows] == ["Wait", "Do not proceed", "Please"]
+    assert rows[1] == {"start": .2, "end": expected_end, "text": "Do not proceed", "words": []}
+    assert rows[0]["words"] and rows[2]["words"]
+
+
+def test_missing_google_word_without_result_clock_uses_the_available_interval():
+    result = _result("Do not proceed", [_word("Do", 60, 61), _word("proceed", 62, 63)])
+    assert g.parse_recognize_results([result], want_words=True) == [
+        {"start": 60, "end": 63, "text": "Do not proceed", "words": []}]
+
+
 def test_parse_results_with_word_timings():
     words = [_word("hello", 0.5, 1.0), _word("world", 1.0, 1.8)]
     results = [_result("hello world", words=words)]
