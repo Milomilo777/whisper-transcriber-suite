@@ -485,6 +485,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Plik → Statystyki… — łączna liczba przetranskrybowanych minut itd.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Plik → Praca offline wyłącza całe korzystanie z sieci; wszystko, co potrzebuje internetu, wtedy o tym informuje (config: work_offline)",
     "Files moved. Restart the app to finish.": "Pliki przeniesiono. Uruchom ponownie aplikację, aby zakończyć.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Zapisane tutaj pliki mogą zostać automatycznie przekształcone na tekst. Zapisać kopię?\n\n{folder}",
     "Files written next to your source": "Pliki zapisywane obok pliku źródłowego",
     "Filler tangent": "Dygresja / wypełniacz",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -893,8 +894,8 @@
       "Domyślnie wyłączone. Limit na jedno zadanie syntezy mowy to {count} znaków (około 90 minut mowy). Po włączeniu tej opcji można używać dłuższych tekstów. Synteza nadal odbywa się fragmentami, więc zadanie można anulować, a potem wznowić. Przed rozpoczęciem aplikacja nadal sprawdza przewidywany czas, rozmiar pliku i wolne miejsce na dysku. Synteza bardzo długiego tekstu może potrwać wiele godzin."
     ],
     "Off by default; opt in from the Advanced dialog": "Domyślnie wyłączone; włącz w oknie Zaawansowane",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Gdy opcja jest wyłączona, dźwięk jest zwykle usuwany po zapisaniu lub odrzuceniu tekstu. Aplikacja może go zachować na potrzeby odzyskiwania. Włącz tę opcję, aby zachować plik WAV.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Wył.: korzystać może tylko ten komputer (bez monitu zapory).\nWł.: system może zapytać o zezwolenie przez zaporę — kliknij Zezwól. Każdy w Twojej sieci będzie mógł z tego korzystać.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Wyłączone: nagranie dźwięku z sesji jest usuwane po zatrzymaniu (zajmuje 100-350 MB na godzinę). Włączone: jest zachowywane, a dziennik podaje, gdzie jest plik.",
     "Official guide: {url}": "Oficjalny przewodnik: {url}",
     "Offline mode is on": "Tryb offline jest włączony",
     "Often misheard phrase": "Często błędnie rozpoznawana fraza",

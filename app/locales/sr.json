@@ -485,6 +485,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Датотека → Статистика… – укупно транскрибованих минута итд.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Датотека → Рад ван мреже зауставља сваку употребу мреже; све што захтева интернет то тада и каже (config: work_offline)",
     "Files moved. Restart the app to finish.": "Датотеке су премештене. За довршетак поново покрените апликацију.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Датотеке сачуване овде могу се аутоматски претворити у текст. Сачувати копију?\n\n{folder}",
     "Files written next to your source": "Датотеке записане поред изворне",
     "Filler tangent": "Скретање са теме",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -893,8 +894,8 @@
       "Ова опција је подразумевано искључена. У режиму „Претварање текста у говор“ ограничење по задатку је {count} знакова (око 90 минута говора). Када укључите ову опцију, можете да унесете и дуже текстове. Текст се и даље претвара у говор део по део, па задатак можете да откажете и касније наставите. Пре почетка апликација и даље проверава потребно време, величину датотеке и слободан простор на диску. Обрада веома дугог текста може да траје много сати."
     ],
     "Off by default; opt in from the Advanced dialog": "Подразумевано је искључено. Можете га укључити у прозору „Напредна подешавања“.",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Када је опција искључена, звук се обично брише након што сачувате или одбаците текст. Апликација га може задржати ради опоравка. Укључите опцију да бисте задржали WAV датотеку.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Искључено: може да га користи само овај рачунар (без упита заштитног зида).\nУкључено: систем може да затражи дозволу кроз заштитни зид – кликните Дозволи. Свако на вашој мрежи моћи ће да га користи.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Искључено: звучни снимак сесије брише се када зауставите (заузима 100-350 MB по сату). Укључено: задржава се, а дневник наводи где је датотека.",
     "Official guide: {url}": "Званични водич: {url}",
     "Offline mode is on": "Режим ван мреже је укључен",
     "Often misheard phrase": "Често погрешно препознат израз",

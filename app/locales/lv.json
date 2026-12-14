@@ -485,6 +485,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Fails → Statistika… — kopā transkribētās minūtes u. c.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Fails → Strādāt bezsaistē aptur visu tīkla lietošanu; viss, kam vajadzīgs internets, par to paziņo (konfigurācija: work_offline)",
     "Files moved. Restart the app to finish.": "Faili pārvietoti. Lai pabeigtu, restartējiet lietotni.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Šeit saglabātie faili var tikt automātiski transkribēti. Vai saglabāt kopiju?\n\n{folder}",
     "Files written next to your source": "Faili tiek ierakstīti blakus avotam",
     "Filler tangent": "Novirze no tēmas",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -893,8 +894,8 @@
       "Pēc noklusējuma izslēgts: viens uzdevums Teksts balsī pieņem līdz {count} rakstzīmēm (aptuveni 90 minūtes runas). Ja ieslēgts, tiek pieņemti garāki teksti. Garš uzdevums joprojām tiek ierunāts pa daļām, tāpēc to var atcelt un turpināt, un pirms sākšanas joprojām tiek pārbaudīts laiks, faila izmērs un brīvā vieta diskā. Ļoti garš teksts var aizņemt daudzas stundas."
     ],
     "Off by default; opt in from the Advanced dialog": "Pēc noklusējuma izslēgts; ieslēdziet dialoglodziņā Papildu",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Ja šī opcija ir izslēgta, pēc teksta saglabāšanas vai atmešanas audio parasti tiek dzēsts. Lietotne to var paturēt atkopšanai. Ieslēdziet šo opciju, lai paturētu WAV failu.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Izslēgts: to var izmantot tikai šis dators (bez ugunsmūra uzvednes).\nIeslēgts: sistēma var jautāt, vai atļaut to caur ugunsmūri — noklikšķiniet uz Atļaut. Ikviens jūsu tīklā varēs to izmantot.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Izslēgts: sesijas audio ieraksts tiek dzēsts, kad apturat (tas aizņem 100–350 MB stundā). Ieslēgts: tas tiek paturēts, un žurnālā norādīts, kur ir fails.",
     "Official guide: {url}": "Oficiālais ceļvedis: {url}",
     "Offline mode is on": "Bezsaistes režīms ir ieslēgts",
     "Often misheard phrase": "Bieži nepareizi atpazīta frāze",

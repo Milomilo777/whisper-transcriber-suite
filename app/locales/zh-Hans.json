@@ -475,6 +475,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "文件 → 统计… ——转录总分钟数等",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "文件 → 离线工作 会停止所有网络使用；需要联网的功能届时会提示（配置项：work_offline）",
     "Files moved. Restart the app to finish.": "文件已移动。请重启应用以完成操作。",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "保存在此处的文件可能会自动转录。要保存副本吗？\n\n{folder}",
     "Files written next to your source": "与源文件保存在同一文件夹中的文件",
     "Filler tangent": "离题内容",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -869,8 +870,8 @@
       "默认关闭：一个文字转语音任务最多接受 {count} 个字符（约 90 分钟语音）。开启后可接受更长的文本。长任务仍会逐段生成，因此可以取消和继续，开始前仍会检查时间、文件大小和可用磁盘空间。非常长的文本可能需要很多小时。"
     ],
     "Off by default; opt in from the Advanced dialog": "默认关闭；可在“高级”对话框中开启",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "关闭此选项后，保存或放弃文本时通常会删除音频。应用可能会保留音频以便恢复。要保留 WAV 文件，请开启此选项。",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "关闭：只有这台电脑可以使用（不会弹出防火墙提示）。\n开启：系统可能会询问是否允许通过防火墙——请点击“允许”。网络中的任何人都可以使用。",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "关闭：停止时会删除本次会话的录音（每小时占用 100-350 MB）。开启：保留录音，日志中会注明文件位置。",
     "Official guide: {url}": "官方指南：{url}",
     "Offline mode is on": "离线模式已开启",
     "Often misheard phrase": "容易误识别的短语",

@@ -485,6 +485,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Soubor → Statistiky… – celkem přepsaných minut atd.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Soubor → Pracovat offline zastaví veškeré používání sítě; vše, co potřebuje internet, to pak oznámí (konfigurace: work_offline)",
     "Files moved. Restart the app to finish.": "Soubory byly přesunuty. Dokončete přesun restartováním aplikace.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Soubory uložené zde se mohou automaticky přepsat na text. Uložit kopii?\n\n{folder}",
     "Files written next to your source": "Soubory se zapisují vedle zdroje",
     "Filler tangent": "Odbočka/výplň",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -893,8 +894,8 @@
       "Ve výchozím nastavení je tato možnost vypnutá. V režimu „Převod textu na řeč“ můžete v jedné úloze zpracovat až {count} znaků (asi 90 minut řeči). Po zapnutí můžete zadat i delší texty. Převod stále probíhá po částech, takže úlohu lze zrušit a později v ní pokračovat. Před spuštěním aplikace nadále kontroluje potřebný čas, velikost souboru a volné místo na disku. Převod velmi dlouhého textu může trvat mnoho hodin."
     ],
     "Off by default; opt in from the Advanced dialog": "Ve výchozím stavu vypnuto; zapnout lze v okně „Pokročilá nastavení“",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Když je volba vypnutá, zvuk se po uložení nebo zahození textu obvykle smaže. Aplikace ho může ponechat pro obnovu. Chcete-li soubor WAV zachovat, volbu zapněte.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Vypnuto: používat ho může jen tento počítač (bez dotazu brány firewall).\nZapnuto: systém se může zeptat, zda povolit průchod bránou firewall – klikněte na Povolit. Používat ho bude moct kdokoli ve vaší síti.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Vypnuto: zvuková nahrávka relace se po zastavení smaže (zabírá 100–350 MB za hodinu). Zapnuto: ponechá se a protokol uvede, kde soubor je.",
     "Official guide: {url}": "Oficiální návod: {url}",
     "Offline mode is on": "Režim offline je zapnutý",
     "Often misheard phrase": "Často chybně rozpoznaná fráze",

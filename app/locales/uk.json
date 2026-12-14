@@ -485,6 +485,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Файл → Статистика… — усього транскрибовано хвилин тощо",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Файл → Працювати офлайн вимикає будь-яке використання мережі; усе, чому потрібен інтернет, повідомить про це (налаштування: work_offline)",
     "Files moved. Restart the app to finish.": "Файли переміщено. Перезапустіть програму, щоб завершити операцію.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Збережені тут файли можуть автоматично перетворюватися на текст. Зберегти копію?\n\n{folder}",
     "Files written next to your source": "Файли зберігаються в тій самій папці, що й оригінал",
     "Filler tangent": "Відступ від теми",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -893,8 +894,8 @@
       "За замовчуванням вимкнено: у режимі «Озвучення тексту» гранична кількість символів для одного завдання — {count} (близько 90 хвилин мовлення). Якщо ввімкнено, приймаються довші тексти. Довге завдання все одно озвучується частинами, тому його можна скасувати й продовжити, а час, розмір файлу та вільне місце на диску перевіряються перед запуском. Озвучення дуже довгого тексту може тривати багато годин."
     ],
     "Off by default; opt in from the Advanced dialog": "За замовчуванням вимкнено; вмикається у вікні «Розширені налаштування»",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Коли цей параметр вимкнено, аудіо зазвичай видаляється після збереження тексту або відмови від збереження. Програма може залишити запис для відновлення. Увімкніть параметр, щоб зберегти WAV-файл.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Вимк.: користуватися може лише цей комп'ютер (без запиту брандмауера).\nУвімк.: система може запросити дозвіл у брандмауері — натисніть «Дозволити». Користуватися зможе будь-хто у вашій мережі.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Вимк.: аудіозапис сеансу видаляється після зупинки (він займає 100–350 МБ на годину). Увімк.: він зберігається, а в журналі вказано, де розташований файл.",
     "Official guide: {url}": "Офіційний посібник: {url}",
     "Offline mode is on": "Офлайн-режим увімкнено",
     "Often misheard phrase": "Фраза, яку часто розпізнають неправильно",

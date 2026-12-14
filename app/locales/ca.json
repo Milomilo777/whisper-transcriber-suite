@@ -480,6 +480,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Fitxer → Estadístiques…: minuts transcrits en total, etc.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Fitxer → Treballa sense connexió atura tot l'ús de la xarxa; qualsevol cosa que necessiti Internet ho indica (configuració: work_offline)",
     "Files moved. Restart the app to finish.": "S’han mogut els fitxers. Reinicieu l’aplicació per acabar.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Els fitxers desats aquí es poden transcriure automàticament. Voleu desar la còpia?\n\n{folder}",
     "Files written next to your source": "Fitxers desats a la mateixa carpeta que el fitxer original",
     "Filler tangent": "Digressió de farciment",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -881,8 +882,8 @@
       "Per defecte, aquesta opció està desactivada i cada tasca de Text a veu admet fins a {count} caràcters (uns 90 minuts de parla). Si l'activeu, podreu utilitzar textos més llargs. El text es continua llegint per fragments, de manera que podeu cancel·lar i reprendre la tasca. Abans de començar, l'aplicació continua comprovant la durada, la mida del fitxer i l'espai lliure al disc. La lectura d'un text molt llarg pot trigar moltes hores."
     ],
     "Off by default; opt in from the Advanced dialog": "Desactivat per defecte; activeu-lo al diàleg Avançat",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Si desactiveu aquesta opció, l’àudio se sol suprimir quan deseu o descarteu el text. L’aplicació el pot conservar per recuperar-lo. Activeu-la per conservar el fitxer WAV.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Desactivat: només aquest ordinador el pot fer servir (sense avís del tallafoc).\nActivat: el sistema pot demanar que el permeteu pel tallafoc; feu clic a Permet. Qualsevol persona de la vostra xarxa el podrà fer servir.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Desactivat: l'enregistrament d'àudio de la sessió se suprimeix quan l'atureu (ocupa 100-350 MB per hora). Activat: es conserva, i el registre indica on és el fitxer.",
     "Official guide: {url}": "Guia oficial: {url}",
     "Offline mode is on": "El mode sense connexió està activat",
     "Often misheard phrase": "Frase que se sol reconèixer malament",

@@ -480,6 +480,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "फ़ाइल → आँकड़े… — कुल ट्रांसक्राइब किए गए मिनट, आदि",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "फ़ाइल → ऑफ़लाइन काम करें सारा नेटवर्क इस्तेमाल बंद कर देता है; जिस चीज़ को इंटरनेट चाहिए वह तब यह बताती है (कॉन्फ़िग: work_offline)",
     "Files moved. Restart the app to finish.": "फ़ाइलें ले जाई गई हैं। प्रक्रिया पूरी करने के लिए ऐप फिर से शुरू करें।",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "यहाँ सहेजी गई फ़ाइलों का अपने आप ट्रांसक्रिप्शन हो सकता है। कॉपी सहेजें?\n\n{folder}",
     "Files written next to your source": "मूल फ़ाइल के फ़ोल्डर में सहेजी गई फ़ाइलें",
     "Filler tangent": "विषय से भटकाव",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -881,8 +882,8 @@
       "डिफ़ॉल्ट रूप से बंद है। ‘टेक्स्ट से आवाज़’ में एक बार में ज़्यादा से ज़्यादा {count} वर्ण इस्तेमाल किए जा सकते हैं (लगभग 90 मिनट का ऑडियो)। यह विकल्प चालू करने पर इससे लंबा टेक्स्ट भी इस्तेमाल कर सकते हैं। लंबा टेक्स्ट तब भी हिस्सों में पढ़ा जाता है, इसलिए आप काम रद्द करके बाद में उसे वहीं से जारी रख सकते हैं। शुरू करने से पहले अब भी समय, फ़ाइल के आकार और डिस्क की खाली जगह की जाँच होती है। बहुत लंबे टेक्स्ट को आवाज़ में बदलने में कई घंटे लग सकते हैं।"
     ],
     "Off by default; opt in from the Advanced dialog": "डिफ़ॉल्ट रूप से बंद; उन्नत डायलॉग से चालू करें",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "यह विकल्प बंद होने पर, टेक्स्ट सहेजने या छोड़ने के बाद आम तौर पर ऑडियो मिट जाता है। ऐप उसे वापस पाने के लिए रख सकता है। WAV फ़ाइल रखने के लिए यह विकल्प चालू करें।",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "बंद: केवल यही कंप्यूटर इसे इस्तेमाल कर सकता है (फ़ायरवॉल प्रॉम्प्ट नहीं)।\nचालू: आपका सिस्टम फ़ायरवॉल से अनुमति देने को कह सकता है — अनुमति दें पर क्लिक करें। आपके नेटवर्क पर कोई भी इसे इस्तेमाल कर सकेगा।",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "बंद: रोकने पर सत्र की ऑडियो रिकॉर्डिंग हटा दी जाती है (यह हर घंटे 100-350 MB लेती है)। चालू: इसे रखा जाता है, और लॉग बताता है कि फ़ाइल कहां है।",
     "Official guide: {url}": "आधिकारिक गाइड: {url}",
     "Offline mode is on": "ऑफ़लाइन मोड चालू है",
     "Often misheard phrase": "अक्सर गलत सुना जाने वाला वाक्यांश",

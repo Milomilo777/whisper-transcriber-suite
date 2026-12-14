@@ -151,7 +151,13 @@ def sweep_old_session_dirs(max_age_days: float = SCRATCH_MAX_AGE_DAYS) -> None:
                 continue
             # An interrupted reference belongs to the recovery list. Its
             # audio may be the user's only copy, regardless of its age.
-            if os.path.lexists(entry / MARKER):
+            # Only a missing marker permits cleanup. lexists also returns
+            # False on access errors and transient storage failures.
+            try:
+                os.lstat(entry / MARKER)
+            except FileNotFoundError:
+                pass
+            else:
                 continue
             last = info.st_mtime
             limit = cutoff
@@ -204,6 +210,9 @@ def sweep_old_session_dirs(max_age_days: float = SCRATCH_MAX_AGE_DAYS) -> None:
                 safe = True
                 while pending and safe:
                     for child in pending.pop().iterdir():
+                        if child == entry / MARKER:
+                            safe = False
+                            break
                         child_info = child.lstat()
                         if (stat.S_ISLNK(child_info.st_mode) or
                                 getattr(child_info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):

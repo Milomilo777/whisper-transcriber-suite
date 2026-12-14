@@ -39,7 +39,7 @@ from pathlib import Path
 from typing import Any, Callable, Optional, cast
 
 from ._checkpoint import _flush_to_disk
-from .recording_recovery import CaptureLease
+from .recording_recovery import MAX_PCM_BYTES, CaptureLease
 
 from .keep_awake import keep_awake
 
@@ -247,6 +247,14 @@ class _CaptureWave:
         self.close()
 
     def writeframes(self, block: bytes) -> None:
+        # wave appends the PCM *before* packing the 32-bit length. An
+        # overflow there would make the entire recording too large to copy.
+        remaining = MAX_PCM_BYTES - self._wave.tell() * SAMPLE_WIDTH_BYTES
+        if len(block) > remaining:
+            if remaining:
+                self._wave.writeframes(block[:remaining])
+                _flush_to_disk(self._file)
+            raise OSError("Recording stopped at the WAV size limit")
         # writeframes patches both size fields. Flush even a short first
         # read, then request durable storage every second of captured audio.
         self._wave.writeframes(block)
@@ -372,8 +380,11 @@ class Recorder:
         self._thread = threading.Thread(target=keep_awake()(target), daemon=True)
         self._thread.start()
 
-    def stop(self, *, timeout: float = 5.0) -> str:
+    def stop(self, *, timeout: float = 5.0, interrupted: bool = False) -> str:
         """Stop the recording loop and finalize the WAV.
+
+        Pass interrupted on app exit when a reference sample will never
+        reach the clip list, even if its WAV closes successfully.
 
         Returns the recording path, including a partial WAV when capture
         is still alive; last_error then reports the unfinished stop. Joins the recording
@@ -418,11 +429,17 @@ class Recorder:
             return self._finish_output()
         finally:
             if self._reference_lease is not None:
-                if self.last_error:
+                if self.last_error or interrupted:
                     self._reference_lease.release()
                 else:
                     self._reference_lease.finish()
                 self._reference_lease = None
+
+    def release_interrupted_reference(self) -> None:
+        """Finish a timed-out Stop without repeating the native device work."""
+        if not self.is_running() and self._reference_lease is not None:
+            self._reference_lease.release()
+            self._reference_lease = None
 
     def _finish_output(self) -> str:
         try:

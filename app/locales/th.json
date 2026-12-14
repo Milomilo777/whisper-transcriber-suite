@@ -475,6 +475,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "ไฟล์ → สถิติ… — จำนวนนาทีที่ถอดเสียงทั้งหมด ฯลฯ",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "ไฟล์ → ทำงานออฟไลน์ จะหยุดการใช้เครือข่ายทั้งหมด สิ่งใดที่ต้องใช้อินเทอร์เน็ตจะแจ้งให้ทราบ (config: work_offline)",
     "Files moved. Restart the app to finish.": "ย้ายไฟล์แล้ว โปรดเริ่มแอปใหม่เพื่อให้ขั้นตอนเสร็จสมบูรณ์",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "ไฟล์ที่บันทึกที่นี่อาจถูกถอดเสียงโดยอัตโนมัติ ต้องการบันทึกสำเนาหรือไม่\n\n{folder}",
     "Files written next to your source": "ไฟล์ที่บันทึกในโฟลเดอร์เดียวกับไฟล์ต้นฉบับ",
     "Filler tangent": "เนื้อหานอกเรื่อง",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -869,8 +870,8 @@
       "ปิดเป็นค่าเริ่มต้น: งานข้อความเป็นเสียงหนึ่งงานรับได้ไม่เกิน {count} ตัวอักษร (เสียงพูดประมาณ 90 นาที) เมื่อเปิด จะรับข้อความที่ยาวกว่านั้น งานยาวยังคงพูดทีละส่วน จึงยกเลิกและทำต่อได้ และยังตรวจสอบเวลา ขนาดไฟล์ และพื้นที่ดิสก์ว่างก่อนเริ่ม ข้อความที่ยาวมากอาจใช้เวลาหลายชั่วโมง"
     ],
     "Off by default; opt in from the Advanced dialog": "ปิดเป็นค่าเริ่มต้น เลือกเปิดได้ในหน้าต่างขั้นสูง",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "เมื่อปิดตัวเลือกนี้ ปกติระบบจะลบเสียงหลังจากที่คุณบันทึกหรือทิ้งข้อความ แอปอาจเก็บเสียงไว้เพื่อกู้คืน เปิดตัวเลือกนี้เพื่อเก็บไฟล์ WAV ไว้",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "ปิด: ใช้ได้เฉพาะคอมพิวเตอร์เครื่องนี้ (ไม่มีการถามจากไฟร์วอลล์)\nเปิด: ระบบอาจถามเพื่อขออนุญาตผ่านไฟร์วอลล์ — คลิก อนุญาต ทุกคนในเครือข่ายของคุณจะใช้งานได้",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "ปิด: ไฟล์บันทึกเสียงของเซสชันจะถูกลบเมื่อคุณหยุด (ใช้พื้นที่ 100-350 MB ต่อชั่วโมง) เปิด: จะเก็บไว้ และล็อกจะบอกว่าไฟล์อยู่ที่ใด",
     "Official guide: {url}": "คู่มืออย่างเป็นทางการ: {url}",
     "Offline mode is on": "เปิดโหมดออฟไลน์อยู่",
     "Often misheard phrase": "วลีที่มักได้ยินผิด",

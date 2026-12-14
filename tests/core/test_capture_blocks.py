@@ -7,6 +7,26 @@ import pytest
 from core import recorder
 
 
+def test_last_block_at_the_riff_limit_remains_recoverable(tmp_path, monkeypatch):
+    from core import recording_recovery as recovery
+
+    # Simulate a multi-hour take without creating a multi-gigabyte file.
+    monkeypatch.setattr(recorder, "MAX_PCM_BYTES", 10)
+    path = tmp_path / "voice_clone" / "take" / "sample_1.wav"
+    capture = recorder.Recorder(str(path), recover_reference=True)
+    with capture._open_wave(48000) as stream:
+        stream.writeframes(b"\x01\x02" * 4)
+        with pytest.raises(OSError, match="WAV size limit") as failure:
+            stream.writeframes(b"\x03\x04" * 2)
+        capture.last_error = str(failure.value)
+    capture.stop()
+    saved, = recovery.find_recordings(tmp_path)
+    with wave.open(str(saved.save_copy(tmp_path)), "rb") as reader:
+        assert reader.getnframes() == 5
+        assert reader.readframes(5) == b"\x01\x02" * 4 + b"\x03\x04"
+    assert path.stat().st_size == 54
+
+
 @pytest.mark.parametrize("rate", [16000, 48000])
 def test_every_block_is_readable_before_close(tmp_path, monkeypatch, rate):
     path = tmp_path / "take.wav"

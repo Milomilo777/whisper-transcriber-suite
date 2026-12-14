@@ -485,6 +485,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Datoteka → Statistika… – ukupno transkribiranih minuta itd.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Datoteka → Rad izvan mreže zaustavlja svu upotrebu mreže; sve što treba internet tada to i kaže (konfiguracija: work_offline)",
     "Files moved. Restart the app to finish.": "Datoteke su premještene. Za dovršetak ponovno pokrenite aplikaciju.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Datoteke spremljene ovdje mogu se automatski transkribirati. Želite li spremiti kopiju?\n\n{folder}",
     "Files written next to your source": "Datoteke se zapisuju pokraj izvora",
     "Filler tangent": "Skretanje s teme",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -893,8 +894,8 @@
       "Zadano isključeno: jedan posao Tekst u govor prima do {count} znakova (oko 90 minuta govora). Kada je uključeno, prihvaćaju se dulji tekstovi. Dugačak posao i dalje se izgovara dio po dio pa se može otkazati i nastaviti, a vrijeme, veličina datoteke i slobodan prostor na disku i dalje se provjeravaju prije početka. Vrlo dugačak tekst može trajati mnogo sati."
     ],
     "Off by default; opt in from the Advanced dialog": "Zadano isključeno; uključite u dijalogu Napredno",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Kad je opcija isključena, zvuk se obično briše nakon što spremite ili odbacite tekst. Aplikacija ga može zadržati za oporavak. Uključite opciju da biste zadržali WAV datoteku.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Isključeno: samo ovo računalo može ga koristiti (bez upita vatrozida).\nUključeno: sustav može tražiti dopuštenje kroz vatrozid – kliknite Dopusti. Svatko na vašoj mreži moći će ga koristiti.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Isključeno: zvučna snimka sesije briše se kada zaustavite (zauzima 100–350 MB po satu). Uključeno: zadržava se, a zapisnik navodi gdje je datoteka.",
     "Official guide: {url}": "Službeni vodič: {url}",
     "Offline mode is on": "Izvanmrežni način je uključen",
     "Often misheard phrase": "Često pogrešno prepoznat izraz",

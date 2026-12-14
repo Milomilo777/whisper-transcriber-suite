@@ -485,6 +485,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Файл → Статистика… — всего транскрибировано минут и т. д.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Файл → Работать офлайн отключает любое использование сети; всё, чему нужен интернет, сообщит об этом (настройка: work_offline)",
     "Files moved. Restart the app to finish.": "Файлы перемещены. Перезапустите приложение, чтобы завершить операцию.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Файлы, сохранённые здесь, могут автоматически преобразовываться в текст. Сохранить копию?\n\n{folder}",
     "Files written next to your source": "Файлы сохраняются рядом с исходным файлом",
     "Filler tangent": "Отступление от темы",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -893,8 +894,8 @@
       "По умолчанию ограничение действует. В режиме «Озвучивание текста» за один раз можно озвучить до {count} символов (около 90 минут речи). Включите эту настройку, чтобы снять ограничение. Длинный текст озвучивается по частям, поэтому работу можно отменить и продолжить позже. Перед запуском по-прежнему проверяются время обработки, размер файла и свободное место на диске. Озвучивание очень длинного текста может занять много часов."
     ],
     "Off by default; opt in from the Advanced dialog": "По умолчанию выключено; включается в окне «Расширенные настройки»",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Если этот параметр выключен, аудио обычно удаляется после сохранения текста или отказа от сохранения. Приложение может оставить запись для восстановления. Включите параметр, чтобы сохранить WAV-файл.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Выкл.: доступ только с этого компьютера (без запроса брандмауэра).\nВкл.: система может запросить разрешение в брандмауэре — нажмите «Разрешить». Доступ получат все в вашей сети.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Выкл.: аудиозапись сеанса удаляется при остановке (она занимает 100–350 МБ в час). Вкл.: она сохраняется, а в журнале указано, где находится файл.",
     "Official guide: {url}": "Официальное руководство: {url}",
     "Offline mode is on": "Офлайн-режим включён",
     "Often misheard phrase": "Фраза, которую часто распознают неверно",

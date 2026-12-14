@@ -583,7 +583,7 @@ def _recovery_thread(work: Callable[[], None]) -> None:
 
 
 def _recording_label(item: recording_recovery.Recording) -> str:
-    date = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(item.started))
+    date = item.local_stamp("%Y-%m-%d %H:%M:%S") or "—"
     length = "—"
     if item.seconds is not None:
         minutes, tenths = divmod(round(item.seconds * 10), 600)
@@ -593,21 +593,19 @@ def _recording_label(item: recording_recovery.Recording) -> str:
 
 
 class _InterruptedRecordings:
-    """Only visible when there are abandoned takes. Never start ASR on discovery."""
+    """Show available takes or a scan problem. Never start ASR on discovery."""
 
     def __init__(self, app: Any, parent: Any):
         self.app = app
         self.items: list[recording_recovery.Recording] = []
         self.busy = False
-        self.frame = ttk.LabelFrame(parent, text=_("Interrupted recordings"))
+        self.frame = ttk.LabelFrame(parent)
         self.frame.columnconfigure(0, weight=1)
         self.picker = ttk.Combobox(self.frame, state="readonly", width=32)
-        self.picker.grid(row=0, column=0, sticky="ew", padx=6, pady=5)
         self.picker.bind("<<ComboboxSelected>>", lambda _event: self._buttons())
-        self.open_btn = ttk.Button(self.frame, text=_("Open folder"), command=self._open)
-        self.open_btn.grid(row=0, column=1, padx=4)
+        self.open_btn = ttk.Button(self.frame, command=self._open)
         self.copy_btn = ttk.Button(self.frame, command=self._copy)
-        self.copy_btn.grid(row=0, column=2, padx=6)
+        self.warning = ttk.Label(self.frame)
         # The tab is built at app startup but may not be opened for hours.
         parent.bind("<Map>", self._refresh, add="+")
 
@@ -632,37 +630,67 @@ class _InterruptedRecordings:
 
         try:
             _recovery_thread(lambda: done.put(work()))
-        except RuntimeError:
+        except RuntimeError as error:
             self.busy = False
             self._buttons()
             logger.exception("Could not start recording recovery")
+            self._show(self.items, str(error))
             return
         poll()
 
     def _refresh(self, _event: Any) -> None:
         if self.busy or _exit_in_progress(self.app):
             return
+        from core import live
+
+        mine = tuple(str(session.work_dir) for session, _mark in getattr(self.app, "_live_held", []))
 
         def scan() -> Callable[[], None]:
+            errors: list[OSError] = []
+            found: list[recording_recovery.Recording] = []
+            legacy: list[str] = []
             try:
-                found = recording_recovery.find_recordings()
-            except Exception:
+                found = recording_recovery.find_recordings(on_error=errors.append)
+                legacy = live.find_leftover_sessions(exclude=mine)
+            except Exception as error:
                 logger.exception("Could not scan for interrupted recordings")
-                found = []
-            return lambda: self._show(found)
+                errors.append(OSError(str(error)))
+
+            def display() -> None:
+                self._show(found, str(errors[0]) if errors else "")
+                _report_leftover_sessions(self.app, legacy)
+
+            return display
 
         self._background(scan)
 
-    def _show(self, items: list[recording_recovery.Recording]) -> None:
+    def _show(self, items: list[recording_recovery.Recording], error: str = "") -> None:
+        previous = self._selected()
         self.items = items
-        if not items:
+        if not items and not error:
             self.frame.grid_remove()
             return
-        labels = [f"{i}/{len(items)}   {_recording_label(item)}"
-                  for i, item in enumerate(items, 1)]
-        self.picker.configure(values=labels)
-        self.picker.current(0)
-        self._buttons()
+        self.frame.configure(text=_("Interrupted recordings"))
+        if items:
+            labels = [f"{i}/{len(items)}   {_recording_label(item)}"
+                      for i, item in enumerate(items, 1)]
+            self.picker.configure(values=labels)
+            self.picker.current(items.index(previous) if previous is not None and previous in items else 0)
+            self.open_btn.configure(text=_("Open folder"))
+            self._buttons()
+            self.picker.grid(row=0, column=0, sticky="ew", padx=6, pady=5)
+            self.open_btn.grid(row=0, column=1, padx=4)
+            self.copy_btn.grid(row=0, column=2, padx=6)
+        else:
+            for control in (self.picker, self.open_btn, self.copy_btn):
+                control.grid_remove()
+        if error:
+            message = _("Could not check the files or folders.")
+            self.warning.configure(text=message)
+            self.warning.grid(row=1, column=0, columnspan=3, sticky="w", padx=6, pady=4)
+            self.app.log(f"{message} {error}")
+        else:
+            self.warning.grid_remove()
         self.frame.grid(row=4, column=0, columnspan=3, sticky="ew", padx=8, pady=4)
 
     def _selected(self) -> recording_recovery.Recording | None:
@@ -670,6 +698,8 @@ class _InterruptedRecordings:
         return self.items[index] if 0 <= index < len(self.items) else None
 
     def _buttons(self, *, saving: bool = False) -> None:
+        if not self.items:
+            return
         item = self._selected()
         enabled = item is not None and not self.busy
         self.picker.configure(state="disabled" if self.busy else "readonly")
@@ -688,13 +718,36 @@ class _InterruptedRecordings:
         item = self._selected()
         if self.busy or item is None or item.seconds is None:
             return
-        destination = filedialog.askdirectory(
-            parent=self.app, title=_("Save copy for transcription…"), mustexist=True,
-        )
+        try:
+            destination = filedialog.askdirectory(
+                parent=self.app, title=_("Save copy for transcription…"), mustexist=True,
+            )
+        except (OSError, tk.TclError) as error:
+            show_error(self.app, _("Save copy for transcription…"),
+                       _("Could not open the folder picker: {error}", error=str(error)))
+            return
         if destination and not self.busy and not _exit_in_progress(self.app):
             self._run(item, Path(destination))
 
-    def _run(self, item: recording_recovery.Recording, destination: Path | None) -> None:
+    def _run(self, item: recording_recovery.Recording, destination: Path | None,
+             *, confirmed_watch: bool = False) -> None:
+        watcher = getattr(self.app, "_folder_watcher", None)
+        watched = watcher.folder if watcher is not None and watcher.is_running() else ""
+        previous = self.app.fv.get() if destination is not None else None
+
+        def confirm_watch() -> None:
+            from tkinter import messagebox
+
+            if _exit_in_progress(self.app):
+                return
+            if messagebox.askyesno(
+                _("Watched folder"),
+                _("Files saved here may be transcribed automatically. Save the copy?\n\n{folder}",
+                  folder=str(destination)),
+                default="no", parent=self.app,
+            ) and not _exit_in_progress(self.app):
+                self._run(item, destination, confirmed_watch=True)
+
         def complete(path: Path | None, error: str) -> None:
             if path is None:
                 if destination is None:
@@ -705,13 +758,20 @@ class _InterruptedRecordings:
             elif destination is None:
                 self.app._open_folder(str(path))
             else:
-                # Stage the copy just like picking a file. The user reviews
-                # the destination and engine before starting transcription.
-                self.app.log(f"Recovered audio saved to {path}")
-                self.app.open_paths([str(path)])
+                self.app.log(_("Saved {name}", name=str(path)))
+                # A large copy may finish after the user picked other
+                # media. A watched folder already queues its own files.
+                if (not confirmed_watch and not _exit_in_progress(self.app)
+                        and self.app.fv.get() == previous):
+                    self.app._open_recent(str(path))
 
         def work() -> Callable[[], None]:
             try:
+                if destination is not None and watched and not confirmed_watch:
+                    from core.watcher import _is_inside
+
+                    if _is_inside(watched, str(destination / "recording.wav")):
+                        return confirm_watch
                 result = item.checked_folder() if destination is None else item.save_copy(destination)
             except Exception as exc:
                 return lambda reason=str(exc): complete(None, reason)
@@ -875,9 +935,8 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_keep_check.pack(side="left", padx=(16, 0))
     help_icon(
         ctl,
-        _("Off: the session's audio recording is deleted when you stop "
-          "(it takes 100-350 MB per hour). On: it is kept, and the log says "
-          "where the file is."),
+        _("Off normally deletes the audio after you save or discard the text. "
+          "The app may keep it for recovery. Turn this on to keep the WAV."),
     ).pack(side="left", padx=(4, 0))
     ttk.Label(ctl, textvariable=app.live_status_var, foreground=tokens.themed(tokens.TEXT_MUTED)).pack(
         side="left", padx=(16, 0)
@@ -1096,7 +1155,6 @@ def _start_session(app: Any, mode: str) -> None:
     work_dir = _live.session_work_dir()
     keep = _keep_recording(app)
     viz = getattr(app, "live_visualizer", None)
-    _report_leftover_sessions(app)
     startup = app._live_startup = _LiveStartup()
     startup.recording_path = os.path.join(work_dir, "live-session.wav")
 
@@ -1588,28 +1646,18 @@ def _finish_recording(session: Any, keep: bool) -> str:
         return ""
 
 
-def _report_leftover_sessions(app: Any) -> None:
-    """Log earlier session folders that hold text which was never saved.
+def _report_leftover_sessions(app: Any, found: list[str] | None = None) -> None:
+    """Older versions have no locks. Report locations without guessing ownership."""
+    if found is None:
+        from core import live
 
-    A crash or power cut after Stop leaves the folder (text journal + audio)
-    behind. They are only listed in the log, never deleted or opened.
-    """
-    from core import live as _live
-
-    try:
-        mine = tuple(
-            str(getattr(sess, "work_dir", "")) for sess, _n in getattr(app, "_live_held", [])
-        )
-        found = _live.find_leftover_sessions(exclude=mine)
-    except Exception:  # noqa: BLE001 - a log hint must never block Start
-        logger.debug("Could not look for leftover live sessions", exc_info=True)
-        return
-    for folder in found[:20]:
-        logger.warning("Unsaved live text from an earlier run: %s", folder)
-        app.log(f"Live: unsaved text of an earlier run is in {folder} "
-                f"(live-journal*.txt and session audio)")
+        mine = tuple(str(session.work_dir) for session, _mark in getattr(app, "_live_held", []))
+        found = live.find_leftover_sessions(exclude=mine)
+    label = _("Live transcript")
+    for index, folder in enumerate(found[:20], 1):
+        app.log(f"{label} · {index}/{len(found)} · {folder} (live-journal*.txt)")
     if len(found) > 20:
-        app.log(f"Live: {len(found) - 20} more earlier runs hold unsaved text in the same parent folder")
+        app.log(f"{label} · +{len(found) - 20} · {Path(found[0]).parent}")
 
 
 def _hold_session(app: Any, session: Any) -> None:
@@ -1711,9 +1759,9 @@ def _stopped(app: Any, kept: str = "") -> None:
 
 
 def _incomplete_note(session: Any) -> str:
-    """" (reason)" when the transcript lacks words the audio still has."""
+    """Explain why the recording or transcript might be incomplete."""
     reason = getattr(session, "incomplete_reason", "")
-    return f" ({reason}: the audio holds the missing words)" if reason and isinstance(reason, str) else ""
+    return f" ({reason})" if reason and isinstance(reason, str) else ""
 
 
 def stop_live_session(app: Any) -> None:
@@ -1888,6 +1936,9 @@ def _fail_live(app: Any, reason: str) -> None:
             or getattr(app, "_closing", False)):
         return  # already handled, or the app is exiting (teardown stops it)
     app._live_stop_reason = reason
+    interrupted = getattr(app.live_session, "mark_interrupted", None)
+    if callable(interrupted):
+        interrupted()
     app.log(f"Live error: {reason}")
     if getattr(app, "_live_draining", False):
         return  # already stopping; _stopped shows the reason
@@ -1985,8 +2036,8 @@ def has_unsaved_transcript(app: Any) -> bool:
     )
 
 
-def _save_text_atomically(path: str, text: str) -> None:
-    """Publish the complete text without truncating an earlier saved file."""
+def _save_text_atomically(path: str, text: str, *, autosave: bool = False) -> str:
+    """Publish synced text. Only a manual Save may replace the chosen name."""
     staged = os.path.join(
         os.path.dirname(os.path.abspath(path)), f".live-{uuid.uuid4().hex}.part",
     )
@@ -1994,12 +2045,34 @@ def _save_text_atomically(path: str, text: str) -> None:
     try:
         from core._checkpoint import _strict_sync
 
-        with open(staged, "x", encoding="utf-8") as fp:
+        with open(staged, "x", encoding="utf-8", errors="replace") as fp:
             created = True
             fp.write(text)
             _strict_sync(fp)
-        os.replace(staged, path)
-        created = False
+        if autosave:
+            from core.paths import publish_new_file
+
+            # Keep incomplete writes private. A competing window can win
+            # any public name, even after we have finished writing.
+            stem, extension = os.path.splitext(path)
+            for number in range(1, 100):
+                suffix = f"-{number}" if number > 1 else ""
+                path = stem + suffix + extension
+                try:
+                    publish_new_file(Path(staged), Path(path))
+                    created = False
+                except FileExistsError:
+                    continue
+                break
+            else:
+                raise FileExistsError("No free Live transcript file name")
+        else:
+            os.replace(staged, path)
+            created = False
+        # Releasing the held sessions removes the journal and often the
+        # WAV. Persist the final name as well as the staged bytes first.
+        recording_recovery.sync_directory(Path(path).parent)
+        return path
     finally:
         if created:
             try:
@@ -2079,6 +2152,14 @@ def _save(app: Any) -> bool:
     reservations = _reserve_save_target(app, path)
     aliases = _session_aliases(app, path)
     try:
+        target = Path(path)
+        if recording_recovery.has_marker(target.parent):
+            owners = [getattr(app, "live_session", None)]
+            owners.extend(s for s, _ in getattr(app, "_live_held", []) or [])
+            if (target.name.casefold() == recording_recovery.MARKER
+                    or target.suffix.casefold() == ".wav"
+                    or not any(s is not None and s.owns_recording_folder(target.parent) for s in owners)):
+                raise OSError("Choose a transcript file outside the recording session")
         # The dialog can run a nested event loop. A session may have
         # finished, started or produced another sentence while it was open.
         sessions = [active, getattr(app, "live_session", None), getattr(app, "_live_startup", None)]
@@ -2154,34 +2235,17 @@ def autosave_unsaved_transcript(app: Any) -> str:
 
         folder = str(user_data_dir() / "live-transcripts")
     stem = f"live-transcript-{time.strftime('%Y%m%d-%H%M%S')}"
-    path = ""
     try:
-        from core._checkpoint import _strict_sync
-        from core.convert import _install_new_output
-
+        directory = Path(folder)
+        if recording_recovery.has_marker(directory):
+            raise OSError("Cannot autosave inside a recording session")
+        new_directory = not directory.is_dir()
         os.makedirs(folder, exist_ok=True)
-        staged = os.path.join(folder, f".live-{uuid.uuid4().hex}.part")
-        with open(staged, "x", encoding="utf-8", errors="replace") as fp:
-            fp.write(body + "\n")
-            _strict_sync(fp)
-        for n in range(1, 100):
-            candidate = os.path.join(folder, stem + (f"-{n}" if n > 1 else "") + ".txt")
-            try:
-                moved = _install_new_output(staged, candidate)
-            except FileExistsError:
-                continue
-            if not moved:
-                try:
-                    os.unlink(staged)
-                except OSError:
-                    pass
-            path = candidate
-            break
+        path = _save_text_atomically(str(directory / f"{stem}.txt"), body + "\n", autosave=True)
+        if new_directory:
+            recording_recovery.sync_directory(directory.parent)
     except Exception:  # noqa: BLE001 - OSError, or an encoding error in the text
         logger.exception("Autosaving the live transcript failed")
-        return ""
-    if not path:
-        logger.error("Autosaving the live transcript failed: no free file name")
         return ""
     app._live_saved_count = len(getattr(app, "live_lines", []) or [])
     _note_saved_path(app, path)
@@ -2224,6 +2288,11 @@ def _clear(app: Any) -> None:
             session.cleared_unsaved_text = True
         app._live_session_start_line = 0
     for session, _mark in getattr(app, "_live_held", None) or []:
+        # The recorder holds bound callbacks to the session. Dropping the
+        # list alone leaves a cycle and keeps the marker locked until GC.
+        leave = getattr(session, "leave_for_recovery", None)
+        if callable(leave):
+            leave()
         try:
             app.log(f"Live: cleared; the unsaved text of an earlier session stays in {session.work_dir}")
         except Exception:  # noqa: BLE001

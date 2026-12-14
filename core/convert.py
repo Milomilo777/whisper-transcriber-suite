@@ -1160,11 +1160,13 @@ def _publish_new_output(
 
 def _publish_staged_output(
     staged: str, path: str, *, ownership: dict[str, os.stat_result] | None = None,
+    require_atomic: bool = False,
 ) -> str:
     """Publish the complete private file *staged* as *path*, or as the first free ``name (N).ext``.
 
     Nothing that exists is replaced, not even a name created after it was checked. The staging
     file is always consumed: moved onto the public name or removed.
+    With require_atomic, never copy bytes into a name visible to a watcher.
     """
     moved = False
     root, ext = os.path.splitext(path)
@@ -1176,7 +1178,15 @@ def _publish_staged_output(
                 target = f"{root} ({number}){ext}"
                 continue
             try:
-                if ownership is None:
+                if require_atomic:
+                    from .paths import publish_new_file
+
+                    stamp = os.lstat(staged) if ownership is not None else None
+                    publish_new_file(Path(staged), Path(windows_io_path(target)))
+                    moved = True
+                    if ownership is not None and stamp is not None:
+                        ownership[target] = stamp
+                elif ownership is None:
                     moved = _install_new_output(staged, target)
                 else:
                     moved = _install_new_output(staged, target, ownership=ownership)

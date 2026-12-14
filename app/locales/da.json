@@ -480,6 +480,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Filer → Statistik… – samlet antal transskriberede minutter osv.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Filer → Arbejd offline stopper al netværksbrug; alt, der kræver internet, siger så til (config: work_offline)",
     "Files moved. Restart the app to finish.": "Filerne er flyttet. Genstart appen for at afslutte.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Filer, der gemmes her, kan blive transskriberet automatisk. Vil du gemme kopien?\n\n{folder}",
     "Files written next to your source": "Filerne gemmes i samme mappe som kildefilen",
     "Filler tangent": "Fyldsnak-sidespor",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -881,8 +882,8 @@
       "Slået fra som standard: et job i ”Tekst til tale” kan højst indeholde {count} tegn (ca. 90 minutters tale). Når det er slået til, accepteres længere tekster. Lange tekster læses stadig op i dele, så du kan afbryde og genoptage jobbet. Appen kontrollerer fortsat tidsforbruget, filstørrelsen og den ledige diskplads, før jobbet starter. En meget lang tekst kan tage mange timer."
     ],
     "Off by default; opt in from the Advanced dialog": "Slået fra som standard; slå det til i dialogboksen Avanceret",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Når indstillingen er slået fra, slettes lyden normalt, når du gemmer eller kasserer teksten. Appen kan beholde lyden til gendannelse. Slå den til for at beholde WAV-filen.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Fra: kun denne computer kan bruge den (ingen firewall-forespørgsel).\nTil: dit system kan spørge, om den må tillades gennem firewallen – klik på Tillad. Alle på dit netværk kan bruge den.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Fra: sessionens lydoptagelse slettes, når du stopper (den fylder 100-350 MB i timen). Til: den beholdes, og loggen viser, hvor filen er.",
     "Official guide: {url}": "Officiel vejledning: {url}",
     "Offline mode is on": "Offlinetilstand er slået til",
     "Often misheard phrase": "Udtryk, der ofte misforstås",

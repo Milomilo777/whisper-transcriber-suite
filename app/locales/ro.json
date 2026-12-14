@@ -485,6 +485,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Fișier → Statistici… — totalul minutelor transcrise etc.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Fișier → Lucru offline blochează toate conexiunile la rețea. Aplicația vă anunță când o funcție necesită acces la internet (config: work_offline)",
     "Files moved. Restart the app to finish.": "Fișierele au fost mutate. Reporniți aplicația pentru a finaliza operațiunea.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Fișierele salvate aici pot fi transcrise automat. Salvați copia?\n\n{folder}",
     "Files written next to your source": "Fișierele se salvează în același dosar cu fișierul sursă",
     "Filler tangent": "Digresiune de umplutură",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -893,8 +894,8 @@
       "Opțiunea este dezactivată implicit. O sarcină de tip „Text în voce” poate conține cel mult {count} de caractere (cca 90 de minute de vorbire). Dacă activați opțiunea, puteți folosi texte mai lungi. Textele lungi sunt citite în continuare pe fragmente, astfel că puteți anula și relua sarcina. Înainte de începerea sarcinii, aplicația verifică în continuare durata, dimensiunea fișierului și spațiul liber pe disc. Citirea unui text foarte lung poate dura multe ore."
     ],
     "Off by default; opt in from the Advanced dialog": "Dezactivat implicit; activați-l din dialogul Avansat",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Când opțiunea este dezactivată, sunetul este șters de obicei după ce salvați sau eliminați textul. Aplicația îl poate păstra pentru recuperare. Activați opțiunea pentru a păstra fișierul WAV.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Dezactivat: doar acest computer îl poate folosi (fără solicitare de la firewall).\nActivat: sistemul poate cere permisiunea prin firewall — faceți clic pe Permiteți. Oricine din rețeaua dvs. îl va putea folosi.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Dezactivat: înregistrarea audio a sesiunii este ștearsă când opriți sesiunea (ocupă 100-350 MB pe oră). Activat: este păstrată, iar jurnalul arată unde este fișierul.",
     "Official guide: {url}": "Ghid oficial: {url}",
     "Offline mode is on": "Modul offline este activ",
     "Often misheard phrase": "Expresie recunoscută adesea greșit",

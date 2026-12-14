@@ -500,6 +500,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "ملف ← الإحصاءات… — إجمالي دقائق التفريغ وغير ذلك",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "ملف ← العمل دون اتصال يوقف كل استخدام للشبكة؛ وكل ما يحتاج إلى الإنترنت يُبلغك بذلك (الإعداد: work_offline)",
     "Files moved. Restart the app to finish.": "نُقلت الملفات. أعد تشغيل التطبيق لإكمال العملية.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "قد تُفرَّغ الملفات المحفوظة هنا إلى نص تلقائيًا. هل تريد حفظ النسخة؟\n\n{folder}",
     "Files written next to your source": "ملفات تُكتب بجوار ملفك المصدر",
     "Filler tangent": "استطراد بكلمات حشو",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -929,8 +930,8 @@
       "معطَّل افتراضيًا. الحد الأقصى لعدد الأحرف في كل مهمة «تحويل النص إلى صوت» هو {count} (نحو 90 دقيقة من الكلام). عند التفعيل يمكن إدخال نصوص أطول. يُقرأ النص الطويل على أجزاء، لذلك يمكن إلغاء المهمة واستئنافها. ويستمر التطبيق في التحقق من الوقت وحجم الملف والمساحة المتاحة على القرص قبل البدء. قد تستغرق قراءة نص طويل جدًا ساعات عديدة."
     ],
     "Off by default; opt in from the Advanced dialog": "معطَّل افتراضيًا؛ يمكن تفعيله من مربع الحوار «متقدم»",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "عند إيقاف هذا الخيار، يُحذف الصوت عادةً بعد حفظ النص أو تجاهله. قد يحتفظ به التطبيق لاستعادته. فعّل الخيار للاحتفاظ بملف WAV.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "إيقاف: يمكن لهذا الكمبيوتر فقط استخدامه (بلا مطالبة من جدار الحماية).\nتشغيل: قد يطلب نظامك السماح به عبر جدار الحماية — انقر على «سماح». سيتمكن أي شخص على شبكتك من استخدامه.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "معطَّل: يُحذف التسجيل الصوتي للجلسة عند الإيقاف (يشغل 100-350 MB لكل ساعة). مفعَّل: يُحتفظ به، ويذكر السجل مكان الملف.",
     "Official guide: {url}": "الدليل الرسمي: {url}",
     "Offline mode is on": "وضع عدم الاتصال مفعَّل",
     "Often misheard phrase": "عبارة يكثر الخطأ في تمييزها",

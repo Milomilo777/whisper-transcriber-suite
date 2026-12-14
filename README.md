@@ -601,10 +601,11 @@ whatever the computer is playing (Windows) ([docs/LIVE.md](docs/LIVE.md)).
   time. If the model is slower than real time, the oldest chunks are dropped and the status line says so.
 - Use a small model for real time (Tiny is the default, Small or Base are better; Large v3 Turbo needs a fast
   computer). Name the language: Auto is unreliable on short chunks.
-- **Stop**, then **Save transcript…** or **Copy all**. Closing the app with unsaved text asks first, and never
-  loses both the words and the audio.
-- **Keep the audio** keeps the session as a WAV file (100 to 350 MB per hour).
-- After a crash or power cut, open **Live** to find interrupted recordings, read any saved text and make a copy of the audio for transcription.
+- **Stop**, then **Save transcript…** or **Copy all**. Closing the app with unsaved text asks whether to save it.
+  Copying to the clipboard leaves it marked as unsaved.
+- **Keep the audio** keeps the session as a WAV file (about 115 MB per hour at 16 kHz or 346 MB at 48 kHz).
+- After a crash or power cut, open **Live** to find [interrupted recordings](docs/LIVE.md#recover-an-interrupted-recording),
+  read any saved text and make a copy of the available audio, even with **Keep the audio** off.
 - By default, the app asks the computer to stay awake during recording, live sessions, transcription and downloads while letting the screen turn off.
 - Live has no speaker labels and no translation, and it is not a dictation tool: text appears per utterance.
 

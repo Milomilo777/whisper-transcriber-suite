@@ -475,6 +475,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "檔案 → 統計資料… ——轉錄總分鐘數等",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "檔案 → 離線工作 會停止所有網路使用；需要連網的功能屆時會提示（設定項：work_offline）",
     "Files moved. Restart the app to finish.": "檔案已移動。請重新啟動應用程式以完成操作。",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "儲存在此處的檔案可能會自動轉錄。要儲存副本嗎？\n\n{folder}",
     "Files written next to your source": "與來源檔案儲存在同一個資料夾的檔案",
     "Filler tangent": "離題內容",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -869,8 +870,8 @@
       "預設關閉：一個文字轉語音任務最多接受 {count} 個字元（約 90 分鐘語音）。開啟後可接受更長的文字。長任務仍會逐段朗讀，因此可以取消和繼續，開始前仍會檢查時間、檔案大小和可用磁碟空間。非常長的文字可能需要很多小時。"
     ],
     "Off by default; opt in from the Advanced dialog": "預設關閉；可在「進階」對話方塊中開啟",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "關閉此選項後，儲存或捨棄文字時通常會刪除音訊。應用程式可能會保留音訊以便復原。若要保留 WAV 檔案，請開啟此選項。",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "關閉：只有這台電腦可以使用（不會跳出防火牆提示）。\n開啟：系統可能會詢問是否允許通過防火牆——請按一下「允許」。網路中的任何人都可以使用。",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "關閉：停止時會刪除本次工作階段的錄音（每小時佔用 100-350 MB）。開啟：保留錄音，記錄檔中會註明檔案位置。",
     "Official guide: {url}": "官方指南：{url}",
     "Offline mode is on": "離線模式已開啟",
     "Often misheard phrase": "容易辨識錯誤的片語",

@@ -485,6 +485,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Failas → Statistika… – iš viso transkribuotų minučių ir kt.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Failas → Dirbti neprisijungus sustabdo bet kokį tinklo naudojimą; visa, kam reikia interneto, tuomet apie tai praneša (konfigūracija: work_offline)",
     "Files moved. Restart the app to finish.": "Failai perkelti. Norėdami baigti, paleiskite programą iš naujo.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Čia įrašyti failai gali būti automatiškai transkribuojami. Įrašyti kopiją?\n\n{folder}",
     "Files written next to your source": "Failai įrašomi šalia šaltinio",
     "Filler tangent": "Nukrypimas nuo temos",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -893,8 +894,8 @@
       "Pagal numatymą išjungta: viena užduotis Tekstas į balsą priima iki {count} simbolių (apie 90 minučių kalbos). Įjungus priimami ilgesni tekstai. Ilga užduotis vis tiek įgarsinama dalimis, todėl ją galima atšaukti ir pratęsti, o prieš pradedant vis tiek tikrinami laikas, failo dydis ir laisva vieta diske. Labai ilgas tekstas gali užtrukti daug valandų."
     ],
     "Off by default; opt in from the Advanced dialog": "Pagal numatymą išjungta; įjunkite lange Išplėstiniai",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Išjungus šią parinktį, garsas paprastai ištrinamas, kai įrašote arba atmetate tekstą. Programa gali jį palikti atkūrimui. Įjunkite parinktį, jei norite išsaugoti WAV failą.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Išjungta: naudoti gali tik šis kompiuteris (be užkardos užklausos).\nĮjungta: sistema gali paprašyti leisti per užkardą – spustelėkite Leisti. Kiekvienas jūsų tinklo naudotojas galės tuo naudotis.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Išjungta: sesijos garso įrašas ištrinamas sustabdžius (užima 100–350 MB per valandą). Įjungta: jis išsaugomas, o žurnale nurodoma, kur yra failas.",
     "Official guide: {url}": "Oficialus vadovas: {url}",
     "Offline mode is on": "Įjungtas darbo neprisijungus režimas",
     "Often misheard phrase": "Dažnai klaidingai atpažįstama frazė",

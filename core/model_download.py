@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import contextlib
-import errno
 import hashlib
 import http.client
 import io
@@ -14,7 +13,6 @@ import re
 import socket
 import ssl
 import stat
-import sys
 import threading
 import time
 import urllib.error
@@ -26,6 +24,7 @@ from typing import Any, Callable, Iterator
 
 from core import model_manager as mm
 from core import language_models, offline, verified_download as verified
+from core.paths import publish_new_file as _publish_model_file
 
 logger = logging.getLogger(__name__)
 MANIFEST_PATH = Path(__file__).with_name("model_manifest.json")
@@ -127,36 +126,6 @@ def load_manifest(path: Path | None = None) -> dict[str, ManifestEntry]:
             if row.model not in language_models.APPROVED_LANGUAGE_MODEL_SLUGS:
                 result.pop(row.hf_repo, None)
     return result
-
-
-def _publish_model_file(part: Path, final: Path) -> None:
-    """A backup restore can create the final name even under the download lock."""
-    if os.name == "nt":
-        os.rename(part, final)  # Refuses existing targets on Windows.
-        return
-    # Prefer a single exclusive rename even on drives without hard links.
-    # Never stream into a visible final name: a crash would expose short weights.
-    import ctypes
-
-    libc = ctypes.CDLL(None, use_errno=True)
-    src, dst = os.fsencode(part), os.fsencode(final)
-    if sys.platform == "darwin" and hasattr(libc, "renamex_np"):
-        result = libc.renamex_np(src, dst, 4)  # RENAME_EXCL
-    elif sys.platform.startswith("linux") and hasattr(libc, "renameat2"):
-        result = libc.renameat2(-100, src, -100, dst, 1)  # AT_FDCWD, RENAME_NOREPLACE
-    else:
-        result = None
-    if result == 0:
-        return
-    if result is not None:
-        error = ctypes.get_errno()
-        if error not in (errno.ENOSYS, errno.EINVAL, errno.ENOTSUP):
-            raise OSError(error, os.strerror(error), final)
-    os.link(part, final)
-    try:
-        part.unlink()
-    except OSError:
-        logger.warning("Could not remove the installed model's temporary link: %s", part)
 
 
 def model_complete(folder: Path, entry: ManifestEntry) -> bool:

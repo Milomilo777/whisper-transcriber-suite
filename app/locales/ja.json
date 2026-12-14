@@ -475,6 +475,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "「ファイル」→「統計…」— 文字起こしした合計時間（分）など",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "「ファイル」→「オフラインで作業」ですべてのネットワーク使用を停止します。インターネットが必要な操作はその旨を表示します（設定: work_offline）",
     "Files moved. Restart the app to finish.": "ファイルを移動しました。アプリを再起動して操作を完了してください。",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "ここに保存したファイルは自動で文字起こしされる場合があります。コピーを保存しますか？\n\n{folder}",
     "Files written next to your source": "元のファイルと同じフォルダーに書き出されるファイル",
     "Filler tangent": "余談・脱線",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -869,8 +870,8 @@
       "既定ではオフです: 1 つの「テキスト読み上げ」ジョブで扱えるのは最大 {count} 文字（約 90 分の音声）です。オンにすると、より長いテキストを受け付けます。長いジョブも少しずつ読み上げるため、キャンセルして続きから再開でき、開始前に所要時間、ファイル サイズ、空きディスク容量も確認されます。非常に長いテキストは何時間もかかることがあります。"
     ],
     "Off by default; opt in from the Advanced dialog": "既定ではオフ。詳細ダイアログでオンにできます",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "オフの場合、テキストを保存または破棄すると通常は音声が削除されます。復元用に音声が残る場合があります。WAV ファイルを残すにはオンにしてください。",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "オフ: このパソコンからのみ使用できます（ファイアウォールの確認なし）。\nオン: ファイアウォールでの許可を求められることがあります — 「許可」をクリックしてください。ネットワーク上の誰でも使用できるようになります。",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "オフ: 停止するとセッションの録音は削除されます（1 時間あたり 100～350 MB）。オン: 録音は保持され、ファイルの場所がログに記録されます。",
     "Official guide: {url}": "公式ガイド: {url}",
     "Offline mode is on": "オフライン モードがオンです",
     "Often misheard phrase": "誤認識されやすい表現",

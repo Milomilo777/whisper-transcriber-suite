@@ -480,6 +480,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Αρχείο → Στατιστικά… — συνολικά λεπτά μεταγραφής κ.λπ.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Αρχείο → Εργασία εκτός σύνδεσης σταματά κάθε χρήση δικτύου· ό,τι χρειάζεται διαδίκτυο το αναφέρει (ρύθμιση: work_offline)",
     "Files moved. Restart the app to finish.": "Τα αρχεία μετακινήθηκαν. Επανεκκινήστε την εφαρμογή για να ολοκληρωθεί η διαδικασία.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Τα αρχεία που αποθηκεύονται εδώ ενδέχεται να μεταγραφούν αυτόματα. Να αποθηκευτεί το αντίγραφο;\n\n{folder}",
     "Files written next to your source": "Αρχεία που γράφονται δίπλα στην πηγή σας",
     "Filler tangent": "Παρέκβαση εκτός θέματος",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -881,8 +882,8 @@
       "Ανενεργό από προεπιλογή: μία εργασία Κείμενο σε φωνή δέχεται έως {count} χαρακτήρες (περίπου 90 λεπτά ομιλίας). Όταν είναι ενεργό, γίνονται δεκτά μεγαλύτερα κείμενα. Μια μεγάλη εργασία εκφωνείται πάλι κομμάτι-κομμάτι, ώστε να μπορεί να ακυρωθεί και να συνεχιστεί, και ο χρόνος, το μέγεθος αρχείου και ο ελεύθερος χώρος στον δίσκο ελέγχονται πάλι πριν από την έναρξη. Ένα πολύ μεγάλο κείμενο μπορεί να διαρκέσει πολλές ώρες."
     ],
     "Off by default; opt in from the Advanced dialog": "Ανενεργό από προεπιλογή· ενεργοποίηση από το παράθυρο Για προχωρημένους",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Όταν η επιλογή είναι ανενεργή, ο ήχος συνήθως διαγράφεται αφού αποθηκεύσετε ή απορρίψετε το κείμενο. Η εφαρμογή μπορεί να τον κρατήσει για ανάκτηση. Ενεργοποιήστε την επιλογή για να κρατήσετε το αρχείο WAV.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Ανενεργό: μόνο αυτός ο υπολογιστής μπορεί να το χρησιμοποιεί (χωρίς ερώτηση τείχους προστασίας).\nΕνεργό: το σύστημά σας μπορεί να ζητήσει να το επιτρέψετε μέσω του τείχους προστασίας — πατήστε Να επιτρέπεται. Οποιοσδήποτε στο δίκτυό σας θα μπορεί να το χρησιμοποιεί.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Ανενεργό: η ηχογράφηση της συνεδρίας διαγράφεται όταν σταματήσετε (καταλαμβάνει 100-350 MB ανά ώρα). Ενεργό: διατηρείται και το αρχείο καταγραφής αναφέρει πού βρίσκεται.",
     "Official guide: {url}": "Επίσημος οδηγός: {url}",
     "Offline mode is on": "Η λειτουργία εκτός σύνδεσης είναι ενεργή",
     "Often misheard phrase": "Φράση που συχνά αναγνωρίζεται λάθος",

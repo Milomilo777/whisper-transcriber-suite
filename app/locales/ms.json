@@ -475,6 +475,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Fail → Statistik… — jumlah minit yang ditranskripsi, dsb.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Fail → Kerja luar talian menghentikan semua penggunaan rangkaian; apa-apa yang memerlukan Internet akan memberitahu (config: work_offline)",
     "Files moved. Restart the app to finish.": "Fail telah dialihkan. Mulakan semula aplikasi untuk menyelesaikan proses.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Fail yang disimpan di sini mungkin ditranskripsikan secara automatik. Simpan salinan?\n\n{folder}",
     "Files written next to your source": "Fail yang disimpan dalam folder yang sama dengan fail sumber",
     "Filler tangent": "Selingan luar topik",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -869,8 +870,8 @@
       "Dimatikan secara lalai: satu tugasan Teks ke Suara menerima sehingga {count} aksara (kira-kira 90 minit pertuturan). Apabila dihidupkan, teks yang lebih panjang diterima. Tugasan panjang masih dituturkan bahagian demi bahagian, jadi ia boleh dibatalkan dan diteruskan, dan masa, saiz fail serta ruang cakera kosong masih disemak sebelum ia bermula. Teks yang sangat panjang boleh mengambil masa berjam-jam."
     ],
     "Off by default; opt in from the Advanced dialog": "Dimatikan secara lalai; pilih untuk menghidupkannya dalam dialog Lanjutan",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Jika pilihan ini dimatikan, audio biasanya dipadam selepas anda menyimpan atau membuang teks. Aplikasi mungkin menyimpan audio untuk pemulihan. Hidupkan pilihan ini untuk menyimpan fail WAV.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Mati: hanya komputer ini boleh menggunakannya (tiada gesaan tembok api).\nHidup: sistem anda mungkin meminta kebenaran melalui tembok api — klik Benarkan. Sesiapa sahaja pada rangkaian anda boleh menggunakannya.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Dimatikan: rakaman audio sesi dipadam apabila anda berhenti (ia mengambil 100-350 MB sejam). Dihidupkan: ia dikekalkan, dan log menyatakan lokasi fail.",
     "Official guide: {url}": "Panduan rasmi: {url}",
     "Offline mode is on": "Mod luar talian dihidupkan",
     "Often misheard phrase": "Frasa yang sering tersalah dengar",

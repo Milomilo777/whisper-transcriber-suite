@@ -485,6 +485,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "קובץ ← סטטיסטיקה… — סך דקות התמלול ועוד",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "קובץ ← עבודה ללא חיבור עוצרת כל שימוש ברשת; כל מה שזקוק לאינטרנט יודיע על כך (הגדרה: work_offline)",
     "Files moved. Restart the app to finish.": "הקבצים הועברו. הפעל מחדש את היישום לסיום.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "קבצים שיישמרו כאן עשויים לעבור תמלול אוטומטי. לשמור את העותק?\n\n{folder}",
     "Files written next to your source": "קבצים שנכתבים ליד קובץ המקור שלך",
     "Filler tangent": "סטייה עם מילות מילוי",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -893,8 +894,8 @@
       "כבוי כברירת מחדל. מספר התווים המרבי למשימה אחת של 'טקסט לקול' הוא {count} (כ-90 דקות דיבור). הפעלת האפשרות מאפשרת להזין טקסטים ארוכים יותר. טקסט ארוך עדיין מוקרא בחלקים, כך שאפשר לבטל את המשימה ולחדש אותה מאוחר יותר. לפני תחילת המשימה עדיין נבדקים משך ההקראה, גודל הקובץ והמקום הפנוי בדיסק. הקראת טקסט ארוך מאוד עשויה להימשך שעות רבות."
     ],
     "Off by default; opt in from the Advanced dialog": "כבוי כברירת מחדל; אפשר להפעיל בחלון 'מתקדם'",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "כשהאפשרות כבויה, השמע בדרך כלל נמחק לאחר שמירת הטקסט או ויתור עליו. היישום עשוי לשמור את השמע לצורך שחזור. כדי לשמור את קובץ ה־WAV, יש להפעיל אפשרות זו.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "כבוי: רק מחשב זה יכול להשתמש בו (ללא בקשת חומת אש).\nמופעל: ייתכן שהמערכת תבקש לאפשר אותו דרך חומת האש — לחץ על אפשר. כל מי שנמצא ברשת שלך יוכל להשתמש בו.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "כבוי: הקלטת השמע של ההפעלה נמחקת כשעוצרים (היא תופסת 100-350 MB לשעה). מופעל: היא נשמרת, והיומן מציין היכן הקובץ.",
     "Official guide: {url}": "מדריך רשמי: {url}",
     "Offline mode is on": "מצב לא מקוון פעיל",
     "Often misheard phrase": "ביטוי שזיהויו שגוי לעיתים קרובות",

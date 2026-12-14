@@ -480,6 +480,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Tiedosto → Tilastot… – litteroidut minuutit yhteensä jne.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Tiedosto → Työskentele offline lopettaa kaiken verkon käytön; kaikki internetiä tarvitsevat toiminnot kertovat siitä (asetus: work_offline)",
     "Files moved. Restart the app to finish.": "Tiedostot siirrettiin. Viimeistele siirto käynnistämällä sovellus uudelleen.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Tänne tallennetut tiedostot saatetaan litteroida automaattisesti. Tallennetaanko kopio?\n\n{folder}",
     "Files written next to your source": "Tiedostot tallennetaan samaan kansioon kuin lähdetiedosto",
     "Filler tangent": "Täytesisältö / sivupolku",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -881,8 +882,8 @@
       "Oletuksena pois käytöstä. Teksti puheeksi -toiminnolla voi käsitellä kerralla enintään {count} merkkiä (noin 90 minuuttia puhetta). Kun asetus on käytössä, myös pidemmät tekstit hyväksytään. Pitkät tekstit luetaan edelleen ääneen osissa, joten voit peruuttaa työn ja jatkaa sitä myöhemmin. Aika-arvio, tiedostokoko ja vapaa levytila tarkistetaan edelleen ennen työn aloittamista. Hyvin pitkän tekstin lukeminen voi kestää useita tunteja."
     ],
     "Off by default; opt in from the Advanced dialog": "Oletuksena pois päältä; ota käyttöön Lisäasetukset-ikkunassa",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Kun asetus on pois käytöstä, ääni poistetaan yleensä tekstin tallentamisen tai hylkäämisen jälkeen. Sovellus voi säilyttää äänen palautusta varten. Ota asetus käyttöön, jos haluat säilyttää WAV-tiedoston.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Pois: vain tämä tietokone voi käyttää sitä (ei palomuurikyselyä).\nPäällä: järjestelmä voi kysyä, sallitaanko se palomuurin läpi – valitse Salli. Kuka tahansa verkossasi voi käyttää sitä.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Pois: istunnon äänitallenne poistetaan, kun lopetat (se vie 100–350 Mt tunnissa). Päällä: se säilytetään, ja lokista näkee, missä tiedosto on.",
     "Official guide: {url}": "Virallinen opas: {url}",
     "Offline mode is on": "Offline-tila on päällä",
     "Often misheard phrase": "Usein väärin tunnistettu ilmaus",

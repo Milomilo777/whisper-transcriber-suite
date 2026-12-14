@@ -480,6 +480,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Bestand → Statistieken… — totaal aantal getranscribeerde minuten, enz.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Bestand → Offline werken stopt al het netwerkgebruik; alles wat internet nodig heeft, meldt dat dan (config: work_offline)",
     "Files moved. Restart the app to finish.": "Bestanden verplaatst. Start de app opnieuw om af te ronden.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Bestanden die u hier opslaat, kunnen automatisch worden getranscribeerd. Wilt u de kopie opslaan?\n\n{folder}",
     "Files written next to your source": "Bestanden worden in dezelfde map als het bronbestand opgeslagen",
     "Filler tangent": "Opvulling / uitweiding",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -881,8 +882,8 @@
       "Standaard uit: bij ‘Tekst naar spraak’ mag een taak maximaal {count} tekens bevatten (ongeveer 90 minuten spraak). Schakel deze optie in om langere teksten toe te staan. Ook lange teksten worden in delen voorgelezen, zodat je de taak kunt annuleren en later kunt hervatten. Vooraf controleert de app nog steeds de benodigde tijd, de bestandsgrootte en de vrije schijfruimte. Het voorlezen van een zeer lange tekst kan vele uren duren."
     ],
     "Off by default; opt in from the Advanced dialog": "Standaard uit; inschakelen via het venster Geavanceerd",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Als deze optie uitstaat, wordt de audio meestal verwijderd nadat u de tekst hebt opgeslagen of verworpen. De app kan de audio bewaren voor herstel. Schakel deze optie in om het WAV-bestand te behouden.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Uit: alleen deze computer kan het gebruiken (geen firewallmelding).\nAan: je systeem vraagt mogelijk om toestemming via de firewall — klik op Toestaan. Iedereen op je netwerk kan het gebruiken.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Uit: de audio-opname van de sessie wordt verwijderd als je stopt (die neemt 100-350 MB per uur in beslag). Aan: hij blijft bewaard en het logboek vermeldt waar het bestand staat.",
     "Official guide: {url}": "Officiële handleiding: {url}",
     "Offline mode is on": "Offlinemodus staat aan",
     "Often misheard phrase": "Vaak verkeerd herkende zin",

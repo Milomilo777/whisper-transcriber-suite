@@ -11,7 +11,7 @@ import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import IO, Iterator
+from typing import IO, Callable, Iterator
 
 from ._checkpoint import _FSYNC_UNSUPPORTED, _flush_to_disk
 
@@ -20,6 +20,18 @@ logger = logging.getLogger(__name__)
 MARKER = ".recording"
 LIVE_AUDIO = "live-session.wav"
 JOURNAL = "live-journal.txt"
+# The RIFF length includes 36 bytes before the mono PCM16 samples.
+MAX_PCM_BYTES = (0xFFFFFFFF - 36) & ~1
+_ReportError = Callable[[OSError], None]
+
+
+def has_marker(folder: Path) -> bool:
+    """An access error cannot establish that a folder is free to use."""
+    try:
+        (folder / MARKER).lstat()
+    except FileNotFoundError:
+        return False
+    return True
 
 
 def sync_directory(folder: Path) -> None:
@@ -86,6 +98,11 @@ class CaptureLease:
         """Leave an interrupted capture discoverable once all writers exit."""
         self._stream.close()
 
+    def owns(self, folder: Path) -> bool:
+        """Only the still-open creator may save into a marked session."""
+        return (not self._stream.closed and folder == self.path.parent
+                and os.path.samestat(os.fstat(self._stream.fileno()), _info(self.path)))
+
     def finish(self) -> None:
         """A clean Stop retires only this marker, never a replacement file."""
         if self._stream.closed:
@@ -116,8 +133,19 @@ def _claim(folder: Path) -> Iterator[tuple[Path, os.stat_result, int]]:
     info = _info(path)
     if not 0 < info.st_size <= 64:
         raise OSError("No unfinished recording")
-    with path.open("r+b") as stream:
-        _lock(stream)
+    # Some network filesystems need a writable handle for an exclusive
+    # flock. A local read-only volume can still support the same lock.
+    try:
+        handle = path.open("r+b")
+    except OSError:
+        handle = path.open("rb")
+    with handle as stream:
+        try:
+            _lock(stream)
+        except PermissionError as error:
+            # Windows reports lock contention as EACCES. Distinguish it
+            # from access denied while inspecting or opening the marker.
+            raise BlockingIOError("Recording in use") from error
         current = os.fstat(stream.fileno())
         if not os.path.samestat(info, current) or not os.path.samestat(current, _info(path)):
             raise OSError("Recording changed")
@@ -149,6 +177,8 @@ def _pcm(stream: IO[bytes]) -> tuple[int, int]:
     frames = (os.fstat(stream.fileno()).st_size - 44) // 2
     if frames <= 0:
         raise OSError("Empty recording")
+    if frames * 2 > MAX_PCM_BYTES:
+        raise OSError("Recording exceeds the WAV size limit")
     return rate, frames
 
 
@@ -159,8 +189,6 @@ def _identity(info: os.stat_result) -> tuple[int, int, int, int]:
 def _wav_blocks(stream: IO[bytes], frames: int) -> Iterator[bytes]:
     """Patch the two sizes in the copy, streaming even a multi-hour take."""
     remaining = frames * 2
-    if remaining > 0xFFFFFFFF - 36:
-        raise OSError("Recording exceeds the WAV size limit")
     stream.seek(0)
     header = bytearray(stream.read(44))
     if len(header) != 44:
@@ -185,6 +213,13 @@ class Recording:
     _marker_id: tuple[int, int, int, int]
     _audio_id: tuple[int, int, int, int] | None
 
+    def local_stamp(self, pattern: str) -> str:
+        """A filesystem timestamp can be outside the platform's local time range."""
+        try:
+            return time.strftime(pattern, time.localtime(self.started))
+        except (OSError, OverflowError, ValueError):
+            return ""
+
     @contextmanager
     def _claimed_audio(self) -> Iterator[Path]:
         with _claim(self.folder) as (audio, marker, _):
@@ -203,10 +238,10 @@ class Recording:
         with self._claimed_audio() as audio:
             if self.seconds is None or _identity(_info(audio)) != self._audio_id:
                 raise OSError("Recording changed")
-            if os.path.lexists(destination / MARKER):
+            if has_marker(destination):
                 raise OSError("Choose a folder outside a recording session")
-            stamp = time.strftime("%Y%m%d-%H%M%S", time.localtime(self.started))
-            target = str(destination / f"recording-{stamp}.wav")
+            stamp = self.local_stamp("-%Y%m%d-%H%M%S")
+            target = str(destination / f"recording{stamp}.wav")
             with audio.open("rb") as stream:
                 def blocks() -> Iterator[bytes]:
                     if _identity(os.fstat(stream.fileno())) != self._audio_id:
@@ -217,30 +252,41 @@ class Recording:
                         raise OSError("Recording changed")
 
                 staged = _stage_output_chunks(target, blocks())
-                return Path(_publish_staged_output(staged, target))
+                published = Path(_publish_staged_output(staged, target, require_atomic=True))
+                sync_directory(published.parent)
+                return published
 
 
-def _has_journal(folder: Path) -> bool:
+def _report_failure(error: OSError, on_error: _ReportError | None) -> None:
+    # Missing files are normal. Rejected formats and non-regular entries
+    # have no system error number.
+    if (on_error and not isinstance(error, FileNotFoundError)
+            and (error.errno is not None or isinstance(error, PermissionError))):
+        on_error(error)
+
+
+def _has_journal(folder: Path, on_error: _ReportError | None) -> bool:
     # Save may have moved subsequent appends to a separate journal.
     for journal in (folder / JOURNAL, *folder.glob("live-journal-*.txt")):
         try:
             if _info(journal).st_size > 0:
                 return True
-        except OSError:
-            continue
+        except OSError as error:
+            _report_failure(error, on_error)
     return False
 
 
-def _inspect(folder: Path) -> Recording | None:
+def _inspect(folder: Path, on_error: _ReportError | None = None) -> Recording | None:
     with _claim(folder) as (audio, marker, inode):
-        has_text = audio.name == LIVE_AUDIO and _has_journal(folder)
+        has_text = audio.name == LIVE_AUDIO and _has_journal(folder, on_error)
         seconds = None
         audio_id = None
         try:
             info = _info(audio)
             if inode and info.st_ino != inode:
                 raise OSError("Recording replaced")
-        except OSError:
+        except OSError as error:
+            _report_failure(error, on_error)
             if not has_text:
                 return None
         else:
@@ -253,12 +299,13 @@ def _inspect(folder: Path) -> Recording | None:
                         raise OSError("Recording changed")
                     rate, frames = _pcm(stream)
                 seconds = frames / rate
-            except OSError:
-                pass  # Still offer the folder for text or damaged audio.
+            except OSError as error:
+                _report_failure(error, on_error)  # Still offer the folder.
         return Recording(folder, marker.st_mtime, seconds, has_text, _identity(marker), audio_id)
 
 
-def find_recordings(cache: Path | None = None) -> list[Recording]:
+def find_recordings(cache: Path | None = None, *,
+                    on_error: _ReportError | None = None) -> list[Recording]:
     if cache is None:
         from .config import user_cache_dir
 
@@ -269,11 +316,17 @@ def find_recordings(cache: Path | None = None) -> list[Recording]:
             _info(root, directory=True)
             for folder in root.iterdir():
                 try:
-                    item = _inspect(folder)
-                except OSError:
-                    continue  # Active, completed, unmarked or inaccessible.
+                    item = _inspect(folder, on_error)
+                except (FileNotFoundError, BlockingIOError):
+                    continue  # Unmarked or still in use.
+                except OSError as error:
+                    _report_failure(error, on_error)
+                    continue
                 if item is not None:
                     found.append(item)
-        except OSError:
-            continue
+        except FileNotFoundError:
+            continue  # First use.
+        except OSError as error:
+            if on_error:
+                on_error(error)
     return sorted(found, key=lambda item: item.started, reverse=True)

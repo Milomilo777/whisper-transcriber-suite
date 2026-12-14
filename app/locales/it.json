@@ -480,6 +480,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "File → Statistiche…: minuti totali trascritti, ecc.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "File → Lavora offline blocca ogni uso della rete; tutto ciò che richiede Internet lo segnala (config: work_offline)",
     "Files moved. Restart the app to finish.": "File spostati. Riavvia l’app per completare l’operazione.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "I file salvati qui potrebbero essere trascritti automaticamente. Salvare la copia?\n\n{folder}",
     "Files written next to your source": "File salvati nella stessa cartella del file di origine",
     "Filler tangent": "Digressione",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -881,8 +882,8 @@
       "Disattivato per impostazione predefinita: un'attività Testo in voce accetta fino a {count} caratteri (circa 90 minuti di parlato). Se attivo, vengono accettati testi più lunghi. Un'attività lunga viene comunque pronunciata un pezzo alla volta, quindi può essere annullata e ripresa, e tempo, dimensione del file e spazio libero su disco vengono comunque verificati prima dell'avvio. Un testo molto lungo può richiedere molte ore."
     ],
     "Off by default; opt in from the Advanced dialog": "Disattivato per impostazione predefinita; attivalo dalla finestra Avanzate",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Se l’opzione è disattivata, l’audio viene di solito eliminato dopo aver salvato o scartato il testo. L’app può conservarlo per il recupero. Attiva l’opzione per conservare il file WAV.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Disattivato: solo questo computer può usarla (nessuna richiesta del firewall).\nAttivato: il sistema potrebbe chiedere di consentirla nel firewall; fai clic su Consenti. Chiunque sulla tua rete potrà usarla.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Se l'opzione è disattivata, la registrazione audio della sessione viene eliminata quando interrompi l'ascolto (occupa 100–350 MB all'ora). Se è attivata, la registrazione viene conservata e il log indica dove si trova il file.",
     "Official guide: {url}": "Guida ufficiale: {url}",
     "Offline mode is on": "La modalità offline è attiva",
     "Often misheard phrase": "Frase spesso riconosciuta male",

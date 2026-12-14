@@ -480,6 +480,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "File → Statistics… — kabuuang minutong na-transcribe, atbp.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "File → Gumana nang offline — ihihinto ang lahat ng paggamit ng network. Ipapaalam sa iyo ng app kung may aksyong nangangailangan ng internet (config: work_offline).",
     "Files moved. Restart the app to finish.": "Nailipat na ang mga file. I-restart ang app para matapos.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Maaaring awtomatikong i-transcribe ang mga file na ise-save dito. I-save ang kopya?\n\n{folder}",
     "Files written next to your source": "Sa folder ng orihinal na file ise-save ang mga file",
     "Filler tangent": "Paglihis sa paksa",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -881,8 +882,8 @@
       "Naka-off bilang default: hanggang {count} na character ang tinatanggap ng isang gawaing Text sa Boses (mga 90 minuto ng pananalita). Kapag naka-on, tinatanggap ang mas mahahabang text. Binibigkas pa rin nang paisa-isang piraso ang mahabang gawain, kaya maaari itong kanselahin at ituloy, at sinusuri pa rin ang oras, laki ng file at libreng espasyo sa disk bago ito magsimula. Maaaring umabot nang maraming oras ang napakahabang text."
     ],
     "Off by default; opt in from the Advanced dialog": "Naka-off bilang default; i-on mula sa dialog na Advanced",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Kapag naka-off ito, karaniwang binubura ang audio pagkatapos mong i-save o itapon ang teksto. Maaaring itabi ng app ang audio para mabawi ito. I-on ito para mapanatili ang WAV file.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Naka-off: ang computer na ito lang ang makakagamit (walang firewall prompt).\nNaka-on: maaaring hilingin ng system mo na payagan ito sa firewall — i-click ang Allow. Magagamit ito ng sinuman sa network mo.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Off: binubura ang audio recording ng session kapag huminto ka (100-350 MB kada oras ito). On: itinatabi ito, at sinasabi ng log kung nasaan ang file.",
     "Official guide: {url}": "Opisyal na gabay: {url}",
     "Offline mode is on": "Naka-on ang offline mode",
     "Often misheard phrase": "Pariralang madalas maling marinig",

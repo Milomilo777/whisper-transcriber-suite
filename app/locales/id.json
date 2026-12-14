@@ -475,6 +475,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Berkas → Statistik… — total menit yang ditranskripsikan, dll.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Berkas → Kerja luring menghentikan semua penggunaan jaringan; apa pun yang butuh internet akan memberi tahu (config: work_offline)",
     "Files moved. Restart the app to finish.": "Berkas telah dipindahkan. Mulai ulang aplikasi untuk menyelesaikan proses.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "File yang disimpan di sini dapat ditranskripsikan secara otomatis. Simpan salinan?\n\n{folder}",
     "Files written next to your source": "Berkas disimpan di folder yang sama dengan berkas sumber",
     "Filler tangent": "Selingan pengisi",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -869,8 +870,8 @@
       "Nonaktif secara bawaan. Setiap tugas “Teks ke Suara” menerima hingga {count} karakter (sekitar 90 menit ucapan). Aktifkan opsi ini untuk menerima teks yang lebih panjang. Teks panjang tetap dibacakan bagian demi bagian sehingga tugas dapat dibatalkan dan dilanjutkan. Waktu, ukuran berkas, dan ruang kosong pada disk tetap diperiksa sebelum tugas dimulai. Pembacaan teks yang sangat panjang bisa memakan waktu berjam-jam."
     ],
     "Off by default; opt in from the Advanced dialog": "Nonaktif secara bawaan; aktifkan dari dialog Lanjutan",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Jika opsi ini nonaktif, audio biasanya dihapus setelah Anda menyimpan atau membuang teks. Aplikasi dapat menyimpannya untuk pemulihan. Aktifkan opsi ini untuk menyimpan file WAV.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Mati: hanya komputer ini yang dapat menggunakannya (tanpa prompt firewall).\nHidup: sistem Anda mungkin meminta izin melalui firewall — klik Izinkan. Siapa pun di jaringan Anda dapat menggunakannya.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Nonaktif: rekaman audio sesi dihapus saat Anda berhenti (memakan 100-350 MB per jam). Aktif: rekaman disimpan, dan log menyebutkan lokasi berkasnya.",
     "Official guide: {url}": "Panduan resmi: {url}",
     "Offline mode is on": "Mode luring aktif",
     "Often misheard phrase": "Frasa yang sering salah dikenali",

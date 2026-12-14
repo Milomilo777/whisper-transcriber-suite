@@ -814,6 +814,17 @@ class LiveSession:
         with self._artifact_lock:
             return self._finish_owned()
 
+    def leave_for_recovery(self) -> None:
+        """Clear removed these words from the window, so Save cannot cover them."""
+        with self._artifact_lock:
+            self.cleared_unsaved_text = True
+            if self._lease is not None and self.is_idle() and not self._pending_lines:
+                self._lease.release()
+
+    def mark_interrupted(self) -> None:
+        """The speech worker can die before any chunk reaches it."""
+        self._capture_failed = True
+
     def _finish_owned(self) -> str:
         work = self.work_dir
         if self.unsaved_text:
@@ -831,6 +842,8 @@ class LiveSession:
                 if path not in (self.recording_path, self.journal_path):
                     self._remove_own(path)
         if self.unsaved_text:
+            if self.cleared_unsaved_text:
+                self.leave_for_recovery()
             # Finished sentences exist that are not saved anywhere yet: the
             # window holds them, and this audio + journal is the only other
             # copy. Nothing is deleted until the caller says they are safe.
@@ -839,9 +852,9 @@ class LiveSession:
             if own_audio and self.keep_recording:
                 return self.recording_path
             return ""
-        if self._lease is not None and (self._capture_failed or self.last_error):
-            # A disk or device failure can leave the only copy of speech in
-            # a short or incompletely patched WAV, even without any text.
+        if self._lease is not None and (self._capture_failed or self.last_error or self._failed_chunks):
+            # A disk, device or worker failure can leave the only copy of
+            # speech in the WAV, even without any text.
             self._lease.release()
             return self.recording_path if own_audio else ""
         self._remove_own(self.journal_path)
@@ -1083,6 +1096,10 @@ class LiveSession:
                 self._protected.append(path)
                 return True
         return False
+
+    def owns_recording_folder(self, folder: Path) -> bool:
+        with self._artifact_lock:
+            return self._lease is not None and self._lease.owns(folder)
 
     def unprotect_path(self, path: str) -> None:
         """Undo a new reservation after a failed Save, leaving older ones alone."""
@@ -1340,6 +1357,7 @@ def find_leftover_sessions(live_root: str | None = None,
     skip = {os.path.normcase(os.path.abspath(p)) for p in exclude}
     found: list[str] = []
     try:
+        _recovery._info(Path(live_root), directory=True)
         names = sorted(os.listdir(live_root))
     except OSError:
         return found
@@ -1347,8 +1365,13 @@ def find_leftover_sessions(live_root: str | None = None,
         folder = os.path.join(live_root, name)
         if os.path.normcase(os.path.abspath(folder)) in skip:
             continue
-        # Current captures are handled by the lock-aware recovery list.
-        if os.path.lexists(os.path.join(folder, _recovery.MARKER)):
+        # Only definitely unmarked folders belong to the older format.
+        # A marker that we cannot inspect may still be locked.
+        try:
+            _recovery._info(Path(folder), directory=True)
+            if _recovery.has_marker(Path(folder)):
+                continue
+        except OSError:
             continue
         try:
             journals = [Path(folder) / JOURNAL_NAME, *Path(folder).glob("live-journal-*.txt")]
@@ -1356,6 +1379,7 @@ def find_leftover_sessions(live_root: str | None = None,
             continue
         for journal in journals:
             try:
+                _recovery._info(journal)
                 with open(journal, "r", encoding="utf-8", errors="replace") as fp:
                     if fp.read(65536).strip():
                         found.append(folder)

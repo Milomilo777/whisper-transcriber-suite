@@ -480,6 +480,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Datei → Statistik… – insgesamt transkribierte Minuten usw.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Datei → Offline arbeiten beendet jede Netzwerknutzung; alles, was Internet braucht, weist dann darauf hin (Konfiguration: work_offline)",
     "Files moved. Restart the app to finish.": "Dateien verschoben. Starten Sie die App neu, um den Vorgang abzuschließen.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Hier gespeicherte Dateien können automatisch transkribiert werden. Möchten Sie die Kopie speichern?\n\n{folder}",
     "Files written next to your source": "Dateien werden neben Ihrer Quelle gespeichert",
     "Filler tangent": "Abschweifung (Füllmaterial)",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -881,8 +882,8 @@
       "Standardmäßig aus: Ein Text-zu-Sprache-Auftrag umfasst bis zu {count} Zeichen (etwa 90 Minuten Sprache). Wenn an, werden längere Texte akzeptiert. Ein langer Auftrag wird trotzdem Stück für Stück gesprochen, kann also abgebrochen und fortgesetzt werden, und Zeit, Dateigröße und freier Speicherplatz werden vor dem Start weiterhin geprüft. Ein sehr langer Text kann viele Stunden dauern."
     ],
     "Off by default; opt in from the Advanced dialog": "Standardmäßig aus; im Dialog „Erweitert“ aktivierbar",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Ist die Option aus, wird die Aufnahme nach dem Speichern oder Verwerfen des Textes normalerweise gelöscht. Die App kann sie zur Wiederherstellung behalten. Schalten Sie die Option ein, um die WAV-Datei zu behalten.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Aus: Nur dieser Computer kann es nutzen (keine Firewall-Abfrage).\nEin: Ihr System fragt eventuell, ob es durch die Firewall zugelassen werden soll – klicken Sie auf „Zulassen“. Jeder in Ihrem Netzwerk kann es dann nutzen.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Aus: Die Audioaufnahme der Sitzung wird beim Stoppen gelöscht (sie belegt 100–350 MB pro Stunde). An: Sie bleibt erhalten, und das Protokoll gibt an, wo die Datei liegt.",
     "Official guide: {url}": "Offizielle Anleitung: {url}",
     "Offline mode is on": "Offline-Modus ist an",
     "Often misheard phrase": "Häufig falsch erkannte Wortfolge",

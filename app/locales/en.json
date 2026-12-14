@@ -480,6 +480,7 @@
   "File → Statistics… — total minutes transcribed, etc.": "File → Statistics… — total minutes transcribed, etc.",
   "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)",
   "Files moved. Restart the app to finish.": "Files moved. Restart the app to finish.",
+  "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}",
   "Files written next to your source": "Files written next to your source",
   "Filler tangent": "Filler tangent",
   "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -881,8 +882,8 @@
    "Off by default: one Text to Voice job takes up to {count} characters (about 90 minutes of speech). When on, longer texts are accepted. A long job is still spoken piece by piece, so it can be cancelled and continued, and the time, file size and free disk space are still checked before it starts. A very long text can take many hours."
   ],
   "Off by default; opt in from the Advanced dialog": "Off by default; opt in from the Advanced dialog",
+  "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.",
   "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.",
-  "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.",
   "Official guide: {url}": "Official guide: {url}",
   "Offline mode is on": "Offline mode is on",
   "Often misheard phrase": "Often misheard phrase",

@@ -480,6 +480,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "فایل ← آمار…: مجموع دقیقه‌های رونویسی‌شده و غیره",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "فایل ← حالت آفلاین همه استفاده‌های شبکه را متوقف می‌کند؛ هر چیزی که به اینترنت نیاز داشته باشد این را اعلام می‌کند (تنظیم: work_offline)",
     "Files moved. Restart the app to finish.": "فایل‌ها منتقل شدند. برای تکمیل کار، برنامه را دوباره اجرا کنید.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "ممکن است فایل‌هایی که اینجا ذخیره می‌کنید به‌طور خودکار به متن تبدیل شوند. نسخهٔ کپی ذخیره شود؟\n\n{folder}",
     "Files written next to your source": "فایل‌ها کنار فایل مبدأ نوشته می‌شوند",
     "Filler tangent": "حاشیه‌روی و محتوای پرکننده",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -881,8 +882,8 @@
       "به‌طور پیش‌فرض خاموش: هر کار «تبدیل متن به صدا» تا {count} نویسه (حدود 90 دقیقه گفتار) را می‌پذیرد. وقتی روشن باشد، متن‌های طولانی‌تر هم پذیرفته می‌شوند. کار طولانی همچنان تکه به تکه خوانده می‌شود، پس می‌توان آن را لغو کرد و ادامه داد، و زمان، حجم فایل و فضای خالی دیسک همچنان پیش از شروع بررسی می‌شوند. یک متن خیلی طولانی ممکن است ساعت‌ها طول بکشد."
     ],
     "Off by default; opt in from the Advanced dialog": "به‌طور پیش‌فرض خاموش؛ از پنجره «پیشرفته» فعالش کنید",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "اگر این گزینه خاموش باشد، صدا معمولاً پس از ذخیره یا دور انداختن متن حذف می‌شود. برنامه ممکن است صدا را برای بازیابی نگه دارد. برای نگه داشتن فایل WAV این گزینه را روشن کنید.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "خاموش: فقط همین رایانه می‌تواند از آن استفاده کند (بدون پرسش فایروال).\nروشن: ممکن است سیستم شما بخواهد اجازهٔ عبور از فایروال را بدهید؛ روی «اجازه» بزنید. هر کسی در شبکهٔ شما می‌تواند از آن استفاده کند.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "خاموش: ضبط صدای این نشست هنگام توقف حذف می‌شود (هر ساعت 100 تا 350 MB جا می‌گیرد). روشن: نگه داشته می‌شود و گزارش می‌گوید فایل کجاست.",
     "Official guide: {url}": "راهنمای رسمی: {url}",
     "Offline mode is on": "حالت آفلاین روشن است",
     "Often misheard phrase": "عبارتی که اغلب اشتباه شنیده می‌شود",

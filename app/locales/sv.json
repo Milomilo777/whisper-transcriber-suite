@@ -480,6 +480,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Arkiv → Statistik… – totalt antal transkriberade minuter m.m.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Arkiv → Arbeta offline stoppar all nätverksanvändning; allt som behöver internet säger då till (config: work_offline)",
     "Files moved. Restart the app to finish.": "Filerna har flyttats. Starta om appen för att slutföra.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Filer som sparas här kan transkriberas automatiskt. Vill du spara kopian?\n\n{folder}",
     "Files written next to your source": "Filerna sparas i samma mapp som källfilen",
     "Filler tangent": "Utfyllnadsutvikning",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -881,8 +882,8 @@
       "Av som standard. Ett jobb i ”Text till röst” kan då innehålla högst {count} tecken (cirka 90 minuters tal). Aktivera alternativet för att tillåta längre texter. Även långa texter läses upp i delar så att du kan avbryta och återuppta jobbet. Innan jobbet startar kontrollerar appen fortfarande tidsåtgången, filstorleken och det lediga diskutrymmet. Det kan ta många timmar att läsa upp en mycket lång text."
     ],
     "Off by default; opt in from the Advanced dialog": "Av som standard; aktivera det i dialogrutan Avancerat",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "När alternativet är avstängt tas ljudet normalt bort när du sparar eller kasserar texten. Appen kan behålla ljudet för återställning. Slå på alternativet för att behålla WAV-filen.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Av: bara den här datorn kan använda den (ingen brandväggsfråga).\nPå: systemet kan fråga om den ska tillåtas genom brandväggen – klicka på Tillåt. Alla i ditt nätverk kan använda den.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Av: sessionens ljudinspelning raderas när du stoppar (den tar 100–350 MB per timme). På: den behålls, och loggen visar var filen finns.",
     "Official guide: {url}": "Officiell guide: {url}",
     "Offline mode is on": "Offlineläget är på",
     "Often misheard phrase": "Uttryck som ofta uppfattas fel",

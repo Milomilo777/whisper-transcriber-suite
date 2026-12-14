@@ -13,8 +13,10 @@ here.
 """
 from __future__ import annotations
 
+import errno
 import functools
 import hashlib
+import logging
 import os
 import sys
 import unicodedata
@@ -218,6 +220,35 @@ def windows_io_path(path: str) -> str:
     if absolute.startswith("\\\\"):
         return "\\\\?\\UNC\\" + absolute[2:]
     return "\\\\?\\" + absolute
+
+
+def publish_new_file(part: Path, final: Path) -> None:
+    """Publish a complete file without exposing a partial or replacing another file."""
+    if os.name == "nt":
+        os.rename(part, final)  # Refuses existing targets on Windows.
+        return
+    # Prefer a single exclusive rename even on drives without hard links.
+    import ctypes
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    src, dst = os.fsencode(part), os.fsencode(final)
+    if sys.platform == "darwin" and hasattr(libc, "renamex_np"):
+        result = libc.renamex_np(src, dst, 4)  # RENAME_EXCL
+    elif sys.platform.startswith("linux") and hasattr(libc, "renameat2"):
+        result = libc.renameat2(-100, src, -100, dst, 1)  # AT_FDCWD, RENAME_NOREPLACE
+    else:
+        result = None
+    if result == 0:
+        return
+    if result is not None:
+        error = ctypes.get_errno()
+        if error not in (errno.ENOSYS, errno.EINVAL, errno.ENOTSUP):
+            raise OSError(error, os.strerror(error), final)
+    os.link(part, final)
+    try:
+        part.unlink()
+    except OSError:
+        logging.getLogger(__name__).warning("Could not remove temporary link: %s", part)
 
 
 def bin_dir() -> str:

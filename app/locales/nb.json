@@ -480,6 +480,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Fil → Statistikk… – totalt antall minutter transkribert osv.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Fil → Arbeid frakoblet stopper all nettverksbruk; alt som trenger internett, sier da fra (konfig: work_offline)",
     "Files moved. Restart the app to finish.": "Filene er flyttet. Start appen på nytt for å fullføre.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Filer du lagrer her, kan bli transkribert automatisk. Vil du lagre kopien?\n\n{folder}",
     "Files written next to your source": "Filene lagres i samme mappe som kildefilen",
     "Filler tangent": "Utenomsnakk",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -881,8 +882,8 @@
       "Av som standard. Én jobb i «Tekst til tale» kan inneholde opptil {count} tegn (omtrent 90 minutters tale). Slå på dette alternativet for å tillate lengre tekster. Lange tekster leses fortsatt opp i deler, slik at du kan avbryte og gjenoppta jobben. Appen sjekker fortsatt tidsbruk, filstørrelse og ledig diskplass før jobben starter. En svært lang tekst kan ta mange timer."
     ],
     "Off by default; opt in from the Advanced dialog": "Av som standard; slå på i dialogen Avansert",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Når valget er av, slettes lyden vanligvis etter at du lagrer eller forkaster teksten. Appen kan beholde lyden for gjenoppretting. Slå på valget for å beholde WAV-filen.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Av: bare denne datamaskinen kan bruke den (ingen brannmurforespørsel).\nPå: systemet ditt kan spørre om å tillate den gjennom brannmuren – klikk Tillat. Alle på nettverket ditt kan bruke den.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Av: lydopptaket av økten slettes når du stopper (det tar 100–350 MB per time). På: det beholdes, og loggen sier hvor filen er.",
     "Official guide: {url}": "Offisiell veiledning: {url}",
     "Offline mode is on": "Frakoblet modus er på",
     "Often misheard phrase": "Uttrykk som ofte blir feiltolket",

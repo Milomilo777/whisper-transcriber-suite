@@ -490,6 +490,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Datoteka → Statistika … – skupno prepisane minute ipd.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Datoteka → Delo brez povezave ustavi vso uporabo omrežja; vse, kar potrebuje internet, to nato sporoči (konfiguracija: work_offline)",
     "Files moved. Restart the app to finish.": "Datoteke so premaknjene. Za dokončanje znova zaženite aplikacijo.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Datoteke, shranjene tukaj, se lahko samodejno prepišejo v besedilo. Želite shraniti kopijo?\n\n{folder}",
     "Files written next to your source": "Datoteke, zapisane poleg vira",
     "Filler tangent": "Nebistvena vsebina",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -905,8 +906,8 @@
       "Privzeto izklopljeno: eno opravilo Besedilo v glas sprejme do {count} znakov (približno 90 minut govora). Ko je vklopljeno, so sprejeta daljša besedila. Dolgo opravilo se še vedno izgovarja po delih, zato ga je mogoče preklicati in nadaljevati, čas, velikost datoteke in prosti prostor na disku pa se pred začetkom še vedno preverijo. Zelo dolgo besedilo lahko traja veliko ur."
     ],
     "Off by default; opt in from the Advanced dialog": "Privzeto izklopljeno; vklopite v pogovornem oknu Napredno",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Ko je možnost izklopljena, se zvok običajno izbriše, ko besedilo shranite ali zavržete. Aplikacija ga lahko obdrži za obnovitev. Če želite obdržati datoteko WAV, vklopite to možnost.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Izklopljeno: uporablja ga lahko samo ta računalnik (brez poziva požarnega zidu).\nVklopljeno: sistem lahko vpraša za dovoljenje v požarnem zidu – kliknite Dovoli. Uporablja ga lahko vsak v vašem omrežju.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Izklopljeno: zvočni posnetek seje se izbriše, ko ustavite (zavzame 100–350 MB na uro). Vklopljeno: ohrani se, dnevnik pa pove, kje je datoteka.",
     "Official guide: {url}": "Uradni vodnik: {url}",
     "Offline mode is on": "Način brez povezave je vklopljen",
     "Often misheard phrase": "Pogosto napačno prepoznana besedna zveza",

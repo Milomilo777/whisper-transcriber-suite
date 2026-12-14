@@ -480,6 +480,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Файл → Статистика… – общо транскрибирани минути и др.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Файл → Работа офлайн спира всяка мрежова употреба; всичко, което изисква интернет, тогава го съобщава (config: work_offline)",
     "Files moved. Restart the app to finish.": "Файловете са преместени. Рестартирайте приложението, за да завършите.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Запазените тук файлове може да се транскрибират автоматично. Да се запази ли копието?\n\n{folder}",
     "Files written next to your source": "Файлове, записани до изходния ви файл",
     "Filler tangent": "Странично отклонение",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -881,8 +882,8 @@
       "Тази опция е изключена по подразбиране. В режим „Озвучаване на текст“ една задача може да съдържа до {count} знака (около 90 минути реч). Ако включите опцията, можете да използвате и по-дълги текстове. Текстът продължава да се озвучава на части, така че можете да отмените задачата и да я продължите по-късно. Преди началото приложението все така проверява необходимото време, размера на файла и свободното място на диска. Озвучаването на много дълъг текст може да отнеме часове."
     ],
     "Off by default; opt in from the Advanced dialog": "Изключено по подразбиране. Можете да го включите от „Разширени настройки“.",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "При изключена опция звукът обикновено се изтрива, след като запазите или отхвърлите текста. Приложението може да го запази за възстановяване. Включете опцията, за да запазите WAV файла.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Изкл.: само този компютър може да го използва (без заявка от защитната стена).\nВкл.: системата ви може да поиска разрешение през защитната стена – натиснете „Разреши“. Всеки във вашата мрежа ще може да го използва.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Изключено: аудиозаписът на сесията се изтрива, когато спрете (заема 100-350 MB на час). Включено: запазва се и дневникът показва къде е файлът.",
     "Official guide: {url}": "Официално ръководство: {url}",
     "Offline mode is on": "Офлайн режимът е включен",
     "Often misheard phrase": "Често погрешно разпознавана фраза",

@@ -480,6 +480,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Dosya → İstatistikler… — yazıya dökülen toplam dakika vb.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Dosya → Çevrimdışı çalış tüm ağ kullanımını durdurur; internet gerektiren her şey bunu belirtir (config: work_offline)",
     "Files moved. Restart the app to finish.": "Dosyalar taşındı. İşlemi tamamlamak için uygulamayı yeniden başlatın.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Buraya kaydedilen dosyalar otomatik olarak yazıya dökülebilir. Kopya kaydedilsin mi?\n\n{folder}",
     "Files written next to your source": "Dosyalar kaynağınızın yanına yazılır",
     "Filler tangent": "Dolgu / konu dışı",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -881,8 +882,8 @@
       "Varsayılan olarak kapalıdır. Her “Metinden sese” görevinde en fazla {count} karakter kullanılabilir (yaklaşık 90 dakikalık konuşma). Bu seçenek açıkken daha uzun metinler de kabul edilir. Uzun metinler yine parça parça seslendirilir. Böylece görevi iptal edip daha sonra sürdürebilirsiniz. Başlamadan önce süre, dosya boyutu ve boş disk alanı yine denetlenir. Çok uzun bir metni seslendirmek saatler sürebilir."
     ],
     "Off by default; opt in from the Advanced dialog": "Varsayılan olarak kapalı; Gelişmiş penceresinden açın",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Bu seçenek kapalıyken metni kaydettiğinizde veya sildiğinizde ses genellikle silinir. Uygulama kurtarma amacıyla sesi saklayabilir. WAV dosyasını saklamak için bu seçeneği açın.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Kapalı: yalnızca bu bilgisayar kullanabilir (güvenlik duvarı istemi yok).\nAçık: sisteminiz güvenlik duvarından geçmesine izin vermenizi isteyebilir — İzin ver'e tıklayın. Ağınızdaki herkes kullanabilir.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Kapalı: durdurduğunuzda oturumun ses kaydı silinir (saatte 100-350 MB yer kaplar). Açık: saklanır ve günlük dosyanın nerede olduğunu belirtir.",
     "Official guide: {url}": "Resmi kılavuz: {url}",
     "Offline mode is on": "Çevrimdışı mod açık",
     "Often misheard phrase": "Sıkça yanlış algılanan ifade",

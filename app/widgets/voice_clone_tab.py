@@ -834,12 +834,12 @@ def _record_sample(app: Any) -> None:
                 or len(app.vc_samples) >= MAX_REFERENCE_SAMPLES):
             return
 
-    out_path = os.path.join(
-        session_work_dir(), f"sample_{len(app.vc_samples) + 1}.wav"
-    )
-    recorder = Recorder(output_path=out_path, mode="mic", max_mic_seconds=_SAMPLE_SECONDS)
-    recorder.recover_reference = True
     try:
+        out_path = os.path.join(
+            session_work_dir(), f"sample_{len(app.vc_samples) + 1}.wav"
+        )
+        recorder = Recorder(output_path=out_path, mode="mic", max_mic_seconds=_SAMPLE_SECONDS)
+        recorder.recover_reference = True
         recorder.start()
     except Exception as e:  # noqa: BLE001
         show_error(app, _("Could not start recording"), str(e))
@@ -889,6 +889,7 @@ def _poll_recording_stop(app: Any, recorder: Any) -> None:
         if recorder.is_running():
             _poll_recording_stop(app, recorder)
             return
+        recorder.release_interrupted_reference()
         app.vc_recorder = None
         app.vc_recording_stopping = False
         _sync_lock(app)
@@ -2284,9 +2285,14 @@ def stop_voice_clone_worker(app: Any) -> None:
         if not getattr(app, "vc_recording_stopping", False):
             app.vc_recording_stopping = True
             try:
-                recorder.stop()
+                if getattr(recorder, "recover_reference", False):
+                    recorder.stop(interrupted=True)
+                else:
+                    recorder.stop()
             except Exception:  # noqa: BLE001
                 logger.exception("Voice-clone recorder teardown failed")
         if not recorder.is_running():
+            if getattr(recorder, "recover_reference", False):
+                recorder.release_interrupted_reference()
             app.vc_recorder = None
             app.vc_recording_stopping = False

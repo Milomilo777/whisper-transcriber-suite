@@ -480,6 +480,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Fájl → Statisztika… – összes átírt perc stb.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Fájl → Offline munka leállít minden hálózathasználatot; ami internetet igényel, az ezt jelzi (konfiguráció: work_offline)",
     "Files moved. Restart the app to finish.": "A fájlok áthelyezése megtörtént. A befejezéshez indítsa újra az alkalmazást.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Az ide mentett fájlokról automatikusan átirat készülhet. Menti a másolatot?\n\n{folder}",
     "Files written next to your source": "A fájlok a forrás mellé kerülnek",
     "Filler tangent": "Töltelék/kitérő",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -881,8 +882,8 @@
       "Alapértelmezés szerint ki van kapcsolva. A „Szövegből hang” funkcióval feladatonként legfeljebb {count} karakter dolgozható fel (kb. 90 percnyi beszéd). Ha bekapcsolja ezt a beállítást, hosszabb szövegeket is megadhat. A program a hosszú szövegeket továbbra is részletekben olvassa fel, így a feladat megszakítható és folytatható. Indítás előtt a program továbbra is ellenőrzi a szükséges időt, a fájlméretet és a szabad lemezterületet. Egy nagyon hosszú szöveg felolvasása több órát is igénybe vehet."
     ],
     "Off by default; opt in from the Advanced dialog": "Alapértelmezés szerint ki van kapcsolva; a Speciális párbeszédpanelen kapcsolható be",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Kikapcsolva a hang általában törlődik a szöveg mentése vagy elvetése után. Az alkalmazás a helyreállításhoz megőrizheti a hangot. Kapcsolja be, ha meg szeretné tartani a WAV-fájlt.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Ki: csak ez a számítógép használhatja (nincs tűzfalkérdés).\nBe: a rendszer megkérdezheti, engedélyezi-e a tűzfalon át – kattintson az Engedélyezés gombra. A hálózatán bárki használhatja.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Ki: a munkamenet hangfelvétele leállításkor törlődik (óránként 100–350 MB). Be: megmarad, és a napló megadja, hol van a fájl.",
     "Official guide: {url}": "Hivatalos útmutató: {url}",
     "Offline mode is on": "Az offline mód be van kapcsolva",
     "Often misheard phrase": "Gyakran félrehallott kifejezés",

@@ -475,6 +475,7 @@
     "File → Statistics… — total minutes transcribed, etc.": "Tệp → Thống kê… — tổng số phút đã chép lời, v.v.",
     "File → Work offline stops all network use; anything that needs the internet then says so (config: work_offline)": "Tệp → Làm việc ngoại tuyến dừng mọi hoạt động mạng; tính năng nào cần Internet sẽ báo như vậy (cấu hình: work_offline)",
     "Files moved. Restart the app to finish.": "Đã di chuyển tệp. Khởi động lại ứng dụng để hoàn tất.",
+    "Files saved here may be transcribed automatically. Save the copy?\n\n{folder}": "Các tệp lưu ở đây có thể được tự động chép lời. Bạn có muốn lưu bản sao không?\n\n{folder}",
     "Files written next to your source": "Các tệp được lưu cùng thư mục với tệp nguồn",
     "Filler tangent": "Nội dung lạc đề",
     "Fillers removed: updated {n} segment(s). Use Save changes ({shortcut}) to write.": [
@@ -869,8 +870,8 @@
       "Tắt theo mặc định: một tác vụ Văn bản thành giọng nói nhận tối đa {count} ký tự (khoảng 90 phút lời nói). Khi bật, văn bản dài hơn được chấp nhận. Tác vụ dài vẫn được đọc từng phần, nên có thể hủy và tiếp tục, và thời gian, kích thước tệp cùng dung lượng đĩa trống vẫn được kiểm tra trước khi bắt đầu. Văn bản rất dài có thể mất nhiều giờ."
     ],
     "Off by default; opt in from the Advanced dialog": "Tắt theo mặc định; bật trong hộp thoại Nâng cao",
+    "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV.": "Khi tắt tùy chọn này, âm thanh thường bị xóa sau khi bạn lưu hoặc bỏ văn bản. Ứng dụng có thể giữ lại âm thanh để khôi phục. Bật tùy chọn này để giữ tệp WAV.",
     "Off: only this computer can use it (no firewall prompt).\nOn: your system may ask to allow it through the firewall — click Allow. Anyone on your network will be able to use it.": "Tắt: chỉ máy tính này dùng được (không có hộp thoại tường lửa).\nBật: hệ thống có thể hỏi cho phép qua tường lửa — hãy bấm Cho phép. Bất kỳ ai trong mạng của bạn đều dùng được.",
-    "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is.": "Tắt: bản ghi âm của phiên bị xóa khi bạn dừng (chiếm 100-350 MB mỗi giờ). Bật: bản ghi được giữ lại, và nhật ký cho biết vị trí tệp.",
     "Official guide: {url}": "Hướng dẫn chính thức: {url}",
     "Offline mode is on": "Chế độ ngoại tuyến đang bật",
     "Often misheard phrase": "Cụm từ thường bị nghe nhầm",

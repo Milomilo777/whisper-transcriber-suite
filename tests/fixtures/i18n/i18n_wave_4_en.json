@@ -4952,7 +4952,7 @@
   ],
   [
    "help",
-   "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is."
+   "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV."
   ],
   [
    "section",
