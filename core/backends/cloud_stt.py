@@ -445,10 +445,11 @@ def _cloud_input(
 
     import shutil
     import tempfile
+    from ..storage import temp_dir
 
     # Coarse timestamps and matching lengths cannot distinguish two recordings.
     # Copy through a single open handle before sending any of this input.
-    with tempfile.TemporaryDirectory(prefix="cloud-audio-", ignore_cleanup_errors=True) as folder:
+    with tempfile.TemporaryDirectory(prefix="cloud-audio-", dir=temp_dir(), ignore_cleanup_errors=True) as folder:
         if shutil.disk_usage(folder).free < identity[2]:
             raise OSError("Not enough free space for a temporary copy of the recording.")
         snapshot = os.path.join(folder, "audio" + os.path.splitext(path)[1])

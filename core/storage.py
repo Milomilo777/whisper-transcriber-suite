@@ -91,6 +91,27 @@ def cache_root(default: Path) -> Path:
     return selected_root() or default
 
 
+def ensure_directory(folder: Path, *, storage_folder: object = None) -> None:
+    """Create children of a selected folder, never the reserved folder or its mount.
+
+    Paths used for status checks must still resolve while the drive is away.
+    Apply this at the write sites, also honoring a job's saved location.
+    """
+    root = (Path(storage_folder) if isinstance(storage_folder, str) and storage_folder
+            else selected_root())
+    if root is None or not folder.is_relative_to(root):
+        folder.mkdir(parents=True, exist_ok=True)
+        return
+    _plain(root)
+    current = root
+    for part in folder.relative_to(root).parts:
+        if part == "..":
+            raise OSError(errno.EINVAL, os.strerror(errno.EINVAL), str(folder))
+        current /= part
+        current.mkdir(exist_ok=True)
+        _plain(current)
+
+
 def temp_dir() -> str | None:
     root = selected_root()
     if root is None:
@@ -115,6 +136,10 @@ def reserve(root: Path) -> None:
 
 class StorageBusy(OSError):
     """Another window, active job or change of settings prevented a move."""
+
+
+class MoveCancelled(OSError):
+    """The user cancelled before publication."""
 
 
 @dataclass(frozen=True)
@@ -184,11 +209,11 @@ def _sources(cache: Path, hub: Path, opted_in: bool) -> dict[Path, Path]:
     return trees
 
 
-def _copy_file(source: Path, target: Path) -> bytes:
-    target.parent.mkdir(parents=True, exist_ok=True)
+def _copy_file(source: Path, target: Path, check: Callable[[], None]) -> bytes:
     digest = hashlib.sha256()
     with source.open("rb") as src, target.open("xb") as dst:
         while chunk := src.read(1024 * 1024):
+            check()
             digest.update(chunk)
             dst.write(chunk)
         dst.flush()
@@ -197,10 +222,12 @@ def _copy_file(source: Path, target: Path) -> bytes:
     return digest.digest()
 
 
-def _digest(path: Path) -> bytes:
+def _digest(path: Path, check: Callable[[], None] | None = None) -> bytes:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
         while chunk := stream.read(1024 * 1024):
+            if check is not None:
+                check()
             digest.update(chunk)
     return digest.digest()
 
@@ -233,7 +260,63 @@ def _updates(settings: dict[str, Any], trees: dict[Path, Path], root: Path) -> d
     return changes
 
 
-def move_files(settings: dict[str, Any], root: Path, ready: Callable[[], bool]) -> MoveResult:
+@contextmanager
+def _storage_lock(profile: Path) -> Iterator[None]:
+    """Keep the old store inactive until retirement of originals has finished."""
+    from .verified_download import DownloadError, exclusive_lock
+
+    try:
+        with exclusive_lock(profile.with_suffix(".storage.lock"), "busy", strict=True):
+            yield
+    except DownloadError as error:
+        raise StorageBusy() from error
+
+
+def use_default(settings: dict[str, Any]) -> dict[str, Any]:
+    """Disconnect an unavailable store without probing it or moving any files."""
+    from . import config, hub as hubs
+
+    saved = settings.get("storage_folder")
+    if not isinstance(saved, str) or not Path(saved).is_absolute():
+        raise StorageBusy()
+    root = Path(saved)
+    changes: dict[str, Any] = {"storage_folder": ""}
+
+    def inside(value: object) -> bool:
+        return isinstance(value, str) and Path(value).is_relative_to(root)
+
+    def switch(current: dict[str, Any]) -> None:
+        if current.get("storage_folder") != saved:
+            raise StorageBusy()
+        # An unmounted drive can cause both model paths to be replaced
+        # in memory. Decide what belongs to this store from disk alone.
+        for key in ("ai_model_path", "language_model_previous"):
+            if (current.get(key) or "") != (settings.get(key) or ""):
+                raise StorageBusy()
+        if not current.get("hub_folder") or inside(current["hub_folder"]):
+            changes["hub_folder"] = str(hubs.default_hub_folder())
+        for key in ("model_path", "ai_model_path"):
+            if inside(current.get(key) or settings.get(key)):
+                changes[key] = ""
+        previous = current.get("language_model_previous")
+        if isinstance(previous, dict) and inside(previous.get("model_path")):
+            changes["language_model_previous"] = {**previous, "model_path": ""}
+        current.update(changes)
+
+    profile = config.config_path()
+    with _storage_lock(Path(profile)):
+        published = config.update_config(switch)
+        _last_roots[profile] = None
+    # Retain any unrelated overrides another window saved, and retire
+    # stale paths in this window even when no disk edit was necessary.
+    for key in ("hub_folder", "model_path"):
+        if key not in changes and inside(settings.get(key)):
+            changes[key] = published.get(key) or ""
+    return changes
+
+
+def move_files(settings: dict[str, Any], root: Path, ready: Callable[[], bool],
+               *, cancelled: Callable[[], bool] | None = None) -> MoveResult:
     """Copy privately, re-read and verify, publish atomically, then retire originals.
 
     An interruption before publication leaves a separate, inactive directory.
@@ -241,20 +324,26 @@ def move_files(settings: dict[str, Any], root: Path, ready: Callable[[], bool]) 
     leave duplicates. No later launch infers deletion authority from a path.
     """
     from . import config, hub as hubs, optional_deps
-    from .verified_download import DownloadError, exclusive_lock
 
+    def check() -> None:
+        if cancelled is not None and cancelled():
+            raise MoveCancelled()
+
+    check()
     profile = Path(config.config_path())
     profile.parent.mkdir(parents=True, exist_ok=True)
-    with ExitStack() as locks:
-        try:
-            locks.enter_context(exclusive_lock(profile.with_suffix(".storage.lock"), "busy", strict=True))
-        except DownloadError as error:
-            raise StorageBusy() from error
+    with _storage_lock(profile), ExitStack() as locks:
         status, disk = config._read_config_file(str(profile), retry_seconds=0.1)
         before = disk or {}
         if status not in ("ok", "missing") or any(
-            (before.get(k) or "") != (settings.get(k) or "") for k in ("storage_folder", "hub_folder")
-            if k == "storage_folder" or before.get(k)
+            (before.get(k) or "") != (settings.get(k) or "") for k in _LOCATION_KEYS
+            if k != "model_path" and (k != "hub_folder" or before.get(k))
+        ):
+            raise StorageBusy()
+        # An empty saved override is normally a derived path in a running
+        # window. Compare the persistable forms before using this snapshot.
+        if config._persistable_model_path(settings) != config._persistable_model_path(
+            {**settings, "model_path": before.get("model_path")}
         ):
             raise StorageBusy()
         previous = Path(before["storage_folder"]) if before.get("storage_folder") else None
@@ -274,32 +363,53 @@ def move_files(settings: dict[str, Any], root: Path, ready: Callable[[], bool]) 
             _plain(extras)
             if not locks.enter_context(optional_deps._extras_file_lock(str(extras), None, 0.1, None, strict=True)):
                 raise StorageBusy()
+            if optional_deps._entry_exists(optional_deps._rollback_record_path(str(extras))):
+                raise StorageBusy()
         trees = _sources(cache, hub, previous is not None)
+        # A custom hub can be located inside another managed tree. Its
+        # files would have two destinations but only one inventory entry.
+        for source in trees:
+            if any(parent in trees for parent in source.parents):
+                raise OSError(errno.EINVAL, "Model and component folders overlap", str(source))
 
         def inventory() -> dict[Path, tuple[Path, tuple[int, ...]]]:
-            return {p: (root / rel / p.relative_to(src), _stamp(p))
-                    for src, rel in trees.items() for p in _files(src)}
+            result = {}
+            for src, rel in trees.items():
+                for p in _files(src):
+                    check()
+                    result[p] = (root / rel / p.relative_to(src), _stamp(p))
+            return result
 
         files = inventory()
         if sum(info[2] for _, info in files.values()) > shutil.disk_usage(root.parent).free:
             raise OSError(errno.ENOSPC, os.strerror(errno.ENOSPC), str(root.parent))
+        check()
         reserve(root)
         (root / "models").mkdir()
+        destination = {p: _plain(p) for p in (root, root / "models")}
         verified: dict[Path, tuple[int, ...]] = {}
+        hashes: dict[Path, bytes] = {}
         dirs = {root.parent, root, root / "models"}
         for source, (target, stamp) in files.items():
+            check()
             if _stamp(source) != stamp:
                 raise StorageBusy()
-            digest = _copy_file(source, target)
+            # Create only descendants. A recursive mkdir after a disconnect
+            # could recreate the mount point on the system volume.
+            parent = root
+            for part in target.parent.relative_to(root).parts:
+                parent /= part
+                if parent not in dirs:
+                    parent.mkdir()
+                    dirs.add(parent)
+            digest = _copy_file(source, target, check)
             dest_stamp = _stamp(target)
-            if _digest(target) != digest or _stamp(target) != dest_stamp:
+            if _digest(target, check) != digest or _stamp(target) != dest_stamp:
                 raise OSError(errno.EIO, "File verification failed", str(target))
             verified[target] = dest_stamp
-            parent = target.parent
-            while parent not in dirs:
-                dirs.add(parent)
-                parent = parent.parent
+            hashes[target] = digest
         for folder in sorted(dirs, key=lambda p: -len(p.parts)):
+            check()
             _sync_dir(folder)
         if (not ready() or _sources(cache, hub, previous is not None) != trees or inventory() != files
                 or any(_stamp(p) != stamp for p, stamp in verified.items())):
@@ -311,19 +421,22 @@ def move_files(settings: dict[str, Any], root: Path, ready: Callable[[], bool]) 
             changes.setdefault("model_path", "")
 
         def switch(current: dict[str, Any]) -> None:
+            check()
             if any(current.get(k) != before.get(k) for k in _LOCATION_KEYS):
+                raise StorageBusy()
+            if any(not os.path.samestat(_plain(p), info) for p, info in destination.items()):
                 raise StorageBusy()
             current.update(changes)
             if "model_path" in changes:
                 current["model_path"] = config._persistable_model_path({**settings, **changes})
 
-        config.update_config(switch)
+        published = config.update_config(switch)
         _last_roots[str(profile)] = root
         try:
             _sync_dir(profile.parent)
             status, saved = config._read_config_file(str(profile), retry_seconds=0.1)
-            if (status != "ok" or saved is None or saved.get("storage_folder") != str(root)
-                    or saved.get("hub_folder") != changes["hub_folder"] or _another_reader(profile.parent)):
+            if (status != "ok" or saved is None or _another_reader(profile.parent)
+                    or any(saved.get(k) != published.get(k) for k in _LOCATION_KEYS)):
                 return MoveResult(changes, True)
         except OSError:
             return MoveResult(changes, True)
@@ -344,7 +457,15 @@ def move_files(settings: dict[str, Any], root: Path, ready: Callable[[], bool]) 
                         or source.resolve() != source or target.resolve() != target):
                     kept = True
                     continue
+                # A replacement on exFAT can have the same length, times
+                # and file ID. Check both byte streams before retiring data.
+                if (_digest(source) != hashes[target] or _digest(target) != hashes[target]
+                        or _stamp(source) != stamp or _stamp(target) != verified[target]):
+                    kept = True
+                    continue
                 source.unlink()
-            except OSError:
+            except (OSError, RuntimeError):
+                # Path.resolve can report a newly introduced loop as
+                # RuntimeError. The new location has already been saved.
                 kept = True
         return MoveResult(changes, kept)

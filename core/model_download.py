@@ -769,7 +769,8 @@ class ModelDownloader:
             if model_complete(folder, entry):
                 return True
             offline.require_online(f"downloading the model {repo}")
-            folder.mkdir(parents=True, exist_ok=True)
+            from .storage import ensure_directory
+            ensure_directory(folder)
             busy = ("This file is already being downloaded (another window of the app?); "
                     "wait for that download to finish.")
             with verified.exclusive_lock(folder / _DOWNLOAD_LOCK_NAME, busy, strict=True):

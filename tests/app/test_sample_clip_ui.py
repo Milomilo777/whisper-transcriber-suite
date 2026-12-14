@@ -55,6 +55,8 @@ def _button_texts(widget):
 # ------------------------------------------------------------ quick start window
 
 def test_sample_label_describes_the_action_and_finish_stays_primary(monkeypatch):
+    from app.widgets import tabs
+    monkeypatch.setattr(tabs, "fit_or_scroll", MagicMock())
     widgets = MagicMock()
     monkeypatch.setattr(qs, "ttk", widgets)
     dialog = MagicMock()
@@ -94,7 +96,8 @@ def test_translated_quick_start_actions_fit(tk_root, tmp_path, language):
         i18n.set_language(previous)
 
 
-def test_finish_and_try_saves_the_choice_first_then_runs_the_clip(tk_root, tmp_path):
+def test_finish_and_try_saves_the_choice_first_then_runs_the_clip(tk_root, tmp_path, monkeypatch):
+    monkeypatch.setattr(qs, "probe_storage", lambda owner, path, done, **kw: done(20 * 1024**3))
     order: list = []
     results: list = []
 
@@ -125,7 +128,8 @@ def test_finish_without_a_folder_does_not_run_the_clip(tk_root, monkeypatch):
     dialog.skip()
 
 
-def test_skip_and_plain_finish_never_run_the_clip(tk_root, tmp_path):
+def test_skip_and_plain_finish_never_run_the_clip(tk_root, tmp_path, monkeypatch):
+    monkeypatch.setattr(qs, "probe_storage", lambda owner, path, done, **kw: done(20 * 1024**3))
     sample = MagicMock()
     dialog, _ = _open(tk_root, tmp_path, on_try_sample=sample)
     dialog.finish()

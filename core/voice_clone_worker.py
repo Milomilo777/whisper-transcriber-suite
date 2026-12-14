@@ -74,6 +74,7 @@ from typing import Any
 
 from ._proc import parent_alive, parent_identity, wait_parent_gone
 from .logging_setup import setup_logging
+from .storage import profile_reader
 
 logger = logging.getLogger(__name__)
 
@@ -190,6 +191,7 @@ def _priority_name(value: Any) -> str:
     return str(name) if name else str(value)
 
 
+@profile_reader()
 def main() -> int:
     # Work offline backstop: OmniVoice fetches its weights from Hugging Face.
     from . import offline

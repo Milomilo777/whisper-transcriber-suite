@@ -66,7 +66,7 @@ from . import APP_USER_AGENT, offline
 from .keep_awake import keep_awake
 from ._gc_import_guard import gc_disabled_import
 from .config import user_cache_dir
-from .storage import cache_root
+from .storage import cache_root, ensure_directory
 from .text_metrics import count_words
 
 logger = logging.getLogger(__name__)
@@ -183,7 +183,7 @@ def download_default_model(
     concurrent install. Other destinations can hold custom models.
     """
     dest = dest if dest is not None else default_model_path()
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    ensure_directory(dest.parent)
 
     def already_installed(path: Path) -> bool:
         if url == DEFAULT_MODEL_URL and path == default_model_path():

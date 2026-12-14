@@ -913,7 +913,8 @@ def download_verified(
         check_cancel()
         return dest
     offline.require_online(what)
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    from .storage import ensure_directory
+    ensure_directory(dest.parent)
     busy = ("This file is already being downloaded (another window of the app?); "
             "wait for that download to finish.")
     with exclusive_lock(dest.with_name(dest.name + ".lock"), busy, strict=True), contextlib.ExitStack() as stack:

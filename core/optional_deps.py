@@ -26,6 +26,7 @@ import sys
 import tempfile
 import threading
 import time
+from pathlib import Path
 from typing import Callable, Generator, Literal
 
 from . import _proc, offline, storage
@@ -923,7 +924,7 @@ def _install_impl(
         if _stop_requested.is_set():
             return False  # the app is exiting: do not start another pip
         final_target = extras_dir()
-        os.makedirs(final_target, exist_ok=True)
+        storage.ensure_directory(Path(final_target))
         got = held.enter_context(
             _extras_file_lock(final_target, cancel_event, timeout, log_cb, strict=True)
         )

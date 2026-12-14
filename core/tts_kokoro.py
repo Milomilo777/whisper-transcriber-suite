@@ -177,7 +177,8 @@ def download(
     if is_downloaded():
         return target
     offline.require_online("downloading the Kokoro voice model")
-    target.parent.mkdir(parents=True, exist_ok=True)
+    from .storage import ensure_directory
+    ensure_directory(target.parent)
     # Both the partial archive and extraction directory are shared by
     # every window. Check again once the previous installer has left.
     with optional_deps._extras_file_lock(
@@ -204,7 +205,7 @@ def _install_model(
     _fetch_archive(requests, archive, progress_cb, cancel_event)
     try:
         shutil.rmtree(staging, ignore_errors=True)
-        staging.mkdir(parents=True)
+        staging.mkdir()
         damaged: BaseException | None = None
         try:
             with tarfile.open(archive, "r:bz2") as tar:

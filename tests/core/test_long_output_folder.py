@@ -77,7 +77,7 @@ def test_long_model_probe_and_staging_cleanup(tmp_path, monkeypatch):
     if count < 1:
         pytest.skip("Temporary root is already deeper than this test case")
     folder = tmp_path / ("d" * count)
-    dialog = SimpleNamespace(_warn_unwritable=pytest.fail)
+    dialog = SimpleNamespace(_config={}, _warn_unwritable=pytest.fail)
     assert HubSetupDialog._probe_writable(dialog, str(folder))
     target = folder / "b.txt"
     assert convert._publish_new_output(str(target), b"first") == str(target)

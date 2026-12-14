@@ -1265,9 +1265,11 @@ def _ensure_model(
 ) -> str:
     hf_repo = _resolve_hf_repo(str(model.get("name") or ""), _hf_repo_for(config, model))
 
-    cache_dir=model_path.parent
+    from .storage import ensure_directory
+
+    cache_dir = model_path.parent
     try:
-        cache_dir.mkdir(parents=True, exist_ok=True)
+        ensure_directory(cache_dir, storage_folder=config.get("storage_folder"))
     except OSError as e:
         if _is_permission_error(e):
             raise ModelDestinationNotWritable(cache_dir) from e

@@ -188,7 +188,8 @@ def transformer_source(model_id: str) -> str:
     # local_dir keeps regular files together on the chosen disk. Never relocate
     # the shared cache or change where unrelated libraries find their models.
     folder = _managed_folder(repo, root)
-    folder.parent.mkdir(exist_ok=True)
+    from .storage import ensure_directory
+    ensure_directory(folder.parent, storage_folder=str(root))
     lock_path = folder.with_name(folder.name + ".lock")
     with exclusive_lock(lock_path, "Another model download is running.", strict=True):
         snapshot = transformer_snapshot(repo, root)

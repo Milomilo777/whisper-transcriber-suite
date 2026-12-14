@@ -71,7 +71,7 @@ from typing import Callable
 from ._liveness_tick import liveness_tick
 from ._proc import new_session_kwargs
 from .config import user_cache_dir
-from .storage import cache_root
+from .storage import cache_root, ensure_directory
 from .paths import audio_cache_key, audio_input_guard, bundled_binary, truncated_wave
 
 logger = logging.getLogger(__name__)
@@ -886,12 +886,12 @@ def _denoise_audio_inner(
             if log:
                 log(f"Denoise cache hit ({effective}) -> {target}")
             return str(target)
-        target.parent.mkdir(parents=True, exist_ok=True)
+        ensure_directory(target.parent)
     else:
         # Never default to the source's own folder: it may be read-only,
         # or a media library the user does not want littered.
         base = Path(work_dir) if work_dir else cache_dir()
-        base.mkdir(parents=True, exist_ok=True)
+        ensure_directory(base)
         target = base / (
             f"{Path(audio_path).stem}.{os.getpid()}."
             f"{_cache_key(audio_path, effective)}.denoised.wav"

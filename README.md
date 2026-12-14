@@ -123,7 +123,7 @@ Version 2.1 added the interface in 42 languages, reliable speaker labels and saf
    folder. Each choice shows the model, its download size and a rough time per minute of audio on your
    computer. **Skip** keeps the defaults. For Persian, Best quality picks a model trained for Persian
    (Nemotron ASR Persian).
-   You can also check free space and choose a drive for models, optional components and temporary media, then move them later with **Advanced settings → Move files…**.
+   You can also check free space and choose a drive for models, optional components and new temporary media. Later, **Advanced settings → Move files…** transfers managed downloads. **Use default** switches back without moving or deleting files.
 3. **Drop a file** (or paste a video link) on the Transcribe tab and press **Transcribe**. The first time, the
    speech model downloads once (about 0.5 to 3 GB, depending on the model).
 4. **Open the result:** the transcript files are written next to your file. The **Last result** card opens

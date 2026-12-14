@@ -79,7 +79,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Added
 
-- Choose a drive for models, optional components and temporary media in Quick start. **Move files…** in Advanced settings checks the copies before switching folders.
+- Choose a drive for models, optional components and new temporary media in Quick start. **Move files…** in Advanced settings checks the copies before switching folders. **Use default** switches back even when the drive is disconnected.
 - See why a transcript line is flagged by hovering over it or selecting it with the keyboard. **Next flagged line** (F8) follows the current search results.
 - **Live** lists interrupted recordings by date and recorded length after a crash or power cut. Open the folder to find saved text or make a fresh audio copy for transcription.
 - The app now asks the computer to stay awake during recording, live sessions, transcription and downloads. You can turn this off in **Advanced settings → App behaviour**. A warning flags possible gaps in a recording.

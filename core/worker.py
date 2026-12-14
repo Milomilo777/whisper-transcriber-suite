@@ -101,6 +101,7 @@ try:
     from .config import load_config
     from .keep_awake import keep_awake
     from .logging_setup import setup_logging, worker_log_filename
+    from .storage import profile_reader
     from .task import TranscriptionTask, valid_retry_output_id
     from .media_audio import audio_ordinal
     from .translate_task import normalise_task
@@ -1134,6 +1135,7 @@ def _guard_smaller_model_retry(task: TranscriptionTask, command: dict[str, Any])
     )
 
 
+@profile_reader()
 def main() -> int:
     previous_hook = threading.excepthook
 
@@ -1163,6 +1165,16 @@ def main() -> int:
         threading.excepthook = previous_hook
 
 
+def _worker_config() -> dict[str, Any]:
+    """Refresh an import-time snapshot if a move won the race to the reader slot."""
+    from . import transcriber
+
+    saved = load_config(fetch_online=False)
+    if (saved.get("storage_folder") or "") != (transcriber.config.get("storage_folder") or ""):
+        transcriber.config = saved
+    return saved
+
+
 def _main() -> int:
     # fetch_online=False: the worker only needs log_level here; skip the
     # network round-trip so worker spawn is never blocked on the online
@@ -1173,7 +1185,7 @@ def _main() -> int:
     # open raises PermissionError), silently defeating the 5 MB x 3 cap.
     try:
         setup_logging(
-            load_config(fetch_online=False).get("log_level", "INFO"),
+            _worker_config().get("log_level", "INFO"),
             filename=worker_log_filename(),
         )
     except Exception:  # noqa: BLE001

@@ -213,6 +213,7 @@ def ensure_mlx_model(
     resumes in place. Raises the same errors as ``ensure_model``.
     """
     from .. import model_manager as mm
+    from ..storage import ensure_directory
 
     folder = model_folder(config)
     repo = repo_for(config)
@@ -230,7 +231,9 @@ def ensure_mlx_model(
     offline.require_online(f"downloading the model {repo}")
     approx = approx_bytes_for(config)
     try:
-        folder.mkdir(parents=True, exist_ok=True)
+        ensure_directory(folder, storage_folder=config.get("storage_folder"))
+    except FileNotFoundError as e:
+        raise mm.ModelDestinationNotWritable(folder.parent, reason="missing") from e
     except OSError as e:
         if mm._is_permission_error(e):
             raise mm.ModelDestinationNotWritable(folder.parent) from e

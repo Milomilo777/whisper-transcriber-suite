@@ -1149,7 +1149,7 @@ def _apply_runtime_fallbacks(config: dict[str, Any]) -> dict[str, Any]:
         try:
             fallback = _hub.model_folder_for(effective_hub, model_name)
         except ValueError:
-            fallback = user_cache_dir() / "models" / "whisper-model"
+            fallback = (Path(effective_hub) if managed_hub else user_cache_dir() / "models") / "whisper-model"
             source = "cache_fallback_unnamed"
         if model_path:
             logger.warning(
@@ -2816,6 +2816,15 @@ def save_config(config: dict[str, Any]) -> None:
             if baseline is not None and on_disk is not None:
                 changes = _leaf_changes(baseline, snapshot)
                 changed = {p[0] for p, _ in changes}
+                # Two Quick start windows can both have opened before the first
+                # save. Never pair one window's hub with another's cache, or
+                # replay old model locations after a move. Unrelated edits merge.
+                if (changed.intersection({"storage_folder", "hub_folder", "model_path",
+                                          "ai_model_path", "language_model_previous"})
+                        and ((baseline.get("storage_folder") or "") != (on_disk.get("storage_folder") or "")
+                             or ("quick_start_done" in changed and on_disk.get("quick_start_done") is True
+                                 and not baseline.get("quick_start_done")))):
+                    raise ConfigSaveError(0, "The storage folder changed in another window. Reopen the app.")
                 to_persist = copy.deepcopy(on_disk)
                 for leaf, value in changes:
                     _apply_leaf_change(to_persist, leaf, value)

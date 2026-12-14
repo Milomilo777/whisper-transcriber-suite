@@ -184,7 +184,14 @@ def quick_start_best(language: str | None, ram_gb: float = 0.0) -> LanguageModel
     code = normalize(language)
     if code not in QUICK_START_BEST or (0 < ram_gb < QUICK_START_MIN_RAM_GB):
         return None
-    return LANGUAGE_MODELS.get(code)
+    row = LANGUAGE_MODELS.get(code)
+    if row is not None and row.engine == ENGINE_TRANSFORMERS:
+        from . import optional_deps
+        if not optional_deps.can_install():
+            from .backends.nvidia_asr import _deps_available
+            if not _deps_available() or optional_deps.outdated(ENGINE_TRANSFORMERS):
+                return None
+    return row
 
 
 _ALIASES = {"iw": "he", "jw": "jv"}  # legacy codes in the app's language list

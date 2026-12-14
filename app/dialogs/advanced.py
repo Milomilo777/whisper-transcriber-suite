@@ -15,7 +15,8 @@ import sys
 import threading
 import tkinter as tk
 import unicodedata
-from collections.abc import Collection
+import weakref
+from collections.abc import Callable, Collection
 from pathlib import Path
 from tkinter import font as tkfont
 from tkinter import ttk
@@ -70,6 +71,18 @@ from app.widgets.tooltip import (
 )
 
 logger = logging.getLogger(__name__)
+
+_model_jobs: weakref.WeakSet[threading.Thread] = weakref.WeakSet()
+
+
+def _start_model_job(worker: Callable[[], None], name: str) -> None:
+    """A download can outlive the settings dialog that started it."""
+    from core._threads import safe_thread
+
+    job = safe_thread(worker, name=name)
+    if job is not None:
+        _model_jobs.add(job)
+
 
 if TYPE_CHECKING:
     from app.app import App
@@ -425,6 +438,7 @@ class AdvancedDialog(tk.Toplevel):
             value=str(cfg.get("whisper_model") or DEFAULT_MODEL_SLUG)
         )
         self._hub_folder_display = tk.StringVar(value=self._resolved_hub_folder())
+        self._storage_display = tk.StringVar(value=cfg.get("storage_folder") or _("Default"))
         # Cloud Speech-to-Text (Google Gemini API) — opt-in, uploads audio.
         self._cloud_api_key = tk.StringVar(
             value=str(cfg.get("cloud_stt_api_key") or "")
@@ -1164,7 +1178,7 @@ class AdvancedDialog(tk.Toplevel):
         help_icon(
             engine,
             _("Where downloaded model files are stored (faster-whisper, "
-            "whisper.cpp, NVIDIA Parakeet). Change it to send future "
+            "whisper.cpp, MLX). Change it to send future "
             "downloads to a different drive -- for example one with more "
             "free space. Changing this does NOT move models you've "
             "already downloaded; point it at a folder that already has "
@@ -1259,9 +1273,16 @@ class AdvancedDialog(tk.Toplevel):
         storage_row = ttk.Frame(engine)
         storage_row.grid(row=7, column=0, columnspan=4, sticky="ew", padx=8, pady=4)
         ttk.Label(storage_row, text=_("Models, optional components and temporary media"),
-                  wraplength=px(410)).pack(side="left")
+                  wraplength=px(260)).pack(side="left")
         self._move_button = ttk.Button(storage_row, text=_("Move files…"), command=self._move_storage)
         self._move_button.pack(side="right")
+        self._default_storage_button = ttk.Button(
+            storage_row, text=_("Use default"), command=self._use_default_storage,
+            state="normal" if self.app.app_config.get("storage_folder") else "disabled",
+        )
+        self._default_storage_button.pack(side="right", padx=4)
+        ttk.Entry(storage_row, textvariable=self._storage_display, state="readonly",
+                  width=18).pack(side="left", padx=6, fill="x", expand=True)
         engine.columnconfigure(1, weight=1)
         return engine
 
@@ -2406,19 +2427,54 @@ class AdvancedDialog(tk.Toplevel):
 
     def _storage_ready(self) -> bool:
         """Recheck on the UI thread before publishing, including newly opened windows."""
-        from core import optional_deps
+        from core import language_model_fetch, optional_deps, yt_dlp_update
 
         app = self.app
         history = app.history
+        service = getattr(app, "transcription_service", None)
         return bool(
             not app._jobs_active() and not app._server_is_running()
             and not any(getattr(app, name, None) for name in (
                 "_closing", "_server_busy", "live_session", "vc_busy", "vc_recorder",
-                "_model_question_open",
+                "vc_confirm_open", "_model_question_open", "_live_startup", "_live_model_downloading",
             ))
+            and not any(job.is_alive() for job in _model_jobs)
+            and (service is None or (not service.model_load_pending()
+                 and all(w.get("task") is None for w in service.active_workers())))
+            and not language_model_fetch.busy() and yt_dlp_update.wait_while_updating(0)
+            and not yt_dlp_update.downloads_running()
             and optional_deps.wait_until_idle(0)
             and history is not None and history.claim_instance_lock() and history._instance_lock is not None
         )
+
+    def _use_default_storage(self) -> None:
+        from tkinter import messagebox
+
+        title = _("Models, optional components and temporary media")
+        if not messagebox.askyesno(
+            title, _("Use default storage? Files stay where they are. Restart the app afterwards."),
+            parent=self, default="no",
+        ):
+            return
+        if not self._storage_ready():
+            busy = _("Stop active jobs and close other app windows.")
+            if self.app._server_is_running():
+                busy += "\n\n" + _("Stop web access")
+            messagebox.showwarning(title, busy, parent=self)
+            return
+        service = self.app.transcription_service
+        for worker in service.idle_workers():
+            service.retire_worker(worker)
+        try:
+            changes = storage.use_default(self.app.app_config)
+        except storage.StorageBusy:
+            messagebox.showwarning(_("Settings not saved"), _("Stop active jobs and close other app windows."),
+                                   parent=self)
+            return
+        except OSError as error:
+            messagebox.showerror(_("Settings not saved"), str(error), parent=self)
+            return
+        self._adopt_move(storage.MoveResult(changes, True))
 
     def _move_storage(self) -> None:
         from tkinter import filedialog, messagebox
@@ -2426,8 +2482,10 @@ class AdvancedDialog(tk.Toplevel):
         from app.dialogs.quick_start import probe_storage, space_text, storage_error
 
         title = _("Models, optional components and temporary media")
-        busy = _("Stop active jobs and close other app windows before moving files.")
+        busy = _("Stop active jobs and close other app windows.")
         if not self._storage_ready():
+            if self.app._server_is_running():
+                busy += "\n\n" + _("Stop web access")
             messagebox.showwarning(title, busy, parent=self)
             return
         folder = filedialog.askdirectory(parent=self, title=title, mustexist=True)
@@ -2442,13 +2500,19 @@ class AdvancedDialog(tk.Toplevel):
             if isinstance(free, Exception):
                 storage_error(self, parent, free)
                 return
-            question = _("Move these files to {folder}? Close other windows first.", folder=root)
-            if not messagebox.askyesno(title, title + "\n" + space_text(parent, free) + "\n\n" + question,
+            question = _("Move models and components to {folder}? New temporary files will go there too.",
+                         folder=root)
+            if not messagebox.askyesno(title, space_text(parent, free) + "\n\n" + question,
                                        parent=self, default="no"):
                 return
             if not self._storage_ready():
                 messagebox.showwarning(title, busy, parent=self)
                 return
+            # An idle worker keeps its model paths until it exits. The next
+            # transcription will start a fresh one from the saved settings.
+            service = self.app.transcription_service
+            for worker in service.idle_workers():
+                service.retire_worker(worker)
             self._run_storage_move(root, title, busy)
 
         probe_storage(self, parent, confirm)
@@ -2461,17 +2525,31 @@ class AdvancedDialog(tk.Toplevel):
         progress = tk.Toplevel(self)
         progress.title(title)
         progress.transient(self)
-        progress.protocol("WM_DELETE_WINDOW", lambda: None)
         ttk.Label(progress, text=_("Moving files…")).pack(padx=18, pady=10)
+        ttk.Label(progress, text=str(root), wraplength=px(430)).pack(padx=18, pady=(0, 10))
         bar = ttk.Progressbar(progress, mode="indeterminate", length=px(280))
         bar.pack(padx=18, pady=(0, 14))
         bar.start()
-        take_grab_over(self, progress)
         snapshot = copy.deepcopy(dict(self.app.app_config))
         request = threading.Event()
         reply = threading.Event()
+        cancelled = threading.Event()
         approved = False
         outcome: list[storage.MoveResult | Exception] = []
+
+        def cancel() -> None:
+            if reply.is_set():
+                return
+            cancelled.set()
+            reply.set()
+            cancel_button.configure(text=_("Cancelling…"), state="disabled")
+
+        cancel_button = ttk.Button(progress, text=_("Cancel"), command=cancel)
+        cancel_button.pack(pady=(0, 10))
+        progress.protocol("WM_DELETE_WINDOW", cancel)
+        progress.bind("<Escape>", lambda event: cancel())
+        take_grab_over(self, progress)
+        cancel_button.focus_set()
 
         def ready() -> bool:
             # A closed window cannot authorize removing any originals.
@@ -2480,21 +2558,30 @@ class AdvancedDialog(tk.Toplevel):
 
         def work() -> None:
             try:
-                outcome.append(storage.move_files(snapshot, root, ready))
+                outcome.append(storage.move_files(snapshot, root, ready, cancelled=cancelled.is_set))
             except Exception as error:
                 outcome.append(error)
 
         def poll() -> None:
             nonlocal approved
             if request.is_set() and not reply.is_set():
-                approved = self._storage_ready()
-                reply.set()
+                try:
+                    approved = self._storage_ready()
+                except Exception:
+                    logger.exception("Could not check for active jobs during the storage move")
+                finally:
+                    reply.set()
+                cancel_button.configure(state="disabled")
             if not outcome:
                 progress.after(100, poll)
                 return
             bar.stop()
             progress.destroy()
             result = outcome[0]
+            if cancelled.is_set() and isinstance(result, (storage.MoveCancelled, storage.StorageBusy)):
+                messagebox.showinfo(title, _("Cancelled. A partial copy may remain in {folder}.", folder=root),
+                                    parent=self)
+                return
             if isinstance(result, storage.StorageBusy):
                 messagebox.showwarning(title, busy, parent=self)
             elif isinstance(result, Exception):
@@ -2505,7 +2592,10 @@ class AdvancedDialog(tk.Toplevel):
                         if result.kept else _("Files moved. Restart the app to finish."))
                 messagebox.showinfo(title, note + "\n\n" + str(root), parent=self)
 
-        threading.Thread(target=work, daemon=True, name="storage-move").start()
+        try:
+            threading.Thread(target=work, daemon=True, name="storage-move").start()
+        except RuntimeError as error:
+            outcome.append(error)
         progress.after(100, poll)
 
     def _adopt_move(self, result: storage.MoveResult) -> None:
@@ -2516,8 +2606,13 @@ class AdvancedDialog(tk.Toplevel):
         cfg.update(result.changes)
         if isinstance(cfg, LoadedConfig) and cfg._config_baseline is not None:
             cfg._config_baseline.update(copy.deepcopy(result.changes))
-        optional_deps.activate()
-        self._hub_folder_display.set(result.changes["hub_folder"])
+        self._hub_folder_display.set(self._resolved_hub_folder())
+        self._storage_display.set(cfg["storage_folder"] or _("Default"))
+        self._default_storage_button.configure(state="normal" if cfg["storage_folder"] else "disabled")
+        try:
+            optional_deps.activate()
+        except OSError:
+            logger.warning("Could not activate moved packages before restart", exc_info=True)
         self._refresh_model_picker_labels()
         self.app._refresh_model_selector()
 
@@ -3031,8 +3126,7 @@ class AdvancedDialog(tk.Toplevel):
                 logger.exception("LLM model download failed")
                 self.app.log_threadsafe(f"LLM model download failed: {e}")
 
-        from core._threads import safe_thread
-        safe_thread(_worker, name="llm-model-download")
+        _start_model_job(_worker, "llm-model-download")
 
     def _download_whisper_cpp_model(self) -> None:
         """Kick off the whisper.cpp model download in a daemon thread.
@@ -3072,8 +3166,7 @@ class AdvancedDialog(tk.Toplevel):
             else:
                 self.app.post_to_main(_refresh)
 
-        from core._threads import safe_thread
-        safe_thread(_worker, name="whispercpp-model-download")
+        _start_model_job(_worker, "whispercpp-model-download")
 
     def _prepare_nvidia_asr_model(self) -> None:
         """Install deps + download the NVIDIA Parakeet model ahead of time.
@@ -3107,8 +3200,7 @@ class AdvancedDialog(tk.Toplevel):
                 logger.exception("NVIDIA Parakeet preparation failed")
                 self.app.log_threadsafe(f"NVIDIA Parakeet preparation failed: {e}")
 
-        from core._threads import safe_thread
-        safe_thread(_worker, name="nvidia-asr-model-prepare")
+        _start_model_job(_worker, "nvidia-asr-model-prepare")
 
     def _test_cloud_key(self) -> None:
         """Validate the pasted Google API key on a DAEMON thread.

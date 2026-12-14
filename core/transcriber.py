@@ -5069,7 +5069,8 @@ def _slice_audio_from(
     ``.slice.wav`` it may have created — the callers only clean up the
     path on success, and a leaked partial accumulates in ``partials/``.
     """
-    out_dir.mkdir(parents=True, exist_ok=True)
+    from .storage import ensure_directory
+    ensure_directory(out_dir)
     sha = _checkpoint.source_key(source_path)
     # A retry can run while its previous decoder still owns the old slice.
     slice_path = out_dir / f"{sha}.{os.getpid()}-{next(_SLICE_SEQUENCE)}.slice.wav"

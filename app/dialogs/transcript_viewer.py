@@ -569,10 +569,19 @@ def _parse_hms_ms(text: str) -> float | None:
     return total
 
 
+_SUSPECT_REASONS = {
+    "repetition": N_("Repeated words"),
+    "repeated-line": N_("Repeated line"),
+    "bag-of-hallucinations": N_("Often misheard phrase"),
+    "vad-disagreement": N_("No speech detected here"),
+    "read again: Whisper had skipped this stretch": N_("Whisper skipped this part on the first pass"),
+}
+
+
 class _CueFlags(NamedTuple):
     """The same checks drive the row colours, navigation and explanation."""
 
-    suspect: bool
+    suspect: str
     overlaps: bool
     short: bool
     confidence: str
@@ -590,7 +599,7 @@ class _CueFlags(NamedTuple):
     def explanation(self, line: int) -> str:
         reasons = []
         if self.suspect:
-            reasons.append(_("Suspect text"))
+            reasons.append(translate(self.suspect))
         if self.overlaps:
             reasons.append(_("Overlaps previous line"))
         if self.short:
@@ -613,7 +622,13 @@ def _cue_flags(segments: list[dict[str, Any]], idx: int) -> _CueFlags:
     confidence = ""
     if score is not None:
         confidence = "conf_high" if score >= 0.85 else "conf_med" if score >= 0.6 else "conf_low"
-    return _CueFlags(bool(seg.get("suspect")), overlaps, end - start < 1.0, confidence)
+    suspect = ""
+    if seg.get("suspect"):
+        reason = seg.get("suspect_reason")
+        suspect = _SUSPECT_REASONS.get(reason if isinstance(reason, str) else "", N_("Suspect text"))
+    # Subtraction and addition can both round at the one-second boundary.
+    # Allow a nanosecond of noise, far below the timestamp resolution.
+    return _CueFlags(suspect, overlaps, end - start < 1.0 - 1e-9, confidence)
 
 
 def _segment_has_timing_issue(segments: list[dict[str, Any]], idx: int) -> bool:
@@ -2853,6 +2868,8 @@ class TranscriptViewer(tk.Toplevel):
         self._show_flag_reason(self.tree.identify_row(event.y))
 
     def _on_tree_scroll(self, first: float | str, last: float | str) -> None:
+        if self._reading_enabled.get():
+            return  # The hidden tree and the reading text share one scrollbar.
         self._reading_scroll.set(float(first), float(last))
         # Wheel or playback scrolling can move a different cue under a stationary pointer.
         if self._hover_y is not None:

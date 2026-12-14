@@ -38,7 +38,7 @@ from typing import Callable
 from . import distribution, offline
 from .keep_awake import keep_awake
 from .config import user_cache_dir
-from .storage import cache_root
+from .storage import cache_root, ensure_directory
 from .paths import bundled_binary
 
 logger = logging.getLogger(__name__)
@@ -275,7 +275,7 @@ def install_deno(
             return str(target)
         if offline.is_offline():
             raise RuntimeError(offline.refused("installing the YouTube helper"))
-        target.parent.mkdir(parents=True, exist_ok=True)
+        ensure_directory(target.parent)
         with tempfile.TemporaryDirectory(dir=str(target.parent)) as tmp:
             tmp_dir = Path(tmp)
             zip_path = tmp_dir / asset

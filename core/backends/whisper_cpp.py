@@ -107,7 +107,8 @@ def download_default_model(
     dest = dest if dest is not None else default_model_path()
     if dest.is_dir():
         raise IsADirectoryError(f"whisper.cpp model destination is a directory: {dest}")
-    dest.parent.mkdir(parents=True, exist_ok=True)
+    from ..storage import ensure_directory
+    ensure_directory(dest.parent)
 
     def already_present(path: Path) -> bool:
         if url == DEFAULT_MODEL_URL:

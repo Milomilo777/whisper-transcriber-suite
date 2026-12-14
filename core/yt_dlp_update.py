@@ -71,7 +71,7 @@ from . import offline
 from .keep_awake import keep_awake
 from ._proc import kill_process_tree, new_session_kwargs
 from .config import user_cache_dir
-from .storage import cache_root
+from .storage import cache_root, ensure_directory
 from .js_runtime import find_deno, mentions_missing_js_runtime, yt_dlp_version
 from .paths import bundled_binary
 from .updates import RELEASES_PAGE_URL
@@ -396,7 +396,7 @@ def _read_state() -> dict[str, Any]:
 
 def _save_state(state: dict[str, Any]) -> None:
     path = _state_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
+    ensure_directory(path.parent)
     fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=str(path.parent))
     try:
         from core import _checkpoint
@@ -757,7 +757,7 @@ def update_cached_copy(
 
 def _seed(bundled: str, target: Path) -> None:
     """Copy the bundled binary into place (temp name, then an atomic rename)."""
-    target.parent.mkdir(parents=True, exist_ok=True)
+    ensure_directory(target.parent)
     with contextlib.suppress(OSError):  # a build rejected earlier (_discard_copy)
         target.with_name(target.name + ".rejected").unlink()
     tmp = target.with_name(target.name + ".copy")
@@ -1294,7 +1294,7 @@ def _install_lock() -> Generator[bool, None, None]:
     """Hold ``update.lock`` in the cache folder: one install or clean-up at a
     time across app instances. Yields False when another process holds it."""
     folder = cached_dir()
-    folder.mkdir(parents=True, exist_ok=True)
+    ensure_directory(folder)
     with open(folder / LOCK_NAME, "a+b") as handle:
         yield _try_lock(handle)  # closing the file releases the lock
 

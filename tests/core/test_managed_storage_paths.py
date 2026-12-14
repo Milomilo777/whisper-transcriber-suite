@@ -3,6 +3,8 @@ import os
 from contextlib import ExitStack
 from pathlib import Path
 
+import pytest
+
 from core import (
     config, denoise, js_runtime, llama_runtime, llm, optional_deps, separator,
     storage, tts_kokoro, tts_plan, yt_dlp_update,
@@ -43,6 +45,77 @@ def test_default_profile_keeps_existing_paths(monkeypatch, tmp_path):
     monkeypatch.setattr(optional_deps, "user_cache_dir", lambda: tmp_path)
     assert Path(optional_deps.extras_dir()) == tmp_path / "pylibs"
     assert optional_deps._pip_environment() is None
+
+
+@pytest.mark.parametrize("engine", ["faster_whisper", "mlx_whisper", "whisper_cpp", "llm", "pylibs"])
+def test_disconnected_volume_is_never_recreated_by_an_installer(monkeypatch, tmp_path, engine):
+    import urllib.request
+
+    import huggingface_hub
+    from core import model_manager, offline
+
+    def unexpected_download(*args, **kwargs):
+        pytest.fail("download started before checking the missing drive")
+
+    monkeypatch.setattr(urllib.request, "urlopen", unexpected_download)
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", unexpected_download)
+    monkeypatch.setattr(model_manager, "_download_via_huggingface", unexpected_download)
+    root = tmp_path / "mount" / "private"
+    hub = root / "models"
+    monkeypatch.setattr(storage, "selected_root", lambda: root)
+    monkeypatch.setattr(offline, "require_online", lambda *a: None)
+    monkeypatch.setattr(offline, "is_offline", lambda: False)
+    monkeypatch.setattr(optional_deps, "can_install", lambda: True)
+    monkeypatch.setattr(optional_deps.subprocess, "Popen", lambda *a, **kw: pytest.fail("unexpected pip"))
+    if engine in ("faster_whisper", "mlx_whisper"):
+        cfg = {"storage_folder": str(root), "hub_folder": str(hub), "transcribe_backend": engine,
+               "whisper_model": "tiny", "model": {"name": "tiny"}, "model_path": str(hub / "tiny")}
+        with pytest.raises(model_manager.ModelDestinationNotWritable) as error:
+            model_manager.ensure_model(cfg)
+        assert error.value.reason == "missing"
+    elif engine == "pylibs":
+        with pytest.raises(FileNotFoundError):
+            optional_deps.install("test", packages=["test"])
+    else:
+        with pytest.raises(FileNotFoundError):
+            if engine == "whisper_cpp":
+                whisper_cpp.download_default_model(dest=hub / "whisper_cpp" / "model.bin")
+            else:
+                llm.download_default_model()
+    assert not root.parent.exists()
+
+
+def test_managed_directory_creation_stops_at_links_and_accepts_external_overrides(monkeypatch, tmp_path):
+    root = tmp_path / "private"
+    monkeypatch.setattr(storage, "selected_root", lambda: root)
+    other = tmp_path / "external" / "custom"
+    storage.ensure_directory(other)
+    assert other.is_dir()
+    root.mkdir()
+    storage.ensure_directory(root / "models" / "tiny")
+    assert (root / "models" / "tiny").is_dir()
+    try:
+        (root / "tools").symlink_to(other, target_is_directory=True)
+    except OSError:
+        pytest.skip("creating links is not available")
+    with pytest.raises(OSError):
+        storage.ensure_directory(root / "tools" / "deno")
+    assert not (other / "deno").exists()
+
+
+def test_cloud_input_copy_on_a_volume_without_file_ids_uses_selected_temp(monkeypatch, tmp_path):
+    from core.backends import cloud_stt
+
+    scratch = tmp_path / "selected"
+    scratch.mkdir()
+    source = tmp_path / "lecture.wav"
+    source.write_bytes(b"lecture")
+    monkeypatch.setattr(storage, "temp_dir", lambda: str(scratch))
+    monkeypatch.setattr(cloud_stt, "_source_identity", lambda path: (1, 0, 7, 0, 0))
+    with cloud_stt._cloud_input(str(source), 300, 60, None) as staged:
+        assert staged is not None and Path(staged.path).parent.parent == scratch
+        assert Path(staged.path).read_bytes() == b"lecture"
+    assert not list(scratch.iterdir())
 
 
 def test_separation_weights_use_selected_disk_and_preserve_offline_environment(tmp_path, monkeypatch):

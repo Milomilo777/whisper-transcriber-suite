@@ -40,6 +40,7 @@ import os
 from pathlib import Path
 import secrets
 import tkinter as tk
+from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import Callable, Optional
 
@@ -255,7 +256,12 @@ class HubSetupDialog(tk.Toplevel):
         """
         try:
             from core.paths import windows_io_path
-            os.makedirs(windows_io_path(path), exist_ok=True)
+            from core.storage import ensure_directory
+            storage_folder = self._config.get("storage_folder")
+            if storage_folder:
+                ensure_directory(Path(path), storage_folder=storage_folder)
+            else:
+                os.makedirs(windows_io_path(path), exist_ok=True)
             # Not tempfile.mkstemp: it loops "forever" on Windows in a folder
             # that denies writing through its permissions (the Program Files
             # trap this check exists for), freezing the dialog. The probe

@@ -39,7 +39,7 @@ from . import offline
 from ._gc_import_guard import gc_disabled_import
 from ._liveness_tick import liveness_tick
 from .config import user_cache_dir
-from .storage import cache_root
+from .storage import cache_root, ensure_directory
 from .paths import audio_cache_key, audio_input_guard, truncated_wave
 
 logger = logging.getLogger(__name__)
@@ -282,7 +282,7 @@ def _separate_vocals_inner(
         return str(cached)
 
     try:
-        cache_dir().mkdir(parents=True, exist_ok=True)
+        ensure_directory(cache_dir())
         out_dir = Path(tempfile.mkdtemp(prefix="demucs_", dir=str(cache_dir())))
     except OSError as e:
         # Stems are roughly the size of the source, so a full or read-only

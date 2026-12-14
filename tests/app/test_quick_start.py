@@ -198,6 +198,31 @@ def test_selected_storage_precedes_catalog_and_language_model(isolated_config, t
     assert config["download_folder"] == str(tmp_path)
 
 
+@pytest.mark.parametrize("other_drive", ["", "second"])
+def test_two_first_run_windows_cannot_split_the_saved_locations(isolated_config, tmp_path, other_drive):
+    first, second = _load(), _load()
+    root = tmp_path / "first"
+    qs.apply_choice(first, qs.QuickStartChoice("en", "fast", str(tmp_path), storage_folder=str(root)))
+    cfg.save_config(first)
+    other = str(tmp_path / other_drive) if other_drive else ""
+    qs.apply_choice(second, qs.QuickStartChoice("en", "fast", str(tmp_path), storage_folder=other))
+    with pytest.raises(cfg.ConfigSaveError):
+        cfg.save_config(second)
+    saved = _load()
+    assert saved["storage_folder"] == str(root) and saved["hub_folder"] == str(root / "models")
+
+
+def test_default_drive_also_counts_as_a_completed_first_run(isolated_config, tmp_path):
+    first, second = _load(), _load()
+    qs.apply_choice(first, qs.QuickStartChoice("en", "fast", str(tmp_path)))
+    cfg.save_config(first)
+    qs.apply_choice(second, qs.QuickStartChoice("en", "fast", str(tmp_path), storage_folder=str(tmp_path)))
+    with pytest.raises(cfg.ConfigSaveError):
+        cfg.save_config(second)
+    saved = _load()
+    assert not saved["storage_folder"] and saved["hub_folder"] == first["hub_folder"]
+
+
 def test_a_model_missing_from_the_catalog_keeps_the_current_one(tmp_path, monkeypatch):
     import core.model_manager as mm
 
@@ -388,6 +413,7 @@ def test_finish_returns_the_choice_and_creates_the_folder(tk_root, tmp_path):
     dialog.language_var.set("Persian")
     dialog.mode_var.set("best")
     dialog.finish()
+    _pump(tk_root, lambda: bool(results))
     assert results == [qs.QuickStartChoice("fa", "best", str(out))]
     assert results[0].model_slug == "large-v3"
     assert out.is_dir()
@@ -407,6 +433,99 @@ def test_storage_picker_stages_until_finish(tk_root, tmp_path, monkeypatch):
     dialog.finish()
     _pump(tk_root, lambda: bool(results))
     assert results[0].storage_folder == str(root) and root.is_dir()
+
+
+def test_default_storage_denial_and_insufficient_room_prevent_finish(tk_root, tmp_path, monkeypatch):
+    from core import model_manager as mm
+
+    warnings = []
+    monkeypatch.setattr(qs.messagebox, "showwarning", lambda *a, **kw: warnings.append(a))
+    answer = PermissionError("denied")
+    monkeypatch.setattr(qs, "probe_storage", lambda owner, path, done, **kw: done(answer))
+    dialog, results = _open(tk_root, {"download_folder": str(tmp_path)})
+    dialog.finish()
+    assert "denied" in warnings[-1][1] and not results
+    answer = mm._approx_model_bytes({}, dialog.choice().model_slug) + mm._FREE_SPACE_MARGIN - 1
+    dialog.finish()
+    assert "Not enough free" in warnings[-1][1] and not results
+    answer += 1
+    dialog.finish()
+    assert results and not results[0].storage_folder
+
+
+def test_mount_name_is_visible_and_mlx_uses_its_own_estimate(tmp_path):
+    from core.backends import mlx_whisper_be
+
+    folder = tmp_path / "external drive"
+    assert str(folder) in qs.space_text(folder, 1024**3)
+    choice = qs.QuickStartChoice("en", "fast", str(tmp_path))
+    cfg = {"transcribe_backend": "mlx_whisper"}
+    assert qs._download_bytes(cfg, choice) == mlx_whisper_be.approx_bytes_for({"whisper_model": "small"})
+
+
+def test_apple_silicon_previews_mlx_files_without_cpu_benchmarks(tk_root, tmp_path, monkeypatch):
+    monkeypatch.setattr(qs, "probe_storage", lambda owner, path, done, **kw: done(10 * 1024**3))
+    monkeypatch.setattr(qs.filedialog, "askdirectory", lambda **kw: str(tmp_path))
+    dialog, _ = _open(tk_root, {"transcribe_backend": "mlx_whisper", "download_folder": str(tmp_path),
+                                "hub_folder": str(tmp_path / "old")})
+    assert dialog.mode_detail_vars["fast"].get() == "Small · about 481 MB download"
+    assert dialog.hardware_var.get() == "MLX · Apple GPU"
+    assert dialog._preview_folder == tmp_path / "old" / "mlx-whisper" / "small"
+    dialog._browse_storage()
+    dialog.mode_var.set("best")
+    root = Path(dialog.choice().storage_folder)
+    assert dialog._preview_folder == root / "models" / "mlx-whisper" / "large-v3"
+    assert str(dialog._preview_folder) in dialog._model_note.get()
+    dialog.skip()
+
+
+def test_frozen_build_without_transformers_keeps_a_usable_whisper_choice(tmp_path, monkeypatch):
+    from core import optional_deps
+    from core.backends import nvidia_asr
+
+    monkeypatch.setattr(optional_deps, "can_install", lambda: False)
+    monkeypatch.setattr(nvidia_asr, "_deps_available", lambda: False)
+    choice = qs.QuickStartChoice("fa", "best", str(tmp_path), ram_gb=16)
+    assert choice.language_model is None
+    assert choice.model_slug == "large-v3"
+
+
+def test_use_default_discards_pending_destination_without_creating_it(tk_root, tmp_path, monkeypatch):
+    monkeypatch.setattr(qs.filedialog, "askdirectory", lambda **kw: str(tmp_path))
+    monkeypatch.setattr(qs, "probe_storage", lambda owner, path, done, **kw: done(10 * 1024**3))
+    dialog, results = _open(tk_root, {"download_folder": str(tmp_path)})
+    dialog._browse_storage()
+    chosen = Path(dialog.choice().storage_folder)
+    dialog._use_default_storage()
+    dialog.finish()
+    assert not chosen.exists() and results[0].storage_folder == ""
+
+
+def test_short_screen_keeps_actions_outside_the_scrolling_choices(tk_root, tmp_path, monkeypatch):
+    monkeypatch.setattr(qs, "fit_size", lambda master, w, h: (w, 300))
+    tk_root.deiconify()
+    dialog, _ = _open(tk_root, {"download_folder": str(tmp_path)})
+    dialog.update_idletasks()
+    actions = dialog._actions
+    assert actions.winfo_ismapped() and actions.winfo_y() + actions.winfo_height() <= dialog.winfo_height()
+    assert dialog._scroll_body.winfo_reqheight() > dialog.winfo_height()
+    dialog.skip()
+
+
+def test_pending_sample_cannot_start_with_a_new_incompatible_model(tk_root, tmp_path, monkeypatch):
+    probes, results = [], []
+    monkeypatch.setattr(qs, "probe_storage", lambda owner, path, done, **kw: probes.append(done))
+    sample = MagicMock()
+    dialog = qs.QuickStartDialog(tk_root, {"download_folder": str(tmp_path)}, on_done=results.append,
+                                 probe=lambda: (_CPU, 4, 16.0), on_try_sample=sample)
+    dialog.finish_and_try_sample()
+    pending = probes[-1]
+    dialog.language_var.set("Persian")
+    dialog.mode_var.set("best")
+    pending(20 * 1024**3)
+    assert not results and dialog.winfo_exists()
+    sample.assert_not_called()
+    dialog.skip()
 
 
 def test_stale_storage_probe_and_full_disk_cannot_save_or_start_sample(tk_root, tmp_path, monkeypatch):
@@ -486,6 +605,7 @@ def test_a_relative_folder_is_made_absolute(tk_root, tmp_path, monkeypatch):
     dialog, results = _open(tk_root, {})
     dialog.folder_var.set("rel_out")
     dialog.finish()
+    _pump(tk_root, lambda: bool(results))
     assert results[0].output_folder == str(tmp_path / "rel_out")
     assert (tmp_path / "rel_out").is_dir()
 
@@ -522,6 +642,7 @@ def test_hardware_check_failure_still_lets_the_user_finish(tk_root, tmp_path):
     _pump(tk_root, lambda: "Could not check" in dialog.hardware_var.get())
     assert "per minute" not in dialog.mode_detail_vars["fast"].get()
     dialog.finish()
+    _pump(tk_root, lambda: bool(results))
     assert results == [qs.QuickStartChoice("", "fast", str(tmp_path))]
 
 
@@ -553,6 +674,7 @@ def test_no_network_call_while_the_window_is_open(tk_root, tmp_path, monkeypatch
         tk_root.update()
     dialog.mode_var.set("best")
     dialog.finish()
+    _pump(tk_root, lambda: bool(results))
     assert results and results[0].language == "ja"
     assert attempts == []
 
@@ -765,6 +887,7 @@ def test_best_quality_is_sized_for_a_4_gb_computer(tk_root, tmp_path):
     assert "sized for this computer's 4 GB of memory" in best
     dialog.mode_var.set("best")
     dialog.finish()
+    _pump(tk_root, lambda: bool(_results))
     assert _results[0].model_slug == "small"
 
 

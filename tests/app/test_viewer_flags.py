@@ -60,6 +60,47 @@ def test_all_reasons_survive_hidden_predecessor_and_hover_never_seeks(monkeypatc
     viewer.tree.selection_set.assert_not_called()
 
 
+@pytest.mark.parametrize(("reason", "label"), [
+    ("repetition", "Repeated words"),
+    ("repeated-line", "Repeated line"),
+    ("bag-of-hallucinations", "Often misheard phrase"),
+    ("vad-disagreement", "No speech detected here"),
+    ("read again: Whisper had skipped this stretch", "Whisper skipped this part on the first pass"),
+    ("manual", "Suspect text"),
+    ({"unknown": True}, "Suspect text"),
+])
+def test_saved_reason_is_explained_without_showing_internal_codes(monkeypatch, reason, label):
+    viewer = _viewer(monkeypatch)
+    viewer.segments[1]["suspect_reason"] = reason
+    viewer._next_flag()
+    text = viewer._flag_reason.configure.call_args.kwargs["text"]
+    assert label in text and "Overlaps previous line" in text and "60%" in text
+    assert str(reason) not in text
+
+
+@pytest.mark.parametrize(("start", "end"), [(3.1, 4.1), (0.14, 1.14)])
+def test_one_second_decimal_cue_is_not_short_or_flagged_by_a_stale_reason(start, end):
+    cue = {"start": start, "end": end, "suspect": False, "suspect_reason": "repetition"}
+    flags = tv._cue_flags([cue], 0)
+    assert flags.explanation(1) == "" and not flags.tags()
+    cue["end"] = end - 0.001
+    assert tv._cue_flags([cue], 0).tags() == ("ts_warn",)
+
+
+def test_overflowing_hand_edited_time_cannot_hide_a_saved_reason():
+    cue = {"start": 10**400, "end": 2, "suspect": True, "suspect_reason": "repetition"}
+    assert "Repeated words" in tv._cue_flags([cue], 0).explanation(1)
+
+
+def test_hidden_tree_does_not_override_reading_view_scroll_or_selection(monkeypatch):
+    viewer = _viewer(monkeypatch)
+    viewer._reading_enabled = SimpleNamespace(get=lambda: True)
+    viewer._on_tree_scroll("0.2", "0.5")
+    viewer._next_flag()
+    viewer._reading_scroll.set.assert_not_called()
+    viewer.tree.selection_set.assert_not_called()
+
+
 @pytest.mark.parametrize("probability", [None, "nan", "inf", -1, 2, "bad", 10**400])
 def test_invalid_scores_are_unknown_and_do_not_mask_valid_words(probability):
     words = [{"probability": probability}, {"word": "missing"}]

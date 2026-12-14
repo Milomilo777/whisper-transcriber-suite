@@ -172,7 +172,8 @@ def _decode(
 
 
 def _new_copy(folder: Path, *, repair: bool = False) -> tuple[Path, int]:
-    folder.mkdir(parents=True, exist_ok=True)
+    from .storage import ensure_directory
+    ensure_directory(folder)
     reserve = 64 * 1024**2
     limit = min(4 * 1024**3 - reserve, shutil.disk_usage(folder).free - reserve)
     if limit < 1024**2:

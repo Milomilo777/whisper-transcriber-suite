@@ -117,11 +117,18 @@ confirm the destination. Leave both drives connected. The app copies the managed
 checks them and saves the new location before clearing verified originals. Restart the app
 when prompted. A move takes effect independently of the other settings in this window.
 
-If interrupted, open Advanced settings to see which model folder is active. If the old one
-is still selected, you can repeat the move. A separate partial copy can remain on the new
-drive. Shared model folders, packages in use and files that changed can keep their originals.
-Settings, history, recordings and saved results stay where they are. Existing shared model
-caches and manually configured external files can still be used in place.
+You can cancel during copying. After cancellation or an interruption, check the storage
+path in Advanced settings. If the old folder is still selected, you can repeat the move.
+A separate partial copy can remain on the new drive. Shared model folders, packages in
+use and files that changed can keep their originals. New temporary media use the selected
+drive. Settings, history, recordings, saved results and existing temporary files stay
+where they are. Shared model caches, third-party caches and manually configured external
+files can still use their own locations.
+
+If the drive is unavailable, choose **Use default** beside **Move files…** and confirm.
+Restart the app. This leaves all files in place and stops using the selected folder.
+You may need to download models or install optional components again. Models configured
+separately outside that folder keep their own paths.
 **Model folder → Change...** points to an existing Whisper model collection without moving it.
 
 To start over, open a Command Prompt in the app's folder
@@ -174,6 +181,10 @@ and `Ctrl+Y` to redo it. On a Mac, use `Cmd` in place of `Ctrl`.
 In the viewer's list, hover over a line or select it with the arrow keys. The note below
 the list shows its number and all the reasons for a warning. A line may overlap the previous
 line, last less than one second, contain suspect text or have a word with low confidence.
+The original transcription can flag repeated words, a repeated line, a phrase that is
+often misheard, or text where the app detected no speech. It can also flag lines recovered
+from audio Whisper skipped on its first pass. These flags can remain after an edit.
+**Suspect text** means the transcript has a flag without a known reason.
 The confidence warning uses the lowest available word score (below 60% or below 85%).
 Missing scores add no warning. Use **Next flagged line** or `F8` to cycle through the
 visible warnings, including when you have filtered the list with a search.

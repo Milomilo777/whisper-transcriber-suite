@@ -1,6 +1,7 @@
 """Headless first-run persistence, model disclosure and dismiss recovery."""
 from copy import deepcopy
 from functools import partial
+from pathlib import Path
 from types import SimpleNamespace as NS
 from unittest.mock import MagicMock
 
@@ -41,11 +42,14 @@ def fail_save(_config):
 
 def dialog(tmp_path, on_done):
     result = NS(_closed=False, _poll_id="original-poll", _on_done=on_done,
+                _try_button=None, _space_request=0, _storage_folder="", _config={},
+                _model_folder=lambda: Path(tmp_path), _space=Var(), _model_note=Var(), folder_var=Var(),
                 _poll=MagicMock(), after=MagicMock(return_value="retry-poll"),
                 after_cancel=MagicMock(), grab_release=MagicMock(), grab_set=MagicMock(),
                 destroy=MagicMock(), _on_try_sample=MagicMock(),
                 choice=lambda: qs.QuickStartChoice("fa", "best", str(tmp_path), ram_gb=16))
     result._close = partial(qs.QuickStartDialog._close, result)
+    result._check_space = partial(qs.QuickStartDialog._check_space, result)
     result._finish_choice = partial(qs.QuickStartDialog._finish_choice, result)
     result.skip = partial(qs.QuickStartDialog.skip, result)
     if hasattr(qs.QuickStartDialog, "dismiss"):
@@ -90,6 +94,7 @@ def test_failed_persian_best_then_spanish_fast_keeps_whisper(monkeypatch, tmp_pa
 
 
 def test_finish_does_not_destroy_or_try_sample_after_save_failure(monkeypatch, tmp_path):
+    monkeypatch.setattr(qs, "probe_storage", lambda owner, path, done, **kw: done(20 * 1024**3))
     current = host(tmp_path); before = deepcopy(current.app_config)
     monkeypatch.setattr(app_mod, "save_config", fail_save)
     warning = MagicMock(); monkeypatch.setattr(qs.messagebox, "showwarning", warning)
@@ -172,7 +177,8 @@ def test_explicit_skip_is_still_persistent(monkeypatch, tmp_path):
     fake.destroy.assert_called_once()
 
 
-def test_legacy_callback_returning_none_can_finish_and_try_sample(tmp_path):
+def test_legacy_callback_returning_none_can_finish_and_try_sample(tmp_path, monkeypatch):
+    monkeypatch.setattr(qs, "probe_storage", lambda owner, path, done, **kw: done(20 * 1024**3))
     accepted = []
     fake = dialog(tmp_path, accepted.append)
     qs.QuickStartDialog.finish(fake, try_sample=True)
