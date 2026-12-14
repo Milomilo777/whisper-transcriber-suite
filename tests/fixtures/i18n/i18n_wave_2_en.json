@@ -158,7 +158,7 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!button2",
-   "Download now"
+   "Save + Download now"
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe.!label2",
@@ -873,6 +873,10 @@
    "Send usage statistics (on by default; also in the Help menu)"
   ],
   [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!checkbutton2",
+   "Keep the computer awake while recording or running jobs"
+  ],
+  [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame3.!checkbutton",
    "Work offline (also in the File menu)"
   ],
@@ -1064,7 +1068,7 @@
   ],
   [
    "tooltip#23",
-   "Tab-separated start/end/text — opens directly as an Audacity Labels track for lining the transcript up against a waveform."
+   "Tab-separated start and end times in milliseconds, with text. For Audacity labels, remove the header and divide both times by 1,000."
   ],
   [
    "tooltip#24",
