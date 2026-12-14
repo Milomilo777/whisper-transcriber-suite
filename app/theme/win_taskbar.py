@@ -270,7 +270,10 @@ def summarize(queue: Iterable[Any], downloads: Iterable[Any], *, error: bool = F
         badge += 1
     for item in downloads:
         status = getattr(item, "status", "")
-        if status in ("running", "burning"):
+        if status == "transcribing" and getattr(item, "transcription_task", item) is None:
+            # Model loading precedes the handoff to the transcription queue.
+            running.append(0.0)
+        elif status in ("running", "burning"):
             progress = download_progress(item) if download_progress else getattr(item, "progress", 0)
             running.append(_percent(progress))
         elif status == "paused":

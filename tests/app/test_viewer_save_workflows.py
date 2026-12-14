@@ -53,6 +53,33 @@ def viewer(tmp_path, monkeypatch):
     assert host._export_idle.wait(5)
 
 
+@pytest.mark.parametrize("name", ["viewer-export-scan", "viewer-export-update"])
+def test_refused_export_thread_cannot_strand_a_save(viewer, monkeypatch, name):
+    start = threading.Thread.start
+    refused = []
+
+    def refuse_once(thread):
+        if thread.name == name and not refused:
+            refused.append(name)
+            raise RuntimeError("no threads")
+        return start(thread)
+
+    monkeypatch.setattr(threading.Thread, "start", refuse_once)
+    path = Path(viewer.json_path)
+    viewer._synced_siblings.clear()
+    viewer._sibling_plan.clear()
+    viewer._scan_siblings(path.read_text(encoding="utf-8"))
+    for text in ("First correction", "Second correction"):
+        viewer._apply_cue_text(0, text, "Edit cue")
+        viewer._save_changes()
+        assert viewer._export_idle.wait(5)
+        assert viewer._scan_done.is_set()
+        with viewer._export_lock:
+            assert viewer not in tv._EXPORTING
+        assert text in path.with_suffix(".srt").read_text(encoding="utf-8")
+    assert refused == [name]
+
+
 @pytest.mark.parametrize("suffix", [".json", ".srt"])
 @pytest.mark.skipif(os.name == "nt", reason="POSIX permits replacing an open file")
 def test_replacement_during_final_hash_survives(viewer, monkeypatch, suffix):

@@ -295,7 +295,7 @@ class ModelDownloadDialog(tk.Toplevel):
             safe_thread(self._worker, name="model-download-dialog")
         except (RuntimeError, OSError) as exc:
             # No background thread will deliver a terminal event to the modal.
-            self.error = str(exc) or repr(exc)
+            self.error = redact_urls(str(exc) or repr(exc))
             self.done = True
             self.events.put(("done", None))
 

@@ -67,6 +67,20 @@ def test_invalid_scores_are_unknown_and_do_not_mask_valid_words(probability):
     assert tv._segment_min_probability({"words": words + [{"probability": 0.2}]}) == 0.2
 
 
+@pytest.mark.parametrize("score", [{}, {"probability": None}, {"probability": False},
+                                   {"probability": "bad"}, {"probability": 0.0}])
+def test_save_preserves_unknown_confidence_and_real_zero(score):
+    import json
+    from core.writers import json_writer
+
+    word = {"word": "hello", "start": 0, "end": 2, **score}
+    cue = {"text": "hello", "start": 0, "end": 2, "words": [word]}
+    saved = json.loads(json_writer.write([cue], preserve_metadata=True))
+    assert tv._cue_flags(saved, 0) == tv._cue_flags([cue], 0)
+    if not score:
+        assert "probability" not in saved[0]["words"][0]
+
+
 def test_next_flag_wraps_skips_green_and_respects_filter(monkeypatch):
     viewer = _viewer(monkeypatch)
     for current, destination in (("", "1"), ("1", "3"), ("2", "3"), ("3", "1")):

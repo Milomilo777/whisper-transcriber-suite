@@ -132,7 +132,10 @@ def open_problem_report(parent: tk.Misc, config: dict[str, Any], github_url: str
         text.configure(state="disabled")  # no edits (and no re-enabled Send) while sending
         status_var.set(_("Sending…"))
         status.configure(foreground=tokens.themed(tokens.TEXT_MUTED))
-        safe_thread(_worker, args=(message,), name="problem-report")
+        try:
+            safe_thread(_worker, args=(message,), name="problem-report")
+        except (RuntimeError, OSError) as error:
+            results.put(_("Could not send the report: {error}", error=error))
         dlg.after(_POLL_MS, _poll)
 
     send_btn.configure(command=_send)

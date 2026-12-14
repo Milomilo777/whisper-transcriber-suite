@@ -318,6 +318,18 @@ def test_the_snapshot_for_a_queue(queue, downloads, error, expected) -> None:
     assert wt.summarize(queue, downloads, error=error) == expected
 
 
+def test_auto_transcription_stays_visible_during_model_loading() -> None:
+    from app.domain.tasks import VideoDownloadTask
+
+    item = VideoDownloadTask("https://example.invalid/v", "out", "best", {})
+    item.status = "transcribing"
+    item.progress = 100
+    assert wt.summarize([], [item]) == wt.Snapshot(wt.TBPF_INDETERMINATE, 0, 1)
+
+    item.transcription_task = task("running", 30)
+    assert wt.summarize([item.transcription_task], [item]) == wt.Snapshot(wt.TBPF_NORMAL, 30, 1)
+
+
 def test_a_download_uses_the_apps_row_progress_when_given() -> None:
     snap = wt.summarize([], [task("running", 5)], download_progress=lambda item: 66)
     assert snap == wt.Snapshot(wt.TBPF_NORMAL, 66, 1)

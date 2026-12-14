@@ -290,11 +290,12 @@ def _render_sibling(fmt: str, segments: list[dict[str, Any]]) -> str:
 def _write_text_atomically(
     path: str, text: str, expect_stamp: viewer_exports.FileStamp | None = None,
     *, check_missing: bool = False, create_only: bool = False,
+    source: tuple[str, viewer_exports.FileStamp] | None = None,
 ) -> viewer_exports.FileStamp:
     """Write ``text`` to a temp sibling of ``path``, then move it into place."""
     return viewer_exports.write_atomically(
         path, text.encode("utf-8"), expect_stamp=expect_stamp, check_missing=check_missing,
-        create_only=create_only,
+        create_only=create_only, source=source,
     )
 
 
@@ -946,6 +947,7 @@ class TranscriptViewer(tk.Toplevel):
     _scan_generation: int = 0
     _timeline_revision: list[dict[str, Any]] | None = None
     _timeline: list[tuple[float, int, float]]
+    _ai_poll_id: str | None = None
 
     @property
     def _dirty(self) -> bool:
@@ -1932,9 +1934,8 @@ class TranscriptViewer(tk.Toplevel):
         """Select + scroll the segment list to the segment whose start is
         closest to (without going past) ``seconds``. Used by chapter
         jumps, the initial-seek constructor arg, and (via open_viewer)
-        the search dialog's 'Open at result' action. A no-op if the
-        target segment is currently filtered out of the tree by an
-        active search query."""
+        the search dialog's 'Open at result' action. Only an explicit
+        search result overrides the viewer's filter or reading mode."""
         if not self.segments:
             return
         if (segment_index is not None and 0 <= segment_index < len(self.segments)
@@ -1946,6 +1947,10 @@ class TranscriptViewer(tk.Toplevel):
             i = timeline[max(0, pos - 1)][1]
         item = str(i)
         try:
+            if segment_index is not None:
+                TranscriptViewer._show_cue_list(self)
+                if not self.tree.exists(item):
+                    self.search_var.set("")
             if self.tree.exists(item):
                 self.tree.selection_set(item)
                 self.tree.focus(item)
@@ -2240,10 +2245,11 @@ class TranscriptViewer(tk.Toplevel):
         def check_delivery() -> None:
             # A full main queue drops callbacks. The timer runs on the UI
             # thread and shares the same one-shot delivery as the queue.
-            if self._closing or self._ai_worker_state is not state:
+            self._ai_poll_id = None
+            if self._closing or getattr(self, "_ai_worker_state", None) is not state:
                 return
             if state.is_set():
-                self.after(250, check_delivery)
+                self._ai_poll_id = self.after(250, check_delivery)
             elif delivery is not None:
                 delivery()
 
@@ -2279,7 +2285,13 @@ class TranscriptViewer(tk.Toplevel):
             self._finish_ai_task(translate(failed_text, error=error))
             return
         if callable(getattr(self, "after", None)) and (state.is_set() or delivery is not None):
-            self.after(250, check_delivery)
+            previous = getattr(self, "_ai_poll_id", None)
+            if previous is not None and callable(getattr(self, "after_cancel", None)):
+                try:
+                    self.after_cancel(previous)
+                except Exception:  # noqa: BLE001
+                    pass
+            self._ai_poll_id = self.after(250, check_delivery)
 
     def _finish_ai_task(self, result: Any, language: str | None = None) -> None:
         if self._closing:
@@ -2680,6 +2692,7 @@ class TranscriptViewer(tk.Toplevel):
             # slots so that saving a correction cannot silently delete them.
             self._non_cues = {i: item for i, item in enumerate(payload) if not isinstance(item, dict)}
             self.segments = segments
+            self._saved_segments = self.segments
         except Exception as e:  # noqa: BLE001
             messagebox.showerror(
                 _("Failed to load transcript"),
@@ -3062,13 +3075,22 @@ class TranscriptViewer(tk.Toplevel):
         if segments is None:
             notify(self, _("Transcript changed on disk"), "warning")
             return None
+        if not segments:
+            show_error(self, _("Export failed"), _("This transcript has no segments to work with."))
+            return None
         path = os.path.splitext(self.json_path)[0] + ".srt"
         try:
             text = _render_sibling("srt", segments)
             if self._disk_stamp is not None and _file_stamp(self.json_path) != self._disk_stamp:
                 notify(self, _("Transcript changed on disk"), "warning")
                 return None
-            written_stamp = _write_text_atomically(path, text, create_only=True)
+            written_stamp = _write_text_atomically(
+                path, text, create_only=True,
+                source=(self.json_path, self._disk_stamp) if self._disk_stamp is not None else None,
+            )
+        except viewer_exports.ChangedWhileBuilding:
+            notify(self, _("Transcript changed on disk"), "warning")
+            return None
         except Exception as e:  # noqa: BLE001
             show_error(
                 self, _("Export failed"),
@@ -4145,7 +4167,7 @@ class TranscriptViewer(tk.Toplevel):
                 and str(menu.tk.call("grab", "current", str(menu))) == str(menu)):
             # Use Tk's dismissal path to restore the previous X11 focus and grab.
             menu.tk.call("::tk::MenuUnpost", str(menu))
-        for attr in ("_export_poll_id", "_scan_start_id", "_vlc_bind_id"):
+        for attr in ("_export_poll_id", "_scan_start_id", "_vlc_bind_id", "_ai_poll_id"):
             poll_id = getattr(self, attr, None)
             if poll_id is not None:
                 try:

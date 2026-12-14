@@ -53,6 +53,29 @@ def test_viewer_loads_segments_into_tree(sample_json):
         root.destroy()
 
 
+@pytest.mark.parametrize("query", ["hello", "second"])
+def test_open_at_result_reveals_the_cue_in_reading_view(sample_json, query):
+    from app.dialogs.transcript_viewer import TranscriptViewer
+
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        viewer = TranscriptViewer(root, sample_json)
+        viewer.withdraw()
+        try:
+            viewer.search_var.set(query)
+            viewer._reading_enabled.set(True)
+            viewer._toggle_reading()
+            viewer._select_segment_near(1.5, 1)
+            assert not viewer._reading_enabled.get()
+            assert viewer.tree.selection() == ("1",)
+            assert viewer.search_var.get() == ("" if query == "hello" else query)
+        finally:
+            viewer._on_close()
+    finally:
+        root.destroy()
+
+
 def test_viewer_search_filters_the_tree(sample_json):
     from app.dialogs.transcript_viewer import TranscriptViewer
 

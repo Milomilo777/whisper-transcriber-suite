@@ -250,7 +250,12 @@ def offer_repaired_audio(
     dialog.wait_visibility()
     dialog.grab_set()
     thread = Thread(target=work, name="repair-audio", daemon=True)
-    thread.start()
+    try:
+        thread.start()
+    except (RuntimeError, OSError):
+        dialog.destroy()
+        notify(master, _("Could not make an audio copy."), "warning")
+        return None
     dialog.after(80, poll)
     master.wait_window(dialog)
     with handoff:

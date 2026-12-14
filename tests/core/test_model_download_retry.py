@@ -68,6 +68,25 @@ def test_failed_download_thread_releases_the_modal(monkeypatch):
     dlg.destroy.assert_called_once()
 
 
+def test_failed_launch_releases_model_dialog(monkeypatch):
+    from queue import Queue
+    from unittest.mock import Mock
+
+    dlg = _bare_dialog()
+    dlg.events = Queue()
+    dlg.destroy = Mock()
+    show = Mock()
+    monkeypatch.setattr("app.dialogs.model_download.messagebox.showerror", show)
+    monkeypatch.setattr("core._threads.safe_thread", Mock(side_effect=RuntimeError("no threads")))
+
+    dlg._start_worker()
+    dlg._poll()
+
+    assert dlg.done and not dlg.success
+    assert show.call_args.kwargs["detail"] == "no threads"
+    dlg.destroy.assert_called_once_with()
+
+
 def test_start_worker_clears_stale_cancel_event(monkeypatch):
     captured: dict = {}
 

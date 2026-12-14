@@ -52,6 +52,23 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep subtitle updates working after a background thread fails to start.
 - Open in Subtitle Edit uses the latest saved JSON when creating a new SRT.
 - Preserve notes stored between cues when saving a mixed transcript JSON file.
+- Report a problem keeps the draft editable if sending cannot start.
+- Chapter jumps and playback highlighting follow retimed cues even when their order changes or their times overlap.
+- Save leaves an existing transcript or export untouched if it cannot verify whether the file is linked.
+- AI Tools shows completed answers and restores the buttons even if the main window misses a background update.
+- Saving edits no longer gives words with unknown confidence a false low-confidence warning.
+- The viewer can open transcripts and highlight words even when a timestamp is too large to read.
+- Open at result reveals the matching cue even if Reading view or a local filter hid it.
+- Open in Subtitle Edit warns if the transcript changed on disk before a new SRT could be created.
+- Saving a transcript keeps notes and other non-cue entries in mixed JSON lists.
+- Transcript saves still update matching exports if a background thread cannot start. The window may pause during that save.
+- The Windows taskbar keeps a download visible while its transcription model loads.
+- The language picker can load a temporarily locked translation file when reopened.
+- Automatic language selection respects an explicit Simplified Chinese preference in regions that default to Traditional Chinese.
+- Search and Reindex now finish even when the main window is busy processing other updates.
+- Search keeps indexing errors visible and clears results from the old index.
+- Repair audio closes and shows a warning if the copy cannot start.
+- Model setup reports a failed download launch and releases the window, including on a retry.
 - A temporary read error after a successful recovery save no longer prevents later progress from being saved.
 - Opening another window leaves command-line transcriptions running. A temporary database lock at startup no longer disables History for the session.
 - Leave active jobs alone if another window cannot check the History locks.

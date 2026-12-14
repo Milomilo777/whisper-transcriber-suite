@@ -100,6 +100,36 @@ def test_karaoke_respects_a_spacing_correction_between_timed_words():
     assert viewer._words_lbl.text == "to[day]"
 
 
+def test_retimed_rows_are_located_by_time_without_reordering():
+    from unittest.mock import Mock
+
+    viewer = _make_viewer([
+        {"start": 0, "end": 3, "text": "opening"},
+        {"start": 10, "end": 12, "text": "moved"},
+        {"start": 5, "end": 7, "text": "middle"},
+    ])
+    viewer.tree = Mock()
+    viewer._select_segment_near(11)
+    viewer.tree.selection_set.assert_called_once_with("1")
+    viewer._update_karaoke(6)
+    assert viewer._words_lbl.text == "middle"
+    viewer._update_karaoke(11)
+    assert viewer._words_lbl.text == "moved"
+    viewer._update_karaoke(9)
+    assert viewer._active_segment_idx is None
+
+
+def test_long_cue_resumes_after_short_overlap():
+    viewer = _make_viewer([
+        {"start": 0, "end": 12, "text": "long"},
+        {"start": 5, "end": 7, "text": "short"},
+    ])
+    viewer._update_karaoke(6)
+    assert viewer._words_lbl.text == "short"
+    viewer._update_karaoke(8)
+    assert viewer._words_lbl.text == "long"
+
+
 def test_update_karaoke_survives_non_numeric_start_end():
     """A segment whose start/end are non-numeric must not raise during a
     playhead tick; the offending timestamps coerce to 0.0 rather than

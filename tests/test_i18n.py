@@ -222,6 +222,21 @@ def test_broken_catalog_gives_english_and_one_warning(locales: Path, content: by
     assert len([r for r in caplog.records if "not usable" in r.getMessage()]) == 1
 
 
+def test_catalog_recovers_from_temporary_read_failure(locales: Path, monkeypatch) -> None:
+    path = write_catalog(locales, "de", {"Save": "Save"})
+    original = Path.read_bytes
+
+    def locked(file):
+        if file == path:
+            raise PermissionError("busy")
+        return original(file)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "read_bytes", locked)
+        assert i18n.catalog_status("de") is None
+    assert i18n.catalog_status("de") == "reviewed"
+
+
 def test_deeply_nested_catalog_gives_english(locales: Path) -> None:
     (locales / "de.json").write_bytes(b"[" * 100000 + b"]" * 100000)
     assert i18n.set_language("de") == "en"
@@ -378,6 +393,7 @@ AVAILABLE = {"en": "source", "de": "reviewed", "fr": "machine", "pt-BR": "review
     ("de-DE", "de"), ("de_AT.UTF-8", "de"), ("fr-FR", "fr"),  # machine translations count too
     ("pt-BR", "pt-BR"), ("pt_PT", "en"), ("zh-TW", "zh-Hant"), ("zh-HK", "zh-Hant"),
     ("zh_CN", "zh-Hans"), ("zh-SG", "zh-Hans"), ("zh-Hant-TW", "zh-Hant"), ("en-GB", "en"),
+    ("zh-Hans-HK", "zh-Hans"), ("zh_Hans_TW", "zh-Hans"), ("zh-Hant-CN", "zh-Hant"),
     ("no_NO", "nb"), ("ja-JP", "en"), (None, "en"), ("", "en"), ("C", "en"),
 ])
 def test_auto_takes_a_shipped_os_language(os_language: str | None, expected: str) -> None:

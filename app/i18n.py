@@ -371,7 +371,11 @@ def _read_document(code: str) -> dict[str, Any] | None:
                        path, problem)
         else:
             doc = data
-    except (OSError, UnicodeDecodeError, ValueError, RecursionError) as e:
+    except OSError as e:
+        _warn_once(("unreadable", code), "Cannot read the interface catalog %s (%s); using English",
+                   path, e)
+        return None
+    except (UnicodeDecodeError, ValueError, RecursionError) as e:
         _warn_once(("malformed", code), "The interface catalog %s is not usable (%s); using English",
                    path, e)
     _DOC_CACHE[code] = (stamp, doc)
@@ -467,6 +471,8 @@ def _canonical(tag: str) -> str | None:
         return _CODE_BY_LOWER[low]
     parts = low.split("-")
     if parts[0] == "zh" and len(parts) > 1:
+        if parts[1] == "hans":
+            return "zh-Hans"
         if "hant" in parts[1:] or any(p in _ZH_HANT_REGIONS for p in parts[1:]):
             return "zh-Hant"
         return "zh-Hans"
