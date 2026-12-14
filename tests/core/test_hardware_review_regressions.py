@@ -48,10 +48,10 @@ def test_wizard_native_probe_is_not_executed_in_parent(monkeypatch):
   return status
  monkeypatch.setattr(hw,'cuda_status',native_block)
  monkeypatch.setattr(hw,'probe_tiers',lambda *_:[])
- wizard=SimpleNamespace(_probe_lock=threading.Lock(),_probe_seq=1,_probe_result=None)
- started=time.monotonic();ui.HardwareWizard._reprobe_worker(wizard,1)
+ box=ui._ProbeBox(seq=1)
+ started=time.monotonic();ui._run_reprobe_worker(threading.Lock(),box,1)
  assert time.monotonic()-started<0.5,'A parent GIL-holding native probe bypassed the child boundary'
- assert wizard._probe_result[2] is status
+ assert box.result is not None and box.result[2] is status
 
 
 def test_disposable_child_bounds_native_gil_hold(tmp_path):

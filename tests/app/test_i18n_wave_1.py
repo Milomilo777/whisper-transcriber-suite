@@ -315,7 +315,7 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     dlg.cancel()
 
     # --- model advisor
-    mp.setattr(ma.ModelAdvisorDialog, "_check", lambda self: None)
+    mp.setattr(ma, "_run_advisor_check", lambda config, result: None)
     app = SimpleNamespace(app_config={"whisper_model": "small"}, transcribe_model_var=None)
     adv = ma.ModelAdvisorDialog(root, app)  # type: ignore[arg-type]
     states["advisor_checking"] = _texts(adv)

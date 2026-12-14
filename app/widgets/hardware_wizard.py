@@ -293,10 +293,6 @@ class HardwareWizard(tk.Toplevel):
             return
         self._reprobe_done(seq, tiers, status)
 
-    def _reprobe_worker(self, seq: int) -> None:
-        """Run the probe into this wizard's shared box (direct callers only)."""
-        _run_reprobe_worker(self._probe_lock, self._probe_box, seq)
-
     def _reprobe_done(
         self,
         seq: int,
