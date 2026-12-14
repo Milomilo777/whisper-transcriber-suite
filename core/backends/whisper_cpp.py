@@ -189,6 +189,13 @@ def download_default_model(
     return str(dest)
 
 
+def _decode_audio(path: str) -> Any:
+    """Decode media to 16 kHz mono float32 samples with PyAV (bundled with faster-whisper)."""
+    from faster_whisper.audio import decode_audio
+
+    return decode_audio(path, sampling_rate=16000)
+
+
 class WhisperCppBackend(Backend):
     """Wraps a ``pywhispercpp.Model`` instance."""
 
@@ -286,23 +293,38 @@ class WhisperCppBackend(Backend):
         if not math.isfinite(duration):
             duration = 0.0
 
+        if cancelled and cancelled():
+            if log_cb:
+                log_cb("Task cancelled")
+            return [], LanguageInfo(language=language or "", probability=0.0)
+
         kwargs: dict[str, Any] = {}
         if language:
             kwargs["language"] = language
         if initial_prompt:
             kwargs["initial_prompt"] = initial_prompt
+        # Decode in-process via PyAV to a 16 kHz mono float32 NumPy array so
+        # pywhispercpp never invokes system ``ffmpeg`` from PATH or rejects
+        # non-16 kHz WAV files.
+        #
         # pywhispercpp's `transcribe` accepts a path or numpy array. It
         # returns a list of Segment(start, end, text) — start/end are
         # in centiseconds in some versions, milliseconds in others.
         # We normalise via the .t0_to_seconds helper if present, and
         # fall back to dividing by 100 (centisecond default).
         #
-        # The call is a single blocking C invocation that returns only
-        # once the whole file is decoded — no events emitted while it
-        # runs. Wrap it in a liveness tick so the parent watchdog
+        # Both decoding and inference are blocking calls that emit no events
+        # while running. Wrap them in a liveness tick so the parent watchdog
         # sees a heartbeat at least every 10 s on slow CPUs.
         with liveness_tick(log_cb, "whisper.cpp transcribe"):
-            segments = self._model.transcribe(audio_path, **kwargs)
+            audio = _decode_audio(audio_path)
+            if cancelled and cancelled():
+                del audio
+                if log_cb:
+                    log_cb("Task cancelled")
+                return [], LanguageInfo(language=language or "", probability=0.0)
+            segments = self._model.transcribe(audio, **kwargs)
+            del audio
 
         from ..segment_ops import remember_edge_spaces
 
