@@ -261,7 +261,7 @@ def test_builder_passes_the_dependency_python_to_dmg(tmp_path):
  script=(root/'platform/macos/build_mac.sh').read_text()
  line=next(line for line in script.splitlines() if line.startswith('PYTHON=') and 'builddmg.command' in line)
  environment=os.environ.copy();environment['BASE_FIXTURE']=str(tmp_path).replace('\\','/')
- code='set -euo pipefail\ncd "$BASE_FIXTURE"\nPY=base_python; SUFFIX=x64; PACKAGE_ARGS=()\nbash() { printf "%s" "$PYTHON"; }\n'+line+'\n'
+ code='set -euo pipefail\ncd "$BASE_FIXTURE"\nPY=base_python; SUFFIX=x64; PACKAGE_ARGS=(--manifest manifest.json)\nbash() { printf "%s" "$PYTHON"; }\n'+line+'\n'
  result=subprocess.run([bash,'-c',code],env=environment,capture_output=True,text=True,timeout=10)
  assert result.returncode==0,result.stderr
  assert result.stdout.endswith('/.buildenv/bin/python'),result.stdout

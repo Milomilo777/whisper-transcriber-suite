@@ -126,7 +126,7 @@ PACKAGE_ARGS=(--manifest "$MANIFEST")
 if [ "$SMOKE" = 0 ]; then
   PACKAGE_ARGS+=(--no-gui)
 fi
-PYTHON="$PWD/.buildenv/bin/python" WTS_DMG_SUFFIX="$SUFFIX" bash platform/macos/pyinstaller/builddmg.command ${PACKAGE_ARGS[@]+"${PACKAGE_ARGS[@]}"}
+PYTHON="$PWD/.buildenv/bin/python" WTS_DMG_SUFFIX="$SUFFIX" bash platform/macos/pyinstaller/builddmg.command "${PACKAGE_ARGS[@]}"
 # Both names are in dist. Publish atomically only if the exact name is free.
 IMAGE="dist/Whisper Transcriber Suite-$SUFFIX.dmg"
 python3 -c 'import os, sys; os.link(sys.argv[1], sys.argv[2])' "$IMAGE" "dist/$OUT"
