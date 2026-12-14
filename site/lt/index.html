@@ -138,6 +138,10 @@
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Pasirinkite diską modeliams ir laikiniesiems failams.",
+        "Sužinokite, kodėl eilutė pažymėta.",
+        "Peržiūrėkite ir pritaikykite eilučių lūžius SRT, WebVTT ir ASS subtitruose nekeisdami laiko žymų.",
+        "Naudodami MCP galite pasirinkti vietinio failo ištrauką arba nurodyti dvi kalbas.",
         "Kalbos pavertimas tekstu neprisijungus su faster-whisper, whisper.cpp arba NVIDIA Parakeet",
         "14 transkripcijos formatų, įskaitant SRT, VTT, DOCX ir PDF",
         "Tiesioginė mikrofono ir sistemos garso transkripcija",
@@ -237,6 +241,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Kaip po strigties rasti įrašą?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Atverkite kortelę „Tiesiogiai“, kad rastumėte įrašytą tekstą arba sukurtumėte garso įrašo kopiją transkripcijai."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Ką daryti, jei kompiuteriui trūksta atminties?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Jei programa pasiūlys, bandykite dar kartą su mažesniu modeliu. Įrašytas tekstas išliks."
+      }
+    },
     {
       "@type": "Question",
       "name": "Ar Whisper Transcriber Suite yra nemokama?",
@@ -633,12 +653,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>Pasirinkite, kurį garso takelį transkribuoti.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>Atkurkite nuskaitomą garsą iš sugadintų failų.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>Atšaukite arba pakartokite transkripcijos pakeitimus.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Nutrūkę garso įrašai</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>Pasirinkite diską modeliams ir laikiniesiems failams.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>Sužinokite, kodėl eilutė pažymėta.</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -857,7 +877,7 @@
           <div class="cell-copy">
             <p class="chip-label">Pristabdyti · tęsti · paleisti iš naujo</p>
             <h3>Paketinė užduočių eilė</h3>
-            <p>Kiekvienos laukiančios ir vykdomos užduoties būsena realiuoju laiku, o visiškas kiekvienos eilutės valdymas – vos vienu spustelėjimu.</p>
+            <p>Prieš apdorodama failų grupę programa patikrina išvesties aplankus, o prieš tęsdama darbą – įrašytą eigą.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">atlikta</span></div>
@@ -890,6 +910,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">Programa prašo kompiuterio nepereiti į miego režimą, kol įrašomas garsas, atliekama transkripcija ar atsisiunčiami failai.</p>
+      <p class="feature-more sr">Naudodami MCP galite pasirinkti vietinio failo ištrauką arba nurodyti dvi kalbas.</p>
       <p class="feature-more sr">Taip pat DI įrankiai (santraukos, veiksmų punktai, dvikalbis SRT etapas), pasirenkamas balso klonavimo be interneto ryšio skirtukas ir vietinio tinklo režimas — daugiau informacijos rasite <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
     </div>
   </section>
@@ -926,6 +948,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Perskaitykite visą architektūros aprašymą<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Nuoseklūs vadovai: <a href="/lt/youtube-to-text/">„YouTube“ vaizdo įrašas į tekstą</a> · <a href="/lt/video-to-srt/">vaizdo įrašas į SRT subtitrus</a> · <a href="/lt/speaker-labels/">transkripcijos su kalbėtojų žymomis</a></p>
+      <p class="muted guide-links">Greita pradžia → Įrašyti ir išbandyti pavyzdinį įrašą anglų kalba</p>
+      <p class="muted guide-links">Išplėstiniai nustatymai → Perkelti failus…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Transkribavimas be interneto sistemoje „Windows“ (anglų k.)</a></p>
     </div>
   </section>
@@ -1049,6 +1073,8 @@ python gui.py</code></pre>
         <p class="section-lede">Turite kitų klausimų? Klauskite <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>Kaip po strigties rasti įrašą?</h3><div class="faq-a"><p>Atverkite kortelę „Tiesiogiai“, kad rastumėte įrašytą tekstą arba sukurtumėte garso įrašo kopiją transkripcijai.</p></div></article>
+        <article class="qa"><h3>Ką daryti, jei kompiuteriui trūksta atminties?</h3><div class="faq-a"><p>Jei programa pasiūlys, bandykite dar kartą su mažesniu modeliu. Įrašytas tekstas išliks.</p></div></article>
         <article class="qa"><h3>Ar Whisper Transcriber Suite yra nemokama?</h3><div class="faq-a"><p>Taip. Programa nemokama ir platinama pagal BSD-3-Clause licenciją. Pirmą kartą naudodami programą atsisiųskite modelį, tada galėsite transkribuoti neprisijungę prie interneto.</p></div></article>
         <article class="qa"><h3>Ar ji kur nors įkelia mano garso ar vaizdo įrašus?</h3><div class="faq-a"><p>Pagal numatytąsias nuostatas failai neįkeliami. Transkribuojant debesijoje siunčiamas garso įrašas. <b>Failas → Dirbti neprisijungus</b> blokuoja internetines funkcijas ir automatines užklausas.</p></div></article>
         <article class="qa"><h3>Kokiose platformose ji veikia?</h3><div class="faq-a"><p>Windows, macOS ir Linux. Paskelbti atsisiuntimai yra Windows diegimo programa, Windows nešiojamasis ZIP paketas ir macOS DMG failas; Linux paleidžiama iš išeities kodo.</p></div></article>
@@ -1060,9 +1086,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>Ar ji gali klonuoti balsą ir priversti jį ištarti naują tekstą?</h3><div class="faq-a"><p>Taip, per pasirinktinį skirtuką „Balsas“, naudojant OmniVoice (Apache-2.0) tik jūsų kompiuteryje. Pagal numatytuosius nustatymus ši funkcija išjungta; ją galima pasirinkti diegimo metu, be to, privalote patvirtinti, kad turite leidimą klonuoti pavyzdinį balsą.</p></div></article>
         <article class="qa"><h3>Kuo tai skiriasi nuo tiesioginio Whisper API iškvietimo?</h3><div class="faq-a"><p>Pagal numatytuosius nustatymus modelis vykdomas vietiškai per faster-whisper, todėl nėra jokio minutinio API mokesčio ir joks garsas nepalieka jūsų kompiuterio — nebent patys aiškiai pasirinktumėte vieną iš dviejų debesijos posistemių.</p></div></article>
         <article class="qa"><h3>Ar keli žmonės tame pačiame tinkle gali ja naudotis neįdiegdami jos kiekviename kompiuteryje?</h3><div class="faq-a"><p>Taip — Žiniatinklio / LAN prieigos režimas paverčia šį kompiuterį transkripcijos puslapiu, kuriuo gali naudotis kiti tinkle esantys įrenginiai.</p></div></article>
-        <article class="qa"><h3>Kas naujo 2.3 versijoje?</h3><div class="faq-a"><p>Gaublio mygtuku virš skirtukų galima pakeisti sąsajos kalbą, o persų, arabų ir hebrajų kalbos dabar veikia ir macOS. Mac kompiuteriuose su M serijos lustais Whisper veikia GPU per Apple MLX. Baigtas transkripcijas galima išsaugoti kaip Obsidian užrašus arba išsiųsti į žiniatinklio sąsają, pavyzdžiui, n8n. Integruotas serveris saugiai tikrina atsisiunčiamas nuorodas ir lėtina neteisingų slaptažodžių bandymus. Atsisiunčiant niekada neperrašomas failas tokiu pačiu pavadinimu, Tiesiogiai subtitrai išlieka net programai užstrigus, o Groq pasiekiamas vienu spustelėjimu per <em>Išplėstiniai → AI</em>. Ištaisyta daugiau kaip 107 klaidos. 2.2 versijoje atsirado greito, subalansuoto arba tiksliausio atpažinimo parinktys, vienai kalbai išmokyti modeliai, prieiga telefonu naudojant QR kodą, iš dešinės į kairę rodoma Windows sąsaja ir <a href="/lt/try/">puslapis, kuriame galima transkribuoti trumpą failą naršyklėje</a>. 2.1 versijoje pridėta sąsaja 42 kalbomis, patikimas kalbėtojų žymėjimas ir saugesnis išsaugojimas. 2.0 versijoje pridėtas eilės apdorojimo greičio ir likusio laiko rodymas, subtitruotų vaizdo įrašų kūrimas iš nuorodos, transkripcijų išsaugojimas viename neprisijungus veikiančiame tinklalapyje, patikrinamas darbo neprisijungus režimas ir vertimas į anglų kalbą. Žr. <a href="#whats-new">2.3 versijos naujoves</a> ir <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">pakeitimų žurnalą</a>.</p></div></article>
+        <article class="qa"><h3>Kas naujo 2.3 versijoje?</h3><div class="faq-a"><p>Gaublio mygtuku virš skirtukų galima pakeisti sąsajos kalbą, o persų, arabų ir hebrajų kalbos dabar veikia ir macOS. Mac kompiuteriuose su M serijos lustais Whisper veikia GPU per Apple MLX. Baigtas transkripcijas galima išsaugoti kaip Obsidian užrašus arba išsiųsti į žiniatinklio sąsają, pavyzdžiui, n8n. Integruotas serveris saugiai tikrina atsisiunčiamas nuorodas ir lėtina neteisingų slaptažodžių bandymus. Atsisiunčiant niekada neperrašomas failas tokiu pačiu pavadinimu, Tiesiogiai subtitrai išlieka net programai užstrigus, o Groq pasiekiamas vienu spustelėjimu per <em>Išplėstiniai → AI</em>. Ištaisyta daugiau kaip 107 klaidos. 2.2 versijoje atsirado greito, subalansuoto arba tiksliausio atpažinimo parinktys, vienai kalbai išmokyti modeliai, prieiga telefonu naudojant QR kodą, iš dešinės į kairę rodoma Windows sąsaja ir <a href="/lt/try/">puslapis, kuriame galima transkribuoti trumpą failą naršyklėje</a>. 2.1 versijoje pridėta sąsaja 42 kalbomis, patikimas kalbėtojų žymėjimas ir saugesnis išsaugojimas. 2.0 versijoje pridėtas eilės apdorojimo greičio ir likusio laiko rodymas, subtitruotų vaizdo įrašų kūrimas iš nuorodos, transkripcijų išsaugojimas viename neprisijungus veikiančiame tinklalapyje, patikrinamas darbo neprisijungus režimas ir vertimas į anglų kalbą. Žr. <a href="#release-history-title">2.3 versijos naujoves</a> ir <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">pakeitimų žurnalą</a>.</p></div></article>
         <article class="qa"><h3>Ar programa gali paversti vaizdo įrašo nuorodą vaizdo įrašu su subtitrais?</h3><div class="faq-a"><p>Taip. Skirtuke „Atsisiųsti vaizdo įrašus“ pažymėkite <b>Sukurti vaizdo įrašą su subtitrais</b>: programa atsisiunčia vaizdo įrašą, transkribuoja jį naudodama Whisper ir įrašo subtitrus į vaizdą su ffmpeg, sukurdama failą, pavadintą pagal vaizdo įrašą su <code>-subbed.mp4</code>. Atsisiųstas failas ir transkripcija yra išsaugomi, o esamas <code>-subbed.mp4</code> niekada neperrašomas.</p></div></article>
-        <article class="qa"><h3>Ar galiu visiškai neleisti programai pasiekti tinklo?</h3><div class="faq-a"><p>Pasirinkus <b>Failas → Dirbti neprisijungus</b>, blokuojamos internetinės funkcijos ir automatinės patikros. Norėdami įsitikinti, pasirinkite <em>Patikrinti neprisijungus dabar</em>. Bendrinimas vietiniame tinkle gali likti įjungtas. Kai yra interneto ryšys, programa pagal numatytąsias nuostatas taip pat tikrina nuostatas bei naujinius ir siunčia naudojimo statistiką (Žinynas → Naudojimo statistika).</p></div></article>
+        <article class="qa"><h3>Ar galiu visiškai neleisti programai pasiekti tinklo?</h3><div class="faq-a"><p>Pasirinkus <b>Failas → Dirbti neprisijungus</b>, blokuojamos internetinės funkcijos ir automatinės patikros. Norėdami įsitikinti, pasirinkite <em>Patikrinti neprisijungus dabar</em>. Bendrinimas vietiniame tinkle gali likti įjungtas. Kai yra interneto ryšys, programa pagal numatytąsias nuostatas taip pat tikrina nuostatas bei naujinius ir siunčia naudojimo statistiką (Žinynas → Naudojimo statistika).</p><p>Žinynas → Patikrinti privatumą… (Tinklo žurnalas)</p></div></article>
         <article class="qa"><h3>Kaip susisiekti su projektu?</h3><div class="faq-a"><p>Pranešimai apie klaidas ir pageidavimai naujoms funkcijoms teikiami <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, klausimai — <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, o visa kita — el. paštu (adresas parodomas paprašius <a href="#contact">Kontaktų skiltyje</a>). Saugumo pranešimai teikiami per GitHub privačią pažeidžiamumų pranešimo sistemą.</p></div></article>
       </div>
     </div>

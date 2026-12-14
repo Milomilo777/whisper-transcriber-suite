@@ -138,6 +138,10 @@
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Tria una unitat per als models i els fitxers temporals.",
+        "Consulta per què s’ha marcat una línia.",
+        "Previsualitza i aplica salts de línia als subtítols SRT, WebVTT i ASS sense canviar-ne els temps.",
+        "Amb MCP pots seleccionar un fragment o indicar dues llengües per a un fitxer local.",
         "Reconeixement de veu a text sense connexió amb faster-whisper, whisper.cpp o NVIDIA Parakeet",
         "14 formats de transcripció, incloent-hi SRT, VTT, DOCX i PDF",
         "Transcripció en directe de micròfon i àudio del sistema",
@@ -237,6 +241,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Com puc trobar un enregistrament després d’un tancament inesperat?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Obre la pestanya «En directe» per trobar el text desat o fer una còpia de l’àudio per transcriure’l."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Què faig si l’ordinador es queda sense memòria?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Si l’aplicació t’ho proposa, torna-ho a provar amb un model més petit. Es conserva el text desat."
+      }
+    },
     {
       "@type": "Question",
       "name": "És gratuït Whisper Transcriber Suite?",
@@ -633,12 +653,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>Trieu quina pista d’àudio voleu transcriure.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>Recupereu l’àudio llegible dels fitxers malmesos.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>Desfeu o refeu els canvis a la transcripció.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Enregistraments interromputs</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>Tria una unitat per als models i els fitxers temporals.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>Consulta per què s’ha marcat una línia.</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -857,7 +877,7 @@
           <div class="cell-copy">
             <p class="chip-label">Pausa · reprèn · torna a executar</p>
             <h3>Cua per lots</h3>
-            <p>Estat en directe per a cada treball pendent i en execució, amb un control total sobre cada fila sempre a un clic de distància.</p>
+            <p>L’aplicació comprova les carpetes de sortida abans de processar un lot i el progrés desat abans de reprendre la tasca.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">fet</span></div>
@@ -890,6 +910,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">L’aplicació demana a l’ordinador que no entri en repòs durant l’enregistrament, la transcripció i les baixades.</p>
+      <p class="feature-more sr">Amb MCP pots seleccionar un fragment o indicar dues llengües per a un fitxer local.</p>
       <p class="feature-more sr">A més d'eines d'IA (resums, elements d'acció, un pas bilingüe SRT), una pestanya opcional de clonació de veu sense connexió i un mode de xarxa local (més detalls al <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">LLEGEIX-ME</a>).</p>
     </div>
   </section>
@@ -926,6 +948,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Llegeix l'arquitectura completa<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Guies pas a pas: <a href="/ca/youtube-to-text/">Vídeo de YouTube a text</a> · <a href="/ca/video-to-srt/">Vídeo a subtítols SRT</a> · <a href="/ca/speaker-labels/">Transcripcions amb etiquetes de parlant</a></p>
+      <p class="muted guide-links">Inici ràpid → Desa i prova un clip de mostra en anglès</p>
+      <p class="muted guide-links">Configuració avançada → Mou els fitxers…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Transcripció sense connexió al Windows (en anglès)</a></p>
     </div>
   </section>
@@ -1049,6 +1073,8 @@ python gui.py</code></pre>
         <p class="section-lede">Tens alguna altra cosa al cap? Pregunta als <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Debats a GitHub</a>.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>Com puc trobar un enregistrament després d’un tancament inesperat?</h3><div class="faq-a"><p>Obre la pestanya «En directe» per trobar el text desat o fer una còpia de l’àudio per transcriure’l.</p></div></article>
+        <article class="qa"><h3>Què faig si l’ordinador es queda sense memòria?</h3><div class="faq-a"><p>Si l’aplicació t’ho proposa, torna-ho a provar amb un model més petit. Es conserva el text desat.</p></div></article>
         <article class="qa"><h3>És gratuït Whisper Transcriber Suite?</h3><div class="faq-a"><p>Sí. L’aplicació és gratuïta i té llicència BSD-3-Clause. Baixa el model el primer cop que la facis servir i després transcriu fora de línia.</p></div></article>
         <article class="qa"><h3>Puja el meu àudio o vídeo enlloc?</h3><div class="faq-a"><p>Per defecte, no es puja cap fitxer. La transcripció al núvol envia l’àudio. <b>Fitxer → Treballa sense connexió</b> bloqueja les funcions en línia i les sol·licituds automàtiques.</p></div></article>
         <article class="qa"><h3>En quines plataformes funciona?</h3><div class="faq-a"><p>Windows, macOS i Linux. Les baixades publicades són un instal·lador de Windows, un ZIP portàtil de Windows i un DMG de macOS; Linux s'executa des del codi font.</p></div></article>
@@ -1060,9 +1086,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>Pot clonar una veu i fer que digui un text nou?</h3><div class="faq-a"><p>Sí, a través de la pestanya opcional de Clona la teva veu, fent servir OmniVoice (Apache-2.0) al complet al teu ordinador. Està desactivat per defecte; demana-ho en el moment d'instal·lar i hauràs de confirmar que disposes de permís per clonar la veu de referència.</p></div></article>
         <article class="qa"><h3>En què es diferencia això de cridar directament l'API de Whisper?</h3><div class="faq-a"><p>L'aplicació executa el model localment via faster-whisper per defecte, així que no cal fer cap desembossament pel preu de cada minut a l'API i no hi ha cap àudio que surti del teu ordinador, excepte si en tries voluntàriament un dels dos rerefons que tenen suport al núvol.</p></div></article>
         <article class="qa"><h3>Diverses persones a la mateixa xarxa poden utilitzar-lo sense instal·lar-lo a cada ordinador?</h3><div class="faq-a"><p>Sí, el mode d'Accés web / LAN converteix aquest ordinador en una pàgina per transcriure l'àudio a la resta de dispositius a la xarxa, els quals ho poden fer servir.</p></div></article>
-        <article class="qa"><h3>Què hi ha de nou a la versió 2.3?</h3><div class="faq-a"><p>Un botó amb forma de globus a sobre de les pestanyes permet canviar l'idioma de la interfície, i ara el persa, l'àrab i l'hebreu també funcionen a macOS. Als Mac amb xips de la sèrie M, Whisper funciona amb la GPU mitjançant MLX d'Apple. Les transcripcions acabades es poden desar com a notes d'Obsidian o enviar a un webhook com n8n. El servidor integrat protegeix les descàrregues dels enllaços i alenteix els intents amb contrasenyes incorrectes. Les descàrregues no sobreescriuen mai cap fitxer amb el mateix nom, els subtítols d'En directe es conserven encara que l'aplicació falli, i Groq és a un sol clic a <em>Avançat → AI</em>. S'han corregit més de 107 errors. La versió 2.2 va incorporar els nivells de precisió Ràpid, Equilibrat o Òptim, models entrenats per a un sol idioma, accés des del telèfon amb un codi QR, una finestra de dreta a esquerra a Windows i una <a href="/ca/try/">pàgina que transcriu un fitxer curt al navegador</a>. La versió 2.1 va afegir la interfície en 42 idiomes, etiquetes de parlants fiables i un desament més segur; la versió 2.0 va afegir la velocitat i el temps restant de la cua, vídeos subtitulats a partir d'un enllaç, transcripcions en una sola pàgina web sense connexió, un mode Treballa sense connexió que es pot comprovar i la traducció a l'anglès. Consulta <a href="#whats-new">les novetats de la versió 2.3</a> i el <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">registre de canvis</a>.</p></div></article>
+        <article class="qa"><h3>Què hi ha de nou a la versió 2.3?</h3><div class="faq-a"><p>Un botó amb forma de globus a sobre de les pestanyes permet canviar l'idioma de la interfície, i ara el persa, l'àrab i l'hebreu també funcionen a macOS. Als Mac amb xips de la sèrie M, Whisper funciona amb la GPU mitjançant MLX d'Apple. Les transcripcions acabades es poden desar com a notes d'Obsidian o enviar a un webhook com n8n. El servidor integrat protegeix les descàrregues dels enllaços i alenteix els intents amb contrasenyes incorrectes. Les descàrregues no sobreescriuen mai cap fitxer amb el mateix nom, els subtítols d'En directe es conserven encara que l'aplicació falli, i Groq és a un sol clic a <em>Avançat → AI</em>. S'han corregit més de 107 errors. La versió 2.2 va incorporar els nivells de precisió Ràpid, Equilibrat o Òptim, models entrenats per a un sol idioma, accés des del telèfon amb un codi QR, una finestra de dreta a esquerra a Windows i una <a href="/ca/try/">pàgina que transcriu un fitxer curt al navegador</a>. La versió 2.1 va afegir la interfície en 42 idiomes, etiquetes de parlants fiables i un desament més segur; la versió 2.0 va afegir la velocitat i el temps restant de la cua, vídeos subtitulats a partir d'un enllaç, transcripcions en una sola pàgina web sense connexió, un mode Treballa sense connexió que es pot comprovar i la traducció a l'anglès. Consulta <a href="#release-history-title">les novetats de la versió 2.3</a> i el <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">registre de canvis</a>.</p></div></article>
         <article class="qa"><h3>Pot convertir un enllaç de vídeo en un vídeo amb subtítols?</h3><div class="faq-a"><p>Sí. A la pestanya de Baixa vídeos, marca <b>Crea un vídeo subtitulat</b>: l'aplicació descarrega el vídeo, el transcriu usant Whisper i hi incrusta els subtítols amb ffmpeg, obtenint un arxiu amb el nom del vídeo acompanyat d'un <code>-subbed.mp4</code>. Es mantenen la baixada i la transcripció, i mai se sobreescriu un <code>-subbed.mp4</code> existent.</p></div></article>
-        <article class="qa"><h3>Puc mantenir l'aplicació completament fora de la xarxa?</h3><div class="faq-a"><p><b>Fitxer → Treballa sense connexió</b> bloqueja les funcions en línia i les comprovacions automàtiques. Per comprovar-ho, tria <em>Verifica ara el mode sense connexió</em>. Pots mantenir actiu l'ús compartit a la xarxa local. Quan hi ha connexió, per defecte l’aplicació també comprova la configuració i les actualitzacions i envia estadístiques d’ús (Ajuda → Estadístiques d'ús).</p></div></article>
+        <article class="qa"><h3>Puc mantenir l'aplicació completament fora de la xarxa?</h3><div class="faq-a"><p><b>Fitxer → Treballa sense connexió</b> bloqueja les funcions en línia i les comprovacions automàtiques. Per comprovar-ho, tria <em>Verifica ara el mode sense connexió</em>. Pots mantenir actiu l'ús compartit a la xarxa local. Quan hi ha connexió, per defecte l’aplicació també comprova la configuració i les actualitzacions i envia estadístiques d’ús (Ajuda → Estadístiques d'ús).</p><p>Ajuda → Comprova la privadesa… (Registre de xarxa)</p></div></article>
         <article class="qa"><h3>Com puc contactar amb el projecte?</h3><div class="faq-a"><p>Pels errors i peticions de funcions dirigiu-vos als <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">Problemes a GitHub</a>, per a preguntes als <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Debats</a>, i qualsevol altra cosa via correu electrònic (l'adreça es mostra sota petició a la <a href="#contact">Secció de contacte</a>). Els informes de seguretat van a través dels informes de vulnerabilitats privats a GitHub.</p></div></article>
       </div>
     </div>

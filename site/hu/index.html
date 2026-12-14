@@ -138,6 +138,10 @@
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Válassz meghajtót a modelleknek és az ideiglenes fájloknak.",
+        "Nézd meg, miért van megjelölve egy sor.",
+        "Nézd meg és alkalmazd a sortöréseket az SRT-, WebVTT- és ASS-feliratokban az időzítés módosítása nélkül.",
+        "Az MCP segítségével kiválaszthatsz egy részletet a helyi fájlból, vagy megadhatsz két nyelvet.",
         "Offline beszéd-szöveg átírás a faster-whisper, whisper.cpp vagy NVIDIA Parakeet segítségével",
         "14 átiratformátum, köztük az SRT, VTT, DOCX és PDF",
         "Élő mikrofon- és rendszerhang-átírás",
@@ -237,6 +241,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Hogyan találom meg a felvételt összeomlás után?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Nyisd meg az „Élő” lapot. Itt megtalálhatod a mentett szöveget, vagy másolatot készíthetsz a hangfelvételről az átíráshoz."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Mi a teendő, ha elfogy a számítógép memóriája?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ha az alkalmazás felajánlja, próbáld újra kisebb modellel. A mentett szöveg megmarad."
+      }
+    },
     {
       "@type": "Question",
       "name": "Ingyenes a Whisper Transcriber Suite?",
@@ -633,12 +653,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>Válassza ki az átírandó hangsávot.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>Állítsa helyre a sérült fájlokból kiolvasható hangot.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>Vonja vissza vagy alkalmazza újra az átirat módosításait.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Félbeszakadt felvételek</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>Válassz meghajtót a modelleknek és az ideiglenes fájloknak.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>Nézd meg, miért van megjelölve egy sor.</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -857,7 +877,7 @@
           <div class="cell-copy">
             <p class="chip-label">Szünet · folytatás · újrafuttatás</p>
             <h3>Kötegelt várólista</h3>
-            <p>Élő állapot minden várakozó és futó feladathoz, miközben az egyes sorok teljes körű vezérlése mindig egyetlen kattintással elérhető.</p>
+            <p>Az alkalmazás kötegelt feldolgozás előtt ellenőrzi a kimeneti mappákat, folytatás előtt pedig a mentett állapotot.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">kész</span></div>
@@ -890,6 +910,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">Az alkalmazás arra kéri a számítógépet, hogy felvétel, átírás és letöltés közben ne lépjen alvó módba.</p>
+      <p class="feature-more sr">Az MCP segítségével kiválaszthatsz egy részletet a helyi fájlból, vagy megadhatsz két nyelvet.</p>
       <p class="feature-more sr">Plusz AI-eszközök (összefoglalók, teendők, kétnyelvű SRT-készítés), opcionális offline hangklónozási fül és helyi hálózati mód — további részletek a <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>-ben.</p>
     </div>
   </section>
@@ -926,6 +948,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Olvasd el a teljes architektúrát<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Lépésről lépésre útmutatók: <a href="/hu/youtube-to-text/">YouTube-videóból szöveg</a> · <a href="/hu/video-to-srt/">videóból SRT-felirat</a> · <a href="/hu/speaker-labels/">átiratok beszélőcímkékkel</a></p>
+      <p class="muted guide-links">Gyors kezdés → Mentés és az angol mintaklip kipróbálása</p>
+      <p class="muted guide-links">Speciális beállítások → Fájlok áthelyezése…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Offline átírás Windowson (angolul)</a></p>
     </div>
   </section>
@@ -1049,6 +1073,8 @@ python gui.py</code></pre>
         <p class="section-lede">Más kérdésed merült fel? Kérdezz a <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a> oldalon.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>Hogyan találom meg a felvételt összeomlás után?</h3><div class="faq-a"><p>Nyisd meg az „Élő” lapot. Itt megtalálhatod a mentett szöveget, vagy másolatot készíthetsz a hangfelvételről az átíráshoz.</p></div></article>
+        <article class="qa"><h3>Mi a teendő, ha elfogy a számítógép memóriája?</h3><div class="faq-a"><p>Ha az alkalmazás felajánlja, próbáld újra kisebb modellel. A mentett szöveg megmarad.</p></div></article>
         <article class="qa"><h3>Ingyenes a Whisper Transcriber Suite?</h3><div class="faq-a"><p>Igen. Az alkalmazás a BSD-3-Clause licenc alapján ingyenes. Első használatkor töltse le a modellt, utána internetkapcsolat nélkül is készíthet átiratot.</p></div></article>
         <article class="qa"><h3>Feltölti valahová a hang- vagy videóanyagomat?</h3><div class="faq-a"><p>Alapértelmezés szerint nem tölt fel fájlokat. Felhőalapú átíráskor az alkalmazás elküldi a hanganyagot. A(z) <b>Fájl → Offline munka</b> menüpont letiltja az online funkciókat és az automatikus kéréseket.</p></div></article>
         <article class="qa"><h3>Milyen platformokon fut?</h3><div class="faq-a"><p>Windows, macOS és Linux. A közzétett letöltések: egy Windows-telepítő, egy hordozható Windows ZIP és egy macOS DMG; a Linux forráskódból fut.</p></div></article>
@@ -1060,9 +1086,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>Képes hangot klónozni, és új szöveget kimondatni vele?</h3><div class="faq-a"><p>Igen, az opcionális Hang lapon, amely az OmniVoice-t (Apache-2.0) használja teljesen a gépeden. Alapértelmezés szerint ki van kapcsolva; a telepítés során engedélyezhető, és meg kell erősítened, hogy rendelkezel engedéllyel a referenciahang klónozásához.</p></div></article>
         <article class="qa"><h3>Miben különbözik ez a Whisper API közvetlen meghívásától?</h3><div class="faq-a"><p>Alapértelmezés szerint a modellt helyben futtatja a faster-whisper segítségével, így nincs percalapú API-költség, és semmilyen hanganyag nem hagyja el a gépedet — hacsak kifejezetten be nem kapcsolod a két felhőalapú backend egyikét.</p></div></article>
         <article class="qa"><h3>Használhatják többen is ugyanazon a hálózaton anélkül, hogy minden gépre telepíteni kellene?</h3><div class="faq-a"><p>Igen — a Webes / LAN-hozzáférés mód átíró oldallá alakítja ezt a gépet, amelyet a hálózat többi eszköze is használhat.</p></div></article>
-        <article class="qa"><h3>Milyen újdonságokat hoz a 2.3-as verzió?</h3><div class="faq-a"><p>A lapok feletti földgömb gombbal váltható a felület nyelve, és a perzsa, az arab és a héber már macOS rendszeren is működik. Az M-sorozatú chippel szerelt Maceken a Whisper az Apple MLX segítségével a GPU-n fut. Az elkészült átiratok Obsidian-jegyzetként menthetők, vagy elküldhetők egy webhookra, például az n8n rendszerébe. A beépített szerver védi a hivatkozásokból történő letöltést, és lassítja az ismételt hibás jelszópróbálkozásokat. A letöltések soha nem írják felül az azonos nevű fájlokat, az Élő feliratok alkalmazásösszeomlás után is megmaradnak, a Groq pedig egyetlen kattintással elérhető a <em>Speciális → AI</em> menüben. Több mint 107 hibát javítottunk. A 2.2-es verzió bevezette a Fast, Balanced és Best pontossági szinteket, az egyetlen nyelvre tanított modelleket, a QR-kódos telefonos hozzáférést, a jobbról balra rendezett ablakot Windows rendszeren, valamint egy <a href="/hu/try/">oldalt, amely rövid fájlokat ír át közvetlenül a böngészőben</a>. A 2.1-es verzió 42 nyelvű felületet, megbízható beszélőazonosítást és biztonságosabb mentést hozott. A 2.0-s verzió megjelenítette a feldolgozási sor sebességét és hátralévő idejét, lehetővé tette a feliratos videók készítését hivatkozásból, az átiratok mentését egyetlen offline weboldalként, az ellenőrizhető offline üzemmódot és az angolra fordítást. Tekintse meg <a href="#whats-new">a 2.3-as verzió újdonságait</a> és a <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">változásnaplót</a>.</p></div></article>
+        <article class="qa"><h3>Milyen újdonságokat hoz a 2.3-as verzió?</h3><div class="faq-a"><p>A lapok feletti földgömb gombbal váltható a felület nyelve, és a perzsa, az arab és a héber már macOS rendszeren is működik. Az M-sorozatú chippel szerelt Maceken a Whisper az Apple MLX segítségével a GPU-n fut. Az elkészült átiratok Obsidian-jegyzetként menthetők, vagy elküldhetők egy webhookra, például az n8n rendszerébe. A beépített szerver védi a hivatkozásokból történő letöltést, és lassítja az ismételt hibás jelszópróbálkozásokat. A letöltések soha nem írják felül az azonos nevű fájlokat, az Élő feliratok alkalmazásösszeomlás után is megmaradnak, a Groq pedig egyetlen kattintással elérhető a <em>Speciális → AI</em> menüben. Több mint 107 hibát javítottunk. A 2.2-es verzió bevezette a Fast, Balanced és Best pontossági szinteket, az egyetlen nyelvre tanított modelleket, a QR-kódos telefonos hozzáférést, a jobbról balra rendezett ablakot Windows rendszeren, valamint egy <a href="/hu/try/">oldalt, amely rövid fájlokat ír át közvetlenül a böngészőben</a>. A 2.1-es verzió 42 nyelvű felületet, megbízható beszélőazonosítást és biztonságosabb mentést hozott. A 2.0-s verzió megjelenítette a feldolgozási sor sebességét és hátralévő idejét, lehetővé tette a feliratos videók készítését hivatkozásból, az átiratok mentését egyetlen offline weboldalként, az ellenőrizhető offline üzemmódot és az angolra fordítást. Tekintse meg <a href="#release-history-title">a 2.3-as verzió újdonságait</a> és a <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">változásnaplót</a>.</p></div></article>
         <article class="qa"><h3>Képes egy videóhivatkozásból feliratos videót készíteni?</h3><div class="faq-a"><p>Igen. A Videók letöltése lapon jelöld be a <b>Feliratos videó készítése</b> lehetőséget: az app letölti a videót, átírja a Whisperrel, és az ffmpeg segítségével ráégeti a feliratokat, létrehozva egy a videóról elnevezett fájlt ezzel: <code>-subbed.mp4</code>. A letöltés és az átirat megmarad, és egy már meglévő <code>-subbed.mp4</code> soha nem íródik felül.</p></div></article>
-        <article class="qa"><h3>Teljesen hálózati kapcsolat nélkül tarthatom az alkalmazást?</h3><div class="faq-a"><p>A <b>Fájl → Offline munka</b> letiltja az online funkciókat és az automatikus ellenőrzéseket. Ennek ellenőrzéséhez válassza az <em>Offline ellenőrzés most</em> lehetőséget. A helyi hálózati megosztás bekapcsolva maradhat. Internetkapcsolat esetén az alkalmazás alapértelmezés szerint a beállításokat és a frissítéseket is ellenőrzi, és használati statisztikákat küld (Súgó → Használati statisztika).</p></div></article>
+        <article class="qa"><h3>Teljesen hálózati kapcsolat nélkül tarthatom az alkalmazást?</h3><div class="faq-a"><p>A <b>Fájl → Offline munka</b> letiltja az online funkciókat és az automatikus ellenőrzéseket. Ennek ellenőrzéséhez válassza az <em>Offline ellenőrzés most</em> lehetőséget. A helyi hálózati megosztás bekapcsolva maradhat. Internetkapcsolat esetén az alkalmazás alapértelmezés szerint a beállításokat és a frissítéseket is ellenőrzi, és használati statisztikákat küld (Súgó → Használati statisztika).</p><p>Súgó → Adatvédelem ellenőrzése… (Hálózati napló)</p></div></article>
         <article class="qa"><h3>Hogyan léphetek kapcsolatba a projekttel?</h3><div class="faq-a"><p>A hibajelentéseket és funkciókéréseket a <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, a kérdéseket a <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> felületén várjuk, minden egyéb pedig e-mailben intézhető (a cím kérésre megjelenik a <a href="#contact">Kapcsolat szakaszban</a>). A biztonsági bejelentések a GitHub privát sebezhetőség-bejelentőjén keresztül küldhetők be.</p></div></article>
       </div>
     </div>

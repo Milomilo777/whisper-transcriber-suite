@@ -136,6 +136,10 @@
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "اختر محرك أقراص للنماذج والملفات المؤقتة.",
+        "اطّلع على سبب وضع علامة على سطر.",
+        "عاين فواصل الأسطر وطبّقها في SRT وWebVTT وASS دون تغيير التوقيت.",
+        "باستخدام MCP، يمكنك اختيار مقطع أو تحديد لغتين لملف محلي.",
         "تحويل الكلام إلى نص دون اتصال باستخدام faster-whisper أو whisper.cpp أو NVIDIA Parakeet",
         "14 صيغة لملفات التفريغ بما في ذلك SRT وVTT وDOCX وPDF",
         "تفريغ مباشر للميكروفون وصوت النظام",
@@ -235,6 +239,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "كيف أعثر على تسجيل بعد حدوث تعطّل؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "افتح «مباشر» للعثور على النص المحفوظ أو إنشاء نسخة من الصوت للتفريغ."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "ماذا لو نفدت ذاكرة حاسوبي؟",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "إذا عُرض عليك ذلك، أعد المحاولة باستخدام نموذج أصغر. يُحتفظ بنصك المحفوظ."
+      }
+    },
     {
       "@type": "Question",
       "name": "هل Whisper Transcriber Suite مجاني؟",
@@ -631,12 +651,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>اختر المسار الصوتي الذي تريد تفريغه.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>استعد ما يمكن قراءته من الصوت في الملفات التالفة.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>تراجع عن تعديلات النص المفرّغ أو أعد تطبيقها.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>التسجيلات المنقطعة</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>اختر محرك أقراص للنماذج والملفات المؤقتة.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>اطّلع على سبب وضع علامة على سطر.</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -855,7 +875,7 @@
           <div class="cell-copy">
             <p class="chip-label">إيقاف مؤقت · استئناف · إعادة تشغيل</p>
             <h3>قائمة انتظار الدفعات</h3>
-            <p>حالة مباشرة لكل مهمة معلقة وجارية، مع تحكم كامل في كل صف على بُعد نقرة واحدة دائمًا.</p>
+            <p>يتحقق التطبيق من مجلدات الإخراج قبل بدء دفعة، ويتحقق من التقدم المحفوظ قبل الاستئناف.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">تم</span></div>
@@ -888,6 +908,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">يطلب التطبيق من حاسوبك البقاء مستيقظًا أثناء التسجيل والتفريغ والتنزيلات.</p>
+      <p class="feature-more sr">باستخدام MCP، يمكنك اختيار مقطع أو تحديد لغتين لملف محلي.</p>
       <p class="feature-more sr">بالإضافة إلى أدوات الذكاء الاصطناعي (الملخصات، عناصر الإجراءات، تمريرة SRT ثنائية اللغة)، وعلامة اختيارية لاستنساخ الصوت دون اتصال، ووضع الشبكة المحلية — المزيد في <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
     </div>
   </section>
@@ -924,6 +946,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">اقرأ البنية الكاملة<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">أدلة خطوة بخطوة: <a href="/ar/youtube-to-text/">تحويل فيديو YouTube إلى نص</a> · <a href="/ar/video-to-srt/">تحويل فيديو إلى ترجمات SRT</a> · <a href="/ar/speaker-labels/">تفريغات نصية مع تسميات المتحدثين</a></p>
+      <p class="muted guide-links">بدء سريع ← حفظ وتجربة عيّنة إنجليزية</p>
+      <p class="muted guide-links">الإعدادات المتقدمة ← نقل الملفات…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">تحويل الكلام إلى نص دون اتصال على Windows (بالإنجليزية)</a></p>
     </div>
   </section>
@@ -1047,6 +1071,8 @@ python gui.py</code></pre>
         <p class="section-lede">هل لديك شيء آخر في ذهنك؟ اسأل في <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">مناقشات GitHub</a>.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>كيف أعثر على تسجيل بعد حدوث تعطّل؟</h3><div class="faq-a"><p>افتح «مباشر» للعثور على النص المحفوظ أو إنشاء نسخة من الصوت للتفريغ.</p></div></article>
+        <article class="qa"><h3>ماذا لو نفدت ذاكرة حاسوبي؟</h3><div class="faq-a"><p>إذا عُرض عليك ذلك، أعد المحاولة باستخدام نموذج أصغر. يُحتفظ بنصك المحفوظ.</p></div></article>
         <article class="qa"><h3>هل Whisper Transcriber Suite مجاني؟</h3><div class="faq-a"><p>نعم. التطبيق مجاني بموجب ترخيص BSD-3-Clause. نزّل النموذج عند أول استخدام، ثم انسخ الصوت إلى نص دون اتصال.</p></div></article>
         <article class="qa"><h3>هل يقوم برفع صوتي أو فيديو إلى أي مكان؟</h3><div class="faq-a"><p>لا تُرفع الملفات افتراضيًا. يُرسل الصوت عند استخدام النسخ السحابي. <b>ملف ← العمل دون اتصال</b> يُعطّل ميزات الإنترنت والطلبات التلقائية.</p></div></article>
         <article class="qa"><h3>ما هي الأنظمة الأساسية التي يعمل عليها؟</h3><div class="faq-a"><p>Windows وmacOS وLinux. التنزيلات المنشورة هي مثبت لـ Windows، وملف ZIP محمول لـ Windows، وملف DMG لـ macOS؛ أما Linux فيعمل من المصدر.</p></div></article>
@@ -1058,9 +1084,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>هل يمكنه استنساخ صوت وجعله ينطق نصًا جديدًا؟</h3><div class="faq-a"><p>نعم، عبر تبويب Clone Your Voice الاختياري، باستخدام OmniVoice (Apache-2.0) بالكامل على جهازك. متوقف افتراضياً؛ اختره وقت التثبيت، ويجب أن تؤكد أن لديك إذناً لاستنساخ الصوت المرجعي.</p></div></article>
         <article class="qa"><h3>كيف يختلف هذا عن استدعاء Whisper API مباشرة؟</h3><div class="faq-a"><p>يقوم بتشغيل النموذج محلياً عبر faster-whisper افتراضياً، لذلك لا توجد تكلفة API لكل دقيقة ولا يخرج أي صوت من جهازك — إلا إذا اخترت صراحة إحدى الخلفيتين السحابيتين.</p></div></article>
         <article class="qa"><h3>هل يمكن لعدة أشخاص على نفس الشبكة استخدامه دون تثبيته على كل جهاز؟</h3><div class="faq-a"><p>نعم — وضع الوصول عبر الويب/الشبكة المحلية (LAN) يحول هذا الجهاز إلى صفحة تفريغ صوتي يمكن للأجهزة الأخرى على الشبكة استخدامها.</p></div></article>
-        <article class="qa"><h3>ما الجديد في الإصدار 2.3؟</h3><div class="faq-a"><p>يتيح زر الكرة الأرضية أعلى علامات التبويب تغيير لغة الواجهة، وأصبحت الفارسية والعربية والعبرية تعمل على macOS أيضًا. على أجهزة Mac المزودة بشرائح M-series، يعمل Whisper على GPU عبر تقنية MLX من Apple. يمكن حفظ النصوص المفرّغة كملحوظات في Obsidian أو إرسالها إلى webhook مثل n8n. يحمي الخادم المدمج عمليات تنزيل الروابط ويبطئ محاولات إدخال كلمات المرور الخاطئة. لا تؤدي التنزيلات إلى استبدال ملف يحمل الاسم نفسه، وتظل التسميات التوضيحية المباشرة محفوظة حتى عند تعطل التطبيق، ويمكن الوصول إلى Groq بنقرة واحدة من <em>متقدم → AI</em>. تم إصلاح أكثر من 107 أخطاء برمجية. أضاف الإصدار 2.2 خيارات الدقة Fast وBalanced وBest، ونماذج مدرّبة على لغة واحدة، والوصول عبر الهاتف باستخدام رمز QR، ونافذة باتجاه من اليمين إلى اليسار على Windows، و<a href="/ar/try/">صفحة لتفريغ ملف قصير في متصفحك</a>. وأضاف الإصدار 2.1 واجهة بـ 42 لغة، وتسميات موثوقة للمتحدثين، وحفظًا أكثر أمانًا. أما الإصدار 2.0 فأضاف عرض السرعة والوقت المتبقي لقائمة الانتظار، وإنشاء فيديو مترجم من رابط، وحفظ النصوص المفرّغة في صفحة ويب واحدة تعمل دون اتصال، ووضع Work offline القابل للتحقق، والترجمة إلى الإنجليزية. اطّلع على <a href="#whats-new">الجديد في 2.3</a> و<a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">سجل التغييرات</a>.</p></div></article>
+        <article class="qa"><h3>ما الجديد في الإصدار 2.3؟</h3><div class="faq-a"><p>يتيح زر الكرة الأرضية أعلى علامات التبويب تغيير لغة الواجهة، وأصبحت الفارسية والعربية والعبرية تعمل على macOS أيضًا. على أجهزة Mac المزودة بشرائح M-series، يعمل Whisper على GPU عبر تقنية MLX من Apple. يمكن حفظ النصوص المفرّغة كملحوظات في Obsidian أو إرسالها إلى webhook مثل n8n. يحمي الخادم المدمج عمليات تنزيل الروابط ويبطئ محاولات إدخال كلمات المرور الخاطئة. لا تؤدي التنزيلات إلى استبدال ملف يحمل الاسم نفسه، وتظل التسميات التوضيحية المباشرة محفوظة حتى عند تعطل التطبيق، ويمكن الوصول إلى Groq بنقرة واحدة من <em>متقدم → AI</em>. تم إصلاح أكثر من 107 أخطاء برمجية. أضاف الإصدار 2.2 خيارات الدقة Fast وBalanced وBest، ونماذج مدرّبة على لغة واحدة، والوصول عبر الهاتف باستخدام رمز QR، ونافذة باتجاه من اليمين إلى اليسار على Windows، و<a href="/ar/try/">صفحة لتفريغ ملف قصير في متصفحك</a>. وأضاف الإصدار 2.1 واجهة بـ 42 لغة، وتسميات موثوقة للمتحدثين، وحفظًا أكثر أمانًا. أما الإصدار 2.0 فأضاف عرض السرعة والوقت المتبقي لقائمة الانتظار، وإنشاء فيديو مترجم من رابط، وحفظ النصوص المفرّغة في صفحة ويب واحدة تعمل دون اتصال، ووضع Work offline القابل للتحقق، والترجمة إلى الإنجليزية. اطّلع على <a href="#release-history-title">الجديد في 2.3</a> و<a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">سجل التغييرات</a>.</p></div></article>
         <article class="qa"><h3>هل يمكنه تحويل رابط فيديو إلى فيديو مع ترجمة مصاحبة؟</h3><div class="faq-a"><p>نعم. في تبويب تنزيل مقاطع الفيديو، حدد <b>إنشاء فيديو بترجمة مصاحبة</b>: يقوم التطبيق بتنزيل الفيديو، وتفريغه صوتياً باستخدام Whisper، وحرق الترجمات المصاحبة باستخدام ffmpeg، مما ينتج عنه ملف يحمل اسم الفيديو بامتداد <code>-subbed.mp4</code>. يتم الاحتفاظ بالتنزيل والنسخة النصية، ولا يتم استبدال ملف <code>-subbed.mp4</code> الموجود أبداً.</p></div></article>
-        <article class="qa"><h3>هل يمكنني إبقاء التطبيق غير متصل بالشبكة تمامًا؟</h3><div class="faq-a"><p>يمنع خيار <b>ملف ← العمل دون اتصال</b> استخدام الميزات المتصلة بالإنترنت وإجراء الفحوصات التلقائية. للتأكد، اختر <em>التحقق من عدم الاتصال الآن</em>. يمكن أن تظل المشاركة عبر الشبكة المحلية مفعّلة. عند الاتصال بالإنترنت، يتحقق التطبيق أيضًا من الإعدادات والتحديثات ويرسل إحصاءات الاستخدام افتراضيًا (تعليمات ← إحصاءات الاستخدام).</p></div></article>
+        <article class="qa"><h3>هل يمكنني إبقاء التطبيق غير متصل بالشبكة تمامًا؟</h3><div class="faq-a"><p>يمنع خيار <b>ملف ← العمل دون اتصال</b> استخدام الميزات المتصلة بالإنترنت وإجراء الفحوصات التلقائية. للتأكد، اختر <em>التحقق من عدم الاتصال الآن</em>. يمكن أن تظل المشاركة عبر الشبكة المحلية مفعّلة. عند الاتصال بالإنترنت، يتحقق التطبيق أيضًا من الإعدادات والتحديثات ويرسل إحصاءات الاستخدام افتراضيًا (تعليمات ← إحصاءات الاستخدام).</p><p>تعليمات ← التحقق من الخصوصية… (سجل الشبكة)</p></div></article>
         <article class="qa"><h3>كيف أتواصل مع المشروع؟</h3><div class="faq-a"><p>تذهب الأخطاء وطلبات الميزات إلى <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">مشكلات GitHub</a>، والأسئلة إلى <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">المناقشات</a>، وأي شيء آخر عبر البريد الإلكتروني (يظهر العنوان عند الطلب في <a href="#contact">قسم الاتصال</a>). تمر تقارير الأمان عبر الإبلاغ عن الثغرات الخاص بـ GitHub.</p></div></article>
       </div>
     </div>

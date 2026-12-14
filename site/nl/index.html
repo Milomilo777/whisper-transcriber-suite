@@ -138,6 +138,10 @@
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Kies een schijf voor modellen en tijdelijke bestanden.",
+        "Bekijk waarom een regel is gemarkeerd.",
+        "Bekijk een voorbeeld van de regeleinden in SRT, WebVTT en ASS en pas ze toe zonder de timing te wijzigen.",
+        "Met MCP kun je voor een lokaal bestand een fragment selecteren of twee talen opgeven.",
         "Offline spraak-naar-tekst met faster-whisper, whisper.cpp of NVIDIA Parakeet",
         "14 transcriptieformaten, waaronder SRT, VTT, DOCX en PDF",
         "Live transcriptie van microfoon en systeemaudio",
@@ -237,6 +241,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Hoe vind ik een opname terug na een crash?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Open het tabblad ‘Live’ om opgeslagen tekst te vinden of een kopie van de audio te maken voor transcriptie."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Wat als mijn computer te weinig geheugen heeft?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Probeer het opnieuw met een kleiner model als de app dat voorstelt. Opgeslagen tekst blijft behouden."
+      }
+    },
     {
       "@type": "Question",
       "name": "Is Whisper Transcriber Suite gratis?",
@@ -633,12 +653,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>Kies welk audiospoor je wilt transcriberen.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>Herstel leesbare audio uit beschadigde bestanden.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>Maak wijzigingen in de transcriptie ongedaan of voer ze opnieuw uit.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Onderbroken opnamen</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>Kies een schijf voor modellen en tijdelijke bestanden.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>Bekijk waarom een regel is gemarkeerd.</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -857,7 +877,7 @@
           <div class="cell-copy">
             <p class="chip-label">Pauzeren · hervatten · opnieuw uitvoeren</p>
             <h3>Batchwachtrij</h3>
-            <p>Livestatus voor elke wachtende en actieve taak, met volledige controle over elke rij op slechts één klik afstand.</p>
+            <p>De app controleert de uitvoermappen voor de start van een batch en de opgeslagen voortgang bij het hervatten.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">voltooid</span></div>
@@ -890,6 +910,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">De app vraagt je computer om tijdens het opnemen, transcriberen en downloaden niet in de slaapstand te gaan.</p>
+      <p class="feature-more sr">Met MCP kun je voor een lokaal bestand een fragment selecteren of twee talen opgeven.</p>
       <p class="feature-more sr">Plus AI-tools (samenvattingen, actiepunten, een tweetalige SRT-stap), een optioneel tabblad voor offline stemklonen en een lokale netwerkmodus — meer informatie in de <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
     </div>
   </section>
@@ -926,6 +948,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Lees de volledige architectuur<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Stapsgewijze handleidingen: <a href="/nl/youtube-to-text/">YouTube-video naar tekst</a> · <a href="/nl/video-to-srt/">video naar SRT-ondertitels</a> · <a href="/nl/speaker-labels/">transcripten met sprekerslabels</a></p>
+      <p class="muted guide-links">Snel aan de slag → Opslaan en Engelse voorbeeldclip proberen</p>
+      <p class="muted guide-links">Geavanceerde instellingen → Bestanden verplaatsen…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Offline transcriberen in Windows (Engels)</a></p>
     </div>
   </section>
@@ -1049,6 +1073,8 @@ python gui.py</code></pre>
         <p class="section-lede">Heb je een andere vraag? Stel hem in <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>Hoe vind ik een opname terug na een crash?</h3><div class="faq-a"><p>Open het tabblad ‘Live’ om opgeslagen tekst te vinden of een kopie van de audio te maken voor transcriptie.</p></div></article>
+        <article class="qa"><h3>Wat als mijn computer te weinig geheugen heeft?</h3><div class="faq-a"><p>Probeer het opnieuw met een kleiner model als de app dat voorstelt. Opgeslagen tekst blijft behouden.</p></div></article>
         <article class="qa"><h3>Is Whisper Transcriber Suite gratis?</h3><div class="faq-a"><p>Ja. De app is gratis en valt onder de BSD-3-Clause-licentie. Download het model bij het eerste gebruik. Daarna kun je offline transcriberen.</p></div></article>
         <article class="qa"><h3>Wordt mijn audio of video ergens naartoe geüpload?</h3><div class="faq-a"><p>Standaard worden er geen bestanden geüpload. Bij transcriptie in de cloud wordt de audio verstuurd. <b>Bestand → Offline werken</b> blokkeert onlinefuncties en automatische verzoeken.</p></div></article>
         <article class="qa"><h3>Op welke platforms draait het?</h3><div class="faq-a"><p>Windows, macOS en Linux. De gepubliceerde downloads zijn een Windows-installatieprogramma, een portable Windows-ZIP en een macOS-DMG; Linux draait vanuit de broncode.</p></div></article>
@@ -1060,9 +1086,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>Kan het een stem klonen en nieuwe tekst laten uitspreken?</h3><div class="faq-a"><p>Ja, via het optionele tabblad Kloon je stem, met gebruik van OmniVoice (Apache-2.0) volledig op je eigen computer. Standaard uitgeschakeld; kies hiervoor tijdens de installatie, en je moet bevestigen dat je toestemming hebt om de referentiestem te klonen.</p></div></article>
         <article class="qa"><h3>Wat is het verschil met het rechtstreeks aanroepen van de Whisper-API?</h3><div class="faq-a"><p>Het model draait standaard lokaal via faster-whisper, dus er zijn geen API-kosten per minuut en er verlaat geen audio je computer — tenzij je expliciet kiest voor een van de twee cloudbackends.</p></div></article>
         <article class="qa"><h3>Kunnen meerdere mensen op hetzelfde netwerk het gebruiken zonder het op elke computer te installeren?</h3><div class="faq-a"><p>Ja — de Web-/LAN-toegangsmodus verandert deze computer in een transcriptiepagina die andere apparaten op het netwerk kunnen gebruiken.</p></div></article>
-        <article class="qa"><h3>Wat is er nieuw in versie 2.3?</h3><div class="faq-a"><p>Met een wereldbolknop boven de tabbladen verander je de interfacetaal. Perzisch, Arabisch en Hebreeuws werken nu ook op macOS. Op Macs met een M-serie-chip draait Whisper via Apple's MLX op de GPU. Voltooide transcripties kunnen als notities in Obsidian worden opgeslagen of naar een webhook zoals n8n worden gestuurd. De ingebouwde server beveiligt de links die hij downloadt en vertraagt nieuwe pogingen met een verkeerd wachtwoord. Downloads overschrijven nooit een bestand met dezelfde naam, Live-ondertiteling blijft bewaard na een crash en Groq is met één klik bereikbaar via <em>Geavanceerd → AI</em>. Meer dan 107 bugs zijn opgelost. Versie 2.2 bracht de nauwkeurigheidsopties Snel, Gebalanceerd en Best, modellen die voor één taal zijn getraind, toegang vanaf je telefoon via een QR-code, een venster met een indeling van rechts naar links op Windows en een <a href="/nl/try/">pagina waarop je een kort bestand in je browser kunt transcriberen</a>. Versie 2.1 voegde een interface in 42 talen, betrouwbare sprekerlabels en veiliger opslaan toe. Versie 2.0 voegde de snelheid en resterende tijd van de wachtrij, video's met ondertiteling vanuit een link, transcripties als één offline webpagina, een controleerbare offlinewerkmodus en vertaling naar het Engels toe. Bekijk <a href="#whats-new">Wat is er nieuw in 2.3?</a> en het <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">wijzigingenoverzicht</a>.</p></div></article>
+        <article class="qa"><h3>Wat is er nieuw in versie 2.3?</h3><div class="faq-a"><p>Met een wereldbolknop boven de tabbladen verander je de interfacetaal. Perzisch, Arabisch en Hebreeuws werken nu ook op macOS. Op Macs met een M-serie-chip draait Whisper via Apple's MLX op de GPU. Voltooide transcripties kunnen als notities in Obsidian worden opgeslagen of naar een webhook zoals n8n worden gestuurd. De ingebouwde server beveiligt de links die hij downloadt en vertraagt nieuwe pogingen met een verkeerd wachtwoord. Downloads overschrijven nooit een bestand met dezelfde naam, Live-ondertiteling blijft bewaard na een crash en Groq is met één klik bereikbaar via <em>Geavanceerd → AI</em>. Meer dan 107 bugs zijn opgelost. Versie 2.2 bracht de nauwkeurigheidsopties Snel, Gebalanceerd en Best, modellen die voor één taal zijn getraind, toegang vanaf je telefoon via een QR-code, een venster met een indeling van rechts naar links op Windows en een <a href="/nl/try/">pagina waarop je een kort bestand in je browser kunt transcriberen</a>. Versie 2.1 voegde een interface in 42 talen, betrouwbare sprekerlabels en veiliger opslaan toe. Versie 2.0 voegde de snelheid en resterende tijd van de wachtrij, video's met ondertiteling vanuit een link, transcripties als één offline webpagina, een controleerbare offlinewerkmodus en vertaling naar het Engels toe. Bekijk <a href="#release-history-title">Wat is er nieuw in 2.3?</a> en het <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">wijzigingenoverzicht</a>.</p></div></article>
         <article class="qa"><h3>Kan het een videolink omzetten in een video met ondertitels?</h3><div class="faq-a"><p>Ja. Vink op het tabblad Video's downloaden <b>Ondertitelde video maken</b> aan: de app downloadt de video, transcribeert deze met Whisper en brandt de ondertitels in met ffmpeg, wat een bestand oplevert met de naam van de video en <code>-subbed.mp4</code>. De download en het transcript blijven bewaard, en een bestaande <code>-subbed.mp4</code> wordt nooit vervangen.</p></div></article>
-        <article class="qa"><h3>Kan ik de app volledig offline houden?</h3><div class="faq-a"><p><b>Bestand → Offline werken</b> blokkeert online functies en automatische controles. Kies <em>Offline nu controleren</em> om dit te controleren. Delen via het lokale netwerk kan ingeschakeld blijven. Als je online bent, controleert de app standaard ook de instellingen en updates en verstuurt de app gebruiksstatistieken (Help → Gebruiksstatistieken).</p></div></article>
+        <article class="qa"><h3>Kan ik de app volledig offline houden?</h3><div class="faq-a"><p><b>Bestand → Offline werken</b> blokkeert online functies en automatische controles. Kies <em>Offline nu controleren</em> om dit te controleren. Delen via het lokale netwerk kan ingeschakeld blijven. Als je online bent, controleert de app standaard ook de instellingen en updates en verstuurt de app gebruiksstatistieken (Help → Gebruiksstatistieken).</p><p>Help → Privacy controleren… (Netwerklogboek)</p></div></article>
         <article class="qa"><h3>Hoe neem ik contact op met het project?</h3><div class="faq-a"><p>Bugs en functieverzoeken kunnen worden gemeld via <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, vragen via <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, en al het overige per e-mail (het adres wordt op verzoek getoond in de <a href="#contact">sectie Contact</a>). Beveiligingsmeldingen verlopen via de besloten kwetsbaarheidsrapportage van GitHub.</p></div></article>
       </div>
     </div>

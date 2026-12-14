@@ -138,6 +138,10 @@
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Odaberite pogon za modele i privremene datoteke.",
+        "Pogledajte zašto je redak označen.",
+        "Pregledajte i primijenite prijelome redaka u titlovima SRT, WebVTT i ASS bez promjene vremena prikaza.",
+        "Uz MCP možete odabrati isječak lokalne datoteke ili navesti dva jezika.",
         "Izvanmrežno pretvaranje govora u tekst pomoću faster-whisper, whisper.cpp ili NVIDIA Parakeet",
         "14 formata transkripata uključujući SRT, VTT, DOCX i PDF",
         "Transkribiranje mikrofona i zvuka sustava uživo",
@@ -237,6 +241,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Kako pronaći snimku nakon rušenja aplikacije?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Otvorite karticu „Uživo” da biste pronašli spremljeni tekst ili izradili kopiju zvučne snimke za transkripciju."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Što ako računalu ponestane memorije?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ako vam aplikacija to ponudi, pokušajte ponovno s manjim modelom. Spremljeni tekst ostaje sačuvan."
+      }
+    },
     {
       "@type": "Question",
       "name": "Je li Whisper Transcriber Suite besplatan?",
@@ -633,12 +653,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>Odaberite zvučni zapis za transkripciju.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>Oporavite čitljivi zvuk iz oštećenih datoteka.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>Poništite ili ponovite izmjene transkripta.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Prekinute snimke</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>Odaberite pogon za modele i privremene datoteke.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>Pogledajte zašto je redak označen.</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -857,7 +877,7 @@
           <div class="cell-copy">
             <p class="chip-label">Pauza · nastavi · ponovno pokreni</p>
             <h3>Red čekanja obrade</h3>
-            <p>Status uživo za svaki posao na čekanju i u tijeku, s potpunom kontrolom nad svakim retkom udaljenom samo jedan klik.</p>
+            <p>Prije skupne obrade aplikacija provjerava izlazne mape, a prije nastavka rada spremljeni napredak.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">gotovo</span></div>
@@ -890,6 +910,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">Aplikacija traži da računalo ne prijeđe u stanje mirovanja tijekom snimanja, transkripcije i preuzimanja.</p>
+      <p class="feature-more sr">Uz MCP možete odabrati isječak lokalne datoteke ili navesti dva jezika.</p>
       <p class="feature-more sr">Uz to AI alati (sažeci, akcijske stavke, dvojezični SRT prolaz), neobavezna kartica za kloniranje glasa izvanmrežno i lokalni mrežni način rada — više u <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
     </div>
   </section>
@@ -926,6 +948,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Pročitajte punu arhitekturu<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Vodičnici korak po korak: <a href="/hr/youtube-to-text/">YouTube video u tekst</a> · <a href="/hr/video-to-srt/">video u SRT titlove</a> · <a href="/hr/speaker-labels/">transkripti s oznakama govornika</a></p>
+      <p class="muted guide-links">Brzi početak → Spremi i isprobaj ogledni isječak na engleskom</p>
+      <p class="muted guide-links">Napredne postavke → Premjesti datoteke…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Izvanmrežni prijepis u Windowsu (na engleskom)</a></p>
     </div>
   </section>
@@ -1049,6 +1073,8 @@ python gui.py</code></pre>
         <p class="section-lede">Imate još nešto na umu? Pitajte u <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>Kako pronaći snimku nakon rušenja aplikacije?</h3><div class="faq-a"><p>Otvorite karticu „Uživo” da biste pronašli spremljeni tekst ili izradili kopiju zvučne snimke za transkripciju.</p></div></article>
+        <article class="qa"><h3>Što ako računalu ponestane memorije?</h3><div class="faq-a"><p>Ako vam aplikacija to ponudi, pokušajte ponovno s manjim modelom. Spremljeni tekst ostaje sačuvan.</p></div></article>
         <article class="qa"><h3>Je li Whisper Transcriber Suite besplatan?</h3><div class="faq-a"><p>Da. Aplikacija je besplatna i dostupna pod licencom BSD-3-Clause. Pri prvoj upotrebi preuzmite model, a zatim transkribirajte bez internetske veze.</p></div></article>
         <article class="qa"><h3>Učitava li moj zvuk ili video negdje?</h3><div class="faq-a"><p>Prema zadanim postavkama audio- i videodatoteke ne prenose se na poslužitelj. Pri transkripciji u oblaku šalje se zvuk. <b>Datoteka → Rad izvan mreže</b> blokira mrežne funkcije i automatske zahtjeve.</p></div></article>
         <article class="qa"><h3>Na kojim platformama radi?</h3><div class="faq-a"><p>Windows, macOS i Linux. Objavljena preuzimanja su Windows instalacijski program, Windows prijenosni ZIP i macOS DMG; Linux se pokreće iz izvornog koda.</p></div></article>
@@ -1060,9 +1086,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>Može li klonirati glas i natjerati ga da izgovara novi tekst?</h3><div class="faq-a"><p>Da, putem neobavezne kartice Clone Your Glas, koristeći OmniVoice (Apache-2.0) u potpunosti na vašem računalu. Zadano je isključeno; uključite ga prilikom instalacije, a morate potvrditi da imate dopuštenje za kloniranje referentnog Glasa.</p></div></article>
         <article class="qa"><h3>Čime se to razlikuje od izravnog pozivanja Whisper API-ja?</h3><div class="faq-a"><p>Zadano pokreće model lokalno putem faster-whisper, pa nema troškova API-ja po minuti i nijedan zvuk ne napušta vaše računalo — osim ako izričito ne odaberete jedan od dva pozadinska mehanizma u oblaku.</p></div></article>
         <article class="qa"><h3>Može li ga nekoliko ljudi na istoj mreži koristiti bez instaliranja na svako računalo?</h3><div class="faq-a"><p>Da — pristupni način rada Web/LAN pretvara ovo računalo u stranicu za transkripciju koju drugi uređaji na mreži mogu koristiti.</p></div></article>
-        <article class="qa"><h3>Što je novo u verziji 2.3?</h3><div class="faq-a"><p>Gumb s globusom iznad kartica mijenja jezik sučelja, a perzijski, arapski i hebrejski sada rade i na macOS-u. Na Mac računalima s čipovima serije M Whisper radi na GPU-u putem Appleova MLX-a. Gotovi transkripti mogu se spremiti kao bilješke u Obsidianu ili poslati na webhook, primjerice n8n. Ugrađeni poslužitelj štiti od nesigurnih poveznica za preuzimanje i usporava ponovljene pokušaje s pogrešnom lozinkom. Preuzimanja nikad ne prepisuju datoteke istog naziva, titlovi uživo ostaju sačuvani nakon rušenja, a Groq je dostupan jednim klikom u <em>Napredno → AI</em>. Ispravljeno je više od 107 grešaka. Verzija 2.2 donijela je razine točnosti Brzo, Uravnoteženo i Najbolje, modele trenirane za jedan jezik, pristup putem telefona pomoću QR koda, prozor s prikazom zdesna nalijevo na Windowsu i <a href="/hr/try/">stranicu koja transkribira kratku datoteku u pregledniku</a>. Verzija 2.1 dodala je sučelje na 42 jezika, pouzdane oznake govornika i sigurnije spremanje. Verzija 2.0 dodala je prikaz brzine i preostalog vremena u redu čekanja, videozapise s titlovima izrađene iz poveznice, transkripte kao jednu izvanmrežnu web-stranicu, način rada izvan mreže koji se može provjeriti i prijevod na engleski. Pogledajte <a href="#whats-new">Što je novo u 2.3?</a> i <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">popis promjena</a>.</p></div></article>
+        <article class="qa"><h3>Što je novo u verziji 2.3?</h3><div class="faq-a"><p>Gumb s globusom iznad kartica mijenja jezik sučelja, a perzijski, arapski i hebrejski sada rade i na macOS-u. Na Mac računalima s čipovima serije M Whisper radi na GPU-u putem Appleova MLX-a. Gotovi transkripti mogu se spremiti kao bilješke u Obsidianu ili poslati na webhook, primjerice n8n. Ugrađeni poslužitelj štiti od nesigurnih poveznica za preuzimanje i usporava ponovljene pokušaje s pogrešnom lozinkom. Preuzimanja nikad ne prepisuju datoteke istog naziva, titlovi uživo ostaju sačuvani nakon rušenja, a Groq je dostupan jednim klikom u <em>Napredno → AI</em>. Ispravljeno je više od 107 grešaka. Verzija 2.2 donijela je razine točnosti Brzo, Uravnoteženo i Najbolje, modele trenirane za jedan jezik, pristup putem telefona pomoću QR koda, prozor s prikazom zdesna nalijevo na Windowsu i <a href="/hr/try/">stranicu koja transkribira kratku datoteku u pregledniku</a>. Verzija 2.1 dodala je sučelje na 42 jezika, pouzdane oznake govornika i sigurnije spremanje. Verzija 2.0 dodala je prikaz brzine i preostalog vremena u redu čekanja, videozapise s titlovima izrađene iz poveznice, transkripte kao jednu izvanmrežnu web-stranicu, način rada izvan mreže koji se može provjeriti i prijevod na engleski. Pogledajte <a href="#release-history-title">Što je novo u 2.3?</a> i <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">popis promjena</a>.</p></div></article>
         <article class="qa"><h3>Može li pretvoriti vezu videozapisa u video s podnaslovima?</h3><div class="faq-a"><p>Da. Na kartici Preuzimanje videozapisa označite <b>Izradi video s podnaslovima</b>: aplikacija Preuzmi videozapis, transkribira ga s Whisper i ugrađuje podnaslove pomoću ffmpeg, stvarajući datoteku nazvanu po videozapisu s <code>-subbed.mp4</code>. Preuzimanje i transkript se zadržavaju, a postojeći <code>-subbed.mp4</code> se nikada ne zamjenjuje.</p></div></article>
-        <article class="qa"><h3>Mogu li aplikaciju potpuno držati izvan mreže?</h3><div class="faq-a"><p>Opcija <b>Datoteka → Rad izvan mreže</b> blokira mrežne značajke i automatske provjere. Za potvrdu odaberite <em>Provjeri izvanmrežni rad sada</em>. Dijeljenje u lokalnoj mreži može ostati uključeno. Kad ste povezani s internetom, aplikacija prema zadanim postavkama provjerava i postavke i ažuriranja te šalje statistiku upotrebe (Pomoć → Statistika korištenja).</p></div></article>
+        <article class="qa"><h3>Mogu li aplikaciju potpuno držati izvan mreže?</h3><div class="faq-a"><p>Opcija <b>Datoteka → Rad izvan mreže</b> blokira mrežne značajke i automatske provjere. Za potvrdu odaberite <em>Provjeri izvanmrežni rad sada</em>. Dijeljenje u lokalnoj mreži može ostati uključeno. Kad ste povezani s internetom, aplikacija prema zadanim postavkama provjerava i postavke i ažuriranja te šalje statistiku upotrebe (Pomoć → Statistika korištenja).</p><p>Pomoć → Provjeri privatnost… (Mrežni zapisnik)</p></div></article>
         <article class="qa"><h3>Kako mogu kontaktirati projekt?</h3><div class="faq-a"><p>Greške i zahtjevi za značajkama idu na <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, pitanja na <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, a sve ostalo e-poštom (adresa se prikazuje na zahtjev u <a href="#contact">odjeljku Kontakt</a>). Izvještaji o sigurnosti idu putem GitHub-ovog privatnog izvješćivanja o ranjivostima.</p></div></article>
       </div>
     </div>

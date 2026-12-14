@@ -138,6 +138,10 @@
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Pumili ng drive para sa mga model at pansamantalang file.",
+        "Tingnan kung bakit minarkahan ang isang linya.",
+        "I-preview at ilapat ang mga line break sa SRT, WebVTT at ASS nang hindi binabago ang timing.",
+        "Gamit ang MCP, maaari kang pumili ng clip o magtakda ng dalawang wika para sa isang lokal na file.",
         "Offline na speech-to-text gamit ang faster-whisper, whisper.cpp o NVIDIA Parakeet",
         "14 format ng transcript kabilang ang SRT, VTT, DOCX at PDF",
         "Live na transcription ng mikropono at system-audio",
@@ -237,6 +241,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Paano ko mahahanap ang isang recording pagkatapos ng crash?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Buksan ang Live para mahanap ang na-save na teksto o gumawa ng kopya ng audio para sa transcription."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Paano kung maubusan ng memory ang computer ko?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Kung inaalok, subukan muli gamit ang mas maliit na model. Pinapanatili ang iyong na-save na teksto."
+      }
+    },
     {
       "@type": "Question",
       "name": "Libre ba ang Whisper Transcriber Suite?",
@@ -633,12 +653,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>Piliin kung aling audio track ang ita-transcribe.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>I-recover ang audio na nababasa pa mula sa mga sirang file.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>I-undo o i-redo ang mga pagbabago sa transcript.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Mga naputol na recording</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>Pumili ng drive para sa mga model at pansamantalang file.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>Tingnan kung bakit minarkahan ang isang linya.</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -857,7 +877,7 @@
           <div class="cell-copy">
             <p class="chip-label">I-pause · ipagpatuloy · ulitin</p>
             <h3>Pila ng batch</h3>
-            <p>Live na status para sa bawat nakabinbing at tumatakbong trabaho, na may buong kontrol sa bawat hilera na laging isang click lang ang layo.</p>
+            <p>Sinusuri ng app ang mga output folder bago ang isang batch at sinusuri ang na-save na progreso bago ituloy.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">tapos na</span></div>
@@ -890,6 +910,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">Hinihiling ng app sa iyong computer na manatiling gising habang may recording, transcription at mga pag-download.</p>
+      <p class="feature-more sr">Gamit ang MCP, maaari kang pumili ng clip o magtakda ng dalawang wika para sa isang lokal na file.</p>
       <p class="feature-more sr">Kasama ang mga AI tool (mga buod, action items, isang bilingual SRT pass), isang opsyonal na offline voice-cloning tab, at isang local-network mode — higit pa sa <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
     </div>
   </section>
@@ -926,6 +948,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Basahin ang buong architecture<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Mga step-by-step na gabay: <a href="/fil/youtube-to-text/">YouTube video patungong text</a> · <a href="/fil/video-to-srt/">video patungong SRT subtitles</a> · <a href="/fil/speaker-labels/">mga transcript na may label ng speaker</a></p>
+      <p class="muted guide-links">Mabilis na simula → I-save at subukan ang English na sample</p>
+      <p class="muted guide-links">Mga advanced na setting → Ilipat ang mga file…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Offline na transkripsiyon sa Windows (Ingles)</a></p>
     </div>
   </section>
@@ -1049,6 +1073,8 @@ python gui.py</code></pre>
         <p class="section-lede">May iba ka pang naisip? Magtanong sa <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>Paano ko mahahanap ang isang recording pagkatapos ng crash?</h3><div class="faq-a"><p>Buksan ang Live para mahanap ang na-save na teksto o gumawa ng kopya ng audio para sa transcription.</p></div></article>
+        <article class="qa"><h3>Paano kung maubusan ng memory ang computer ko?</h3><div class="faq-a"><p>Kung inaalok, subukan muli gamit ang mas maliit na model. Pinapanatili ang iyong na-save na teksto.</p></div></article>
         <article class="qa"><h3>Libre ba ang Whisper Transcriber Suite?</h3><div class="faq-a"><p>Oo. Libre ang app sa ilalim ng lisensyang BSD-3-Clause. I-download ang modelo sa unang paggamit, pagkatapos ay mag-transcribe offline.</p></div></article>
         <article class="qa"><h3>Nag-a-upload ba ito ng aking audio o video kahit saan?</h3><div class="faq-a"><p>Walang file na ina-upload bilang default. Ipinapadala ang audio para sa transkripsyon sa cloud. Hinaharangan ng <b>File → Gumana nang offline</b> ang mga online na feature at awtomatikong kahilingan.</p></div></article>
         <article class="qa"><h3>Anong mga platform ito?</h3><div class="faq-a"><p>Windows, macOS at Linux. Ang mga nai-publish na download ay isang installer ng Windows, isang portable na ZIP ng Windows, at isang DMG ng macOS; ang Linux ay tumatakbo mula sa source.</p></div></article>
@@ -1060,9 +1086,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>Maaari ba itong mag-clone ng boses at paghimulin itong magsabi ng bagong text?</h3><div class="faq-a"><p>Oo, sa pamamagitan ng opsyonal na I-clone ang Iyong Boses tab, gamit ang OmniVoice (Apache-2.0) na ganap sa iyong makina. Nakapatay bilang default; mag-opt in sa oras ng pag-install, at kailangan mong kumpirmahin na mayroon kang pahintulot na i-clone ang reference na boses.</p></div></article>
         <article class="qa"><h3>Paano ito nagkaiba sa direktang pagtawag sa Whisper API?</h3><div class="faq-a"><p>Tumatakbo ang modelo nang lokal sa pamamagitan ng faster-whisper bilang default, kaya walang per-minute na gastos sa API at walang audio na lumalabas sa iyong makina — maliban kung tahasan kang mag-opt in sa isa sa dalawang cloud backends.</p></div></article>
         <article class="qa"><h3>Maaari bang gamitin ng ilang tao sa parehong network ito nang walang pag-install nito sa bawat makina?</h3><div class="faq-a"><p>Oo — ang Web/LAN access mode ay ginagawang pahina ng transcription ang makinang ito na magagamit ng iba pang mga device sa network.</p></div></article>
-        <article class="qa"><h3>Ano ang bago sa bersyon 2.3?</h3><div class="faq-a"><p>May globe button sa itaas ng mga tab para palitan ang wika ng interface, at gumagana na rin sa macOS ang Persian, Arabic, at Hebrew. Sa mga Mac na may M-series chip, tumatakbo ang Whisper sa GPU gamit ang MLX ng Apple. Puwedeng i-save ang mga natapos na transcript bilang mga note sa Obsidian o ipadala sa webhook tulad ng n8n. Pinoprotektahan ng built-in na server ang mga download mula sa mga link at pinapabagal ang paulit-ulit na maling password. Hindi kailanman pinapalitan ng download ang file na may kaparehong pangalan, hindi nawawala ang mga Live caption kahit mag-crash ang app, at isang click lang ang Groq sa <em>Advanced → AI</em>. Mahigit 107 bug ang naayos. Sa bersyon 2.2, idinagdag ang Fast, Balanced, o Best na accuracy, mga model na sinanay para sa isang wika, access mula sa phone gamit ang QR code, window na kanan-pakaliwa sa Windows, at <a href="/fil/try/">page na nagta-transcribe ng maikling file sa iyong browser</a>. Sa bersyon 2.1, idinagdag ang interface sa 42 wika, maaasahang mga label ng speaker, at mas ligtas na pag-save. Sa bersyon 2.0, idinagdag ang bilis at natitirang oras ng queue, video na may subtitle mula sa link, mga transcript bilang isang offline web page, Work offline mode na puwedeng suriin, at pagsasalin sa English. Tingnan ang <a href="#whats-new">Mga bago sa 2.3</a> at ang <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">listahan ng mga pagbabago</a>.</p></div></article>
+        <article class="qa"><h3>Ano ang bago sa bersyon 2.3?</h3><div class="faq-a"><p>May globe button sa itaas ng mga tab para palitan ang wika ng interface, at gumagana na rin sa macOS ang Persian, Arabic, at Hebrew. Sa mga Mac na may M-series chip, tumatakbo ang Whisper sa GPU gamit ang MLX ng Apple. Puwedeng i-save ang mga natapos na transcript bilang mga note sa Obsidian o ipadala sa webhook tulad ng n8n. Pinoprotektahan ng built-in na server ang mga download mula sa mga link at pinapabagal ang paulit-ulit na maling password. Hindi kailanman pinapalitan ng download ang file na may kaparehong pangalan, hindi nawawala ang mga Live caption kahit mag-crash ang app, at isang click lang ang Groq sa <em>Advanced → AI</em>. Mahigit 107 bug ang naayos. Sa bersyon 2.2, idinagdag ang Fast, Balanced, o Best na accuracy, mga model na sinanay para sa isang wika, access mula sa phone gamit ang QR code, window na kanan-pakaliwa sa Windows, at <a href="/fil/try/">page na nagta-transcribe ng maikling file sa iyong browser</a>. Sa bersyon 2.1, idinagdag ang interface sa 42 wika, maaasahang mga label ng speaker, at mas ligtas na pag-save. Sa bersyon 2.0, idinagdag ang bilis at natitirang oras ng queue, video na may subtitle mula sa link, mga transcript bilang isang offline web page, Work offline mode na puwedeng suriin, at pagsasalin sa English. Tingnan ang <a href="#release-history-title">Mga bago sa 2.3</a> at ang <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">listahan ng mga pagbabago</a>.</p></div></article>
         <article class="qa"><h3>Maaari ba nitong gawing video na may subtitle ang isang link ng video?</h3><div class="faq-a"><p>Oo. Sa tab na Mag-download ng Video, lagyan ng tsek ang <b>Gumawa ng video na may subtitle</b>: ida-download ng app ang video, i-transcribe ito gamit ang Whisper at i-burn ang subtitle gamit ang ffmpeg, na lumilikha ng file na ipinangalan sa video na may <code>-subbed.mp4</code>. Pinapanatili ang download at transcript, at ang umiiral na <code>-subbed.mp4</code> ay hindi kailanman pinapalitan.</p></div></article>
-        <article class="qa"><h3>Maaari ko bang panatilihing buong naka-off ang app mula sa network?</h3><div class="faq-a"><p>Hinaharangan ng <b>File → Gumana nang offline</b> ang mga online na feature at awtomatikong pagsusuri. Piliin ang <em>Suriin ang offline ngayon</em> para makasiguro. Puwedeng manatiling aktibo ang pagbabahagi sa lokal na network. Kapag online, bilang default ay sinusuri rin ng app ang mga setting at update at nagpapadala ito ng mga istatistika ng paggamit (Tulong → Usage statistics).</p></div></article>
+        <article class="qa"><h3>Maaari ko bang panatilihing buong naka-off ang app mula sa network?</h3><div class="faq-a"><p>Hinaharangan ng <b>File → Gumana nang offline</b> ang mga online na feature at awtomatikong pagsusuri. Piliin ang <em>Suriin ang offline ngayon</em> para makasiguro. Puwedeng manatiling aktibo ang pagbabahagi sa lokal na network. Kapag online, bilang default ay sinusuri rin ng app ang mga setting at update at nagpapadala ito ng mga istatistika ng paggamit (Tulong → Usage statistics).</p><p>Tulong → Suriin ang privacy… (Log ng network)</p></div></article>
         <article class="qa"><h3>Paano ako makikipag-ugnayan sa proyekto?</h3><div class="faq-a"><p>Ang mga bug at kahilingan ng feature ay pupunta sa <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, ang mga tanong sa <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, at anumang iba pa sa pamamagitan ng email (ang address ay ipinapakita kapag hiniiling sa <a href="#contact">Contact section</a>). Ang mga ulat ng seguridad ay dadaan sa pribadong pag-uulat ng vulnerability ng GitHub.</p></div></article>
       </div>
     </div>

@@ -138,6 +138,10 @@
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Escolha uma unidade para os modelos e arquivos temporários.",
+        "Veja por que uma linha foi sinalizada.",
+        "Visualize e aplique quebras de linha nas legendas SRT, WebVTT e ASS sem alterar os tempos.",
+        "Com o MCP, você pode selecionar um trecho ou indicar dois idiomas para um arquivo local.",
         "Conversão de fala em texto offline com faster-whisper, whisper.cpp ou NVIDIA Parakeet",
         "14 formatos de transcrição, incluindo SRT, VTT, DOCX e PDF",
         "Transcrição ao vivo de microfone e do áudio do sistema",
@@ -237,6 +241,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Como encontro uma gravação após uma falha?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Abra a aba “Ao vivo” para encontrar o texto salvo ou fazer uma cópia do áudio para transcrição."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "E se o computador ficar sem memória?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Se o aplicativo sugerir, tente de novo com um modelo menor. O texto já salvo é mantido."
+      }
+    },
     {
       "@type": "Question",
       "name": "O Whisper Transcriber Suite é gratuito?",
@@ -633,12 +653,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>Escolha qual faixa de áudio transcrever.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>Recupere o áudio legível de arquivos danificados.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>Desfaça ou refaça as edições na transcrição.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Gravações interrompidas</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>Escolha uma unidade para os modelos e arquivos temporários.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>Veja por que uma linha foi sinalizada.</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -857,7 +877,7 @@
           <div class="cell-copy">
             <p class="chip-label">Pausar · retomar · executar novamente</p>
             <h3>Fila em lote</h3>
-            <p>Status em tempo real para cada tarefa pendente e em execução, com controle total sobre cada linha a um clique de distância.</p>
+            <p>O aplicativo verifica as pastas de saída antes de processar um lote e o progresso salvo antes de retomar a tarefa.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">concluído</span></div>
@@ -890,6 +910,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">O aplicativo pede que o computador não entre em suspensão durante a gravação, a transcrição e os downloads.</p>
+      <p class="feature-more sr">Com o MCP, você pode selecionar um trecho ou indicar dois idiomas para um arquivo local.</p>
       <p class="feature-more sr">Além disso, Ferramentas de IA (resumos, itens de ação, geração de SRT bilíngue), uma aba opcional de clonagem de voz offline e um modo de rede local — mais detalhes no <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
     </div>
   </section>
@@ -926,6 +948,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Leia sobre a arquitetura completa<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Guias passo a passo: <a href="/pt-br/youtube-to-text/">Vídeo do YouTube para texto</a> · <a href="/pt-br/video-to-srt/">vídeo para legendas SRT</a> · <a href="/pt-br/speaker-labels/">transcrições com identificação de locutores</a></p>
+      <p class="muted guide-links">Início rápido → Salvar e experimentar um clipe de exemplo em inglês</p>
+      <p class="muted guide-links">Configurações avançadas → Mover arquivos…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Transcrição offline no Windows (em inglês)</a></p>
     </div>
   </section>
@@ -1049,6 +1073,8 @@ python gui.py</code></pre>
         <p class="section-lede">Tem outra dúvida? Pergunte no <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>Como encontro uma gravação após uma falha?</h3><div class="faq-a"><p>Abra a aba “Ao vivo” para encontrar o texto salvo ou fazer uma cópia do áudio para transcrição.</p></div></article>
+        <article class="qa"><h3>E se o computador ficar sem memória?</h3><div class="faq-a"><p>Se o aplicativo sugerir, tente de novo com um modelo menor. O texto já salvo é mantido.</p></div></article>
         <article class="qa"><h3>O Whisper Transcriber Suite é gratuito?</h3><div class="faq-a"><p>Sim. O aplicativo é gratuito e distribuído sob a licença BSD-3-Clause. Baixe o modelo no primeiro uso e depois transcreva offline.</p></div></article>
         <article class="qa"><h3>Ele faz upload do meu áudio ou vídeo para algum lugar?</h3><div class="faq-a"><p>Por padrão, nenhum arquivo é enviado. A transcrição na nuvem envia o áudio. <b>Arquivo → Trabalhar offline</b> bloqueia os recursos online e as solicitações automáticas.</p></div></article>
         <article class="qa"><h3>Em quais plataformas ele funciona?</h3><div class="faq-a"><p>Windows, macOS e Linux. Os downloads disponibilizados são um instalador para Windows, um ZIP portátil para Windows e um DMG para macOS; no Linux, a execução é a partir do código-fonte.</p></div></article>
@@ -1060,9 +1086,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>Ele consegue clonar uma voz e fazê-la falar um novo texto?</h3><div class="faq-a"><p>Sim, pela aba opcional Clonar sua voz, usando o OmniVoice (Apache-2.0) totalmente no seu computador. Desativado por padrão; requer consentimento na instalação, além de confirmar que você possui autorização para clonar a voz de referência.</p></div></article>
         <article class="qa"><h3>Qual é a diferença entre isso e chamar a API do Whisper diretamente?</h3><div class="faq-a"><p>Ele roda o modelo localmente via faster-whisper por padrão, logo não há custo de API por minuto e nenhum áudio sai do seu computador — a menos que você opte explicitamente por um dos dois backends em nuvem.</p></div></article>
         <article class="qa"><h3>Várias pessoas na mesma rede podem usá-lo sem precisar instalar em todas as máquinas?</h3><div class="faq-a"><p>Sim — o modo de acesso web / LAN transforma este computador em uma página de transcrição que outros dispositivos na rede podem usar.</p></div></article>
-        <article class="qa"><h3>O que há de novo na versão 2.3?</h3><div class="faq-a"><p>Um botão com um globo acima das abas permite mudar o idioma da interface. Persa, árabe e hebraico agora também funcionam no macOS. Nos Macs com chips da série M, o Whisper usa a GPU por meio do MLX da Apple. As transcrições concluídas podem ser salvas como notas no Obsidian ou enviadas a um webhook como o n8n. O servidor integrado protege contra links de download perigosos e retarda tentativas com senhas incorretas. Os downloads não sobrescrevem mais arquivos com o mesmo nome, as legendas ao vivo são preservadas após uma falha e o Groq fica a um clique em <em>Configurações avançadas → AI</em>. Mais de 107 bugs foram corrigidos. A versão 2.2 trouxe os níveis de precisão Rápido, Equilibrado e Melhor qualidade, modelos treinados para um único idioma, acesso pelo celular via código QR, uma janela da direita para a esquerda no Windows e uma <a href="/pt-br/try/">página que transcreve arquivos curtos diretamente no navegador</a>. A versão 2.1 adicionou a interface em 42 idiomas, identificação confiável dos falantes e salvamento mais seguro. A versão 2.0 trouxe velocidade e tempo restante na fila, vídeos legendados a partir de links, transcrições em uma única página web offline, um modo offline verificável e tradução para o inglês. Confira as <a href="#whats-new">novidades da versão 2.3</a> e o <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">registro de alterações</a>.</p></div></article>
+        <article class="qa"><h3>O que há de novo na versão 2.3?</h3><div class="faq-a"><p>Um botão com um globo acima das abas permite mudar o idioma da interface. Persa, árabe e hebraico agora também funcionam no macOS. Nos Macs com chips da série M, o Whisper usa a GPU por meio do MLX da Apple. As transcrições concluídas podem ser salvas como notas no Obsidian ou enviadas a um webhook como o n8n. O servidor integrado protege contra links de download perigosos e retarda tentativas com senhas incorretas. Os downloads não sobrescrevem mais arquivos com o mesmo nome, as legendas ao vivo são preservadas após uma falha e o Groq fica a um clique em <em>Configurações avançadas → AI</em>. Mais de 107 bugs foram corrigidos. A versão 2.2 trouxe os níveis de precisão Rápido, Equilibrado e Melhor qualidade, modelos treinados para um único idioma, acesso pelo celular via código QR, uma janela da direita para a esquerda no Windows e uma <a href="/pt-br/try/">página que transcreve arquivos curtos diretamente no navegador</a>. A versão 2.1 adicionou a interface em 42 idiomas, identificação confiável dos falantes e salvamento mais seguro. A versão 2.0 trouxe velocidade e tempo restante na fila, vídeos legendados a partir de links, transcrições em uma única página web offline, um modo offline verificável e tradução para o inglês. Confira as <a href="#release-history-title">novidades da versão 2.3</a> e o <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">registro de alterações</a>.</p></div></article>
         <article class="qa"><h3>Ele consegue transformar o link de um vídeo em um vídeo com legendas?</h3><div class="faq-a"><p>Sim. Na aba Baixar vídeos, marque <b>Criar vídeo legendado</b>: o app baixa o vídeo, transcreve com o Whisper e embute as legendas com ffmpeg, gerando um arquivo nomeado com base no vídeo e <code>-subbed.mp4</code>. O download e a transcrição são preservados, e um <code>-subbed.mp4</code> existente nunca é substituído.</p></div></article>
-        <article class="qa"><h3>Posso manter o aplicativo completamente desconectado da rede?</h3><div class="faq-a"><p><b>Arquivo → Trabalhar offline</b> bloqueia os recursos online e as verificações automáticas. Para confirmar, selecione <em>Verificar offline agora</em>. O compartilhamento na rede local pode continuar ativo. Quando há conexão com a internet, o aplicativo também verifica as configurações e atualizações e envia estatísticas de uso por padrão (Ajuda → Estatísticas de uso).</p></div></article>
+        <article class="qa"><h3>Posso manter o aplicativo completamente desconectado da rede?</h3><div class="faq-a"><p><b>Arquivo → Trabalhar offline</b> bloqueia os recursos online e as verificações automáticas. Para confirmar, selecione <em>Verificar offline agora</em>. O compartilhamento na rede local pode continuar ativo. Quando há conexão com a internet, o aplicativo também verifica as configurações e atualizações e envia estatísticas de uso por padrão (Ajuda → Estatísticas de uso).</p><p>Ajuda → Verificar privacidade… (Log de rede)</p></div></article>
         <article class="qa"><h3>Como entro em contato com o projeto?</h3><div class="faq-a"><p>Bugs e sugestões de recursos vão para o <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, dúvidas para o <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> e qualquer outro assunto por e-mail (o endereço é exibido mediante solicitação na <a href="#contact">seção de contato</a>). Relatórios de segurança são enviados pelo relatório privado de vulnerabilidades do GitHub.</p></div></article>
       </div>
     </div>

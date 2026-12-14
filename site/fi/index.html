@@ -138,6 +138,10 @@
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Valitse asema malleille ja väliaikaistiedostoille.",
+        "Katso, miksi rivi on merkitty.",
+        "Esikatsele ja ota käyttöön SRT-, WebVTT- ja ASS-tekstitysten rivinvaihdot ajoitusta muuttamatta.",
+        "MCP:n avulla voit valita paikallisesta tiedostosta katkelman tai määrittää tiedostolle kaksi kieltä.",
         "Offline-puheentunnistus faster-whisper-, whisper.cpp- tai NVIDIA Parakeet -moottorilla",
         "14 litterointimuotoa, mukaan lukien SRT, VTT, DOCX ja PDF",
         "Mikrofonin ja järjestelmä-äänen reaaliaikainen litterointi",
@@ -237,6 +241,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Miten löydän tallenteen kaatumisen jälkeen?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Avaa välilehti ”Reaaliaikainen”. Sieltä löydät tallennetun tekstin tai voit tehdä äänestä kopion litterointia varten."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Mitä teen, jos tietokoneen muisti loppuu?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Jos sovellus ehdottaa pienempää mallia, yritä sillä uudelleen. Tallennettu teksti säilyy."
+      }
+    },
     {
       "@type": "Question",
       "name": "Onko Whisper Transcriber Suite ilmainen?",
@@ -633,12 +653,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>Valitse litteroitava ääniraita.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>Palauta luettavissa oleva ääni vioittuneista tiedostoista.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>Kumoa transkription muutokset tai tee ne uudelleen.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Keskeytyneet äänitykset</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>Valitse asema malleille ja väliaikaistiedostoille.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>Katso, miksi rivi on merkitty.</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -857,7 +877,7 @@
           <div class="cell-copy">
             <p class="chip-label">Tauko · jatka · aja uudelleen</p>
             <h3>Eräjono</h3>
-            <p>Reaaliaikainen tila jokaiselle odottavalle ja käynnissä olevalle työlle, ja kunkin rivin täysi hallinta on aina vain yhden napsautuksen päässä.</p>
+            <p>Sovellus tarkistaa tuloskansiot ennen eräajoa ja tallennetun edistymisen ennen työn jatkamista.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">valmis</span></div>
@@ -890,6 +910,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">Sovellus pyytää tietokonetta pysymään hereillä tallennuksen, litteroinnin ja latausten aikana.</p>
+      <p class="feature-more sr">MCP:n avulla voit valita paikallisesta tiedostosta katkelman tai määrittää tiedostolle kaksi kieltä.</p>
       <p class="feature-more sr">Lisäksi tekoälytyökalut (tiivistelmät, toimenpiteet, kaksikielinen SRT-käsittely), valinnainen offline-äänenkloonausvälilehti sekä lähiverkkotila — lue lisää <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>-tiedostosta.</p>
     </div>
   </section>
@@ -926,6 +948,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Lue koko arkkitehtuurikuvaus<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Vaiheittaiset oppaat: <a href="/fi/youtube-to-text/">YouTube-video tekstiksi</a> · <a href="/fi/video-to-srt/">video SRT-tekstityksiksi</a> · <a href="/fi/speaker-labels/">litteroinnit puhujatunnisteilla</a></p>
+      <p class="muted guide-links">Pikaopas → Tallenna ja kokeile englanninkielistä esimerkkileikettä</p>
+      <p class="muted guide-links">Lisäasetukset → Siirrä tiedostot…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Litterointi offline-tilassa Windowsissa (englanniksi)</a></p>
     </div>
   </section>
@@ -1049,6 +1073,8 @@ python gui.py</code></pre>
         <p class="section-lede">Mielessä jotain muuta? Kysy osiossa <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>Miten löydän tallenteen kaatumisen jälkeen?</h3><div class="faq-a"><p>Avaa välilehti ”Reaaliaikainen”. Sieltä löydät tallennetun tekstin tai voit tehdä äänestä kopion litterointia varten.</p></div></article>
+        <article class="qa"><h3>Mitä teen, jos tietokoneen muisti loppuu?</h3><div class="faq-a"><p>Jos sovellus ehdottaa pienempää mallia, yritä sillä uudelleen. Tallennettu teksti säilyy.</p></div></article>
         <article class="qa"><h3>Onko Whisper Transcriber Suite ilmainen?</h3><div class="faq-a"><p>Kyllä. Sovellus on maksuton ja julkaistu BSD-3-Clause-lisenssillä. Lataa malli ensimmäisellä käyttökerralla ja litteroi sen jälkeen ilman verkkoyhteyttä.</p></div></article>
         <article class="qa"><h3>Lähettääkö se ääntäni tai videotani minnekään?</h3><div class="faq-a"><p>Oletuksena ääni- tai videotiedostoja ei lähetetä palvelimelle. Pilvilitteroinnissa ääni lähetetään palveluun. <b>Tiedosto → Työskentele offline</b> estää verkkotoiminnot ja automaattiset pyynnöt.</p></div></article>
         <article class="qa"><h3>Millä alustoilla se toimii?</h3><div class="faq-a"><p>Windows, macOS ja Linux. Julkaistut lataukset ovat Windows-asennusohjelma, siirrettävä Windows ZIP -paketti ja macOS DMG; Linux toimii lähdekoodista.</p></div></article>
@@ -1060,9 +1086,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>Voiko se kloonata äänen ja saada sen puhumaan uutta tekstiä?</h3><div class="faq-a"><p>Kyllä, valinnaiselta Kloonaa ääni -välilehdeltä OmniVoicen (Apache-2.0) avulla täysin omalla koneellasi. Oletuksena pois päältä; valittavissa asennuksen yhteydessä, ja sinun on vahvistettava, että sinulla on lupa referenssiäänen kloonaamiseen.</p></div></article>
         <article class="qa"><h3>Miten tämä eroaa suorasta Whisper API -kutsusta?</h3><div class="faq-a"><p>Se suorittaa mallia oletuksena paikallisesti faster-whisperin avulla, joten minuuttikohtaisia API-maksuja ei ole eikä ääni poistu koneeltasi — ellet nimenomaisesti ota käyttöön jompaakumpaa kahdesta pilvitaustajärjestelmästä.</p></div></article>
         <article class="qa"><h3>Voivatko useat samassa verkossa olevat käyttää sitä asentamatta sitä jokaiseen koneeseen?</h3><div class="faq-a"><p>Kyllä — Verkko- / LAN-käyttötila muuttaa tämän koneen litterointisivuksi, jota muut verkon laitteet voivat käyttää.</p></div></article>
-        <article class="qa"><h3>Mitä uutta versiossa 2.3 on?</h3><div class="faq-a"><p>Välilehtien yläpuolella olevalla maapallopainikkeella voi vaihtaa käyttöliittymän kieltä. Myös persia, arabia ja heprea toimivat nyt macOS-järjestelmässä. M-sarjan siruilla varustetuissa Mac-tietokoneissa Whisper käyttää GPU:ta Applen MLX:n kautta. Valmiit litteroinnit voi tallentaa Obsidian-muistiinpanoiksi tai lähettää webhook-osoitteeseen, kuten n8n:ään. Sisäänrakennettu palvelin suojaa latauslinkeiltä, jotka osoittavat turvattomiin kohteisiin, ja hidastaa toistuvia vääriä salasanayrityksiä. Lataukset eivät koskaan korvaa samannimisiä tiedostoja, reaaliaikaiset tekstitykset säilyvät kaatumisen jälkeen, ja Groq on vain yhden napsautuksen päässä kohdassa <em>Lisäasetukset → AI</em>. Yli 107 virhettä on korjattu. Versio 2.2 toi Nopea-, Tasapainoinen- ja Paras-tarkkuustasot, yhdelle kielelle koulutetut mallit, puhelinkäytön QR-koodilla, oikealta vasemmalle toimivan ikkunan Windows-järjestelmään ja <a href="/fi/try/">sivun, jolla voi litteroida lyhyen tiedoston selaimessa</a>. Versio 2.1 toi käyttöliittymän 42 kielellä, luotettavat puhujatunnisteet ja turvallisemman tallennuksen. Versio 2.0 toi jonon nopeuden ja jäljellä olevan ajan näytön, tekstitetyt videot linkistä, litteroinnit yhtenä ilman verkkoyhteyttä toimivana verkkosivuna, tarkistettavan Offline-tilan ja käännöksen englanniksi. Katso <a href="#whats-new">Mitä uutta versiossa 2.3 on?</a> ja <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">muutosloki</a>.</p></div></article>
+        <article class="qa"><h3>Mitä uutta versiossa 2.3 on?</h3><div class="faq-a"><p>Välilehtien yläpuolella olevalla maapallopainikkeella voi vaihtaa käyttöliittymän kieltä. Myös persia, arabia ja heprea toimivat nyt macOS-järjestelmässä. M-sarjan siruilla varustetuissa Mac-tietokoneissa Whisper käyttää GPU:ta Applen MLX:n kautta. Valmiit litteroinnit voi tallentaa Obsidian-muistiinpanoiksi tai lähettää webhook-osoitteeseen, kuten n8n:ään. Sisäänrakennettu palvelin suojaa latauslinkeiltä, jotka osoittavat turvattomiin kohteisiin, ja hidastaa toistuvia vääriä salasanayrityksiä. Lataukset eivät koskaan korvaa samannimisiä tiedostoja, reaaliaikaiset tekstitykset säilyvät kaatumisen jälkeen, ja Groq on vain yhden napsautuksen päässä kohdassa <em>Lisäasetukset → AI</em>. Yli 107 virhettä on korjattu. Versio 2.2 toi Nopea-, Tasapainoinen- ja Paras-tarkkuustasot, yhdelle kielelle koulutetut mallit, puhelinkäytön QR-koodilla, oikealta vasemmalle toimivan ikkunan Windows-järjestelmään ja <a href="/fi/try/">sivun, jolla voi litteroida lyhyen tiedoston selaimessa</a>. Versio 2.1 toi käyttöliittymän 42 kielellä, luotettavat puhujatunnisteet ja turvallisemman tallennuksen. Versio 2.0 toi jonon nopeuden ja jäljellä olevan ajan näytön, tekstitetyt videot linkistä, litteroinnit yhtenä ilman verkkoyhteyttä toimivana verkkosivuna, tarkistettavan Offline-tilan ja käännöksen englanniksi. Katso <a href="#release-history-title">Mitä uutta versiossa 2.3 on?</a> ja <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">muutosloki</a>.</p></div></article>
         <article class="qa"><h3>Voiko se muuttaa videolinkin tekstitetyksi videoksi?</h3><div class="faq-a"><p>Kyllä. Valitse Lataa videoita -välilehdellä <b>Tee tekstitetty video</b>: sovellus lataa videon, litteroi sen Whisperillä ja polttaa tekstityksen kuvaan ffmpeg-työkalulla, jolloin syntyy videon mukaan nimetty tiedosto, jossa on <code>-subbed.mp4</code>. Ladattu tiedosto ja litterointi säilytetään, eikä olemassa olevaa tiedostoa <code>-subbed.mp4</code> koskaan korvata.</p></div></article>
-        <article class="qa"><h3>Voinko pitää sovelluksen kokonaan erossa verkosta?</h3><div class="faq-a"><p><b>Tiedosto → Työskentele offline</b> estää verkkotoiminnot ja automaattiset tarkistukset. Varmista asia valitsemalla <em>Varmista offline-tila nyt</em>. Jakaminen lähiverkossa voi jäädä käyttöön. Kun verkkoyhteys on käytössä, sovellus tarkistaa oletuksena myös asetukset ja päivitykset ja lähettää käyttötilastoja (Ohje → Käyttötilastot).</p></div></article>
+        <article class="qa"><h3>Voinko pitää sovelluksen kokonaan erossa verkosta?</h3><div class="faq-a"><p><b>Tiedosto → Työskentele offline</b> estää verkkotoiminnot ja automaattiset tarkistukset. Varmista asia valitsemalla <em>Varmista offline-tila nyt</em>. Jakaminen lähiverkossa voi jäädä käyttöön. Kun verkkoyhteys on käytössä, sovellus tarkistaa oletuksena myös asetukset ja päivitykset ja lähettää käyttötilastoja (Ohje → Käyttötilastot).</p><p>Ohje → Tarkista tietosuoja… (Verkkoloki)</p></div></article>
         <article class="qa"><h3>Miten voin ottaa yhteyttä projektiin?</h3><div class="faq-a"><p>Virheilmoitukset ja ominaisuuspyynnöt kuuluvat osioon <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, kysymykset osioon <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> ja kaikki muu sähköpostiin (osoite näytetään pyydettäessä <a href="#contact">Yhteystiedot-osiossa</a>). Tietoturvaraportit toimitetaan GitHubin yksityisen haavoittuvuusraportoinnin kautta.</p></div></article>
       </div>
     </div>

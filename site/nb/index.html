@@ -138,6 +138,10 @@
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Velg en stasjon for modeller og midlertidige filer.",
+        "Se hvorfor en linje er merket.",
+        "Forhåndsvis og bruk linjeskift i SRT, WebVTT og ASS uten å endre tidskodene.",
+        "Med MCP kan du velge et klipp eller angi to språk for en lokal fil.",
         "Frakoblet tale-til-tekst med faster-whisper, whisper.cpp eller NVIDIA Parakeet",
         "14 transkripsjonsformater, inkludert SRT, VTT, DOCX og PDF",
         "Direktetranskribering av mikrofon og systemlyd",
@@ -237,6 +241,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Hvordan finner jeg et opptak etter et krasj?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Åpne fanen «Direkte» for å finne lagret tekst eller lage en kopi av lyden for transkribering."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Hva gjør jeg hvis datamaskinen går tom for minne?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Prøv på nytt med en mindre modell hvis appen foreslår det. Lagret tekst beholdes."
+      }
+    },
     {
       "@type": "Question",
       "name": "Er Whisper Transcriber Suite gratis?",
@@ -633,12 +653,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>Velg lydsporet du vil transkribere.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>Gjenopprett lesbar lyd fra skadede filer.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>Angre eller gjør om endringer i transkripsjonen.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Avbrutte opptak</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>Velg en stasjon for modeller og midlertidige filer.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>Se hvorfor en linje er merket.</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -857,7 +877,7 @@
           <div class="cell-copy">
             <p class="chip-label">Pause · gjenoppta · kjør på nytt</p>
             <h3>Batchkø</h3>
-            <p>Status i sanntid for alle ventende og kjørende jobber, med full kontroll over hver rad bare ett klikk unna.</p>
+            <p>Appen kontrollerer utdatamappene før en gruppe filer behandles, og den lagrede fremdriften før arbeidet fortsetter.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">ferdig</span></div>
@@ -890,6 +910,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">Appen ber datamaskinen om å holde seg våken under opptak, transkribering og nedlasting.</p>
+      <p class="feature-more sr">Med MCP kan du velge et klipp eller angi to språk for en lokal fil.</p>
       <p class="feature-more sr">Pluss KI-verktøy (sammendrag, handlingspunkter, en tospråklig SRT-gjennomgang), en valgfri fane for frakoblet stemmekloning og en modus for lokalt nettverk — les mer i <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
     </div>
   </section>
@@ -926,6 +948,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Les om hele arkitekturen<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Trinn-for-trinn-veiledninger: <a href="/nb/youtube-to-text/">YouTube-video til tekst</a> · <a href="/nb/video-to-srt/">video til SRT-undertekster</a> · <a href="/nb/speaker-labels/">transkripsjoner med taleretiketter</a></p>
+      <p class="muted guide-links">Hurtigstart → Lagre og prøv et engelsk eksempelklipp</p>
+      <p class="muted guide-links">Avanserte innstillinger → Flytt filer…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Transkriber frakoblet i Windows (på engelsk)</a></p>
     </div>
   </section>
@@ -1049,6 +1073,8 @@ python gui.py</code></pre>
         <p class="section-lede">Lurer du på noe annet? Spør i <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>Hvordan finner jeg et opptak etter et krasj?</h3><div class="faq-a"><p>Åpne fanen «Direkte» for å finne lagret tekst eller lage en kopi av lyden for transkribering.</p></div></article>
+        <article class="qa"><h3>Hva gjør jeg hvis datamaskinen går tom for minne?</h3><div class="faq-a"><p>Prøv på nytt med en mindre modell hvis appen foreslår det. Lagret tekst beholdes.</p></div></article>
         <article class="qa"><h3>Er Whisper Transcriber Suite gratis?</h3><div class="faq-a"><p>Ja. Appen er gratis og utgitt under lisensen BSD-3-Clause. Last ned modellen ved første gangs bruk, og transkriber deretter uten nett.</p></div></article>
         <article class="qa"><h3>Laster den opp lyden eller videoen min noe sted?</h3><div class="faq-a"><p>Som standard lastes ingen filer opp. Ved transkribering i skyen sendes lyden til tjenesten. <b>Fil → Arbeid frakoblet</b> blokkerer nettfunksjoner og automatiske forespørsler.</p></div></article>
         <article class="qa"><h3>Hvilke plattformer kjører den på?</h3><div class="faq-a"><p>Windows, macOS og Linux. Tilgjengelige nedlastinger er et installasjonsprogram for Windows, en portabel ZIP for Windows og en macOS-DMG; Linux kjøres fra kildekode.</p></div></article>
@@ -1060,9 +1086,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>Kan den klone en stemme og få den til å lese opp ny tekst?</h3><div class="faq-a"><p>Ja, via den valgfrie fanen Klon stemmen din, som bruker OmniVoice (Apache-2.0) i sin helhet på din egen maskin. Slått av som standard; velges under installasjonen, og du må bekrefte at du har tillatelse til å klone referansestemmen.</p></div></article>
         <article class="qa"><h3>Hvordan skiller dette seg fra å kalle Whisper-API-et direkte?</h3><div class="faq-a"><p>Den kjører modellen lokalt via faster-whisper som standard, så det er ingen API-kostnad per minutt og ingen lyd forlater maskinen din — med mindre du eksplisitt velger en av de to skybaserte backendene.</p></div></article>
         <article class="qa"><h3>Kan flere personer på samme nettverk bruke den uten å installere den på hver maskin?</h3><div class="faq-a"><p>Ja — Nett-/LAN-tilgangsmodus gjør denne maskinen om til en transkripsjonsside som andre enheter på nettverket kan bruke.</p></div></article>
-        <article class="qa"><h3>Hva er nytt i versjon 2.3?</h3><div class="faq-a"><p>En globusknapp over fanene bytter språk i grensesnittet, og persisk, arabisk og hebraisk fungerer nå også på macOS. På Mac-maskiner med M-serie-brikker kjører Whisper på GPU-en via Apples MLX. Ferdige transkripsjoner kan lagres som notater i Obsidian eller sendes til en webhook som n8n. Den innebygde serveren beskytter mot usikre nedlastingslenker og forsinker gjentatte forsøk med feil passord. Nedlastinger overskriver aldri filer med samme navn, direkteteksting overlever et krasj, og Groq er bare ett klikk unna under <em>Avansert → AI</em>. Mer enn 107 feil er rettet. Versjon 2.2 introduserte nøyaktighetsnivåene Rask, Balansert og Best, modeller trent for ett språk, telefontilgang via QR-kode, et høyre-mot-venstre-vindu på Windows og en <a href="/nb/try/">side som transkriberer en kort fil i nettleseren din</a>. Versjon 2.1 la til grensesnittet på 42 språk, pålitelige taleretiketter og tryggere lagring. Versjon 2.0 la til køens hastighet og gjenstående tid, videoer med undertekster fra en lenke, transkripsjoner som én nettside som fungerer uten nett, en kontrollerbar Jobb frakoblet-modus og oversettelse til engelsk. Se <a href="#whats-new">Hva er nytt i 2.3?</a> og <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">endringsloggen</a>.</p></div></article>
+        <article class="qa"><h3>Hva er nytt i versjon 2.3?</h3><div class="faq-a"><p>En globusknapp over fanene bytter språk i grensesnittet, og persisk, arabisk og hebraisk fungerer nå også på macOS. På Mac-maskiner med M-serie-brikker kjører Whisper på GPU-en via Apples MLX. Ferdige transkripsjoner kan lagres som notater i Obsidian eller sendes til en webhook som n8n. Den innebygde serveren beskytter mot usikre nedlastingslenker og forsinker gjentatte forsøk med feil passord. Nedlastinger overskriver aldri filer med samme navn, direkteteksting overlever et krasj, og Groq er bare ett klikk unna under <em>Avansert → AI</em>. Mer enn 107 feil er rettet. Versjon 2.2 introduserte nøyaktighetsnivåene Rask, Balansert og Best, modeller trent for ett språk, telefontilgang via QR-kode, et høyre-mot-venstre-vindu på Windows og en <a href="/nb/try/">side som transkriberer en kort fil i nettleseren din</a>. Versjon 2.1 la til grensesnittet på 42 språk, pålitelige taleretiketter og tryggere lagring. Versjon 2.0 la til køens hastighet og gjenstående tid, videoer med undertekster fra en lenke, transkripsjoner som én nettside som fungerer uten nett, en kontrollerbar Jobb frakoblet-modus og oversettelse til engelsk. Se <a href="#release-history-title">Hva er nytt i 2.3?</a> og <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">endringsloggen</a>.</p></div></article>
         <article class="qa"><h3>Kan den gjøre om en videolenke til en video med undertekster?</h3><div class="faq-a"><p>Ja. Under fanen Last ned videoer krysser du av for <b>Lag video med undertekster</b>: appen laster ned videoen, transkriberer den med Whisper og brenner inn undertekstene med ffmpeg, noe som gir en fil oppkalt etter videoen med <code>-subbed.mp4</code>. Både nedlastingen og transkripsjonen beholdes, og en eksisterende <code>-subbed.mp4</code> erstattes aldri.</p></div></article>
-        <article class="qa"><h3>Kan jeg holde appen helt avskåret fra nettverket?</h3><div class="faq-a"><p><b>Fil → Arbeid frakoblet</b> blokkerer nettfunksjoner og automatiske kontroller. Velg <em>Bekreft frakoblet nå</em> for å bekrefte det. Deling på lokalnettet kan fortsatt være aktivert. Når du er på nett, sjekker appen som standard også innstillinger og oppdateringer og sender bruksstatistikk (Hjelp → Bruksstatistikk).</p></div></article>
+        <article class="qa"><h3>Kan jeg holde appen helt avskåret fra nettverket?</h3><div class="faq-a"><p><b>Fil → Arbeid frakoblet</b> blokkerer nettfunksjoner og automatiske kontroller. Velg <em>Bekreft frakoblet nå</em> for å bekrefte det. Deling på lokalnettet kan fortsatt være aktivert. Når du er på nett, sjekker appen som standard også innstillinger og oppdateringer og sender bruksstatistikk (Hjelp → Bruksstatistikk).</p><p>Hjelp → Kontroller personvern… (Nettverkslogg)</p></div></article>
         <article class="qa"><h3>Hvordan kontakter jeg prosjektet?</h3><div class="faq-a"><p>Feil og funksjonsønsker meldes i <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, spørsmål i <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, og alt annet på e-post (adressen vises på forespørsel i <a href="#contact">kontaktseksjonen</a>). Sikkerhetsrapporter sendes via GitHubs private sårbarhetsrapportering.</p></div></article>
       </div>
     </div>

@@ -136,6 +136,10 @@
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "मॉडल और अस्थायी फ़ाइलों के लिए एक ड्राइव चुनें।",
+        "देखें कि कोई लाइन फ़्लैग क्यों की गई है।",
+        "टाइमिंग बदले बिना SRT, WebVTT और ASS में लाइन ब्रेक का पूर्वावलोकन करें और उन्हें लागू करें।",
+        "MCP के साथ, आप एक क्लिप चुन सकते हैं या किसी लोकल फ़ाइल के लिए दो भाषाएँ निर्दिष्ट कर सकते हैं।",
         "faster-whisper, whisper.cpp या NVIDIA Parakeet के साथ ऑफ़लाइन स्पीच-टू-टेक्स्ट",
         "SRT, VTT, DOCX और PDF सहित 14 ट्रांसक्रिप्ट फ़ॉर्मेट",
         "लाइव माइक्रोफ़ोन और सिस्टम-ऑडियो ट्रांसक्रिप्शन",
@@ -235,6 +239,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "क्रैश के बाद मैं रिकॉर्डिंग कैसे खोजूँ?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "सहेजा गया टेक्स्ट खोजने या ट्रांसक्रिप्शन हेतु ऑडियो की एक कॉपी बनाने के लिए लाइव खोलें।"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "अगर मेरे कंप्यूटर की मेमोरी ख़त्म हो जाए तो क्या होगा?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "अगर विकल्प दिया जाए, तो छोटे मॉडल के साथ फिर से कोशिश करें। आपका सहेजा गया टेक्स्ट बना रहता है।"
+      }
+    },
     {
       "@type": "Question",
       "name": "क्या Whisper Transcriber Suite मुफ़्त है?",
@@ -631,12 +651,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>चुनें कि किस ऑडियो ट्रैक को ट्रांसक्राइब करना है।</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>क्षतिग्रस्त फ़ाइलों से पढ़ा जा सकने वाला ऑडियो वापस पाएँ।</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>ट्रांसक्रिप्ट के बदलावों को वापस लें या फिर से लागू करें।</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>बाधित रिकॉर्डिंग</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>मॉडल और अस्थायी फ़ाइलों के लिए एक ड्राइव चुनें।</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>देखें कि कोई लाइन फ़्लैग क्यों की गई है।</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -855,7 +875,7 @@
           <div class="cell-copy">
             <p class="chip-label">रोकें · फिर से शुरू करें · दोबारा चलाएँ</p>
             <h3>बैच कतार</h3>
-            <p>हर लंबित और चल रही जॉब के लिए लाइव स्टेटस, और हर पंक्ति पर पूरा नियंत्रण हमेशा एक क्लिक की दूरी पर।</p>
+            <p>ऐप बैच से पहले आउटपुट फ़ोल्डरों की जाँच करता है और जारी रखने से पहले सहेजी गई प्रगति की जाँच करता है।</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">पूर्ण</span></div>
@@ -888,6 +908,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">ऐप रिकॉर्डिंग, ट्रांसक्रिप्शन और डाउनलोड के दौरान आपके कंप्यूटर से जागते रहने के लिए कहता है।</p>
+      <p class="feature-more sr">MCP के साथ, आप एक क्लिप चुन सकते हैं या किसी लोकल फ़ाइल के लिए दो भाषाएँ निर्दिष्ट कर सकते हैं।</p>
       <p class="feature-more sr">साथ ही AI टूल्स (सारांश, कार्य मद, एक द्विभाषी SRT पास), एक वैकल्पिक ऑफ़लाइन वॉइस-क्लोनिंग टैब, और एक लोकल-नेटवर्क मोड — <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a> में और भी।</p>
     </div>
   </section>
@@ -924,6 +946,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">पूरी आर्किटेक्चर पढ़ें<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">चरण-दर-चरण गाइड: <a href="/hi/youtube-to-text/">YouTube वीडियो को टेक्स्ट में</a> · <a href="/hi/video-to-srt/">वीडियो को SRT सबटाइटल में</a> · <a href="/hi/speaker-labels/">वक्ता लेबल के साथ ट्रांसक्रिप्ट</a></p>
+      <p class="muted guide-links">जल्दी शुरुआत → सहेजें और अंग्रेज़ी नमूना आज़माएँ</p>
+      <p class="muted guide-links">उन्नत सेटिंग्स → फ़ाइलें स्थानांतरित करें…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Windows पर ऑफ़लाइन लिप्यंतरण (अंग्रेज़ी में)</a></p>
     </div>
   </section>
@@ -1047,6 +1071,8 @@ python gui.py</code></pre>
         <p class="section-lede">क्या आपके मन में कुछ और है? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a> में पूछें।</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>क्रैश के बाद मैं रिकॉर्डिंग कैसे खोजूँ?</h3><div class="faq-a"><p>सहेजा गया टेक्स्ट खोजने या ट्रांसक्रिप्शन हेतु ऑडियो की एक कॉपी बनाने के लिए लाइव खोलें।</p></div></article>
+        <article class="qa"><h3>अगर मेरे कंप्यूटर की मेमोरी ख़त्म हो जाए तो क्या होगा?</h3><div class="faq-a"><p>अगर विकल्प दिया जाए, तो छोटे मॉडल के साथ फिर से कोशिश करें। आपका सहेजा गया टेक्स्ट बना रहता है।</p></div></article>
         <article class="qa"><h3>क्या Whisper Transcriber Suite मुफ़्त है?</h3><div class="faq-a"><p>हाँ। ऐप BSD-3-Clause लाइसेंस के तहत मुफ़्त है। पहली बार इस्तेमाल करते समय मॉडल डाउनलोड करें, फिर ऑफ़लाइन ऑडियो को टेक्स्ट में बदलें।</p></div></article>
         <article class="qa"><h3>क्या यह मेरे ऑडियो या वीडियो को कहीं अपलोड करता है?</h3><div class="faq-a"><p>डिफ़ॉल्ट रूप से फ़ाइलें अपलोड नहीं होतीं। क्लाउड में ट्रांसक्रिप्शन के लिए ऑडियो भेजा जाता है। <b>फ़ाइल → ऑफ़लाइन काम करें</b> चुनने पर ऑनलाइन सुविधाएँ और अपने आप भेजे जाने वाले अनुरोध बंद हो जाते हैं।</p></div></article>
         <article class="qa"><h3>यह किन प्लेटफ़ॉर्म पर चलता है?</h3><div class="faq-a"><p>Windows, macOS और Linux। प्रकाशित डाउनलोड एक Windows इंस्टॉलर, एक Windows पोर्टेबल ZIP, और एक macOS DMG हैं; Linux सोर्स से चलता है।</p></div></article>
@@ -1058,9 +1084,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>क्या यह किसी आवाज़ को क्लोन कर सकता है और उससे नया टेक्स्ट बोलवा सकता है?</h3><div class="faq-a"><p>हाँ, वैकल्पिक Clone Your Voice टैब के माध्यम से, OmniVoice (Apache-2.0) का उपयोग करके पूरी तरह से आपकी मशीन पर। डिफ़ॉल्ट रूप से बंद; इंस्टॉल के समय ऑप्ट-इन करें, और आपको पुष्टि करनी होगी कि आपके पास संदर्भ आवाज़ को क्लोन करने की अनुमति है।</p></div></article>
         <article class="qa"><h3>यह सीधे Whisper API को कॉल करने से कैसे अलग है?</h3><div class="faq-a"><p>यह डिफ़ॉल्ट रूप से faster-whisper के माध्यम से मॉडल को लोकल चलाता है, इसलिए कोई प्रति-मिनट API लागत नहीं है और आपकी मशीन से कोई ऑडियो बाहर नहीं जाता — जब तक कि आप स्पष्ट रूप से दो क्लाउड बैकएंड में से किसी एक को ऑप्ट-इन नहीं करते।</p></div></article>
         <article class="qa"><h3>क्या एक ही नेटवर्क पर कई लोग इसका उपयोग हर मशीन पर इसे इंस्टॉल किए बिना कर सकते हैं?</h3><div class="faq-a"><p>हाँ — वेब/LAN एक्सेस मोड इस मशीन को एक ट्रांसक्रिप्शन पेज में बदल देता है जिसका उपयोग नेटवर्क पर अन्य डिवाइस कर सकते हैं।</p></div></article>
-        <article class="qa"><h3>वर्ज़न 2.3 में नया क्या है?</h3><div class="faq-a"><p>टैब के ऊपर ग्लोब बटन से इंटरफ़ेस की भाषा बदली जा सकती है। अब फ़ारसी, अरबी और हिब्रू भाषाएँ macOS पर भी काम करती हैं। M-series चिप वाले Mac पर Whisper, Apple के MLX के ज़रिए GPU पर चलता है। तैयार ट्रांसक्रिप्ट को Obsidian नोट के रूप में सेव किया जा सकता है या n8n जैसे webhook पर भेजा जा सकता है। बिल्ट-इन सर्वर डाउनलोड किए जाने वाले लिंक की सुरक्षा जाँच करता है और गलत पासवर्ड डालने की कोशिशों को धीमा करता है। डाउनलोड कभी भी उसी नाम की फ़ाइल को ओवरराइट नहीं करता, लाइव कैप्शन ऐप क्रैश होने पर भी सुरक्षित रहते हैं, और <em>उन्नत → AI</em> में एक क्लिक से Groq इस्तेमाल किया जा सकता है। 107 से ज़्यादा बग ठीक किए गए हैं। वर्ज़न 2.2 में Fast, Balanced या Best सटीकता के विकल्प, एक भाषा के लिए प्रशिक्षित मॉडल, QR कोड से फ़ोन पर एक्सेस, Windows पर दाएँ से बाएँ चलने वाली विंडो और <a href="/hi/try/">ब्राउज़र में छोटी फ़ाइल का ट्रांसक्रिप्शन करने वाला पेज</a> जोड़ा गया। वर्ज़न 2.1 में 42 भाषाओं का इंटरफ़ेस, भरोसेमंद स्पीकर लेबल और ज़्यादा सुरक्षित सेविंग आई। वर्ज़न 2.0 में कतार की गति और बचा हुआ समय, लिंक से सबटाइटल वाला वीडियो, एक ऑफ़लाइन वेब पेज में ट्रांसक्रिप्ट, जाँचने योग्य Work offline मोड और अंग्रेज़ी में अनुवाद जोड़ा गया। <a href="#whats-new">2.3 में नया क्या है</a> और <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">बदलावों की सूची</a> देखें।</p></div></article>
+        <article class="qa"><h3>वर्ज़न 2.3 में नया क्या है?</h3><div class="faq-a"><p>टैब के ऊपर ग्लोब बटन से इंटरफ़ेस की भाषा बदली जा सकती है। अब फ़ारसी, अरबी और हिब्रू भाषाएँ macOS पर भी काम करती हैं। M-series चिप वाले Mac पर Whisper, Apple के MLX के ज़रिए GPU पर चलता है। तैयार ट्रांसक्रिप्ट को Obsidian नोट के रूप में सेव किया जा सकता है या n8n जैसे webhook पर भेजा जा सकता है। बिल्ट-इन सर्वर डाउनलोड किए जाने वाले लिंक की सुरक्षा जाँच करता है और गलत पासवर्ड डालने की कोशिशों को धीमा करता है। डाउनलोड कभी भी उसी नाम की फ़ाइल को ओवरराइट नहीं करता, लाइव कैप्शन ऐप क्रैश होने पर भी सुरक्षित रहते हैं, और <em>उन्नत → AI</em> में एक क्लिक से Groq इस्तेमाल किया जा सकता है। 107 से ज़्यादा बग ठीक किए गए हैं। वर्ज़न 2.2 में Fast, Balanced या Best सटीकता के विकल्प, एक भाषा के लिए प्रशिक्षित मॉडल, QR कोड से फ़ोन पर एक्सेस, Windows पर दाएँ से बाएँ चलने वाली विंडो और <a href="/hi/try/">ब्राउज़र में छोटी फ़ाइल का ट्रांसक्रिप्शन करने वाला पेज</a> जोड़ा गया। वर्ज़न 2.1 में 42 भाषाओं का इंटरफ़ेस, भरोसेमंद स्पीकर लेबल और ज़्यादा सुरक्षित सेविंग आई। वर्ज़न 2.0 में कतार की गति और बचा हुआ समय, लिंक से सबटाइटल वाला वीडियो, एक ऑफ़लाइन वेब पेज में ट्रांसक्रिप्ट, जाँचने योग्य Work offline मोड और अंग्रेज़ी में अनुवाद जोड़ा गया। <a href="#release-history-title">2.3 में नया क्या है</a> और <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">बदलावों की सूची</a> देखें।</p></div></article>
         <article class="qa"><h3>क्या यह वीडियो लिंक को सबटाइटल वाले वीडियो में बदल सकता है?</h3><div class="faq-a"><p>हाँ। वीडियो डाउनलोड करें टैब पर, <b>सबटाइटल वाला वीडियो बनाएं</b> पर टिक करें: ऐप वीडियो डाउनलोड करता है, इसे Whisper से ट्रांसक्रिप्ट करता है और ffmpeg के साथ सबटाइटल बर्न करता है, जिससे वीडियो के नाम पर <code>-subbed.mp4</code> के साथ एक फ़ाइल बनती है। डाउनलोड और ट्रांसक्रिप्ट रखे जाते हैं, और किसी मौजूदा <code>-subbed.mp4</code> को कभी नहीं बदला जाता।</p></div></article>
-        <article class="qa"><h3>क्या मैं ऐप को पूरी तरह से नेटवर्क से दूर रख सकता हूँ?</h3><div class="faq-a"><p><b>फ़ाइल → ऑफ़लाइन काम करें</b> चुनने से ऑनलाइन सुविधाएँ और अपने आप होने वाली जाँचें बंद हो जाती हैं। पुष्टि के लिए <em>अभी ऑफ़लाइन सत्यापित करें</em> चुनें। स्थानीय नेटवर्क पर शेयर करना चालू रह सकता है। ऑनलाइन होने पर ऐप डिफ़ॉल्ट रूप से सेटिंग और अपडेट की जाँच भी करता है और इस्तेमाल के आँकड़े भेजता है (सहायता → इस्तेमाल के आँकड़े)।</p></div></article>
+        <article class="qa"><h3>क्या मैं ऐप को पूरी तरह से नेटवर्क से दूर रख सकता हूँ?</h3><div class="faq-a"><p><b>फ़ाइल → ऑफ़लाइन काम करें</b> चुनने से ऑनलाइन सुविधाएँ और अपने आप होने वाली जाँचें बंद हो जाती हैं। पुष्टि के लिए <em>अभी ऑफ़लाइन सत्यापित करें</em> चुनें। स्थानीय नेटवर्क पर शेयर करना चालू रह सकता है। ऑनलाइन होने पर ऐप डिफ़ॉल्ट रूप से सेटिंग और अपडेट की जाँच भी करता है और इस्तेमाल के आँकड़े भेजता है (सहायता → इस्तेमाल के आँकड़े)।</p><p>सहायता → गोपनीयता जाँचें… (नेटवर्क लॉग)</p></div></article>
         <article class="qa"><h3>मैं प्रोजेक्ट से कैसे संपर्क करूं?</h3><div class="faq-a"><p>बग और फ़ीचर अनुरोध <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a> पर जाते हैं, प्रश्न <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> पर, और ईमेल के माध्यम से कुछ भी और (पता <a href="#contact">संपर्क अनुभाग</a> में अनुरोध पर दिखाया गया है)। सुरक्षा रिपोर्ट GitHub की निजी भेद्यता रिपोर्टिंग के माध्यम से जाती हैं।</p></div></article>
       </div>
     </div>

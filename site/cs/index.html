@@ -138,6 +138,10 @@
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Vyberte disk pro modely a dočasné soubory.",
+        "Zjistěte, proč je řádek označený.",
+        "Prohlédněte si náhled zalomení řádků v titulcích SRT, WebVTT a ASS a použijte je beze změny časování.",
+        "Pomocí MCP můžete vybrat úsek místního souboru nebo zadat dva jazyky.",
         "Offline převod řeči na text pomocí faster-whisper, whisper.cpp nebo NVIDIA Parakeet",
         "14 formátů přepisu včetně SRT, VTT, DOCX a PDF",
         "Živý přepis z mikrofonu a systémového zvuku",
@@ -237,6 +241,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Jak najdu nahrávku po pádu aplikace?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Na kartě „Živě“ můžete najít uložený text nebo vytvořit kopii nahrávky pro přepis."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Co když v počítači dojde paměť?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Pokud vám to aplikace nabídne, zkuste to znovu s menším modelem. Uložený text zůstane zachován."
+      }
+    },
     {
       "@type": "Question",
       "name": "Je Whisper Transcriber Suite zdarma?",
@@ -633,12 +653,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>Vyberte zvukovou stopu k přepisu.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>Z poškozených souborů obnovte čitelná zvuková data.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>Vraťte nebo znovu proveďte úpravy přepisu.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Přerušené nahrávky</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>Vyberte disk pro modely a dočasné soubory.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>Zjistěte, proč je řádek označený.</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -857,7 +877,7 @@
           <div class="cell-copy">
             <p class="chip-label">Pozastavit · pokračovat · spustit znovu</p>
             <h3>Dávková fronta</h3>
-            <p>Aktuální stav každé čekající i běžící úlohy s plnou kontrolou nad každým řádkem vždy na jedno kliknutí.</p>
+            <p>Před zpracováním dávky aplikace zkontroluje výstupní složky a před pokračováním ověří uložený postup.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">hotovo</span></div>
@@ -890,6 +910,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">Aplikace žádá systém, aby během nahrávání, přepisu a stahování nepřecházel do režimu spánku.</p>
+      <p class="feature-more sr">Pomocí MCP můžete vybrat úsek místního souboru nebo zadat dva jazyky.</p>
       <p class="feature-more sr">Navíc nástroje AI (shrnutí, úkoly, dvojjazyčné titulky SRT), volitelná karta pro offline klonování hlasu a režim pro lokální síť — více se dozvíte v <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
     </div>
   </section>
@@ -926,6 +948,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Přečtěte si podrobný popis architektury<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Návody krok za krokem: <a href="/cs/youtube-to-text/">YouTube video na text</a> · <a href="/cs/video-to-srt/">video na titulky SRT</a> · <a href="/cs/speaker-labels/">přepisy s označením mluvčích</a></p>
+      <p class="muted guide-links">Rychlý start → Uložit a vyzkoušet anglickou ukázku</p>
+      <p class="muted guide-links">Pokročilá nastavení → Přesunout soubory…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Přepis offline ve Windows (anglicky)</a></p>
     </div>
   </section>
@@ -1049,6 +1073,8 @@ python gui.py</code></pre>
         <p class="section-lede">Zajímá vás něco dalšího? Zeptejte se v <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>Jak najdu nahrávku po pádu aplikace?</h3><div class="faq-a"><p>Na kartě „Živě“ můžete najít uložený text nebo vytvořit kopii nahrávky pro přepis.</p></div></article>
+        <article class="qa"><h3>Co když v počítači dojde paměť?</h3><div class="faq-a"><p>Pokud vám to aplikace nabídne, zkuste to znovu s menším modelem. Uložený text zůstane zachován.</p></div></article>
         <article class="qa"><h3>Je Whisper Transcriber Suite zdarma?</h3><div class="faq-a"><p>Ano. Aplikace je zdarma pod licencí BSD-3-Clause. Při prvním použití stáhněte model a pak přepisujte offline.</p></div></article>
         <article class="qa"><h3>Nahrává můj zvuk nebo video někam?</h3><div class="faq-a"><p>Ve výchozím nastavení se soubory nikam neodesílají. Při přepisu v cloudu se odesílá zvuk. <b>Soubor → Pracovat offline</b> blokuje online funkce a automatické požadavky.</p></div></article>
         <article class="qa"><h3>Na jakých platformách aplikace běží?</h3><div class="faq-a"><p>Windows, macOS a Linux. Ke stažení je k dispozici instalátor pro Windows, přenosný ZIP pro Windows a DMG pro macOS; Linux běží ze zdrojového kódu.</p></div></article>
@@ -1060,9 +1086,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>Dokáže naklonovat hlas a nechat ho říct nový text?</h3><div class="faq-a"><p>Ano, prostřednictvím volitelné karty Klonovat vlastní hlas, s využitím OmniVoice (Apache-2.0) zcela na vašem počítači. Ve výchozím nastavení je vypnutá; zapnout ji můžete při instalaci a musíte potvrdit, že máte oprávnění klonovat referenční hlas.</p></div></article>
         <article class="qa"><h3>V čem se to liší od přímého volání Whisper API?</h3><div class="faq-a"><p>Ve výchozím nastavení spouští model lokálně pomocí faster-whisper, takže neplatíte žádné minutové poplatky za API a žádný zvuk neopouští váš počítač — pokud se výslovně nerozhodnete pro jeden ze dvou cloudových backendů.</p></div></article>
         <article class="qa"><h3>Může aplikaci používat více lidí ve stejné síti, aniž by ji museli instalovat na každý počítač?</h3><div class="faq-a"><p>Ano — režim Webový / LAN přístup promění tento počítač na stránku pro přepis, kterou mohou používat ostatní zařízení v síti.</p></div></article>
-        <article class="qa"><h3>Co je nového ve verzi 2.3?</h3><div class="faq-a"><p>Tlačítko s glóbusem nad kartami umožňuje změnit jazyk rozhraní. Perština, arabština a hebrejština nyní fungují i na macOS. Na počítačích Mac s čipy řady M běží Whisper na GPU přes technologii MLX od Applu. Hotové přepisy lze uložit jako poznámky v Obsidian nebo odeslat na webhook, například n8n. Vestavěný server zabezpečuje stahování odkazů a zpomaluje opakované pokusy s nesprávným heslem. Stahování nikdy nepřepíše soubor se stejným názvem, živé titulky se zachovají i po pádu aplikace a Groq je dostupný jedním kliknutím v <em>Pokročilé → AI</em>. Bylo opraveno více než 107 chyb. Verze 2.2 přinesla úrovně přesnosti Rychlá, Vyvážená a Nejlepší, modely trénované pro jeden jazyk, přístup z telefonu pomocí QR kódu, rozložení okna zprava doleva ve Windows a <a href="/cs/try/">stránku, která přepíše krátký soubor přímo ve vašem prohlížeči</a>. Verze 2.1 přidala rozhraní ve 42 jazycích, spolehlivé označování mluvčích a bezpečnější ukládání. Verze 2.0 přidala rychlost a zbývající čas fronty, vytváření videí s titulky z odkazu, přepisy jako jednu offline webovou stránku, režim práce offline s možností ověřit jeho fungování a překlad do angličtiny. Podívejte se na <a href="#whats-new">Co je nového ve verzi 2.3?</a> a <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">seznam změn</a>.</p></div></article>
+        <article class="qa"><h3>Co je nového ve verzi 2.3?</h3><div class="faq-a"><p>Tlačítko s glóbusem nad kartami umožňuje změnit jazyk rozhraní. Perština, arabština a hebrejština nyní fungují i na macOS. Na počítačích Mac s čipy řady M běží Whisper na GPU přes technologii MLX od Applu. Hotové přepisy lze uložit jako poznámky v Obsidian nebo odeslat na webhook, například n8n. Vestavěný server zabezpečuje stahování odkazů a zpomaluje opakované pokusy s nesprávným heslem. Stahování nikdy nepřepíše soubor se stejným názvem, živé titulky se zachovají i po pádu aplikace a Groq je dostupný jedním kliknutím v <em>Pokročilé → AI</em>. Bylo opraveno více než 107 chyb. Verze 2.2 přinesla úrovně přesnosti Rychlá, Vyvážená a Nejlepší, modely trénované pro jeden jazyk, přístup z telefonu pomocí QR kódu, rozložení okna zprava doleva ve Windows a <a href="/cs/try/">stránku, která přepíše krátký soubor přímo ve vašem prohlížeči</a>. Verze 2.1 přidala rozhraní ve 42 jazycích, spolehlivé označování mluvčích a bezpečnější ukládání. Verze 2.0 přidala rychlost a zbývající čas fronty, vytváření videí s titulky z odkazu, přepisy jako jednu offline webovou stránku, režim práce offline s možností ověřit jeho fungování a překlad do angličtiny. Podívejte se na <a href="#release-history-title">Co je nového ve verzi 2.3?</a> a <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">seznam změn</a>.</p></div></article>
         <article class="qa"><h3>Dokáže proměnit odkaz na video ve video s titulky?</h3><div class="faq-a"><p>Ano. Na kartě Stáhnout videa zaškrtněte <b>Vytvořit video s titulky</b>: aplikace video stáhne, přepíše pomocí Whisper a vypálí titulky do videa pomocí ffmpeg, čímž vznikne soubor pojmenovaný podle videa s <code>-subbed.mp4</code>. Stažený soubor i přepis zůstanou zachovány a existující <code>-subbed.mp4</code> se nikdy nepřepíše.</p></div></article>
-        <article class="qa"><h3>Mohu aplikaci provozovat zcela bez přístupu k síti?</h3><div class="faq-a"><p>Volba <b>Soubor → Pracovat offline</b> zablokuje online funkce a automatické kontroly. Stav ověříte volbou <em>Ověřit offline nyní</em>. Sdílení v místní síti může zůstat zapnuté. Při připojení k internetu aplikace ve výchozím nastavení také kontroluje nastavení a aktualizace a odesílá statistiky používání (Nápověda → Statistiky používání).</p></div></article>
+        <article class="qa"><h3>Mohu aplikaci provozovat zcela bez přístupu k síti?</h3><div class="faq-a"><p>Volba <b>Soubor → Pracovat offline</b> zablokuje online funkce a automatické kontroly. Stav ověříte volbou <em>Ověřit offline nyní</em>. Sdílení v místní síti může zůstat zapnuté. Při připojení k internetu aplikace ve výchozím nastavení také kontroluje nastavení a aktualizace a odesílá statistiky používání (Nápověda → Statistiky používání).</p><p>Nápověda → Zkontrolovat soukromí… (Síťový protokol)</p></div></article>
         <article class="qa"><h3>Jak mohu projekt kontaktovat?</h3><div class="faq-a"><p>Chyby a žádosti o nové funkce posílejte do <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, dotazy do <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> a vše ostatní e-mailem (adresa se zobrazí na vyžádání v <a href="#contact">sekci Kontakt</a>). Bezpečnostní hlášení probíhají prostřednictvím soukromého hlášení zranitelností na GitHubu.</p></div></article>
       </div>
     </div>
