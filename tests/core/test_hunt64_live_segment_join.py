@@ -16,8 +16,10 @@ def test_live_adapters_keep_thai_phrase_space_without_assuming_confidence(monkey
     if engine == "whisper_cpp":
         backend = whisper_cpp.WhisperCppBackend()
         backend._ready = True
-        backend._model = SimpleNamespace(detected_language="th", transcribe=lambda path: [
+        backend._model = SimpleNamespace(detected_language="th", transcribe=lambda audio: [
             SimpleNamespace(**item) for item in raw])
+        # The backend decodes the chunk in-process before inference; the chunk file is not real here.
+        monkeypatch.setattr(whisper_cpp, "_decode_audio", lambda _path: [0.0] * 1600)
     else:
         segments, language = mlx_whisper_be.map_result({"language": "th", "segments": raw}, want_words=False)
         backend = SimpleNamespace(transcribe_to_segments=lambda *a, **kw: (

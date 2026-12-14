@@ -154,6 +154,8 @@ def test_backend_transcribe_inf_nan_duration_validation(monkeypatch):
         def transcribe(self, *a, **k):
             return [DummySeg()] * 10
     b._model = DummyModel()
+    # The backend decodes in-process first; "dummy" is not a real file.
+    monkeypatch.setattr(wc, "_decode_audio", lambda _path: [0.0] * 1600)
 
     # After the fix, duration will be set to 0.0, so prog will receive 10, 20, 30...
     logs = []
