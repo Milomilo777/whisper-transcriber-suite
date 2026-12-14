@@ -557,6 +557,9 @@ class LiveSession:
         )
         rec.reserved_output = self._recording_identity
         rec.startup_cancel = self.startup_cancel
+        # The consumer spans capture (including silence) and the final
+        # utterances. A blocked device must not hold a second request.
+        rec.session_owns_sleep = True
         if self.mode == "loopback":
             rec.on_idle = self._on_loopback_idle
         self._consumer = threading.Thread(
@@ -864,8 +867,7 @@ class LiveSession:
             if self.keep_recording:
                 kept = self.recording_path
             elif incomplete:
-                # Words are missing from the transcript; the audio is the
-                # only place they still exist.
+                # The audio may be the only remaining copy of some speech.
                 kept = self.recording_path
                 logger.warning("Live session audio kept at %s (%s)", kept, incomplete)
             else:
@@ -1155,10 +1157,10 @@ class LiveSession:
 
     @property
     def incomplete_reason(self) -> str:
-        """Why the transcript lacks words that the session audio still has.
+        """Why capture or transcription may be incomplete.
 
-        "" when every captured chunk was transcribed. Otherwise a short
-        English reason (dropped, failed, discarded or still waiting chunks).
+        Empty when there was no recording error and every captured chunk was
+        transcribed. A possible gap alone says nothing about the saved audio.
         """
         parts = []
         # A write can fail after part of a block reached the WAV but

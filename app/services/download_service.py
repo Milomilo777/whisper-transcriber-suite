@@ -2310,10 +2310,17 @@ class DownloadService:
         # Unregistered in the finally, after the process is reaped.
         run_key = object()
 
+        def _prepare_downloader() -> None:
+            # A slow sleep request can outlast a pause or cancellation.
+            # Leave reporting and partial cleanup to the phase guards below.
+            if not _stop_requested(task, my_gen):
+                self.maybe_update_yt_dlp(task)
+            if not _stop_requested(task, my_gen):
+                yt_dlp_update.begin_download(run_key)
+
         if getattr(task, "caption_only", False):
             try:
-                self.maybe_update_yt_dlp(task)
-                yt_dlp_update.begin_download(run_key)
+                _prepare_downloader()
                 # Same pre-start guard the media path already has (below):
                 # a pause landing during maybe_update_yt_dlp's up-to-60s
                 # blocking wait has no process to kill (caption-only hasn't
@@ -2372,8 +2379,7 @@ class DownloadService:
             return
 
         try:
-            self.maybe_update_yt_dlp(task)
-            yt_dlp_update.begin_download(run_key)
+            _prepare_downloader()
 
             # A pause that landed before the media phase starts must not
             # keep downloading: pause_download() already tree-killed the

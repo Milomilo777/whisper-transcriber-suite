@@ -34,14 +34,14 @@ import stat
 import threading
 import time
 import wave
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Optional, cast
 
 from ._checkpoint import _flush_to_disk
-from .recording_recovery import MAX_PCM_BYTES, CaptureLease
-
 from .keep_awake import keep_awake
+from .recording_recovery import MAX_PCM_BYTES, CaptureLease
 
 logger = logging.getLogger(__name__)
 
@@ -299,6 +299,8 @@ class Recorder:
     # multi-hour recording no longer buffers the whole take in RAM (OOM).
     _frames: list[bytes] = field(default_factory=list, repr=False)
     _stop_event: threading.Event = field(default_factory=threading.Event, repr=False)
+    session_owns_sleep: bool = field(default=False, kw_only=True, repr=False)
+    _sleep_done: threading.Event = field(default_factory=threading.Event, init=False, repr=False)
     _thread: Optional[threading.Thread] = field(default=None, repr=False)
     _mic_device_index: Optional[int] = field(default=None, init=False, repr=False)
     _started_at: float = 0.0
@@ -337,12 +339,13 @@ class Recorder:
         self._wrote_wave = False
         self.reference_silent = self.recover_reference
         self._overflow_blocks = 0
-        self._last_capture_poll = None
         self._capture_stalled = False
         self._stop_event.clear()
         self.last_error = None
         self._started_at = time.time()
         self._stopped_at = 0.0
+        self._mic_deadline = (None if self.max_mic_seconds is None
+                              else time.monotonic() + self.max_mic_seconds)
         if self.mode == "mic":
             if not mic_available():
                 raise RecorderUnavailable(mic_availability_reason())
@@ -365,8 +368,6 @@ class Recorder:
                     f"Could not verify the selected microphone: {_mic_error_message(error)}"
                 ) from error
             target = self._mic_loop
-            self._mic_deadline = (None if self.max_mic_seconds is None
-                                  else time.monotonic() + self.max_mic_seconds)
         elif self.mode == "loopback":
             if not loopback_available():
                 raise RecorderUnavailable(loopback_availability_reason())
@@ -375,9 +376,27 @@ class Recorder:
             raise ValueError(f"Unknown recorder mode: {self.mode!r}")
         if self.startup_cancel.is_set():
             raise RecorderUnavailable("Recording cancelled")
-        # Windows requests belong to the calling thread. Stop may run on
-        # another thread and may even return before the device closes.
-        self._thread = threading.Thread(target=keep_awake()(target), daemon=True)
+        self._last_capture_poll = self._started_at if self._mic_deadline is not None else time.time()
+        # A previous request may still be winding down when this recorder
+        # is reused. Never clear an earlier take's completion signal.
+        done = self._sleep_done = threading.Event()
+
+        def capture() -> None:
+            if not self.session_owns_sleep and not done.is_set() and not self.startup_cancel.is_set():
+                try:
+                    threading.Thread(target=_keep_awake_until_stopped, args=(done,),
+                                     name="recording-power", daemon=True).start()
+                except RuntimeError:
+                    logger.info("Could not start the recording sleep request", exc_info=True)
+            try:
+                if not self._stop_event.is_set() and not self.startup_cancel.is_set():
+                    target()
+            finally:
+                if self._last_capture_poll is not None:
+                    self._capture_tick(finished=True)
+                done.set()
+
+        self._thread = threading.Thread(target=capture, daemon=True)
         self._thread.start()
 
     def stop(self, *, timeout: float = 5.0, interrupted: bool = False) -> str:
@@ -404,7 +423,9 @@ class Recorder:
         empty or missing file. A first write can partly reach disk before
         raising, so its success flag alone cannot prove there is no audio.
         """
+        self._stopped_at = self._stopped_at or time.time()
         self._stop_event.set()
+        self._sleep_done.set()
         thread = self._thread
         if thread is not None and thread.is_alive():
             began = time.monotonic()
@@ -415,7 +436,6 @@ class Recorder:
             if thread.is_alive():
                 self._abort_stream()
                 thread.join(timeout=max(0.0, timeout - (time.monotonic() - began)))
-        self._stopped_at = time.time()
         # If the capture thread is wedged (still alive after join), leave
         # whatever it has streamed to disk untouched rather than racing it
         # for the same file handle. A partial WAV beats a truncated/empty
@@ -519,7 +539,7 @@ class Recorder:
         # Wall time includes suspend even where monotonic time stops. A
         # clock adjustment or slow I/O can also cause a jump, so report a
         # possible gap, never a definite cause or a fabricated duration.
-        now = time.time()
+        now = self._stopped_at or time.time()
         previous = self._last_capture_poll
         if previous is not None and now - previous >= _CAPTURE_STALL_S:
             self._capture_stalled = True
@@ -530,7 +550,15 @@ class Recorder:
         """Also warn if the driver is still blocked on the first poll after wake."""
         last = self._last_capture_poll
         return (self._capture_stalled or self._overflow_blocks > 0
-                or (last is not None and time.time() - last >= _CAPTURE_STALL_S))
+                or (last is not None and (self._stopped_at or time.time()) - last >= _CAPTURE_STALL_S))
+
+    @property
+    def sample_seconds_left(self) -> float:
+        """Bound a timed take across suspend and backwards wall-clock changes."""
+        if self._mic_deadline is None or self.max_mic_seconds is None:
+            return float("inf")
+        return min(self._mic_deadline - time.monotonic(),
+                   self._started_at + self.max_mic_seconds - time.time())
 
     def _mic_loop(self) -> None:
         wf: _CaptureWave | None = None
@@ -538,6 +566,8 @@ class Recorder:
         reading = False
         opening = False
         try:
+            if self.sample_seconds_left <= 0:
+                return
             import sounddevice as sd  # type: ignore[import-not-found]
             stream_kwargs: dict[str, Any] = {
                 "samplerate": self.sample_rate,
@@ -565,7 +595,9 @@ class Recorder:
                             stream_kwargs["samplerate"], first, native)
                 stream_kwargs["samplerate"] = native
                 opened = sd.RawInputStream(**stream_kwargs)
-            with opened as stream:
+            with opened as stream, ExitStack() as listening:
+                # Native teardown may block long after the final read.
+                listening.callback(self._capture_tick, finished=True)
                 # The requested rate is a hint; a fixed-rate device (or a
                 # future PortAudio that nearest-matches instead of
                 # raising) can silently open at a different rate. Read
@@ -585,19 +617,14 @@ class Recorder:
                 self._stream = stream
                 remaining = (None if self.max_mic_seconds is None
                              else int(actual_rate * self.max_mic_seconds) * CHANNELS * SAMPLE_WIDTH_BYTES)
-                deadline = self._mic_deadline
                 self._capture_tick()
                 while not self._stop_event.is_set() and not self.startup_cancel.is_set():
-                    if remaining == 0 or (deadline is not None and time.monotonic() >= deadline):
+                    if remaining == 0 or self.sample_seconds_left <= 0:
                         break
                     reading = True
                     data, overflow = stream.read(1024)
                     reading = False
                     self._capture_tick()
-                    # After a stalled read or dropped frames, even a short
-                    # block may contain speech past the promised interval.
-                    if deadline is not None and time.monotonic() > deadline:
-                        break
                     if overflow:
                         # PortAudio dropped samples between reads: the
                         # block sequence continues but the missing audio
@@ -610,6 +637,9 @@ class Recorder:
                             "Mic input overflow: audio was dropped before "
                             "block #%d; timestamps after it sit too early "
                             "on the recording", self._overflow_blocks)
+                    # A read spanning suspend may contain later speech.
+                    if self.sample_seconds_left < 0:
+                        break
                     block = bytes(data)
                     if remaining is not None:
                         block = block[:remaining]
@@ -629,7 +659,6 @@ class Recorder:
                 self.last_error = _mic_error_message(e) if opening or reading else str(e)
                 logger.exception("Mic recording failed: %s", e)
         finally:
-            self._capture_tick(finished=True)
             self._stream = None
             if wf is not None:
                 try:
@@ -754,6 +783,15 @@ class Recorder:
             wf.writeframes(b"".join(self._frames))
         finally:
             wf.close()
+
+
+def _keep_awake_until_stopped(done: threading.Event) -> None:
+    # Windows must clear the request on its owning thread. Keep this
+    # thread independent of a blocked device read, close or disk write.
+    if not done.is_set():
+        with keep_awake() as active:
+            if active:
+                done.wait()
 
 
 def _device_default_rate(sd: Any, device_index: Optional[int]) -> int:

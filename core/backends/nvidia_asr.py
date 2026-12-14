@@ -52,6 +52,7 @@ from typing import Any, Callable, Iterator, cast
 
 from .._liveness_tick import liveness_tick
 from ..config import load_config
+from ..keep_awake import keep_awake
 from ..paths import audio_input_guard
 from .base import Backend, LanguageInfo, PartialResultError
 from .cloud_stt import offset_segments, plan_chunks
@@ -475,6 +476,9 @@ class NvidiaAsrBackend(Backend):
         if self._chunk_seconds <= 0:
             self._chunk_seconds = DEFAULT_CHUNK_SECONDS
 
+    # Both managed model resolution and the default pipeline can fetch
+    # weights before the worker starts its first transcription.
+    @keep_awake()
     def load(
         self,
         status_cb: Callable[[str], None] | None = None,

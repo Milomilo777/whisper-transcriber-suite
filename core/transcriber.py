@@ -913,7 +913,11 @@ def _log_loop_guard_summary(
 
 def _task_paused(task: Any) -> bool:
     # Called on the decoding thread, where the sleep request was made.
-    paused = bool(task.paused and not task.cancelled)
+    # Cancellation can also clear the pause flag. Leave the request as
+    # it is through cleanup instead of starting a new helper to exit.
+    paused = bool(task.paused)
+    if task.cancelled:
+        return False
     set_job_paused(paused)
     return paused
 

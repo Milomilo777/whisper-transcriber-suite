@@ -35,7 +35,8 @@ def ownership(monkeypatch):
 
 
 @pytest.mark.parametrize("mode", ["mic", "loopback"])
-def test_device_error_releases_on_capture_thread(mode, ownership, monkeypatch, tmp_path):
+@pytest.mark.parametrize("wedged", [False, True])
+def test_device_error_or_stuck_stop_releases_on_owner_thread(mode, wedged, ownership, monkeypatch, tmp_path):
     from core import recorder
 
     monkeypatch.setattr(recorder, "mic_available", lambda: True)
@@ -46,17 +47,63 @@ def test_device_error_releases_on_capture_thread(mode, ownership, monkeypatch, t
     rec = recorder.Recorder(str(tmp_path / "test.wav"), mode=mode)
     rec._capture_stalled = True
 
+    started, entered = threading.Event(), threading.Event()
+    released, unblock = threading.Event(), threading.Event()
+    request = ka._request
+
+    @contextmanager
+    def observed(platform):
+        with request(platform) as active:
+            started.set()
+            yield active
+        released.set()
+
     def fail():
-        ownership.append(("capture", threading.get_ident()))
+        if not started.wait(2):
+            return
+        entered.set()
+        if wedged:
+            unblock.wait(5)
         rec.last_error = "lost device"
 
+    monkeypatch.setattr(ka, "_request", observed)
     monkeypatch.setattr(rec, f"_{mode}_loop", fail)
     rec.start()
-    rec.stop()
+    try:
+        assert entered.wait(3)
+        if wedged:
+            rec.stop(timeout=0)
+            assert rec.is_running() and "incomplete" in rec.last_error
+        assert released.wait(2)  # device failure needs no Stop
+        tid = ownership[0][1]
+        assert tid != threading.get_ident()
+        assert ownership == [("start", tid), ("end", tid)]
+    finally:
+        unblock.set()
+        rec.stop()
     assert not rec.gap_detected
-    tid = rec._thread.ident
-    assert tid != threading.get_ident()
-    assert ownership == [("start", tid), ("capture", tid), ("end", tid)]
+    assert rec.last_error == "lost device"
+
+
+def test_live_capture_and_tail_share_one_request(ownership, tmp_path, monkeypatch):
+    from core import live, recorder
+
+    capturing = threading.Event()
+    monkeypatch.setattr(recorder, "loopback_available", lambda: True)
+
+    def capture(rec):
+        capturing.set()
+        rec._stop_event.wait(5)
+
+    monkeypatch.setattr(recorder.Recorder, "_loopback_loop", capture)
+    session = live.LiveSession(lambda path: "", str(tmp_path), mode="loopback")
+    session.start()
+    try:
+        assert capturing.wait(2)
+    finally:
+        session.stop()
+        session.finish_recording()
+    assert ownership == [("start", session._consumer.ident), ("end", session._consumer.ident)]
 
 
 def test_live_keeps_request_until_tail_finishes(ownership, tmp_path):
@@ -71,17 +118,31 @@ def test_live_keeps_request_until_tail_finishes(ownership, tmp_path):
     assert [event for event, _ in ownership] == ["start", "tail", "end"]
 
 
-def test_live_setup_error_never_leaves_a_waiting_consumer(ownership, tmp_path, monkeypatch):
+@pytest.mark.parametrize("opened_consumer", [False, True])
+def test_live_setup_error_never_leaves_a_waiting_consumer(ownership, tmp_path, monkeypatch, opened_consumer):
     from core import live
 
-    def broken(**kwargs):
-        raise RuntimeError("device setup")
+    def denied():
+        raise PermissionError("device setup")
 
-    monkeypatch.setattr(live._rec, "Recorder", broken)
-    session = live.LiveSession(lambda path: "", str(tmp_path))
-    with pytest.raises(RuntimeError, match="device setup"):
-        session.start()
-    assert session._consumer is None and not ownership
+    def recorder(**kwargs):
+        if not opened_consumer:
+            raise RuntimeError("device setup")
+        return SimpleNamespace(start=denied)
+
+    monkeypatch.setattr(live._rec, "Recorder", recorder)
+    session = live.LiveSession(lambda path: "", str(tmp_path / "take"))
+    try:
+        with pytest.raises(PermissionError if opened_consumer else RuntimeError, match="device setup"):
+            session.start()
+        if opened_consumer:
+            assert session.wait_drained(timeout=2)
+            assert ownership == [("start", session._consumer.ident), ("end", session._consumer.ident)]
+        else:
+            assert session._consumer is None and not ownership
+    finally:
+        session.finish_recording()
+    assert session._lease is None
 
 
 def test_failed_tail_flush_releases_request_and_keeps_audio(ownership, tmp_path, monkeypatch):
@@ -145,12 +206,111 @@ def test_pause_during_sleep_request_does_not_start_an_update(ownership, monkeypa
     assert [event for event, _ in ownership] == ["start", "end"]
 
 
+@pytest.mark.parametrize("captions", [False, True])
+@pytest.mark.parametrize("stop", ["paused", "cancelled"])
+def test_stop_during_sleep_request_skips_updater(ownership, monkeypatch, captions, stop):
+    from app.services import download_service as ds
+
+    task = SimpleNamespace(_run_generation=1, paused=False, cancelled=False,
+                           caption_only=captions, format_info={})
+    events, cleanup = [], []
+    service = ds.DownloadService(SimpleNamespace(download_events=SimpleNamespace(put=events.append)))
+    service._refused_store_policy = service._refused_offline = lambda task, generation: False
+    service.remove_partial_files = cleanup.append
+    service.maybe_update_yt_dlp = lambda task: pytest.fail("already stopped")
+    monkeypatch.setattr(ds.yt_dlp_update, "begin_download", lambda key: pytest.fail("already stopped"))
+
+    def stop_now():
+        setattr(task, stop, True)
+        return {}
+
+    monkeypatch.setattr(config, "read_local_config_for_switches", stop_now)
+    service._run_task(task, 1)
+    terminal = [e for e in events if e[0] == "done"]
+    assert terminal == ([("done", task, "cancelled")] if stop == "cancelled" else [])
+    assert cleanup == ([task] if stop == "cancelled" and not captions else [])
+    assert [event for event, _ in ownership] == ["start", "end"]
+
+
+@pytest.mark.parametrize("stop", ["pause", "cancel"])
+def test_server_link_stopped_during_request_never_downloads(ownership, monkeypatch, tmp_path, stop):
+    from core.server import jobs
+
+    manager = jobs.JobManager(lambda *_: pytest.fail("transcription started"),
+                              download_fn=lambda url, path: pytest.fail("download started"),
+                              jobs_root=str(tmp_path / "jobs"), record_history=False)
+    with manager._lock:
+        job = manager._new_job("url", ["txt"], "", "https://example.org/clip")
+        job.status = jobs.STATUS_DOWNLOADING
+
+    def stop_now():
+        assert getattr(manager, stop)(job.job_id)
+        return {}
+
+    def wait(predicate):
+        assert not predicate()
+        assert [event for event, _ in ownership] == ["start", "end"]
+        # Simulate a cancellation on the other side of the condition wait.
+        job.paused, job.cancelled = False, True
+        assert predicate()
+
+    monkeypatch.setattr(jobs.offline, "require_online", lambda *_: None)
+    monkeypatch.setattr(manager._ready, "wait_for", wait)
+    monkeypatch.setattr(config, "read_local_config_for_switches", stop_now)
+    manager._run_one(job)
+    assert job.status == jobs.STATUS_CANCELLED
+    assert [event for event, _ in ownership] == ["start", "end"]
+
+
 def test_server_job_releases_on_early_return(ownership):
     from core.server.jobs import JobManager
 
     manager = SimpleNamespace(_set_status=lambda job, status: None)
     JobManager._run_one(manager, SimpleNamespace(kind="file", cancelled=True))
     assert [event for event, _ in ownership] == ["start", "end"]
+
+
+def test_first_transformer_load_keeps_awake_through_weight_fetch(ownership, monkeypatch):
+    from core import language_model_fetch
+    from core.backends import nvidia_asr
+
+    backend = nvidia_asr.NvidiaAsrBackend(config={"nvidia_asr_model_id": "custom/model"})
+    monkeypatch.setattr(backend, "prepare_engine", lambda *a: True)
+    torch = SimpleNamespace(cuda=SimpleNamespace(is_available=lambda: False))
+    monkeypatch.setattr(nvidia_asr, "_import_torch_and_transformers", lambda: (torch, None))
+
+    def source(model):
+        ownership.append(("resolve", threading.get_ident()))
+        return model
+
+    def fetch(*args):
+        ownership.append(("fetch", threading.get_ident()))
+        raise OSError("drive full")
+
+    monkeypatch.setattr(language_model_fetch, "transformer_source", source)
+    monkeypatch.setattr(nvidia_asr, "_build_pipeline", fetch)
+    assert not backend.load()
+    assert [event for event, _ in ownership] == ["start", "resolve", "fetch", "end"]
+
+
+@pytest.mark.parametrize("single", [True, False])
+def test_manual_downloader_update_keeps_awake(ownership, monkeypatch, single):
+    from core import distribution, yt_dlp_update as update
+
+    monkeypatch.setattr(distribution, "is_store_build", lambda: False)
+    monkeypatch.setattr(update, "bundled_binary", lambda name: "downloader")
+    monkeypatch.setattr(update, "can_self_update", lambda path: True)
+    monkeypatch.setattr(update.offline, "is_offline", lambda: False)
+    monkeypatch.setattr(update, "_can_copy_bundled", lambda path: single)
+
+    def fetch(*args):
+        ownership.append(("transfer", threading.get_ident()))
+        raise OSError("drive removed")
+
+    monkeypatch.setattr(update, "_update", fetch)
+    monkeypatch.setattr(update, "_install_onedir", fetch)
+    assert update.update_cached_copy().status == "failed"
+    assert [event for event, _ in ownership] == ["start", "transfer", "end"]
 
 
 def test_model_transfer_without_progress_callback_releases_on_failure(ownership, tmp_path):
@@ -175,6 +335,27 @@ def test_live_warns_once_and_keeps_listening_after_a_gap():
     assert len(shown) == 1 and app.live_session is session
 
 
+def test_interrupted_recording_never_promises_the_missing_words():
+    from app.widgets import live_tab
+
+    assert live_tab._incomplete_note(SimpleNamespace(incomplete_reason="recording interrupted")) == (
+        " (recording interrupted)")
+
+
+def test_missing_gap_widget_cannot_prevent_live_error_handling(monkeypatch):
+    from app.widgets import live_tab
+
+    def gone():
+        raise live_tab.tk.TclError("widget was destroyed")
+
+    failed = []
+    session = SimpleNamespace(gap_detected=True, capture_error=lambda: "lost device")
+    app = SimpleNamespace(live_session=session, live_gap_label=SimpleNamespace(winfo_manager=gone))
+    monkeypatch.setattr(live_tab, "_fail_live", lambda app, reason: failed.append(reason))
+    live_tab._check_health(app)
+    assert failed == ["lost device"]
+
+
 def test_voice_sample_with_gap_is_still_validated(monkeypatch):
     from app.widgets import voice_clone_tab as tab
 
@@ -186,6 +367,54 @@ def test_voice_sample_with_gap_is_still_validated(monkeypatch):
     monkeypatch.setattr(tab, "_validate_and_add_sample", lambda app, path: events.append(path))
     tab._finish_recording(app)
     assert events == ["warning", "take.wav"]
+
+
+def test_gap_follows_the_affected_voice_sample():
+    from app.widgets import voice_clone_tab as tab
+
+    hidden, rows = [], []
+    app = SimpleNamespace(vc_samples=["one.wav", "two.wav"], vc_recorder=None,
+                          vc_samples_listbox=SimpleNamespace(delete=lambda *a: rows.clear(),
+                                                             insert=lambda _, name: rows.append(name)),
+                          vc_gap_label=SimpleNamespace(grid=lambda **kw: None,
+                                                       grid_remove=lambda: hidden.append(True)))
+    tab._show_capture_gap(app, SimpleNamespace(gap_detected=True, output_path="one.wav"))
+    tab._refresh_samples_listbox(app)
+    assert "⚠" in rows[0] and "⚠" not in rows[1]
+    app.vc_samples.remove("one.wav")
+    tab._refresh_samples_listbox(app)
+    assert hidden == [True] and "⚠" not in rows[0]
+
+
+def test_missing_gap_widget_cannot_strand_a_new_recording(monkeypatch, tmp_path):
+    from app.widgets import voice_clone_tab as tab
+    from core import recorder, voice_clone
+
+    def gone():
+        raise tab.tk.TclError("widget was destroyed")
+
+    events = []
+    monkeypatch.setattr(recorder, "mic_available", lambda: True)
+    monkeypatch.setattr(voice_clone, "session_work_dir", lambda: str(tmp_path))
+    monkeypatch.setattr(recorder, "Recorder", lambda **kw: SimpleNamespace(
+        start=lambda: events.append("started")))
+    monkeypatch.setattr(tab, "_tick_recording", lambda app, seconds: events.append("countdown"))
+    app = SimpleNamespace(vc_samples=[], vc_gap_label=SimpleNamespace(grid_remove=gone),
+                          vc_record_btn=SimpleNamespace(configure=lambda **kw: None))
+    tab._record_sample(app)
+    assert events == ["started", "countdown"]
+
+
+def test_voice_countdown_finishes_on_wake_even_if_monotonic_stopped(monkeypatch):
+    from app.widgets import voice_clone_tab as tab
+
+    stopped = []
+    monkeypatch.setattr(tab, "time", SimpleNamespace(monotonic=lambda: 12))
+    monkeypatch.setattr(tab, "_finish_recording", stopped.append)
+    app = SimpleNamespace(vc_recorder=SimpleNamespace(sample_seconds_left=0.0),
+                          vc_busy=True, vc_recording_end=16, after=lambda *a: pytest.fail("expired"))
+    tab._tick_recording(app, 4)
+    assert stopped == [app]
 
 
 def test_windows_sets_and_resets_the_request(monkeypatch):
@@ -204,6 +433,25 @@ def test_windows_reset_runs_when_the_job_raises(monkeypatch):
         with ka.keep_awake("win32"):
             raise RuntimeError("job failed")
     assert calls[-1] == ka.ES_CONTINUOUS
+
+
+@pytest.mark.parametrize("recover", [True, False])
+def test_windows_failed_reset_gets_one_retry_on_the_owner_thread(monkeypatch, recover, caplog):
+    calls = []
+    owner = threading.get_ident()
+
+    def request(flags):
+        calls.append((threading.get_ident(), flags))
+        return len(calls) == 1 or (recover and len(calls) == 3)
+
+    monkeypatch.setattr(ka, "_windows_set", request)
+    with pytest.raises(ValueError, match="original error"):
+        with ka.keep_awake("win32") as active:
+            assert active
+            raise ValueError("original error")
+    assert calls == [(owner, ka.ES_CONTINUOUS | ka.ES_SYSTEM_REQUIRED),
+                     (owner, ka.ES_CONTINUOUS), (owner, ka.ES_CONTINUOUS)]
+    assert ("Could not reset the sleep request" in caplog.text) == (not recover)
 
 
 def test_a_failing_request_never_stops_the_job(monkeypatch):
@@ -250,7 +498,12 @@ def test_missing_linux_helper_and_other_systems_do_nothing(monkeypatch, platform
         assert active is False
 
 
-def test_linux_idle_only_and_pipe_lifetime(monkeypatch):
+@pytest.mark.parametrize("usage, options", [
+    (b"--what=WHAT --mode=MODE", []),  # systemd 256 and earlier
+    (b"--what=WHAT --mode=MODE --no-ask-password", ["--no-ask-password"]),
+    (b"", ["--no-ask-password"]),  # unknown helper: never risk prompting
+])
+def test_linux_idle_only_and_pipe_lifetime(monkeypatch, usage, options):
     from io import BytesIO
 
     class Helper:
@@ -264,13 +517,15 @@ def test_linux_idle_only_and_pipe_lifetime(monkeypatch):
 
     proc = Helper()
     calls = []
+    monkeypatch.setattr(ka, "_linux_options", ka._linux_options.__wrapped__)
+    monkeypatch.setattr(ka.subprocess, "run", lambda args, **kw: SimpleNamespace(stdout=usage))
     monkeypatch.setattr(ka.os.path, "exists", lambda p: True)
     monkeypatch.setattr(ka.subprocess, "Popen", lambda args, **kw: calls.append((args, kw)) or proc)
     monkeypatch.setattr(ka.select, "select", lambda *args: ([proc.stdout], [], []))
     with pytest.raises(ValueError):
         with ka.keep_awake("linux") as active:
             assert active and not proc.stdin.closed
-            assert calls[0][0] == [ka.INHIBIT, "--what=idle", "--no-ask-password", "/bin/cat"]
+            assert calls[0][0] == [ka.INHIBIT, "--what=idle", *options, "/bin/cat"]
             assert calls[0][1]["stdin"] == ka.subprocess.PIPE
             raise ValueError("interrupted")
     assert proc.reaped and proc.stdout.closed
@@ -281,6 +536,7 @@ def test_denied_or_unresponsive_linux_helper_is_reaped_before_work(monkeypatch, 
     from io import BytesIO
 
     events = []
+    monkeypatch.setattr(ka, "_linux_options", lambda: ("--no-ask-password",))
     proc = SimpleNamespace(stdin=BytesIO(), stdout=BytesIO(),
                            wait=lambda timeout: events.append("reaped"))
     monkeypatch.setattr(ka.os.path, "exists", lambda path: True)
@@ -291,6 +547,37 @@ def test_denied_or_unresponsive_linux_helper_is_reaped_before_work(monkeypatch, 
         assert proc.stdin.closed and proc.stdout.closed
         assert events == ["reaped"]
     assert events == ["reaped"]
+
+
+def test_interrupt_while_waiting_for_linux_grant_releases_helper(monkeypatch):
+    from io import BytesIO
+
+    reaped = []
+    proc = SimpleNamespace(stdin=BytesIO(), stdout=BytesIO(),
+                           wait=lambda timeout: reaped.append(True))
+    monkeypatch.setattr(ka.os.path, "exists", lambda path: True)
+    monkeypatch.setattr(ka, "_linux_options", lambda: ())
+    monkeypatch.setattr(ka.subprocess, "Popen", lambda *a, **kw: proc)
+
+    def interrupt(*args):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(ka.select, "select", interrupt)
+    with pytest.raises(KeyboardInterrupt):
+        with ka.keep_awake("linux"):
+            pytest.fail("an interrupt should propagate")
+    assert proc.stdin.closed and proc.stdout.closed and reaped == [True]
+
+
+@pytest.mark.parametrize("settings, enabled", [
+    ({}, True), ({"prevent_idle_sleep": 1}, True), ({"prevent_idle_sleep": "off"}, False),
+    ({"prevent_idle_sleep": []}, False), (None, False),
+])
+def test_local_sleep_preference_on_each_job(monkeypatch, ownership, settings, enabled):
+    monkeypatch.setattr(config, "read_local_config_for_switches", lambda: settings)
+    with ka.keep_awake() as active:
+        assert active is enabled
+    assert len(ownership) == (2 if enabled else 0)
 
 
 def test_disabled_then_reenabled_in_same_worker(monkeypatch):
@@ -324,6 +611,26 @@ def test_transcription_pause_releases_then_resumes_on_job_thread(ownership, monk
         transcriber._wait_while_paused(task, meter)
         assert [event for event, _ in ownership] == ["start", "end", "start"]
     assert [event for event, _ in ownership] == ["start", "end", "start", "end"]
+
+
+@pytest.mark.parametrize("clear_pause", [False, True])
+def test_cancel_during_decode_pause_never_restarts_a_helper(ownership, monkeypatch, clear_pause):
+    from core import transcriber
+
+    task = SimpleNamespace(paused=True, cancelled=False)
+    meter = SimpleNamespace(pause=lambda: None, resume=lambda: None)
+
+    def cancel(seconds):
+        assert [event for event, _ in ownership] == ["start", "end"]
+        task.cancelled = True
+        if clear_pause:
+            task.paused = False
+
+    monkeypatch.setattr(transcriber, "time", SimpleNamespace(sleep=cancel))
+    with ka.keep_awake():
+        transcriber._wait_while_paused(task, meter)
+        assert task.cancelled and not transcriber._task_paused(task)
+    assert [event for event, _ in ownership] == ["start", "end"]
 
 
 def test_cancel_during_pause_does_not_leave_a_request(ownership):

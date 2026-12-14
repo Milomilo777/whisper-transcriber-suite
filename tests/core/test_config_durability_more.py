@@ -513,6 +513,31 @@ def test_a_counter_refreshed_from_disk_is_not_written_back_stale(cfg_dir):
     assert disk["n"] == 24 and disk["theme"] == "light"
 
 
+def test_sleep_choice_in_another_window_does_not_overwrite_later_edits(cfg_dir):
+    _write(cfg_dir, {"theme": "dark"})  # upgrade without a sleep key
+    first = cfgmod.load_config(fetch_online=False)
+    other = cfgmod.load_config(fetch_online=False)
+    assert first["prevent_idle_sleep"] is other["prevent_idle_sleep"] is True
+    first["prevent_idle_sleep"] = False
+    cfgmod.save_config(first)
+    cfgmod.sync_from_disk(other, ("prevent_idle_sleep",))
+    assert other["prevent_idle_sleep"] is False
+    first["prevent_idle_sleep"] = True
+    cfgmod.save_config(first)
+    other["theme"] = "light"
+    cfgmod.save_config(other)
+    assert _disk(cfg_dir)["prevent_idle_sleep"] is True
+
+
+@pytest.mark.parametrize("raw, expected", [(1, True), (0, False), ("off", False), ([], False)])
+def test_sleep_preference_reads_the_same_on_load_and_refresh(cfg_dir, raw, expected):
+    _write(cfg_dir, {"prevent_idle_sleep": raw})
+    cfg = cfgmod.load_config(fetch_online=False)
+    assert cfg["prevent_idle_sleep"] is expected
+    cfgmod.sync_from_disk(cfg, ("prevent_idle_sleep",))
+    assert cfg["prevent_idle_sleep"] is expected
+
+
 @pytest.mark.parametrize("at_read", [1, 2])
 def test_a_file_another_process_replaced_is_never_quarantined(cfg_dir, monkeypatch, at_read):
     """A07: the damaged file was replaced by a good one between the failed read

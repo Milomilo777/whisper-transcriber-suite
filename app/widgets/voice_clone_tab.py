@@ -715,8 +715,19 @@ def _omni_language(app: Any) -> str:
 
 def _refresh_samples_listbox(app: Any) -> None:
     app.vc_samples_listbox.delete(0, "end")
+    gaps = getattr(app, "vc_gap_paths", set())
     for path in app.vc_samples:
-        app.vc_samples_listbox.insert("end", ltr_base(os.path.basename(path)))
+        mark = "⚠ " if path in gaps else ""
+        app.vc_samples_listbox.insert("end", mark + ltr_base(os.path.basename(path)))
+    if gaps and not gaps.intersection(app.vc_samples) and getattr(app, "vc_recorder", None) is None:
+        _hide_capture_gap(app)
+
+
+def _hide_capture_gap(app: Any) -> None:
+    try:
+        app.vc_gap_label.grid_remove()
+    except tk.TclError:
+        logger.debug("Could not hide the sample warning", exc_info=True)
 
 
 def _validate_and_add_sample(app: Any, path: str) -> None:
@@ -745,8 +756,8 @@ def _validate_and_add_sample(app: Any, path: str) -> None:
             from core.voice_clone import session_work_dir, trim_reference_sample
 
             name = os.path.splitext(os.path.basename(path))[0]
-            trimmed_path = os.path.join(session_work_dir(), "trimmed_" + name + ".wav")
             try:
+                trimmed_path = os.path.join(session_work_dir(), "trimmed_" + name + ".wav")
                 trim_reference_sample(path, trimmed_path)
                 use_path = trimmed_path
                 issue = None  # trimmed clip is within range -- nothing left to warn about
@@ -847,7 +858,7 @@ def _record_sample(app: Any) -> None:
     app.vc_recorder = recorder
     app.vc_recording_end = time.monotonic() + _SAMPLE_SECONDS
     if getattr(app, "vc_gap_label", None) is not None:
-        app.vc_gap_label.grid_remove()
+        _hide_capture_gap(app)
     app.vc_recording_stopping = False
     app.vc_record_btn.configure(state="disabled")
     _tick_recording(app, _SAMPLE_SECONDS)
@@ -856,7 +867,13 @@ def _record_sample(app: Any) -> None:
 def _show_capture_gap(app: Any, recorder: Any) -> None:
     label = getattr(app, "vc_gap_label", None)
     if label is not None and getattr(recorder, "gap_detected", False):
-        label.grid(row=3, column=0, sticky="w", padx=8, pady=(0, 6))
+        path = getattr(recorder, "output_path", "")
+        if path:
+            vars(app).setdefault("vc_gap_paths", set()).add(path)
+        try:
+            label.grid(row=3, column=0, sticky="w", padx=8, pady=(0, 6))
+        except tk.TclError:
+            logger.debug("Could not display the sample warning", exc_info=True)
 
 
 def _tick_recording(app: Any, seconds_left: int) -> None:
@@ -866,6 +883,9 @@ def _tick_recording(app: Any, seconds_left: int) -> None:
     if recorder is None or getattr(app, "vc_recording_stopping", False):
         return
     seconds_left = max(0, min(seconds_left, ceil(app.vc_recording_end - time.monotonic())))
+    remaining = getattr(recorder, "sample_seconds_left", None)
+    if isinstance(remaining, (int, float)) and remaining < seconds_left:
+        seconds_left = max(0, ceil(remaining))
     if not (app.vc_busy or app.vc_confirm_open):
         app.vc_status_var.set(_("Recording... {seconds}s", seconds=seconds_left))
     _show_capture_gap(app, recorder)
@@ -972,10 +992,12 @@ def _remove_sample(app: Any) -> None:
     if not sel:
         return
     idx = sel[0]
-    del app.vc_samples[idx]
+    removed = app.vc_samples.pop(idx)
     if idx < len(vars(app).get("vc_sample_digests", [])):
         del app.vc_sample_digests[idx]
     _refresh_samples_listbox(app)
+    if removed not in app.vc_samples:
+        getattr(app, "vc_gap_paths", set()).discard(removed)
     app.vc_status_var.set(_samples_changed_status(app, _reset_consent(app)))
 
 

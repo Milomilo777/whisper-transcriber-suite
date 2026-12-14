@@ -104,6 +104,34 @@ def flow(tmp_path, monkeypatch):
                            call=lambda name: namespace[name](app))
 
 
+@pytest.mark.parametrize("error", [PermissionError("read only"), OSError("disk full"),
+                                   FileNotFoundError("removed drive")])
+def test_sample_folder_failure_reports_error_before_capture(flow, monkeypatch, error):
+    def unavailable():
+        raise error
+
+    monkeypatch.setattr(sys.modules["core.voice_clone"], "session_work_dir", unavailable)
+    flow.call("_record_sample")
+    assert flow.state.errors == [((flow.app, "Could not start recording", str(error)), {})]
+    assert flow.app.vc_recorder is None and not flow.state.captures
+
+
+def test_trim_folder_failure_keeps_the_original_warning_and_clip(flow, monkeypatch):
+    def unavailable():
+        raise OSError("disk full")
+
+    import logging
+    voice = sys.modules["core.voice_clone"]
+    issue = SimpleNamespace(too_long=True, blocking=False, message="too long")
+    monkeypatch.setattr(voice, "validate_reference_sample", lambda path: issue)
+    monkeypatch.setattr(voice, "session_work_dir", unavailable)
+    monkeypatch.setattr(voice, "trim_reference_sample", lambda *a: pytest.fail("no folder"), raising=False)
+    flow.namespace["logger"] = logging.getLogger(__name__)
+    flow.namespace["_validate_and_add_sample"](flow.app, "long.wav")
+    assert flow.app.vc_samples == ["long.wav"]
+    assert flow.state.errors[0][0][2] == "too long"
+
+
 @pytest.mark.parametrize("next_mode", ["complete", "failed-open"])
 def test_record_remove_record_uses_new_path_and_never_adopts_old_audio(flow, next_mode):
     flow.call("_record_sample")

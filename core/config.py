@@ -2212,6 +2212,11 @@ def read_local_config_for_switches() -> dict[str, Any] | None:
     return {}
 
 
+def idle_sleep_prevention_enabled(config: Mapping[str, Any]) -> bool:
+    """Default on for old profiles. Skip the request for an invalid explicit value."""
+    return offline.coerce_flag(config.get("prevent_idle_sleep", True), False)
+
+
 def gpu_temperature_ceiling(config: Mapping[str, Any]) -> int:
     """Bound a user temperature setting, including hand-edited profiles."""
     try:
@@ -2302,6 +2307,7 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
     online = _unexpired_online(online)
     merged = merge_config_sources(DEFAULT_CONFIG, online, local)
     merged["gpu_temperature_limit_c"] = gpu_temperature_ceiling(merged)
+    merged["prevent_idle_sleep"] = idle_sleep_prevention_enabled(merged)
     if "stats_url" in local:
         stats_source = "local" if isinstance(local["stats_url"], str) else "default"
     elif ("stats_url" in ONLINE_ALLOWED_KEYS and "stats_url" not in LOCAL_ONLY_KEYS
@@ -2694,6 +2700,8 @@ def sync_from_disk(config: dict[str, Any], keys: tuple[str, ...] = WORKER_OWNED_
         return
     baseline = config._config_baseline if isinstance(config, LoadedConfig) else None
     for key in keys:
+        if key == "prevent_idle_sleep":
+            disk[key] = idle_sleep_prevention_enabled(disk)
         if key in disk:
             # A raw refresh must not undo load_config's numeric repairs.
             if key in WORKER_OWNED_KEYS and isinstance(DEFAULT_CONFIG.get(key), float):

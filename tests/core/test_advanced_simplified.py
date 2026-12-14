@@ -510,6 +510,22 @@ def test_sleep_switch_defaults_on_and_respects_saved_choice(make_dialog):
     assert make_dialog(prevent_idle_sleep=False)._prevent_idle_sleep.get() is False
 
 
+def test_sleep_switch_reflects_a_save_in_another_window(make_dialog, tmp_path, monkeypatch):
+    from app.dialogs import advanced
+    from core import config
+
+    monkeypatch.setattr(config, "user_config_dir", lambda: tmp_path)
+    (tmp_path / "config.json").write_text('{"prevent_idle_sleep": false}', encoding="utf-8")
+    root = make_dialog().app
+    root.app_config = config.LoadedConfig(root.app_config, baseline=dict(root.app_config))
+    dialog = advanced.AdvancedDialog(root)
+    try:
+        assert dialog._prevent_idle_sleep.get() is False
+        assert dialog._switches_at_open["prevent_idle_sleep"] is False
+    finally:
+        dialog.destroy()
+
+
 @pytest.mark.parametrize("before, selected, expected", [
     (True, False, False), (False, True, True), (True, True, False),
 ])

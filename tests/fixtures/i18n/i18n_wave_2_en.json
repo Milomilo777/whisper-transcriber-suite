@@ -878,7 +878,11 @@
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!checkbutton2",
-   "Keep the computer awake while recording or running jobs"
+   "Keep the computer awake"
+  ],
+  [
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!label",
+   "For new recordings, transcriptions and downloads. The screen can turn off. The system may ignore this request."
   ],
   [
    ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!frame3.!checkbutton",
@@ -945,7 +949,7 @@
    " ⓘ "
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!label",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!label2",
    "New versions:"
   ],
   [
@@ -957,7 +961,7 @@
    "Don't check for updates"
   ],
   [
-   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!label2",
+   ".!advanceddialog.!frame.!frame.!canvas.!frame.!labelframe9.!label3",
    "Help → Check for updates… always works. The app never installs anything by itself."
   ],
   [

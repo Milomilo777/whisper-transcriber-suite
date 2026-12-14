@@ -56,7 +56,7 @@ from typing import Any, BinaryIO, Callable, Iterator, Protocol
 
 from core import __version__, distribution, offline
 from core._checkpoint import _strict_sync
-from core.keep_awake import keep_awake
+from core.keep_awake import keep_awake, set_job_paused
 from core.config import (
     PROJECT_FILE_NAME,
     user_cache_dir,
@@ -1466,7 +1466,7 @@ class JobManager:
                     self._queue.remove(job_id)
                 self._set_status(job, STATUS_CANCELLED)
                 self._discard_dir(job.work_dir, job)
-                self._ready.notify()
+            self._ready.notify()  # also wake a link paused after dispatch
             return True
 
     def pause(self, job_id: str) -> bool:
@@ -1584,6 +1584,17 @@ class JobManager:
         try:
             if job.kind == "url":
                 self._set_status(job, STATUS_DOWNLOADING)
+                # The sleep request may have blocked after dispatch. A
+                # paused link must not start a transfer or hold the request.
+                while not job.cancelled and job.paused:
+                    set_job_paused(True)
+                    with self._ready:
+                        self._ready.wait_for(lambda: job.cancelled or not job.paused)
+                    if not job.cancelled:
+                        set_job_paused(False)
+                if job.cancelled:
+                    self._set_status(job, STATUS_CANCELLED)
+                    return
                 if self._download is None:
                     raise RuntimeError("URL downloads are not configured")
                 # A job queued before Work offline was turned on.

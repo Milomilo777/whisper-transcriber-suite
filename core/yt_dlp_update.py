@@ -743,9 +743,10 @@ def update_cached_copy(
     try:
         say = log or (lambda _m: None)
         ask = version_of or yt_dlp_version
-        if _can_copy_bundled(bundled):
-            return _update(bundled, say, timeout, run, ask)
-        return _install_onedir(bundled, say, ask)
+        with keep_awake():
+            if _can_copy_bundled(bundled):
+                return _update(bundled, say, timeout, run, ask)
+            return _install_onedir(bundled, say, ask)
     except Exception as e:  # noqa: BLE001 -- e.g. the cache folder is not writable
         logger.exception("yt-dlp update failed")
         return UpdateResult("failed", message=str(e) or type(e).__name__)
@@ -1108,7 +1109,6 @@ def _too_big() -> _BootstrapFailed:
     return _BootstrapFailed("The download is larger than expected, so it was not installed.")
 
 
-@keep_awake()
 def _download_checked(url: str, out: IO[bytes], expected: str, deadline: float) -> None:
     """Write ``url`` to ``out`` and raise unless it is complete and its SHA-256
     is ``expected``, all before ``deadline``."""

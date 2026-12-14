@@ -1141,7 +1141,10 @@ def _start_session(app: Any, mode: str) -> None:
 
     app.live_status_var.set(_("Loading the speech model…"))
     if getattr(app, "live_gap_label", None) is not None:
-        app.live_gap_label.grid_remove()
+        try:
+            app.live_gap_label.grid_remove()
+        except tk.TclError:
+            logger.debug("Could not hide the Live recording warning", exc_info=True)
     app._live_cancel_pending = False
     app._live_stop_reason = ""
     app._live_signal_hint = False
@@ -1759,7 +1762,10 @@ def _stopped(app: Any, kept: str = "") -> None:
 
 
 def _incomplete_note(session: Any) -> str:
-    """Explain why the recording or transcript might be incomplete."""
+    """Explain why the recording or transcript might be incomplete.
+
+    A device or disk error may have interrupted both audio and text.
+    """
     reason = getattr(session, "incomplete_reason", "")
     return f" ({reason})" if reason and isinstance(reason, str) else ""
 
@@ -1883,8 +1889,11 @@ def _show_capture_gap(app: Any, session: Any) -> None:
     # Status messages change on every chunk. Keep this visible through
     # Stop, outside the transcript and independent of the event queue.
     label = getattr(app, "live_gap_label", None)
-    if label is not None and getattr(session, "gap_detected", False) and not label.winfo_manager():
-        label.grid(row=1, column=0, sticky="w", padx=8, pady=(0, 6))
+    try:
+        if label is not None and getattr(session, "gap_detected", False) and not label.winfo_manager():
+            label.grid(row=1, column=0, sticky="w", padx=8, pady=(0, 6))
+    except tk.TclError:
+        logger.debug("Could not display the Live recording warning", exc_info=True)
 
 
 def _check_health(app: Any) -> None:

@@ -24,6 +24,7 @@ import subprocess
 import sys
 import threading
 from contextlib import ExitStack, contextmanager, suppress
+from functools import lru_cache
 from typing import Any, Generator
 
 logger = logging.getLogger(__name__)
@@ -54,10 +55,10 @@ def keep_awake(platform: str | None = None) -> Generator[bool, None, None]:
     # Workers can outlive the settings dialog. Read only the local switch
     # on each new job, without fetching, migrating or saving configuration.
     try:
-        from .config import read_local_config_for_switches
+        from .config import idle_sleep_prevention_enabled, read_local_config_for_switches
 
         settings = read_local_config_for_switches()
-        enabled = settings is not None and settings.get("prevent_idle_sleep", True) is True
+        enabled = settings is not None and idle_sleep_prevention_enabled(settings)
     except Exception:
         logger.debug("Could not read the idle sleep setting", exc_info=True)
         enabled = False
@@ -65,8 +66,9 @@ def keep_awake(platform: str | None = None) -> Generator[bool, None, None]:
         _local.platform = platform or sys.platform
         _local.stack = stack
         _local.paused = False
-        _local.active = enabled and stack.enter_context(_request(_local.platform))
+        _local.active = False
         try:
+            _local.active = enabled and stack.enter_context(_request(_local.platform))
             yield _local.active
         finally:
             del _local.active
@@ -89,6 +91,23 @@ def set_job_paused(paused: bool) -> None:
     _local.paused = paused
 
 
+@lru_cache(maxsize=1)
+def _linux_options() -> tuple[str, ...]:
+    # systemd 257 added the interactive agent and its opt-out together.
+    # Check capabilities before requesting a lock. Never retry a refusal
+    # without the opt-out on a system that might prompt for a password.
+    try:
+        usage = subprocess.run(
+            [INHIBIT, "--help"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, timeout=0.5, check=True,
+        ).stdout
+        if b"--what=" in usage and b"--mode=" in usage and b"--no-ask-password" not in usage:
+            return ()
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return ("--no-ask-password",)
+
+
 @contextmanager
 def _request(platform: str) -> Generator[bool, None, None]:
     active = False
@@ -109,7 +128,7 @@ def _request(platform: str) -> Generator[bool, None, None]:
             # explicit sleep and shutdown. EOF releases the lock even if
             # our process crashes. An echo confirms logind granted it.
             proc = subprocess.Popen(
-                [INHIBIT, "--what=idle", "--no-ask-password", "/bin/cat"],
+                [INHIBIT, "--what=idle", *_linux_options(), "/bin/cat"],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=0,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
@@ -120,6 +139,11 @@ def _request(platform: str) -> Generator[bool, None, None]:
                 active = bool(ready) and proc.stdout.read(1) == b"x"
     except Exception as e:  # noqa: BLE001 - sleep prevention is best effort
         logger.info("Could not keep the computer awake (%s: %s)", type(e).__name__, e)
+    except BaseException:
+        # Ctrl+C during the handshake occurs before the yield's finally.
+        if proc is not None:
+            _stop_helper(proc, platform)
+        raise
     if not active:
         logger.debug("keep_awake: not active on %s", platform)
         if proc is not None:
@@ -131,10 +155,16 @@ def _request(platform: str) -> Generator[bool, None, None]:
         yield active
     finally:
         if platform == "win32" and active:
-            try:
-                _windows_set(ES_CONTINUOUS)
-            except Exception as e:  # noqa: BLE001
-                logger.info("Could not reset the sleep request (%s: %s)", type(e).__name__, e)
+            # A zero result means the request may still be set. The job
+            # thread can outlive this job, so retry once on this thread.
+            for _ in range(2):
+                try:
+                    if _windows_set(ES_CONTINUOUS):
+                        break
+                except Exception:
+                    logger.debug("Windows sleep reset failed", exc_info=True)
+            else:
+                logger.warning("Could not reset the sleep request on this worker thread")
         if proc is not None:
             _stop_helper(proc, platform)
 

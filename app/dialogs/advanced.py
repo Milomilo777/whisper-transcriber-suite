@@ -539,6 +539,10 @@ class AdvancedDialog(tk.Toplevel):
         )
         # Work offline (core.offline); also File → Work offline.
         self._work_offline = tk.BooleanVar(value=offline.flag_from(cfg))
+        if isinstance(cfg, LoadedConfig):
+            # Workers read the saved switch per job, including changes by
+            # other windows. Refresh its save baseline along with the value.
+            sync_from_disk(cfg, ("prevent_idle_sleep",))
         self._prevent_idle_sleep = tk.BooleanVar(value=cfg.get("prevent_idle_sleep", True))
         # Updates: True = tell me about a new version (default), False = off.
         self._update_check_enabled = tk.BooleanVar(
@@ -1898,9 +1902,14 @@ class AdvancedDialog(tk.Toplevel):
             variable=self._telemetry_opt_in,
         ).pack(anchor="w", padx=8, pady=4)
         ttk.Checkbutton(
-            misc, text=_("Keep the computer awake while recording or running jobs"),
+            misc, text=_("Keep the computer awake"),
             variable=self._prevent_idle_sleep,
-        ).pack(anchor="w", padx=8, pady=4)
+        ).pack(anchor="w", padx=8, pady=(4, 0))
+        ttk.Label(
+            misc, text=_("For new recordings, transcriptions and downloads. "
+                         "The screen can turn off. The system may ignore this request."),
+            wraplength=px(520), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+        ).pack(anchor="w", padx=28, pady=(0, 4))
         offline_row = ttk.Frame(misc)
         offline_row.pack(anchor="w", fill="x")
         ttk.Checkbutton(

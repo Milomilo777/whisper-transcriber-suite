@@ -35,8 +35,9 @@ or skipped parts. **Clear** removes text from the window. Unsaved lines
 that were cleared stay in the session folder.
 
 If the device fails (it cannot be opened, or it is unplugged), or the
-speech worker dies, the tab stops the session and says why. It tries to
-finish any pending speech if the model still works. A microphone that delivers no
+speech worker dies, the tab stops the session and says why. It keeps the
+text so far and tries to finish any pending speech if the model still
+works. A microphone that delivers no
 sound, or only digital silence (muted, or the OS denied access), gets a
 hint in the status line.
 
@@ -88,18 +89,27 @@ or under `voice_clone` for `sample_*.wav`. The usual cache locations are
 
 By default, the app asks Windows, macOS or Linux to stay awake during
 recording, live sessions, transcription and downloads. The screen can
-still turn off. After **Stop**, the request lasts until the last speech
-has been transcribed. Other running jobs keep their own requests.
+still turn off. After **Stop**, Live keeps its request while it processes
+the remaining audio. **Discard rest** skips the waiting parts. Other
+active recordings, transcriptions and downloads have their own requests.
 
 To turn this off, open **Advanced settings → App behaviour**, clear
-**Keep the computer awake while recording or running jobs** and save.
-The change applies to new sessions and jobs. Your system power settings
-stay the same. On Linux, support depends on the system's idle policy.
+**Keep the computer awake** and save. The change applies to new work
+in all windows that share these settings. Pausing a transcription
+releases its request when decoding pauses. Resuming it uses the original
+choice. The app never changes your power settings. If the settings
+file is temporarily unreadable or the system refuses the request, work
+continues without protection. On Linux, support depends on the system
+and desktop idle settings.
 
 Closing the lid, choosing Sleep or running low on battery can still
-interrupt a recording. If capture stalls for two seconds or the microphone
-reports dropped samples, a warning appears under the input meter or the
-voice sample controls. Check the recording around the interruption.
+interrupt a recording. Even with the setting off, a stall of at least
+two seconds or a microphone report of dropped samples triggers a warning
+under the input meter or the voice sample controls. A clock change or
+slow drive can also trigger it. Short gaps may go unnoticed.
+To review the captured audio, select **Keep the audio** before **Stop**.
+In the voice sample list, ⚠ marks the affected clip. Record a new take
+if needed.
 Speech missed during sleep cannot be recovered from the recording, and
 later timestamps may be earlier than you expect.
 

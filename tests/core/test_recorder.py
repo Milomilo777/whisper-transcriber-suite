@@ -233,6 +233,73 @@ def test_capture_gap_is_advisory_and_preserves_samples(tmp_path, monkeypatch, de
         assert wf.readframes(1024) == b"\x01\x02" * 1024
 
 
+@pytest.mark.parametrize("during", ["probe", "read", "between"])
+def test_voice_sample_does_not_record_after_suspend(tmp_path, monkeypatch, during):
+    out = tmp_path / "limited.wav"
+    recorder = rec.Recorder(str(out), max_mic_seconds=6, session_owns_sleep=True)
+    wall = [100.0]
+    monkeypatch.setattr(rec, "time", types.SimpleNamespace(time=lambda: wall[0], monotonic=lambda: 10.0))
+    monkeypatch.setattr(rec, "mic_available", lambda: True)
+    reads, opened = [], []
+
+    def probe(*args, **kwargs):
+        if during == "probe":
+            wall[0] += 60
+        return dict(index=0, hostapi=0, max_input_channels=1)
+
+    class Stream:
+        def __enter__(self):
+            opened.append(True)
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def read(self, count):
+            reads.append(count)
+            if len(reads) == 2 and during == "read":
+                wall[0] += 60
+            return (b"AB" if len(reads) == 1 else b"CD") * count, False
+
+    if during == "between":
+        recorder.on_frames = lambda *_: wall.__setitem__(0, wall[0] + 60)
+    monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace(
+        query_devices=probe, query_hostapis=lambda i: dict(name="MME"),
+        RawInputStream=lambda **kw: Stream()))
+    recorder.start()
+    recorder._thread.join(timeout=2)
+    recorder.stop()
+    assert not recorder.is_running()
+    assert recorder.gap_detected
+    assert len(reads) == {"probe": 0, "read": 2, "between": 1}[during]
+    assert bool(opened) == (during != "probe")
+    with wave.open(str(out), "rb") as wf:
+        assert wf.readframes(100000) == (b"" if during == "probe" else b"AB" * 1024)
+
+
+def test_slow_microphone_close_is_not_a_recording_gap(tmp_path, monkeypatch):
+    recorder = rec.Recorder(str(tmp_path / "close.wav"))
+    wall = [100.0]
+    monkeypatch.setattr(rec, "time", types.SimpleNamespace(time=lambda: wall[0]))
+
+    class Stream:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            wall[0] += 30
+
+        def read(self, count):
+            recorder._stop_event.set()
+            return b"AB" * count, False
+
+    monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace(
+        RawInputStream=lambda **kw: Stream()))
+    recorder._mic_loop()
+    assert not recorder.gap_detected
+    assert recorder.last_error is None
+
+
 def test_silent_loopback_polls_and_stalled_read(tmp_path, monkeypatch):
     recorder = rec.Recorder(str(tmp_path / "system.wav"), mode="loopback")
     clock = [100.0]
