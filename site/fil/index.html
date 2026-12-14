@@ -254,7 +254,7 @@
       "name": "Paano kung maubusan ng memory ang computer ko?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Kung inaalok, subukan muli gamit ang mas maliit na model. Pinapanatili ang iyong na-save na teksto."
+        "text": "Kung may opsyon, subukan muli gamit ang mas maliit na model. Nananatili ang tekstong na-save mo."
       }
     },
     {
@@ -656,7 +656,7 @@
       <div data-release="2.6.0">
 <header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="recording-recovery"><h3>Mga naputol na recording</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Mga recording na naantala</h3></article>
 <article class="new-card" data-release-feature="storage-drive"><h3>Pumili ng drive para sa mga model at pansamantalang file.</h3></article>
 <article class="new-card" data-release-feature="flagged-lines"><h3>Tingnan kung bakit minarkahan ang isang linya.</h3></article>
 </div>
@@ -910,7 +910,7 @@
         </article>
       </div>
 
-      <p class="feature-more sr">Hinihiling ng app sa iyong computer na manatiling gising habang may recording, transcription at mga pag-download.</p>
+      <p class="feature-more sr">Pinipigilan ng app na matulog ang computer mo habang nagre-record, nagta-transcribe at nagda-download.</p>
       <p class="feature-more sr">Gamit ang MCP, maaari kang pumili ng clip o magtakda ng dalawang wika para sa isang lokal na file.</p>
       <p class="feature-more sr">Kasama ang mga AI tool (mga buod, action items, isang bilingual SRT pass), isang opsyonal na offline voice-cloning tab, at isang local-network mode — higit pa sa <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
     </div>
@@ -948,7 +948,7 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Basahin ang buong architecture<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Mga step-by-step na gabay: <a href="/fil/youtube-to-text/">YouTube video patungong text</a> · <a href="/fil/video-to-srt/">video patungong SRT subtitles</a> · <a href="/fil/speaker-labels/">mga transcript na may label ng speaker</a></p>
-      <p class="muted guide-links">Mabilis na simula → I-save at subukan ang English na sample</p>
+      <p class="muted guide-links">Mabilis na simula → I-save at subukan ang sample clip sa Ingles</p>
       <p class="muted guide-links">Mga advanced na setting → Ilipat ang mga file…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Offline na transkripsiyon sa Windows (Ingles)</a></p>
     </div>
@@ -1074,7 +1074,7 @@ python gui.py</code></pre>
       </header>
       <div class="faq-list sr">
         <article class="qa"><h3>Paano ko mahahanap ang isang recording pagkatapos ng crash?</h3><div class="faq-a"><p>Buksan ang Live para mahanap ang na-save na teksto o gumawa ng kopya ng audio para sa transcription.</p></div></article>
-        <article class="qa"><h3>Paano kung maubusan ng memory ang computer ko?</h3><div class="faq-a"><p>Kung inaalok, subukan muli gamit ang mas maliit na model. Pinapanatili ang iyong na-save na teksto.</p></div></article>
+        <article class="qa"><h3>Paano kung maubusan ng memory ang computer ko?</h3><div class="faq-a"><p>Kung may opsyon, subukan muli gamit ang mas maliit na model. Nananatili ang tekstong na-save mo.</p></div></article>
         <article class="qa"><h3>Libre ba ang Whisper Transcriber Suite?</h3><div class="faq-a"><p>Oo. Libre ang app sa ilalim ng lisensyang BSD-3-Clause. I-download ang modelo sa unang paggamit, pagkatapos ay mag-transcribe offline.</p></div></article>
         <article class="qa"><h3>Nag-a-upload ba ito ng aking audio o video kahit saan?</h3><div class="faq-a"><p>Walang file na ina-upload bilang default. Ipinapadala ang audio para sa transkripsyon sa cloud. Hinaharangan ng <b>File → Gumana nang offline</b> ang mga online na feature at awtomatikong kahilingan.</p></div></article>
         <article class="qa"><h3>Anong mga platform ito?</h3><div class="faq-a"><p>Windows, macOS at Linux. Ang mga nai-publish na download ay isang installer ng Windows, isang portable na ZIP ng Windows, at isang DMG ng macOS; ang Linux ay tumatakbo mula sa source.</p></div></article>
@@ -1088,7 +1088,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Maaari bang gamitin ng ilang tao sa parehong network ito nang walang pag-install nito sa bawat makina?</h3><div class="faq-a"><p>Oo — ang Web/LAN access mode ay ginagawang pahina ng transcription ang makinang ito na magagamit ng iba pang mga device sa network.</p></div></article>
         <article class="qa"><h3>Ano ang bago sa bersyon 2.3?</h3><div class="faq-a"><p>May globe button sa itaas ng mga tab para palitan ang wika ng interface, at gumagana na rin sa macOS ang Persian, Arabic, at Hebrew. Sa mga Mac na may M-series chip, tumatakbo ang Whisper sa GPU gamit ang MLX ng Apple. Puwedeng i-save ang mga natapos na transcript bilang mga note sa Obsidian o ipadala sa webhook tulad ng n8n. Pinoprotektahan ng built-in na server ang mga download mula sa mga link at pinapabagal ang paulit-ulit na maling password. Hindi kailanman pinapalitan ng download ang file na may kaparehong pangalan, hindi nawawala ang mga Live caption kahit mag-crash ang app, at isang click lang ang Groq sa <em>Advanced → AI</em>. Mahigit 107 bug ang naayos. Sa bersyon 2.2, idinagdag ang Fast, Balanced, o Best na accuracy, mga model na sinanay para sa isang wika, access mula sa phone gamit ang QR code, window na kanan-pakaliwa sa Windows, at <a href="/fil/try/">page na nagta-transcribe ng maikling file sa iyong browser</a>. Sa bersyon 2.1, idinagdag ang interface sa 42 wika, maaasahang mga label ng speaker, at mas ligtas na pag-save. Sa bersyon 2.0, idinagdag ang bilis at natitirang oras ng queue, video na may subtitle mula sa link, mga transcript bilang isang offline web page, Work offline mode na puwedeng suriin, at pagsasalin sa English. Tingnan ang <a href="#release-history-title">Mga bago sa 2.3</a> at ang <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">listahan ng mga pagbabago</a>.</p></div></article>
         <article class="qa"><h3>Maaari ba nitong gawing video na may subtitle ang isang link ng video?</h3><div class="faq-a"><p>Oo. Sa tab na Mag-download ng Video, lagyan ng tsek ang <b>Gumawa ng video na may subtitle</b>: ida-download ng app ang video, i-transcribe ito gamit ang Whisper at i-burn ang subtitle gamit ang ffmpeg, na lumilikha ng file na ipinangalan sa video na may <code>-subbed.mp4</code>. Pinapanatili ang download at transcript, at ang umiiral na <code>-subbed.mp4</code> ay hindi kailanman pinapalitan.</p></div></article>
-        <article class="qa"><h3>Maaari ko bang panatilihing buong naka-off ang app mula sa network?</h3><div class="faq-a"><p>Hinaharangan ng <b>File → Gumana nang offline</b> ang mga online na feature at awtomatikong pagsusuri. Piliin ang <em>Suriin ang offline ngayon</em> para makasiguro. Puwedeng manatiling aktibo ang pagbabahagi sa lokal na network. Kapag online, bilang default ay sinusuri rin ng app ang mga setting at update at nagpapadala ito ng mga istatistika ng paggamit (Tulong → Usage statistics).</p><p>Tulong → Suriin ang privacy… (Log ng network)</p></div></article>
+        <article class="qa"><h3>Maaari ko bang panatilihing buong naka-off ang app mula sa network?</h3><div class="faq-a"><p>Hinaharangan ng <b>File → Gumana nang offline</b> ang mga online na feature at awtomatikong pagsusuri. Piliin ang <em>Suriin ang offline ngayon</em> para makasiguro. Puwedeng manatiling aktibo ang pagbabahagi sa lokal na network. Kapag online, bilang default ay sinusuri rin ng app ang mga setting at update at nagpapadala ito ng mga istatistika ng paggamit (Tulong → Usage statistics).</p><p>Tulong → Suriin ang privacy… (Network log)</p></div></article>
         <article class="qa"><h3>Paano ako makikipag-ugnayan sa proyekto?</h3><div class="faq-a"><p>Ang mga bug at kahilingan ng feature ay pupunta sa <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, ang mga tanong sa <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, at anumang iba pa sa pamamagitan ng email (ang address ay ipinapakita kapag hiniiling sa <a href="#contact">Contact section</a>). Ang mga ulat ng seguridad ay dadaan sa pribadong pag-uulat ng vulnerability ng GitHub.</p></div></article>
       </div>
     </div>
