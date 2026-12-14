@@ -49,6 +49,7 @@ def test_batch_checks_the_formats_of_each_folder(tmp_path, monkeypatch):
         tasks.append(task)
     app = SimpleNamespace(
         app_config={"auto_chapters_enabled": False},
+        queue=[],
         _run_input_check=lambda work, done: done(work()),
     )
     monkeypatch.setattr("app.app.task_settings.output_template_for_preflight",

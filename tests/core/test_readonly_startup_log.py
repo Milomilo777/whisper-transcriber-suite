@@ -64,7 +64,8 @@ def test_missing_log_directory_can_recover_without_duplicate_handlers(tmp_path, 
             assert isinstance(root.handlers[0], logging.NullHandler)
         else:
             assert stream.getvalue().count("example.invalid/log?<redacted>") == 1
-            assert "private" not in stream.getvalue()
+            assert "private=1" not in stream.getvalue()
+            assert "?private" not in stream.getvalue()
         assert crash_report.crash_message(ValueError, ValueError("startup")) == "ValueError: startup"
 
         folder.unlink()

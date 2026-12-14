@@ -53,18 +53,20 @@ def _service(monkeypatch, clock):
 def test_a_sleep_gap_is_not_counted_as_worker_silence(monkeypatch):
     clock = [1000.5]
     svc, worker, restarted = _service(monkeypatch, clock)
+    timeout = int(svc.LIVENESS_TIMEOUT_S)
+    sleep_s = max(600, timeout + 60)
     svc.poll()                      # last poll before the sleep (0.5 s of silence)
-    clock[0] = 1000.5 + 600         # 10 minutes asleep, no events queued
+    clock[0] = 1000.5 + sleep_s     # long sleep (past the liveness timeout), no events queued
     svc.poll()
     assert restarted == []
     woke = clock[0]
-    assert worker["last_event_at"] == 1000.0 + 600  # the gap is excused, nothing more
+    assert worker["last_event_at"] == 1000.0 + sleep_s  # the gap is excused, nothing more
     # A worker that really stays silent is still caught: 0.5 s before the
-    # sleep + 120 s after it.
-    for _ in range(140):
+    # sleep + LIVENESS_TIMEOUT_S after it.
+    for _ in range(timeout + 20):
         clock[0] += 1               # polls keep running, worker silent
         svc.poll()
-    assert [(i, t - woke) for i, t in restarted] == [(1, 120)]
+    assert [(i, t - woke) for i, t in restarted] == [(1, timeout)]
 
 
 def test_short_sleeps_are_excused_too(monkeypatch):

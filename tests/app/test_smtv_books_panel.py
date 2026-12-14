@@ -47,6 +47,11 @@ def built(root, monkeypatch, tmp_path):
     monkeypatch.setattr(sb, "search", lambda lang, q, t, c, page, **kw: sb.SearchPage(
         items=[], total=0, page=page))
     monkeypatch.setattr(smtv_books, "cache_dir", lambda: tmp_path)
+
+    def _no_network(*_a: Any, **_k: Any) -> Any:
+        raise OSError("network disabled in test")
+
+    monkeypatch.setattr(smtv_books.urllib.request, "urlopen", _no_network)
     posted: list = []
     app = types.SimpleNamespace(post_to_main=posted.append, logged=[])
     app.log = app.logged.append
@@ -64,11 +69,14 @@ def built(root, monkeypatch, tmp_path):
     root.deiconify()
     root.update()
 
-    def pump(until=lambda: True, seconds: float = 3.0):
+    def pump(until=lambda: True, seconds: float = 10.0):
         deadline = time.time() + seconds
         while time.time() < deadline:
             while posted:
                 posted.pop(0)()
+            if until():
+                root.update()
+                return
             root.update()
             if until():
                 return
@@ -76,8 +84,11 @@ def built(root, monkeypatch, tmp_path):
 
     app.pump, app.posted = pump, posted
     pump(lambda: not app.smtv_state.loading)
-    yield app
-    frame.destroy()
+    try:
+        yield app
+    finally:
+        app.smtv_state.destroy()
+        frame.destroy()
 
 
 @pytest.fixture

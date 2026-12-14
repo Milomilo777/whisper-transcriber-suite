@@ -4,6 +4,8 @@ import wave
 from pathlib import Path
 from unittest.mock import Mock
 
+import pytest
+
 from app.dialogs import transcript_viewer as tv
 
 from app.dialogs.transcript_viewer import _find_media_next_to
@@ -52,6 +54,9 @@ def test_known_job_does_not_guess_neighbor_on_open_or_reopen(tmp_path, monkeypat
 
 def test_media_pairing_keeps_distinct_stems(tmp_path):
     sources = [tmp_path / "Masse.WAV", tmp_path / "Maße.WAV"]
+    sources[0].touch()
+    if sources[1].exists() and sources[0].samefile(sources[1]):
+        pytest.skip("filesystem folds 'ß' and 'ss' to the same file")
     for index, source in enumerate(sources, 1):
         source.with_suffix(".json").write_text("[]", encoding="utf-8")
         with wave.open(str(source), "wb") as audio:

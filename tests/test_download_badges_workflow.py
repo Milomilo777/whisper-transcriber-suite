@@ -107,11 +107,13 @@ def test_workflow_limits_push_attempts(repos):
     _, _, remote = repos
     result = refresh(repos, shell_setup=dedent('''\
         git() {
-          if [[ "$1" == push ]]; then
+          if [[ "${1-}" == push ]]; then
             echo 'simulated rejected push' >&2
             return 43
           fi
-          command git "$@"
+          local rc=0
+          command git "$@" || rc=$?
+          return "$rc"
         }
     '''))
     assert result.returncode != 0
