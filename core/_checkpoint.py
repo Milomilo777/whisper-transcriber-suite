@@ -30,6 +30,7 @@ import tempfile
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager, nullcontext
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, BinaryIO, Literal
 
@@ -220,10 +221,30 @@ def checkpoint_offer_token(source_path: str) -> str | None:
         return None
 
 
+# Last non-missing checkpoint that failed a non-strict load with OSError, so
+# quarantine_checkpoint can distinguish a transient read failure on an unchanged
+# file from a newly valid save written by another process.
+_LAST_UNREADABLE_STAMP: ContextVar[tuple[Path, tuple[int, int, int, int]] | None] = ContextVar(
+    "wts_last_unreadable_checkpoint_stamp", default=None,
+)
+
+
+def _checkpoint_file_stamp(path: Path) -> tuple[int, int, int, int] | None:
+    """Identity of a checkpoint file on disk, or None when absent or unidentifiable."""
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    if not st.st_ino:
+        return None
+    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns
+
+
 def load_offered_checkpoint(source_path: str, token: str) -> dict[str, Any] | None:
     """Verify on the same open file that supplies the worker's decoded JSON."""
     if not token:
         return load_checkpoint(source_path)
+    _LAST_UNREADABLE_STAMP.set(None)
     with checkpoint_path(source_path).open("rb") as stream:
         if _offer_token(stream) != token:
             raise RuntimeError("The saved checkpoint changed. Choose Re-run to start again.")
@@ -674,6 +695,8 @@ def quarantine_checkpoint(
     require_match so a checkpoint belonging to another attempt stops the retry.
     """
     path = checkpoint_path(source_path)
+    unreadable = _LAST_UNREADABLE_STAMP.get()
+    _LAST_UNREADABLE_STAMP.set(None)
     if not require_match and not path.exists():
         return None
     with _checkpoint_lock(path):
@@ -688,9 +711,14 @@ def quarantine_checkpoint(
             else:
                 # A failed first read must not displace a newly valid save.
                 try:
-                    matches = load_checkpoint(source_path, strict_io=True) is None
+                    current = load_checkpoint(source_path, strict_io=True)
                 except OSError as error:
                     raise CheckpointNotKeptError("Saved progress could not be verified.") from error
+                matches = current is None or (
+                    unreadable is not None
+                    and unreadable[0] == path
+                    and _checkpoint_file_stamp(path) == unreadable[1]
+                )
             if not matches:
                 # A silent fallback would let a fresh run adopt the new
                 # generation and replace it on its first periodic write.
@@ -941,8 +969,11 @@ def load_checkpoint(source_path: str, *, strict_io: bool = False) -> dict[str, A
     strict_io distinguishes a failed read from malformed JSON.
     """
     path = checkpoint_path(source_path)
+    if not strict_io:
+        _LAST_UNREADABLE_STAMP.set(None)
     if not strict_io and not path.exists():
         return None
+    stamp = None if strict_io else _checkpoint_file_stamp(path)
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
@@ -953,6 +984,8 @@ def load_checkpoint(source_path: str, *, strict_io: bool = False) -> dict[str, A
     except (OSError, ValueError) as e:
         if strict_io and isinstance(e, OSError):
             raise
+        if not strict_io and isinstance(e, OSError) and stamp is not None:
+            _LAST_UNREADABLE_STAMP.set((path, stamp))
         logger.warning("Corrupt checkpoint at %s: %s", path, e)
         return None
     if not isinstance(data, dict):
