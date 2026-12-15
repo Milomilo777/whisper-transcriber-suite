@@ -79,10 +79,11 @@ def _adv() -> Any:
 
 # --- windowless: entries, order, labels, values ---------------------------------------------------
 
+@pytest.mark.parametrize("platform", ["win32", "darwin"])
 def test_every_catalog_is_listed_in_script_groups_alphabetically(
-        locales: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from app.theme import bidi_display
-
+        locales: Path, monkeypatch: pytest.MonkeyPatch, platform: str) -> None:
+    _adv()  # Import platform-specific modules on the real host.
+    monkeypatch.setattr(sys, "platform", platform)
     monkeypatch.setattr(i18n, "RTL_LAYOUT_READY", True)
     for lang in i18n.SUPPORTED_LANGUAGES[1:]:
         write_catalog(locales, lang.code, "reviewed")
@@ -91,12 +92,15 @@ def test_every_catalog_is_listed_in_script_groups_alphabetically(
     assert [value for _label, value in choices[1:]] == ALL_IN_PICKER_ORDER
     by_code = {lang.code: lang.endonym for lang in i18n.SUPPORTED_LANGUAGES}
     # Each language only by its own name, with Aqua's leading LRM on right-to-left names.
-    expected_labels = [bidi_display.ltr_base(by_code[c]) for c in ALL_IN_PICKER_ORDER]
+    expected_labels = [
+        ("\u200e" if platform == "darwin" and code in {"he", "ar", "fa"} else "") + by_code[code]
+        for code in ALL_IN_PICKER_ORDER
+    ]
     assert [label for label, _value in choices[1:]] == expected_labels
     labels_by_code = {value: label for label, value in choices[1:]}
     for rtl_code in ("he", "ar", "fa"):
-        if bidi_display.is_aqua():
-            assert labels_by_code[rtl_code] == bidi_display.LRM + by_code[rtl_code]
+        if platform == "darwin":
+            assert labels_by_code[rtl_code] == "\u200e" + by_code[rtl_code]
         else:
             assert labels_by_code[rtl_code] == by_code[rtl_code]
     assert len(choices) == 43
@@ -318,10 +322,10 @@ def test_tk_picker_sits_in_app_behaviour_and_lists_the_catalogs(harness: Any, lo
     write_catalog(locales, "fr", "machine")
     write_catalog(locales, "ar", "reviewed")  # right to left: offered where rtl_language_offered()
     dlg = harness.make()
-    from app.theme import bidi_display
     # Windows, macOS and Linux with arabic-reshaper and python-bidi offer Arabic (Linux shapes it;
     # that is pinned off here and tested in tests/test_rtl_shaping.py); elsewhere it is not listed.
-    rtl = [bidi_display.ltr_base("العربية")] if i18n.rtl_language_offered("ar") else []
+    arabic = "\u200eالعربية" if sys.platform == "darwin" else "العربية"
+    rtl = [arabic] if i18n.rtl_language_offered("ar") else []
     assert _values(dlg) == [AUTO_LABEL, "Deutsch", "English", "Français", *rtl]
     assert dlg._ui_language_display.get() == AUTO_LABEL
     assert str(dlg._ui_language_combo.cget("state")) == "readonly"
