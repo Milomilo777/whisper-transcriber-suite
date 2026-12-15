@@ -107,7 +107,7 @@ def test_fast_done_already_waits_for_a_pending_save():
     assert host._export_fast_done.is_set()
 
 
-def test_queued_export_cannot_publish_after_another_viewer_saved(tmp_path, monkeypatch):
+def test_queued_export_cannot_publish_after_another_viewer_saved(tmp_path, monkeypatch, caplog):
     path = str(tmp_path / "talk.json")
     subtitle = tmp_path / "talk.srt"
     old = segments("original")
@@ -136,4 +136,5 @@ def test_queued_export_cannot_publish_after_another_viewer_saved(tmp_path, monke
     assert host._export_reports[0].source_changed == [str(subtitle)]
     notices = ve.report_notices(host._export_reports[0], path)
     assert any("Transcript changed on disk" in text and subtitle.name in text for text, _ in notices)
+    assert "transcript changed" in caplog.text and subtitle.name in caplog.text
     assert not host._saved_exports

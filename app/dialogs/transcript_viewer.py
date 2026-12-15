@@ -3531,6 +3531,10 @@ class TranscriptViewer(tk.Toplevel):
                     # warnings about independent edits to the targets.
                     report.source_changed.clear()
                 self._export_reports.append(report)
+            if report.source_changed:
+                # The viewer can close before the warning reaches the UI.
+                logger.warning("Exports left unchanged because the transcript changed: %s",
+                               ", ".join(os.path.basename(p) for p in report.source_changed))
 
     def _mark_export_fast_done(self) -> None:
         """The running job's quick files are written: say so unless a newer Save is waiting
