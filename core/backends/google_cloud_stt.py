@@ -582,6 +582,32 @@ def group_words_into_phrases(
     return segments
 
 
+def _formatted_words(
+    text: str, words: list[dict[str, Any]], no_spaces: bool,
+) -> list[dict[str, Any]]:
+    """Align case and sentence punctuation without guessing missing speech."""
+    tokens = text.split()
+    if no_spaces and len(tokens) != 1:
+        return []
+    punctuation = ".,!?;:،؛؟。！？、，"
+    aligned: list[dict[str, Any]] = []
+    for word in words:
+        raw = word["word"].strip()
+        stem = raw.rstrip(punctuation)
+        if not stem:
+            if not aligned or (word.get("speaker") and word["speaker"] != aligned[-1].get("speaker")):
+                return []
+            aligned[-1]["end"] = max(aligned[-1]["end"], word["end"])
+            continue
+        if len(aligned) >= len(tokens):
+            return []
+        token = tokens[len(aligned)]
+        if stem.casefold() != token.rstrip(punctuation).casefold():
+            return []
+        aligned.append({**word, "word": token})
+    return aligned if len(aligned) == len(tokens) else []
+
+
 def parse_recognize_results(
     results: Any,
     *,
@@ -686,9 +712,15 @@ def _parse_recognize_results(
         joined = ("" if pending_no_spaces else " ").join(w["word"].strip() for w in spoken)
         if not text:
             text = joined
-        if valid and len(valid) == len(spoken) and (
-            "".join(joined.split()) == "".join(text.split())
-        ):
+        aligned = "".join(joined.split()) == "".join(text.split())
+        if valid and len(valid) == len(spoken) and not aligned:
+            # Google may format the transcript separately. Preserve the
+            # displayed spelling only when each spoken token still matches.
+            formatted = _formatted_words(text, spoken, pending_no_spaces)
+            if formatted:
+                word_dicts = formatted
+                aligned = True
+        if valid and len(valid) == len(spoken) and aligned:
             # Accumulate into the global word stream; phrase grouping happens
             # once, across results, on flush.
             pending_words.extend(word_dicts)

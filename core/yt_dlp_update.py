@@ -560,7 +560,9 @@ def refresh_state_if_stale(*, version_of: VersionOf | None = None) -> bool:
     if fingerprint is None:
         return False
     rec = state.get("cached")
-    stale = not isinstance(rec, dict) or rec.get("fingerprint") != fingerprint
+    # An unanswered probe is inconclusive. Retry on the next startup,
+    # but never rerun an explicitly rejected copy with the same fingerprint.
+    stale = not _rejected(state, fingerprint) and not _known_version(rec, fingerprint)
     bundled = _comparison_path(bundled_binary("yt-dlp"))
     if os.path.isabs(bundled) and os.path.isfile(bundled):
         brec = state.get("bundled")

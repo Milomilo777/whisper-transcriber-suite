@@ -50,7 +50,7 @@ import uuid
 import weakref
 from contextlib import contextmanager
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any, BinaryIO, Callable, Iterator, Protocol
 
@@ -1542,6 +1542,14 @@ class JobManager:
                 return  # nothing terminal to evict; the cap check will reject
             victim = self._jobs.pop(victim_id)
             self._order.remove(victim_id)
+            if victim.shared_history and victim.archived_history_sources:
+                # Once removed from the table, only existing readers can
+                # hold the job. Keep their independent original through
+                # concurrent History edits. Delayed GC just costs a copy.
+                held = weakref.ref(victim)
+                snapshot = replace(victim, shared_history={})
+                del victim
+                victim = held() or snapshot
             self._discard_dir(victim.work_dir, victim)
 
     # --- worker --------------------------------------------------------------
@@ -1573,6 +1581,7 @@ class JobManager:
             # any partial a cancelled job left before deleting.
             if job.status in (STATUS_CANCELLED, STATUS_ERROR) and not job.outputs:
                 self._discard_dir(job.work_dir, job)
+            del job  # Do not keep the previous result alive while idle.
 
     @keep_awake()
     def _run_one(self, job: Job) -> None:
