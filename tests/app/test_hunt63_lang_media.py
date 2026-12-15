@@ -102,3 +102,16 @@ def test_media_never_pairs_by_short_filename(tmp_path, monkeypatch):
     monkeypatch.setattr(os, "listdir", lambda folder: ["SampleLongName.wav"])
     monkeypatch.setattr(os.path, "isfile", lambda path: path.endswith("SAMPLE~1.wav"))
     assert _find_media_next_to(str(tmp_path / "SAMPLE~1.json")) is None
+
+
+def test_media_alias_respects_the_live_volume_identity_check(tmp_path, monkeypatch):
+    import os
+    from core import paths
+
+    media = tmp_path / "Clip.wav"
+    media.touch()
+    monkeypatch.setattr(paths, "same_existing_file", lambda a, b: False)
+    monkeypatch.setattr(os.path, "isfile", lambda path: True)
+    assert _find_media_next_to(str(tmp_path / "clip.json")) is None
+    monkeypatch.setattr(paths, "same_existing_file", lambda a, b: True)
+    assert _find_media_next_to(str(tmp_path / "clip.json")) == str(media)

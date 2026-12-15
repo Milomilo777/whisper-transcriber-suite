@@ -62,9 +62,9 @@ from app.widgets.platform import (
     is_darwin, open_async, open_file, open_folder, reveal_label,
 )
 from app.widgets.tooltip import help_icon
-from core import segment_ops, subtitle_edit, subtitle_qc
+from core import paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
 from core.media_types import MEDIA_EXTENSIONS
-from core.paths import path_key, same_existing_file
+from core.paths import path_key
 from core.search import find_folded_span, folded_contains
 from core.writers.base import MAX_SECONDS, coerce_seconds, karaoke_tokens_with_breaks, unwrapped_text, words_match_text
 
@@ -230,9 +230,6 @@ def _bilingual_lang_slug(lang: str) -> str:
     return re.sub(r"[\W_]+", "-", lang).strip("-").lower() or "translated"
 
 
-_DEFAULT_SAME_EXISTING_FILE = same_existing_file
-
-
 def _viewer_path(json_path: str) -> str:
     """Register the actual spelling even if a later attribute read fails."""
     try:
@@ -255,13 +252,9 @@ def _viewer_key(json_path: str) -> str:
             return path_key(resolved)
         except (OSError, ValueError):
             return resolved
-    import core.paths as _paths
-
-    same = (same_existing_file if same_existing_file is not _DEFAULT_SAME_EXISTING_FILE
-            else _paths.same_existing_file)
     for registered in _OPEN_VIEWERS:
         try:
-            if same(resolved, registered):
+            if core_paths.same_existing_file(resolved, registered):
                 return registered
         except OSError:
             continue
@@ -354,7 +347,7 @@ def _find_media_next_to(json_path: str) -> str | None:
                   or is_other_form(base.lower(), candidate_stem.lower())):
                 # Let the volume confirm this spelling names the listed file.
                 probe = os.path.join(folder, candidate_stem + suffix)
-                if os.path.isfile(probe) and same_existing_file(path, probe):
+                if os.path.isfile(probe) and core_paths.same_existing_file(path, probe):
                     aliases.setdefault(ext, []).append(path)
                 else:
                     uncertain = True
@@ -3461,6 +3454,9 @@ class TranscriptViewer(tk.Toplevel):
             self._export_remaining = set(names)
             self._saved_exports = {}
             self._export_pending = saved_json_text
+            # Pin the revision here. A second Save can change _disk_stamp
+            # before the worker even starts processing the first payload.
+            self._export_pending_stamp = getattr(self, "_disk_stamp", None)
             self._export_fast_done.clear()
             save = _SubtitleSave(self._export_fast_done, self._saved_exports, self.json_path,
                                  getattr(self, "_disk_stamp", None))
@@ -3498,6 +3494,7 @@ class TranscriptViewer(tk.Toplevel):
         while True:
             with self._export_lock:
                 text = self._export_pending
+                revision = getattr(self, "_export_pending_stamp", None)
                 self._export_pending = None
                 if text is None:
                     self._export_running = False
@@ -3515,6 +3512,7 @@ class TranscriptViewer(tk.Toplevel):
                 scan = viewer_exports.ScanResult(
                     self._synced_siblings, self._sibling_plan, self._sibling_unchecked, published,
                     source=getattr(self, "_comparison_media_path", None),
+                    saved_json=(self.json_path, revision) if revision is not None else None,
                     output_paths=getattr(self, "_output_paths", None),
                 )
                 with viewer_exports.responsive_threads():
@@ -3528,7 +3526,15 @@ class TranscriptViewer(tk.Toplevel):
                     failed=sorted(self._export_remaining)
                 )
             with self._export_lock:
+                if self._export_pending is not None:
+                    # Our own newer Save will retry these exports. Keep any
+                    # warnings about independent edits to the targets.
+                    report.source_changed.clear()
                 self._export_reports.append(report)
+            if report.source_changed:
+                # The viewer can close before the warning reaches the UI.
+                logger.warning("Exports left unchanged because the transcript changed: %s",
+                               ", ".join(os.path.basename(p) for p in report.source_changed))
 
     def _mark_export_fast_done(self) -> None:
         """The running job's quick files are written: say so unless a newer Save is waiting
