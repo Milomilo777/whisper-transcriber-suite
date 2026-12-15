@@ -724,6 +724,12 @@ def _matches_snapshot(path: str, size: int, digest: bytes) -> bool:
         return not stream.read(1) and check.digest() == digest
 
 
+def _digest_tracking_ready(conn: sqlite3.Connection) -> bool:
+    return conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='invalidate_indexed_digest'"
+    ).fetchone() is not None
+
+
 def _file_needs_reindex(conn: sqlite3.Connection, json_path: str) -> bool:
     try:
         st = os.stat(json_path)
@@ -740,7 +746,7 @@ def _file_needs_reindex(conn: sqlite3.Connection, json_path: str) -> bool:
         return True
     # A same-length redaction can preserve both stamps on coarse filesystems.
     # A separate table lets older indexes keep their rows until a successful read.
-    if not conn.execute("SELECT 1 FROM sqlite_master WHERE name='indexed_digests'").fetchone():
+    if not _digest_tracking_ready(conn):
         return True
     saved = conn.execute("SELECT digest FROM indexed_digests WHERE json_path=?", (json_path,)).fetchone()
     if saved is None:
@@ -857,8 +863,16 @@ def index_file(
                         "vector, dim) VALUES (?, ?, ?, ?)",
                         (json_path, idx, _vector_to_blob(vec), len(vec)),
                     )
+            if not _digest_tracking_ready(conn):
+                # Older versions replace indexed_files without updating digests.
+                # Discard unguarded hashes once, keeping searchable rows intact.
+                conn.execute("CREATE TABLE IF NOT EXISTS indexed_digests (json_path TEXT PRIMARY KEY, digest BLOB)")
+                conn.execute("DELETE FROM indexed_digests")
+                conn.execute(
+                    "CREATE TRIGGER invalidate_indexed_digest AFTER INSERT ON indexed_files "
+                    "BEGIN DELETE FROM indexed_digests WHERE json_path=NEW.json_path; END"
+                )
             _mark_file_indexed(conn, json_path, stat_at_read)
-            conn.execute("CREATE TABLE IF NOT EXISTS indexed_digests (json_path TEXT PRIMARY KEY, digest BLOB)")
             conn.execute("INSERT OR REPLACE INTO indexed_digests VALUES (?, ?)", (json_path, digest))
         return indexed
     finally:
