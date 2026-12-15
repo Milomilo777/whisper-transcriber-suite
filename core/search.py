@@ -711,6 +711,19 @@ def _finite_seconds(value: object, default: float) -> float:
     return out if math.isfinite(out) else default
 
 
+def _matches_snapshot(path: str, size: int, digest: bytes) -> bool:
+    """Bound the verification read even if another process keeps appending."""
+    check = hashlib.sha256()
+    with open(path, "rb") as stream:
+        while size:
+            block = stream.read(min(size, 1 << 20))
+            if not block:
+                return False
+            check.update(block)
+            size -= len(block)
+        return not stream.read(1) and check.digest() == digest
+
+
 def _file_needs_reindex(conn: sqlite3.Connection, json_path: str) -> bool:
     try:
         st = os.stat(json_path)
@@ -733,7 +746,7 @@ def _file_needs_reindex(conn: sqlite3.Connection, json_path: str) -> bool:
     if saved is None:
         return True
     try:
-        return hashlib.sha256(Path(json_path).read_bytes()).digest() != saved[0]
+        return not _matches_snapshot(json_path, st.st_size, saved[0])
     except OSError:
         return False
 
@@ -808,11 +821,14 @@ def index_file(
                 conn.execute("BEGIN IMMEDIATE")
             try:
                 current = os.stat(json_path)
+                # An in-place redaction can preserve identity, size and mtime.
+                # Verify the bytes before replacing a newer window's rows.
+                if (not os.path.samestat(stat_at_read, current)
+                        or current.st_mtime_ns != stat_at_read.st_mtime_ns
+                        or current.st_size != stat_at_read.st_size
+                        or not _matches_snapshot(json_path, current.st_size, digest)):
+                    return 0
             except OSError:
-                return 0
-            if (not os.path.samestat(stat_at_read, current)
-                    or current.st_mtime_ns != stat_at_read.st_mtime_ns
-                    or current.st_size != stat_at_read.st_size):
                 return 0
             conn.execute(
                 "DELETE FROM segments_fts WHERE json_path=?", (json_path,)

@@ -225,9 +225,39 @@ def active(cfg: dict[str, Any]) -> LanguageModel | None:
     return None
 
 
+def _migrate_previous_path(cfg: dict[str, Any]) -> None:
+    """Normalize 2.5.1 switch-back memory while the original hub is still known."""
+    from pathlib import Path
+
+    from .config import LoadedConfig
+    from .hub import model_folder_for
+
+    if not isinstance(cfg, LoadedConfig) or not cfg._config_baseline:
+        return
+    previous = cfg.get(PREVIOUS_KEY)
+    if not isinstance(previous, dict) or previous != cfg._config_baseline.get(PREVIOUS_KEY):
+        return
+    path = previous.get("model_path")
+    model = previous.get("model")
+    hub = cfg._config_baseline.get("hub_folder")
+    if not (isinstance(path, str) and path and isinstance(model, dict)
+            and isinstance(hub, str) and hub.strip()):
+        return
+    # Lexical comparison only: drawing the hint must not probe the network.
+    try:
+        if Path(path) == model_folder_for(hub, model.get("name", "")):
+            cfg[PREVIOUS_KEY] = {**previous, "model_path": ""}
+    except ValueError:
+        return
+
+
 def suggestions(cfg: dict[str, Any], language: str | None) -> list[tuple[str, LanguageModel]]:
     """Keep the active trial's Switch back in its own slot, even for the same language."""
     current = active(cfg)
+    if current is not None:
+        # The desktop draws the hint at startup, before a hub change can
+        # erase the distinction between a derived path and an override.
+        _migrate_previous_path(cfg)
     code = normalize(language)
     choices = [r for r in desktop_models() if r.language == code]
     if not choices:
