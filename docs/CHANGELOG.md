@@ -2,7 +2,28 @@
 
 All notable changes to this project. Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.6.0] - 2026-12-09
+
+### Added
+
+- Choose a drive for models, optional components and new temporary media in Quick start. **Move files…** in Advanced settings checks the copies before switching folders. **Use default** switches back even when the drive is disconnected.
+- See why a transcript line is flagged by hovering over it or selecting it with the keyboard. **Next flagged line** (F8) follows the current search results.
+- The app now asks the computer to stay awake during recording, live sessions, transcription and downloads. You can turn this off in **Advanced settings → App behaviour**. A warning flags possible gaps in a recording.
+- **Live** lists interrupted recordings and voice samples by date and recorded length, even with **Keep the audio** off. After a crash or power cut, open the folder to find saved text or make a fresh audio copy for transcription.
+- Quick start now labels its second action **Save & try English sample** so you know which audio it will transcribe.
+- Prepare a CPU comparison of Danish, Slovak, Lithuanian and smaller Thai speech models. The four choices remain disabled pending evaluation.
+- Preview, apply, and undo subtitle line breaks in the transcript viewer. SRT, WebVTT, and ASS exports
+  keep the breaks and preserve timing.
+- Locate a missing source file from a failed task and confirm its name and duration before starting a fresh run. Batch transcription checks that its output folders are writable before it starts.
+- Warn when a smaller Whisper model may fit available memory. After a memory failure, offer a confirmed retry that keeps the earlier saved progress and writes to a new output name.
+- Show a one-time "Transcribe your first file" bar after Quick start for new users, and offer "Open result" when their first transcription finishes. Also show a plain one-sentence next step when a model download fails.
+- Open the Network log from **Help → Check privacy…** or Quick start. See which settings may use the network
+  and follow the sample transcription steps in `docs/WORK_OFFLINE.md` to try the offline check.
+- Let the assistant tool `transcribe_file` take a language pair (`languages`) and a clip window (`clip_start`,
+  `clip_end`). A local file has no size cap any more; it is refused only when the disk has no room to stage a copy.
+- Say it when a GPU job falls back to the CPU: the worker sends a `warning` event (`gpu_fallback_cpu`) and server jobs
+  and the MCP `job_status` tool list it under `warnings`. The device badge also turns amber when a running worker moves to the CPU.
+- In the viewer, **Export paragraphs → Copy full transcript** copies all paragraphs with speaker names and unsaved edits, including lines hidden by search.
 
 ### Fixed
 
@@ -39,28 +60,21 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - New searches skip queued thumbnail downloads for earlier results.
 - Load more keeps the current video search and leaves draft text unsent.
 - Open case-distinct transcripts in separate windows when they are different files.
-- Keep transcripts with oversized timestamps readable and allow corrections in the timestamp editor.
+- The viewer can open transcripts with oversized timestamps, highlight words and allow corrections in the timestamp editor.
 - Find Subtitle Edit in custom installation folders containing .exe in their names.
 - Flag cues made entirely of invisible marks and prevent manual splits from creating them.
 - Preserve punctuation spacing and explicit word spaces when reading or rejoining split cues.
-- Leave files unchanged when Save cannot check whether they are links.
 - Keep duplicate cue warnings when only one copy has a line break.
-- Restore AI Tools and show the answer if the main window misses a completion callback.
 - Keep corrected word spacing in the playback caption.
-- Follow edited timestamps and return to ongoing speech after a shorter overlapping cue ends.
 - Keep the unit in measurements such as 12 mm when removing filler words.
-- Keep subtitle updates working after a background thread fails to start.
-- Open in Subtitle Edit uses the latest saved JSON when creating a new SRT.
-- Preserve notes stored between cues when saving a mixed transcript JSON file.
+- Open in Subtitle Edit uses the latest saved JSON when creating a new SRT and warns if the transcript changed on disk before the SRT could be created.
 - Report a problem keeps the draft editable if sending cannot start.
-- Chapter jumps and playback highlighting follow retimed cues even when their order changes or their times overlap.
+- Chapter jumps and playback highlighting follow retimed cues even when their order changes or their times overlap, returning to ongoing speech after a shorter overlapping cue ends.
 - Save leaves an existing transcript or export untouched if it cannot verify whether the file is linked.
 - AI Tools shows completed answers and restores the buttons even if the main window misses a background update.
 - Saving edits no longer gives words with unknown confidence a false low-confidence warning.
-- The viewer can open transcripts and highlight words even when a timestamp is too large to read.
 - Open at result reveals the matching cue even if Reading view or a local filter hid it.
-- Open in Subtitle Edit warns if the transcript changed on disk before a new SRT could be created.
-- Saving a transcript keeps notes and other non-cue entries in mixed JSON lists.
+- Saving a transcript keeps notes stored between cues and other non-cue entries in mixed JSON lists.
 - Transcript saves still update matching exports if a background thread cannot start. The window may pause during that save.
 - The Windows taskbar keeps a download visible while its transcription model loads.
 - The language picker can load a temporarily locked translation file when reopened.
@@ -74,33 +88,6 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Opening another window leaves command-line transcriptions running. A temporary database lock at startup no longer disables History for the session.
 - Leave active jobs alone if another window cannot check the History locks.
 - Corrected the website guides on batch settings, download transcription, default exports, network use and browser limits.
-
-## [2.6.0] - 2026-12-09
-
-### Added
-
-- Choose a drive for models, optional components and new temporary media in Quick start. **Move files…** in Advanced settings checks the copies before switching folders. **Use default** switches back even when the drive is disconnected.
-- See why a transcript line is flagged by hovering over it or selecting it with the keyboard. **Next flagged line** (F8) follows the current search results.
-- **Live** lists interrupted recordings by date and recorded length after a crash or power cut. Open the folder to find saved text or make a fresh audio copy for transcription.
-- The app now asks the computer to stay awake during recording, live sessions, transcription and downloads. You can turn this off in **Advanced settings → App behaviour**. A warning flags possible gaps in a recording.
-- **Live** lists interrupted recordings and voice samples by date and recorded length, even with **Keep the audio** off. After a crash or power cut, open the folder to find saved text or make a fresh audio copy for transcription.
-- Quick start now labels its second action **Save & try English sample** so you know which audio it will transcribe.
-- Prepare a CPU comparison of Danish, Slovak, Lithuanian and smaller Thai speech models. The four choices remain disabled pending evaluation.
-- Preview, apply, and undo subtitle line breaks in the transcript viewer. SRT, WebVTT, and ASS exports
-  keep the breaks and preserve timing.
-- Locate a missing source file from a failed task and confirm its name and duration before starting a fresh run. Batch transcription checks that its output folders are writable before it starts.
-- Warn when a smaller Whisper model may fit available memory. After a memory failure, offer a confirmed retry that keeps the earlier saved progress and writes to a new output name.
-- Show a one-time "Transcribe your first file" bar after Quick start for new users, and offer "Open result" when their first transcription finishes. Also show a plain one-sentence next step when a model download fails.
-- Open the Network log from **Help → Check privacy…** or Quick start. See which settings may use the network
-  and follow the sample transcription steps in `docs/WORK_OFFLINE.md` to try the offline check.
-- Let the assistant tool `transcribe_file` take a language pair (`languages`) and a clip window (`clip_start`,
-  `clip_end`). A local file has no size cap any more; it is refused only when the disk has no room to stage a copy.
-- Say it when a GPU job falls back to the CPU: the worker sends a `warning` event (`gpu_fallback_cpu`) and server jobs
-  and the MCP `job_status` tool list it under `warnings`. The device badge also turns amber when a running worker moves to the CPU.
-- In the viewer, **Export paragraphs → Copy full transcript** copies all paragraphs with speaker names and unsaved edits, including lines hidden by search.
-
-### Fixed
-
 - Preserve comparison links when a Windows server retires an older job.
 - Quitting just after Cancel keeps files reported by a late worker error in History.
 - Answering a whole-file restart prompt keeps other interrupted time ranges available.
@@ -117,12 +104,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Silent command-line runs no longer contribute a guessed language to later automatic detection.
 - Queue Resume keeps the original comparison and its export formats, including JSON.
 - The command line rejects a model choice that the selected engine would ignore.
-- Transcribing with an independent engine no longer requires a separate Whisper model download.
 - Re-run selected and startup recovery keep separate time ranges of the same recording.
 - If saving a model or engine choice fails, the picker returns to the previous choice and the current worker keeps running.
 - Locate rechecks the confirmed recording before queueing it and before transcription starts.
 - Exit now asks before stopping a manual subtitle burn, even when the queue is finished.
-- Turning off or changing a watched folder also stops files awaiting a stability check or model load.
+- Turning off or changing a watched folder also stops files from the previous folder awaiting a stability check or model load.
 - A download replaced while the model loads or the queue waits is no longer transcribed or subtitled automatically.
 - Installing optional alignment for another file no longer cancels a running transcription.
 - The desktop app offers to resume command-line transcriptions that saved progress before export failed.
@@ -156,10 +142,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Transcribing a short clip no longer hides saved progress for the full recording after a restart.
 - A stopped transcription can no longer show another window's short clip as the finished recording.
 - Offer to repair missing weights in a custom folder even when a hub copy exists.
-- Start cloud, NVIDIA and whisper.cpp jobs without asking for an unrelated Whisper download.
+- Start cloud, NVIDIA and whisper.cpp jobs without requiring or asking for an unrelated Whisper model download.
 - Show when whisper.cpp still needs its model and refresh its status after download.
 - Reject incomplete copies of the default whisper.cpp model even when larger than 100 MB.
-- Keep hardware settings saved by another window while an older damaged file is being read.
+- Keep hardware settings newly saved by another window when a worker encounters an older damaged settings file.
 - Avoid probing GPU drivers in the app when checking a saved hardware preference.
 - Try NVIDIA word timing again on the next file after a temporary failure.
 - Release the previous Whisper model before retrying an early GPU memory failure.
@@ -199,12 +185,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep a selected stream when a slower lookup for the same link finishes late.
 - Reject clips starting at or past the end instead of downloading the whole recording.
 - Show the time warning even when a saved choice would use existing captions.
-- Forget a pending automatic download when the link changes.
 - Let Automatic detect speech independently of the language of the download page.
 - Prefer the original automatic captions over translations when identifying the spoken language.
 - Retry saving the subtitled video link after a temporary History failure.
-- Give voice generation time to answer after the computer wakes from sleep.
-- Keep Live model loading timeouts accurate when the system clock changes.
+- Avoid false Live startup and model loading timeouts when the system clock changes.
 - Avoid opening the microphone if the Live model exits just after loading.
 - Keep the detected language and audio track when a transcription finishes during exit.
 - Keep the link between comparison runs when the second transcript finishes during exit.
@@ -221,7 +205,6 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Stop automatic transcription from picking a different download with a similar title or copy number.
 - Keep completed videos whose title ends in .temp when a playlist is cancelled.
 - Give imported subtitles a numbered name if another file appears while converting.
-- Keep existing subtitles if an oTranscribe import contains no usable cues.
 - Keep a replacement recording when pausing, retrying or cancelling an audio conversion.
 - A leftover transfer from an earlier model download no longer hides a newer, complete installation from the assistant.
 - Keep previously downloaded runtime data if a server forces a restart and the replacement download is interrupted or fails verification.
@@ -231,8 +214,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - After switching models in an assistant session, language checks for files and links now use the selected model.
 - Direct downloads with the same file name no longer erase each other’s progress during transfer or audio extraction.
   Turning on Work offline while the app looks up a link also stops the following media request.
-- Turning on Work offline during desktop or server download preparation, an update check or an installation wait now prevents the next network process from starting.
-- Keep corrections saved in History when the server clears older jobs to make room for new ones.
+- Turning on Work offline during desktop or server download preparation, media or caption preparation, a server download wait, an update check or an installation wait now prevents the next network process from starting.
 - Burning subtitles into a video now keeps the audio track selected for transcription.
 - Saving a transcript leaves subtitle files alone if their lines were joined in another editor.
 - Save As keeps a recording that another window saved to the same new name during the copy.
@@ -253,7 +235,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - An unfinished voice job can be found again even if it saved the same reference clip under two file extensions.
 - A cancelled voice worker can no longer replace a piece being saved by another window.
 - A busy window no longer leaves Generate and Save disabled after speech finishes.
-- Waking a sleeping computer no longer makes an active voice job time out just because the computer was asleep.
+- Waking a sleeping computer gives voice generation time to answer and no longer makes an active voice job time out just because the computer was asleep.
 - Generate can retry after losing contact with the voice worker without restarting the app.
 - Use the finished file checks that the offered speech still exists before enabling Play and Save.
 - Speech generation stops with a warning if a model download leaves too little free space for the recording.
@@ -290,7 +272,6 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Warn that public bug reports should include only relevant error lines with private details removed.
 - Show how to set the time range and output formats before a batch enters the queue.
 - Explain in the Resume prompt that an interrupted time range starts over at the beginning of that range.
-- Keep the chosen spoken language and English translation when transcribing a download or making a subtitled video.
 - Use less memory when preparing long recordings and retry smaller audio blocks if memory runs short.
 - Keep large preset collections readable on Windows and reopen files that exceeded the size limit only because of Windows line endings.
 - Keep transcribing the remaining audio when a damaged checkpoint contains the text "false" in its completion flag.
@@ -335,9 +316,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Corrected the assistant instructions for files and links. Omitting the language uses the saved default, while null or an empty string selects automatic detection.
 - After a restart, Locate file and smaller-model retries no longer mistake an earlier job's saved text for their own.
 - Resumed Locate and smaller-model jobs save new progress after a restart and leave other workers' saved text intact.
-- Turning on Work offline during media or caption preparation, a server download wait, an update check or an installation wait now prevents the next network process from starting.
 - Cancelling an optional installation while the app checks its network setting now stops the installer before it starts.
-- Keep corrections saved in History when the server clears older jobs, including when it retries a failed archive.
+- Keep corrections saved in History when the server clears older jobs to make room for new ones, including when it retries a failed archive.
   If a file in use survives cleanup, the viewer asks you to reopen the archived result before saving.
 - Archive server results on Mac and Linux drives that do not support hard links.
 - Identify the tour's English narration correctly on translated homepages.
@@ -375,12 +355,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Remember the language used for captions-only downloads. It can also be changed when only automatic transcription is enabled.
 - Keep the selected transcript formats when a captions-only download waits in the queue or is retried.
 - Clear the previous link's subtitle status and ignore late updates from other downloads, even after the current download finishes.
-- Keep chapter files with their dated transcript across midnight and retry a displaced export in the recovery folder.
+- Keep one date for the whole export so chapter files stay with their dated transcript across midnight, and retry a displaced export in the recovery folder.
 - Keep a bilingual translation available for retry if its subtitle disappears or changes before the success dialog.
 - Keep completed bilingual cues when Work offline interrupts translation.
 - Keep a shareable page from showing chapter titles from another recording with the same name.
-- Keep chapter and transcript files restored or edited while an export is running.
-- Avoid false Live startup timeouts when the system clock changes.
+- Keep chapter and transcript files restored or edited while an export is running, even if a writer fails.
 - Show a missing-input hint when a Live microphone stalls instead of suggesting it is muted or blocked.
 - Show Download in Live only when its own model weights are missing on Apple silicon.
 - Use the model shown in Live when a saved model has left the catalog.
@@ -400,7 +379,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep Live Stop working when the window is too busy to receive the startup notification.
 - Keep another window’s Live transcript when an exit autosave cannot create its file.
 - Keep replacement recordings, edited journals and unrelated WAVs when saving a stopped Live session.
-- Use each folder’s requested export formats for desktop jobs, including batches spanning several folders.
+- Use each project folder’s requested export formats for desktop jobs, including batches spanning several folders.
 - Keep folder settings from changing later jobs when a project file is temporarily unreadable.
 - Show the speaker label warning on the result card when a required speaker model is missing.
 - Report a failed export if Cancel arrives during a save, and mark a silent recording complete only after its files are saved.
@@ -413,11 +392,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep saved speech for recovery without offering Resume against a replacement recording if the initial file check failed.
 - Prevent a transcript from opening with another recording’s chapters when the two exports use different formats.
 - Save chapters beside the JSON transcript when the filename template puts each format in its own folder.
-- Keep one date for the whole export so chapters stay with the transcript when a save crosses midnight.
 - Keep finished cloud speech in the recovery folder if partial subtitles cannot be saved beside the recording. Report the saved location only after writing succeeds.
-- Keep transcripts and chapters restored while an export is running, even if a writer fails.
-- Leave open Mac windows running when a build check finishes or fails.
-- Leave open Mac windows running when a build check ends, even when the supplied app path is a symbolic link.
+- Leave open Mac windows running when a build check finishes or fails, even when the supplied app path is a symbolic link.
 - Keep the selected model and its label consistent when a Mac check stops during model setup.
 - Prevent a Mac build check from putting a small model in a custom folder for a larger model.
 - Keep changes saved in an open Mac window while the build checks run.
@@ -429,16 +405,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Prevent files left by an earlier Windows build from entering the installer or portable archive.
 - Stop a Windows build if it cannot enter the package folder, keeping unrelated folders safe.
 - Preserve pending transcripts when checking pause and cancel with a real video.
-- Mark cloud transcripts as partial when the next audio slice cannot be verified.
-- Keep earlier cloud subtitles if the next temporary audio file cannot be read.
-- Avoid starting a cloud request after Stop during audio preparation.
-- Keep model files restored from backup while a download is running.
-- Stop cloud transcription and keep earlier text if the recording changes between chunks.
 - Keep Google Cloud usage estimates stable when switching modes and show a range for older minutes with no recorded mode.
 - Send new whisper.cpp downloads to the selected model folder and keep existing installations usable.
 - Show a failure if hardware diagnostics cannot be copied to the clipboard.
 - Prepare the NVIDIA model currently shown in Advanced, even before saving the selection.
-- Keep a newly saved hardware choice when a worker encounters an older damaged settings file.
 - Retain previous preferences when there is too little space to finish moving the settings file on launch.
 - Prevent background update checks from saving unfinished edits during the Obsidian folder warning.
 - Saving unrelated Advanced settings no longer undoes another window’s export formats or word alignment.
@@ -447,8 +417,6 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep the profile readable when cloud usage is saved alongside an overflowing number.
 - Keep the previous model location after an unsuccessful folder change in Advanced.
 - Keep Advanced accessible when a cloud usage counter is malformed.
-- Use each project’s export formats for desktop jobs, including batches spanning several folders.
-- Prevent options from one project carrying over to the next job after a temporary read error.
 - Watched files now follow the selected language and English translation setting.
 - Show the matching preset summary when typing a name in the list.
 - Protect presets edited in another window while a Replace or Delete question is open.
@@ -466,7 +434,6 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Server results now identify a switch to the general speech model even when decoding or saving later fails.
 - An English-only server no longer offers languages or model downloads that it would refuse at submission.
 - The watched folder now rechecks files that started empty so TypeScript source files are skipped and transport streams still queue.
-- Disabling or changing the watched folder now invalidates pending file checks and model callbacks from the previous folder.
 - If the web listener fails to start, the server now closes its socket and stops the background worker.
 - Pausing a link in the queue now prevents its download from starting until the job resumes.
 - Cancelling a waiting job now frees its queue slot and removes the staged recording even while another job is paused.
@@ -491,9 +458,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Auto-generated chapters now stay beside the server’s archived transcript when the job leaves the queue.
 - A temporarily inaccessible transcript could disappear from a completed server job. The server now retries it during archiving and retains failed copies for recovery.
 - Queue export to oTranscribe now keeps whole-second cues and reads short decimal timestamps correctly.
-- Importing or exporting an empty oTranscribe transcript could overwrite saved edits. Both actions now stop and report the missing cues.
+- Importing or exporting an empty oTranscribe transcript or one with no usable cues could overwrite existing subtitles or saved edits. Both actions now stop and report the missing cues.
 - Show the selected audio track on shared pages and avoid playing another track when the browser cannot select it.
-- Keep chapter links in shareable pages when earlier cues are joined or split.
 - Warn when a page on another drive would play a different recording with the same filename.
 - Show the length of the selected clip in Obsidian notes and finish webhooks.
 - Include the spoken column of team Word documents in Obsidian notes and finish webhooks.
@@ -515,16 +481,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep a second desktop window from saving a new statistics identifier after opt-out.
 - Warn when a listed export cannot be checked and still contains the old text.
 - Stop new usage reports from a second window after Work offline is saved or the profile is damaged.
-- Keep shareable pages from including chapter titles from a different recording with the same name.
 - Leave Markdown and other titled exports from different recordings alone when saving corrections.
 - Keep a page saved by someone else while a shareable transcript is being prepared.
 - Leave Word exports with edited document properties untouched when saving corrections.
 - Ask before saving over a transcript whose file details were unavailable when it opened.
 - Keep a different recording with the same name from replacing a translated Word document.
-- Installing optional alignment for another file no longer cancels a running transcription.
-- The desktop app offers to resume command-line transcriptions that saved progress before export failed.
-- Clearing completed jobs keeps repaired audio needed to resume a saved transcript after an export error.
-- Removing a repaired task now leaves a different recording restored at the same location alone.
 - Skip subtitle breaks that would leave an empty line and ask before applying a suggested break.
 - Check the output folder for single-file transcription before loading the model. The error explains how to move the source or check permissions.
 - Explain why Locate file cannot use a replacement, including a restored original or a duplicate queue entry.
@@ -546,7 +507,6 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
   app log.
 - Keep the play and skip buttons of the transcript viewer's Media tab, and the Copy result button of its AI Tools
   tab, in view in a short window: the video frame and the result box give up the room first.
-- Let the assistant tool `transcribe_file` use the language model installed for its language, as a link job does.
 - Let the assistant tool `transcribe_file` use the language model installed for its language, as a link job does,
   and add the job's `warnings` (for example a fall back to the CPU) to the server's completion webhook. The NVIDIA
   speech engine now reports a move to the CPU after a GPU memory error the same way.
