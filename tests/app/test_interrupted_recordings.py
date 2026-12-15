@@ -12,10 +12,15 @@ from core import live, recording_recovery
 
 @pytest.mark.parametrize("error", [PermissionError("access denied"), OSError("disk full")])
 def test_reference_folder_failure_is_reported_before_capture(monkeypatch, error):
+    from app import mac_permissions
     from app.widgets import voice_clone_tab
     from core import recorder, voice_clone
 
-    app = SimpleNamespace(vc_samples=[], vc_recorder=None)
+    app = SimpleNamespace(
+        app_config={live_tab._MAC_NOTICE_KEY: True},
+        vc_samples=[], vc_recorder=None, vc_busy=False, vc_confirm_open=False,
+    )
+    monkeypatch.setattr(mac_permissions, "microphone_status", lambda: mac_permissions.AUTHORIZED)
     monkeypatch.setattr(recorder, "mic_available", lambda: True)
     monkeypatch.setattr(voice_clone, "session_work_dir", Mock(side_effect=error))
     start = Mock()
