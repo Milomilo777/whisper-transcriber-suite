@@ -5,7 +5,8 @@ re-showed its tab (all five scrolling tabs, found in the macOS 13 VM). Re-settin
 ``update()`` and re-gridding do not repaint it; moving the embedded window by one pixel and
 back does. ``fit_or_scroll`` therefore does that once on the page's ``<Map>``, only on macOS:
 Windows and Linux bind nothing and are unchanged. The repaint runs per tab switch, never on a
-timer, so an idle window stays idle (see ``test_idle_redraw``).
+timer, so an idle window stays idle (see ``test_idle_redraw``). A toplevel page (the Quick
+start window) repaints only on its own ``<Map>``, never on its children's.
 """
 from __future__ import annotations
 
@@ -54,6 +55,27 @@ def _build(root: tk.Tk, platform: str, monkeypatch: pytest.MonkeyPatch) -> tuple
     canvas = inner.master
     assert isinstance(canvas, tk.Canvas)
     return page, canvas
+
+
+def _build_toplevel(
+    root: tk.Tk, platform: str, monkeypatch: pytest.MonkeyPatch
+) -> tuple[tk.Toplevel, tk.Canvas, list[tk.Widget]]:
+    monkeypatch.setattr(tabs, "sys", SimpleNamespace(platform=platform))
+    page = tk.Toplevel(root)
+    page.withdraw()
+    inner = tabs.fit_or_scroll(page)
+    children: list[tk.Widget] = [
+        ttk.Label(inner, text="first"),
+        ttk.Label(inner, text="second"),
+        ttk.Label(inner, text="third"),
+        ttk.Button(inner, text="action"),
+    ]
+    for child in children:
+        child.pack()
+    page.update_idletasks()
+    canvas = inner.master
+    assert isinstance(canvas, tk.Canvas)
+    return page, canvas, children
 
 
 def _record_coords(canvas: tk.Canvas, monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
@@ -136,3 +158,30 @@ def test_the_repaint_is_not_repeated_without_another_map(
         root.mainloop()  # long enough for the 400 ms layout poll to run once or twice
 
     assert seen == []
+
+
+def test_a_child_map_inside_a_toplevel_page_does_not_repaint(
+    root: tk.Tk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _page, canvas, children = _build_toplevel(root, "darwin", monkeypatch)
+    _update(root)
+    seen = _record_coords(canvas, monkeypatch)
+
+    for child in children:
+        child.event_generate("<Map>")
+    _update(root)
+
+    assert seen == []
+
+
+def test_a_toplevel_page_still_repaints_on_its_own_map(
+    root: tk.Tk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    page, canvas, _children = _build_toplevel(root, "darwin", monkeypatch)
+    _update(root)
+    seen = _record_coords(canvas, monkeypatch)
+
+    page.event_generate("<Map>")
+    _update(root)
+
+    assert seen == [(0.0, 1.0), (0.0, 0.0)]

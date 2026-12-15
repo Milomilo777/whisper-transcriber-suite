@@ -194,11 +194,13 @@ def fit_or_scroll(page: tk.Misc) -> ttk.Frame:
         # The notebook maps this page again when its tab is selected (the canvas itself gets
         # no <Map>): repaint the embedded content once per switch, not on a timer, so an
         # idle window stays idle.
-        page.bind(
-            "<Map>",
-            lambda _e: _after(None, lambda: _redraw_embedded_window(canvas, window)),
-            add="+",
-        )
+        def _on_map(event: tk.Event) -> None:
+            # A toplevel page receives its children's <Map> events too; only repaint for the page itself.
+            if event.widget is not page:
+                return
+            _after(None, lambda: _redraw_embedded_window(canvas, window))
+
+        page.bind("<Map>", _on_map, add="+")
 
     def _scrollable() -> bool:
         first, last_frac = canvas.yview()
