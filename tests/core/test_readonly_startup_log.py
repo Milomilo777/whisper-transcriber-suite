@@ -19,7 +19,10 @@ def test_startup_logging_tolerates_read_only_app_log(tmp_path, monkeypatch):
     log = folder / "app.log"
     log.write_bytes(b"previous run")
     root = logging.getLogger()
-    handlers, level = list(root.handlers), root.level
+    # Start from a root logger without handlers: a file handler left by an earlier test would
+    # otherwise be reported as the active log (as on CI shard 1).
+    monkeypatch.setattr(root, "handlers", [])
+    monkeypatch.setattr(root, "level", root.level)
     log.chmod(stat.S_IREAD)
     try:
         try:
@@ -35,11 +38,9 @@ def test_startup_logging_tolerates_read_only_app_log(tmp_path, monkeypatch):
         assert "app.log" not in crash_report.crash_message(ValueError, ValueError("startup"))
     finally:
         log.chmod(stat.S_IREAD | stat.S_IWRITE)
-        root.setLevel(level)
         for handler in list(root.handlers):
-            if handler not in handlers:
-                root.removeHandler(handler)
-                handler.close()
+            root.removeHandler(handler)
+            handler.close()
 
 
 @pytest.mark.parametrize("has_console", [True, False])
