@@ -6,18 +6,19 @@ from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING, Any
 
 from app.dpi import place_over
-from app.domain.languages import SUBTITLE_LANGUAGES
+from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label, transcribe_language_names
 from app.i18n import _
 from core.config import LoadedConfig, _persistable_model_path, save_config
 from core.model_manager import catalog_resolve_entry
-from core.presets import PresetStore, capture_settings, valid_name
+from core.presets import PresetChangedError, PresetStore, capture_settings, valid_name
+from core.task_settings import with_disk_tuning
 
 if TYPE_CHECKING:
     from app.app import App
 
 
 def current_settings(app: App) -> dict[str, Any]:
-    settings = capture_settings(app.app_config)
+    settings = capture_settings(with_disk_tuning(app.app_config))
     settings["language"] = app.transcribe_lang_var.get()
     # Visible controls are authoritative, including a choice just made this session.
     settings["word_timestamps"] = bool(app.word_timestamps_var.get())
@@ -34,7 +35,12 @@ def apply_settings(app: App, settings: dict[str, Any]) -> None:
         raise ValueError(_("Wait for running transcriptions to finish before applying a preset."))
     cleaned = capture_settings(settings)
     language = cleaned.pop("language", None)
-    if language is not None and language not in {"Auto", *(name for name, _code in SUBTITLE_LANGUAGES)}:
+    if language == "Automatic":
+        language = "Auto"
+    if language not in (None, "Auto") and language not in transcribe_language_names(
+            app.app_config.get("transcribe_backend")):
+        if language in dict(SUBTITLE_LANGUAGES):
+            raise ValueError(_("Unavailable: {reason}", reason=subtitle_language_label(language)))
         raise ValueError(_("This preset has an unknown language."))
     candidate = app.app_config.copy()
     slug = cleaned.get("whisper_model")
@@ -44,10 +50,17 @@ def apply_settings(app: App, settings: dict[str, Any]) -> None:
         entry = catalog_resolve_entry(candidate, slug)
         if entry is None:
             raise ValueError(_("The preset's Whisper model is no longer in the model catalog."))
-        if slug != candidate.get("whisper_model") or _persistable_model_path(candidate):
-            candidate["model"] = entry
-            candidate["model_path"] = ""
+        candidate["model"] = entry
+        candidate["model_path"] = ""
     candidate.update(cleaned)
+    if isinstance(candidate, LoadedConfig) and candidate._config_baseline is not None:
+        # Apply is an explicit choice even for values equal to this window's
+        # baseline. Keep the normal merge for everything outside the preset.
+        for key in cleaned:
+            candidate._config_baseline.pop(key, None)
+        if slug is not None:
+            candidate._config_baseline.pop("model", None)
+            candidate._config_baseline.pop("model_path", None)
     save_config(candidate)
     app.app_config.update(candidate)
     if isinstance(app.app_config, LoadedConfig) and isinstance(candidate, LoadedConfig):
@@ -94,7 +107,8 @@ class PresetsDialog(tk.Toplevel):
         ), wraplength=520, justify="left").grid(row=0, column=0, padx=16, pady=12, sticky="w")
         self.combo = ttk.Combobox(self, textvariable=self.name_var, width=45)
         self.combo.grid(row=1, column=0, padx=16, pady=8, sticky="ew")
-        self.combo.bind("<<ComboboxSelected>>", self._show_details)
+        self._entries: dict[str, dict[str, Any]] = {}
+        self.name_var.trace_add("write", self._show_details)
         self.details_var = tk.StringVar(self, value=_("Choose a preset to see its settings, or type a new name."))
         ttk.Label(self, textvariable=self.details_var, wraplength=520, justify="left").grid(
             row=2, column=0, padx=16, pady=8, sticky="w")
@@ -109,17 +123,27 @@ class PresetsDialog(tk.Toplevel):
         place_over(self, app)
 
     def _error(self, error: Exception) -> None:
-        messagebox.showerror(_("Preset not changed"), str(error), parent=self)
+        message = str(error)
+        if isinstance(error, PresetChangedError):
+            message = self.store.path.name + "\n" + _("The selected file changed. Choose it again.")
+        messagebox.showerror(_("Preset not changed"), message, parent=self)
 
     def _refresh(self) -> None:
         try:
-            self.combo.configure(values=sorted(self.store.load(), key=str.casefold))
+            self._entries = self.store.load()
+            self.combo.configure(values=sorted(self._entries, key=str.casefold))
+            self._show_details()
         except (ValueError, OSError) as error:
             self._error(error)
 
-    def _show_details(self, _event: object = None) -> None:
+    def _show_details(self, *_args: object) -> None:
+        # The combobox is editable. Use the last refresh for keystrokes
+        # and check the saved revision again before applying the preview.
         try:
-            settings = self.store.load().get(self.name_var.get(), {})
+            settings = self._entries.get(self.name_var.get())
+            if settings is None:
+                self.details_var.set(_("Choose a preset to see its settings, or type a new name."))
+                return
             self.details_var.set(_(
                 "Language: {language}\nWhisper model: {model}\nOutput formats: {formats}\n"
                 "Saved transcription options: {count}",
@@ -134,20 +158,22 @@ class PresetsDialog(tk.Toplevel):
     def _save(self) -> None:
         try:
             name = valid_name(self.name_var.get())
-            exists = name in self.store.load()
-            if exists and not messagebox.askyesno(_("Replace preset?"),
+            previous = self._entries.get(name)
+            if previous is not None and not messagebox.askyesno(_("Replace preset?"),
                     _("Replace this preset with the current transcription settings?"), parent=self, default="no"):
                 return
-            self.store.save(name, current_settings(self.app), replace=exists)
+            self.store.save(name, current_settings(self.app), replace=previous is not None, expected=previous)
             self.name_var.set(name)
-            self._refresh()
-            self._show_details()
         except (ValueError, OSError) as error:
             self._error(error)
+        self._refresh()
 
     def _apply(self) -> None:
         try:
             settings = self.store.load().get(self.name_var.get())
+            if settings != self._entries.get(self.name_var.get()):
+                self._refresh()
+                raise PresetChangedError("Preset changed before application")
             if settings is None:
                 raise ValueError(_("Choose a saved preset first."))
             apply_settings(self.app, settings)
@@ -158,13 +184,15 @@ class PresetsDialog(tk.Toplevel):
     def _delete(self) -> None:
         try:
             name = self.name_var.get()
-            if name not in self.store.load():
+            previous = self._entries.get(name)
+            if previous is None:
                 raise ValueError(_("Choose a saved preset first."))
             if not messagebox.askyesno(_("Delete preset?"), _("Delete this saved preset?"), parent=self, default="no"):
                 return
-            self.store.delete(name)
+            self.store.delete(name, expected=previous)
             self.name_var.set("")
             self._refresh()
             self.details_var.set(_("Preset deleted. Current transcription settings are unchanged."))
         except (ValueError, OSError) as error:
             self._error(error)
+            self._refresh()

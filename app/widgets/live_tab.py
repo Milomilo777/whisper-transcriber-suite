@@ -20,16 +20,20 @@ from __future__ import annotations
 
 import logging
 import os
+import queue
+import stat
 import sys
 import threading
 import time
 import tkinter as tk
 import uuid
 from dataclasses import dataclass, field
+from pathlib import Path
 from tkinter import filedialog, ttk
 from typing import Any, Callable
 
 from app import mac_permissions
+from app.dialogs import viewer_exports
 from app.dialogs.mac_permission import show_mic_notice
 from app.dpi import scaled
 from app.i18n import N_, _, ngettext, pgettext, translate
@@ -38,7 +42,9 @@ from app.theme import script_fonts, tokens
 from app.widgets.error_dialog import show_error
 from app.widgets.tabs import translated_choice_var
 from app.widgets.tooltip import help_icon, section_labelframe
+from core import recording_recovery
 from core.writers.base import replace_lone_surrogates
+from core.keep_awake import keep_awake
 
 logger = logging.getLogger(__name__)
 
@@ -152,11 +158,16 @@ def _is_catalog_slug(value: str) -> bool:
     return value not in (LIVE_AUTO, LIVE_MAIN)
 
 
-def _slug_downloaded(app: Any, slug: str) -> bool:
+def _slug_downloaded(app: Any, slug: str, *, main: bool = False) -> bool:
     try:
-        from core.model_manager import model_downloaded
+        from core.model_manager import model_downloaded, selected_model_downloaded
 
-        return model_downloaded(app.app_config, slug)
+        # Catalog choices always download faster-whisper weights. Only an
+        # offer to use the main model inherits the Transcribe engine.
+        if main:
+            return selected_model_downloaded(app.app_config)
+        config = {**app.app_config, "transcribe_backend": "faster_whisper"}
+        return model_downloaded(config, slug)
     except Exception:  # noqa: BLE001
         return False
 
@@ -256,12 +267,26 @@ def _download_live_model(app: Any) -> None:
     app.live_model_dl_btn.configure(state="disabled", text=_("Downloading\u2026"))
     app.live_model_dl_var.set(_("Starting\u2026"))
     app.live_start_btn.configure(state="disabled")
+    ticket = app._live_download_ticket = object()
+    completion: list[str | None] = []
+
+    def settle() -> None:
+        if app._live_download_ticket is not ticket or getattr(app, "_closing", False):
+            return
+        if not completion:
+            app.after(_POLL_MS, settle)
+            return
+        app._live_download_ticket = None
+        _download_finished(app, value, completion[0])
 
     def progress(payload: dict[str, Any]) -> None:
         pct = payload.get("percent")
         detail = payload.get("detail") or payload.get("status") or ""
         text = f"{pct}% \u2014 {detail}" if isinstance(pct, int) and pct else str(detail)
-        app.post_to_main(lambda: app.live_model_dl_var.set(text))
+        def update() -> None:
+            if app._live_download_ticket is ticket:
+                app.live_model_dl_var.set(text)
+        app.post_to_main(update)
 
     def worker() -> None:
         error: str | None = None
@@ -272,11 +297,19 @@ def _download_live_model(app: Any) -> None:
         except Exception as e:  # noqa: BLE001
             logger.exception("Live model download failed")
             error = str(e)
-        app.post_to_main(lambda: _download_finished(app, value, error))
+        completion.append(error)
+        app.post_to_main(settle)
 
     import threading
 
-    threading.Thread(target=worker, name="live-model-download", daemon=True).start()
+    try:
+        threading.Thread(target=worker, name="live-model-download", daemon=True).start()
+    except RuntimeError as error:
+        completion.append(str(error))
+        settle()
+        return
+    if hasattr(app, "after"):
+        app.after(_POLL_MS, settle)
 
 
 def _download_finished(app: Any, slug: str, error: str | None) -> None:
@@ -355,10 +388,10 @@ def _on_live_model_selected(app: Any) -> None:
 
 def _live_device(config: dict[str, Any]) -> str:
     try:
-        from core.hardware import detect_device_for
+        from core.hardware_probe import query
 
-        device, _ct = detect_device_for(config)
-        return str(device or "cpu")
+        request = {key: config.get(key) for key in ("device", "compute_type")}
+        return str(query("device", request=request).get("device") or "cpu")
     except Exception:  # noqa: BLE001
         return "cpu"
 
@@ -371,6 +404,9 @@ def _english_only_slug(app: Any, language: str | None, device: str) -> str | Non
     if (language or "").strip().lower() == "en":
         return None
     config = app.app_config
+    if (_lm.resolve_live_slug(config, language, device) is None
+            and config.get("transcribe_backend") in ("nvidia_asr", "whisper_cpp")):
+        return None
     slug = _lm.effective_live_slug(config, language, device)
     if not english_only_mismatch(config, slug, language):
         return None
@@ -424,7 +460,7 @@ def _english_only_prompt(
     return EnglishOnlyPrompt(
         model=slug, language=language, alternative=alt_slug, reason=reason,
         size_text=localize_size_text(approx_download_size_text(app.app_config, alt_slug)),
-        downloaded=_slug_downloaded(app, alt_slug),
+        downloaded=_slug_downloaded(app, alt_slug, main=alt_value == LIVE_MAIN),
     )
 
 
@@ -531,7 +567,7 @@ def _confirm_model_language(
             if not _switch_live_model(app, alt_value):
                 return False
             app.log(f"Live: switched from '{slug}' (English only) to '{alt_slug}'.")
-            if not on_start and not _slug_downloaded(app, alt_slug) and alt_value == alt_slug:
+            if not on_start and alt_value == alt_slug and not _slug_downloaded(app, alt_slug):
                 _download_live_model(app)
             return True
         if choice == dlg.CHOICE_KEEP:
@@ -542,6 +578,208 @@ def _confirm_model_language(
         return False
     finally:
         app._live_en_only_asking = False
+
+
+def _recovery_thread(work: Callable[[], None]) -> None:
+    threading.Thread(target=work, name="recording-recovery", daemon=True).start()
+
+
+def _recording_label(item: recording_recovery.Recording) -> str:
+    date = item.local_stamp("%Y-%m-%d %H:%M:%S") or "—"
+    length = "—"
+    if item.seconds is not None:
+        minutes, tenths = divmod(round(item.seconds * 10), 600)
+        hours, minutes = divmod(minutes, 60)
+        length = f"{hours}:{minutes:02}:{tenths // 10:02}.{tenths % 10}"
+    return f"{date}  ·  {length}" + ("  ·  " + _("Transcript") if item.has_text else "")
+
+
+class _InterruptedRecordings:
+    """Show available takes or a scan problem. Never start ASR on discovery."""
+
+    def __init__(self, app: Any, parent: Any):
+        self.app = app
+        self.items: list[recording_recovery.Recording] = []
+        self.busy = False
+        self.frame = ttk.LabelFrame(parent, text=_("Interrupted recordings"))
+        self.frame.columnconfigure(0, weight=1)
+        self.picker = ttk.Combobox(self.frame, state="readonly", width=32)
+        self.picker.bind("<<ComboboxSelected>>", lambda _event: self._buttons())
+        self.open_btn = ttk.Button(self.frame, text=_("Open folder"), command=self._open)
+        self.copy_btn = ttk.Button(self.frame, command=self._copy)
+        self.warning = ttk.Label(self.frame)
+        # The tab is built at app startup but may not be opened for hours.
+        parent.bind("<Map>", self._refresh, add="+")
+
+    def _background(self, work: Callable[[], Callable[[], None]], *, saving: bool = False) -> None:
+        # A full shared callback queue must never strand these controls.
+        # Poll only while work is pending. The worker never calls Tk.
+        done: queue.SimpleQueue[Callable[[], None]] = queue.SimpleQueue()
+        self.busy = True
+        self._buttons(saving=saving)
+
+        def poll() -> None:
+            if getattr(self.app, "_closing", False):
+                return
+            try:
+                complete = done.get_nowait()
+            except queue.Empty:
+                self.app.after(100, poll)
+                return
+            self.busy = False
+            self._buttons()
+            complete()
+
+        try:
+            _recovery_thread(lambda: done.put(work()))
+        except RuntimeError as error:
+            self.busy = False
+            self._buttons()
+            logger.exception("Could not start recording recovery")
+            self._show(self.items, str(error))
+            return
+        poll()
+
+    def _refresh(self, _event: Any) -> None:
+        if self.busy or _exit_in_progress(self.app):
+            return
+        from core import live
+
+        mine = tuple(str(session.work_dir) for session, _mark in getattr(self.app, "_live_held", []))
+
+        def scan() -> Callable[[], None]:
+            errors: list[OSError] = []
+            found: list[recording_recovery.Recording] = []
+            legacy: list[str] = []
+            try:
+                found = recording_recovery.find_recordings(on_error=errors.append)
+                legacy = live.find_leftover_sessions(exclude=mine)
+            except Exception as error:
+                logger.exception("Could not scan for interrupted recordings")
+                errors.append(OSError(str(error)))
+
+            def display() -> None:
+                self._show(found, str(errors[0]) if errors else "")
+                _report_leftover_sessions(self.app, legacy)
+
+            return display
+
+        self._background(scan)
+
+    def _show(self, items: list[recording_recovery.Recording], error: str = "") -> None:
+        previous = self._selected()
+        self.items = items
+        if not items and not error:
+            self.frame.grid_remove()
+            return
+        self.frame.configure(text=_("Interrupted recordings"))
+        if items:
+            labels = [f"{i}/{len(items)}   {_recording_label(item)}"
+                      for i, item in enumerate(items, 1)]
+            self.picker.configure(values=labels)
+            self.picker.current(items.index(previous) if previous is not None and previous in items else 0)
+            self.open_btn.configure(text=_("Open folder"))
+            self._buttons()
+            self.picker.grid(row=0, column=0, sticky="ew", padx=6, pady=5)
+            self.open_btn.grid(row=0, column=1, padx=4)
+            self.copy_btn.grid(row=0, column=2, padx=6)
+        else:
+            for control in (self.picker, self.open_btn, self.copy_btn):
+                control.grid_remove()
+        if error:
+            message = _("Could not check the files or folders.")
+            self.warning.configure(text=message)
+            self.warning.grid(row=1, column=0, columnspan=3, sticky="w", padx=6, pady=4)
+            self.app.log(f"{message} {error}")
+        else:
+            self.warning.grid_remove()
+        self.frame.grid(row=4, column=0, columnspan=3, sticky="ew", padx=8, pady=4)
+
+    def _selected(self) -> recording_recovery.Recording | None:
+        index = self.picker.current()
+        return self.items[index] if 0 <= index < len(self.items) else None
+
+    def _buttons(self, *, saving: bool = False) -> None:
+        if not self.items:
+            return
+        item = self._selected()
+        enabled = item is not None and not self.busy
+        self.picker.configure(state="disabled" if self.busy else "readonly")
+        self.open_btn.configure(state="normal" if enabled else "disabled")
+        self.copy_btn.configure(
+            text=_("Saving…") if saving else _("Save copy for transcription…"),
+            state="normal" if enabled and item is not None and item.seconds is not None else "disabled",
+        )
+
+    def _open(self) -> None:
+        item = self._selected()
+        if item is not None and not self.busy:
+            self._run(item, None)
+
+    def _copy(self) -> None:
+        item = self._selected()
+        if self.busy or item is None or item.seconds is None:
+            return
+        try:
+            destination = filedialog.askdirectory(
+                parent=self.app, title=_("Save copy for transcription…"), mustexist=True,
+            )
+        except (OSError, tk.TclError) as error:
+            show_error(self.app, _("Save copy for transcription…"),
+                       _("Could not open the folder picker: {error}", error=str(error)))
+            return
+        if destination and not self.busy and not _exit_in_progress(self.app):
+            self._run(item, Path(destination))
+
+    def _run(self, item: recording_recovery.Recording, destination: Path | None,
+             *, confirmed_watch: bool = False) -> None:
+        watcher = getattr(self.app, "_folder_watcher", None)
+        watched = watcher.folder if watcher is not None and watcher.is_running() else ""
+        previous = self.app.fv.get() if destination is not None else None
+
+        def confirm_watch() -> None:
+            from tkinter import messagebox
+
+            if _exit_in_progress(self.app):
+                return
+            if messagebox.askyesno(
+                _("Watched folder"),
+                _("Files saved here may be transcribed automatically. Save the copy?\n\n{folder}",
+                  folder=str(destination)),
+                default="no", parent=self.app,
+            ) and not _exit_in_progress(self.app):
+                self._run(item, destination, confirmed_watch=True)
+
+        def complete(path: Path | None, error: str) -> None:
+            if path is None:
+                if destination is None:
+                    show_error(self.app, _("Open folder failed"), _("Could not open that folder."), detail=error)
+                else:
+                    show_error(self.app, _("Could not save the file"),
+                               _("Writing {file} failed.", file=str(destination)), detail=error)
+            elif destination is None:
+                self.app._open_folder(str(path))
+            else:
+                self.app.log(_("Saved {name}", name=str(path)))
+                # A large copy may finish after the user picked other
+                # media. A watched folder already queues its own files.
+                if (not confirmed_watch and not _exit_in_progress(self.app)
+                        and self.app.fv.get() == previous):
+                    self.app._open_recent(str(path))
+
+        def work() -> Callable[[], None]:
+            try:
+                if destination is not None and watched and not confirmed_watch:
+                    from core.watcher import _is_inside
+
+                    if _is_inside(watched, str(destination / "recording.wav")):
+                        return confirm_watch
+                result = item.checked_folder() if destination is None else item.save_copy(destination)
+            except Exception as exc:
+                return lambda reason=str(exc): complete(None, reason)
+            return lambda: complete(result, "")
+
+        self._background(work, saving=destination is not None)
 
 
 def build_live_tab(app: Any, parent: Any) -> None:
@@ -574,11 +812,13 @@ def build_live_tab(app: Any, parent: Any) -> None:
     _choices = _live_model_choices(app)
     from core.live_model import LIVE_DEFAULT
 
-    _saved = str(app.app_config.get("live_model") or LIVE_DEFAULT)
-    app.live_model_var = tk.StringVar(value=next(
-        (label for label, value in _choices if value == _saved),
-        next((label for label, value in _choices if value == LIVE_DEFAULT), _choices[0][0]),
-    ))
+    _saved = str(app.app_config.get("live_model") or LIVE_DEFAULT).strip()
+    labels_by_value = {value: label for label, value in _choices}
+    if _saved not in labels_by_value:
+        # A retired catalog entry must not survive behind the default label.
+        _saved = LIVE_DEFAULT if LIVE_DEFAULT in labels_by_value else _choices[0][1]
+        app.app_config["live_model"] = _saved
+    app.live_model_var = tk.StringVar(value=labels_by_value[_saved])
     app.live_model_dl_var = tk.StringVar(value="")
     app._live_model_downloading = False
 
@@ -595,6 +835,7 @@ def build_live_tab(app: Any, parent: Any) -> None:
     )
     src.grid(row=0, column=0, sticky="ew", padx=15, pady=(15, 6))
     src.columnconfigure(1, weight=1)
+    app.live_recovery = _InterruptedRecordings(app, src)
 
     ttk.Label(src, text=_("Source:")).grid(row=0, column=0, sticky="e", padx=8, pady=6)
     sources = [_SOURCE_MIC]
@@ -625,12 +866,11 @@ def build_live_tab(app: Any, parent: Any) -> None:
     # Entries with an empty code (yt-dlp's "Automatic") are dropped: they
     # mean auto-detect, which "Auto" above already covers, and listing
     # both makes the dropdown look like it offers two different things.
-    from app.domain.languages import SUBTITLE_LANGUAGES as _LANGS
-    from app.domain.languages import subtitle_language_label
+    from app.domain.languages import WHISPER_LANGUAGES, subtitle_language_label
     # live_lang_var keeps the English "Auto" or language name (see _selected_language_code);
     # only the shown labels are translated.
     lang_labels = {"Auto": pgettext("language choice", "Auto")}
-    lang_labels.update((name, subtitle_language_label(name)) for name, code in _LANGS if code)
+    lang_labels.update((name, subtitle_language_label(name)) for name in WHISPER_LANGUAGES)
     app.live_lang_combo = ttk.Combobox(
         src, textvariable=translated_choice_var(src, app.live_lang_var, lang_labels),
         state="readonly", width=32,
@@ -697,9 +937,8 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_keep_check.pack(side="left", padx=(16, 0))
     help_icon(
         ctl,
-        _("Off: the session's audio recording is deleted when you stop "
-          "(it takes 100-350 MB per hour). On: it is kept, and the log says "
-          "where the file is."),
+        _("Off normally deletes the audio after you save or discard the text. "
+          "The app may keep it for recovery. Turn this on to keep the WAV."),
     ).pack(side="left", padx=(4, 0))
     ttk.Label(ctl, textvariable=app.live_status_var, foreground=tokens.themed(tokens.TEXT_MUTED)).pack(
         side="left", padx=(16, 0)
@@ -723,6 +962,10 @@ def build_live_tab(app: Any, parent: Any) -> None:
     lvl.columnconfigure(0, weight=1)
     app.live_visualizer = AudioVisualizer(lvl, height=scaled(lvl, 130))
     app.live_visualizer.frame.grid(row=0, column=0, sticky="ew", padx=8, pady=8)
+    app.live_gap_label = ttk.Label(
+        lvl, text=_("Some audio may be missing from this recording."),
+        foreground=tokens.themed(tokens.WARNING_TEXT), wraplength=scaled(lvl, 520),
+    )
 
     # ── Transcript ────────────────────────────────────────────────────
     out = section_labelframe(
@@ -812,9 +1055,8 @@ def _selected_language_code(app: Any) -> str | None:
     name = (app.live_lang_var.get() or "").strip()
     if not name or name.lower() == "auto":
         return None
-    from app.domain.languages import SUBTITLE_LANGUAGES as _LANGS
-    code = next((c for display, c in _LANGS if display == name), "")
-    return code or None
+    from app.domain.languages import WHISPER_LANGUAGES
+    return WHISPER_LANGUAGES.get(name)
 
 
 # ------------------------------------------------------------ start/stop
@@ -897,8 +1139,14 @@ def _start(app: Any) -> None:
 
 def _start_session(app: Any, mode: str) -> None:
     from core import live as _live
+    from core.live_model import main_model_identity
 
     app.live_status_var.set(_("Loading the speech model…"))
+    if getattr(app, "live_gap_label", None) is not None:
+        try:
+            app.live_gap_label.grid_remove()
+        except tk.TclError:
+            logger.debug("Could not hide the Live recording warning", exc_info=True)
     app._live_cancel_pending = False
     app._live_stop_reason = ""
     app._live_signal_hint = False
@@ -907,17 +1155,33 @@ def _start_session(app: Any, mode: str) -> None:
     worker_log = _live_log(app)
 
     language = _selected_language_code(app)
+    model_snapshot = dict(app.app_config)
     device_index = _selected_device_index(app) if mode == "mic" else None
     work_dir = _live.session_work_dir()
     keep = _keep_recording(app)
     viz = getattr(app, "live_visualizer", None)
-    _report_leftover_sessions(app)
     startup = app._live_startup = _LiveStartup()
+    startup.recording_path = os.path.join(work_dir, "live-session.wav")
+
+    def check_startup() -> None:
+        # A full main-thread queue can drop the notification. Keep the
+        # result on the startup and also check it from a Tk timer.
+        if app._live_startup is not startup:
+            return
+        callback = startup.completion
+        if callback is None:
+            app.after(_POLL_MS, check_startup)
+            return
+        app._live_startup = None
+        callback()
 
     def complete(callback: Callable[[], None]) -> None:
-        if app._live_startup is startup:
-            app._live_startup = None
-            callback()
+        startup.completion = callback
+        app.post_to_main(check_startup)
+
+    def cancelled() -> None:
+        app._live_cancel_pending = False
+        _stopped(app)
 
     def _meter(pcm: bytes, rate: int) -> None:
         # Runs on the recorder's capture thread: push_frames is
@@ -928,6 +1192,7 @@ def _start_session(app: Any, mode: str) -> None:
         except Exception:  # noqa: BLE001
             logger.debug("Live meter push failed", exc_info=True)
 
+    @keep_awake()
     def worker() -> None:
         # Spawning a worker and loading a ~3 GB model takes tens of
         # seconds; doing it on the Tk thread would freeze the window.
@@ -937,9 +1202,14 @@ def _start_session(app: Any, mode: str) -> None:
         session = None
         try:
             model_slug = _prepare_live_model(app, language)
+            from core.live_model import live_model_config
+            expected = live_model_config(model_snapshot, model_slug) if model_slug else model_snapshot
+            if expected is None:
+                raise RuntimeError("Live model unavailable. Check the download and press Start again.")
+            expected_main = main_model_identity(expected)
             transcriber = LiveTranscriber(
                 app.entry_file, language=language, log=worker_log,
-                model_slug=model_slug,
+                model_slug=model_slug, expected_main=expected_main,
             )
             # Serialize spawning with exit. Model loading stays outside the
             # lock so teardown can stop the worker even while it is loading.
@@ -949,20 +1219,33 @@ def _start_session(app: Any, mode: str) -> None:
                 startup.transcriber = transcriber
                 transcriber.start(wait_ready=False)
             transcriber.wait_ready()
+            decoder = transcriber
             session = _live.LiveSession(
-                transcribe_chunk=transcriber.transcribe_chunk,
+                transcribe_chunk=lambda path: decoder.transcribe_chunk(path, defer_language=True),
+                on_result=lambda result: decoder.accept_language(result),
                 work_dir=work_dir,
                 mode=mode,
                 device_index=device_index,
                 language=language,
                 keep_recording=keep,
                 on_meter=_meter,
+                startup_cancel=startup.cancel,
             )
             with startup.lock:
                 if app._live_startup is not startup:
                     return
+                if app._live_cancel_pending:
+                    # Stop was pressed during loading. No device has been
+                    # opened, so only the model worker needs teardown.
+                    transcriber.stop()
+                    startup.transcriber = None
+                    complete(cancelled)
+                    return
             # A native device probe can stall. Exit must still be able to
             # claim and stop the speech worker while capture is being set up.
+            running = getattr(transcriber, "is_running", None)
+            if callable(running) and not running():
+                raise RuntimeError("The live worker exited while loading the model.")
             session.start()
             with startup.lock:
                 claimed_by_exit = app._live_startup is not startup
@@ -991,6 +1274,10 @@ def _start_session(app: Any, mode: str) -> None:
             logger.exception("Live session failed to start: %s", e)
             if session is not None:
                 _finish_recording(session, False)  # the empty session folder
+            if startup.cancel.is_set():
+                if not closing:
+                    complete(cancelled)
+                return
             # Capture now, not `e` itself: Python deletes the `except ...
             # as e` name when this block exits (PEP 3110), which happens
             # before post_to_main's queued lambda ever runs on the Tk
@@ -1000,12 +1287,19 @@ def _start_session(app: Any, mode: str) -> None:
             # error and _set_running never reset to False (same bug class
             # fixed in app/widgets/voice_clone_tab.py, 2026-09-14).
             failure = e
-            app.post_to_main(lambda: complete(lambda: _start_failed(app, failure)))
+            complete(lambda: _start_failed(app, failure))
             return
-        app.post_to_main(lambda: complete(lambda: _started(app, transcriber, session)))
+        complete(lambda: _started(app, transcriber, session))
 
     app.post_to_main  # touch attr early so a missing bridge fails loudly
-    threading.Thread(target=worker, name="live-start", daemon=True).start()
+    try:
+        threading.Thread(target=worker, name="live-start", daemon=True).start()
+    except RuntimeError as error:
+        app._live_startup = None
+        _start_failed(app, error)
+        return
+    if hasattr(app, "after"):
+        app.after(_POLL_MS, check_startup)
 
 
 @dataclass
@@ -1013,8 +1307,30 @@ class _LiveStartup:
     """Own the live worker and capture until the window can take over."""
 
     lock: threading.Lock = field(default_factory=threading.Lock)
+    recording_path: str = ""
+    cancel: threading.Event = field(default_factory=threading.Event)
     transcriber: Any = None
     session: Any = None
+    completion: Callable[[], None] | None = None
+
+
+def _check_main_engine(app: Any, language: str | None) -> None:
+    from core.live_model import require_local_engine
+
+    cfg = app.app_config
+    engine = str(cfg.get("transcribe_backend") or "faster_whisper").strip().lower()
+    require_local_engine(engine)
+    if engine == "nvidia_asr":
+        from core.backends.nvidia_asr import recipe_for
+        model = str(cfg.get("nvidia_asr_model_id") or "").strip()
+        fixed = (recipe_for(model) or {}).get("writes")
+        if fixed:
+            notice = _("{name} writes {language} only, whatever language is picked.",
+                       name=model, language=fixed)
+            if language and language != fixed:
+                raise RuntimeError(notice)
+            if not language:
+                app.post_to_main(lambda: app.log(notice))
 
 
 def _check_main_fallback(
@@ -1029,6 +1345,9 @@ def _check_main_fallback(
     """
     from core.model_manager import DEFAULT_MODEL_SLUG, english_only_mismatch
 
+    _check_main_engine(app, language)
+    if app.app_config.get("transcribe_backend") in ("whisper_cpp", "nvidia_asr"):
+        return
     main = str(app.app_config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
     if not english_only_mismatch(app.app_config, main, language):
         return
@@ -1058,14 +1377,17 @@ def _prepare_live_model(app: Any, language: str | None) -> str | None:
     only and the language is not English (then this raises).
     """
     from core import live_model as _lm
-    from core.hardware import detect_device_for
 
-    try:
-        device, _ct = detect_device_for(app.app_config)
-    except Exception:  # noqa: BLE001
-        device = "cpu"
+    device = "cpu"
+    if app.app_config.get("live_model") == _lm.LIVE_AUTO:
+        device = _live_device(app.app_config)
     slug = _lm.resolve_live_slug(app.app_config, language, device)
+    # Automatic may have probed a different device during the dialog.
+    # Recheck the resolved choice and honor an explicit Keep for this pair.
+    if _english_only_slug(app, language, device) is not None:
+        raise RuntimeError("Live model settings changed. Check the model and press Start again.")
     if not slug:
+        _check_main_engine(app, language)
         return None
     model_cfg = _lm.live_model_config(app.app_config, slug)
     if model_cfg is None:
@@ -1075,7 +1397,14 @@ def _prepare_live_model(app: Any, language: str | None) -> str | None:
         ))
         return None
     if not _lm.is_downloaded(model_cfg):
-        app.post_to_main(lambda: app.live_status_var.set(
+        startup = getattr(app, "_live_startup", None)
+
+        def status(text: str) -> None:
+            if (getattr(app, "_live_startup", None) is startup
+                    and not getattr(app, "_live_cancel_pending", False)):
+                app.live_status_var.set(text)
+
+        app.post_to_main(lambda: status(
             _("Downloading the live model ({model}) — one time only…", model=slug)
         ))
         def progress(payload: dict[str, Any]) -> None:
@@ -1083,7 +1412,7 @@ def _prepare_live_model(app: Any, language: str | None) -> str | None:
             if isinstance(pct, int) and pct:
                 text = _("Downloading the live model ({model}) — {percent}%, one time only…",
                          model=slug, percent=pct)
-                app.post_to_main(lambda: app.live_status_var.set(text))
+                app.post_to_main(lambda: status(text))
 
         try:
             from core.model_manager import ensure_model
@@ -1097,7 +1426,7 @@ def _prepare_live_model(app: Any, language: str | None) -> str | None:
             return None
         def downloaded() -> None:
             if not getattr(app, "_closing", False):
-                app.live_status_var.set(_("Loading the speech model…"))
+                status(_("Loading the speech model…"))
                 _rebuild_model_menu(app)
                 _refresh_model_status(app)
 
@@ -1117,7 +1446,7 @@ def _started(app: Any, transcriber: Any, session: Any) -> None:
         app.live_transcriber = transcriber
         app.live_session = session
         app.log("Live transcription started then immediately stopped (cancelled during load).")
-        keep = _keep_recording(app)
+        complete_stop = _stop_completion(app, session)
 
         def worker() -> None:
             try:
@@ -1128,12 +1457,9 @@ def _started(app: Any, transcriber: Any, session: Any) -> None:
                 transcriber.stop()
             except Exception:  # noqa: BLE001
                 logger.exception("Stopping the live worker failed")
-            kept = _finish_recording(session, keep)
-            app.post_to_main(lambda: _stopped(app, kept))
+            complete_stop()
 
-        import threading
-
-        threading.Thread(target=worker, name="live-start-cancel", daemon=True).start()
+        _launch_stop(app, session, worker, "live-start-cancel")
         return
 
     app.live_transcriber = transcriber
@@ -1175,6 +1501,16 @@ def _stop(app: Any) -> None:
     app._live_language_check = None
     session = app.live_session
     transcriber = app.live_transcriber
+    startup = getattr(app, "_live_startup", None)
+    if startup is not None:
+        startup.cancel.set()
+    if session is None and startup is not None and startup.session is not None:
+        # Capture is already running. Claim it now, even if the queued
+        # notification is delayed or lost. Both later callbacks become stale.
+        app._live_startup = None
+        app._live_session_start_line = len(app.live_lines)
+        session = app.live_session = startup.session
+        transcriber = app.live_transcriber = startup.transcriber
     if session is None:
         # The worker is still loading the model and hasn't reached
         # _started yet. Recording the cancellation (instead of just
@@ -1216,7 +1552,7 @@ def _stop(app: Any) -> None:
     except Exception:  # noqa: BLE001
         logger.debug("Could not update live controls", exc_info=True)
     app.live_status_var.set(_("Microphone off — transcribing what was already said…"))
-    keep = _keep_recording(app)
+    complete_stop = _stop_completion(app, session)
 
     def worker() -> None:
         try:
@@ -1229,12 +1565,50 @@ def _stop(app: Any) -> None:
                 transcriber.stop()
         except Exception as e:  # noqa: BLE001
             logger.exception("Stopping the live worker failed: %s", e)
-        kept = _finish_recording(session, keep)
-        app.post_to_main(lambda: _stopped(app, kept))
+        complete_stop()
 
-    import threading
+    _launch_stop(app, session, worker, "live-stop")
 
-    threading.Thread(target=worker, name="live-stop", daemon=True).start()
+
+def _stop_completion(app: Any, session: Any) -> Callable[[], None]:
+    """Apply the still-enabled Keep choice on Tk once the backlog is done."""
+    done = threading.Event()
+
+    def finish() -> None:
+        if app.live_session is not session:
+            return  # already completed, or exit claimed this session
+        if not done.is_set():
+            app.after(_POLL_MS, finish)
+            return
+        _stopped(app, _finish_recording(session, _keep_recording(app)))
+
+    def complete() -> None:
+        done.set()
+        app.post_to_main(finish)
+
+    if hasattr(app, "after"):
+        app.after(_POLL_MS, finish)  # also finish if the callback queue fills
+    return complete
+
+
+def _launch_stop(app: Any, session: Any, worker: Callable[[], None], name: str) -> None:
+    try:
+        threading.Thread(target=worker, name=name, daemon=True).start()
+    except RuntimeError:
+        # Even without another thread the recorder must receive Stop now.
+        # Wait for the decoder by polling so a long backlog cannot freeze Tk.
+        logger.exception("Could not start the live stop thread")
+        session.stop_capture()
+
+        def finish_when_drained() -> None:
+            if app.live_session is not session:
+                return
+            if session.wait_drained(timeout=0):
+                worker()  # stop_capture and wait_drained are idempotent
+            else:
+                app.after(_POLL_MS, finish_when_drained)
+
+        finish_when_drained()
 
 
 def _discard_rest(app: Any, session: Any, transcriber: Any) -> None:
@@ -1277,28 +1651,18 @@ def _finish_recording(session: Any, keep: bool) -> str:
         return ""
 
 
-def _report_leftover_sessions(app: Any) -> None:
-    """Log earlier session folders that hold text which was never saved.
+def _report_leftover_sessions(app: Any, found: list[str] | None = None) -> None:
+    """Older versions have no locks. Report locations without guessing ownership."""
+    if found is None:
+        from core import live
 
-    A crash or power cut after Stop leaves the folder (text journal + audio)
-    behind. They are only listed in the log, never deleted or opened.
-    """
-    from core import live as _live
-
-    try:
-        mine = tuple(
-            str(getattr(sess, "work_dir", "")) for sess, _n in getattr(app, "_live_held", [])
-        )
-        found = _live.find_leftover_sessions(exclude=mine)
-    except Exception:  # noqa: BLE001 - a log hint must never block Start
-        logger.debug("Could not look for leftover live sessions", exc_info=True)
-        return
-    for folder in found[:20]:
-        logger.warning("Unsaved live text from an earlier run: %s", folder)
-        app.log(f"Live: unsaved text of an earlier run is in {folder} "
-                f"(live-journal.txt; the session audio is next to it)")
+        mine = tuple(str(session.work_dir) for session, _mark in getattr(app, "_live_held", []))
+        found = live.find_leftover_sessions(exclude=mine)
+    label = _("Live transcript")
+    for index, folder in enumerate(found[:20], 1):
+        app.log(f"{label} · {index}/{len(found)} · {folder} (live-journal*.txt)")
     if len(found) > 20:
-        app.log(f"Live: {len(found) - 20} more earlier runs hold unsaved text in the same parent folder")
+        app.log(f"{label} · +{len(found) - 20} · {Path(found[0]).parent}")
 
 
 def _hold_session(app: Any, session: Any) -> None:
@@ -1338,7 +1702,7 @@ def _release_one(app: Any, session: Any, *, discard: bool = False) -> bool:
     if getattr(session, "cleared_unsaved_text", False):
         return False
     if not discard and getattr(session, "unreported_text_events", 0):
-        app.log(f"Live: text that could not reach the window remains in {session.work_dir} (live-journal.txt; the session audio is next to it)")
+        app.log(f"Live: text that could not reach the window remains in {session.work_dir} (live-journal*.txt and session audio)")
         return False
     _protect_saved(app, session)
     session.transcript_saved = True
@@ -1372,6 +1736,7 @@ def _release_all(app: Any, *, discard: bool = True) -> None:
 
 def _stopped(app: Any, kept: str = "") -> None:
     session = app.live_session
+    _show_capture_gap(app, session)
     # Drain whatever the tail produced before dropping the session.
     while _poll_once(app):
         pass
@@ -1399,9 +1764,12 @@ def _stopped(app: Any, kept: str = "") -> None:
 
 
 def _incomplete_note(session: Any) -> str:
-    """" (reason)" when the transcript lacks words the audio still has."""
+    """Explain why the recording or transcript might be incomplete.
+
+    A device or disk error may have interrupted both audio and text.
+    """
     reason = getattr(session, "incomplete_reason", "")
-    return f" ({reason}: the audio holds the missing words)" if reason and isinstance(reason, str) else ""
+    return f" ({reason})" if reason and isinstance(reason, str) else ""
 
 
 def stop_live_session(app: Any) -> None:
@@ -1411,6 +1779,7 @@ def stop_live_session(app: Any) -> None:
     transcriber = getattr(app, "live_transcriber", None)
     startup = getattr(app, "_live_startup", None)
     if startup is not None:
+        startup.cancel.set()
         with startup.lock:
             app._live_startup = None
             transcriber = startup.transcriber
@@ -1463,7 +1832,7 @@ def stop_live_session(app: Any) -> None:
             settled or discard) and (
                 discard or not getattr(session, "unreported_text_events", 0))
         if not discard and getattr(session, "unreported_text_events", 0):
-            app.log(f"Live: text that could not reach the window remains in {session.work_dir} (live-journal.txt; the session audio is next to it)")
+            app.log(f"Live: text that could not reach the window remains in {session.work_dir} (live-journal*.txt and session audio)")
         if not settled:
             try:
                 app.log(f"Live: the session was still transcribing at exit; its text and audio stay in {session.work_dir}")
@@ -1518,9 +1887,21 @@ _SILENT_HINT = N_("Listening… the device sends only silence. Check that it is 
                   "not muted and that this app may use the microphone.")
 
 
+def _show_capture_gap(app: Any, session: Any) -> None:
+    # Status messages change on every chunk. Keep this visible through
+    # Stop, outside the transcript and independent of the event queue.
+    label = getattr(app, "live_gap_label", None)
+    try:
+        if label is not None and getattr(session, "gap_detected", False) and not label.winfo_manager():
+            label.grid(row=1, column=0, sticky="w", padx=8, pady=(0, 6))
+    except tk.TclError:
+        logger.debug("Could not display the Live recording warning", exc_info=True)
+
+
 def _check_health(app: Any) -> None:
     """Notice a dead microphone or worker while the tab says Listening."""
     session = app.live_session
+    _show_capture_gap(app, session)
     if session is None or getattr(app, "_live_draining", False):
         return
     reason = ""
@@ -1566,6 +1947,9 @@ def _fail_live(app: Any, reason: str) -> None:
             or getattr(app, "_closing", False)):
         return  # already handled, or the app is exiting (teardown stops it)
     app._live_stop_reason = reason
+    interrupted = getattr(app.live_session, "mark_interrupted", None)
+    if callable(interrupted):
+        interrupted()
     app.log(f"Live error: {reason}")
     if getattr(app, "_live_draining", False):
         return  # already stopping; _stopped shows the reason
@@ -1663,8 +2047,23 @@ def has_unsaved_transcript(app: Any) -> bool:
     )
 
 
-def _save_text_atomically(path: str, text: str) -> None:
-    """Publish the complete text without truncating an earlier saved file."""
+def _save_revision(path: str) -> tuple[int, int, viewer_exports.FileStamp] | None:
+    """Identify the selected destination, including edits that preserve timestamps."""
+    try:
+        before = os.lstat(path)
+    except FileNotFoundError:
+        return None
+    stamp = viewer_exports.file_stamp(path) if stat.S_ISREG(before.st_mode) else None
+    if stamp is None or not os.path.samestat(before, os.lstat(path)):
+        raise OSError(_("The selected file changed. Choose it again."))
+    return before.st_dev, before.st_ino, stamp
+
+
+def _save_text_atomically(
+    path: str, text: str, *, autosave: bool = False,
+    previous: tuple[int, int, viewer_exports.FileStamp] | None = None,
+) -> str:
+    """Publish synced text. Only a manual Save may replace the chosen name."""
     staged = os.path.join(
         os.path.dirname(os.path.abspath(path)), f".live-{uuid.uuid4().hex}.part",
     )
@@ -1672,12 +2071,40 @@ def _save_text_atomically(path: str, text: str) -> None:
     try:
         from core._checkpoint import _strict_sync
 
-        with open(staged, "x", encoding="utf-8") as fp:
+        with open(staged, "x", encoding="utf-8", errors="replace") as fp:
             created = True
             fp.write(text)
             _strict_sync(fp)
-        os.replace(staged, path)
-        created = False
+        if autosave or previous is None:
+            from core.paths import publish_new_file
+
+            # Keep incomplete writes private. A competing window can win
+            # any public name, even after we have finished writing.
+            stem, extension = os.path.splitext(path)
+            for number in range(1, 100):
+                suffix = f"-{number}" if number > 1 else ""
+                path = stem + suffix + extension
+                try:
+                    publish_new_file(Path(staged), Path(path))
+                    created = False
+                except FileExistsError:
+                    if not autosave:
+                        raise
+                    continue
+                break
+            else:
+                raise FileExistsError("No free Live transcript file name")
+        else:
+            # Only the file selected in the dialog may be overwritten.
+            with viewer_exports.transcript_locks(path):
+                if _save_revision(path) != previous:
+                    raise FileExistsError(_("The selected file changed. Choose it again."))
+                os.replace(staged, path)
+                created = False
+        # Releasing the held sessions removes the journal and often the
+        # WAV. Persist the final name as well as the staged bytes first.
+        recording_recovery.sync_directory(Path(path).parent)
+        return path
     finally:
         if created:
             try:
@@ -1741,6 +2168,7 @@ def _save(app: Any) -> bool:
     # lines while it is open, and those must stay "unsaved".
     lines = getattr(app, "live_lines", None)
     count = len(lines or [])
+    active = getattr(app, "live_session", None)
     if not body:
         show_error(app, _("Nothing to save"),
                    _("The live transcript is empty."))
@@ -1753,10 +2181,60 @@ def _save(app: Any) -> bool:
     )
     if not path:
         return False
-    reservations = _reserve_save_target(app, path)
-    aliases = _session_aliases(app, path)
+    reservations: list[tuple[Any, str]] = []
     try:
-        _save_text_atomically(path, body + "\n")
+        # A chunk still being initialized has no stable revision yet. Bind
+        # only that name to its writer before reservation waits for it.
+        from core.live import LiveSession
+
+        owners = [getattr(app, "live_session", None)]
+        owners.extend(s for s, _ in getattr(app, "_live_held", []) or [])
+        writers = [chunk for owner in owners if isinstance(owner, LiveSession)
+                   and (chunk := owner.pending_chunk) is not None]
+        unstable_chunk = False
+        try:
+            previous = _save_revision(path)
+        except OSError:
+            if not any(chunk.targets(path) for chunk in writers):
+                raise
+            unstable_chunk = True
+            previous = None
+        reservations = _reserve_save_target(app, path)
+        pending = next((chunk for chunk in writers if chunk.targets(path)), None)
+        if pending and (previous is not None or unstable_chunk):
+            completed = _save_revision(path)
+            # Cleanup may already have retired it. In that case publish
+            # exclusively, just as for any new name.
+            if completed is not None and (
+                (previous is not None and previous[:2] != completed[:2])
+                or not pending.matches(*completed)
+            ):
+                raise FileExistsError(_("The selected file changed. Choose it again."))
+            previous = completed
+        aliases = _session_aliases(app, path)
+        target = Path(path)
+        if recording_recovery.has_marker(target.parent):
+            if (target.name.casefold() == recording_recovery.MARKER
+                    or target.suffix.casefold() == ".wav"
+                    or not any(s is not None and s.owns_recording_folder(target.parent) for s in owners)):
+                raise OSError("Choose a transcript file outside the recording session")
+        # The dialog can run a nested event loop. A session may have
+        # finished, started or produced another sentence while it was open.
+        sessions = [active, getattr(app, "live_session", None), getattr(app, "_live_startup", None)]
+        for session in sessions:
+            recording = getattr(session, "recording_path", "")
+            if isinstance(recording, str) and recording and (
+                os.path.normcase(os.path.realpath(path)) == os.path.normcase(os.path.realpath(recording))
+            ):
+                raise OSError("Choose a different filename. This file contains the live recording.")
+        sessions.extend(s for s, _ in getattr(app, "_live_held", []) or []
+                        if getattr(s, "unreported_text_events", 0)
+                        or getattr(s, "cleared_unsaved_text", False))
+        for session in sessions:
+            separate = getattr(session, "separate_journal", None)
+            if callable(separate):
+                separate(path)
+        _save_text_atomically(path, body + "\n", previous=previous)
     except OSError as e:
         for session, reserved_path in reservations:
             session.unprotect_path(reserved_path)
@@ -1815,35 +2293,17 @@ def autosave_unsaved_transcript(app: Any) -> str:
 
         folder = str(user_data_dir() / "live-transcripts")
     stem = f"live-transcript-{time.strftime('%Y%m%d-%H%M%S')}"
-    path = ""
     try:
+        directory = Path(folder)
+        if recording_recovery.has_marker(directory):
+            raise OSError("Cannot autosave inside a recording session")
+        new_directory = not directory.is_dir()
         os.makedirs(folder, exist_ok=True)
-        for n in range(1, 100):
-            candidate = os.path.join(folder, stem + (f"-{n}" if n > 1 else "") + ".txt")
-            try:
-                # "x": never overwrite a file that already has this name.
-                # errors="replace": the exit autosave is the last copy of the
-                # text, so an unencodable character becomes "?" and never
-                # costs the whole transcript.
-                with open(candidate, "x", encoding="utf-8", errors="replace") as fp:
-                    fp.write(body + "\n")
-            except FileExistsError:
-                continue
-            except Exception:
-                # The file was created but the text did not go in (a lone surrogate
-                # cannot be encoded): do not leave an empty "saved" file behind.
-                try:
-                    os.unlink(candidate)
-                except OSError:
-                    pass
-                raise
-            path = candidate
-            break
+        path = _save_text_atomically(str(directory / f"{stem}.txt"), body + "\n", autosave=True)
+        if new_directory:
+            recording_recovery.sync_directory(directory.parent)
     except Exception:  # noqa: BLE001 - OSError, or an encoding error in the text
         logger.exception("Autosaving the live transcript failed")
-        return ""
-    if not path:
-        logger.error("Autosaving the live transcript failed: no free file name")
         return ""
     app._live_saved_count = len(getattr(app, "live_lines", []) or [])
     _note_saved_path(app, path)
@@ -1871,6 +2331,14 @@ def _clear(app: Any) -> None:
     # Clearing only changes the visible transcript. Keep the journal for
     # unsaved lines removed here, even if a later save covers newer lines.
     session = getattr(app, "live_session", None)
+    sessions = [session, *(s for s, _mark in getattr(app, "_live_held", []) or [])]
+    for candidate in sessions:
+        retry = getattr(candidate, "retry_journal", None)
+        if callable(retry) and not retry():
+            # The displayed sentences may still be the only complete copy.
+            app.log("Live: could not write the recovery journal. Save the transcript before clearing.")
+            app.live_status_var.set(_("Could not save the transcript"))
+            return
     if session is not None:
         visible_start = getattr(app, "_live_session_start_line", 0)
         saved_count = getattr(app, "_live_saved_count", 0)
@@ -1878,6 +2346,11 @@ def _clear(app: Any) -> None:
             session.cleared_unsaved_text = True
         app._live_session_start_line = 0
     for session, _mark in getattr(app, "_live_held", None) or []:
+        # The recorder holds bound callbacks to the session. Dropping the
+        # list alone leaves a cycle and keeps the marker locked until GC.
+        leave = getattr(session, "leave_for_recovery", None)
+        if callable(leave):
+            leave()
         try:
             app.log(f"Live: cleared; the unsaved text of an earlier session stays in {session.work_dir}")
         except Exception:  # noqa: BLE001

@@ -83,6 +83,10 @@ def test_ignores_another_chains_burn_temp_and_placeholder(tmp_path):
     got = _svc()._recover_saved_path(
         _task(str(tmp_path), started - 1), str(tmp_path / "B video MISMATCH.mp4")
     )
+    assert got is None  # A shorter title is a different recording.
+    got = _svc()._recover_saved_path(
+        _task(str(tmp_path), started - 1), str(tmp_path / "B video.webm")
+    )
     assert got == str(real)
 
 

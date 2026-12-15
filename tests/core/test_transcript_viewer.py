@@ -11,10 +11,12 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 
 import pytest
 
 tk = pytest.importorskip("tkinter")
+from tests.app.tk_pump import pump as _update
 
 
 SAMPLE_SEGMENTS = [
@@ -47,6 +49,29 @@ def test_viewer_loads_segments_into_tree(sample_json):
             # Speaker column carries the diarisation label when present
             assert viewer.tree.item(children[0], "values")[1] == "Speaker 00"
             assert viewer.tree.item(children[2], "values")[1] == ""
+        finally:
+            viewer._on_close()
+    finally:
+        root.destroy()
+
+
+@pytest.mark.parametrize("query", ["hello", "second"])
+def test_open_at_result_reveals_the_cue_in_reading_view(sample_json, query):
+    from app.dialogs.transcript_viewer import TranscriptViewer
+
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        viewer = TranscriptViewer(root, sample_json)
+        viewer.withdraw()
+        try:
+            viewer.search_var.set(query)
+            viewer._reading_enabled.set(True)
+            viewer._toggle_reading()
+            viewer._select_segment_near(1.5, 1)
+            assert not viewer._reading_enabled.get()
+            assert viewer.tree.selection() == ("1",)
+            assert viewer.search_var.get() == ("" if query == "hello" else query)
         finally:
             viewer._on_close()
     finally:
@@ -1297,13 +1322,15 @@ def _pump(root, rounds=30):
     import time
 
     for _ in range(rounds):
-        root.update()
+        _update(root)
         time.sleep(0.01)
 
 
 def test_vlc_bind_waits_for_unmapped_window_then_attaches(tmp_path, monkeypatch):
     """The bind runs before the window is mapped. It must not call set_hwnd on the
     unmapped canvas, must not drop the player, and must attach once the window appears."""
+    import time
+
     root = tk.Tk()
     root.withdraw()
     try:
@@ -1323,9 +1350,11 @@ def test_vlc_bind_waits_for_unmapped_window_then_attaches(tmp_path, monkeypatch)
             root.deiconify()
             viewer.deiconify()
             for _ in range(100):
-                root.update()
+                _update(root)
                 if fake.player.hwnd_calls:
                     break
+                if sys.platform == "darwin":
+                    time.sleep(0.01)
             assert fake.player.hwnd_calls == [viewer.video_canvas.winfo_id()]
             assert fake.player.hwnd_calls[0] != 0
             assert "disabled" not in viewer.play_btn.state()
@@ -1516,7 +1545,7 @@ def test_quality_preview_undo_and_save_regenerates_multiline_exports(tmp_path, m
 
         viewer._qc_apply_break_btn.invoke()
         assert viewer.segments[0]["text"] == expected
-        assert viewer.tree.item("0", "values")[2] == expected.replace("\n", " ")
+        assert viewer.tree.item("0", "values")[2] == expected.replace("\n", "")
         assert viewer._qc_apply_break_btn.instate(["disabled"])
         assert json.loads(path.read_text(encoding="utf-8")) == segments
         viewer._undo_edit()
@@ -1525,7 +1554,11 @@ def test_quality_preview_undo_and_save_regenerates_multiline_exports(tmp_path, m
         viewer._save_changes()
         assert viewer._export_idle.wait(10)
         saved = viewer_exports.segments_from_json(path.read_text(encoding="utf-8"))
-        assert saved == [{**segments[0], "text": expected}]
+        assert saved == [{
+            **segments[0],
+            "text": expected,
+            "unspaced_break": {"offset": len(parts[0]), "edge": parts[0][-1] + parts[1][0]},
+        }]
         assert path.with_suffix(".srt").read_text(encoding="utf-8") == (
             f"1\n00:00:01,000 --> 00:00:06,000\n{expected}\n"
         )

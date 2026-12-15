@@ -4,7 +4,9 @@ from app.widgets import smtv_tab
 from core.integrations import smtv_browse as sb
 
 tk = pytest.importorskip("tkinter")
+from tests.app.tk_pump import pump as _update
 from tkinter import ttk
+
 
 @pytest.fixture(scope="module")
 def root():
@@ -46,7 +48,7 @@ def app_mock(root):
         while time.time() < deadline:
             while posted:
                 posted.pop(0)()
-            root.update()
+            _update(root)
             if not getattr(app, "smtv_state", types.SimpleNamespace(loading=False)).loading:
                 return
             time.sleep(0.01)

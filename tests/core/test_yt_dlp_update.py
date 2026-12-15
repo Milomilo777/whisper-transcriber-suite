@@ -113,6 +113,21 @@ def _sha(path: Path) -> str:
 
 # ------------------------------------------------------------- newer one wins
 
+def test_work_offline_during_version_check_prevents_updater_start(env, monkeypatch):
+    monkeypatch.setattr(ytu.offline, "_override", False)
+    updater = _FakeUpdater()
+
+    def version_then_offline(path):
+        version = _version_of(path)
+        ytu.offline.set_offline(True)
+        return version
+
+    result = _update(run=updater, version_of=version_then_offline)
+    assert ytu.offline.is_offline()
+    assert not updater.calls
+    assert result.status == "offline"
+
+
 def test_the_copy_lives_in_the_user_cache_tools_folder(env):
     assert ytu.cached_path().parent == env.cache / "tools" / "yt-dlp"
     assert ytu.cached_path().name in ("yt-dlp.exe", "yt-dlp")
@@ -730,3 +745,15 @@ def test_an_online_old_switch_does_not_turn_on_automatic_updates(config_dir, mon
         lambda _url: {"auto_update_yt_dlp": True, "yt_dlp_update_mode": "auto"},
     )
     assert cfg.load_config()["yt_dlp_update_mode"] == "ask"
+
+
+def test_startup_retries_a_timed_out_cached_version(env):
+    _update()
+    cached = ytu.cached_path()
+    _write_binary(env.bundled, "2026.09.01")
+    _bump_mtime(env.bundled)
+    assert ytu.refresh_state_if_stale(version_of=lambda p: () if p == str(cached) else _version_of(p))
+    assert ytu.resolve_yt_dlp_path() == str(env.bundled)
+    assert ytu.refresh_state_if_stale(version_of=_version_of)
+    assert ytu.resolve_yt_dlp_path() == str(cached)
+    assert not ytu.refresh_state_if_stale(version_of=_version_of)

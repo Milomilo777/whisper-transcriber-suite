@@ -48,6 +48,16 @@ def isolated_dirs(tmp_path, monkeypatch):
     return tmp_path
 
 
+@pytest.mark.parametrize("url", ["", "https://example.invalid/slow-startup"])
+def test_startup_reads_only_the_permitted_cache(isolated_dirs, monkeypatch, url):
+    path = isolated_dirs / "config" / "config.json"
+    path.write_text(json.dumps({"config_url": url}), encoding="utf-8")
+    calls = []
+    monkeypatch.setattr(cfg, "fetch_online_config", lambda address: calls.append(address) or {})
+    cfg.load_cached_config()
+    assert calls == ([""] if url else [])
+
+
 def test_load_returns_defaults_when_missing(isolated_dirs, monkeypatch):
     monkeypatch.setattr(cfg, "_legacy_config_path", lambda: str(isolated_dirs / "no_legacy.json"))
     config = cfg.load_config()
@@ -179,6 +189,46 @@ def test_save_preserves_custom_model_path(isolated_dirs, monkeypatch):
 
     on_disk = json.loads(Path(cfg.config_path()).read_text(encoding="utf-8"))
     assert on_disk["model_path"] == custom
+
+
+def test_legacy_auto_update_does_not_restore_auto_over_a_newer_never(isolated_dirs):
+    path = Path(cfg.config_path())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('{"auto_update_yt_dlp": true}', encoding="utf-8")
+    newer = cfg.load_config(fetch_online=False)
+    stale = cfg.load_config(fetch_online=False)
+    assert stale["yt_dlp_update_mode"] == "auto"
+    newer["yt_dlp_update_mode"] = "never"
+    cfg.save_config(newer)
+    stale["hotwords"] = "meeting"
+    cfg.save_config(stale)
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["yt_dlp_update_mode"] == "never"
+    assert "auto_update_yt_dlp" not in saved
+
+
+def test_explicit_model_on_zero_id_volume_survives_save(isolated_dirs, monkeypatch):
+    from core import hub
+
+    folder = isolated_dirs / "hub"
+    derived = hub.model_folder_for(str(folder), cfg.DEFAULT_CONFIG["model"]["name"])
+    custom = folder / "custom"
+    derived.mkdir(parents=True)
+    custom.mkdir()
+    original = os.stat
+
+    def zero_id(path, *args, **kwargs):
+        result = original(path, *args, **kwargs)
+        if str(path) in {str(custom), str(derived)}:
+            fields = list(result)
+            fields[1] = 0
+            return os.stat_result(fields)
+        return result
+
+    monkeypatch.setattr(os, "stat", zero_id)
+    payload = dict(cfg.DEFAULT_CONFIG, hub_folder=str(folder), model_path=str(custom))
+    cfg.save_config(payload)
+    assert cfg.load_config()["model_path"] == str(custom)
 
 
 def test_persistable_model_path_strips_trailing_and_redundant_separators(isolated_dirs):

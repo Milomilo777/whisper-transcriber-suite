@@ -7,10 +7,12 @@ prompt, language pinned, the right slice) and what ends up in the output.
 """
 from __future__ import annotations
 
+import json
 import sys
 import time
 import types
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -116,6 +118,36 @@ def _longest_run(segs: list[dict[str, Any]]) -> int:
         prev = s["text"]
         best = max(best, run)
     return best
+
+
+@pytest.mark.parametrize("during_slice", [False, True])
+def test_restart_never_splices_a_replacement_file(t, monkeypatch, tmp_path, during_slice):
+    from core.task import TranscriptionTask
+
+    audio = tmp_path / "lecture.wav"
+    audio.write_bytes(b"original")
+    engine = Engine([Seg(0, 1, "first"), *run_of("echo", 1, 8), Seg(9, 10, "original")],
+                    [Seg(0, 2, "replacement")])
+    slices, written = _wire(t, monkeypatch, tmp_path, engine)
+    target, name = (t, "_slice_audio_from") if during_slice else (engine, "transcribe")
+    original = getattr(target, name)
+
+    def replace(*args, **kwargs):
+        result = original(*args, **kwargs)
+        audio.write_bytes(b"replacement")
+        return result
+
+    monkeypatch.setattr(target, name, replace)
+    task = TranscriptionTask(str(audio))
+    task.language = "en"
+    with pytest.raises(t._OutputRecoveryError) as error:
+        t.transcribe(task)
+    recovered = json.loads(Path(error.value.recovery_path).read_text(encoding="utf-8"))["segments"]
+    assert len(engine.calls) == 1 and len(slices) == int(during_slice)
+    assert not written
+    assert recovered[-1]["text"] == "original"
+    assert not any(seg["text"] == "replacement" for seg in recovered)
+    assert not (tmp_path / "slice0.wav").exists()
 
 
 def test_loop_restarts_without_conditioning_and_pinned_language(t, monkeypatch, tmp_path):
@@ -410,6 +442,29 @@ def test_resume_cancel_on_the_last_segment_skips_the_post_pipeline(t, monkeypatc
     assert data["last_end_time"] == 109.0
 
 
+@pytest.mark.parametrize("error", [RuntimeError("stopped"), SystemExit(1)])
+def test_decoding_failure_saves_unconfirmed_repeats(t, monkeypatch, tmp_path, error):
+    from core import _checkpoint
+    from core.task import TranscriptionTask
+
+    audio = tmp_path / "lecture.wav"
+    audio.write_bytes(b"original")
+
+    def broken():
+        yield from run_of("Wait", 0, 3)
+        raise error
+
+    _wire(t, monkeypatch, tmp_path, Engine(broken()))
+    task = TranscriptionTask(str(audio))
+    task.language = "en"
+    with pytest.raises(type(error)):
+        t.transcribe(task)
+    data = _checkpoint.load_checkpoint(str(audio))
+    assert [s["text"] for s in data["segments"]] == ["Wait"] * 3
+    assert data["last_end_time"] == 3
+    assert not data["transcription_completed"]
+
+
 def test_decoder_error_mid_file_keeps_the_decoded_segments(t, monkeypatch, tmp_path):
     from core import _checkpoint
     from core.task import TranscriptionTask
@@ -456,7 +511,7 @@ def test_no_speech_is_said_and_outputs_are_written(t, monkeypatch, tmp_path, scr
     assert "segs" in written
     assert task.output_paths == []
     assert task.no_speech is True
-    assert any("No speech recognised" in m and "saving outputs" in m for m in logs)
+    assert any("No speech recognised" in m and "saved outputs" in m for m in logs)
 
 
 def test_a_server_job_without_speech_still_gets_its_empty_outputs(t, monkeypatch, tmp_path):

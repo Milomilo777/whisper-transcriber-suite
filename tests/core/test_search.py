@@ -536,7 +536,7 @@ def test_reindex_all_history_isolates_one_bad_file(tmp_path, monkeypatch):
         def __exit__(self, *_exc):
             return False
 
-        def list_transcriptions(self, limit: int = 200):
+        def iter_transcription_outputs(self):
             return [
                 {"output_paths": [str(good1)]},
                 {"output_paths": [str(bad)]},
@@ -574,7 +574,7 @@ def test_reindex_all_history_reports_total_indexed_on_unchanged_rerun(tmp_path, 
         def __exit__(self, *_exc):
             return False
 
-        def list_transcriptions(self, limit: int = 200):
+        def iter_transcription_outputs(self):
             return [{"output_paths": [str(first)]},
                     {"output_paths": [str(second)]}]
 

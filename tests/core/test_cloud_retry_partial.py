@@ -137,7 +137,7 @@ def _gemini(monkeypatch, tmp_path, fail_from_chunk):
     monkeypatch.setattr(cs, "_encode_chunk_flac", fake_encode)
     sent = {"n": 0}
 
-    def fake_one(self, flac_path, prompt, log_cb=None):
+    def fake_one(self, flac_path, prompt, log_cb=None, cancelled=None):
         sent["n"] += 1
         chunk = int(flac_path.replace("\\", "/").rsplit("/", 1)[1][1:].split(".")[0]) // 10
         if chunk >= fail_from_chunk:
@@ -155,6 +155,7 @@ def test_gemini_keeps_finished_chunks_when_a_later_one_fails(monkeypatch, tmp_pa
     assert len(info.value.segments) == 2
     assert [round(s["start"]) for s in info.value.segments] == [0, 10]
     assert "Google is busy" in str(info.value)
+    assert "kept as" not in str(info.value)
     assert sent["n"] == 3
 
 
@@ -179,7 +180,7 @@ def test_gemini_retries_a_rate_limited_chunk(monkeypatch, tmp_path):
     monkeypatch.setattr(cs, "_encode_chunk_flac", fake_encode)
     attempts = {"n": 0}
 
-    def fake_one(self, flac_path, prompt, log_cb=None):
+    def fake_one(self, flac_path, prompt, log_cb=None, cancelled=None):
         attempts["n"] += 1
         if attempts["n"] < 3:
             try:
@@ -232,6 +233,7 @@ def test_google_keeps_finished_chunks_when_a_later_one_fails(
                               None, None, None, None)
     assert len(info.value.segments) == 1
     assert info.value.language.split("-")[0] == expected_language
+    assert "kept as" not in str(info.value)
     assert calls["n"] == 2
 
 
@@ -339,7 +341,7 @@ def test_gemini_sends_hotwords_to_the_model(monkeypatch, tmp_path):
     monkeypatch.setattr(cs, "_encode_chunk_flac", fake_encode)
     seen = {}
 
-    def fake_one(self, flac_path, prompt, log_cb=None):
+    def fake_one(self, flac_path, prompt, log_cb=None, cancelled=None):
         seen["prompt"] = prompt
         return "[00:00:00.000 --> 00:00:01.000] hi"
 
@@ -408,7 +410,7 @@ def test_gemini_keeps_finished_chunks_when_a_later_encode_fails(monkeypatch, tmp
     monkeypatch.setattr(cs, "_encode_chunk_flac", failing_encode_from_second)
     monkeypatch.setattr(
         cs.CloudSttBackend, "_transcribe_one_chunk",
-        lambda self, flac_path, prompt, log_cb=None:
+        lambda self, flac_path, prompt, log_cb=None, cancelled=None:
             "[00:00:00.000 --> 00:00:01.000] hi")
 
     with pytest.raises(PartialResultError) as info:

@@ -62,7 +62,7 @@ def _hermetic(monkeypatch, svc: DownloadService) -> list[threading.Thread]:
     import core._threads
     monkeypatch.setattr(core._threads, "safe_thread", _thread)
     monkeypatch.setattr(svc, "maybe_update_yt_dlp", lambda _t: None)
-    monkeypatch.setattr(svc, "_refused_offline", lambda _t: False)
+    monkeypatch.setattr(svc, "_refused_offline", lambda _t, generation=None: False)
     monkeypatch.setattr(svc, "build_download_command", lambda _t, **_k: ["yt-dlp"])
     return threads
 

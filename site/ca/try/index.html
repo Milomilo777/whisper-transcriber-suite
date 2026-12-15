@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Transcripció d'àudio en línia gratuïta, sense pujada (Whisper)</title>
-<meta name="description" content="Arrossega un MP3, WAV, M4A o MP4 (fins a 10 min) per a una transcripció i SRT/VTT. Whisper s&#39;executa al navegador, així que l&#39;àudio mai surt del teu dispositiu. Gratuït, sense registre.">
+<meta name="description" content="Transcriu àudio o vídeo al navegador sense pujar fitxers ni registrar-te. Obtén text, SRT i VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Transcripció d&#39;àudio en línia gratuïta, sense pujada (Whisper)">
-<meta property="og:description" content="Arrossega un MP3, WAV, M4A o MP4 (fins a 10 min) per a una transcripció i SRT/VTT. Whisper s&#39;executa al navegador, així que l&#39;àudio mai surt del teu dispositiu. Gratuït, sense registre.">
+<meta property="og:description" content="Transcriu àudio o vídeo al navegador sense pujar fitxers ni registrar-te. Obtén text, SRT i VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ca/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="ca_ES">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Transcripció d&#39;àudio en línia gratuïta, sense pujada (Whisper)">
-<meta name="twitter:description" content="Arrossega un MP3, WAV, M4A o MP4 (fins a 10 min) per a una transcripció i SRT/VTT. Whisper s&#39;executa al navegador, així que l&#39;àudio mai surt del teu dispositiu. Gratuït, sense registre.">
+<meta name="twitter:description" content="Transcriu àudio o vídeo al navegador sense pujar fitxers ni registrar-te. Obtén text, SRT i VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,7 +151,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Transcripció d'àudio en línia gratuïta sense pujada: Whisper s'executa dins del teu navegador i converteix un arxiu d'àudio (MP3, WAV, M4A) o de vídeo de fins a 10 minuts en text, SRT i VTT. Sense registre. L'àudio mai surt del teu dispositiu.",
+      "description": "Transcriu àudio o vídeo al navegador sense pujar fitxers ni registrar-te. Obtén text, SRT i VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.",
       "featureList": [
         "Transcriu un arxiu MP3, WAV, M4A, OGG o MP4 de fins a 10 minuts (5 en un telèfon)",
         "Whisper Small (250 MB) o Large v3 Turbo (730 MB, WebGPU) s'executa a la pestanya del navegador",
@@ -204,15 +204,15 @@
           "name": "Es puja el meu àudio?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Aquesta pàgina llegeix l'arxiu i el transcriu dins del teu navegador. L'única descàrrega és el mateix model de veu, des de Hugging Face, la primera vegada que l'utilitzes."
+            "text": "No. L’àudio es queda al navegador, que baixa el model de Hugging Face i l’entorn d’execució de jsDelivr."
           }
         },
         {
           "@type": "Question",
-          "name": "Per què és més lent que l'aplicació d'escriptori?",
+          "name": "Quan em convé utilitzar l'aplicació d'escriptori?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Una pestanya del navegador té accés limitat al teu processador i targeta gràfica. L'aplicació d'escriptori executa els models Whisper complets a màxima velocitat, amb arxius de qualsevol durada."
+            "text": "Utilitza l'aplicació d'escriptori per a enregistraments més llargs, per processar fitxers per lots o per etiquetar els parlants. La velocitat depèn del model i del maquinari."
           }
         },
         {
@@ -220,7 +220,7 @@
           "name": "Quins arxius funcionen?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "La majoria d'arxius d'àudio (MP3, WAV, M4A, OGG) i vídeos MP4 o WebM amb so, de fins a 10 minuts. El que pot obrir un navegador varia; l'aplicació d'escriptori obre gairebé qualsevol format."
+            "text": "Prova amb MP3, WAV, M4A, OGG, MP4 o WebM. La compatibilitat depèn del navegador. Fins a 10 minuts a l’ordinador o 5 al mòbil."
           }
         },
         {
@@ -228,7 +228,7 @@
           "name": "Es manté el model, i puc esborrar-lo?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Es queda en aquest navegador, així que el proper arxiu no necessita cap descàrrega. Suprimeix els models baixats, sota el pas 2, l'esborra; netejar les dades d'aquest lloc al navegador també ho fa."
+            "text": "El navegador pot desar el model a la memòria cau. Tria Suprimeix els models baixats al pas 2 o esborra les dades del lloc web."
           }
         },
         {
@@ -236,7 +236,7 @@
           "name": "Quins navegadors?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Les versions actuals de Chrome, Edge, Firefox i Safari executen Small. Large necessita WebGPU: versions actuals de Chrome o Edge en un ordinador. En un telèfon, utilitza Small i un arxiu curt."
+            "text": "El model petit fa servir WebAssembly. El gran necessita WebGPU."
           }
         }
       ]
@@ -323,9 +323,9 @@
     <nav class="crumbs" aria-label="Fils d&#39;Ariadna"><a href="/ca/">Inici</a> › Prova-ho al navegador</nav>
     <article>
       <h1>Transcriu àudio a text en línia, de franc, sense pujada</h1>
-      <p class="guide-lede">Una forma gratuïta en línia de convertir un MP3 en text, sense registre i sense haver d'instal·lar res. Arrossega un arxiu d'àudio o vídeo, i Whisper converteix la veu en text aquí mateix, en aquesta pestanya del navegador. És privat: el model de veu es descarrega una vegada i s'executa al teu dispositiu, així que l'àudio mai en surt.</p>
+      <p class="guide-lede">Transcriu àudio o vídeo al navegador sense pujar fitxers ni registrar-te. Obtén text, SRT i VTT.</p>
       <p class="guide-sub">MP3 a text, WAV a text, àudio o vídeo a subtítols SRT i VTT: en una sola pàgina, tot al teu dispositiu.</p>
-      <p class="guide-sub">Fins a 10 minuts per arxiu (5 en un telèfon). Per a arxius més llargs, molts arxius alhora, etiquetes de parlants i resultats molt més ràpids, utilitza l'<a href="/ca/#download">aplicació d'escriptori gratuïta</a>.</p>
+      <p class="guide-sub">Deixa anar aquí un fitxer de fins a 10 minuts (5 al mòbil). Per a fitxers més llargs, fes servir l’<a href="/ca/#download">aplicació d’escriptori</a>.</p>
 
       <noscript><p class="try-err">Aquesta pàgina necessita JavaScript per executar el model de veu al teu navegador.</p></noscript>
 
@@ -342,10 +342,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Tria el model de veu i l'idioma</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: bo, funciona a tot arreu (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: la millor qualitat (730 MB, necessita WebGPU)</label>
+            <label><input type="radio" name="model" value="small" checked> Petit · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Gran · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Large necessita WebGPU, que aquest navegador no ofereix. Les versions actuals de Chrome i Edge en un ordinador el tenen.</p>
+          <p class="try-note" data-large-note hidden>Aquest navegador no té WebGPU, que necessita el model Large. Tria Small.</p>
           <div class="try-row">
             <label>Idioma parlat a l'arxiu
               <select data-language>
@@ -369,7 +369,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>El model es descarrega una vegada des de Hugging Face i després es manté en aquest navegador.</p>
+          <p class="try-note" data-model-info>El navegador baixa el model de Hugging Face i el desa a la memòria cau si hi ha prou espai.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Suprimeix els models baixats</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Sembla que utilitzes dades mòbils o un mode d'estalvi de dades. La descàrrega del model és gran; amb Wi-Fi és millor.</p>
         </section>
@@ -401,17 +401,17 @@
 
       <div class="guide-cta-box">
         <h2>Arxius més llargs i millor precisió</h2>
-        <p>L'aplicació d'escriptori gratuïta executa els models grans de Whisper al teu ordinador: arxius de qualsevol durada, una cua, etiquetes de parlants, exportació a Word i PDF, enllaços de YouTube i subtítols en directe. Allà tampoc hi ha compte ni pujades.</p>
+        <p>Transcripció gratuïta per a ordinador amb cua de tasques, etiquetes de parlants, exportació a Word i PDF, enllaços de YouTube i subtítols en directe. Per defecte, no es puja cap fitxer.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Baixa l'aplicació gratuïta</a>
       </div>
 
       <h2>Preguntes</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Es puja el meu àudio?</h3><div class="faq-a"><p>No. Aquesta pàgina llegeix l'arxiu i el transcriu dins del teu navegador. L'única descàrrega és el mateix model de veu, des de Hugging Face, la primera vegada que l'utilitzes.</p></div></article>
-        <article class="qa"><h3>Per què és més lent que l'aplicació d'escriptori?</h3><div class="faq-a"><p>Una pestanya del navegador té accés limitat al teu processador i targeta gràfica. L'aplicació d'escriptori executa els models Whisper complets a màxima velocitat, amb arxius de qualsevol durada.</p></div></article>
-        <article class="qa"><h3>Quins arxius funcionen?</h3><div class="faq-a"><p>La majoria d'arxius d'àudio (MP3, WAV, M4A, OGG) i vídeos MP4 o WebM amb so, de fins a 10 minuts. El que pot obrir un navegador varia; l'aplicació d'escriptori obre gairebé qualsevol format.</p></div></article>
-        <article class="qa"><h3>Es manté el model, i puc esborrar-lo?</h3><div class="faq-a"><p>Es queda en aquest navegador, així que el proper arxiu no necessita cap descàrrega. <strong>Suprimeix els models baixats</strong>, sota el pas 2, l'esborra; netejar les dades d'aquest lloc al navegador també ho fa.</p></div></article>
-        <article class="qa"><h3>Quins navegadors?</h3><div class="faq-a"><p>Les versions actuals de Chrome, Edge, Firefox i Safari executen Small. Large necessita WebGPU: versions actuals de Chrome o Edge en un ordinador. En un telèfon, utilitza Small i un arxiu curt.</p></div></article>
+        <article class="qa"><h3>Es puja el meu àudio?</h3><div class="faq-a"><p>No. L’àudio es queda al navegador, que baixa el model de Hugging Face i l’entorn d’execució de jsDelivr.</p></div></article>
+        <article class="qa"><h3>Quan em convé utilitzar l'aplicació d'escriptori?</h3><div class="faq-a"><p>Utilitza l'aplicació d'escriptori per a enregistraments més llargs, per processar fitxers per lots o per etiquetar els parlants. La velocitat depèn del model i del maquinari.</p></div></article>
+        <article class="qa"><h3>Quins arxius funcionen?</h3><div class="faq-a"><p>Prova amb MP3, WAV, M4A, OGG, MP4 o WebM. La compatibilitat depèn del navegador. Fins a 10 minuts a l’ordinador o 5 al mòbil.</p></div></article>
+        <article class="qa"><h3>Es manté el model, i puc esborrar-lo?</h3><div class="faq-a"><p>El navegador pot desar el model a la memòria cau. Tria <strong>Suprimeix els models baixats</strong> al pas 2 o esborra les dades del lloc web.</p></div></article>
+        <article class="qa"><h3>Quins navegadors?</h3><div class="faq-a"><p>El model petit fa servir WebAssembly. El gran necessita WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -436,10 +436,9 @@
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Aquesta pàgina ha estat en segon pla durant {time}. Un telèfon pot pausar una pàgina en segon pla; la transcripció continua ara. Mantingues aquesta pàgina oberta fins que acabi.",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small comet molts errors en {language}. Tria Large per a un resultat molt millor, o utilitza l'aplicació d'escriptori gratuïta.",
   "Model files removed from this browser: {n}.": "Arxius del model suprimits d'aquest navegador: {n}.",
+  "Could not remove all model files. Try again.": "No s'han pogut eliminar tots els fitxers del model. Torna-ho a provar.",
   "No downloaded model was found in this browser.": "No s'ha trobat cap model descarregat en aquest navegador.",
   "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Aquest arxiu dura {length}. La versió del navegador s'atura als {max} minuts; l'aplicació d'escriptori gratuïta transcriu arxius de qualsevol durada.",
-  "Loading the speech model from this browser: {done} of {total} MB": "Carregant el model de veu des d'aquest navegador: {done} de {total} MB",
-  "Downloading the speech model: {done} of {total} MB": "Baixant el model de veu: {done} de {total} MB",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "S'està transcrivint en aquest navegador… {time} de moment (pot trigar gairebé tant com l'àudio, o més en un telèfon).",
   "No speech was found in this file.": "No s'ha trobat cap veu en aquest arxiu.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Aquest navegador no té WebGPU, que necessita el model Large. Tria Small.",
@@ -450,12 +449,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Aquest navegador no pot llegir el so d'aquest arxiu. Prova un MP3, WAV o M4A, o l'aplicació d'escriptori.",
   "the worker stopped": "el procés en segon pla s'ha aturat",
   "Preparing the speech model…": "S'està preparant el model de veu…",
-  "This model is already in this browser: no download needed.": "Aquest model ja és en aquest navegador: no cal descarregar-lo.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "El model ({size}) es descarrega una vegada des de Hugging Face quan prems Transcriu, i després es manté en aquest navegador.",
+  "This browser may have cached the model.": "És possible que aquest navegador hagi desat el model a la memòria cau.",
+  "Download size for this model from Hugging Face: {size}.": "Mida de la baixada d’aquest model de Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Aquest navegador no pot executar el model de veu. Prova una versió actual de Chrome, Edge, Firefox o Safari, o l'aplicació d'escriptori gratuïta."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

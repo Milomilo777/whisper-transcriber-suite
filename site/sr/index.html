@@ -82,7 +82,7 @@
 
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212home">
+<link rel="stylesheet" href="/styles.css?v=20261212reveal">
 
 <script type="application/ld+json">
 {
@@ -240,7 +240,7 @@
       "name": "Да ли је Whisper Transcriber Suite бесплатан?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Да. Лиценциран је под BSD-3-Clause, без претплате и без наплате по минуту. Сам Whisper модел се преузима једном (око 1-3 GB) приликом првог покретања; након тога, транскрипција ради без интернет везе."
+        "text": "Да. Апликација је бесплатна и доступна под лиценцом BSD-3-Clause. При првом коришћењу преузмите модел, а затим транскрибујте ван мреже."
       }
     },
     {
@@ -248,7 +248,7 @@
       "name": "Да ли отпрема мој аудио или видео било где?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Не, подразумевано не. Сваки подразумевани позадински механизам — faster-whisper, whisper.cpp, NVIDIA Parakeet — ради локално на вашем рачунару. Два позадинска механизма захтевају изричиту активацију (cloud_stt преко Gemini API-ја и google_cloud_stt), и оба остају искључена све док их сами не укључите у Напредна подешавања → Backend. Статистика коришћења (без звука, без назива датотека) подразумевано је укључена и може се искључити под Помоћ > Статистика коришћења, апликација проверава GitHub једном дневно ради нове верзије, а Датотека > Рад ван мреже зауставља целокупно коришћење мреже."
+        "text": "Датотеке се подразумевано не отпремају. При транскрипцији у облаку шаље се звук. Датотека → Рад ван мреже блокира мрежне функције и аутоматске захтеве."
       }
     },
     {
@@ -344,7 +344,7 @@
       "name": "Могу ли апликацију потпуно држати ван мреже?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Да. Датотека > Рад ван мреже зауставља проверу ажурирања, статистику коришћења, преузимање модела и удаљене AI провајдере. Док је укључен, ред на дну прозора приказује да ли је веза отворена, а Провери офлајн сада приказује да су пробне везе одбијене. Када је искључен, апликација приступа мрежи само ради својих онлајн подешавања при покретању, дневне провере ажурирања, статистике коришћења (која се може искључити под Помоћ > Статистика коришћења) и преузимања која сами покренете."
+        "text": "Опција Датотека → Рад ван мреже блокира функције које користе интернет и аутоматске провере. Да бисте то потврдили, изаберите Провери офлајн сада. Дељење у локалној мрежи може да остане укључено. Када сте на мрежи, апликација подразумевано проверава и подешавања и ажурирања и шаље статистику коришћења (Помоћ → Статистика коришћења)."
       }
     },
     {
@@ -371,7 +371,7 @@
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
   "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
-  "inLanguage": "sr",
+  "inLanguage": "en",
   "isAccessibleForFree": true,
   "publisher": {
     "@id": "https://whisper-transcriber-suite.com/#org"
@@ -565,7 +565,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">Без инсталације</p>
           <h2 id="try-strip-title">Испробајте у прегледачу</h2>
-          <p>Убаците аудио или видео датотеку до 10 минута и добијте транскрипт. Бесплатно, без слања датотека и без регистрације: Whisper ради директно у картици прегледача. За дуже датотеке користите <a href="#download">апликацију за рачунар</a>.</p>
+          <p>Превуците овде датотеку у трајању до 10 минута (5 на телефону). За дуже датотеке користите <a href="#download">апликацију за рачунар</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/sr/try/">Испробај<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -761,7 +761,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · Све платформе</p>
           <h3>Рад ван мреже, учињен видљивим</h3>
-          <p>Један прекидач у менију Датотека држи апликацију ван мреже. Ред на дну прозора приказује да ли је веза отворена, а <em>Провери офлајн сада</em> приказује како се пробне везе одбијају. Статистика коришћења је подразумевано укључена и може се искључити у менију Помоћ.</p>
+          <p>Опција Датотека → Рад ван мреже блокира функције које користе интернет и аутоматске провере. Да бисте то потврдили, изаберите <em>Провери офлајн сада</em>. Дељење у локалној мрежи може да остане укључено.</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · Све платформе</p>
@@ -898,7 +898,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Како функционише</p>
         <h2 id="how-title">Ради на вашем рачунару. <span class="h2-soft">Ваш аудио остаје тамо.</span></h2>
-        <p class="section-lede">Транскрипција се одвија на вашем рачунару. Ваш аудио се отпрема само ако укључите један од два опциона погона у облаку, а текст транскрипта напушта рачунар само ако сами повежете удаљени AI модел.</p>
+        <p class="section-lede">Транскрипција се подразумевано обавља на вашем рачунару. Услуге у облаку примају звук. Удаљени сервиси вештачке интелигенције могу да приме текст. Ако укључите дељење транскрипта, текст по завршетку задатка може да прими и вебхук.</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Анимација: временска линија постаје титл са временским ознакама по речи, енглески титлови направљени ван мреже помоћу faster-whisper, whisper.cpp или Parakeet погона, и 14 формата транскрипта без прављења налога." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -907,12 +907,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Превуците датотеку или налепите везу</h3>
-          <p>Аудио или видео са диска, или било шта што <code>yt-dlp</code> може да преузме. Tk интерфејс ради у главном процесу и тренутно додаје посао у ред чекања.</p>
+          <p>За једну датотеку кликните на „Транскрибуј“. За више датотека подесите опције пре него што их превучете у прозор. За везе користите <b>Преузимање видеа</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>Радни процес чува модел</h3>
-          <p>Сваки посао ради у сопственом дуготрајном радном потпроцесу који чува Whisper у меморији и шаље напредак уживо путем JSON-а раздвојеног новим редовима — тако да се прозор никада не замрзава.</p>
+          <p>Процес у позадини учитава модел и приказује напредак у прозору.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -934,7 +934,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Преузми · <span data-auto="version">v2.5.0</span> · објављено <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">Преузми. <span class="h2-soft">Транскрибуј вечерас.</span></h2>
-        <p class="section-lede">Све што је потребно већ је упаковано — засебно Python окружење, ffmpeg, ffprobe и yt-dlp. Накнадно се преузима само говорни модел (око 1–3 GB, једном); након тога, транскрипција ради без интернет везе.</p>
+        <p class="section-lede">Пакети за рачунаре садрже Python, ffmpeg, ffprobe и yt-dlp. Пре рада ван мреже преузмите модел за препознавање говора.</p>
       </header>
 
       <div class="dl-grid">
@@ -988,7 +988,7 @@ python gui.py</code></pre>
         </div>
         <div class="code-box">
           <button class="copy-btn" type="button" data-copy="#mac-cmd">Копирај</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; curl -fL -o /tmp/wts.dmg "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint /tmp/wts-dmg /tmp/wts.dmg &amp;&amp; cp -R "/tmp/wts-dmg/Whisper Transcriber Suite.app" /Applications/ &amp;&amp; hdiutil detach -quiet /tmp/wts-dmg &amp;&amp; rm /tmp/wts.dmg &amp;&amp; open "/Applications/Whisper Transcriber Suite.app"</code></pre>
+          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
         </div>
         <p class="mac-note">Више волите уобичајени начин? Отворите <code>.dmg</code> и превуците апликацију у Applications; прво покретање тада захтева десни клик → <b>Open</b> (macOS 14 и старији) или System Settings → Privacy &amp; Security → <b>Open Anyway</b> (macOS 15+).</p>
       </div>
@@ -1047,8 +1047,8 @@ python gui.py</code></pre>
         <p class="section-lede">Имате нешто друго на уму? Питајте у <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Да ли је Whisper Transcriber Suite бесплатан?</h3><div class="faq-a"><p>Да. Лиценциран је под BSD-3-Clause, без претплате и без наплате по минуту. Сам Whisper модел се преузима једном (око 1-3 GB) приликом првог покретања; након тога, транскрипција ради без интернет везе.</p></div></article>
-        <article class="qa"><h3>Да ли отпрема мој аудио или видео било где?</h3><div class="faq-a"><p>Не, не подразумевано. Сваки подразумевани позадински систем — faster-whisper, whisper.cpp, NVIDIA Parakeet — ради локално на вашем рачунару. Два позадинска система користе се искључиво по жељи (позадински систем у облаку са Gemini-API и Google Cloud Speech-to-Text), и оба остају искључена док их сами не омогућите у Напредно → Позадински систем. Статистика коришћења (без звука, без назива датотека) подразумевано је укључена и може се искључити у Помоћ → Статистика коришћења, апликација проверава GitHub једном дневно ради нове верзије, а <b>Датотека → Рад ван мреже</b> зауставља целокупно коришћење мреже.</p></div></article>
+        <article class="qa"><h3>Да ли је Whisper Transcriber Suite бесплатан?</h3><div class="faq-a"><p>Да. Апликација је бесплатна и доступна под лиценцом BSD-3-Clause. При првом коришћењу преузмите модел, а затим транскрибујте ван мреже.</p></div></article>
+        <article class="qa"><h3>Да ли отпрема мој аудио или видео било где?</h3><div class="faq-a"><p>Датотеке се подразумевано не отпремају. При транскрипцији у облаку шаље се звук. <b>Датотека → Рад ван мреже</b> блокира мрежне функције и аутоматске захтеве.</p></div></article>
         <article class="qa"><h3>На којим платформама ради?</h3><div class="faq-a"><p>Windows, macOS и Linux. Објављена преузимања су Windows инсталациони програм, преносиви Windows ZIP и macOS DMG; Linux се покреће из изворног кода.</p></div></article>
         <article class="qa"><h3>Које формате транскрипта може да направи?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, плус oTranscribe, ELAN, InqScribe и Express Scribe.</p></div></article>
         <article class="qa"><h3>Може ли да означи ко говори?</h3><div class="faq-a"><p>Да — опциона дијаризација говорника („Препознај говорнике”), са временским ознакама по речи и исецањем временског опсега.</p></div></article>
@@ -1060,7 +1060,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Може ли више људи на истој мрежи да користи апликацију без инсталирања на сваком рачунару?</h3><div class="faq-a"><p>Да — режим Веб / LAN приступа претвара овај рачунар у страницу за транскрипцију коју други уређаји на мрежи могу користити.</p></div></article>
         <article class="qa"><h3>Шта је ново у верзији 2.3?</h3><div class="faq-a"><p>Дугме са глобусом изнад картица мења језик интерфејса, а персијски, арапски и хебрејски сада раде и на macOS-у. На Mac рачунарима са чиповима серије M, Whisper ради на GPU-у преко Apple-овог MLX-а. Готови транскрипти могу да се сачувају као белешке у Obsidian-у или пошаљу на webhook, као што је n8n. Уграђени сервер штити од небезбедних линкова за преузимање и успорава поновљене покушаје са погрешном лозинком. Преузимања никада не преписују датотеке истог имена, титлови уживо остају сачувани после пада програма, а Groq је доступан једним кликом у <em>Напредно → AI</em>. Исправљено је више од 107 грешака. Верзија 2.2 донела је нивое тачности Брзо, Уравнотежено и Најбоље, моделе обучене за један језик, приступ преко телефона помоћу QR кода, прозор са приказом здесна налево на Windows-у и <a href="/sr/try/">страницу која транскрибује кратку датотеку у прегледачу</a>. Верзија 2.1 додала је интерфејс на 42 језика, поуздане ознаке говорника и безбедније чување. Верзија 2.0 додала је приказ брзине и преосталог времена у реду задатака, видео-снимке са титловима направљене из линка, транскрипте као једну веб-страницу која ради без интернета, режим рада без интернета чије се стање може проверити и превод на енглески. Погледајте <a href="#whats-new">Шта је ново у 2.3?</a> и <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">списак промена</a>.</p></div></article>
         <article class="qa"><h3>Може ли да претвори видео линк у видео са титловима?</h3><div class="faq-a"><p>Да. На картици Преузимање видеа означите <b>Направи видео са титловима</b>: апликација преузима видео, транскрибује га помоћу Whisper-а и уграђује титлове помоћу ffmpeg-а, стварајући датотеку названу по видеу са <code>-subbed.mp4</code>. Преузети видео и транскрипт се чувају, а постојећа <code>-subbed.mp4</code> се никада не замењује.</p></div></article>
-        <article class="qa"><h3>Могу ли апликацију потпуно држати ван мреже?</h3><div class="faq-a"><p>Да. <b>Датотека → Рад ван мреже</b> зауставља проверу ажурирања, статистику коришћења, преузимање модела и удаљене AI добављаче. Док је укључен, линија на дну прозора приказује да ли је веза отворена, а <em>Провери офлајн сада</em> показује да се пробне везе одбијају. Када је искључен, апликација приступа мрежи само ради својих онлајн подешавања при покретању, дневне провере ажурирања, статистике коришћења (која се може искључити у Помоћ → Статистика коришћења) и преузимања која сами покренете.</p></div></article>
+        <article class="qa"><h3>Могу ли апликацију потпуно држати ван мреже?</h3><div class="faq-a"><p>Опција <b>Датотека → Рад ван мреже</b> блокира функције које користе интернет и аутоматске провере. Да бисте то потврдили, изаберите <em>Провери офлајн сада</em>. Дељење у локалној мрежи може да остане укључено. Када сте на мрежи, апликација подразумевано проверава и подешавања и ажурирања и шаље статистику коришћења (Помоћ → Статистика коришћења).</p></div></article>
         <article class="qa"><h3>Како да контактирам пројекат?</h3><div class="faq-a"><p>Пријаве грешака и предлози нових функција шаљу се на <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, питања на <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, а све остало путем е-поште (адреса се приказује на захтев у <a href="#contact">одељку за контакт</a>). Безбедносни извештаји се шаљу преко GitHub-овог приватног пријављивања рањивости.</p></div></article>
       </div>
     </div>
@@ -1157,7 +1157,7 @@ python gui.py</code></pre>
   "Copied": "Копирано"
 }
 </script>
-<script src="/js/main.js?v=20261030a" defer></script>
+<script src="/js/main.js?v=20261212b" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>

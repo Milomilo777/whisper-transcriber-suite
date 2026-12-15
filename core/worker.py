@@ -101,6 +101,7 @@ try:
     from .config import load_config
     from .keep_awake import keep_awake
     from .logging_setup import setup_logging, worker_log_filename
+    from .storage import profile_reader
     from .task import TranscriptionTask, valid_retry_output_id
     from .media_audio import audio_ordinal
     from .translate_task import normalise_task
@@ -211,6 +212,15 @@ def _speed_fields(task: "TranscriptionTask") -> dict[str, Any]:
     return fields
 
 
+def _output_fields(written: Any) -> dict[str, Any]:
+    """Keep a recovered prefix distinguishable from a complete SRT."""
+    fields: dict[str, Any] = {"outputs": [str(p) for p in (written or [])]}
+    by_format = getattr(written, "by_format", None)
+    if isinstance(by_format, dict) and "partial_srt" in by_format:
+        fields["recovery_only"] = True
+    return fields
+
+
 def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str) -> None:
     """Send the ``done`` event that ends a task (also a cancelled one)."""
     from .failure_clue import sanitise_clue
@@ -225,7 +235,7 @@ def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str) -> None:
         "done",
         file_path=file_path,
         task_id=task_id,
-        outputs=[str(p) for p in (getattr(task, "output_paths", None) or [])],
+        **_output_fields(getattr(task, "output_paths", None)),
         # Added fields (protocol is add-only): transcript stats
         # computed from the in-memory segments, so the parent
         # never needs a machine-readable output file to know
@@ -235,7 +245,9 @@ def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str) -> None:
         no_speech=bool(getattr(task, "no_speech", False)),
         cancelled=bool(getattr(task, "cancelled", False)),
         audio_track=getattr(task, "audio_track", None),
-        speaker_labels_failed=bool(getattr(task, "speaker_labels_failed", False)),
+        speaker_labels_failed=bool(getattr(task, "speaker_labels_failed", False)
+                                   and not getattr(task, "has_speaker_labels", False)),
+        speaker_labels_missing=bool(getattr(task, "speaker_labels_missing", False)),
         **recovery,
         **_speed_fields(task),
     )
@@ -327,7 +339,7 @@ def _output_pipe_still_works() -> bool:
     return True
 
 
-def _note_output_pipe_closed() -> None:
+def _note_output_pipe_closed(*, already_retried: bool = False) -> None:
     """First failed stdout write of a session: re-probe once; if the pipe is really
     dead, one line, then confirm the app is gone (which cancels the running task).
     Later events are dropped silently."""
@@ -336,7 +348,7 @@ def _note_output_pipe_closed() -> None:
         if _output_pipe_reported:
             return
         _output_pipe_reported = True
-    if _output_pipe_still_works():
+    if not already_retried and _output_pipe_still_works():
         with _state_lock:
             _output_pipe_reported = False  # a later, real closure is reported again
         logger.info("A write to the app's pipe failed once and then worked; carrying on")
@@ -634,6 +646,9 @@ def _clear_parked_controls() -> None:
         _parked_order.clear()
 
 
+_TRANSITIONS = frozenset({"ready", "done", "live_result", "error", "startup_error", "live_error"})
+
+
 def emit(event: str, **payload: Any) -> None:
     """Write a single JSON event line to stdout.
 
@@ -666,14 +681,30 @@ def emit(event: str, **payload: Any) -> None:
             "coerced via repr()"
         )
         line = json.dumps(safe)
-    # Atomic write+flush against other threads' emits (see _emit_lock).
+    # Keep the retry under the same lock. For a transition the failed
+    # operation itself is the probe. A heartbeat cannot deliver a lost job.
+    transition = event in _TRANSITIONS and _stdout_is_process_fd1()
     try:
         with _emit_lock:
-            # Native libraries can leave an unterminated line on the merged
-            # pipe. Keep a terminal failure on its own protocol line.
-            if event in {"error", "startup_error", "live_error"} and _stdout_is_process_fd1():
-                line = "\n" + line
-            print(line, flush=True)
+            if transition:
+                # Frame the whole record in one write, including the newline
+                # separating it from any unterminated native diagnostic.
+                line = "\n" + line + "\n"
+                try:
+                    sys.stdout.write(line)
+                except OSError as error:
+                    if not _is_output_pipe_closed(error):
+                        raise
+                    sys.stdout.write(line)
+                try:
+                    sys.stdout.flush()
+                except OSError as error:
+                    if not _is_output_pipe_closed(error):
+                        raise
+                    # The write was accepted. Do not enqueue it twice.
+                    sys.stdout.flush()
+            else:
+                print(line, flush=True)
     except OSError as e:
         # The app closed its end of the pipe (it quit, or died). Nobody can
         # read this event, and raising would only turn every later log line
@@ -681,7 +712,7 @@ def emit(event: str, **payload: Any) -> None:
         # error is a real one and still propagates.
         if not _is_output_pipe_closed(e):
             raise
-        _note_output_pipe_closed()
+        _note_output_pipe_closed(already_retried=transition)
 
 
 # What the last ``warning`` (gpu_fallback_cpu) event reported: (device, requested device, reason).
@@ -1012,7 +1043,7 @@ def _report_error(
             payload["resume_checkpoint_id"] = checkpoint_id
         written = getattr(task, "output_paths", None)
         if written:
-            payload["outputs"] = [str(p) for p in written]
+            payload.update(_output_fields(written))
         if _try_emit_failure(event, payload):
             return
     except BaseException:
@@ -1037,7 +1068,7 @@ def _report_error(
                 fallback["id"] = chunk_id
             written = getattr(task, "output_paths", None)
             if written:
-                fallback["outputs"] = [str(p) for p in written]
+                fallback.update(_output_fields(written))
         except BaseException:
             pass
         if _emit_stderr_failure(event, fallback):
@@ -1105,6 +1136,7 @@ def _guard_smaller_model_retry(task: TranscriptionTask, command: dict[str, Any])
     )
 
 
+@profile_reader()
 def main() -> int:
     previous_hook = threading.excepthook
 
@@ -1134,6 +1166,16 @@ def main() -> int:
         threading.excepthook = previous_hook
 
 
+def _worker_config() -> dict[str, Any]:
+    """Refresh an import-time snapshot if a move won the race to the reader slot."""
+    from . import transcriber
+
+    saved = load_config(fetch_online=False)
+    if (saved.get("storage_folder") or "") != (transcriber.config.get("storage_folder") or ""):
+        transcriber.config = saved
+    return saved
+
+
 def _main() -> int:
     # fetch_online=False: the worker only needs log_level here; skip the
     # network round-trip so worker spawn is never blocked on the online
@@ -1144,7 +1186,7 @@ def _main() -> int:
     # open raises PermissionError), silently defeating the 5 MB x 3 cap.
     try:
         setup_logging(
-            load_config(fetch_online=False).get("log_level", "INFO"),
+            _worker_config().get("log_level", "INFO"),
             filename=worker_log_filename(),
         )
     except Exception:  # noqa: BLE001
@@ -1250,13 +1292,16 @@ def _main() -> int:
         # Live tab worker only: load the (usually smaller) live model the
         # tab picked instead of the main one -- see core/live_model.py.
         from . import transcriber as _transcriber
-        from .live_model import apply_env_override
+        from .live_model import prepare_worker_model
 
-        live_slug = apply_env_override(_transcriber.config)
+        task_settings.require_model_selection(os.environ.get(task_settings.SELECTION_ENV), _transcriber.config)
+        live_slug = prepare_worker_model(_transcriber.config)
         if live_slug:
             logger.info("Live worker using model %s", live_slug)
-    except Exception:  # noqa: BLE001
-        logger.exception("Live model override failed; loading the main model")
+    except Exception as error:
+        _report_error(error, event="startup_error", site="worker.model")
+        heartbeat_stop.set()
+        return 1
     if _SESSION_TOKEN and not live_slug:
         try:
             _report_low_memory()
@@ -1484,6 +1529,11 @@ def _main() -> int:
             task.resume_from_checkpoint = resume_checkpoint_id(selected_checkpoint)
             if selected_checkpoint and not task.resume_from_checkpoint:
                 raise ValueError("The selected checkpoint is invalid. Choose Re-run to start again.")
+            offer = command.get("resume_offer_token")
+            if offer is not None:
+                if not isinstance(offer, str) or len(offer) not in (32, 64) or not task.resume:
+                    raise ValueError("The recovery selection is invalid.")
+                task.resume_offer_token = offer
             task.audio_track = audio_ordinal(command.get("audio_track"))
             repair_name = command.get("repair_name")
             if isinstance(repair_name, str) and repair_name:
@@ -1529,6 +1579,17 @@ def _main() -> int:
             try:
                 # No idle sleep mid-job: see core/keep_awake.py.
                 with keep_awake():
+                    task_settings.require_model_selection(command.get("model_selection"), _transcriber.config)
+                    if "source_identity" in command:
+                        from .task import source_unchanged
+
+                        identity = command["source_identity"]
+                        if (not isinstance(identity, list) or len(identity) != 3
+                                or not all(type(value) is int for value in identity)):
+                            raise ValueError("Invalid recording identity.")
+                        task.source_identity = (identity[0], identity[1], identity[2])
+                        if not source_unchanged(task):
+                            raise RuntimeError("The selected file changed. Choose it again.")
                     if "retry_model" in command:
                         if not task.cancelled:
                             _guard_smaller_model_retry(task, command)
@@ -1537,12 +1598,16 @@ def _main() -> int:
                     elif not task.resume or not resume_transcription(
                         task, progress_cb, log_cb, language_cb=language_cb,
                     ):
-                        if task.resume_from_checkpoint:
+                        if task.resume_from_checkpoint or task.resume_offer_token:
                             raise RuntimeError(
                                 "The saved checkpoint could not be resumed with these settings. "
                                 "Choose Re-run to start again."
                             )
                         transcribe(task, progress_cb, log_cb, language_cb=language_cb)
+            except Exception:
+                # The first CPU retry can fail before even one progress tick.
+                _report_gpu_fallback()
+                raise
             finally:
                 # Clear the in-flight slot BEFORE the done event goes out.
                 # The parent only learns this task ended when it sees
@@ -1565,7 +1630,10 @@ def _main() -> int:
                 # cancelled task has saved its checkpoint; just exit.
                 _clear_parked_controls()
                 return 0
-            if isinstance(e, Exception) and task is not None and getattr(task, "cancelled", False):
+            # Output writers do not abort on Cancel. A storage failure must
+            # still reach the parent even if Cancel arrived during the save.
+            if (isinstance(e, Exception) and task is not None and getattr(task, "cancelled", False)
+                    and getattr(task, "_failure_site", "") != "worker.output"):
                 # A step that raised because the user cancelled (an ffmpeg or
                 # a backend stopped mid-run) is a cancel, not a failure: end
                 # it with the normal cooperative-cancel ``done`` so the parent

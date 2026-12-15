@@ -30,12 +30,14 @@ from __future__ import annotations
 
 import logging
 import os
+import tempfile
 import threading
+import time
 import tkinter as tk
 from dataclasses import dataclass
 from pathlib import Path
 from tkinter import filedialog, ttk
-from typing import Any
+from typing import Any, Callable
 
 from app import rtl_layout
 from app.dpi import px
@@ -52,6 +54,20 @@ from core import offline
 logger = logging.getLogger(__name__)
 
 _SAMPLE_SECONDS = 6
+
+
+@dataclass
+class VoiceCompletion:
+    """A single handoff that must unlock the tab or advance to its next step."""
+
+    callback: Callable[[], None]
+
+    def __call__(self) -> None:
+        self.callback()
+
+
+def _post_result(app: Any, callback: Callable[[], None]) -> None:
+    app.post_to_main(VoiceCompletion(callback))
 
 # Always visible on the tab: the rules replace the old one-time
 # confirmation dialog, and consent is the per-voice tick below.
@@ -181,6 +197,8 @@ class _JobPlan:
     #: language, design, consent): the job is spoken with these, whatever
     #: the controls show by the time Start is pressed.
     settings: "dict[str, Any] | None" = None
+    reference_hashes: tuple[str, ...] = ()
+    restart_clone: bool = False
 
 
 def _sweep_scratch_dirs() -> None:
@@ -213,6 +231,7 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
     app.vc_samples = []
     app.vc_worker = None
     app.vc_last_output = None
+    app.vc_last_output_sha256 = None
     app.vc_recorder = None
     app.vc_recording_stopping = False
     app.vc_cancel_event = None
@@ -330,6 +349,10 @@ def build_voice_clone_tab(app: Any, parent: Any) -> None:
         app.vc_clone_frame, text=translate(_CONSENT_TICK_TEXT), variable=app.vc_consent_var,
         command=lambda: _sync_generate_state(app))
     app.vc_consent_check.grid(row=2, column=0, sticky="w", padx=8, pady=(0, 6))
+    app.vc_gap_label = ttk.Label(
+        app.vc_clone_frame, text=_("Some audio may be missing from this recording."),
+        foreground=tokens.themed(tokens.WARNING_TEXT), wraplength=px(520),
+    )
 
     app.vc_design_frame = ttk.Frame(app.vc_omni_frame)
     app.vc_design_widgets = []
@@ -692,8 +715,19 @@ def _omni_language(app: Any) -> str:
 
 def _refresh_samples_listbox(app: Any) -> None:
     app.vc_samples_listbox.delete(0, "end")
+    gaps = getattr(app, "vc_gap_paths", set())
     for path in app.vc_samples:
-        app.vc_samples_listbox.insert("end", ltr_base(os.path.basename(path)))
+        mark = "⚠ " if path in gaps else ""
+        app.vc_samples_listbox.insert("end", mark + ltr_base(os.path.basename(path)))
+    if gaps and not gaps.intersection(app.vc_samples) and getattr(app, "vc_recorder", None) is None:
+        _hide_capture_gap(app)
+
+
+def _hide_capture_gap(app: Any) -> None:
+    try:
+        app.vc_gap_label.grid_remove()
+    except tk.TclError:
+        logger.debug("Could not hide the sample warning", exc_info=True)
 
 
 def _validate_and_add_sample(app: Any, path: str) -> None:
@@ -722,8 +756,8 @@ def _validate_and_add_sample(app: Any, path: str) -> None:
             from core.voice_clone import session_work_dir, trim_reference_sample
 
             name = os.path.splitext(os.path.basename(path))[0]
-            trimmed_path = os.path.join(session_work_dir(), "trimmed_" + name + ".wav")
             try:
+                trimmed_path = os.path.join(session_work_dir(), "trimmed_" + name + ".wav")
                 trim_reference_sample(path, trimmed_path)
                 use_path = trimmed_path
                 issue = None  # trimmed clip is within range -- nothing left to warn about
@@ -733,14 +767,29 @@ def _validate_and_add_sample(app: Any, path: str) -> None:
                 )
                 # Fall through with the original clip + its "too long"
                 # warning, same as before this auto-trim existed.
-        app.post_to_main(lambda: _finish_adding_sample(app, use_path, issue))
+        from core.synthetic_audio import sha256_file
+        from core.voice_clone import ReferenceIssue
+
+        digest = ""
+        if issue is None or not issue.blocking:
+            try:
+                digest = sha256_file(use_path)
+            except OSError:
+                issue = ReferenceIssue(use_path, _("The selected file changed. Choose it again."), blocking=True)
+        app.post_to_main(lambda: _finish_adding_sample(app, use_path, issue, digest))
 
     from core._threads import safe_thread
     safe_thread(worker, name="voice-clone-validate-sample")
 
 
-def _finish_adding_sample(app: Any, path: str, issue: "Any") -> None:
+def _finish_adding_sample(app: Any, path: str, issue: "Any", digest: str = "") -> None:
     from core.voice_clone import MAX_REFERENCE_SAMPLES
+
+    # A recording or a slow validation can finish after Generate locked
+    # the list. Keep the clip for the next draft without changing consent.
+    if app.vc_busy or app.vc_confirm_open:
+        vars(app).setdefault("vc_deferred_samples", []).append((path, issue, digest))
+        return
 
     # Re-check the limit here (not just in _validate_and_add_sample): two
     # validations can be in flight at once (e.g. a Record in progress and
@@ -761,6 +810,7 @@ def _finish_adding_sample(app: Any, path: str, issue: "Any") -> None:
             return
         # Still added -- the user may know better than the heuristic
         # (e.g. a clip a hair under/over the recommended range).
+    vars(app).setdefault("vc_sample_digests", [""] * len(app.vc_samples)).append(digest)
     app.vc_samples.append(path)
     _refresh_samples_listbox(app)
     app.vc_status_var.set(_samples_changed_status(app, _reset_consent(app)))
@@ -785,27 +835,60 @@ def _record_sample(app: Any) -> None:
         )
         return
 
-    out_path = os.path.join(
-        session_work_dir(), f"sample_{len(app.vc_samples) + 1}.wav"
-    )
-    recorder = Recorder(output_path=out_path, mode="mic")
+    from app import mac_permissions
+    if mac_permissions.is_macos():
+        from app.widgets.live_tab import _mac_mic_gate
+        if not _mac_mic_gate(app, "mic"):
+            return
+        # The notice runs a nested event loop.
+        if (app.vc_recorder is not None or app.vc_busy or app.vc_confirm_open
+                or len(app.vc_samples) >= MAX_REFERENCE_SAMPLES):
+            return
+
     try:
+        out_path = os.path.join(
+            session_work_dir(), f"sample_{len(app.vc_samples) + 1}.wav"
+        )
+        recorder = Recorder(output_path=out_path, mode="mic", max_mic_seconds=_SAMPLE_SECONDS)
+        recorder.recover_reference = True
         recorder.start()
     except Exception as e:  # noqa: BLE001
         show_error(app, _("Could not start recording"), str(e))
         return
     app.vc_recorder = recorder
+    app.vc_recording_end = time.monotonic() + _SAMPLE_SECONDS
+    if getattr(app, "vc_gap_label", None) is not None:
+        _hide_capture_gap(app)
     app.vc_recording_stopping = False
     app.vc_record_btn.configure(state="disabled")
     _tick_recording(app, _SAMPLE_SECONDS)
 
 
+def _show_capture_gap(app: Any, recorder: Any) -> None:
+    label = getattr(app, "vc_gap_label", None)
+    if label is not None and getattr(recorder, "gap_detected", False):
+        path = getattr(recorder, "output_path", "")
+        if path:
+            vars(app).setdefault("vc_gap_paths", set()).add(path)
+        try:
+            label.grid(row=3, column=0, sticky="w", padx=8, pady=(0, 6))
+        except tk.TclError:
+            logger.debug("Could not display the sample warning", exc_info=True)
+
+
 def _tick_recording(app: Any, seconds_left: int) -> None:
+    from math import ceil
+
     recorder = app.vc_recorder
     if recorder is None or getattr(app, "vc_recording_stopping", False):
         return
+    seconds_left = max(0, min(seconds_left, ceil(app.vc_recording_end - time.monotonic())))
+    remaining = getattr(recorder, "sample_seconds_left", None)
+    if isinstance(remaining, (int, float)) and remaining < seconds_left:
+        seconds_left = max(0, ceil(remaining))
     if not (app.vc_busy or app.vc_confirm_open):
         app.vc_status_var.set(_("Recording... {seconds}s", seconds=seconds_left))
+    _show_capture_gap(app, recorder)
     if seconds_left <= 0:
         app.vc_recording_after_id = None
         _finish_recording(app)
@@ -826,6 +909,7 @@ def _poll_recording_stop(app: Any, recorder: Any) -> None:
         if recorder.is_running():
             _poll_recording_stop(app, recorder)
             return
+        recorder.release_interrupted_reference()
         app.vc_recorder = None
         app.vc_recording_stopping = False
         _sync_lock(app)
@@ -870,6 +954,7 @@ def _finish_recording(app: Any) -> None:
         app.vc_recorder = None
         app.vc_recording_stopping = False
     _sync_lock(app)  # stays off when a job started while this was recording
+    _show_capture_gap(app, recorder)
     recording_error = getattr(recorder, "last_error", None)
     if recording_error:
         report_failure(recording_error, path)
@@ -877,6 +962,17 @@ def _finish_recording(app: Any) -> None:
             app.vc_status_var.set(_("Stopping...") if app.vc_recorder is not None else _("Idle."))
         return
     if pending:
+        return
+    if getattr(recorder, "reference_silent", False):
+        from app import mac_permissions
+        if not (app.vc_busy or app.vc_confirm_open):
+            app.vc_status_var.set(_("Idle."))
+        if mac_permissions.is_macos():
+            from app.dialogs.mac_permission import show_mic_notice
+            show_mic_notice(app, mac_permissions.REASON_BLOCKED)
+        else:
+            from app.widgets.live_tab import _SILENT_HINT
+            show_error(app, _("Recording failed"), translate(_SILENT_HINT))
         return
     _validate_and_add_sample(app, path)
 
@@ -896,8 +992,12 @@ def _remove_sample(app: Any) -> None:
     if not sel:
         return
     idx = sel[0]
-    del app.vc_samples[idx]
+    removed = app.vc_samples.pop(idx)
+    if idx < len(vars(app).get("vc_sample_digests", [])):
+        del app.vc_sample_digests[idx]
     _refresh_samples_listbox(app)
+    if removed not in app.vc_samples:
+        getattr(app, "vc_gap_paths", set()).discard(removed)
     app.vc_status_var.set(_samples_changed_status(app, _reset_consent(app)))
 
 
@@ -973,12 +1073,14 @@ def _offer_kept_clips(app: Any, text: str, speed: float) -> bool:
 
     if app.vc_mode_var.get() != _MODE_CLONE or app.vc_samples:
         return False
+    digests: list[str] = []
     found = tts_job.find_kept_references(
-        "omnivoice", text, {"mode": _MODE_CLONE, "language": _omni_language(app)}, speed)
+        "omnivoice", text, {"mode": _MODE_CLONE, "language": _omni_language(app)}, speed, digests=digests)
     if found is None:
         return False
     clips, finished = found
     app.vc_samples[:] = clips
+    app.vc_sample_digests = digests
     _refresh_samples_listbox(app)
     _reset_consent(app)
     app.vc_status_var.set(
@@ -1032,15 +1134,25 @@ def _generate(app: Any) -> None:
     engine = "kokoro" if kokoro else "omnivoice"
     settings = _voice_settings(app, engine)
     voice = _job_voice(engine, settings)
+    approved = tuple(vars(app).get("vc_sample_digests", ())) if settings.get("samples") else ()
     _set_busy(app, True)
     cancel_event = threading.Event()
     app.vc_cancel_event = cancel_event
     app.vc_planning = True
+    _lock_draft(app, True)
     app.vc_status_var.set(_("Estimating the time..."))
 
     def worker() -> None:
         try:
             plan = _make_plan(engine, text, speed, voice)
+            if approved and approved != plan.reference_hashes:
+                def changed() -> None:
+                    app.vc_planning = False
+                    _lock_draft(app, False)
+                    _reset_consent(app)
+                    _generate_failed(app, _("The selected file changed. Choose it again."))
+                _post_result(app, changed)
+                return
             plan.settings = settings
         except Exception as e:  # noqa: BLE001
             logger.exception("Could not plan the text-to-voice job")
@@ -1048,10 +1160,11 @@ def _generate(app: Any) -> None:
 
             def failed() -> None:
                 app.vc_planning = False
+                _lock_draft(app, False)
                 _generate_failed(app, message)
-            app.post_to_main(failed)
+            _post_result(app, failed)
             return
-        app.post_to_main(lambda: _on_plan(app, plan, cancel_event))
+        _post_result(app, lambda: _on_plan(app, plan, cancel_event))
 
     from core._threads import safe_thread
     safe_thread(worker, name="voice-plan")
@@ -1098,13 +1211,15 @@ def _make_plan(engine: str, text: str, speed: float,
     plan = _JobPlan(engine=engine, text=text, speed=speed, device=device,
                     version="", hardware="", installed=installed,
                     calibration=None, estimate=None, disk=None, voice=voice)
-    if voice is not None and len(tts_job.split_text(text, tts_job.PIECE_CHARS[engine])) > 1:
+    if voice is not None:
         identity = dict(voice)
         if "references" in identity:
             # The clips' contents, not their paths, identify the voice.
-            identity["references"] = [sha256_file(p) for p in identity["references"]]
-        plan.job = tts_job.open_job(engine, text, identity, speed)
-        plan.resume_done = len(plan.job.done)
+            plan.reference_hashes = tuple(sha256_file(p) for p in identity["references"])
+            identity["references"] = list(plan.reference_hashes)
+        if len(tts_job.split_text(text, tts_job.PIECE_CHARS[engine])) > 1:
+            plan.job = tts_job.open_job(engine, text, identity, speed)
+            plan.resume_done = len(plan.job.done)
     _replan(plan)
     return plan
 
@@ -1158,12 +1273,15 @@ def _too_big(plan: _JobPlan) -> bool:
 
 
 def _can_start(plan: _JobPlan) -> bool:
-    return plan.disk.ok and not _too_big(plan)
+    return (not getattr(plan.job, "read_error", None)
+            and plan.disk.ok and not _too_big(plan))
 
 
 def _on_plan(app: Any, plan: _JobPlan, cancel_event: threading.Event) -> None:
     from core import tts_plan
 
+    if getattr(app, "vc_planning", False):
+        _lock_draft(app, False)
     app.vc_planning = False
     if cancel_event.is_set():
         _generate_cancelled(app)
@@ -1172,6 +1290,7 @@ def _on_plan(app: Any, plan: _JobPlan, cancel_event: threading.Event) -> None:
     # A job that cannot start (no disk space, too big) always gets the
     # confirm step, which says why: it never starts on its own.
     if (tts_plan.needs_confirm(plan.estimate) or plan.resume_done or _finished(plan)
+            or getattr(plan.job, "output_changed", False)
             or not _can_start(plan)):
         _show_confirm(app)
     else:
@@ -1183,6 +1302,8 @@ def _can_measure(plan: _JobPlan) -> bool:
     job is its measurement (one pass takes over a minute on a CPU)."""
     return (plan.engine == "kokoro" and plan.installed and not plan.resume_done
             and not _finished(plan)
+            and not getattr(plan.job, "read_error", None)
+            and not getattr(plan.job, "output_changed", False)
             and plan.calibration is None and not plan.measure_failed)
 
 
@@ -1252,6 +1373,10 @@ def _confirm_text(plan: _JobPlan) -> str:
     est, disk = plan.estimate, plan.disk
     lines = []
     job = plan.job
+    if getattr(job, "read_error", None):
+        return _("Not started: {error}", error=job.read_error)
+    if getattr(job, "output_changed", False):
+        lines.append(_("The selected file changed. Choose it again."))
     if job is not None and _finished(plan):
         speech = tts_plan.format_duration_range(job.finished_audio_seconds,
                                                 job.finished_audio_seconds)
@@ -1292,6 +1417,12 @@ def _confirm_text(plan: _JobPlan) -> str:
     return "\n".join(lines)
 
 
+def _lock_draft(app: Any, locked: bool) -> None:
+    """Keep the visible text and speed aligned with the estimate."""
+    app.vc_text.configure(state="disabled" if locked else "normal")
+    app.vc_speed_scale.state(["disabled" if locked else "!disabled"])
+
+
 def _show_confirm(app: Any) -> None:
     """Show (or refresh) the confirm step for ``app.vc_plan``."""
     plan = app.vc_plan
@@ -1305,9 +1436,11 @@ def _show_confirm(app: Any) -> None:
         text=_("Use the finished file") if finished
         else _("Continue the unfinished job") if plan.resume_done else _("Start"))
     shown = app.vc_confirm_measure_btn if measure else app.vc_confirm_start_btn
-    shown.pack(**rtl_layout.pack_kw(shown, side="left", before=app.vc_confirm_cancel_btn))
-    shown.configure(state="normal" if finished or _can_start(plan) else "disabled")
-    if plan.resume_done or finished:
+    changed = getattr(plan.job, "output_changed", False)
+    if not changed:
+        shown.pack(**rtl_layout.pack_kw(shown, side="left", before=app.vc_confirm_cancel_btn))
+    shown.configure(state="normal" if not changed and (finished or _can_start(plan)) else "disabled")
+    if plan.resume_done or finished or changed:
         app.vc_confirm_restart_btn.pack(**rtl_layout.pack_kw(
             app.vc_confirm_restart_btn, side="left", padx=(8, 0), before=app.vc_confirm_cancel_btn))
         app.vc_confirm_restart_btn.configure(
@@ -1315,11 +1448,14 @@ def _show_confirm(app: Any) -> None:
     app.vc_confirm_cancel_btn.configure(state="normal")
     app.vc_confirm_frame.grid()
     # The plan is for this exact text and speed.
-    app.vc_text.configure(state="disabled")
-    app.vc_speed_scale.state(["disabled"])
+    _lock_draft(app, True)
     app.vc_confirm_open = True
     _sync_lock(app)
-    if _finished(plan):
+    if changed:
+        app.vc_status_var.set(_("The selected file changed. Choose it again."))
+    elif getattr(plan.job, "read_error", None):
+        app.vc_status_var.set(_("Failed."))
+    elif _finished(plan):
         app.vc_status_var.set(_("This text was already spoken with this voice."))
     elif _too_big(plan):
         app.vc_status_var.set(_("This text is too long for one audio file."))
@@ -1333,8 +1469,7 @@ def _show_confirm(app: Any) -> None:
 
 def _close_confirm(app: Any) -> None:
     app.vc_confirm_frame.grid_remove()
-    app.vc_text.configure(state="normal")
-    app.vc_speed_scale.state(["!disabled"])
+    _lock_draft(app, False)
     app.vc_confirm_open = False
     app.vc_measuring = False
     _sync_lock(app)
@@ -1344,9 +1479,10 @@ def _confirm_start(app: Any) -> None:
     plan = app.vc_plan
     if app.vc_confirm_open and plan is not None and _finished(plan):
         _close_confirm(app)
-        _use_finished(app, plan)
+        _check_finished(app, plan)
         return
-    if not app.vc_confirm_open or plan is None or not _can_start(plan):
+    if (not app.vc_confirm_open or plan is None or not _can_start(plan)
+            or getattr(plan.job, "output_changed", False)):
         return
     # The panel may have been open for a while: check the space again.
     _check_disk(plan)
@@ -1357,12 +1493,50 @@ def _confirm_start(app: Any) -> None:
     _start(app)
 
 
+def _check_finished(app: Any, plan: _JobPlan) -> None:
+    """Recheck the offered take off the UI thread, including its audio digest."""
+    from core import tts_job
+    from core._threads import safe_thread
+
+    cancel = threading.Event()
+    app.vc_cancel_event = cancel
+    app.vc_planning = True
+    app.vc_status_var.set(_("Preparing..."))
+
+    def worker() -> None:
+        error = ""
+        busy = False
+        try:
+            plan.job.reuse_finished()
+        except tts_job.JobChanged:
+            error = _("The selected file changed. Choose it again.")
+        except Exception as exc:
+            # Even an exception with no message must unlock the tab and
+            # prevent a success notification for a take we could not check.
+            error = str(exc) or type(exc).__name__
+            busy = isinstance(exc, tts_job.JobBusy)
+
+        def finish() -> None:
+            app.vc_planning = False
+            if cancel.is_set():
+                _generate_cancelled(app)
+            elif error:
+                _generate_failed(app, error, busy=busy)
+            else:
+                _use_finished(app, plan)
+
+        _post_result(app, finish)
+
+    safe_thread(worker, name="voice-check-finished")
+
+
 def _use_finished(app: Any, plan: _JobPlan) -> None:
     """Show the file an earlier run of this job made; nothing is spoken."""
     _finish(app)
     app.vc_plan = None
     app.vc_progress.configure(value=100)
     app.vc_last_output = str(plan.job.output_path)
+    app.vc_last_output_sha256 = plan.job.finished_sha256
     app.vc_play_btn.configure(state="normal")
     app.vc_save_btn.configure(state="normal")
     app.vc_status_var.set(
@@ -1378,21 +1552,43 @@ def _confirm_restart(app: Any) -> None:
 
     plan = app.vc_plan
     if (not app.vc_confirm_open or plan is None or plan.job is None
-            or not (plan.resume_done or _finished(plan))):
+            or getattr(plan.job, "read_error", None)
+            or not (plan.resume_done or _finished(plan) or getattr(plan.job, "output_changed", False))):
         return
     # Check the space for the whole job first (the old pieces' space counts
     # as free once they are gone): never delete pieces for a job that then
     # cannot start.
-    held = sum(p.stat().st_size for p in plan.job.parts_dir.glob("piece-*.wav"))
+    try:
+        held = sum(p.stat().st_size for p in plan.job.parts_dir.glob("piece-*.wav"))
+    except OSError as e:
+        app.vc_status_var.set(_("Not started: {error}", error=e))
+        return
     need = tts_plan.piece_job_need_bytes(plan.estimate) - held
     if _too_big(plan) or not tts_plan.check_disk(plan.estimate, need_bytes=need).ok:
         app.vc_status_var.set(_("Not enough free disk space to start over; the finished "
                                 "work is kept."))
         return
+    if plan.reference_hashes:
+        # Installation, validation and cancellation can still fail. Keep the
+        # old pieces until the worker has claimed the job and staged the clips.
+        plan.restart_clone = True
+        _close_confirm(app)
+        _start(app)
+        return
     try:
         plan.job.discard()
+    except tts_job.JobChanged:
+        _confirm_cancelled(app)
+        app.vc_status_var.set(_("The selected file changed. Choose it again."))
+        return
     except tts_job.JobBusy as e:
         app.vc_status_var.set(_("{error} The finished pieces are kept.", error=e))
+        return
+    except OSError as e:
+        # Reload or removal may have changed the job behind the visible
+        # buttons. Require a fresh plan before accepting another decision.
+        _confirm_cancelled(app)
+        app.vc_status_var.set(_("Not started: {error}", error=e))
         return
     plan.resume_done = 0
     _confirm_start(app)
@@ -1427,13 +1623,13 @@ def _measure_speed(app: Any) -> None:
                 compute_seconds=result.elapsed_seconds, source="check")
         except Exception as e:  # noqa: BLE001
             if cancel_event.is_set():
-                app.post_to_main(lambda: _confirm_cancelled(app))
+                _post_result(app, lambda: _confirm_cancelled(app))
                 return
             logger.exception("Measuring the Kokoro speed failed")
             message = str(e)
-            app.post_to_main(lambda: _measure_failed(app, plan, message, cancel_event))
+            _post_result(app, lambda: _measure_failed(app, plan, message, cancel_event))
             return
-        app.post_to_main(lambda: _on_measured(app, plan, cal, cancel_event))
+        _post_result(app, lambda: _on_measured(app, plan, cal, cancel_event))
 
     from core._threads import safe_thread
     safe_thread(worker, name="kokoro-measure")
@@ -1559,6 +1755,7 @@ def _run_job(app: Any, plan: _JobPlan, speak: Any, cancel_event: threading.Event
                          on_progress=on_progress, fallback_per_unit=fallback,
                          on_joined=on_joined)
     return {"output_path": result.output_path, "audio_seconds": result.audio_seconds,
+            "output_sha256": job.finished_sha256,
             "elapsed_seconds": result.compute_seconds_run,
             "units_run": result.units_run, "audio_seconds_run": result.audio_seconds_run,
             "pieces": len(job.pieces)}
@@ -1572,7 +1769,7 @@ def _kept(plan: "_JobPlan | None") -> "tuple[int, int] | None":
 
 
 def _generate_kokoro(app: Any, text: str, play_when_done: bool = False) -> None:
-    from core import tts_kokoro, voice_clone
+    from core import synthetic_audio, tts_kokoro, voice_clone
 
     plan = app.vc_plan
     voice = (tts_kokoro.voice_by_key(plan.settings["voice_key"])
@@ -1595,6 +1792,17 @@ def _generate_kokoro(app: Any, text: str, play_when_done: bool = False) -> None:
                     app.post_to_main(lambda: app.vc_status_var.set(status))
                 tts_kokoro.download(progress_cb=dl, cancel_event=cancel_event)
                 app.post_to_main(lambda: _sync_engine(app))
+                if cancel_event.is_set():
+                    _post_result(app, lambda: _generate_cancelled(app, _kept(plan)))
+                    return
+                if plan is None:  # Preview has no job plan.
+                    ready = _make_plan("kokoro", text, speed, None)
+                else:
+                    ready = plan
+                    ready.installed = True
+                    _replan(ready)
+                if not ready.disk.ok:
+                    raise OSError(_("Not enough free disk space for this text."))
             if plan is not None and plan.job is not None:
                 def speak(piece: str, path: str, on_fraction: Any) -> float:
                     return tts_kokoro.generate(
@@ -1602,7 +1810,7 @@ def _generate_kokoro(app: Any, text: str, play_when_done: bool = False) -> None:
                         cancel_event=cancel_event).elapsed_seconds
 
                 payload = _run_job(app, plan, speak, cancel_event, voice.label)
-                app.post_to_main(lambda: _generate_done(app, payload))
+                _post_result(app, lambda: _generate_done(app, payload))
                 return
             hint = _time_hint(plan) if plan is not None else ""
             status = _("Speaking as {voice}... {time}", voice=voice.label, time=hint).rstrip()
@@ -1614,25 +1822,26 @@ def _generate_kokoro(app: Any, text: str, play_when_done: bool = False) -> None:
                 text, voice.key, out, speed=speed,
                 progress_cb=lambda f: _set_progress(app, f), cancel_event=cancel_event)
             payload = {"output_path": result.output_path,
+                       "output_sha256": synthetic_audio.sha256_file(result.output_path),
                        "elapsed_seconds": result.elapsed_seconds,
                        "audio_seconds": result.audio_seconds}
-            app.post_to_main(lambda: _generate_done(app, payload, play=play_when_done))
+            _post_result(app, lambda: _generate_done(app, payload, play=play_when_done))
         except Exception as e:  # noqa: BLE001
             kept = _kept(plan)
             if cancel_event.is_set():
-                app.post_to_main(lambda: _generate_cancelled(app, kept))
+                _post_result(app, lambda: _generate_cancelled(app, kept))
             else:
                 logger.exception("Kokoro generation failed")
                 message = str(e)  # `e` is unbound once this block exits
                 busy = _is_job_busy(e)
-                app.post_to_main(lambda: _generate_failed(app, message, kept, busy))
+                _post_result(app, lambda: _generate_failed(app, message, kept, busy))
 
     from core._threads import safe_thread
     safe_thread(worker, name="kokoro-generate")
 
 
 def _generate_omnivoice(app: Any, text: str) -> None:
-    from core import voice_clone
+    from core import synthetic_audio, tts_job, voice_clone
 
     plan = app.vc_plan
     if plan is None or not plan.settings:
@@ -1670,20 +1879,20 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                 )
                 if not ok:
                     if cancel_event.is_set():
-                        app.post_to_main(lambda: _generate_cancelled(app))
+                        _post_result(app, lambda: _generate_cancelled(app))
                     else:
                         reason = (
                             offline.message("downloading the speech model software")
                             if offline.is_offline()
                             else _("Could not download the speech model software.")
                         )
-                        app.post_to_main(lambda: _generate_failed(app, reason))
+                        _post_result(app, lambda: _generate_failed(app, reason))
                     return
 
             # Nothing else re-checks cancel_event before generate() below
             # (e.g. during the first `import torch` in default_device()).
             if cancel_event.is_set():
-                app.post_to_main(lambda: _generate_cancelled(app))
+                _post_result(app, lambda: _generate_cancelled(app))
                 return
 
             device = voice_clone.default_device()
@@ -1695,6 +1904,10 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                     plan.installed = True
                     plan.device = device
                     _replan(plan)
+                else:
+                    _check_disk(plan)
+                if not plan.disk.ok:
+                    raise OSError(_("Not enough free disk space for this text."))
                 time_high = plan.estimate.time_high
             hint = (_time_hint(plan) if plan is not None else "") or _("time not known yet")
             generating = _("Generating... {time}.", time=hint)
@@ -1703,7 +1916,7 @@ def _generate_omnivoice(app: Any, text: str) -> None:
             _ensure_worker(app)
 
             if cancel_event.is_set():
-                app.post_to_main(lambda: _generate_cancelled(app, _kept(plan)))
+                _post_result(app, lambda: _generate_cancelled(app, _kept(plan)))
                 return
 
             loading = _("Loading the speech model (first time this session; "
@@ -1711,39 +1924,63 @@ def _generate_omnivoice(app: Any, text: str) -> None:
                         "needs internet; a few minutes to over an hour on "
                         "a slow connection)...")
 
+            previous = generating
+
+            def show_loading() -> None:
+                nonlocal previous
+                previous = app.vc_status_var.get()
+                app.vc_status_var.set(loading)
+
             def _on_model_loading() -> None:
-                app.post_to_main(lambda: app.vc_status_var.set(loading))
+                app.post_to_main(show_loading)
+
+            def _on_model_ready() -> None:
+                app.post_to_main(lambda: app.vc_status_var.set(previous))
 
             if plan is not None and plan.job is not None:
                 payload = _run_omnivoice_job(
                     app, plan, samples, consent, device, _on_model_loading,
-                    instruct, language, speed, cancel_event)
-                app.post_to_main(lambda: _generate_done(app, payload))
+                    instruct, language, speed, cancel_event, on_model_ready=_on_model_ready)
+                _post_result(app, lambda: _generate_done(app, payload))
                 return
 
-            output_path = os.path.join(voice_clone.session_work_dir(), "output.wav")
-            result = app.vc_worker.generate(
-                text, samples, output_path,
-                consent_accepted=consent, device=device,
-                on_model_loading=_on_model_loading,
-                instruct=instruct, language=language, speed=speed,
-                # Generous: 3x the high estimate, never below the default.
-                timeout_s=(time_high or 0.0) * 3,
-            )
-            app.post_to_main(lambda: _generate_done(app, result))
+            work_dir = voice_clone.session_work_dir()
+            with tempfile.TemporaryDirectory(dir=work_dir, ignore_cleanup_errors=True) as scratch:
+                references = samples
+                if plan is not None and plan.reference_hashes:
+                    references = tts_job.stage_references(Path(scratch), samples, plan.reference_hashes)
+                result = app.vc_worker.generate(
+                    text, references, os.path.join(work_dir, "output.wav"),
+                    consent_accepted=consent, device=device,
+                    reference_hashes=plan.reference_hashes if plan is not None else None,
+                    on_model_loading=_on_model_loading, on_model_ready=_on_model_ready,
+                    instruct=instruct, language=language, speed=speed,
+                    # Generous: 3x the high estimate, never below the default.
+                    timeout_s=(time_high or 0.0) * 3,
+                )
+            result["output_sha256"] = synthetic_audio.sha256_file(result["output_path"])
+            _post_result(app, lambda: _generate_done(app, result))
         except Exception as e:  # noqa: BLE001
             kept = _kept(plan)
             if cancel_event.is_set():
                 logger.info("Voice-clone generation cancelled")
-                app.post_to_main(lambda: _generate_cancelled(app, kept))
+                _post_result(app, lambda: _generate_cancelled(app, kept))
             else:
                 logger.exception("Voice-clone generation failed")
                 # Capture the message now, not `e` itself: Python deletes
                 # the `except ... as e` name when this block exits (PEP
                 # 3110), before post_to_main's queued lambda runs.
-                message = str(e)
+                message = (_("The selected file changed. Choose it again.")
+                           if isinstance(e, tts_job.ReferenceChanged) else str(e))
                 busy = _is_job_busy(e)
-                app.post_to_main(lambda: _generate_failed(app, message, kept, busy))
+                changed_reference = isinstance(e, tts_job.ReferenceChanged)
+
+                def failed() -> None:
+                    if changed_reference and vars(app).get("vc_consent_var") is not None:
+                        _reset_consent(app)
+                    _generate_failed(app, message, kept, busy)
+
+                _post_result(app, failed)
 
     from core._threads import safe_thread
     safe_thread(worker, name="voice-clone-generate")
@@ -1751,7 +1988,8 @@ def _generate_omnivoice(app: Any, text: str) -> None:
 
 def _run_omnivoice_job(app: Any, plan: _JobPlan, samples: "list[str]", consent: bool,
                        device: str, on_model_loading: Any, instruct: str, language: str,
-                       speed: float, cancel_event: threading.Event) -> "dict[str, Any]":
+                       speed: float, cancel_event: threading.Event,
+                       on_model_ready: Any = None) -> "dict[str, Any]":
     """One worker call per piece (worker thread). The voice comes from the
     same reference clips in every piece; the consent record is written once,
     for the joined file the user gets, not for each piece. The clips are
@@ -1761,13 +1999,12 @@ def _run_omnivoice_job(app: Any, plan: _JobPlan, samples: "list[str]", consent: 
     still exist."""
     from core import synthetic_audio, tts_plan, voice_clone
 
-    samples = plan.job.keep_references(samples)
-
     def speak(piece: str, path: str, _on_fraction: Any) -> float:
         est = tts_plan.estimate(piece, plan.engine, plan.device, plan.calibration, speed)
         result = app.vc_worker.generate(
             piece, samples, path, consent_accepted=consent, device=device,
-            on_model_loading=on_model_loading, instruct=instruct,
+            reference_hashes=plan.job.reference_hashes,
+            on_model_loading=on_model_loading, on_model_ready=on_model_ready, instruct=instruct,
             language=language, speed=speed,
             # Generous: 3x the piece's high estimate, never below the default.
             timeout_s=(est.time_high or 0.0) * 3, consent_record=False)
@@ -1781,14 +2018,17 @@ def _run_omnivoice_job(app: Any, plan: _JobPlan, samples: "list[str]", consent: 
         try:
             synthetic_audio.append_consent_record(
                 output, samples[:voice_clone.MAX_REFERENCE_SAMPLES],
-                consent_accepted=consent, engine="omnivoice")
+                consent_accepted=consent, engine="omnivoice",
+                reference_hashes=plan.job.reference_hashes[:voice_clone.MAX_REFERENCE_SAMPLES])
         except OSError as e:
             # The joined file is finished and tagged; report, never discard it.
             logger.exception("Could not write the voice-clone consent record")
             warning.append(f"The local consent record could not be saved: {e}")
 
-    payload = _run_job(app, plan, speak, cancel_event, None,
-                       on_joined=record_consent if samples else None)
+    # Hold the same job claim through staging, speech and the consent record.
+    with plan.job.clone_session(samples, plan.restart_clone, cancel_event) as samples:
+        payload = _run_job(app, plan, speak, cancel_event, None,
+                           on_joined=record_consent if samples else None)
     if warning:
         payload["warning"] = warning[0]
     return payload
@@ -1817,6 +2057,8 @@ def _ensure_worker(app: Any) -> None:
 def _finish(app: Any) -> None:
     _set_busy(app, False)
     app.vc_cancel_event = None
+    for path, issue, digest in vars(app).pop("vc_deferred_samples", []):
+        _finish_adding_sample(app, path, issue, digest)
     try:
         app.vc_progress.stop()
         app.vc_progress.configure(mode="determinate")
@@ -1828,6 +2070,7 @@ def _generate_done(app: Any, result: dict[str, Any], play: bool = False) -> None
     _finish(app)
     app.vc_progress.configure(value=100)
     app.vc_last_output = result.get("output_path") or None
+    app.vc_last_output_sha256 = result.get("output_sha256")
     if app.vc_last_output:
         app.vc_play_btn.configure(state="normal")
         app.vc_save_btn.configure(state="normal")
@@ -1927,18 +2170,58 @@ def _cancel_generate(app: Any) -> None:
 
 
 def _play(app: Any) -> None:
+    from core import synthetic_audio
+    from core._threads import safe_thread
+
     path = app.vc_last_output
     if not path or not os.path.isfile(path):
         return
+    expected = getattr(app, "vc_last_output_sha256", None)
+
     def done(error: BaseException | None) -> None:
         if error is not None:
             show_error(app, _("Could not play the result"), str(error))
 
-    open_async(path, app, done)
+    if not expected:
+        open_async(path, app, done)
+        return
+
+    def check_take() -> None:
+        # A long recording is expensive to hash. Keep that work off Tk and
+        # check the name again if a delayed callback finally reaches the UI.
+        try:
+            before = os.stat(path)
+            matches = synthetic_audio.sha256_file(path) == expected
+        except OSError as exc:
+            app.post_to_main(lambda error=exc: done(error))
+            return
+
+        def play_checked() -> None:
+            if app.vc_last_output != path or app.vc_last_output_sha256 != expected:
+                return
+            try:
+                now = os.stat(path)
+                if (not matches or not os.path.samestat(before, now)
+                        or now.st_size != before.st_size or now.st_mtime_ns != before.st_mtime_ns):
+                    raise OSError(_("The selected file changed. Choose it again."))
+            except OSError as exc:
+                done(exc)
+                return
+            open_async(path, app, done)
+
+        app.post_to_main(play_checked)
+
+    safe_thread(check_take, name="voice-check-playback")
 
 
 def _save(app: Any) -> None:
+    import shutil
+    from core import synthetic_audio
+    from core._checkpoint import _strict_sync
+    from core.convert import _install_new_output
+
     path = app.vc_last_output
+    expected = getattr(app, "vc_last_output_sha256", None)
     if not path or not os.path.isfile(path):
         return
     dest = filedialog.asksaveasfilename(
@@ -1951,10 +2234,10 @@ def _save(app: Any) -> None:
         return
     staging = None
     try:
-        import shutil
-        import tempfile
-        from core._checkpoint import _strict_sync
-
+        try:
+            previous = os.lstat(dest)
+        except FileNotFoundError:
+            previous = None
         # A failed copy must not truncate an earlier export at the chosen path.
         fd, staging = tempfile.mkstemp(
             prefix=".voice-save-", suffix=".tmp",
@@ -1964,8 +2247,19 @@ def _save(app: Any) -> None:
         shutil.copyfile(path, staging)
         with open(staging, "r+b") as saved:
             _strict_sync(saved)
-        os.replace(staging, dest)
-        staging = None
+        if expected and synthetic_audio.sha256_file(staging) != expected:
+            raise OSError(_("The selected file changed. Choose it again."))
+        if previous is None:
+            if _install_new_output(staging, dest):
+                staging = None
+        else:
+            current = os.lstat(dest)
+            if (not os.path.samestat(previous, current)
+                    or previous.st_mtime_ns != current.st_mtime_ns
+                    or previous.st_size != current.st_size):
+                raise FileExistsError(dest)
+            os.replace(staging, dest)
+            staging = None
     except OSError as e:
         show_error(app, _("Could not save the file"), str(e))
         return
@@ -2013,9 +2307,14 @@ def stop_voice_clone_worker(app: Any) -> None:
         if not getattr(app, "vc_recording_stopping", False):
             app.vc_recording_stopping = True
             try:
-                recorder.stop()
+                if getattr(recorder, "recover_reference", False):
+                    recorder.stop(interrupted=True)
+                else:
+                    recorder.stop()
             except Exception:  # noqa: BLE001
                 logger.exception("Voice-clone recorder teardown failed")
         if not recorder.is_running():
+            if getattr(recorder, "recover_reference", False):
+                recorder.release_interrupted_reference()
             app.vc_recorder = None
             app.vc_recording_stopping = False

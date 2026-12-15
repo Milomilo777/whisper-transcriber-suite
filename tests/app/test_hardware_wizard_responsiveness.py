@@ -65,6 +65,51 @@ def test_real_tree_selection_queue_drains(window):
     assert not wizard.save_btn.instate(["disabled"])
 
 
+def test_tier_selected_during_diagnostics_is_saved(window, monkeypatch):
+    root, wizard = window
+    done, saved = [], []
+    monkeypatch.setattr(wizard, "_run_in_background", lambda work, finish: done.append(finish))
+    monkeypatch.setattr(wizard, "clipboard_clear", lambda: None)
+    monkeypatch.setattr(wizard, "clipboard_append", lambda text: None)
+    monkeypatch.setattr(hw, "save_hardware_choice", saved.append)
+    wizard._select_index(1)
+    pump(root)
+    wizard._copy_diagnostics()
+    progress = wizard.status_var.get()
+    wizard.tree.insert("", "end", iid=ui._CUDA_INFO_ROW)
+    wizard.tree.focus(ui._CUDA_INFO_ROW)
+    wizard.tree.selection_set(ui._CUDA_INFO_ROW)
+    pump(root)
+    assert wizard.status_var.get() == progress
+    wizard.tree.focus("0")
+    wizard.tree.selection_set("0")
+    pump(root)
+    assert wizard.status_var.get() == progress
+    assert wizard.save_btn.instate(["disabled"])
+    done.pop()("diagnostics", None)
+    wizard.save_btn.invoke()
+    assert [tier.device for tier in saved] == ["cpu"]
+
+
+@pytest.mark.parametrize("operation", ["_reprobe", "_copy_diagnostics"])
+def test_hardware_worker_start_failure_allows_retry(window, monkeypatch, operation):
+    root, wizard = window
+
+    def fail_start(thread):
+        raise RuntimeError("no thread")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(threading.Thread, "start", fail_start)
+        getattr(wizard, operation)()
+    assert not wizard._busy and "no thread" in wizard.status_var.get()
+    assert not wizard.reprobe_btn.instate(["disabled"])
+    assert not wizard.diag_btn.instate(["disabled"])
+    wizard._reprobe()
+    wizard._probe_thread.join(timeout=1)
+    pump(root)
+    assert not wizard._busy and "no thread" not in wizard.status_var.get()
+
+
 def test_repeated_selections_leave_timer_heartbeats_responsive(window):
     root, wizard = window
     ticks = []

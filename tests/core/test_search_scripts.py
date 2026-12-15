@@ -196,8 +196,7 @@ def test_reindex_all_history_prunes_deleted_files(tmp_path, monkeypatch):
         def __exit__(self, *_exc):
             return False
 
-        def list_transcriptions(self, limit=200):
-            del limit
+        def iter_transcription_outputs(self):
             return type(self).rows
 
     monkeypatch.setattr("core.history.HistoryDB", _History)

@@ -190,3 +190,14 @@ def test_submit_url_refuses_a_disallowed_port(monkeypatch, tmp_path):
     assert mgr.submit_url("http://192.168.1.20:80/v", ["srt"])
     with pytest.raises(ValueError, match="port 80 or 443"):
         mgr.submit_url("http://192.168.1.20:2222/v", ["srt"])
+
+
+def test_direct_media_refuses_a_page_with_a_media_header(origins, tmp_path, monkeypatch):
+    import sys
+
+    _, _, port, _ = origins
+    monkeypatch.setattr(dlproxy, "ALLOWED_PORTS", dlproxy.ALLOWED_PORTS | {port})
+    monkeypatch.setattr(sys.modules[__name__], "BODY", b"<!-- login -->\n<html>Sign in</html>")
+    with pytest.raises(RuntimeError, match="HTML"):
+        lanfetch.fetch(f"http://127.0.0.1:{port}/talk.wav", str(tmp_path), _limits())
+    assert not list(tmp_path.iterdir())

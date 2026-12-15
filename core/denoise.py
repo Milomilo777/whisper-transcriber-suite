@@ -54,7 +54,6 @@ picked by feel. See ``docs/DENOISE.md`` for the measurements.
 """
 from __future__ import annotations
 
-import hashlib
 import logging
 import math
 import os
@@ -64,7 +63,7 @@ import statistics
 import subprocess
 import threading
 import time
-import unicodedata
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
@@ -72,7 +71,8 @@ from typing import Callable
 from ._liveness_tick import liveness_tick
 from ._proc import new_session_kwargs
 from .config import user_cache_dir
-from .paths import bundled_binary
+from .storage import cache_root, ensure_directory
+from .paths import audio_cache_key, audio_input_guard, bundled_binary, truncated_wave
 
 logger = logging.getLogger(__name__)
 
@@ -457,7 +457,7 @@ def verdict(before: NoiseProfile, after: NoiseProfile) -> tuple[bool, str]:
 
 
 def cache_dir() -> Path:
-    return user_cache_dir() / "denoise"
+    return cache_root(user_cache_dir()) / "denoise"
 
 
 def _cache_budget_mb() -> int:
@@ -470,23 +470,13 @@ def _cache_budget_mb() -> int:
 
 
 def _cache_key(audio_path: str, level: str) -> str:
-    """Stable key from path + size + mtime + level.
-
-    Hashing content would be correct but slow on multi-GB input; size +
-    mtime catches the edit-then-re-transcribe case. ``level`` is in the
-    key so switching strength does not reuse the previous render.
-    """
-    norm_path = unicodedata.normalize('NFC', audio_path)
-    try:
-        st = os.stat(audio_path)
-        token = f"{norm_path}|{st.st_size}|{int(st.st_mtime)}|{level}"
-    except OSError:
-        token = f"{norm_path}|missing|{level}"
-    return hashlib.sha1(token.encode("utf-8"), usedforsecurity=False).hexdigest()[:16]
+    return audio_cache_key(audio_path, level) or uuid.uuid4().hex
 
 
-def _cached_path(audio_path: str, level: str) -> Path:
-    return cache_dir() / f"{_cache_key(audio_path, level)}_denoised.wav"
+def _cached_path(audio_path: str, level: str, *, key: str | None = None) -> Path:
+    if key is None:
+        key = audio_cache_key(audio_path, level)
+    return cache_dir() / f"{key or uuid.uuid4().hex}_denoised.wav"
 
 
 def _cache_hit(path: Path) -> bool:
@@ -500,7 +490,7 @@ def _cache_hit(path: Path) -> bool:
     mid-read protection the moment the grace expires.
     """
     try:
-        if not (path.exists() and path.stat().st_size >= _MIN_OUTPUT_BYTES):
+        if not path.exists() or path.stat().st_size < _MIN_OUTPUT_BYTES or truncated_wave(path):
             return False
     except OSError:
         # A concurrent prune removed the render between exists() and
@@ -862,9 +852,13 @@ def _denoise_audio_inner(
     # A cache hit short-circuits the analysis pass too, but only for an
     # explicit level: under "auto" the level is not known until after the
     # measurement, so there is nothing to look up yet.
+    check_input = audio_input_guard(audio_path)
     if cache and requested in LEVELS:
         hit = _cached_path(audio_path, requested)
         if _cache_hit(hit):
+            if hit != _cached_path(audio_path, requested):
+                return audio_path
+            check_input()
             if log:
                 log(f"Denoise cache hit ({requested}) -> {hit}")
             return str(hit)
@@ -882,18 +876,22 @@ def _denoise_audio_inner(
             log("Denoise: audio is already clean enough; leaving it untouched.")
         return audio_path
 
+    key = audio_cache_key(audio_path, effective) if cache else ""
     if cache:
-        target = _cached_path(audio_path, effective)
+        target = _cached_path(audio_path, effective, key=key)
         if _cache_hit(target):
+            if not key or key != audio_cache_key(audio_path, effective):
+                return audio_path
+            check_input()
             if log:
                 log(f"Denoise cache hit ({effective}) -> {target}")
             return str(target)
-        target.parent.mkdir(parents=True, exist_ok=True)
+        ensure_directory(target.parent)
     else:
         # Never default to the source's own folder: it may be read-only,
         # or a media library the user does not want littered.
         base = Path(work_dir) if work_dir else cache_dir()
-        base.mkdir(parents=True, exist_ok=True)
+        ensure_directory(base)
         target = base / (
             f"{Path(audio_path).stem}.{os.getpid()}."
             f"{_cache_key(audio_path, effective)}.denoised.wav"
@@ -912,8 +910,8 @@ def _denoise_audio_inner(
         f".{os.getpid()}-{threading.get_ident()}.part"
     )
     try:
-        if not _apply_chain(audio_path, str(staging), chain,
-                            duration_s=duration_s, log=log):
+        if (not _apply_chain(audio_path, str(staging), chain, duration_s=duration_s, log=log)
+                or truncated_wave(staging)):
             if log:
                 log("Denoise: ffmpeg could not process this audio; "
                     "using the original.")
@@ -941,10 +939,18 @@ def _denoise_audio_inner(
                 log(f"Denoise reverted — {reason}. Using the original audio.")
             return audio_path
 
+        if key and key != audio_cache_key(audio_path, effective):
+            logger.warning("Source changed while removing noise. Discarding the render.")
+            return audio_path
+        check_input()
         try:
             from core import _checkpoint
             with open(str(staging), "r+b") as f:
                 _checkpoint._flush_to_disk(f)
+            if key and key != audio_cache_key(audio_path, effective):
+                logger.warning("Source changed while removing noise. Discarding the render.")
+                return audio_path
+            check_input()
             os.replace(str(staging), str(target))
         except OSError as e:
             logger.info("Could not move denoised render into place: %s", e)

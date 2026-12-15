@@ -63,6 +63,7 @@ def _advanced_fake(app, *, chosen_label, slug_map):
         _model_label_to_slug=slug_map,
         _telemetry_opt_in=_V(False),
         _work_offline=_V(False),
+        _prevent_idle_sleep=_V(True),
         _update_check_enabled=_V(True),
         _yt_dlp_update_mode=_V("ask"),
         _caption_choice_var=_V("ask"),
@@ -304,15 +305,9 @@ def test_model_and_engine_change_together_ask_once(monkeypatch: Any) -> None:
 
 
 def _download_fake(app: Any) -> Any:
-    return types.SimpleNamespace(
-        app=app,
-        _model_display=_V("Medium"),
-        _model_label_to_slug={"Medium": "medium"},
-        _model_downloaded=lambda _slug: False,
-        _teardown_mousewheel=lambda: None,
-        grab_release=lambda: None,
-        destroy=lambda: None,
-    )
+    dialog = _advanced_fake(app, chosen_label="Medium", slug_map={"Medium": "medium"})
+    dialog._model_downloaded = lambda _slug: False
+    return dialog
 
 
 def test_download_now_with_a_failed_save_restores_the_model_choice(monkeypatch: Any) -> None:
@@ -322,6 +317,7 @@ def test_download_now_with_a_failed_save_restores_the_model_choice(monkeypatch: 
         raise OSError("read-only")
 
     monkeypatch.setattr(adv, "save_config", failing_save)
+    monkeypatch.setattr("tkinter.messagebox.showerror", lambda *a, **kw: None)
     monkeypatch.setattr(
         adv, "catalog_resolve_entry",
         lambda _cfg, slug: {"name": slug, "url": "u", "md5": "m"},

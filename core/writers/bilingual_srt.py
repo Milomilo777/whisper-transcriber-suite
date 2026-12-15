@@ -16,10 +16,12 @@ import copy
 import hashlib
 import json
 import os
+import stat
 import tempfile
 import zipfile
 
 from .base import (
+    unwrapped_text,
     escape_cue_separator,
     fmt_srt_time,
     normalize_text,
@@ -55,7 +57,7 @@ def write(
             # among the segments; skip it like the other writers do instead
             # of aborting the whole .srt on seg.get().
             continue
-        original = normalize_text(seg.get("text", ""))
+        original = normalize_text(unwrapped_text(seg))
         translated_line = normalize_text(translated or "")
         if not original and not translated_line:
             continue
@@ -90,6 +92,8 @@ class SavedBilingual(list[str]):
     def __init__(self, segments: list[dict], translations: list[str], *, source_json: str,
                  language: str, target: str, media_path: str = "") -> None:
         super().__init__(translations)
+        self.shortened_count: int = getattr(translations, "shortened_count", 0)
+        self.offline_count: int = getattr(translations, "offline_count", 0)
         self.segments = copy.deepcopy(segments)
         self.source_json = os.path.abspath(source_json)
         self.language = language
@@ -152,6 +156,25 @@ def _valid_recovery(result: SavedBilingual) -> bool:
                 and metadata["language"] == result.language
             )
     except Exception:  # noqa: BLE001 - a damaged/edited recovery copy cannot block saving
+        return False
+
+
+def _valid_output(result: SavedBilingual) -> bool:
+    """The worker's verified file may have changed before UI delivery."""
+    from core.convert import _copied_output_matches
+
+    path = result.saved_path
+    if path is None:
+        return False
+    try:
+        current = os.lstat(path)
+        if not stat.S_ISREG(current.st_mode):
+            return False
+        body = result.body.encode("utf-8")
+        return current.st_size == len(body) and _copied_output_matches(
+            path, current, hashlib.sha256(body).digest(),
+        )
+    except OSError:
         return False
 
 

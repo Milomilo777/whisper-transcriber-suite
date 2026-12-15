@@ -36,7 +36,7 @@ def repos(tmp_path):
     return bash, work, remote
 
 
-def refresh(repos, extra="", *, shell_setup=""):
+def refresh(repos, extra=""):
     bash, work, _ = repos
     step = dedent(WORKFLOW.read_text(encoding="utf-8").split("        run: |\n", 1)[1])
     generator = dedent('''\
@@ -46,7 +46,7 @@ def refresh(repos, extra="", *, shell_setup=""):
           printf '<svg/>\\n' > "$3/total.svg"
     ''') + f"  {extra}\n}}\n"
     return subprocess.run(
-        [bash, "-s"], input=generator + shell_setup + "\n" + step,
+        [bash, "-s"], input=generator + "\n" + step,
         env={**os.environ, "GITHUB_REPOSITORY": "test/repo"}, cwd=work,
         text=True, capture_output=True, timeout=60,
     )
@@ -105,15 +105,12 @@ def test_workflow_refuses_to_replay_a_replaced_master_history(repos):
 
 def test_workflow_limits_push_attempts(repos):
     _, _, remote = repos
-    result = refresh(repos, shell_setup=dedent('''\
-        git() {
-          if [[ "$1" == push ]]; then
-            echo 'simulated rejected push' >&2
-            return 43
-          fi
-          command git "$@"
-        }
-    '''))
+    # Reject actual pushes at the local remote. A git() shell function can
+    # trip Bash 3.2's errexit on an earlier, expected nonzero diff status.
+    hook = remote / "hooks" / "pre-receive"
+    hook.write_bytes(b"#!/bin/sh\ncat >/dev/null\necho 'simulated rejected push' >&2\nexit 43\n")
+    hook.chmod(0o755)
+    result = refresh(repos)
     assert result.returncode != 0
-    assert result.stderr.count("simulated rejected push") == 3
+    assert result.stderr.count("simulated rejected push") == 3, result.stderr
     assert git(remote, "log", "-1", "--format=%s", "master") == "Initial commit"

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>免费在线音频转写，无需上传 (Whisper)</title>
-<meta name="description" content="拖放 MP3、WAV、M4A 或 MP4 文件（最长 10 分钟）以获取转写文本和 SRT/VTT。Whisper 在您的浏览器中运行，因此音频绝不会离开您的设备。免费，免注册。">
+<meta name="description" content="在浏览器中转写音频或视频，无需上传或注册。可获取文本及 SRT 和 VTT 文件。电脑上最长 10 分钟，手机上最长 5 分钟。">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="免费在线音频转写，无需上传 (Whisper)">
-<meta property="og:description" content="拖放 MP3、WAV、M4A 或 MP4 文件（最长 10 分钟）以获取转写文本和 SRT/VTT。Whisper 在您的浏览器中运行，因此音频绝不会离开您的设备。免费，免注册。">
+<meta property="og:description" content="在浏览器中转写音频或视频，无需上传或注册。可获取文本及 SRT 和 VTT 文件。电脑上最长 10 分钟，手机上最长 5 分钟。">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/zh-cn/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="zh_CN">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="免费在线音频转写，无需上传 (Whisper)">
-<meta name="twitter:description" content="拖放 MP3、WAV、M4A 或 MP4 文件（最长 10 分钟）以获取转写文本和 SRT/VTT。Whisper 在您的浏览器中运行，因此音频绝不会离开您的设备。免费，免注册。">
+<meta name="twitter:description" content="在浏览器中转写音频或视频，无需上传或注册。可获取文本及 SRT 和 VTT 文件。电脑上最长 10 分钟，手机上最长 5 分钟。">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -149,7 +149,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "无需上传的免费在线音频转写：Whisper 在您的浏览器中运行，将最长 10 分钟的 MP3、WAV、M4A 或视频文件转换为文本、SRT 和 VTT。免注册。音频绝不会离开您的设备。",
+      "description": "在浏览器中转写音频或视频，无需上传或注册。可获取文本及 SRT 和 VTT 文件。电脑上最长 10 分钟，手机上最长 5 分钟。",
       "featureList": [
         "转写最长 10 分钟（手机上为 5 分钟）的 MP3、WAV、M4A、OGG 或 MP4 文件",
         "Whisper Small (250 MB) 或 Large v3 Turbo (730 MB，WebGPU) 在浏览器标签页中运行",
@@ -202,15 +202,15 @@
           "name": "我的音频会被上传吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "不会。文件由本页面读取并在您的浏览器内转写。唯一的下载是语音模型本身，首次使用时从 Hugging Face 下载。"
+            "text": "不会。音频始终留在浏览器中。浏览器会从 Hugging Face 下载模型，从 jsDelivr 下载运行环境。"
           }
         },
         {
           "@type": "Question",
-          "name": "为什么它比桌面应用慢？",
+          "name": "什么时候适合使用桌面应用？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "浏览器标签页对您的处理器和显卡的访问权限有限。桌面应用可以全速运行完整的 Whisper 模型，支持任意长度的文件。"
+            "text": "处理较长的录音、批量处理文件或标注说话人时，请使用桌面应用。处理速度取决于模型和硬件。"
           }
         },
         {
@@ -218,7 +218,7 @@
           "name": "哪些文件可用？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "大多数音频文件（MP3、WAV、M4A、OGG）和带声音的 MP4 或 WebM 视频，最长 10 分钟。浏览器能打开的格式各不相同；桌面应用支持几乎所有格式。"
+            "text": "请尝试 MP3、WAV、M4A、OGG、MP4 或 WebM。支持的格式因浏览器而异。电脑上最长 10 分钟，手机上最长 5 分钟。"
           }
         },
         {
@@ -226,7 +226,7 @@
           "name": "模型会被保留吗？我可以删除它吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "它保留在此浏览器中，因此下一个文件无需下载。第 2 步下方的“移除已下载的模型”可将其删除；在浏览器中清除本网站的数据也能将其删除。"
+            "text": "浏览器可能会缓存模型。请在第 2 步选择移除已下载的模型，或清除网站数据。"
           }
         },
         {
@@ -234,7 +234,7 @@
           "name": "哪些浏览器支持？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "当前版本的 Chrome、Edge、Firefox 和 Safari 可运行 Small 模型。Large 模型需要 WebGPU：即电脑上的当前版本 Chrome 或 Edge。在手机上，请使用 Small 模型并处理较短的文件。"
+            "text": "小型模型使用 WebAssembly。大型模型需要 WebGPU。"
           }
         }
       ]
@@ -321,9 +321,9 @@
     <nav class="crumbs" aria-label="面包屑导航"><a href="/zh-cn/">首页</a> › 在浏览器中试用</nav>
     <article>
       <h1>在线将音频转写为文本，免费且无需上传</h1>
-      <p class="guide-lede">一种免费的在线方式，将 MP3 转换为文本，免注册且无需安装任何东西。只需拖入音频或视频文件，Whisper 就会在当前浏览器标签页中将语音转换为文本。这是私密的：语音模型仅下载一次并在您的设备上运行，因此您的音频绝不会离开设备。</p>
+      <p class="guide-lede">在浏览器中转写音频或视频，无需上传或注册。可获取文本及 SRT 和 VTT 文件。</p>
       <p class="guide-sub">MP3 转文本，WAV 转文本，音频或视频转 SRT 和 VTT 字幕：只需一个页面，全在您的设备上完成。</p>
-      <p class="guide-sub">每个文件最长 10 分钟（手机上为 5 分钟）。对于更长的文件、同时处理多个文件、区分说话人以及获取更快的生成速度，请使用<a href="/zh-cn/#download">免费桌面应用</a>。</p>
+      <p class="guide-sub">将时长不超过 10 分钟的文件拖放到此处（手机上限为 5 分钟）。如需处理更长的文件，请使用<a href="/zh-cn/#download">桌面应用</a>。</p>
 
       <noscript><p class="try-err">此页面需要 JavaScript 才能在您的浏览器中运行语音模型。</p></noscript>
 
@@ -340,10 +340,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. 选择语音模型和语言</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small：效果不错，可在所有设备上运行 (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large：质量最佳 (730 MB，需要 WebGPU)</label>
+            <label><input type="radio" name="model" value="small" checked> 小型 · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> 大型 · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Large 模型需要 WebGPU，而此浏览器不支持。电脑上当前版本的 Chrome 和 Edge 支持此功能。</p>
+          <p class="try-note" data-large-note hidden>此浏览器不支持 Large 模型所需的 WebGPU。请选择 Small 模型。</p>
           <div class="try-row">
             <label>文件中使用的语言
               <select data-language>
@@ -367,7 +367,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>模型将从 Hugging Face 下载一次，然后保留在此浏览器中。</p>
+          <p class="try-note" data-model-info>浏览器会从 Hugging Face 下载模型，并在空间充足时缓存模型。</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>移除已下载的模型</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>您似乎正在使用移动数据或处于流量节省模式。模型下载文件较大；建议使用 Wi-Fi。</p>
         </section>
@@ -399,17 +399,17 @@
 
       <div class="guide-cta-box">
         <h2>支持更长的文件和更高的准确度</h2>
-        <p>免费的桌面应用会在您的电脑上运行更大型的 Whisper 模型：支持任意长度的文件、队列处理、区分说话人、导出 Word 和 PDF、YouTube 链接和实时字幕。不仅免账号，也完全不需要上传数据。</p>
+        <p>免费的桌面转写应用，支持任务队列、说话人标签、导出 Word 和 PDF、YouTube 链接及实时字幕。默认不上传文件。</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>下载免费应用</a>
       </div>
 
       <h2>常见问题</h2>
       <div class="faq-list">
-        <article class="qa"><h3>我的音频会被上传吗？</h3><div class="faq-a"><p>不会。文件由本页面读取并在您的浏览器内转写。唯一的下载是语音模型本身，首次使用时从 Hugging Face 下载。</p></div></article>
-        <article class="qa"><h3>为什么它比桌面应用慢？</h3><div class="faq-a"><p>浏览器标签页对您的处理器和显卡的访问权限有限。桌面应用可以全速运行完整的 Whisper 模型，支持任意长度的文件。</p></div></article>
-        <article class="qa"><h3>哪些文件可用？</h3><div class="faq-a"><p>大多数音频文件（MP3、WAV、M4A、OGG）和带声音的 MP4 或 WebM 视频，最长 10 分钟。浏览器能打开的格式各不相同；桌面应用支持几乎所有格式。</p></div></article>
-        <article class="qa"><h3>模型会被保留吗？我可以删除它吗？</h3><div class="faq-a"><p>它保留在此浏览器中，因此下一个文件无需再次下载。第 2 步下方的“<strong>移除已下载的模型</strong>”可将其删除；在浏览器中清除本网站的数据也能将其删除。</p></div></article>
-        <article class="qa"><h3>哪些浏览器支持？</h3><div class="faq-a"><p>当前版本的 Chrome、Edge、Firefox 和 Safari 可运行 Small 模型。Large 模型需要 WebGPU：即电脑上的当前版本 Chrome 或 Edge。在手机上，请使用 Small 模型并处理较短的文件。</p></div></article>
+        <article class="qa"><h3>我的音频会被上传吗？</h3><div class="faq-a"><p>不会。音频始终留在浏览器中。浏览器会从 Hugging Face 下载模型，从 jsDelivr 下载运行环境。</p></div></article>
+        <article class="qa"><h3>什么时候适合使用桌面应用？</h3><div class="faq-a"><p>处理较长的录音、批量处理文件或标注说话人时，请使用桌面应用。处理速度取决于模型和硬件。</p></div></article>
+        <article class="qa"><h3>哪些文件可用？</h3><div class="faq-a"><p>请尝试 MP3、WAV、M4A、OGG、MP4 或 WebM。支持的格式因浏览器而异。电脑上最长 10 分钟，手机上最长 5 分钟。</p></div></article>
+        <article class="qa"><h3>模型会被保留吗？我可以删除它吗？</h3><div class="faq-a"><p>浏览器可能会缓存模型。请在第 2 步选择<strong>移除已下载的模型</strong>，或清除网站数据。</p></div></article>
+        <article class="qa"><h3>哪些浏览器支持？</h3><div class="faq-a"><p>小型模型使用 WebAssembly。大型模型需要 WebGPU。</p></div></article>
       </div>
     </article>
   </div>
@@ -434,10 +434,9 @@
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "此页面已在后台运行了 {time}。手机可能会暂停后台运行的页面；转写过程现在继续。请保持此页面打开直至完成。",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small 模型在识别{language}时会犯许多错误。请选择 Large 模型以获得好得多的结果，或者使用免费桌面应用。",
   "Model files removed from this browser: {n}.": "已从此浏览器移除模型文件：{n}。",
+  "Could not remove all model files. Try again.": "未能移除所有模型文件。请重试。",
   "No downloaded model was found in this browser.": "在此浏览器中未找到已下载的模型。",
   "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "此文件时长为 {length}。浏览器版本限制为 {max} 分钟；免费的桌面应用可转写任意长度的文件。",
-  "Loading the speech model from this browser: {done} of {total} MB": "正在从此浏览器加载语音模型：{done} / {total} MB",
-  "Downloading the speech model: {done} of {total} MB": "正在下载语音模型：{done} / {total} MB",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "正在此浏览器中转写… 已用时 {time}（可能需要与音频时长相近的时间，在手机上可能更长）。",
   "No speech was found in this file.": "在此文件中未找到语音。",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "此浏览器不支持 Large 模型所需的 WebGPU。请选择 Small 模型。",
@@ -448,12 +447,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "此浏览器无法读取此文件的声音。请尝试使用 MP3、WAV 或 M4A 文件，或者使用桌面应用。",
   "the worker stopped": "工作线程已停止",
   "Preparing the speech model…": "正在准备语音模型…",
-  "This model is already in this browser: no download needed.": "此模型已存在于此浏览器中：无需下载。",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "当您按下“转写”时，模型 ({size}) 会从 Hugging Face 下载一次，然后保留在此浏览器中。",
+  "This browser may have cached the model.": "此浏览器可能已缓存该模型。",
+  "Download size for this model from Hugging Face: {size}.": "从 Hugging Face 下载的此模型大小为 {size}。",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "此浏览器无法运行该语音模型。请尝试使用当前版本的 Chrome、Edge、Firefox 或 Safari，或者使用免费的桌面应用。"
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

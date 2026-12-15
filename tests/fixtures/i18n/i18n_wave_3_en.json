@@ -107,6 +107,10 @@
    "Clear"
   ],
   [
+   ".!transcriptviewer.!frame.!frame2.!button2",
+   "Next flagged line"
+  ],
+  [
    ".!transcriptviewer.!frame.!frame2.!label3",
    "Media: (none found next to JSON)"
   ],
@@ -153,6 +157,10 @@
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#1",
    "Markdown (.md)"
+  ],
+  [
+   ".!transcriptviewer.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#3",
+   "Copy full transcript"
   ],
   [
    ".!transcriptviewer.!frame.!panedwindow.!frame2.!notebook:.!transcriptviewer.!frame.!panedwindow.!frame2.!notebook.!frame",
@@ -715,6 +723,10 @@
    "Clear"
   ],
   [
+   ".!transcriptviewer2.!frame.!frame2.!button2",
+   "Next flagged line"
+  ],
+  [
    ".!transcriptviewer2.!frame.!frame2.!label3",
    "Media: demo.mp4"
   ],
@@ -761,6 +773,10 @@
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#1",
    "Markdown (.md)"
+  ],
+  [
+   ".!transcriptviewer2.!frame.!panedwindow.!frame.!frame.!menubutton.!menu#3",
+   "Copy full transcript"
   ],
   [
    ".!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook:.!transcriptviewer2.!frame.!panedwindow.!frame2.!notebook.!frame",

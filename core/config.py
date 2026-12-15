@@ -30,6 +30,7 @@ from core.paths import APP_AUTHOR as APP_AUTHOR
 from core.paths import APP_NAME as APP_NAME
 from core.paths import PROFILE_ENV as PROFILE_ENV
 from core.paths import profile_root as _profile_root
+from core.paths import publish_new_file
 from core.paths import user_cache_dir as user_cache_dir
 from core.verified_download import urlopen_https_only
 
@@ -80,6 +81,7 @@ LEGACY_OUTPUT_FORMATS: tuple[str, ...] = ("srt", "json")
 # no window ever opened: alone they do not mean the install was set up before.
 _COUNTER_ONLY_KEYS = frozenset({
     "cloud_stt_minutes_used", "gcloud_stt_minutes_used", "gcloud_stt_minutes_month",
+    "gcloud_stt_standard_minutes", "gcloud_stt_batch_minutes",
     "word_timestamps_profile_default",
 })
 
@@ -312,6 +314,8 @@ DEFAULT_CONFIG = {
     "gcloud_stt_chunk_seconds": 55,
     "gcloud_stt_batch_timeout_s": 3600,
     "gcloud_stt_minutes_used": 0.0,
+    "gcloud_stt_standard_minutes": 0.0,
+    "gcloud_stt_batch_minutes": 0.0,
     "gcloud_stt_minutes_month": "",
     "gcloud_stt_free_minutes_cap": 60,
     # v0.8 — hallucination detector (BoH + repetition + optional VAD
@@ -397,6 +401,9 @@ DEFAULT_CONFIG = {
     # with an existing config; new installs derive ``model_path`` from
     # ``hub_folder + model.name``.
     "hub_folder": "",
+    # Empty preserves the original per-feature cache and temporary paths.
+    # A chosen storage folder also gets a dedicated model hub in models/.
+    "storage_folder": "",
     # Quick start window (app.dialogs.quick_start): main language, Fast or
     # Best quality, output folder, shown once on a new install.
     #   quick_start_enabled — False switches the window off for good.
@@ -499,6 +506,7 @@ DEFAULT_CONFIG = {
     #     requests skip themselves, user actions that need the internet say
     #     so, and the online config is not fetched. Local only.
     "work_offline": False,
+    "prevent_idle_sleep": True,
     #   tts_no_text_limit — Advanced > App behaviour, "No text length limit
     #     (advanced)". True lifts core.tts_plan.MAX_TEXT_CHARS for Text to
     #     Voice; the estimate, the free-disk check and the piece-by-piece
@@ -627,6 +635,7 @@ ONLINE_MODEL_OWNERS: frozenset[str] = frozenset({
 # Subtitle Edit path names a program the app starts, so only the user sets it. The interface
 # language is the user's own choice too.
 LOCAL_ONLY_KEYS: frozenset[str] = frozenset({
+    "storage_folder",
     "ui_language",
     "ui_language_hint_done",
     "first_file_guidance_done",
@@ -634,6 +643,7 @@ LOCAL_ONLY_KEYS: frozenset[str] = frozenset({
     "telemetry_notice_version",  # Retired local key; ignored, never accepted remotely.
     "install_id",
     "work_offline",
+    "prevent_idle_sleep",
     "tts_no_text_limit",
     "subtitle_edit_path",
     "obsidian_vault_dir",
@@ -1098,7 +1108,13 @@ def _apply_runtime_fallbacks(config: dict[str, Any]) -> dict[str, Any]:
             )
 
     hub_mounted = bool(hub_folder) and _drive_is_mounted(hub_folder)
-    if hub_folder and not hub_mounted:
+    # An explicit large-file location can be on a removable drive precisely
+    # because the default disk is full. Keep that target so the downloader
+    # can offer to reconnect it. Preserve the legacy hub-only fallback.
+    storage_folder = config.get("storage_folder")
+    managed_hub = (isinstance(storage_folder, str) and bool(storage_folder)
+                   and Path(hub_folder) == Path(storage_folder) / "models")
+    if hub_folder and not hub_mounted and not managed_hub:
         fallback_hub = str(_hub.default_hub_folder())
         logger.warning("hub_folder %r is on an unmounted drive; using %s for this run",
                        hub_folder, fallback_hub)
@@ -1130,11 +1146,11 @@ def _apply_runtime_fallbacks(config: dict[str, Any]) -> dict[str, Any]:
         model_name = (raw_name.strip() if isinstance(raw_name, str) else "") \
             or "whisper-model"
         effective_hub = fallback_hub or str(_hub.default_hub_folder())
-        source = "hub_folder" if hub_mounted else "default_hub_fallback"
+        source = "hub_folder" if hub_mounted or managed_hub else "default_hub_fallback"
         try:
             fallback = _hub.model_folder_for(effective_hub, model_name)
         except ValueError:
-            fallback = user_cache_dir() / "models" / "whisper-model"
+            fallback = (Path(effective_hub) if managed_hub else user_cache_dir() / "models") / "whisper-model"
             source = "cache_fallback_unnamed"
         if model_path:
             logger.warning(
@@ -1646,10 +1662,14 @@ def _check_not_in_update_fn(what: str) -> None:
         raise RuntimeError(f"{what}() called from inside an update_config() function")
 
 
-def _replace_with_retry(src: str, dst: str) -> None:
+def _replace_with_retry(src: str, dst: str, *, expected: _StatKey | None = None) -> None:
     """``os.replace`` that waits out a reader holding ``dst`` (Windows)."""
     deadline = time.monotonic() + _REPLACE_RETRY_SECONDS
     while True:
+        # An editor need not take our lock. Recheck after staging and
+        # after each sharing violation before replacing a damaged primary.
+        if expected is not None and _stat_key(dst) != expected:
+            raise ConfigSaveError(0, "Settings changed during recovery")
         try:
             os.replace(src, dst)
             return
@@ -1745,7 +1765,7 @@ def _config_file_lock(
             fh.close()
 
 
-def _write_text_atomic(path: Path, text: str) -> None:
+def _write_text_atomic(path: Path, text: str, newline: str | None = None) -> None:
     """Write ``text`` to ``path`` through a temp file (fsync + replace), so a
     crash leaves the old file or the new one, never half of it. Raises OSError
     (the temp file is removed)."""
@@ -1753,7 +1773,7 @@ def _write_text_atomic(path: Path, text: str) -> None:
         prefix=".online-", suffix=".tmp", dir=str(path.parent) or "."
     )
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
+        with os.fdopen(fd, "w", encoding="utf-8", newline=newline) as f:
             f.write(text)
             f.flush()
             os.fsync(f.fileno())
@@ -1766,7 +1786,9 @@ def _write_text_atomic(path: Path, text: str) -> None:
         raise
 
 
-def _write_disk_dict(path: str, data: dict[str, Any]) -> None:
+def _write_disk_dict(
+    path: str, data: dict[str, Any], *, expected: _StatKey | None = None, create_only: bool = False,
+) -> None:
     """Write ``data`` to ``path`` atomically (temp file + fsync + replace).
 
     Raises ConfigSaveError when the file cannot be replaced; the temp file
@@ -1792,11 +1814,26 @@ def _write_disk_dict(path: str, data: dict[str, Any]) -> None:
     fd, tmp_path = tempfile.mkstemp(prefix=".config-", suffix=".tmp", dir=directory)
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+            # An overflowing exponent in otherwise valid JSON becomes inf.
+            # Match the loader's repair for numeric settings on partial saves
+            # too. Refuse other non-finite values before publication.
+            for key, value in data.items():
+                if isinstance(value, float) and not math.isfinite(value):
+                    default = DEFAULT_CONFIG.get(key)
+                    if type(default) in (int, float):
+                        data[key] = default
+            try:
+                json.dump(data, f, indent=2, ensure_ascii=False, allow_nan=False)
+            except ValueError as exc:
+                raise ConfigSaveError(0, "Settings contain an invalid JSON value") from exc
             f.write("\n")
             f.flush()
             os.fsync(f.fileno())
-        _replace_with_retry(tmp_path, path)
+        if not create_only:
+            _replace_with_retry(tmp_path, path, expected=expected)
+        else:
+            # Restore only if an editor has not recreated the primary file.
+            publish_new_file(Path(tmp_path), Path(path))
     except BaseException:
         try:
             os.unlink(tmp_path)
@@ -1822,6 +1859,22 @@ def _back_up_config(path: str) -> bool:
     return True
 
 
+def _pending_legacy_path() -> str | None:
+    """Find the existing settings that a failed first transfer left behind."""
+    if _profile_root() is not None:
+        return None
+    source = _legacy_config_path()
+    if os.path.exists(source):
+        return source
+    try:
+        legacy = _legacy_app_dirs()
+        if legacy and (legacy["config"] / "config.json").is_file():
+            return str(legacy["config"] / "config.json")
+    except Exception:  # noqa: BLE001 - profile discovery must not break launch
+        pass
+    return None
+
+
 def _privacy_evidence_lost() -> bool:
     """True when the saved privacy choices cannot be known.
 
@@ -1835,20 +1888,14 @@ def _privacy_evidence_lost() -> bool:
     path = config_path()
     if os.path.exists(path + ".corrupt"):
         return True
-    if os.path.exists(path) or _profile_root() is not None:
-        return False
-    if os.path.exists(_legacy_config_path()):
-        return True
-    try:
-        legacy = _legacy_app_dirs()
-        return bool(legacy and (legacy["config"] / "config.json").is_file())
-    except Exception:  # noqa: BLE001 - profile discovery must not break launch
-        return False
+    return not os.path.exists(path) and _pending_legacy_path() is not None
 
 
 def _closed_switches(data: dict[str, Any]) -> dict[str, Any]:
-    """``data`` with every privacy switch closed."""
-    return {**data, **_PRIVACY_CLOSED}
+    """Close every privacy switch without reviving an old statistics ID."""
+    closed = {**data, **_PRIVACY_CLOSED}
+    closed.pop("install_id", None)
+    return closed
 
 
 def _mtime(path: str) -> float:
@@ -1888,6 +1935,10 @@ def _recover_locked(path: str) -> tuple[str, dict[str, Any] | None, bool]:
     corrupt = path + ".corrupt"
     # A short retry: a sharing blip must not cost the backup.
     bak_status, bak = _read_config_file(path + ".bak", retry_seconds=0.3)
+    if bak_status == "unreadable" and (status != "missing" or os.path.exists(corrupt)):
+        # Leave recovery pending. Otherwise a save of defaults could rotate
+        # over the last usable profile before the next launch can retry.
+        return "corrupt", None, True
     usable_bak = bak if bak_status == "ok" and bak is not None else None
     if status == "missing":
         if not os.path.exists(corrupt):
@@ -1915,7 +1966,7 @@ def _recover_locked(path: str) -> tuple[str, dict[str, Any] | None, bool]:
             return "corrupt", _closed_switches(usable_bak), True
     recovered = _closed_switches(usable_bak)
     try:
-        _write_disk_dict(path, recovered)
+        _write_disk_dict(path, recovered, expected=key, create_only=key is None)
     except (OSError, ValueError) as e:
         # ValueError: a hand-edited backup with text that cannot be written
         # back (a lone surrogate escape); a launch must not crash on it.
@@ -1983,6 +2034,11 @@ def update_config(fn: Callable[[dict[str, Any]], None]) -> dict[str, Any]:
                 fn(data)
             finally:
                 _FILE_LOCK_STATE.in_fn = False
+            # A partial writer can run during migration, before load_config
+            # has translated the old choice. Keep any explicit new mode.
+            if "auto_update_yt_dlp" in data:
+                data.setdefault("yt_dlp_update_mode",
+                                "auto" if data["auto_update_yt_dlp"] is True else "ask")
             for key in _NON_PERSISTED_KEYS - _DISK_ONLY_KEYS:
                 data.pop(key, None)
             _write_disk_dict(path, data)
@@ -2100,6 +2156,12 @@ def _read_local_config_state() -> tuple[dict[str, Any], bool]:
         _remember_last_good(data)
         return data, False
     if status == "missing" and not os.path.exists(path + ".corrupt"):
+        pending = _pending_legacy_path()
+        if pending:
+            # This is an upgrade. Keep the old profile available without
+            # offering first-run setup or reopening its network switches.
+            _, original = _read_config_file(pending, retry_seconds=_READ_RETRY_SECONDS)
+            return _closed_switches(original or {}), True
         if path not in _MISSING_LOGGED:
             logger.info("config.json not found at %s; using defaults", path)
             _MISSING_LOGGED.add(path)
@@ -2149,6 +2211,11 @@ def read_local_config_for_switches() -> dict[str, Any] | None:
     return {}
 
 
+def idle_sleep_prevention_enabled(config: Mapping[str, Any]) -> bool:
+    """Default on for old profiles. Skip the request for an invalid explicit value."""
+    return offline.coerce_flag(config.get("prevent_idle_sleep", True), False)
+
+
 def gpu_temperature_ceiling(config: Mapping[str, Any]) -> int:
     """Bound a user temperature setting, including hand-edited profiles."""
     try:
@@ -2165,7 +2232,12 @@ def effective_word_timestamps(config: Mapping[str, Any]) -> bool:
     return bool(config.get("word_timestamps", config.get("word_timestamps_profile_default", False)))
 
 
-def load_config(*, fetch_online: bool = True) -> dict[str, Any]:
+def load_cached_config() -> dict[str, Any]:
+    """Desktop initialization must not wait for an HTTP response."""
+    return load_config(cached_only=True)
+
+
+def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict[str, Any]:
     """Return the effective config from the three merged layers.
 
     Precedence: ``local config.json`` > ``online app config`` > hard-coded
@@ -2222,6 +2294,10 @@ def load_config(*, fetch_online: bool = True) -> dict[str, Any]:
             cached = _ONLINE_MEMO.get(config_url)
         if cached is not None:
             online = cached
+        elif cached_only:
+            # Keep the memo free for the background refresh. An explicitly
+            # blank URL has already disabled both the network and its cache.
+            online = fetch_online_config("")
         else:
             online = fetch_online_config(config_url)
             with _ONLINE_MEMO_LOCK:
@@ -2230,6 +2306,7 @@ def load_config(*, fetch_online: bool = True) -> dict[str, Any]:
     online = _unexpired_online(online)
     merged = merge_config_sources(DEFAULT_CONFIG, online, local)
     merged["gpu_temperature_limit_c"] = gpu_temperature_ceiling(merged)
+    merged["prevent_idle_sleep"] = idle_sleep_prevention_enabled(merged)
     if "stats_url" in local:
         stats_source = "local" if isinstance(local["stats_url"], str) else "default"
     elif ("stats_url" in ONLINE_ALLOWED_KEYS and "stats_url" not in LOCAL_ONLY_KEYS
@@ -2248,15 +2325,19 @@ def load_config(*, fetch_online: bool = True) -> dict[str, Any]:
     # clearly off reads as offline / no statistics / no update check, and so
     # does a switch whose saved choice was lost with a damaged file.
     for key, closed in _PRIVACY_CLOSED.items():
-        if read_closed:
-            # Not a change of this process: a repair already wrote it, and a
-            # failed read must not turn into a saved choice over the file.
+        if read_closed or (key not in local and evidence_lost):
+            # The user sees this value. Only a later edit should count as a
+            # choice, even if a repair left just some switches missing.
             merged[key] = closed
             baseline[key] = closed
-        elif key not in local and evidence_lost:
-            merged[key] = closed
         elif key in merged:
             merged[key] = offline.coerce_flag(merged[key], closed)
+            # Legacy spellings are not an edit by this window. Normalize
+            # the winning value under the write lock instead.
+            baseline[key] = merged[key]
+    if not merged.get("telemetry_opt_in"):
+        # Older recovered profiles could retain the pre-recovery identity.
+        merged["install_id"] = baseline["install_id"] = ""
     # A config.json written before the quick start existed belongs to someone
     # who already uses the app: the window is only for a new install. So does
     # an unreadable one (renamed to ".corrupt"): Finish would otherwise reset a
@@ -2302,15 +2383,15 @@ def load_config(*, fetch_online: bool = True) -> dict[str, Any]:
     ):
         merged["whisper_model"] = FRESH_INSTALL_MODEL_SLUG
         merged["model"] = dict(FRESH_INSTALL_MODEL)
-        baseline.pop("whisper_model", None)
-        baseline.pop("model", None)
+        baseline["whisper_model"] = merged["whisper_model"]
+        baseline["model"] = copy.deepcopy(merged["model"])
     # Plain text joined the default formats for new installs only: a config.json
     # from before keeps the formats it ran with. Either way the next save writes the
     # value, so a new install's first save does not read as an earlier one later.
     if "output_formats" not in local and not (read_closed and not local):
         if used_before or os.path.exists(config_path() + ".corrupt"):
             merged["output_formats"] = list(LEGACY_OUTPUT_FORMATS)
-        baseline.pop("output_formats", None)
+        baseline["output_formats"] = list(merged["output_formats"])
     # The same holds when the read fell back to a backup (the file was busy or
     # damaged, read_closed): the backup may be older than the file, so what these
     # repairs derive from it is shown but never saved over the real file.
@@ -2328,8 +2409,8 @@ def load_config(*, fetch_online: bool = True) -> dict[str, Any]:
     if "yt_dlp_update_mode" not in local and local.get("auto_update_yt_dlp") is True:
         merged["yt_dlp_update_mode"] = "auto"
     if "yt_dlp_update_mode" not in local and "auto_update_yt_dlp" in local:
-        # The next save drops the old key; it must write the mode read from it.
-        baseline.pop("yt_dlp_update_mode", None)
+        # Reading a legacy choice is not a new selection in this window.
+        baseline["yt_dlp_update_mode"] = merged["yt_dlp_update_mode"]
     if "auto_update_yt_dlp" in merged:
         logger.info("migrated auto_update_yt_dlp to yt_dlp_update_mode; dropping old key")
         merged.pop("auto_update_yt_dlp", None)
@@ -2517,13 +2598,11 @@ def _persistable_model_path(config: dict[str, Any]) -> str:
         return os.path.normcase(os.path.normpath(os.path.abspath(p)))
 
     def _same_path(a: str, b: str) -> bool:
-        # os.path.samefile (st_dev/st_ino) is authoritative on case-insensitive
-        # macOS (APFS) / Windows volumes when both paths exist; os.path.normcase
-        # only folds case on Windows (identity on POSIX), so use it only as the
-        # fallback for a path that is not yet on disk.
+        from .paths import same_existing_file
+        # Some shares return zero for every file ID. A matching pair of
+        # zeros cannot prove the selected folder is the derived default.
         try:
-            if os.path.exists(a) and os.path.exists(b):
-                return os.path.samefile(a, b)
+            return same_existing_file(a, b)
         except OSError:
             pass
         return _norm(a) == _norm(b)
@@ -2602,6 +2681,8 @@ _NON_PERSISTED_KEYS: frozenset[str] = frozenset({
 WORKER_OWNED_KEYS: tuple[str, ...] = (
     "cloud_stt_minutes_used",
     "gcloud_stt_minutes_used",
+    "gcloud_stt_standard_minutes",
+    "gcloud_stt_batch_minutes",
     "gcloud_stt_minutes_month",
 )
 
@@ -2618,7 +2699,19 @@ def sync_from_disk(config: dict[str, Any], keys: tuple[str, ...] = WORKER_OWNED_
         return
     baseline = config._config_baseline if isinstance(config, LoadedConfig) else None
     for key in keys:
+        if key == "prevent_idle_sleep":
+            disk[key] = idle_sleep_prevention_enabled(disk)
         if key in disk:
+            # A raw refresh must not undo load_config's numeric repairs.
+            if key in WORKER_OWNED_KEYS and isinstance(DEFAULT_CONFIG.get(key), float):
+                value = disk[key]
+                if type(value) not in (int, float):
+                    continue
+                try:
+                    if not math.isfinite(value) or value < 0:
+                        continue
+                except OverflowError:
+                    continue
             config[key] = copy.deepcopy(disk[key])
             if baseline is not None:
                 baseline[key] = copy.deepcopy(disk[key])
@@ -2698,7 +2791,8 @@ def save_config(config: dict[str, Any]) -> None:
     A dict from ``load_config`` (a LoadedConfig) writes only what it changed
     since it was loaded or last saved (per leaf of a nested object, see
     _leaf_changes) over the file as it is NOW; a plain dict, or a missing
-    file, writes the whole dict as before. Either way the derived /
+    file, writes the whole dict except for lost privacy choices. A plain
+    dict cannot reopen a switch after damage. Either way the derived /
     online-only keys are left out (see _NON_PERSISTED_KEYS, _DISK_ONLY_KEYS).
     A file that cannot be read or repaired is never written over. Serialised
     against other threads (_SAVE_LOCK; the Advanced dialog, the tray and
@@ -2718,12 +2812,37 @@ def save_config(config: dict[str, Any]) -> None:
         Path(directory).mkdir(parents=True, exist_ok=True)
         with _config_file_lock(path, _SAVE_LOCK_DEADLINE_SECONDS):
             on_disk = _read_for_write(path)
+            pending = None
+            if on_disk is None and not os.path.exists(path + ".corrupt"):
+                pending = _pending_legacy_path()
+                if pending:
+                    _, original = _read_config_file(pending, retry_seconds=_READ_RETRY_SECONDS)
+                    if original is None or baseline is None:
+                        raise ConfigSaveError(0, "Could not safely merge pending legacy settings")
+                    on_disk = _closed_switches(original)
             if baseline is not None and on_disk is not None:
                 changes = _leaf_changes(baseline, snapshot)
                 changed = {p[0] for p, _ in changes}
+                # Two Quick start windows can both have opened before the first
+                # save. Never pair one window's hub with another's cache, or
+                # replay old model locations after a move. Unrelated edits merge.
+                if (changed.intersection({"storage_folder", "hub_folder", "model_path",
+                                          "ai_model_path", "language_model_previous"})
+                        and ((baseline.get("storage_folder") or "") != (on_disk.get("storage_folder") or "")
+                             or ("quick_start_done" in changed and on_disk.get("quick_start_done") is True
+                                 and not baseline.get("quick_start_done")))):
+                    raise ConfigSaveError(0, "The storage folder changed in another window. Reopen the app.")
                 to_persist = copy.deepcopy(on_disk)
                 for leaf, value in changes:
                     _apply_leaf_change(to_persist, leaf, value)
+                # First-save defaults fill gaps only. Another window may
+                # have finished setup since this snapshot was loaded.
+                if "output_formats" in snapshot and "output_formats" not in on_disk:
+                    to_persist["output_formats"] = snapshot["output_formats"]
+                if not (set(on_disk) - _COUNTER_ONLY_KEYS):
+                    for key in ("whisper_model", "model"):
+                        if key in snapshot:
+                            to_persist[key] = snapshot[key]
             else:
                 if baseline is None and on_disk is not None and not _PLAIN_DICT_WARNED:
                     _PLAIN_DICT_WARNED = True
@@ -2753,26 +2872,33 @@ def save_config(config: dict[str, Any]) -> None:
                     to_persist[key] = on_disk[key]
                 else:
                     to_persist.pop(key, None)
+            if on_disk is not None and "auto_update_yt_dlp" in on_disk:
+                to_persist.setdefault("yt_dlp_update_mode",
+                                      "auto" if on_disk["auto_update_yt_dlp"] is True else "ask")
             # The shipped config_url is not the user's own choice.
             if to_persist.get("config_url") == DEFAULT_CONFIG["config_url"]:
                 del to_persist["config_url"]
             for key in _NON_PERSISTED_KEYS:
                 to_persist.pop(key, None)
-            if ("telemetry_opt_in" in changed and to_persist.get("telemetry_opt_in") is False
-                    and "install_id" in to_persist):
-                # The opt-out also revokes an identity saved by another instance.
-                to_persist["install_id"] = ""
-            if os.path.exists(path + ".corrupt"):
-                # The saved privacy choices were lost with a damaged file:
-                # write every switch the file does not hold yet explicitly,
-                # so the next read does not depend on the default. A switch
-                # already in the file follows the normal merge, so a stale
-                # copy never reverts another process's choice.
+            damaged = os.path.exists(path + ".corrupt")
+            if damaged:
+                # A full snapshot can predate the damage. Compare effective
+                # values so converting an old spelling to bool is not consent.
+                # Without a baseline a caller can only tighten privacy.
+                saved = on_disk or {}
                 for key, closed in _PRIVACY_CLOSED.items():
-                    if key in snapshot and (on_disk is None or key not in on_disk):
-                        to_persist[key] = offline.coerce_flag(snapshot[key], closed)
-            elif (
-                "telemetry_opt_in" in to_persist
+                    value = offline.coerce_flag(snapshot.get(key), closed)
+                    if baseline is None:
+                        edited = key in snapshot and value == closed
+                    else:
+                        edited = key in baseline and value != offline.coerce_flag(baseline[key], closed)
+                    to_persist[key] = value if edited else offline.coerce_flag(saved.get(key), closed)
+            else:
+                for key, closed in _PRIVACY_CLOSED.items():
+                    if key in to_persist:
+                        to_persist[key] = offline.coerce_flag(to_persist[key], closed)
+            if (
+                not damaged and "telemetry_opt_in" in to_persist
                 and to_persist["telemetry_opt_in"] == DEFAULT_CONFIG["telemetry_opt_in"]
             ):
                 # Store the usage-stats choice only when it departs from the
@@ -2781,6 +2907,15 @@ def save_config(config: dict[str, Any]) -> None:
                 # later change of the default still reaches users who never
                 # made a choice.
                 del to_persist["telemetry_opt_in"]
+            old_disabled_id = (
+                on_disk is not None
+                and not offline.coerce_flag(on_disk.get("telemetry_opt_in", not damaged), False)
+                and to_persist.get("install_id") == on_disk.get("install_id")
+            )
+            if ("install_id" in to_persist
+                    and (old_disabled_id or not to_persist.get("telemetry_opt_in", True))):
+                # An opt-out also revokes an identity sent by a stale window.
+                to_persist["install_id"] = ""
 
             # Guard + backup (2026-08-15, after a real incident: config.json
             # was found silently reduced from ~90 keys to 3 during ordinary
@@ -2801,9 +2936,23 @@ def save_config(config: dict[str, Any]) -> None:
                         f"Refused to save {len(to_persist)} settings over "
                         f"{len(on_disk)} in {path}; the file is unchanged",
                     )
-                _back_up_config(path)
+                if not pending:
+                    _back_up_config(path)
             _write_disk_dict(path, to_persist)
         if isinstance(config, LoadedConfig):
+            # An unrelated save can discover that another window closed
+            # a switch. Adopt only tighter choices, never a concurrent
+            # relaxation. Carry them into the next merge baseline too.
+            for key, closed in _PRIVACY_CLOSED.items():
+                if (baseline is not None and snapshot.get(key) is not closed
+                        and snapshot.get(key) is baseline.get(key)
+                        and config.get(key) is snapshot.get(key)
+                        and to_persist.get(key) is closed):
+                    config[key] = snapshot[key] = closed
+                    if key == offline.CONFIG_KEY:
+                        offline.restrict_desktop_override()
+                    elif key == "telemetry_opt_in" and config.get("install_id") == snapshot.get("install_id"):
+                        config["install_id"] = snapshot["install_id"] = ""
             config._config_baseline = snapshot
 
 

@@ -16,8 +16,8 @@
    "• Browse… (Ctrl+O) for single or multi-select",
    "• Recent-files submenu (last 10 from history)",
    "Models",
-   "• Whisper Large v3 (default, ~3 GB)",
-   "• Whisper Large v3 Turbo (~5× faster, ~1.6 GB)",
+   "• Default: Whisper Large v3 Turbo (~5× faster, ~1.6 GB)",
+   "• Whisper Large v3 model: ~3 GB download on first use",
    "• Distil Large v3.5 (fastest English-only, ~1.5 GB)",
    "• Picker lives in the Advanced dialog",
    "Backends (pluggable)",
@@ -455,11 +455,11 @@
    ],
    [
     "about.bullet",
-    "Whisper Large v3 (default, ~3 GB)"
+    "Default: Whisper Large v3 Turbo (~5× faster, ~1.6 GB)"
    ],
    [
     "about.bullet",
-    "Whisper Large v3 Turbo (~5× faster, ~1.6 GB)"
+    "Whisper Large v3 model: ~3 GB download on first use"
    ],
    [
     "about.bullet",
@@ -1043,7 +1043,7 @@
    ],
    [
     "showwarning.message",
-    "This task has no SRT file on disk. Add SRT to the output formats and run it again.\nLooked for:\n\\media\\talks\\talk one.srt"
+    "This task has no SRT file on disk — add SRT to the output formats and run it again."
    ],
    [
     "asksaveasfilename.title",
@@ -1409,7 +1409,7 @@
    ],
    [
     "showwarning.message",
-    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n  talk.docx\n\nTo update them, open the transcript again and save it once more. The transcript (JSON) and the other files are saved."
+    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n  talk.docx\n\nCheck these files against the saved JSON transcript before using them."
    ]
   ],
   "model_setup": [
@@ -1449,15 +1449,15 @@
   "not_updated": [
    [
     "showwarning.message",
-    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n  talk.docx\n\nTo update them, open the transcript again and save it once more. The transcript (JSON) and the other files are saved."
+    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n  talk.docx\n\nCheck these files against the saved JSON transcript before using them."
    ],
    [
     "showwarning.message",
-    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n  talk.docx (a)\n  talk.docx (b)\n\nTo update them, open the transcript again and save it once more. The transcript (JSON) and the other files are saved."
+    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n  talk.docx (a)\n  talk.docx (b)\n\nCheck these files against the saved JSON transcript before using them."
    ],
    [
     "showwarning.message",
-    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n  part0.srt\n  part1.srt\n  part2.srt\n  part3.srt\n  part4.srt\n  part5.srt\n  part6.srt\n  part7.srt\n  ...and 3 more\n\nTo update them, open the transcript again and save it once more. The transcript (JSON) and the other files are saved."
+    "Your transcript was saved, but these files were still being rebuilt when the app had to close, so they still hold the old text:\n\n  part0.srt\n  part1.srt\n  part2.srt\n  part3.srt\n  part4.srt\n  part5.srt\n  part6.srt\n  part7.srt\n  ...and 3 more\n\nCheck these files against the saved JSON transcript before using them."
    ]
   ],
   "resume_prompt": [

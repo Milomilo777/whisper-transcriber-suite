@@ -14,6 +14,17 @@ import unicodedata
 from collections.abc import Sequence
 from typing import Any
 
+from core.paths import windows_io_path
+from core import translate_task
+
+
+def task_transcript_language(task: Any) -> str | None:
+    """Return the language of the written words, leaving the speech hint intact."""
+    if translate_task.normalise_task(getattr(task, "whisper_task", None)) == translate_task.TASK_TRANSLATE:
+        return translate_task.TRANSLATED_LANGUAGE
+    return getattr(task, "language", None) or getattr(task, "detected_language", None)
+
+
 def task_output_with_ext(task: Any, ext: str) -> str | None:
     """The first existing output of *task* ending in *ext* (e.g. ``".srt"``)."""
     for p in getattr(task, "output_paths", None) or ():
@@ -67,10 +78,9 @@ def task_transcript_json(task: Any, *, must_exist: bool = False) -> str | None:
 
 
 def task_srt_output(task: Any) -> str | None:
-    """The .srt this task really wrote, else ``<source>.srt``; None if neither exists."""
-    found = task_output_with_ext(task, ".srt")
-    if found is not None:
-        return found
+    """Guess from the source only for legacy tasks without an output list."""
+    if getattr(task, "output_paths", None) is not None:
+        return task_output_with_ext(task, ".srt")
     guessed = os.path.splitext(task.file_path)[0] + ".srt"
     return guessed if os.path.isfile(guessed) else None
 
@@ -119,8 +129,9 @@ def output_folders_for_paths(
 
     known = supported_formats()
     extensions = [extension_for(fmt) for fmt in formats if fmt in known and fmt != "smtv_docx"]
-    if chapters:
-        extensions.append("chapters.json")
+    if chapters and "json" not in extensions:
+        # The sidecar changes only the suffix of the rendered JSON filename.
+        extensions.append("json")
     fixed_language = "en" if translated else normalize_whisper_language(language)
     folders: dict[str, str] = {}
     for path in paths:
@@ -162,7 +173,7 @@ def probe_folder_writable(path: str, prefix: str = ".wts-write-check-") -> None:
     """
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
     for _attempt in range(_PROBE_ATTEMPTS):
-        probe_path = os.path.join(path, f"{prefix}{secrets.token_hex(8)}.tmp")
+        probe_path = windows_io_path(os.path.join(path, f"{prefix}{secrets.token_hex(8)}.tmp"))
         try:
             fd = os.open(probe_path, flags, 0o600)
         except FileExistsError:
@@ -194,9 +205,11 @@ def check_output_folder_writable(folder: str | os.PathLike[str]) -> tuple[bool, 
         path = os.fspath(folder)
         if not path.strip() or "\x00" in path:
             return False, "Invalid output folder path."
-        os.makedirs(path, exist_ok=True)
+        os.makedirs(windows_io_path(path), exist_ok=True)
         probe_folder_writable(path)
     except (OSError, ValueError, TypeError) as exc:
+        if isinstance(exc, OSError) and str(exc.filename).startswith("\\\\?\\") and exc.strerror:
+            return False, exc.strerror  # The dialog already names the user's folder.
         return False, str(exc)
     return True, ""
 

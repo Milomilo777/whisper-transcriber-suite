@@ -68,8 +68,10 @@ from pathlib import Path
 from typing import IO, Any, Callable, Generator, Mapping
 
 from . import offline
+from .keep_awake import keep_awake
 from ._proc import kill_process_tree, new_session_kwargs
 from .config import user_cache_dir
+from .storage import cache_root, ensure_directory
 from .js_runtime import find_deno, mentions_missing_js_runtime, yt_dlp_version
 from .paths import bundled_binary
 from .updates import RELEASES_PAGE_URL
@@ -185,14 +187,18 @@ def _exe_name() -> str:
 
 
 def cached_dir() -> Path:
-    return user_cache_dir() / "tools" / "yt-dlp"
+    return cache_root(user_cache_dir()) / "tools" / "yt-dlp"
 
 
 def cached_path() -> Path:
     """Where the user-writable copy lives (may not exist yet). On a Mac with an
     installed folder build: the program inside the folder ``state.json`` names."""
+    return _cached_path(load_state() if _is_macos() else {})
+
+
+def _cached_path(state: Mapping[str, Any]) -> Path:
     if _is_macos():
-        rec = _installed_onedir(load_state())
+        rec = _installed_onedir(state)
         if rec is not None:
             return cached_dir() / rec["dir"] / ONEDIR_EXE
     return cached_dir() / _exe_name()
@@ -232,13 +238,14 @@ def auto_update_due(last: object, now: datetime) -> bool:
 
     ``last`` is the stored ISO timestamp. An unparsable value, or one without
     a UTC offset (a hand-edited config; subtracting a naive time from an aware
-    one raises TypeError), counts as "never checked".
+    one raises TypeError), or a future date after a clock correction,
+    counts as "never checked".
     """
     if not last:
         return True
     try:
         last_dt = datetime.fromisoformat(str(last))
-        return now - last_dt >= AUTO_INTERVAL
+        return last_dt > now or now - last_dt >= AUTO_INTERVAL
     except (ValueError, TypeError):
         return True
 
@@ -361,16 +368,35 @@ def _state_path() -> Path:
 def load_state() -> dict[str, Any]:
     """The recorded versions, or {} when missing or unreadable."""
     try:
-        with open(_state_path(), encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, ValueError):
+        return _read_state()
+    except OSError:
         return {}
-    return data if isinstance(data, dict) else {}
+
+
+def _read_state() -> dict[str, Any]:
+    """Only a missing file counts as empty when retiring or publishing copies."""
+    path = _state_path()
+    try:
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        # A transient lookup failure must not authorize pruning a live
+        # installation. A genuinely new cache still needs no state file.
+        try:
+            path.stat()
+        except FileNotFoundError:
+            return {}
+        raise
+    except ValueError as exc:
+        raise OSError("Invalid downloader state") from exc
+    if not isinstance(data, dict):
+        raise OSError("Invalid downloader state")
+    return data
 
 
 def _save_state(state: dict[str, Any]) -> None:
     path = _state_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
+    ensure_directory(path.parent)
     fd, tmp = tempfile.mkstemp(prefix=path.name + ".", suffix=".tmp", dir=str(path.parent))
     try:
         from core import _checkpoint
@@ -396,6 +422,15 @@ def _rejected(state: Mapping[str, Any], fingerprint: list[int] | None) -> bool:
     )
 
 
+def _comparison_path(bundled: str) -> str:
+    """A source Mac can have a PATH command alongside an installed folder."""
+    if _is_macos() and not os.path.isabs(bundled):
+        found = shutil.which(bundled)
+        if found:
+            return os.path.abspath(found)
+    return bundled
+
+
 def choose_path(bundled: str, cached: Path, state: Mapping[str, Any]) -> str:
     """The newer of the bundled and the cached copy; the bundled one if in doubt.
 
@@ -413,12 +448,13 @@ def choose_path(bundled: str, cached: Path, state: Mapping[str, Any]) -> str:
     cached_v = _as_version(rec.get("version"))
     if not cached_v:
         return bundled
-    if os.path.isabs(bundled) and os.path.isfile(bundled):
+    comparison = _comparison_path(bundled)
+    if os.path.isabs(comparison) and os.path.isfile(comparison):
         brec = state.get("bundled")
         if (
             not isinstance(brec, dict)
-            or brec.get("path") != _norm(bundled)
-            or brec.get("fingerprint") != _fingerprint(bundled)
+            or brec.get("path") != _norm(comparison)
+            or brec.get("fingerprint") != _fingerprint(comparison)
         ):
             return bundled
         bundled_v = _as_version(brec.get("version"))
@@ -431,7 +467,8 @@ def resolve_yt_dlp_path() -> str:
     """The yt-dlp to run: the newer copy, else the bundled one. Never raises."""
     bundled = bundled_binary("yt-dlp")
     try:
-        return choose_path(bundled, cached_path(), load_state())
+        state = load_state()
+        return choose_path(bundled, _cached_path(state), state)
     except Exception:  # noqa: BLE001 -- the bundled copy always works as before
         logger.exception("Could not read the yt-dlp copy's state; using the bundled one")
         return bundled
@@ -445,14 +482,14 @@ def refresh_state(*, version_of: VersionOf | None = None) -> dict[str, Any]:
     call it off the Tk thread."""
     ask = version_of or yt_dlp_version
     with _state_lock:
-        previous = load_state()
+        previous = _read_state() if _is_macos() else load_state()
         state: dict[str, Any] = {}
         for key in ("unsupported", "bootstrap_refused", "onedir"):
             if isinstance(previous.get(key), dict):
                 state[key] = previous[key]
         if isinstance(previous.get("onedir_retired"), list):
             state["onedir_retired"] = previous["onedir_retired"]
-        bundled = bundled_binary("yt-dlp")
+        bundled = _comparison_path(bundled_binary("yt-dlp"))
         if os.path.isabs(bundled) and os.path.isfile(bundled):
             fingerprint = _fingerprint(bundled)
             version = ask(bundled) or _known_version(
@@ -463,7 +500,7 @@ def refresh_state(*, version_of: VersionOf | None = None) -> dict[str, Any]:
                 "fingerprint": fingerprint,
                 "version": list(version),
             }
-        cached = cached_path()
+        cached = _cached_path(previous)
         fingerprint = _fingerprint(cached)
         if _rejected(previous, fingerprint):
             state["cached"] = {"fingerprint": fingerprint, "version": [], "rejected": True}
@@ -473,7 +510,16 @@ def refresh_state(*, version_of: VersionOf | None = None) -> dict[str, Any]:
             version = ask(str(cached))
             # An empty version = the copy did not answer --version: never used.
             state["cached"] = {"fingerprint": fingerprint, "version": list(version)}
-        _save_state(state)
+        if _is_macos():
+            # Do not hold the interprocess lock across slow probes. Check
+            # the snapshot again while excluding installs and retirement.
+            with _install_lock() as got:
+                current = _read_state()
+                if not got or current != previous:
+                    return current
+                _save_state(state)
+        else:
+            _save_state(state)
         return state
 
 
@@ -508,14 +554,16 @@ def refresh_state_if_stale(*, version_of: VersionOf | None = None) -> bool:
         if _updating:
             return False
     prune_old_installs()
-    cached = cached_path()
+    state = load_state()
+    cached = _cached_path(state)
     fingerprint = _fingerprint(cached)
     if fingerprint is None:
         return False
-    state = load_state()
     rec = state.get("cached")
-    stale = not isinstance(rec, dict) or rec.get("fingerprint") != fingerprint
-    bundled = bundled_binary("yt-dlp")
+    # An unanswered probe is inconclusive. Retry on the next startup,
+    # but never rerun an explicitly rejected copy with the same fingerprint.
+    stale = not _rejected(state, fingerprint) and not _known_version(rec, fingerprint)
+    bundled = _comparison_path(bundled_binary("yt-dlp"))
     if os.path.isabs(bundled) and os.path.isfile(bundled):
         brec = state.get("bundled")
         stale = stale or (
@@ -697,9 +745,10 @@ def update_cached_copy(
     try:
         say = log or (lambda _m: None)
         ask = version_of or yt_dlp_version
-        if _can_copy_bundled(bundled):
-            return _update(bundled, say, timeout, run, ask)
-        return _install_onedir(bundled, say, ask)
+        with keep_awake():
+            if _can_copy_bundled(bundled):
+                return _update(bundled, say, timeout, run, ask)
+            return _install_onedir(bundled, say, ask)
     except Exception as e:  # noqa: BLE001 -- e.g. the cache folder is not writable
         logger.exception("yt-dlp update failed")
         return UpdateResult("failed", message=str(e) or type(e).__name__)
@@ -711,7 +760,7 @@ def update_cached_copy(
 
 def _seed(bundled: str, target: Path) -> None:
     """Copy the bundled binary into place (temp name, then an atomic rename)."""
-    target.parent.mkdir(parents=True, exist_ok=True)
+    ensure_directory(target.parent)
     with contextlib.suppress(OSError):  # a build rejected earlier (_discard_copy)
         target.with_name(target.name + ".rejected").unlink()
     tmp = target.with_name(target.name + ".copy")
@@ -777,8 +826,16 @@ def _update(
 ) -> UpdateResult:
     target = cached_path()
     bundled_v = version_of(bundled)
-    usable = target.is_file() and not _rejected(load_state(), _fingerprint(target))
+    state = load_state()
+    fingerprint = _fingerprint(target)
+    usable = fingerprint is not None and not _rejected(state, fingerprint)
     cached_v = version_of(str(target)) if usable else ()
+    if usable and not cached_v and _known_version(state.get("cached"), fingerprint):
+        # A timeout does not prove an unchanged, previously working copy is
+        # broken. Never seed over it on the strength of a failed probe.
+        cached_v = version_of(str(target))
+        if not cached_v:
+            return UpdateResult("failed", message="The copied video downloader does not start.")
     if not cached_v or (bundled_v and bundled_v > cached_v):
         # Missing, broken, or older than the bundled one (the app itself was
         # updated meanwhile): start again from the bundled copy.
@@ -816,6 +873,8 @@ def _run_updater(
     }
     if sys.platform == "win32":
         kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    if offline.is_offline():
+        return UpdateResult("offline", message=offline.refused("updating the video downloader"))
     try:
         proc = run([str(target), "--update-to", "stable"], **kwargs)
     except subprocess.TimeoutExpired:
@@ -1084,10 +1143,9 @@ def _download_checked(url: str, out: IO[bytes], expected: str, deadline: float) 
         )
 
 
-def _remember_refusal() -> None:
-    """Record that a verified download did not start on this macOS."""
+def _remember_refusal(state: dict[str, Any]) -> None:
+    """Record the failure in the snapshot protected by the install lock."""
     with _state_lock:
-        state = load_state()
         state["bootstrap_refused"] = {
             "macos": list(macos_version()),
             "until": (now_utc() + timedelta(days=REFUSAL_DAYS)).isoformat(),
@@ -1238,7 +1296,7 @@ def _install_lock() -> Generator[bool, None, None]:
     """Hold ``update.lock`` in the cache folder: one install or clean-up at a
     time across app instances. Yields False when another process holds it."""
     folder = cached_dir()
-    folder.mkdir(parents=True, exist_ok=True)
+    ensure_directory(folder)
     with open(folder / LOCK_NAME, "a+b") as handle:
         yield _try_lock(handle)  # closing the file releases the lock
 
@@ -1251,23 +1309,28 @@ def _parse_time(value: object) -> datetime | None:
     return moment if moment.tzinfo is not None else None
 
 
-def _prune_onedirs(keep: str) -> None:
-    """Remove the installed folders other than ``keep`` once they are old
+def _prune_onedirs() -> dict[str, Any]:
+    """Remove the inactive installed folders once they are old
     enough. Call with the install lock held.
 
     A folder the install replaced is "retired" in ``state.json`` and stays for
     ``RETIRED_GRACE``, so a format lookup that started from it keeps its files.
     Any other stray folder (an interrupted install's ``.part``, a folder no
-    record names) goes when its own age passes the same grace, which also
-    protects the install itself if ``state.json`` is briefly unreadable.
+    record names) goes when its own age passes the same grace. Read the
+    current and retired names together or leave every folder alone.
     """
+    state = _read_state()
+    active = _installed_onedir(state)
+    if "onedir" in state and active is None:
+        raise OSError("Invalid installed downloader folder")
+    keep = active["dir"] if active else ""
     try:
         entries = list(cached_dir().iterdir())
     except OSError:
-        return
+        return state
     now = now_utc()
     retired: dict[str, Any] = {}
-    for rec in load_state().get("onedir_retired") or []:
+    for rec in state.get("onedir_retired") or []:
         if isinstance(rec, dict) and isinstance(rec.get("dir"), str):
             retired[rec["dir"]] = rec.get("at")
     for entry in entries:
@@ -1289,7 +1352,6 @@ def _prune_onedirs(keep: str) -> None:
     ]
     try:
         with _state_lock:
-            state = load_state()
             if (state.get("onedir_retired") or []) != remaining:
                 if remaining:
                     state["onedir_retired"] = remaining
@@ -1298,6 +1360,7 @@ def _prune_onedirs(keep: str) -> None:
                 _save_state(state)
     except OSError:
         logger.warning("Could not record the retired yt-dlp folders", exc_info=True)
+    return state
 
 
 def prune_old_installs() -> None:
@@ -1312,8 +1375,7 @@ def prune_old_installs() -> None:
     try:
         with _install_lock() as got:
             if got:
-                rec = _installed_onedir(load_state())
-                _prune_onedirs(rec["dir"] if rec else "")
+                _prune_onedirs()
     except OSError:
         logger.warning("Could not clean up the old yt-dlp folders", exc_info=True)
 
@@ -1342,6 +1404,25 @@ def _install_onedir(
         return UpdateResult("failed", message=f"Could not save the video downloader: {e}")
 
 
+def _record_mac_versions(
+    state: dict[str, Any], bundled: str, bundled_v: tuple[int, ...],
+    program: Path, installed_v: tuple[int, ...],
+) -> None:
+    """Pair the installed folder with its version in the same state write."""
+    fingerprint = _fingerprint(program)
+    if fingerprint is None:
+        raise OSError("Missing installed video downloader")
+    state["cached"] = {"fingerprint": fingerprint, "version": list(installed_v)}
+    if os.path.isabs(bundled) and os.path.isfile(bundled):
+        fingerprint = _fingerprint(bundled)
+        version = bundled_v or _known_version(
+            state.get("bundled"), fingerprint, path=_norm(bundled),
+        )
+        state["bundled"] = {
+            "path": _norm(bundled), "fingerprint": fingerprint, "version": list(version),
+        }
+
+
 def _install_locked(
     bundled: str, log: Callable[[str], None], version_of: VersionOf,
 ) -> UpdateResult:
@@ -1365,14 +1446,24 @@ def _install_locked(
     switched = False
     try:
         tag, expected = _fetch_checksum(BOOTSTRAP_ASSET, deadline)
-        previous = _installed_onedir(load_state())
-        _prune_onedirs(previous["dir"] if previous else "")
+        state = _prune_onedirs()
+        previous = _installed_onedir(state)
         installed_v: tuple[int, ...] = ()
         if previous is not None and (folder / previous["dir"] / ONEDIR_EXE).is_file():
             installed_v = version_of(str(folder / previous["dir"] / ONEDIR_EXE))
-        have = max(installed_v, version_of(bundled))
+        bundled = _comparison_path(bundled)
+        bundled_v = version_of(bundled)
+        have = max(installed_v, bundled_v)
         latest = _tag_version(tag)
         if latest and have and latest <= have:
+            if previous is not None and installed_v:
+                # A successful retry can repair an earlier empty probe even
+                # when the file itself has not changed since startup.
+                with _state_lock:
+                    _record_mac_versions(
+                        state, bundled, bundled_v, folder / previous["dir"] / ONEDIR_EXE, installed_v,
+                    )
+                    _save_state(state)
             return UpdateResult("current", before=have, after=have, completed=True)
         url = (
             f"{RELEASE_DOWNLOADS_URL}download/{tag}/{BOOTSTRAP_ASSET}"
@@ -1390,7 +1481,7 @@ def _install_locked(
         # out (dyld checks them once), which must not stick as "does not run here".
         if not version_of(str(program)) and not version_of(str(program)):
             if not installed_v:  # a working install keeps the updates available
-                _remember_refusal()
+                _remember_refusal(state)
             raise _BootstrapFailed(
                 "The downloaded video downloader does not start on this Mac, so it is not used.",
                 completed=True,
@@ -1398,38 +1489,22 @@ def _install_locked(
         final = folder / f"onedir-{tag or 'latest'}-{secrets.token_hex(3)}"
         os.replace(part, final)
         part = None
+        program = final / ONEDIR_EXE
+        after = version_of(str(program))
+        if not after:
+            raise _BootstrapFailed(
+                "The installed video downloader does not start, so it is not used.", completed=True,
+            )
         with _state_lock:  # the switch: only now does state.json name the new folder
-            state = load_state()
-            retired_before = [r for r in (state.get("onedir_retired") or []) if isinstance(r, dict)]
-            retired = list(retired_before)
+            retired = [r for r in (state.get("onedir_retired") or []) if isinstance(r, dict)]
             if previous is not None:
                 retired.append({"dir": previous["dir"], "at": now_utc().isoformat()})
             state["onedir"] = {"dir": final.name, "tag": tag, "sha256": expected}
             if retired:
                 state["onedir_retired"] = retired
-            state.pop("cached", None)
+            _record_mac_versions(state, bundled, bundled_v, program, after)
             _save_state(state)
-        switched = True
-        after = _as_version((refresh_state(version_of=version_of).get("cached") or {}).get("version"))
-        if not after:  # cannot happen right after the check; never leave a broken pointer
-            with _state_lock:
-                state = load_state()
-                if previous is not None:
-                    state["onedir"] = previous
-                else:
-                    state.pop("onedir", None)
-                if retired_before:
-                    state["onedir_retired"] = retired_before
-                else:
-                    state.pop("onedir_retired", None)
-                state.pop("cached", None)
-                _save_state(state)
-            switched = False
-            refresh_state(version_of=version_of)
-            raise _BootstrapFailed(
-                "The installed video downloader does not start, so it is not used.", completed=True,
-            )
-        _prune_onedirs(final.name)
+            switched = True
         log(f"Installed yt-dlp {version_label(after)} in {final}")
         return UpdateResult("updated", before=have, after=after, completed=True)
     except _BootstrapFailed as e:

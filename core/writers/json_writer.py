@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import math
 
-from .base import MAX_SECONDS, replace_lone_surrogates
+from .base import MAX_SECONDS, replace_lone_surrogates, unwrapped_text
 
 
 def _safe_float(value: object, default: float = 0.0) -> float:
@@ -48,6 +48,18 @@ def write(segments: list[dict], audio_path: str = "", *, preserve_metadata: bool
             "end": max(start, _safe_float(seg.get("end", start), start)),
             "text": ("" if raw_text is None else str(raw_text)).strip(),
         }
+        for key in ("space_before", "space_after"):
+            if seg.get(key) is True:
+                item[key] = True
+        if "unspaced_break" in seg and isinstance(raw_text, str) and unwrapped_text(seg) != raw_text:
+            marker = seg["unspaced_break"]
+            item["unspaced_break"] = {"offset": marker["offset"], "edge": marker["edge"]}
+        if out and "hangul_continuation" in seg:
+            from ..segment_ops import valid_hangul_continuation
+
+            edge = seg["hangul_continuation"]
+            if valid_hangul_continuation(edge, item["text"], out[-1]["text"]):
+                item["hangul_continuation"] = edge
         language = seg.get("language")
         if language not in (None, ""):
             item["language"] = str(language)
@@ -71,7 +83,8 @@ def write(segments: list[dict], audio_path: str = "", *, preserve_metadata: bool
             item["suspect_reason"] = str(reason)
         if preserve_metadata:
             standard = {"start", "end", "text", "speaker", "language", "suspect",
-                        "suspect_reason", "words", "audio_track", "audio_repaired"}
+                        "suspect_reason", "words", "audio_track", "audio_repaired", "unspaced_break",
+                        "hangul_continuation"}
             item.update((key, value) for key, value in seg.items() if key not in standard)
         words = seg.get("words")
         if isinstance(words, list):
@@ -101,6 +114,8 @@ def write(segments: list[dict], audio_path: str = "", *, preserve_metadata: bool
                 word_end = min(item["end"], max(
                     word_start, _safe_float(w.get("end", word_start), fallback_end)
                 ))
+                score = w.get("probability")
+                probability = _safe_float(score, math.nan if preserve_metadata else 0.0)
                 coerced_words.append({
                     **(w if preserve_metadata else {}),
                     "start": word_start,
@@ -110,8 +125,11 @@ def write(segments: list[dict], audio_path: str = "", *, preserve_metadata: bool
                     # label, and downstream karaoke tools expect a string.
                     "word": ("" if w.get("word") is None
                              else str(w["word"])),
-                    "probability": _safe_float(w.get("probability", 0.0)),
+                    "probability": probability,
                 })
+                if preserve_metadata and (isinstance(score, bool) or not 0 <= probability <= 1):
+                    # Unknown confidence must stay distinct from a measured zero.
+                    coerced_words[-1].pop("probability")
             if coerced_words:
                 item["words"] = coerced_words
         out.append(item)

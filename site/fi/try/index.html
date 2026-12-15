@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ilmainen äänen transkriptio verkossa, ei latausta (Whisper)</title>
-<meta name="description" content="Pudota MP3, WAV, M4A tai MP4 (jopa 10 min) saadaksesi transkription ja SRT/VTT. Whisper toimii selaimessasi, joten ääni ei koskaan poistu laitteeltasi. Ilmainen, ei rekisteröitymistä.">
+<meta name="description" content="Litteroi ääntä tai videota selaimessasi ilman tiedostojen lähettämistä tai rekisteröitymistä. Saat tekstin sekä SRT- ja VTT-tiedostot. Enintään 10 minuuttia tietokoneella tai 5 puhelimella.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Ilmainen äänen transkriptio verkossa, ei latausta (Whisper)">
-<meta property="og:description" content="Pudota MP3, WAV, M4A tai MP4 (jopa 10 min) saadaksesi transkription ja SRT/VTT. Whisper toimii selaimessasi, joten ääni ei koskaan poistu laitteeltasi. Ilmainen, ei rekisteröitymistä.">
+<meta property="og:description" content="Litteroi ääntä tai videota selaimessasi ilman tiedostojen lähettämistä tai rekisteröitymistä. Saat tekstin sekä SRT- ja VTT-tiedostot. Enintään 10 minuuttia tietokoneella tai 5 puhelimella.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/fi/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="fi_FI">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Ilmainen äänen transkriptio verkossa, ei latausta (Whisper)">
-<meta name="twitter:description" content="Pudota MP3, WAV, M4A tai MP4 (jopa 10 min) saadaksesi transkription ja SRT/VTT. Whisper toimii selaimessasi, joten ääni ei koskaan poistu laitteeltasi. Ilmainen, ei rekisteröitymistä.">
+<meta name="twitter:description" content="Litteroi ääntä tai videota selaimessasi ilman tiedostojen lähettämistä tai rekisteröitymistä. Saat tekstin sekä SRT- ja VTT-tiedostot. Enintään 10 minuuttia tietokoneella tai 5 puhelimella.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,7 +151,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Ilmainen äänen transkriptio verkossa ilman latausta: Whisper toimii selaimessasi ja muuntaa jopa 10 minuutin pituisen MP3-, WAV-, M4A- tai videotiedoston tekstiksi, SRT:ksi ja VTT:ksi. Ei rekisteröitymistä. Ääni ei koskaan poistu laitteeltasi.",
+      "description": "Litteroi ääntä tai videota selaimessasi ilman tiedostojen lähettämistä tai rekisteröitymistä. Saat tekstin sekä SRT- ja VTT-tiedostot. Enintään 10 minuuttia tietokoneella tai 5 puhelimella.",
       "featureList": [
         "Litteroi MP3-, WAV-, M4A-, OGG- tai MP4-tiedosto, joka on enintään 10 minuuttia pitkä (5 puhelimella)",
         "Whisper Small (250 MB) tai Large v3 Turbo (730 MB, WebGPU) toimii selainvälilehdessä",
@@ -204,15 +204,15 @@
           "name": "Ladataanko ääneni palvelimelle?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ei. Tämä sivu lukee tiedoston ja litteroi sen selaimessasi. Ainoa lataus on itse puhemalli, Hugging Facesta, kun käytät sitä ensimmäisen kerran."
+            "text": "Ei. Ääni pysyy selaimessasi. Selain lataa mallin Hugging Face -palvelusta ja ajoympäristön jsDelivr-palvelusta."
           }
         },
         {
           "@type": "Question",
-          "name": "Miksi se on hitaampi kuin työpöytäsovellus?",
+          "name": "Milloin työpöytäsovellusta kannattaa käyttää?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Selainvälilehdellä on rajallinen pääsy prosessoriin ja näytönohjaimeen. Työpöytäsovellus suorittaa täydet Whisper-mallit täydellä nopeudella kaikenpituisille tiedostoille."
+            "text": "Käytä työpöytäsovellusta pidempiin tallenteisiin, eräkäsittelyyn tai puhujien merkitsemiseen. Nopeus riippuu mallista ja laitteistosta."
           }
         },
         {
@@ -220,7 +220,7 @@
           "name": "Mitkä tiedostot toimivat?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Useimmat äänitiedostot (MP3, WAV, M4A, OGG) ja MP4- tai WebM-videot äänellä, jopa 10 minuuttia. Se, mitä selain voi avata, vaihtelee; työpöytäsovellus avaa melkein minkä tahansa muodon."
+            "text": "Kokeile muotoja MP3, WAV, M4A, OGG, MP4 tai WebM. Tuki vaihtelee selaimen mukaan. Enintään 10 minuuttia tietokoneella tai 5 puhelimella."
           }
         },
         {
@@ -228,7 +228,7 @@
           "name": "Säilytetäänkö malli, ja voinko poistaa sen?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Se pysyy tässä selaimessa, joten seuraavaa tiedostoa ei tarvitse ladata. Poista ladatut mallit, vaiheessa 2, poistaa sen; tämän sivuston tietojen tyhjentäminen selaimessa tekee myös niin."
+            "text": "Selain voi tallentaa mallin välimuistiin. Valitse vaiheessa 2 Poista ladatut mallit tai tyhjennä sivuston tiedot."
           }
         },
         {
@@ -236,7 +236,7 @@
           "name": "Mitkä selaimet?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nykyiset Chrome, Edge, Firefox ja Safari suorittavat Smallin. Large tarvitsee WebGPU:n: nykyinen Chrome tai Edge tietokoneella. Käytä puhelimessa Smallia ja lyhyttä tiedostoa."
+            "text": "Pieni malli käyttää WebAssembly-tekniikkaa. Suuri vaatii WebGPU-tuen."
           }
         }
       ]
@@ -323,9 +323,9 @@
     <nav class="crumbs" aria-label="Murupolku"><a href="/fi/">Etusivu</a> › Kokeile selaimessa</nav>
     <article>
       <h1>Litteroi ääni tekstiksi verkossa, ilmaiseksi, ilman latausta</h1>
-      <p class="guide-lede">Ilmainen online-tapa muuttaa MP3 tekstiksi, ilman rekisteröitymistä ja asennusta. Pudota ääni- tai videotiedosto, ja Whisper muuttaa puheen tekstiksi täällä tässä selainvälilehdessä. Se on yksityinen: puhemalli ladataan kerran ja toimii laitteellasi, joten äänesi ei koskaan poistu siitä.</p>
+      <p class="guide-lede">Litteroi ääntä tai videota selaimessasi ilman tiedostojen lähettämistä tai rekisteröitymistä. Saat tekstin sekä SRT- ja VTT-tiedostot.</p>
       <p class="guide-sub">MP3 tekstiksi, WAV tekstiksi, ääni tai video SRT- ja VTT-tekstityksiksi: yksi sivu, kaikki laitteellasi.</p>
-      <p class="guide-sub">Jopa 10 minuuttia per tiedosto (5 puhelimella). Jos kyseessä on pidempi tiedosto, monta tiedostoa kerralla, puhujatunnisteet ja paljon nopeammat tulokset, käytä <a href="/fi/#download">ilmaista työpöytäsovellusta</a>.</p>
+      <p class="guide-sub">Pudota tähän enintään 10 minuutin tiedosto (puhelimella 5 minuuttia). Käytä pidempiin tiedostoihin <a href="/fi/#download">työpöytäsovellusta</a>.</p>
 
       <noscript><p class="try-err">Tämä sivu tarvitsee JavaScriptiä puhemallin suorittamiseen selaimessasi.</p></noscript>
 
@@ -342,10 +342,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Valitse puhemalli ja kieli</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: hyvä, toimii kaikkialla (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: paras laatu (730 MB, tarvitsee WebGPU:n)</label>
+            <label><input type="radio" name="model" value="small" checked> Pieni · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Suuri · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Large tarvitsee WebGPU:n, jota tämä selain ei tarjoa. Nykyisellä Chromella ja Edgellä tietokoneella se on.</p>
+          <p class="try-note" data-large-note hidden>Tässä selaimessa ei ole WebGPU:ta, jota Large-malli tarvitsee. Valitse Small.</p>
           <div class="try-row">
             <label>Tiedostossa puhuttu kieli
               <select data-language>
@@ -369,7 +369,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Malli ladataan kerran Hugging Facesta ja säilytetään sitten tässä selaimessa.</p>
+          <p class="try-note" data-model-info>Selain lataa mallin Hugging Face -palvelusta ja tallentaa sen välimuistiin, jos tilaa on riittävästi.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Poista ladatut mallit</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Näytät olevan mobiilidatassa tai tiedonsäästötilassa. Mallin lataus on suuri; Wi-Fi on parempi.</p>
         </section>
@@ -401,17 +401,17 @@
 
       <div class="guide-cta-box">
         <h2>Pidemmät tiedostot ja parempi tarkkuus</h2>
-        <p>Ilmainen työpöytäsovellus suorittaa suuret Whisper-mallit tietokoneellasi: kaikenpituiset tiedostot, jono, puhujatunnisteet, Word- ja PDF-vienti, YouTube-linkit ja live-tekstitys. Ei tiliä eikä latausta myöskään sinne.</p>
+        <p>Maksuton litterointiohjelma tietokoneelle. Mukana työjono, puhujamerkinnät, vienti Word- ja PDF-muotoon, YouTube-linkit ja reaaliaikainen tekstitys. Oletuksena tiedostoja ei lähetetä palvelimelle.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Lataa ilmainen sovellus</a>
       </div>
 
       <h2>Kysymykset</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Ladataanko ääneni palvelimelle?</h3><div class="faq-a"><p>Ei. Tämä sivu lukee tiedoston ja litteroi sen selaimessasi. Ainoa lataus on itse puhemalli, Hugging Facesta, kun käytät sitä ensimmäisen kerran.</p></div></article>
-        <article class="qa"><h3>Miksi se on hitaampi kuin työpöytäsovellus?</h3><div class="faq-a"><p>Selainvälilehdellä on rajallinen pääsy prosessoriin ja näytönohjaimeen. Työpöytäsovellus suorittaa täydet Whisper-mallit täydellä nopeudella kaikenpituisille tiedostoille.</p></div></article>
-        <article class="qa"><h3>Mitkä tiedostot toimivat?</h3><div class="faq-a"><p>Useimmat äänitiedostot (MP3, WAV, M4A, OGG) ja MP4- tai WebM-videot äänellä, jopa 10 minuuttia. Se, mitä selain voi avata, vaihtelee; työpöytäsovellus avaa melkein minkä tahansa muodon.</p></div></article>
-        <article class="qa"><h3>Säilytetäänkö malli, ja voinko poistaa sen?</h3><div class="faq-a"><p>Se pysyy tässä selaimessa, joten seuraavaa tiedostoa ei tarvitse ladata. <strong>Poista ladatut mallit</strong>, vaiheessa 2, poistaa sen; tämän sivuston tietojen tyhjentäminen selaimessa tekee myös niin.</p></div></article>
-        <article class="qa"><h3>Mitkä selaimet?</h3><div class="faq-a"><p>Nykyiset Chrome, Edge, Firefox ja Safari suorittavat Smallin. Large tarvitsee WebGPU:n: nykyinen Chrome tai Edge tietokoneella. Käytä puhelimessa Smallia ja lyhyttä tiedostoa.</p></div></article>
+        <article class="qa"><h3>Ladataanko ääneni palvelimelle?</h3><div class="faq-a"><p>Ei. Ääni pysyy selaimessasi. Selain lataa mallin Hugging Face -palvelusta ja ajoympäristön jsDelivr-palvelusta.</p></div></article>
+        <article class="qa"><h3>Milloin työpöytäsovellusta kannattaa käyttää?</h3><div class="faq-a"><p>Käytä työpöytäsovellusta pidempiin tallenteisiin, eräkäsittelyyn tai puhujien merkitsemiseen. Nopeus riippuu mallista ja laitteistosta.</p></div></article>
+        <article class="qa"><h3>Mitkä tiedostot toimivat?</h3><div class="faq-a"><p>Kokeile muotoja MP3, WAV, M4A, OGG, MP4 tai WebM. Tuki vaihtelee selaimen mukaan. Enintään 10 minuuttia tietokoneella tai 5 puhelimella.</p></div></article>
+        <article class="qa"><h3>Säilytetäänkö malli, ja voinko poistaa sen?</h3><div class="faq-a"><p>Selain voi tallentaa mallin välimuistiin. Valitse vaiheessa 2 <strong>Poista ladatut mallit</strong> tai tyhjennä sivuston tiedot.</p></div></article>
+        <article class="qa"><h3>Mitkä selaimet?</h3><div class="faq-a"><p>Pieni malli käyttää WebAssembly-tekniikkaa. Suuri vaatii WebGPU-tuen.</p></div></article>
       </div>
     </article>
   </div>
@@ -436,10 +436,9 @@
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Tämä sivu oli taustalla {time}. Puhelin saattaa keskeyttää sivun taustalla; litterointi jatkuu nyt. Pidä tämä sivu auki, kunnes se on valmis.",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small tekee monia virheitä kielessä {language}. Valitse Large saadaksesi paljon paremman tuloksen tai käytä ilmaista työpöytäsovellusta.",
   "Model files removed from this browser: {n}.": "Mallitiedostot poistettu tästä selaimesta: {n}.",
+  "Could not remove all model files. Try again.": "Kaikkia mallitiedostoja ei voitu poistaa. Yritä uudelleen.",
   "No downloaded model was found in this browser.": "Tästä selaimesta ei löytynyt ladattua mallia.",
   "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Tämä tiedosto on {length} pitkä. Selainversio pysähtyy {max} minuuttiin; ilmainen työpöytäsovellus litteroi kaikenpituisia tiedostoja.",
-  "Loading the speech model from this browser: {done} of {total} MB": "Ladataan puhemallia tästä selaimesta: {done} / {total} MB",
-  "Downloading the speech model: {done} of {total} MB": "Ladataan puhemallia: {done} / {total} MB",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Litteroidaan tässä selaimessa… {time} tähän mennessä (se voi kestää suunnilleen yhtä kauan kuin ääni, tai kauemmin puhelimella).",
   "No speech was found in this file.": "Tästä tiedostosta ei löytynyt puhetta.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Tässä selaimessa ei ole WebGPU:ta, jota Large-malli tarvitsee. Valitse Small.",
@@ -450,12 +449,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Tämä selain ei voi lukea tämän tiedoston ääntä. Kokeile MP3, WAV tai M4A tai työpöytäsovellusta.",
   "the worker stopped": "taustaprosessi pysähtyi",
   "Preparing the speech model…": "Valmistellaan puhemallia…",
-  "This model is already in this browser: no download needed.": "Tämä malli on jo tässä selaimessa: latausta ei tarvita.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "Malli ({size}) ladataan kerran Hugging Facesta, kun painat Litteroi, ja säilytetään sitten tässä selaimessa.",
+  "This browser may have cached the model.": "Selain on saattanut tallentaa mallin välimuistiin.",
+  "Download size for this model from Hugging Face: {size}.": "Hugging Face -palvelusta ladattavan mallin koko on {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Tämä selain ei voi suorittaa puhemallia. Kokeile nykyistä Chromea, Edgeä, Firefoxia tai Safaria tai ilmaista työpöytäsovellusta."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

@@ -79,8 +79,14 @@ def _adv() -> Any:
 
 # --- windowless: entries, order, labels, values ---------------------------------------------------
 
+@pytest.mark.parametrize("platform", ["win32", "darwin"])
 def test_every_catalog_is_listed_in_script_groups_alphabetically(
-        locales: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        locales: Path, monkeypatch: pytest.MonkeyPatch, platform: str) -> None:
+    from app.theme import bidi_display
+
+    _adv()  # Import platform-specific modules on the real host.
+    monkeypatch.setattr(sys, "platform", platform)
+    assert bidi_display.is_aqua() == (platform == "darwin")
     monkeypatch.setattr(i18n, "RTL_LAYOUT_READY", True)
     for lang in i18n.SUPPORTED_LANGUAGES[1:]:
         write_catalog(locales, lang.code, "reviewed")
@@ -88,8 +94,18 @@ def test_every_catalog_is_listed_in_script_groups_alphabetically(
     assert choices[0] == (AUTO_LABEL, "auto")
     assert [value for _label, value in choices[1:]] == ALL_IN_PICKER_ORDER
     by_code = {lang.code: lang.endonym for lang in i18n.SUPPORTED_LANGUAGES}
-    # Each language only by its own name, exactly as the table spells it.
-    assert [label for label, _value in choices[1:]] == [by_code[c] for c in ALL_IN_PICKER_ORDER]
+    # Each language only by its own name, with Aqua's leading LRM on right-to-left names.
+    expected_labels = [
+        ("\u200e" if bidi_display.is_aqua() and c in {"he", "ar", "fa"} else "") + by_code[c]
+        for c in ALL_IN_PICKER_ORDER
+    ]
+    assert [label for label, _value in choices[1:]] == expected_labels
+    labels_by_code = {value: label for label, value in choices[1:]}
+    for rtl_code in ("he", "ar", "fa"):
+        if platform == "darwin":
+            assert labels_by_code[rtl_code] == "\u200e" + by_code[rtl_code]
+        else:
+            assert labels_by_code[rtl_code] == by_code[rtl_code]
     assert len(choices) == 43
 
 
@@ -174,10 +190,13 @@ def test_an_appended_setting_is_the_entry_shown(locales: Path, setting: str) -> 
 
 
 def test_a_setting_the_list_does_not_offer_is_shown_as_it_is(locales: Path) -> None:
+    from app.theme import bidi_display
+
     adv = _adv()
     # A known language without a catalog (or an rtl one, not offered yet): its own name.
     assert adv._ui_language_choices("de")[-1] == ("Deutsch", "de")
-    assert adv._ui_language_choices("he")[-1] == ("עברית", "he")
+    expected_he = bidi_display.LRM + "עברית" if bidi_display.is_aqua() else "עברית"
+    assert adv._ui_language_choices("he")[-1] == (expected_he, "he")
     # The pseudo-locale or anything else: the stored text itself.
     assert adv._ui_language_choices("qps-ploc")[-1] == ("qps-ploc", "qps-ploc")
     assert adv._ui_language_choices("auto") == [(AUTO_LABEL, "auto"), ("English", "en")]
@@ -307,9 +326,11 @@ def test_tk_picker_sits_in_app_behaviour_and_lists_the_catalogs(harness: Any, lo
     write_catalog(locales, "ar", "reviewed")  # right to left: offered where rtl_language_offered()
     dlg = harness.make()
     from app.theme import bidi_display
+    assert bidi_display.is_aqua() == (sys.platform == "darwin")
     # Windows, macOS and Linux with arabic-reshaper and python-bidi offer Arabic (Linux shapes it;
     # that is pinned off here and tested in tests/test_rtl_shaping.py); elsewhere it is not listed.
-    rtl = [bidi_display.ltr_base("العربية")] if i18n.rtl_language_offered("ar") else []
+    arabic = "\u200eالعربية" if bidi_display.is_aqua() else "العربية"
+    rtl = [arabic] if i18n.rtl_language_offered("ar") else []
     assert _values(dlg) == [AUTO_LABEL, "Deutsch", "English", "Français", *rtl]
     assert dlg._ui_language_display.get() == AUTO_LABEL
     assert str(dlg._ui_language_combo.cget("state")) == "readonly"

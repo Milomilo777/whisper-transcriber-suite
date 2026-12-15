@@ -6,10 +6,11 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for filing a bug. Please include the asset you used
-        (Portable / Setup-Compact / Setup-Standard), the OS version,
-        and the log file from `%LOCALAPPDATA%\WhisperTranscriberSuite\Logs\app.log`
-        if the bug is a crash or a transcription error.
+        Thanks for filing a bug. Please include your installation method and OS version.
+        GitHub issues are public. For a crash or transcription error, look in
+        `%LOCALAPPDATA%\WhisperTranscriberSuite\Logs\app.log`.
+        Paste only the relevant error lines after you remove private file names,
+        paths, links and other identifying details.
 
   - type: dropdown
     id: install
@@ -51,5 +52,5 @@ body:
     id: log
     attributes:
       label: Relevant log
-      description: Paste the tail of `app.log` if the bug is a crash or transcription failure. Code blocks please.
+      description: This issue is public. Paste only relevant error lines. Remove private file names, paths, links and other identifying details first.
       render: shell

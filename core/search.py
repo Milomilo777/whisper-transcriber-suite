@@ -22,7 +22,9 @@ the embeddings live in their own table.
 """
 from __future__ import annotations
 
+import hashlib
 import heapq
+import io
 import json
 import logging
 import math
@@ -41,6 +43,7 @@ from typing import Any, Iterable
 
 from ._gc_import_guard import gc_disabled_import
 from .config import user_data_dir
+from .writers.base import unwrapped_text
 
 logger = logging.getLogger(__name__)
 
@@ -216,12 +219,10 @@ class _CharFolds(dict):  # type: ignore[type-arg]
     def __init__(self, casefold: bool) -> None:
         super().__init__()
         self._casefold = casefold
-        self.version = 0  # grows with every entry added, never resets
 
     def __missing__(self, ch: str) -> str:
         if len(self) > 20000:  # a stray huge text must not grow the table for good
             self.clear()
-        self.version += 1
         folded = self[ch] = _fold(ch, self._casefold)
         return folded
 
@@ -306,25 +307,19 @@ class _SpanIndex:
         )
 
 
-@lru_cache(maxsize=8)
-def _dropped_regex(casefold: bool, version: int) -> "re.Pattern[str] | None":
-    """A character class of every character seen so far that folds to nothing."""
-    chars = [c for c, f in _CHAR_FOLDS[casefold].items() if not f]
-    if not chars:
-        return None
-    return re.compile("[" + "".join(re.escape(c) for c in chars) + "]")
-
-
 # Same size as _folded_non_ascii: the viewer's filter asks for the index of every
 # segment on each keystroke once the query starts or ends with a half-space, and
 # a smaller cache would rebuild them all every time.
 @lru_cache(maxsize=16384)
 def _index(text: str, casefold: bool) -> _SpanIndex:
-    folded = _folded_text(text, casefold)  # also teaches the table every character
+    folded = _folded_text(text, casefold)
     index = _SpanIndex(folded)
+    if text.isascii():
+        return index
     table = _CHAR_FOLDS[casefold]
-    pattern = _dropped_regex(casefold, table.version)
-    dropped = [m.start() for m in pattern.finditer(text)] if pattern else []
+    # The folded string can outlive the table entries that produced it.
+    # Count drops in the source itself before taking the equal-length shortcut.
+    dropped = [i for i, ch in enumerate(text) if not table[ch]]
     if len(folded) == len(text) - len(dropped):
         index.dropped = tuple(dropped)
         index.adjusted = tuple(d - i for i, d in enumerate(dropped))
@@ -375,6 +370,44 @@ def fold_with_spans(
 fold_with_spans.cache_clear = _index.cache_clear  # type: ignore[attr-defined]
 
 
+# A voiced kana or Hangul syllable can span several source characters.
+# Compose after per-character folding so halfwidth kana work too. Keep the
+# character map above intact for callers that need individual code points.
+_COMPOSING_PART = re.compile(r"[\u3099\u309a\u1161-\u1175\u11a8-\u11c2]")
+
+
+@lru_cache(maxsize=16384)
+def _match_index(text: str, casefold: bool) -> _SpanIndex:
+    raw = _index(text, casefold)
+    if not _COMPOSING_PART.search(raw.folded):
+        return raw
+    chars: list[str] = []
+    starts: list[int] = []
+    ends: list[int] = []
+    for i, ch in enumerate(raw.folded):
+        if chars and _COMPOSING_PART.match(ch):
+            pair = unicodedata.normalize("NFC", chars[-1] + ch)
+            if len(pair) == 1:
+                chars[-1] = pair
+                ends[-1] = raw.end_of(i)
+                continue
+        chars.append(ch)
+        starts.append(raw.start_of(i))
+        ends.append(raw.end_of(i))
+    result = _SpanIndex("".join(chars))
+    result.starts = tuple(starts)
+    result.ends = tuple(ends)
+    return result
+
+
+@lru_cache(maxsize=16384)
+def _match_text(text: str, casefold: bool) -> str:
+    folded = _folded_text(text, casefold)
+    if not folded.isascii() and _COMPOSING_PART.search(folded):
+        return _match_index(text, casefold).folded
+    return folded
+
+
 def _literal_span(text: str, needle: str, start: int, casefold: bool) -> tuple[int, int] | None:
     """Plain substring search (case-insensitive when ``casefold``): no other folding."""
     start = max(0, start)
@@ -407,7 +440,8 @@ def _split_edges(needle: str, casefold: bool) -> tuple[str, str, str]:
 
 
 def find_folded_span(
-    text: str, needle: str, start: int = 0, *, casefold: bool = True, exact: bool = False
+    text: str, needle: str, start: int = 0, *, casefold: bool = True, exact: bool = False,
+    for_edit: bool = False,
 ) -> tuple[int, int] | None:
     """The first match of *needle* in *text* at or after original offset *start*.
 
@@ -433,7 +467,15 @@ def find_folded_span(
     composed = unicodedata.normalize("NFC", needle)
     if composed != needle:
         hits.append(_find_spans(text, composed, start, casefold))
-    return min((h for h in hits if h is not None), default=None)
+    best = min((h for h in hits if h is not None), default=None)
+    # Explicitly typed jamo can also target the letters of a raw syllable.
+    # Prefer the complete folded span (including its marks) on a tie.
+    # A partial syllable is useful for Find but removing it would orphan a jamo.
+    if not for_edit and "\u1100" <= needle[-1] <= "\u11ff":
+        literal = _literal_span(text, needle, start, casefold)
+        if literal and (best is None or literal[0] < best[0]):
+            return literal
+    return best
 
 
 def _find_spans(
@@ -442,10 +484,10 @@ def _find_spans(
     prefix, core, suffix = _split_edges(needle, casefold)
     if not core:
         return _literal_span(text, needle, start, casefold)
-    wanted = _folded_text(core, casefold)
-    if not wanted or wanted not in _folded_text(text, casefold):
+    wanted = _match_text(core, casefold)
+    if not wanted or wanted not in _match_text(text, casefold):
         return None
-    index = _index(text, casefold)
+    index = _match_index(text, casefold)
     folded = index.folded
     start = max(0, start)
     pos = folded.find(wanted, index.first_at(start))
@@ -453,12 +495,18 @@ def _find_spans(
         last = pos + len(wanted) - 1
         if index.whole_chars(pos, last):
             first_char = index.start_of(pos)
-            raw_end = index.start_of(last) + 1  # the core's last letter, without its marks
             end = index.end_of(last)
             begin = first_char - len(prefix)
             if begin >= start and text.startswith(prefix, begin):
                 if not suffix:
                     return begin, end
+                # Only step back over dropped marks. A composed syllable can
+                # include several original characters, even across a joiner.
+                raw_end = end
+                while raw_end > first_char and _is_mark(text[raw_end - 1]) and not _fold_char(
+                    text[raw_end - 1], casefold
+                ):
+                    raw_end -= 1
                 # The suffix follows the letter's own marks (a ZWNJ after "alef + hamza")
                 # or is one of them (a trailing fatha): take whichever really is there.
                 for after in dict.fromkeys((end, raw_end)):
@@ -485,12 +533,12 @@ def folded_contains(
     composed = unicodedata.normalize("NFC", query)
     for variant in dict.fromkeys((query, composed)):
         prefix, _core, suffix = _split_edges(variant, casefold)
-        if prefix or suffix:
+        if prefix or suffix or "\u1100" <= variant[-1] <= "\u11ff":
             if find_folded_span(text, variant, casefold=casefold) is not None:
                 return True
             continue
-        wanted = _folded_text(variant, casefold)
-        if wanted and wanted in _folded_text(text, casefold):
+        wanted = _match_text(variant, casefold)
+        if wanted and wanted in _match_text(text, casefold):
             return True
     return False
 
@@ -506,7 +554,7 @@ def replace_folded(
     pieces: list[str] = []
     last = pos = count = 0
     while True:
-        span = find_folded_span(text, needle, pos, casefold=casefold, exact=exact)
+        span = find_folded_span(text, needle, pos, casefold=casefold, exact=exact, for_edit=True)
         if span is None:
             break
         pieces.append(text[last:span[0]])
@@ -611,8 +659,8 @@ def _uses_trigram(conn: sqlite3.Connection) -> bool:
 # ---------------------------------------------------------------- indexing
 
 
-def _read_segments(json_path: str) -> list[dict[str, Any]] | None:
-    """Read the segment list out of a transcript JSON.
+def _read_segments(json_path: str) -> tuple[list[dict[str, Any]], bytes] | None:
+    """Read the segment list and hash the same snapshot of the transcript JSON.
 
     Returns ``None`` when the file could not be READ at all (a transient
     I/O failure — locked by another process, AV scanner, network hiccup).
@@ -622,19 +670,21 @@ def _read_segments(json_path: str) -> list[dict[str, Any]] | None:
     """
     try:
         # utf-8-sig: editors on Windows save transcripts with a BOM.
-        with open(json_path, "r", encoding="utf-8-sig") as f:
-            data = json.load(f)
+        raw = Path(json_path).read_bytes()
+        digest = hashlib.sha256(raw).digest()
+        try:
+            data = json.load(io.StringIO(raw.decode("utf-8-sig")))
+        except json.JSONDecodeError:
+            return [], digest
     except OSError:
         return None
     except UnicodeDecodeError:
         # Not UTF-8 (e.g. half-written or saved in another encoding): treat
         # like an unreadable file, keep the old rows and retry next pass.
         return None
-    except json.JSONDecodeError:
-        return []
     if not isinstance(data, list):
-        return []
-    return [s for s in data if isinstance(s, dict)]
+        return [], digest
+    return [s for s in data if isinstance(s, dict)], digest
 
 
 def _segment_text(seg: dict[str, Any]) -> str:
@@ -642,7 +692,7 @@ def _segment_text(seg: dict[str, Any]) -> str:
     raw = seg.get("text")
     if isinstance(raw, bool) or not isinstance(raw, (str, int, float)):
         return ""
-    return str(raw).strip()
+    return unwrapped_text(seg).strip()
 
 
 def _finite_seconds(value: object, default: float) -> float:
@@ -661,6 +711,25 @@ def _finite_seconds(value: object, default: float) -> float:
     return out if math.isfinite(out) else default
 
 
+def _matches_snapshot(path: str, size: int, digest: bytes) -> bool:
+    """Bound the verification read even if another process keeps appending."""
+    check = hashlib.sha256()
+    with open(path, "rb") as stream:
+        while size:
+            block = stream.read(min(size, 1 << 20))
+            if not block:
+                return False
+            check.update(block)
+            size -= len(block)
+        return not stream.read(1) and check.digest() == digest
+
+
+def _digest_tracking_ready(conn: sqlite3.Connection) -> bool:
+    return conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='trigger' AND name='invalidate_indexed_digest'"
+    ).fetchone() is not None
+
+
 def _file_needs_reindex(conn: sqlite3.Connection, json_path: str) -> bool:
     try:
         st = os.stat(json_path)
@@ -673,11 +742,23 @@ def _file_needs_reindex(conn: sqlite3.Connection, json_path: str) -> bool:
     row = cur.fetchone()
     if row is None:
         return True
-    return abs(float(row["mtime"]) - float(st.st_mtime)) > 0.5 or int(row["size"]) != int(st.st_size)
+    if float(row["mtime"]) != st.st_mtime or int(row["size"]) != st.st_size:
+        return True
+    # A same-length redaction can preserve both stamps on coarse filesystems.
+    # A separate table lets older indexes keep their rows until a successful read.
+    if not _digest_tracking_ready(conn):
+        return True
+    saved = conn.execute("SELECT digest FROM indexed_digests WHERE json_path=?", (json_path,)).fetchone()
+    if saved is None:
+        return True
+    try:
+        return not _matches_snapshot(json_path, st.st_size, saved[0])
+    except OSError:
+        return False
 
 
 def _mark_file_indexed(conn: sqlite3.Connection, json_path: str,
-                       at_read: "os.stat_result | None" = None) -> None:
+                       at_read: os.stat_result) -> None:
     """Record the file's stat so an unchanged file skips the next pass.
 
     The stat is the one taken BEFORE the segments were read: a transcript
@@ -685,11 +766,6 @@ def _mark_file_indexed(conn: sqlite3.Connection, json_path: str,
     against the older text, or the index would believe it is up to date
     and serve stale hits until the file changes yet again.
     """
-    if at_read is None:
-        try:
-            at_read = os.stat(json_path)
-        except OSError:
-            return
     conn.execute(
         "INSERT OR REPLACE INTO indexed_files (json_path, mtime, size) "
         "VALUES (?, ?, ?)",
@@ -713,7 +789,7 @@ def index_file(
     """Reindex one transcript JSON. Returns segment count indexed.
 
     Idempotent: re-running on the same unchanged file is a no-op
-    (size + mtime cache check). When ``embedder`` is provided, also
+    (size, mtime and content check). When ``embedder`` is provided, also
     writes per-segment vectors into the ``embeddings`` table; a file
     that was previously indexed without the semantic layer (dependency
     installed later) is rebuilt so those vectors get created.
@@ -729,16 +805,37 @@ def index_file(
         try:
             stat_at_read = os.stat(json_path)
         except OSError:
-            stat_at_read = None
-        segments = _read_segments(json_path)
-        if segments is None:
+            # Retry a transient share error before reading any text. A
+            # later stamp might already describe a completely different file.
+            try:
+                stat_at_read = os.stat(json_path)
+            except OSError:
+                return 0
+        snapshot = _read_segments(json_path)
+        if snapshot is None:
             # Transient read failure: keep whatever is already indexed and
             # leave the file unmarked so the next pass retries it.
             logger.debug("Transcript read failed, keeping existing index: %s",
                          json_path)
             return 0
+        segments, digest = snapshot
         indexed = 0
         with conn:
+            # Another window may have indexed a later revision while we
+            # read. Check under the writer lock, before deleting its rows.
+            if not conn.in_transaction:
+                conn.execute("BEGIN IMMEDIATE")
+            try:
+                current = os.stat(json_path)
+                # An in-place redaction can preserve identity, size and mtime.
+                # Verify the bytes before replacing a newer window's rows.
+                if (not os.path.samestat(stat_at_read, current)
+                        or current.st_mtime_ns != stat_at_read.st_mtime_ns
+                        or current.st_size != stat_at_read.st_size
+                        or not _matches_snapshot(json_path, current.st_size, digest)):
+                    return 0
+            except OSError:
+                return 0
             conn.execute(
                 "DELETE FROM segments_fts WHERE json_path=?", (json_path,)
             )
@@ -766,7 +863,17 @@ def index_file(
                         "vector, dim) VALUES (?, ?, ?, ?)",
                         (json_path, idx, _vector_to_blob(vec), len(vec)),
                     )
+            if not _digest_tracking_ready(conn):
+                # Older versions replace indexed_files without updating digests.
+                # Discard unguarded hashes once, keeping searchable rows intact.
+                conn.execute("CREATE TABLE IF NOT EXISTS indexed_digests (json_path TEXT PRIMARY KEY, digest BLOB)")
+                conn.execute("DELETE FROM indexed_digests")
+                conn.execute(
+                    "CREATE TRIGGER invalidate_indexed_digest AFTER INSERT ON indexed_files "
+                    "BEGIN DELETE FROM indexed_digests WHERE json_path=NEW.json_path; END"
+                )
             _mark_file_indexed(conn, json_path, stat_at_read)
+            conn.execute("INSERT OR REPLACE INTO indexed_digests VALUES (?, ?)", (json_path, digest))
         return indexed
     finally:
         if owns_conn:
@@ -787,7 +894,7 @@ def reindex_all_history(
     db_conn = _open_db()
     try:
         with HistoryDB() as hist:
-            for row in hist.list_transcriptions(limit=10_000):
+            for row in hist.iter_transcription_outputs():
                 paths = row.get("output_paths") or []
                 if isinstance(paths, str):
                     try:
@@ -832,6 +939,8 @@ def prune_missing_files(conn: sqlite3.Connection) -> int:
     missing = [p for p in paths if not os.path.exists(p)]
     if missing:
         with conn:
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE name='indexed_digests'").fetchone():
+                conn.executemany("DELETE FROM indexed_digests WHERE json_path=?", ((p,) for p in missing))
             for p in missing:
                 for table in ("segments_fts", "embeddings", "indexed_files"):
                     conn.execute(f"DELETE FROM {table} WHERE json_path=?", (p,))

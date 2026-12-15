@@ -271,12 +271,13 @@ def test_render_filename_template_injects_iso_date(transcriber, tmp_path):
 def test_render_filename_template_subdirectory(transcriber):
     """A template that wraps {base} in a sibling folder must produce a
     valid path; _write_outputs creates the dir during the actual write."""
+    import os
     out = transcriber._render_filename_template(
         "transcripts/{base}.{ext}",
         base="myvideo",
         ext="srt",
     )
-    assert out == "transcripts/myvideo.srt"
+    assert out == os.path.join("transcripts", "myvideo.srt")
 
 
 def test_render_filename_template_unknown_token_is_preserved(transcriber):

@@ -425,7 +425,9 @@ def load_segments(output_paths: list[str]) -> list[dict]:
             continue
         low = path.lower()
         ext = os.path.splitext(low)[1]
-        if low.endswith(".chapters.json") or ext not in order:
+        # A recording can itself be named talk.chapters.wav. The JSON
+        # reader requires cue text, which actual chapter entries lack.
+        if ext not in order:
             continue
         candidates.append((order[ext], path))
     for _rank, path in sorted(candidates):
@@ -470,7 +472,28 @@ def _read_segments(path: str) -> list[dict]:
     if ext == ".docx":
         import docx  # python-docx: the same package the DOCX writer uses
 
-        return [{"text": p.text.strip()} for p in docx.Document(path).paragraphs
+        document = docx.Document(path)
+        if document.tables and len(document.tables[0].rows) >= 3:
+            rows = document.tables[0].rows
+            header = [cell.text.strip() for cell in rows[1].cells]
+            if len(header) == 4 and header[1] == "Time Code" and header[3] == "English Translation":
+                # The team template puts speech in column three. Never send
+                # its title, language marker or the translator's column.
+                speech = []
+                for index, row in enumerate(rows[2:]):
+                    cells = row.cells
+                    if len(cells) != 4:
+                        continue
+                    clock = re.fullmatch(r"(\d+):(\d\d):(\d\d\.\d)", cells[1].text.strip())
+                    text = cells[2].text.strip()
+                    if index == 0:
+                        text = re.sub(r"^\[[^\]]+ starts\]\s*", "", text)
+                    if clock and text:
+                        hours, minutes, seconds = clock.groups()
+                        speech.append({"start": int(hours) * 3600 + int(minutes) * 60 + float(seconds),
+                                       "text": text})
+                return speech
+        return [{"text": p.text.strip()} for p in document.paragraphs
                 if p.text.strip()]
     from core import convert
 

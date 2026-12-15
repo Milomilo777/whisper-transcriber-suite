@@ -21,7 +21,7 @@ from typing import Any, Callable
 
 from .burn_subs import is_burn_temp, is_own_output, is_reserved
 from .media_types import MEDIA_EXTENSIONS
-from .paths import path_key
+from .paths import path_key, same_existing_file
 
 logger = logging.getLogger(__name__)
 
@@ -241,7 +241,7 @@ def _is_inside(folder: str, path: bytes | str) -> bool:
     except (OSError, ValueError):
         return False
     try:
-        return os.path.samefile(parent, watched)
+        return same_existing_file(parent, watched)
     except (OSError, ValueError):
         # Preserve matching for pending paths that the filesystem cannot identify.
         return unicodedata.normalize("NFC", path_key(parent)) == unicodedata.normalize("NFC", path_key(watched))

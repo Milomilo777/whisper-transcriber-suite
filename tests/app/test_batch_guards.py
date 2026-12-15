@@ -184,6 +184,24 @@ def test_bulk_enqueue_blocks_when_output_folder_unwritable(
     assert str(tmp_path) in errors[0][1]
 
 
+def test_pending_batch_cannot_acquire_cloud_permission_during_collection(tmp_path):
+    media = tmp_path / "private.wav"
+    media.touch()
+    app = App.__new__(App)
+    app._closing = False
+    app.app_config = {"transcribe_backend": "faster_whisper"}
+    app._apply_task_options = lambda task: True
+    app._prepare_batch = lambda *args: pytest.fail("local files forwarded to cloud")
+    app.log = lambda text: None
+
+    def delayed(collect, done):
+        app.app_config["transcribe_backend"] = "cloud_stt"
+        done(collect())
+
+    app._run_input_check = delayed
+    app._bulk_enqueue([str(media)])
+
+
 def test_single_enqueue_checks_output_before_worker(tmp_path, monkeypatch, run_batch_checks_inline):
     media = tmp_path / "episode.mp3"
     media.touch()

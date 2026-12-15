@@ -19,7 +19,8 @@ Linux has shipped since v1.3.
 ## What it does
 
 1. `git pull --ff-only` when the folder is a git checkout (skipped
-   otherwise, and skipped with a warning if `git` is not on `PATH`).
+   otherwise). If Git is missing from `PATH` in a checkout or the pull fails,
+   the script still refreshes dependencies and verifies imports, then exits with code 1.
 2. Upgrades `pip` and everything in `requirements.txt`. A `.venv` next to
    the source is preferred over the system Python, so packages land where
    a source install put them.

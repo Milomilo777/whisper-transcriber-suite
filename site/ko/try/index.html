@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>무료 온라인 오디오 전사, 업로드 없음 (Whisper)</title>
-<meta name="description" content="전사 및 SRT/VTT를 위해 MP3, WAV, M4A 또는 MP4(최대 10분)를 여기에 놓으세요. Whisper는 브라우저에서 실행되므로 오디오가 기기 외부로 나가지 않습니다. 무료이며 가입이 필요 없습니다.">
+<meta name="description" content="업로드나 회원 가입 없이 브라우저에서 오디오나 동영상을 텍스트로 변환하세요. 텍스트, SRT, VTT로 받을 수 있습니다. 컴퓨터에서는 최대 10분, 휴대폰에서는 최대 5분입니다.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="무료 온라인 오디오 전사, 업로드 없음 (Whisper)">
-<meta property="og:description" content="전사 및 SRT/VTT를 위해 MP3, WAV, M4A 또는 MP4(최대 10분)를 여기에 놓으세요. Whisper는 브라우저에서 실행되므로 오디오가 기기 외부로 나가지 않습니다. 무료이며 가입이 필요 없습니다.">
+<meta property="og:description" content="업로드나 회원 가입 없이 브라우저에서 오디오나 동영상을 텍스트로 변환하세요. 텍스트, SRT, VTT로 받을 수 있습니다. 컴퓨터에서는 최대 10분, 휴대폰에서는 최대 5분입니다.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ko/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="무료 온라인 오디오 전사, 업로드 없음 (Whisper)">
-<meta name="twitter:description" content="전사 및 SRT/VTT를 위해 MP3, WAV, M4A 또는 MP4(최대 10분)를 여기에 놓으세요. Whisper는 브라우저에서 실행되므로 오디오가 기기 외부로 나가지 않습니다. 무료이며 가입이 필요 없습니다.">
+<meta name="twitter:description" content="업로드나 회원 가입 없이 브라우저에서 오디오나 동영상을 텍스트로 변환하세요. 텍스트, SRT, VTT로 받을 수 있습니다. 컴퓨터에서는 최대 10분, 휴대폰에서는 최대 5분입니다.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -149,7 +149,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "업로드 없는 무료 온라인 오디오 전사: Whisper가 브라우저 내에서 실행되어 최대 10분 길이의 MP3, WAV, M4A 또는 비디오 파일을 텍스트, SRT 및 VTT로 변환합니다. 가입이 필요 없습니다. 오디오는 기기 외부로 절대 나가지 않습니다.",
+      "description": "업로드나 회원 가입 없이 브라우저에서 오디오나 동영상을 텍스트로 변환하세요. 텍스트, SRT, VTT로 받을 수 있습니다. 컴퓨터에서는 최대 10분, 휴대폰에서는 최대 5분입니다.",
       "featureList": [
         "최대 10분(휴대폰에서는 5분) 길이의 MP3, WAV, M4A, OGG 또는 MP4 파일을 전사합니다",
         "Whisper Small (250 MB) 또는 Large v3 Turbo (730 MB, WebGPU)가 브라우저 탭에서 실행됩니다",
@@ -202,15 +202,15 @@
           "name": "내 오디오가 업로드되나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "아니요. 이 페이지에서 파일을 읽고 브라우저 내에서 전사합니다. 처음 사용할 때 Hugging Face에서 음성 모델 자체만 다운로드합니다."
+            "text": "아니요. 오디오는 브라우저 안에만 남습니다. 브라우저는 Hugging Face에서 모델을, jsDelivr에서 런타임을 다운로드합니다."
           }
         },
         {
           "@type": "Question",
-          "name": "데스크톱 앱보다 느린 이유는 무엇인가요?",
+          "name": "데스크톱 앱은 언제 사용하면 좋나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "브라우저 탭은 프로세서와 그래픽 카드에 대한 접근이 제한적입니다. 데스크톱 앱은 모든 길이의 파일에서 전체 Whisper 모델을 최고 속도로 실행합니다."
+            "text": "긴 녹음 파일을 처리하거나 여러 파일을 일괄 처리하거나 화자별로 라벨을 붙이려면 데스크톱 앱을 사용하세요. 속도는 모델과 하드웨어에 따라 달라집니다."
           }
         },
         {
@@ -218,7 +218,7 @@
           "name": "어떤 파일이 작동하나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "대부분의 오디오 파일(MP3, WAV, M4A, OGG) 및 소리가 있는 MP4 또는 WebM 비디오가 작동하며 최대 10분까지 지원됩니다. 브라우저에서 열 수 있는 파일은 다양하지만 데스크톱 앱은 거의 모든 형식을 엽니다."
+            "text": "MP3, WAV, M4A, OGG, MP4 또는 WebM을 사용해 보세요. 지원 형식은 브라우저에 따라 다릅니다. 컴퓨터에서는 최대 10분, 휴대폰에서는 최대 5분입니다."
           }
         },
         {
@@ -226,7 +226,7 @@
           "name": "모델은 유지되나요, 그리고 삭제할 수 있나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "이 브라우저에 유지되므로 다음 파일은 다운로드할 필요가 없습니다. 2단계 아래의 다운로드한 모델 제거를 사용하여 삭제할 수 있으며, 브라우저에서 이 사이트의 데이터를 지워도 삭제됩니다."
+            "text": "브라우저가 모델을 캐시에 저장할 수 있습니다. 2단계에서 다운로드한 모델 제거를 선택하거나 사이트 데이터를 지우세요."
           }
         },
         {
@@ -234,7 +234,7 @@
           "name": "어떤 브라우저를 지원하나요?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "최신 Chrome, Edge, Firefox 및 Safari는 Small을 실행합니다. Large는 WebGPU가 필요합니다: 컴퓨터의 최신 Chrome 또는 Edge를 사용하세요. 휴대폰에서는 Small과 짧은 파일을 사용하세요."
+            "text": "소형 모델은 WebAssembly를 사용합니다. 대형 모델에는 WebGPU가 필요합니다."
           }
         }
       ]
@@ -321,9 +321,9 @@
     <nav class="crumbs" aria-label="탐색 경로"><a href="/ko/">홈</a> › 브라우저에서 시도해 보세요</nav>
     <article>
       <h1>업로드 없이 온라인에서 오디오를 텍스트로 무료 전사</h1>
-      <p class="guide-lede">MP3를 텍스트로 변환하는 무료 온라인 방법으로 가입이나 설치가 필요 없습니다. 오디오 또는 비디오 파일을 놓으면 Whisper가 이 브라우저 탭 내에서 바로 음성을 텍스트로 변환합니다. 비공개가 보장됩니다: 음성 모델을 한 번 다운로드하여 기기에서 실행하므로 오디오가 기기 외부로 절대 나가지 않습니다.</p>
+      <p class="guide-lede">업로드나 회원 가입 없이 브라우저에서 오디오나 동영상을 텍스트로 변환하세요. 텍스트, SRT, VTT로 받을 수 있습니다.</p>
       <p class="guide-sub">MP3에서 텍스트로, WAV에서 텍스트로, 오디오 또는 비디오에서 SRT 및 VTT 자막으로: 하나의 페이지에서 모두 기기 내에서 처리됩니다.</p>
-      <p class="guide-sub">파일당 최대 10분(휴대폰에서는 5분)까지 지원됩니다. 더 긴 파일, 여러 파일을 한 번에 처리하거나 발화자 라벨 및 훨씬 더 빠른 결과를 원하시면 <a href="/ko/#download">무료 데스크톱 앱</a>을 사용하세요.</p>
+      <p class="guide-sub">최대 10분 길이의 파일을 여기에 끌어다 놓으세요(휴대폰은 5분). 더 긴 파일은 <a href="/ko/#download">데스크톱 앱</a>을 이용하세요.</p>
 
       <noscript><p class="try-err">이 페이지는 브라우저에서 음성 모델을 실행하기 위해 JavaScript가 필요합니다.</p></noscript>
 
@@ -340,10 +340,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. 음성 모델 및 언어 선택</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: 좋은 품질, 어디서나 작동함 (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: 최상의 품질 (730 MB, WebGPU 필요)</label>
+            <label><input type="radio" name="model" value="small" checked> 소형 · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> 대형 · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Large는 WebGPU가 필요하지만 이 브라우저에서는 지원하지 않습니다. 컴퓨터의 최신 Chrome과 Edge에서는 지원합니다.</p>
+          <p class="try-note" data-large-note hidden>이 브라우저에는 Large에 필요한 WebGPU가 없습니다. Small을 선택하세요.</p>
           <div class="try-row">
             <label>파일에서 사용된 언어
               <select data-language>
@@ -367,7 +367,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>모델은 Hugging Face에서 한 번 다운로드된 후 이 브라우저에 유지됩니다.</p>
+          <p class="try-note" data-model-info>브라우저가 Hugging Face에서 모델을 다운로드하고 공간이 충분하면 캐시에 저장합니다.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>다운로드한 모델 제거</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>모바일 데이터나 데이터 절약 모드를 사용 중인 것 같습니다. 모델 다운로드 크기가 큽니다. Wi-Fi를 사용하는 것이 좋습니다.</p>
         </section>
@@ -399,17 +399,17 @@
 
       <div class="guide-cta-box">
         <h2>더 긴 파일 및 향상된 정확도</h2>
-        <p>무료 데스크톱 앱은 컴퓨터에서 Large Whisper 모델을 실행하여 모든 길이의 파일, 대기열, 발화자 라벨, Word 및 PDF 내보내기, YouTube 링크 및 실시간 자막을 지원합니다. 이 앱 역시 계정이나 업로드가 필요 없습니다.</p>
+        <p>작업 대기열, 화자 표시, Word 및 PDF 내보내기, YouTube 링크, 실시간 자막을 지원하는 무료 데스크톱 음성 변환 앱입니다. 기본 설정에서는 파일을 업로드하지 않습니다.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>무료 앱 다운로드</a>
       </div>
 
       <h2>질문</h2>
       <div class="faq-list">
-        <article class="qa"><h3>내 오디오가 업로드되나요?</h3><div class="faq-a"><p>아니요. 이 페이지에서 파일을 읽고 브라우저 내에서 전사합니다. 처음 사용할 때 Hugging Face에서 음성 모델 자체만 다운로드합니다.</p></div></article>
-        <article class="qa"><h3>데스크톱 앱보다 느린 이유는 무엇인가요?</h3><div class="faq-a"><p>브라우저 탭은 프로세서와 그래픽 카드에 대한 접근이 제한적입니다. 데스크톱 앱은 모든 길이의 파일에서 전체 Whisper 모델을 최고 속도로 실행합니다.</p></div></article>
-        <article class="qa"><h3>어떤 파일이 작동하나요?</h3><div class="faq-a"><p>대부분의 오디오 파일(MP3, WAV, M4A, OGG) 및 소리가 있는 MP4 또는 WebM 비디오가 작동하며 최대 10분까지 지원됩니다. 브라우저에서 열 수 있는 파일은 다양하지만 데스크톱 앱은 거의 모든 형식을 엽니다.</p></div></article>
-        <article class="qa"><h3>모델은 유지되나요, 그리고 삭제할 수 있나요?</h3><div class="faq-a"><p>이 브라우저에 유지되므로 다음 파일은 다운로드할 필요가 없습니다. 2단계 아래의 <strong>다운로드한 모델 제거</strong>를 사용하여 삭제할 수 있으며, 브라우저에서 이 사이트의 데이터를 지워도 삭제됩니다.</p></div></article>
-        <article class="qa"><h3>어떤 브라우저를 지원하나요?</h3><div class="faq-a"><p>최신 Chrome, Edge, Firefox 및 Safari는 Small을 실행합니다. Large는 WebGPU가 필요합니다: 컴퓨터의 최신 Chrome 또는 Edge를 사용하세요. 휴대폰에서는 Small과 짧은 파일을 사용하세요.</p></div></article>
+        <article class="qa"><h3>내 오디오가 업로드되나요?</h3><div class="faq-a"><p>아니요. 오디오는 브라우저 안에만 남습니다. 브라우저는 Hugging Face에서 모델을, jsDelivr에서 런타임을 다운로드합니다.</p></div></article>
+        <article class="qa"><h3>데스크톱 앱은 언제 사용하면 좋나요?</h3><div class="faq-a"><p>긴 녹음 파일을 처리하거나 여러 파일을 일괄 처리하거나 화자별로 라벨을 붙이려면 데스크톱 앱을 사용하세요. 속도는 모델과 하드웨어에 따라 달라집니다.</p></div></article>
+        <article class="qa"><h3>어떤 파일이 작동하나요?</h3><div class="faq-a"><p>MP3, WAV, M4A, OGG, MP4 또는 WebM을 사용해 보세요. 지원 형식은 브라우저에 따라 다릅니다. 컴퓨터에서는 최대 10분, 휴대폰에서는 최대 5분입니다.</p></div></article>
+        <article class="qa"><h3>모델은 유지되나요, 그리고 삭제할 수 있나요?</h3><div class="faq-a"><p>브라우저가 모델을 캐시에 저장할 수 있습니다. 2단계에서 <strong>다운로드한 모델 제거</strong>를 선택하거나 사이트 데이터를 지우세요.</p></div></article>
+        <article class="qa"><h3>어떤 브라우저를 지원하나요?</h3><div class="faq-a"><p>소형 모델은 WebAssembly를 사용합니다. 대형 모델에는 WebGPU가 필요합니다.</p></div></article>
       </div>
     </article>
   </div>
@@ -434,10 +434,9 @@
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "이 페이지가 {time} 동안 백그라운드에 있었습니다. 휴대폰은 백그라운드에 있는 페이지를 일시 중지할 수 있습니다. 이제 전사가 계속 진행됩니다. 완료될 때까지 이 페이지를 계속 열어 두세요.",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small은 {language}에서 실수를 많이 합니다. 훨씬 더 나은 결과를 얻으려면 Large를 선택하거나 무료 데스크톱 앱을 사용하세요.",
   "Model files removed from this browser: {n}.": "이 브라우저에서 모델 파일이 제거되었습니다: {n}개.",
+  "Could not remove all model files. Try again.": "모델 파일을 모두 삭제하지 못했습니다. 다시 시도하세요.",
   "No downloaded model was found in this browser.": "이 브라우저에서 다운로드한 모델을 찾을 수 없습니다.",
   "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "이 파일의 길이는 {length}입니다. 브라우저 버전은 {max}분에서 멈춥니다. 무료 데스크톱 앱은 모든 길이의 파일을 전사할 수 있습니다.",
-  "Loading the speech model from this browser: {done} of {total} MB": "이 브라우저에서 음성 모델 로드 중: {total} MB 중 {done} MB",
-  "Downloading the speech model: {done} of {total} MB": "음성 모델 다운로드 중: {total} MB 중 {done} MB",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "이 브라우저에서 전사 중… 지금까지 {time} 경과(오디오 길이만큼 걸릴 수 있으며 휴대폰에서는 더 오래 걸릴 수 있습니다).",
   "No speech was found in this file.": "이 파일에서 음성을 찾을 수 없습니다.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "이 브라우저에는 Large에 필요한 WebGPU가 없습니다. Small을 선택하세요.",
@@ -448,12 +447,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "이 브라우저는 이 파일의 소리를 읽을 수 없습니다. MP3, WAV 또는 M4A를 시도하거나 데스크톱 앱을 사용해 보세요.",
   "the worker stopped": "작업이 중지되었습니다",
   "Preparing the speech model…": "음성 모델 준비 중…",
-  "This model is already in this browser: no download needed.": "이 모델은 이미 이 브라우저에 있습니다: 다운로드가 필요하지 않습니다.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "전사를 누르면 모델({size})이 Hugging Face에서 한 번 다운로드된 후 이 브라우저에 유지됩니다.",
+  "This browser may have cached the model.": "이 브라우저의 캐시에 모델이 저장되어 있을 수 있습니다.",
+  "Download size for this model from Hugging Face: {size}.": "Hugging Face에서 이 모델을 다운로드할 때의 용량은 {size}입니다.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "이 브라우저는 음성 모델을 실행할 수 없습니다. 최신 Chrome, Edge, Firefox 또는 Safari를 시도하거나 무료 데스크톱 앱을 사용해 보세요."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

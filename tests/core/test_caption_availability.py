@@ -371,6 +371,100 @@ def test_no_question_while_a_time_range_is_set(tmp_path, asked, svc_factory):
     assert svc_factory(app)._caption_choice() == "transcribe"
 
 
+@pytest.mark.parametrize(("start", "end", "burn"), [
+    ("2:00", "3:00", False), ("0", "3:00", False), ("2:", "", False), ("", "", True),
+])
+def test_caption_shortcut_cannot_replace_a_clip_or_burn(
+    tmp_path, asked, svc_factory, start, end, burn,
+):
+    app = _form_app(tmp_path, config={"download_caption_choice": "captions"})
+    app.download_start_time_var = _Var(start)
+    app.download_end_time_var = _Var(end)
+    app.make_subbed_video_var = _Var(burn)
+    app.update_caption_bar = lambda: None
+    app.caption_shortcut_button = _Label()
+    app.caption_shortcut_status_var = _Var()
+    app.caption_shortcut_button.pack()
+    svc = svc_factory(app)
+
+    App.update_caption_shortcut_state(app)
+    assert not app.caption_shortcut_button.visible
+    assert svc._caption_choice() == ""
+    DownloadService.enqueue_caption_only_from_form(svc)  # even a stale button click
+    assert not app.download_queue and not svc_factory.saved
+    assert not asked.calls
+
+    app.download_start_time_var.set("0:00:00")
+    app.download_end_time_var.set("")
+    app.make_subbed_video_var.set(False)
+    App.update_caption_shortcut_state(app)
+    assert app.caption_shortcut_button.visible
+    DownloadService.enqueue_caption_only_from_form(svc)
+    assert len(app.download_queue) == 1 and app.download_queue[0].caption_only
+
+
+def test_shortcut_remembers_the_last_selected_language_after_restart(tmp_path, asked, svc_factory):
+    tracks = {"de": "manual", "fr": "manual"}
+    app = _form_app(tmp_path, subtitle_lang="German", caption_langs=tracks,
+                    config={"download_subtitle_lang": "French", "download_subtitles_enabled": True})
+    app.download_subtitles_var = _Var(False)
+    asked.answer = (cc.CHOICE_CAPTIONS, True)
+    service = svc_factory(app)
+    assert service._caption_choice() == "captions"
+    DownloadService.enqueue_caption_only_from_form(service)
+    saved = svc_factory.saved[-1]
+    assert saved["download_subtitles_enabled"] is False
+    assert app.download_queue[0].subtitle_lang == "de"
+
+    tomorrow = _form_app(tmp_path, subtitle_lang=saved["download_subtitle_lang"],
+                         caption_langs=tracks, config=saved)
+    next_service = svc_factory(tomorrow)
+    assert next_service._caption_choice() == "captions"
+    assert len(asked.calls) == 1
+    DownloadService.enqueue_caption_only_from_form(next_service)
+    assert tomorrow.download_queue[0].subtitle_lang == "de"
+
+
+def test_caption_language_can_be_changed_without_requesting_sidecars(tmp_path):
+    app = _form_app(tmp_path)
+    app.download_subtitles_var = _Var(False)
+    app.subtitle_status_var = _Var()
+    app.subtitle_lang_combo = types.SimpleNamespace(configure=lambda **kw: states.append(kw["state"]))
+    states = []
+    App.update_subtitle_state(app)
+    app.auto_transcribe_var.set(False)
+    App.update_subtitle_state(app)
+    app.download_subtitles_var.set(True)
+    App.update_subtitle_state(app)
+    assert states == ["readonly", "disabled", "readonly"]
+
+
+@pytest.mark.parametrize("retry", [False, True])
+def test_queued_caption_formats_survive_settings_changes(tmp_path, monkeypatch, svc_factory, retry):
+    from queue import Queue
+
+    app = _form_app(tmp_path, config={"output_formats": ["txt"]})
+    app.current_video_id = "selected-video"
+    app.download_events = Queue()
+    app.download_service = svc_factory(app)
+    DownloadService.enqueue_caption_only_from_form(app.download_service)
+    task = app.download_queue[0]
+    assert task.format_info["caption_video_id"] == "selected-video"
+    app.app_config["output_formats"][:] = ["srt"]
+    if retry:
+        task.status = "error"
+        App._rerun_download(app, task)
+        task = app.download_queue[-1]
+
+    raw = tmp_path / "Talk.en.vtt"
+    raw.write_text("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHello\n", encoding="utf-8")
+    monkeypatch.setattr(app.download_service, "_fetch_subtitles", lambda *_: ([str(raw)], False, 0))
+    app.download_service._run_caption_only_task(task)
+    assert "Hello" in (tmp_path / "Talk.en.txt").read_text(encoding="utf-8")
+    assert not (tmp_path / "Talk.en.srt").exists()
+    assert any(kind == "done_full" for kind, _, _ in app.download_events.queue)
+
+
 def test_no_question_while_a_lookup_is_pending(tmp_path, asked, svc_factory):
     app = _form_app(tmp_path, config={"download_caption_choice": "captions"})
     app.format_lookup_after = "after#1"  # the link changed; its lookup has not run yet

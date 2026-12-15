@@ -23,19 +23,25 @@ _TITLE = "Whisper Transcriber Suite"  # the product name: not translated
 
 def _ensure_log_file() -> None:
     """The crash can come before ``App.__init__`` set up logging: open the log now."""
-    if logging.getLogger().handlers:
-        return
     try:
         from core import logging_setup
-        logging_setup.setup_logging()
+        if logging_setup.active_log_file() is None:
+            logging_setup.setup_logging()
     except Exception:  # noqa: BLE001 - reporting the original error matters more
         pass
 
 
 def _log_folder() -> str | None:
+    """An empty string means no log. None means its folder is unknown."""
     try:
-        from core.config import user_log_dir
-        return str(user_log_dir())
+        from core.logging_setup import LOG_FILENAME, active_log_file
+        path = active_log_file()
+        if path is None or path.name != LOG_FILENAME:
+            return ""
+    except Exception:  # noqa: BLE001 - cannot confirm a log exists
+        return ""
+    try:
+        return str(path.parent)
     except Exception:  # noqa: BLE001
         return None
 
@@ -48,6 +54,8 @@ def crash_message(exc_type: type[BaseException], exc: BaseException) -> str:
     """
     error = f"{exc_type.__name__}: {exc}"
     folder = _log_folder()
+    if folder == "":
+        return error
     if folder is None:
         return _("The app stopped because of an unexpected error:\n\n{error}\n\n"
                  "The details are in app.log in the app's log folder.", error=error)

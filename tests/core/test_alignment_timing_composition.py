@@ -78,6 +78,17 @@ def test_optional_post_pipeline_preserves_valid_eof_words(monkeypatch, tmp_path,
     assert segments == before, "optional invalid alignment must not destroy the valid EOF token"
 
 
+@pytest.mark.parametrize(("start", "end"), [(9.1, 9.8), (9.3, 9.5)])
+def test_word_clocks_cannot_run_backwards_within_a_cue(monkeypatch, tmp_path, start, end):
+    install_aligner(monkeypatch, NS(word="bye", start=start, end=end, probability=1.0))
+    audio = tmp_path / "fixture.wav"
+    audio.write_bytes(b"stub")
+    segments = original_segments()
+    before = deepcopy(segments)
+    assert not alignment.refine_word_timestamps_in_place(str(audio), segments)
+    assert segments == before
+
+
 def test_exact_zero_length_eof_remains_valid_and_exportable(monkeypatch, tmp_path):
     install_aligner(monkeypatch, word_for("valid-eof"))
     audio = tmp_path / "fixture.wav"

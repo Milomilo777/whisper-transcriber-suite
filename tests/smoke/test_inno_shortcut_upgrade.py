@@ -46,7 +46,12 @@ def build_shortcut_fixture(tmp_path, script_name, target_kind):
     code = """const OldAppId = 'fixture-legacy';
 function GetUninstallString(): String; begin Result := 'existing fixture'; end;
 function GetUninstallStringForAppId(AnAppId: String): String; begin Result := ''; end;
-""" + guard.group(0) + mapped(cleanup) + prepare
+""" + guard.group(0) + mapped(cleanup) + prepare + """
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  FinishShortcutUpgrade(CurStep);
+end;
+"""
     seed = r"""procedure InitializeWizard();
 var Folder, Link: String; i: Integer;
 begin

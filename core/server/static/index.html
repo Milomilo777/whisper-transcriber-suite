@@ -41,6 +41,9 @@
   button:disabled { background: #444; cursor: default; }
   .or { text-align: center; color: #666; margin: 4px 0; font-size: .8rem; }
   #submitStatus { margin-top: 18px; }
+  .job-ref { display: block; font-size: .8rem; color: #9ad; overflow-wrap: anywhere; }
+  .job-ref::before { content: "#"; }
+  .src .job-ref { white-space: normal; }
   .bar { height: 10px; background: #333; border-radius: 5px; overflow: hidden; margin: 8px 0; }
   .bar > span { display: block; height: 100%; width: 0; background: #2d6cdf; transition: width .3s; }
   .links a { display: inline-block; margin: 4px 10px 4px 0; color: #6cf; }
@@ -161,7 +164,7 @@
       </label>
       <p class="note hidden" id="lang_note"></p>
       <button type="button" id="lang_dl" class="mini ghost hidden"></button>
-      <label id="mixed_row"><input type="checkbox" id="mixed"> Two languages in this file (experimental)
+      <label id="mixed_row"><input type="checkbox" id="mixed" disabled> Two languages in this file (experimental)
         <span class="help" tabindex="0">?<span class="tip">For a recording where people switch between two languages, for example a class in Chinese with English terms. Pick the main language above and the other one below; each stretch is then written in one of the two. Leave it off for one-language audio.</span></span>
       </label>
       <label id="lang2_row" class="hidden">Second language<br>
@@ -202,7 +205,8 @@
       </fieldset>
     </details>
 
-    <button id="start">Start transcription</button>
+    <p id="engineNotice" role="status">Checking the server's transcription engine…</p>
+    <button id="start" disabled>Start transcription</button>
     <button id="reset" class="ghost">Reset</button>
     <div id="submitStatus"></div>
     <p class="note" id="caveat"></p>
@@ -225,6 +229,7 @@
       <tbody id="jobsBody"></tbody>
     </table>
     <p class="note" id="jobsEmpty"></p>
+    <p class="err" id="jobActionStatus" role="status"></p>
   </section>
 
   <!-- ============ Result view ============ -->
@@ -288,7 +293,14 @@
       try { box.value = sessionStorage.getItem(TOKEN_KEY) || box.value; } catch (e) { /* storage disabled */ }
     }
     rememberToken();
-    box.addEventListener("input", rememberToken);
+    box.addEventListener("input", function () {
+      rememberToken();
+      if (!optionsReady) {
+        optionsVersion++;
+        clearTimeout(optionsRetry);
+        optionsRetry = setTimeout(loadOptions, 400);
+      }
+    });
   }
 
   // ---- view routing (hash based) ----
@@ -437,14 +449,32 @@
 
   var wordTimestampsDefault = false;
   var wordTimestampsLoaded = false;
+  var optionsVersion = 0, optionsRetry = null, optionsReady = false;
+  var engineNotice = document.getElementById("engineNotice");
   function loadOptions() {
+    var version = ++optionsVersion;
+    startBtn.disabled = mixedBox.disabled = true;
     fetch("/api/options", { headers: authHeaders() })
-      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok) { throw new Error("Options unavailable"); }
+        return r.json();
+      })
       .then(function (d) {
-        wordTimestampsDefault = !!(d.defaults && d.defaults.word_timestamps);
-        document.getElementById("o_word_timestamps").checked = wordTimestampsDefault;
-        document.getElementById("o_word_timestamps").disabled = false;
-        wordTimestampsLoaded = true;
+        if (version !== optionsVersion) { return; }
+        if (!Array.isArray(d.languages) || !Array.isArray(d.formats)) {
+          throw new Error("Incomplete server options");
+        }
+        var provider = d.backend === "cloud_stt" ? "Google Gemini" :
+          d.backend === "google_cloud_stt" ? "Google Cloud Speech-to-Text" : "";
+        engineNotice.textContent = provider ? "This server sends your audio to " + provider +
+          " for transcription." : d.backend ? "The server processes your audio on the host computer." :
+          "Check with the host whether this server uses cloud transcription.";
+        if (d.defaults && typeof d.defaults.word_timestamps === "boolean") {
+          wordTimestampsDefault = d.defaults.word_timestamps;
+          document.getElementById("o_word_timestamps").checked = wordTimestampsDefault;
+          document.getElementById("o_word_timestamps").disabled = false;
+          wordTimestampsLoaded = true;
+        }
         var formats = d.formats || ["srt", "txt", "json"];
         var defaults = { srt: true, txt: true };
         fmtBox.innerHTML = "";
@@ -468,7 +498,8 @@
         languageModels = d.language_models || {};
         syncLangNote();
         pollLanguageModels();
-        if (d.mixed_language_available === false) {
+        mixedBox.disabled = d.mixed_language_available !== true;
+        if (mixedBox.disabled) {
           mixedBox.checked = false;
           mixedBox.disabled = true;
           document.getElementById("mixed_row").appendChild(
@@ -480,8 +511,14 @@
           document.getElementById("o_diarization_enabled").disabled = true;
           dr.appendChild(document.createTextNode(" (unavailable on this server)"));
         }
+        optionsReady = true;
+        startBtn.disabled = false;
       })
-      .catch(function () { fmtBox.textContent = "Could not reach the server."; });
+      .catch(function () {
+        if (version !== optionsVersion) { return; }
+        engineNotice.textContent = "Could not load options. Check the password. Retrying…";
+        optionsRetry = setTimeout(loadOptions, 3000);
+      });
   }
 
   function chosenFormats() {
@@ -523,16 +560,26 @@
 
   function setSubmitStatus(html) { submitStatus.innerHTML = html; }
 
+  // Different people can submit the same file name or link. Show the full
+  // id for copying on Submit and the archive folder's prefix in each list.
+  function jobRef(jobId, full) {
+    var id = String(jobId || "");
+    return '<code class="job-ref" title="' + escapeHtml(id) + '">' +
+      escapeHtml(full ? id : id.slice(0, 12)) + '</code>';
+  }
+
   function start() {
+    if (!optionsReady || startBtn.disabled) { return; }
     var file = document.getElementById("file").files[0];
     var url = document.getElementById("url").value.trim();
     var formats = chosenFormats();
     var lang = langSel.value;
     if (!file && !url) { setSubmitStatus('<p class="err">Pick a file or paste a link.</p>'); return; }
+    if (file && url) { setSubmitStatus('<p class="err">Choose just one file or link.</p>'); return; }
     if (!formats.length) { setSubmitStatus('<p class="err">Choose at least one format.</p>'); return; }
     var lang2 = mixedBox.checked ? lang2Sel.value : "";
-    if (lang2 && !lang) {
-      setSubmitStatus('<p class="err">For two languages, pick the main spoken language first (not Auto-detect).</p>');
+    if (mixedBox.checked && (mixedBox.disabled || !lang2 || !lang)) {
+      setSubmitStatus('<p class="err">Pick both spoken languages. Auto-detect cannot be used here.</p>');
       return;
     }
     if (lang2 && lang2 === lang) {
@@ -540,9 +587,19 @@
       return;
     }
 
+    var opts = gatherOptions();
+    var cs = opts.clip_start, ce = opts.clip_end;
+    var startField = document.getElementById("o_clip_start");
+    var endField = document.getElementById("o_clip_end");
+    if ((startField.validity && startField.validity.badInput) ||
+        (endField.validity && endField.validity.badInput) ||
+        (cs !== undefined && (!isFinite(cs) || cs < 0)) ||
+        (ce !== undefined && (!isFinite(ce) || ce <= (cs || 0)))) {
+      setSubmitStatus('<p class="err">Clip start must be zero or later and clip end must be after start.</p>');
+      return;
+    }
     startBtn.disabled = true;
     setSubmitStatus("<p>Submitting...</p>");
-    var opts = gatherOptions();
 
     var req = { method: "POST", headers: authHeaders() };
     if (file) {
@@ -565,6 +622,7 @@
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         if (!res.ok) { throw new Error(res.d.error || "submit failed"); }
+        setSubmitStatus(jobRef(res.d.job_id, true));
         pollSubmit(res.d.job_id);
       })
       .catch(function (e) {
@@ -575,14 +633,40 @@
       });
   }
 
+  function jobFailure(status) {
+    if (status === 401) { return "Check the Auth token box."; }
+    if (status === 403) { return "The server refused access from this browser."; }
+    if (status === 429) { return "Too many attempts. Check the Auth token and wait."; }
+    if (status === 404) { return "No such active job."; }
+    return "Could not reach the server or read its reply.";
+  }
+
   function pollSubmit(jobId) {
     if (submitPollTimer) { clearInterval(submitPollTimer); }
-    submitPollTimer = setInterval(function () {
+    var pending = false;
+    var timer = setInterval(function () {
+      if (pending || timer !== submitPollTimer) { return; }
+      pending = true;
       fetch("/api/jobs/" + jobId, { headers: authHeaders() })
-        .then(function (r) { return r.json(); })
-        .then(function (j) { renderSubmit(jobId, j); })
-        .catch(function () { /* transient */ });
+        .then(function (r) {
+          if (r.status === 404) {
+            return {status: "error", error: "Job not found. It may have been removed or the server restarted."};
+          }
+          if (!r.ok) { throw r; }
+          return r.json();
+        })
+        .then(function (j) {
+          if (j && timer === submitPollTimer) { renderSubmit(jobId, j); }
+        })
+        .catch(function (err) {
+          if (timer === submitPollTimer) {
+            setSubmitStatus(jobRef(jobId, true) + '<p class="err">Status unavailable. ' +
+              jobFailure(err.status) + ' Retrying...</p>');
+          }
+        })
+        .then(function () { pending = false; });
     }, 1500);
+    submitPollTimer = timer;
   }
 
   function downloadLink(jobId, fmt, name) {
@@ -652,25 +736,34 @@
     return j.no_speech ? '<p class="note">No speech was recognised in this file.</p>' : "";
   }
 
-  function renderSubmit(jobId, j) {
-    var html = "<p>Status: <b>" + escapeHtml(j.status) + "</b>" + (j.paused ? " (paused)" : "") + "</p>";
-    html += '<div class="bar"><span style="width:' + (Number(j.progress) || 0) + '%"></span></div>';
+  function jobNotes(j) {
+    var html = "";
     // j.error routinely embeds the submitted URL / filename — untrusted.
     if (j.status === "error") { html += '<p class="err">' + escapeHtml(j.error || "failed") + "</p>"; }
     if (j.language_model) { html += '<p class="note">Model: ' + escapeHtml(j.language_model) + "</p>"; }
     if (j.warning) { html += '<p class="err">' + escapeHtml(j.warning) + "</p>"; }
     // Notes that do not fail the job, for example "running on the CPU because the GPU could not be used".
     (j.warnings || []).forEach(function (w) { html += '<p class="err">' + escapeHtml(w) + "</p>"; });
-    html += noSpeechNote(j);
+    return html + noSpeechNote(j);
+  }
+
+  function renderSubmit(jobId, j) {
+    var html = jobRef(jobId, true);
+    html += "<p>Status: <b>" + escapeHtml(j.status) + "</b>" + (j.paused ? " (paused)" : "") + "</p>";
+    html += '<div class="bar"><span style="width:' + (Number(j.progress) || 0) + '%"></span></div>';
+    html += jobNotes(j);
     if (j.status === "finished" || j.status === "error" || j.status === "cancelled") {
       clearInterval(submitPollTimer);
+      submitPollTimer = null;
       startBtn.disabled = false;
     }
     if (j.outputs && j.outputs.length) {
       html += '<div class="links">';
       j.outputs.forEach(function (o) { html += downloadLink(jobId, o.fmt, o.name); });
       html += "</div>" + linksHint();
-      html += '<p class="note"><a data-open="' + jobId + '" class="openresult">View transcript →</a></p>';
+      if (previewFormat(j)) {
+        html += '<p class="note"><a data-open="' + escapeHtml(jobId) + '" class="openresult">View transcript →</a></p>';
+      }
     }
     setSubmitStatus(html);
     var open = submitStatus.querySelector(".openresult");
@@ -688,11 +781,32 @@
   var jobsBody = document.getElementById("jobsBody");
   var jobsEmpty = document.getElementById("jobsEmpty");
 
-  function refreshJobs() {
+  var listVersion = 0, displayedVersion = 0;
+  function refreshList(render, notice) {
+    var version = ++listVersion;
     fetch("/api/jobs", { headers: authHeaders() })
-      .then(function (r) { return r.json(); })
-      .then(function (d) { renderJobs(d.jobs || []); })
-      .catch(function () { jobsEmpty.textContent = "Could not reach the server."; });
+      .then(function (r) {
+        if (!r.ok) { throw r; }
+        return r.json();
+      })
+      .then(function (d) {
+        if (!Array.isArray(d.jobs)) { throw new Error(); }
+        // A slow reply is useful until a newer one has actually arrived.
+        if (version > displayedVersion) {
+          displayedVersion = version;
+          render(d.jobs);
+        }
+      })
+      .catch(function (err) {
+        if (version < displayedVersion) { return; }
+        displayedVersion = version;
+        render([]);
+        notice.textContent = "Jobs unavailable. " + jobFailure(err.status);
+      });
+  }
+
+  function refreshJobs() {
+    refreshList(renderJobs, jobsEmpty);
   }
 
   function ctrlBtn(label, jobId, action, cls) {
@@ -714,7 +828,7 @@
         ctrls += '<a class="openjob" data-id="' + escapeHtml(j.job_id) + '" style="color:#6cf;cursor:pointer">Result</a>';
       }
       var statusTxt = j.status + (j.paused ? " (paused)" : "");
-      return "<tr><td class=\"src\" title=\"" + escapeHtml(j.source) + "\">" + escapeHtml(j.source) +
+      return "<tr><td class=\"src\" title=\"" + escapeHtml(j.source) + "\">" + jobRef(j.job_id) + escapeHtml(j.source) +
         "</td><td>" + escapeHtml(statusTxt) + "</td><td><div class=\"minibar\"><span style=\"width:" +
         (Number(j.progress) || 0) + "%\"></span></div></td><td>" +
         (j.formats || []).map(escapeHtml).join(", ") +
@@ -724,8 +838,16 @@
     jobsBody.querySelectorAll("button[data-act]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-id"), act = b.getAttribute("data-act");
+        var notice = document.getElementById("jobActionStatus");
+        notice.textContent = "";
         fetch("/api/jobs/" + id + "/" + act, { method: "POST", headers: authHeaders() })
-          .then(refreshJobs).catch(function () {});
+          .then(function (r) {
+            if (!r.ok) { throw r; }
+            if (jobsTimer) { refreshJobs(); }
+          })
+          .catch(function (err) {
+            notice.textContent = "Could not confirm " + act + " for " + id + ". " + jobFailure(err.status);
+          });
       });
     });
     jobsBody.querySelectorAll(".openjob").forEach(function (a) {
@@ -742,10 +864,7 @@
   var recentEmpty = document.getElementById("recentEmpty");
 
   function refreshRecent() {
-    fetch("/api/jobs", { headers: authHeaders() })
-      .then(function (r) { return r.json(); })
-      .then(function (d) { renderRecent((d.jobs || []).slice(0, 3)); })
-      .catch(function () { /* transient; leave the last good render in place */ });
+    refreshList(function (jobs) { renderRecent(jobs.slice(0, 3)); }, recentEmpty);
   }
 
   function renderRecent(jobs) {
@@ -754,7 +873,7 @@
     recentList.innerHTML = jobs.map(function (j) {
       var statusTxt = j.status + (j.paused ? " (paused)" : "");
       return '<div class="recent-row"><span class="src" title="' + escapeHtml(j.source) + '">' +
-        escapeHtml(j.source) + '</span><span class="st">' + escapeHtml(statusTxt) +
+        jobRef(j.job_id) + escapeHtml(j.source) + '</span><span class="st">' + escapeHtml(statusTxt) +
         '</span><span class="minibar"><span style="width:' + (Number(j.progress) || 0) +
         '%"></span></span></div>';
     }).join("");
@@ -765,42 +884,78 @@
   var transcriptBox = document.getElementById("transcriptBox");
   var transcriptEl = document.getElementById("transcript");
   var lastTranscriptSegs = null;
+  var resultVersion = 0;
+
+  // The job details and the transcript arrive in separate requests. Invalidate
+  // both when the selection changes, even if the same job is opened again.
+  function clearResult() {
+    resultVersion++;
+    resultStatus.innerHTML = "";
+    transcriptBox.classList.add("hidden");
+    transcriptEl.innerHTML = "";
+    lastTranscriptSegs = null;
+    document.getElementById("copyTranscript").textContent = "Copy";
+  }
+  document.getElementById("resultJobId").addEventListener("input", clearResult);
 
   function loadResult() {
+    clearResult();
+    var version = resultVersion;
     var jobId = document.getElementById("resultJobId").value.trim();
     if (!jobId) { resultStatus.innerHTML = '<p class="err">Enter a job id.</p>'; return; }
-    transcriptBox.classList.add("hidden");
-    lastTranscriptSegs = null;
     resultStatus.innerHTML = "<p>Loading...</p>";
     fetch("/api/jobs/" + jobId, { headers: authHeaders() })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
+        if (version !== resultVersion) { return; }
         if (!res.ok) { throw new Error(res.d.error || "not found"); }
-        renderResult(jobId, res.d);
+        renderResult(jobId, res.d, version);
       })
-      .catch(function (e) { resultStatus.innerHTML = '<p class="err">' + escapeHtml(e.message) + "</p>"; });
+      .catch(function (e) {
+        if (version === resultVersion) {
+          resultStatus.innerHTML = '<p class="err">' + escapeHtml(e.message) + "</p>";
+        }
+      });
   }
 
-  function renderResult(jobId, j) {
+  function renderResult(jobId, j, version) {
     var html = "<p>Status: <b>" + escapeHtml(j.status) + "</b></p>";
-    html += noSpeechNote(j);
+    html += jobNotes(j);
     if (j.outputs && j.outputs.length) {
       html += '<div class="links">';
       j.outputs.forEach(function (o) { html += downloadLink(jobId, o.fmt, o.name); });
       html += "</div>" + linksHint();
-    } else {
+    } else if (j.status !== "error" && j.status !== "cancelled") {
       html += '<p class="note">No outputs yet.</p>';
     }
     resultStatus.innerHTML = html;
-    var hasJson = (j.outputs || []).some(function (o) { return o.fmt === "json"; });
-    if (hasJson) { fetchTranscript(jobId); }
+    var format = previewFormat(j);
+    if (format) { fetchTranscript(jobId, version, format); }
   }
 
-  function fetchTranscript(jobId) {
-    fetch("/api/jobs/" + jobId + "/result?fmt=json", { headers: authHeaders() })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) { if (data) { renderTranscript(data); } })
-      .catch(function () { /* json may not be a requested format */ });
+  function previewFormat(j) {
+    var formats = (j.outputs || []).map(function (o) { return o.fmt; });
+    if (formats.indexOf("json") >= 0) { return "json"; }
+    return formats.indexOf("txt") >= 0 ? "txt" : "";
+  }
+
+  function fetchTranscript(jobId, version, format) {
+    fetch("/api/jobs/" + jobId + "/result?fmt=" + format, { headers: authHeaders() })
+      .then(function (r) {
+        if (!r.ok) { throw new Error("Preview unavailable"); }
+        return format === "txt" ? r.text() : r.json();
+      })
+      .then(function (data) {
+        if (version !== resultVersion || !data) { return; }
+        if (format === "txt") {
+          lastTranscriptSegs = [{text: data}];
+          transcriptEl.innerHTML = '<div style="white-space:pre-wrap">' + escapeHtml(data) + "</div>";
+          transcriptBox.classList.remove("hidden");
+        } else { renderTranscript(data); }
+      })
+      .catch(function () {
+        if (version === resultVersion) { resultStatus.innerHTML += '<p class="err">Preview unavailable.</p>'; }
+      });
   }
 
   function fmtTime(s) {
@@ -867,10 +1022,18 @@
     previewBox.classList.add("hidden");
   }
 
+  var urlInput = document.getElementById("url");
+  urlInput.addEventListener("input", function () {
+    if (urlInput.value.trim()) {
+      fileInput.value = "";
+      clearPreview();
+    }
+  });
   fileInput.addEventListener("change", function () {
     var file = fileInput.files[0];
     clearPreview();
     if (!file) { return; }
+    urlInput.value = "";
     previewUrl = URL.createObjectURL(file);
     var el = document.createElement(file.type.indexOf("video/") === 0 ? "video" : "audio");
     el.controls = true;
@@ -910,18 +1073,21 @@
   });
   document.getElementById("loadResult").addEventListener("click", loadResult);
   document.getElementById("copyTranscript").addEventListener("click", function () {
+    if (!lastTranscriptSegs) { return; }
+    var version = resultVersion;
     var btn = document.getElementById("copyTranscript");
     var text = (lastTranscriptSegs || []).map(function (seg) {
       return String(seg.text || "").trim();
     }).join("\n");
-    var orig = btn.textContent;
-    copyText(text).then(function () {
-      btn.textContent = "Copied";
-      setTimeout(function () { btn.textContent = orig; }, 1500);
-    }).catch(function () {
-      btn.textContent = "Copy failed";
-      setTimeout(function () { btn.textContent = orig; }, 1500);
-    });
+    function feedback(message) {
+      if (version !== resultVersion) { return; }
+      btn.textContent = message;
+      setTimeout(function () {
+        if (version === resultVersion) { btn.textContent = "Copy"; }
+      }, 1500);
+    }
+    copyText(text).then(function () { feedback("Copied"); })
+      .catch(function () { feedback("Copy failed"); });
   });
   adoptToken();
   loadOptions();

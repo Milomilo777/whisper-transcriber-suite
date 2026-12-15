@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import math
+import os
+import threading
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -29,6 +31,7 @@ class VideoDownloadTask:
         caption_kind: str = "",
         make_subbed_video: bool = False,
         download_rate_limit_kib: int = 0,
+        caption_langs: dict[str, str] | None = None,
     ) -> None:
         self.download_rate_limit_kib = download_rate_limit_kib
         self.url = url
@@ -45,6 +48,8 @@ class VideoDownloadTask:
         # Distinct from ``cancelled`` so the teardown path can tell which
         # terminal status to land on.
         self.paused: bool = False
+        self._run_generation: int
+        self.queued_generation: int | None = None
         self.start_time: float | None = None
         # Frozen wall-clock for terminal downloads (finished /
         # cancelled / error) — same role as on TranscriptionTask.
@@ -54,9 +59,15 @@ class VideoDownloadTask:
         self.subtitles_enabled = subtitles_enabled
         self.subtitle_lang = subtitle_lang
         self.detected_language = detected_language
+        # Keep the site's metadata for caption downloads. The spoken language
+        # and translation choice belong to the linked transcription only.
+        self.transcribe_language: str | None = None
+        self.translate_to_english = False
         # Phase 3a — primary key in core.history.HistoryDB.downloads
         self.history_id: int = 0
         self._history_start_attempted = False
+        self._history_lock = threading.RLock()
+        self._history_opening = False
         # v1.0.3 — optional time-range slice (yt-dlp --download-sections).
         # Wall-clock seconds from the start of the source video. Either
         # bound may be None (open-ended on that side). Both None means
@@ -79,6 +90,8 @@ class VideoDownloadTask:
         # dedup pass runs (see core.convert.dedupe_rolling_captions).
         self.caption_only: bool = caption_only
         self.caption_kind: str = caption_kind
+        # Snapshot the lookup before another link replaces the form's tracks.
+        self.caption_langs = dict(caption_langs or {})
         # Full path of the finished download (set by DownloadService._finish)
         # so the Download tab can offer a one-click "Open file".
         self.saved_path: str | None = None
@@ -90,6 +103,9 @@ class VideoDownloadTask:
         # the merge target). A cancel removes their leftovers (.part, .ytdl,
         # unmerged streams); a pause keeps them so a resume can continue.
         self.partial_paths: list[str] = []
+        self.merge_temps: set[str] = set()
+        # Only unchanged files published by this run can be removed on cancel.
+        self.subtitle_files: dict[str, os.stat_result] = {}
         # Format ids yt-dlp announced ("Downloading 1 format(s): 137+140"): only "name.f137.ext"
         # and "name.f140.ext" are streams of a merge (download_service.partial_download_files).
         self.stream_format_ids: set[str] = set()
@@ -99,9 +115,11 @@ class VideoDownloadTask:
         # deleted. ``pending_sources`` are the downloaded audio sources not converted yet.
         self.created_paths: list[str] = []
         self.pending_sources: list[str] = []
+        self.source_snapshots: dict[str, os.stat_result] = {}
         # Names (without extension) this job claimed for its output, kept across a pause and
         # recorded in the claims file so the same download resumes its partial after a restart.
         self.claimed_stems: list[str] = []
+        self.completed_media: dict[str, list[int]] = {}
         # Id this task writes into its name claims, so only it resumes its own partial.
         self.claim_token: str = ""
         # The "Title (N)" number the output was given (0 = the plain title), chosen before the
@@ -113,6 +131,8 @@ class VideoDownloadTask:
         # "transcribing" + the live transcription progress (instead of
         # looking idle at 100%). Cleared when that transcription ends.
         self.transcription_task: Any = None
+        # Older rows without a submission snapshot use the saved preference.
+        self.auto_transcribe: bool | None = None
         # "Make subtitled video": the download always hands off to a
         # transcription, whose SRT is then burned into <title>-subbed.mp4
         # (app/services/subbed_video.py) while the row shows "burning".

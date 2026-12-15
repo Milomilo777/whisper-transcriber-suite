@@ -47,6 +47,11 @@ def built(root, monkeypatch, tmp_path):
     monkeypatch.setattr(sb, "search", lambda lang, q, t, c, page, **kw: sb.SearchPage(
         items=[], total=0, page=page))
     monkeypatch.setattr(smtv_books, "cache_dir", lambda: tmp_path)
+
+    def _no_network(*_a: Any, **_k: Any) -> Any:
+        raise OSError("network disabled in test")
+
+    monkeypatch.setattr(smtv_books.urllib.request, "urlopen", _no_network)
     posted: list = []
     app = types.SimpleNamespace(post_to_main=posted.append, logged=[])
     app.log = app.logged.append
@@ -64,11 +69,14 @@ def built(root, monkeypatch, tmp_path):
     root.deiconify()
     root.update()
 
-    def pump(until=lambda: True, seconds: float = 3.0):
+    def pump(until=lambda: True, seconds: float = 10.0):
         deadline = time.time() + seconds
         while time.time() < deadline:
             while posted:
                 posted.pop(0)()
+            if until():
+                root.update()
+                return
             root.update()
             if until():
                 return
@@ -76,8 +84,11 @@ def built(root, monkeypatch, tmp_path):
 
     app.pump, app.posted = pump, posted
     pump(lambda: not app.smtv_state.loading)
-    yield app
-    frame.destroy()
+    try:
+        yield app
+    finally:
+        app.smtv_state.destroy()
+        frame.destroy()
 
 
 @pytest.fixture
@@ -118,6 +129,15 @@ def test_choosing_a_book_replaces_the_video_list_with_its_panel(built):
     assert CRISIS.summary in texts
     assert st.books_row.selected == CRISIS.title
     assert st.explore is not None and st.explore.selected is None
+
+
+def test_switching_books_keeps_one_back_binding(built, monkeypatch):
+    st = built.smtv_state
+    monkeypatch.setattr(st.panel, "_show_cover", lambda book: None)
+    st.show_book(CRISIS.title)
+    first = st.panel.close_button.bind("<Escape>")
+    st.show_book(LOVE.title)
+    assert first and st.panel.close_button.bind("<Escape>") == first
 
 
 def test_second_book_swaps_the_content(built):
@@ -213,6 +233,39 @@ def test_cover_downloads_on_a_worker_thread_and_shows_on_the_main_thread(built, 
     assert st.panel.cover_state == "cover"
     assert seen and seen[0] != main
     assert st.panel.note_var.get() == ""
+
+
+def test_cover_survives_lost_callback(built, monkeypatch):
+    panel = built.smtv_state.panel
+    late = []
+    monkeypatch.setattr(panel, "_post", late.append)
+    monkeypatch.setattr(smtv_books, "fetch_cover", lambda book: _jpeg())
+    built.smtv_state.show_book(LOVE.title)
+    built.pump(lambda: panel.cover_state == "cover")
+    assert late and panel.cover_state == "cover"
+    assert LOVE.key not in panel._inflight
+    photo = panel._photos[LOVE.key]
+    late.pop()()
+    assert panel._photos[LOVE.key] is photo
+
+
+def test_cover_rejected_by_pool_stops_loading(built, monkeypatch):
+    panel = built.smtv_state.panel
+    queued, late = [], []
+
+    def reject(work):
+        queued.append(work)
+        raise RuntimeError("no thread")
+
+    monkeypatch.setattr(panel, "_submit", reject)
+    monkeypatch.setattr(panel, "_post", late.append)
+    monkeypatch.setattr(smtv_books, "fetch_cover", lambda book: _jpeg())
+    built.smtv_state.show_book(LOVE.title)
+    assert panel.cover_state == "placeholder" and LOVE.key not in panel._inflight
+    assert "not available" in panel.note_var.get()
+    queued.pop()()
+    late.pop()()
+    assert panel.cover_state == "placeholder"
 
 
 def test_cover_is_fetched_once_per_book(built, monkeypatch):

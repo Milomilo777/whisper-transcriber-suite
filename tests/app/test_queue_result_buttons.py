@@ -49,7 +49,8 @@ def _fake_app(selected: list) -> types.SimpleNamespace:
         _sync_queue_failure_line=lambda: None, calls=calls,
         _open_folder=lambda folder, select=None: calls.append(("folder", folder, select)),
         _task_json_output=lambda t: "talk.json",
-        open_transcript_viewer_for=lambda *a: calls.append(("view",) + a),
+        open_transcript_viewer_for=lambda *a, allow_guess, output_paths: calls.append(
+            ("view",) + a + (allow_guess, output_paths,)),
     )
     for name in ("_update_queue_action_bar", "_action_bar_view_transcript", "_action_bar_open_folder",
                  "_open_task_output_folder"):
@@ -81,7 +82,7 @@ def test_the_buttons_follow_the_selection(monkeypatch, tmp_path) -> None:
 def test_view_transcript_opens_the_viewer() -> None:
     fake = _fake_app([_task("finished")])
     fake._action_bar_view_transcript()
-    assert fake.calls == [("view", "talk.mp3", "talk.json", "en")]
+    assert fake.calls == [("view", "talk.mp3", "talk.json", "en", False, [])]
 
 
 def test_open_folder_opens_where_the_transcript_is(tmp_path) -> None:
@@ -111,7 +112,7 @@ def _double_click(task) -> types.SimpleNamespace:
 def test_double_click_opens_the_transcript_when_there_is_one(tmp_path) -> None:
     """The folder made the user find and open the file themselves (deep review, 2026-10-21)."""
     task = _task("finished", tmp_path, out_dir=tmp_path / "outputs", json=True)
-    assert _double_click(task).calls == [("view", task.file_path, "talk.json", "en")]
+    assert _double_click(task).calls == [("view", task.file_path, "talk.json", "en", False, task.output_paths)]
 
 
 def test_double_click_without_speech_opens_the_folder(tmp_path) -> None:

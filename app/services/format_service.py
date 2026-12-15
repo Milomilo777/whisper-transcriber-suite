@@ -95,9 +95,22 @@ def not_a_link_text() -> str:
              "from your browser and paste it here.")
 
 
+class _LookupEvent(tuple):
+    """Keep the three-field result and identify the probe that produced it."""
+
+    request: object
+
+    def __new__(cls, request: object, kind: str, url: str, payload: Any) -> "_LookupEvent":
+        event = super().__new__(cls, (kind, url, payload))
+        event.request = request
+        return event
+
+
 class FormatService:
     def __init__(self, app: "App") -> None:
         self.app = app
+        self._lookup_revision = 0
+        self._request = object()
 
     def _store_lookup_blocked(self) -> bool:
         try:
@@ -114,6 +127,7 @@ class FormatService:
             app.audio_format_var.set("")
             app.video_format_var.set("")
             app.current_video_title = ""
+            app.current_video_id = ""
             app.current_video_language = ""
             app.current_video_caption_langs = {}
             app.pending_link_start = ""
@@ -125,6 +139,11 @@ class FormatService:
         return False
 
     def schedule_lookup(self) -> None:
+        self._lookup_revision += 1
+        self._request = object()
+        pending = getattr(self.app, "pending_link_start", "")
+        if pending and pending != smtv_mod.clean_url(self.app.download_url_var.get()):
+            self.app.pending_link_start = ""
         if self._store_lookup_blocked():
             return
         if self.app.format_lookup_after:
@@ -139,13 +158,18 @@ class FormatService:
         # "Use the subtitles" button built from them stayed on and queued the new link under
         # the old link's title, language and caption kind within the same wait.
         self.app.current_video_title = ""
+        self.app.current_video_id = ""
         self.app.current_video_language = ""
         self.app.current_video_caption_langs = {}
+        subtitle_status = getattr(self.app, "__dict__", {}).get("subtitle_status_var")
+        if subtitle_status is not None:
+            subtitle_status.set("")
         self.app.format_lookup_after = self.app.after(800, self.lookup_formats)
         if hasattr(self.app, "update_caption_shortcut_state"):
             self.app.update_caption_shortcut_state()
 
     def lookup_formats(self) -> None:
+        request = self._request = object()
         if self._store_lookup_blocked():
             return
         url = smtv_mod.clean_url(self.app.download_url_var.get())
@@ -153,6 +177,7 @@ class FormatService:
         self.app.audio_format_map = {}
         self.app.video_format_map = {}
         self.app.current_video_title = ""
+        self.app.current_video_id = ""
         self.app.current_video_language = ""
         self.app.current_video_caption_langs = {}
         self.app.format_lookup_error = ""
@@ -289,9 +314,9 @@ class FormatService:
                 # future format lookups. Reject it here as a normal error.
                 if not isinstance(info, dict):
                     raise RuntimeError("yt-dlp returned unexpected (non-object) JSON")
-                self.app.format_events.put(("formats", url, info))
+                self.app.format_events.put(_LookupEvent(request, "formats", url, info))
             except Exception as e:  # noqa: BLE001
-                self.app.format_events.put(("error", url, str(e)))
+                self.app.format_events.put(_LookupEvent(request, "error", url, str(e)))
 
         from core._threads import safe_thread
         safe_thread(run, name="format-lookup")
@@ -353,7 +378,9 @@ class FormatService:
         app.audio_format_map = audio_map
         app.video_format_map = video_map
         app.current_video_title = episode.title
-        app.current_video_language = episode.lang_prefix
+        app.current_video_id = ""
+        # The page edition says nothing about which language the recording uses.
+        app.current_video_language = ""
         # SMTV downloads from the site's own server (DownloadService._run_smtv_task;
         # the page text it saves is a description, not a transcript) -- the
         # "use captions instead" shortcut is yt-dlp-specific and never offered here.
@@ -391,16 +418,17 @@ class FormatService:
 
     def _lookup_smtv(self, url: str) -> None:
         """Background SMTV scrape; posts a ``smtv_formats`` event."""
+        request = self._request
         self.app.format_status_var.set("Loading SMTV formats...")
 
         def run() -> None:
             try:
                 episode = smtv_mod.fetch_episode(url, timeout=30.0)
-                self.app.format_events.put(("smtv_formats", url, episode))
+                self.app.format_events.put(_LookupEvent(request, "smtv_formats", url, episode))
             except smtv_mod.SmtvError as e:
-                self.app.format_events.put(("error", url, str(e)))
+                self.app.format_events.put(_LookupEvent(request, "error", url, str(e)))
             except Exception as e:  # noqa: BLE001
-                self.app.format_events.put(("error", url, f"SMTV lookup failed: {e}"))
+                self.app.format_events.put(_LookupEvent(request, "error", url, f"SMTV lookup failed: {e}"))
 
         from core._threads import safe_thread
         safe_thread(run, name="smtv-format-lookup")
@@ -413,7 +441,10 @@ class FormatService:
         try:
             while True:
                 try:
-                    kind, url, payload = app.format_events.get_nowait()
+                    event = app.format_events.get_nowait()
+                    if isinstance(event, _LookupEvent) and event.request is not self._request:
+                        continue
+                    kind, url, payload = event
                 except Empty:
                     break
                 # One malformed event must not kill the whole poll loop:
@@ -437,41 +468,45 @@ class FormatService:
             if not getattr(app, "_closing", False):
                 app.after(200, self.poll)
 
+    def _handle_error_event(self, url: str, message: str) -> None:
+        app = self.app
+        cfg = getattr(app, "app_config", None) or {}
+        cookie_setting = str(cfg.get("cookies_from_browser", "") or "").strip()
+        hint = login_required_hint(
+            message,
+            cookie_setting,
+            cookies_unreadable=cookies_failed_before(self.app, cookie_setting),
+        )
+        if not hint and mentions_missing_js_runtime(message):
+            hint = missing_js_runtime_hint(app.yt_dlp_path())
+        app.format_status_var.set(f"{hint}\n{message}" if hint else message)
+        app.format_lookup_error = message
+        if getattr(app, "pending_link_start", "") == url:
+            app.pending_link_start = ""
+            app.log("The link could not be read, so its download did not start; see the "
+                    "message on the Download Videos tab.")
+        offer = getattr(app, "offer_yt_dlp_update", None)
+        if callable(offer) and yt_dlp_update.should_offer_update(message):
+            offer(message)
+        app.current_video_caption_langs = {}
+        app.current_video_id = ""
+        if hasattr(app, "update_caption_shortcut_state"):
+            app.update_caption_shortcut_state()
+
     def _handle_event(self, kind: str, url: str, payload: Any) -> None:
         app = self.app
         if url != smtv_mod.clean_url(app.download_url_var.get()):
             return
 
         if kind == "error":
-            cfg = getattr(app, "app_config", None) or {}
-            cookie_setting = str(cfg.get("cookies_from_browser", "") or "").strip()
-            hint = login_required_hint(
-                str(payload),
-                cookie_setting,
-                cookies_unreadable=cookies_failed_before(self.app, cookie_setting),
-            )
-            if not hint and mentions_missing_js_runtime(str(payload)):
-                hint = missing_js_runtime_hint(app.yt_dlp_path())
-            app.format_status_var.set(f"{hint}\n{payload}" if hint else payload)
-            app.format_lookup_error = str(payload)
-            if getattr(app, "pending_link_start", "") == url:
-                app.pending_link_start = ""
-                app.log("The link could not be read, so its download did not start; see the "
-                        "message on the Download Videos tab.")
-            offer = getattr(app, "offer_yt_dlp_update", None)
-            if callable(offer) and yt_dlp_update.should_offer_update(str(payload)):
-                offer(str(payload))
-            app.current_video_caption_langs = {}
-            if hasattr(app, "update_caption_shortcut_state"):
-                app.update_caption_shortcut_state()
+            self._handle_error_event(url, str(payload))
             return
 
-        # A lookup that worked: an earlier "may be out of date" offer no longer applies.
-        hide_offer = getattr(app, "hide_yt_dlp_offer", None)
-        if callable(hide_offer):
-            hide_offer()
-
         if kind == "smtv_formats":
+            # A lookup that worked: an earlier "may be out of date" offer no longer applies.
+            hide_offer = getattr(app, "hide_yt_dlp_offer", None)
+            if callable(hide_offer):
+                hide_offer()
             self._apply_smtv_formats(payload)
             self._start_pending_download(url)
             return
@@ -481,6 +516,30 @@ class FormatService:
             # future event source must not be able to crash the handler.
             raise RuntimeError(f"format payload is not a dict: {type(payload).__name__}")
 
+        # A standalone playlist can expand even with --no-playlist. One row can
+        # only open, record and transcribe one result. A watch link inside a
+        # playlist has playlist metadata but no list of separate entries.
+        if kind == "formats":
+            entries = payload.get("entries")
+            if isinstance(entries, list) and len(entries) > 1:
+                app.audio_format_map = {}
+                app.video_format_map = {}
+                app.audio_format_combo["values"] = []
+                app.video_format_combo["values"] = []
+                app.audio_format_var.set("")
+                app.video_format_var.set("")
+                app.current_video_title = ""
+                app.current_video_language = ""
+                self._handle_error_event(
+                    url, _("This link opens several videos. Paste a link to one video."),
+                )
+                return
+
+        # A lookup that worked: an earlier "may be out of date" offer no longer applies.
+        hide_offer = getattr(app, "hide_yt_dlp_offer", None)
+        if callable(hide_offer):
+            hide_offer()
+
         # The labels are only this lookup's map keys (the choice is never saved
         # or matched by its text elsewhere), so the shown label can be translated.
         best_audio, best_video = _("Best audio"), _("Best video")
@@ -489,11 +548,17 @@ class FormatService:
         app.audio_format_map = {best_audio: {"kind": "best_audio"}}
         app.video_format_map = {best_video: {"kind": "best_video"}}
         app.current_video_title = payload.get("title", "")
+        app.current_video_id = str(payload.get("id") or "")
         lang = payload.get("language") or ""
         if not lang:
-            # Same guard as caption_lang_map: anything but an object is no list of languages.
             auto_caps = payload.get("automatic_captions")
-            lang = next(iter(auto_caps), "") if isinstance(auto_caps, dict) else ""
+            if isinstance(auto_caps, dict):
+                codes = [c for c in auto_caps if isinstance(c, str) and c not in _NON_LANGUAGE_CAPTION_KEYS]
+                originals = [c.removesuffix("-orig") for c in codes if c.endswith("-orig")]
+                if originals:
+                    lang = originals[0] if len(originals) == 1 else ""
+                elif codes:
+                    lang = codes[0]
         app.current_video_language = lang
         app.current_video_caption_langs = caption_lang_map(payload)
 
@@ -525,7 +590,10 @@ class FormatService:
                 )
                 if label not in app.video_format_map:
                     video_values.append(label)
-                    app.video_format_map[label] = {"kind": "format_id", "format_id": format_id}
+                    app.video_format_map[label] = {
+                        "kind": "format_id", "format_id": format_id,
+                        "has_audio": acodec != "none" if acodec else None,
+                    }
 
         app.audio_format_combo["values"] = audio_values
         app.video_format_combo["values"] = video_values
@@ -568,4 +636,10 @@ class FormatService:
         if not url or getattr(app, "pending_link_start", "") != url:
             return
         app.pending_link_start = ""
-        app.after(0, app.add_download)
+        revision = self._lookup_revision
+
+        def start_if_current() -> None:
+            if revision == self._lookup_revision and smtv_mod.clean_url(app.download_url_var.get()) == url:
+                app.add_download()
+
+        app.after(0, start_if_current)

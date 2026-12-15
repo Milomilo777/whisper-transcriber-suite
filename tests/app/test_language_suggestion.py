@@ -127,7 +127,7 @@ def test_tk_maybe_suggest_shows_only_for_a_clear_hint(app: Any, monkeypatch: pyt
     assert shown == ["de"]
 
 
-@pytest.mark.parametrize("flag", ["_quick_start_open", "_hub_setup_open", "_model_question_open"])
+@pytest.mark.parametrize("flag", ["_quick_start_open", "_hub_setup_open", "_model_question_open", "model_loading"])
 def test_suggestion_waits_while_a_modal_setup_window_is_open(flag: str, monkeypatch: pytest.MonkeyPatch) -> None:
     import types
 
@@ -155,7 +155,7 @@ def test_model_question_raises_the_flag_while_it_is_open(monkeypatch: pytest.Mon
 
     seen: list[bool] = []
     fake = types.SimpleNamespace(
-        _model_question_open=False, model_setup_running=False, log=MagicMock(),
+        app_config={}, _model_question_open=False, model_setup_running=False, log=MagicMock(),
         _model_bytes_present=lambda: False, _model_download_question=lambda: "q",
     )
 

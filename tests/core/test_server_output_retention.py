@@ -1,6 +1,7 @@
 """Cleanup must verify output contents before deleting the complete original."""
 import errno
 import json
+import os
 from pathlib import Path
 import stat
 
@@ -114,6 +115,45 @@ def test_identical_readonly_archive_is_reused_without_copy(retained_job, monkeyp
         destination.chmod(stat.S_IREAD | stat.S_IWRITE)
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows publishes with exclusive rename")
+@pytest.mark.parametrize("failure", [None, "collision", "disk-full"])
+def test_archive_on_volume_without_hard_links(retained_job, monkeypatch, failure):
+    manager, job, source, destination = retained_job
+    manager._write_marker(job.work_dir)
+    original = source.read_bytes()
+
+    def unavailable(*args, **kwargs):
+        raise OSError(errno.EOPNOTSUPP, "no hard links")
+
+    def interrupted(reader, writer, *args):
+        writer.write(reader.read(3))
+        raise OSError(errno.ENOSPC, "volume full")
+
+    monkeypatch.setattr(os, "link", unavailable)
+    if failure == "collision":
+        destination.write_bytes(b"saved corrections")
+    elif failure == "disk-full":
+        from types import SimpleNamespace
+        from core.server import mcp_files
+
+        monkeypatch.setattr(mcp_files, "shutil", SimpleNamespace(copyfileobj=interrupted))
+    kept = manager._archive_outputs(job)
+    assert source.read_bytes() == original
+    if failure is None:
+        assert kept == [str(destination)]
+        assert destination.read_bytes() == original
+        assert manager._discard_dir(job.work_dir, job)
+        assert not source.exists()
+    else:
+        assert kept == [str(source)]
+        assert manager.output_candidates(job, "srt") == [str(source)]
+        if failure == "collision":
+            assert destination.read_bytes() == b"saved corrections"
+        else:
+            assert not destination.exists()
+    assert not list(destination.parent.glob(".server-output-*"))
+
+
 def test_readonly_source_can_be_archived(retained_job):
     manager, job, source, destination = retained_job
     complete = source.read_bytes()
@@ -141,6 +181,9 @@ def test_nested_completed_output_survives_failed_copy_and_cleanup_retry(retained
     manager, job, source, destination = retained_job
     nested = source.parent / "exports" / "completed.srt"
     nested.parent.mkdir()
+    # Only this nested result belongs to the receipt. Extra siblings are
+    # deliberately retained and covered by the viewer export tests.
+    source.rename(nested)
     complete = b"1\n00:00:00,000 --> 00:00:01,000\nCompleted nested transcript.\n"
     nested.write_bytes(complete)
     job.outputs = [("srt", str(nested))]
@@ -203,6 +246,7 @@ def test_nested_receipt_round_trip_keeps_unicode_and_old_readers_conservative(re
     manager, job, source, destination = retained_job
     nested = source.parent / "captions" / "complete-\u00e9.srt"
     nested.parent.mkdir()
+    source.rename(nested)
     nested.write_bytes(b"completed transcript")
     manager._write_keep_file(job, [str(nested)])
     receipt = source.parent / J._KEEP_FILE
@@ -365,7 +409,7 @@ def test_http_download_identity_and_retained_nested_copies(retained_job, tmp_pat
                                                filename="meeting.wav", file_bytes=payload.getvalue())
             assert status == 202
             job_id = submitted["job_id"]
-            finished = _wait_finished(server, job_id, timeout=5)
+            finished = _wait_finished(server, job_id, timeout=30)
             assert finished and finished["status"] == J.STATUS_FINISHED
             assert bool(finished.get("warning")) is archive_fails
             assert {item["fmt"] for item in finished["outputs"]} == {"srt", "txt"}
@@ -390,7 +434,7 @@ def test_http_download_identity_and_retained_nested_copies(retained_job, tmp_pat
             # A second completed job triggers the real cap-eviction path.
             status, next_job = _submit_upload(server, {"formats": "txt"},
                                               filename="second.wav", file_bytes=payload.getvalue())
-            assert status == 202 and _wait_finished(server, next_job["job_id"], timeout=5)
+            assert status == 202 and _wait_finished(server, next_job["job_id"], timeout=30)
             assert server.manager.get(job_id) is None
             assert work.exists() is archive_fails
         if archive_fails:

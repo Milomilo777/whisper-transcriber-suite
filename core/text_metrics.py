@@ -40,13 +40,18 @@ _SEA_RE = re.compile(
 )
 
 
+def count_cjk(text: str) -> int:
+    """Count composed characters, ignoring any remaining kana voicing marks."""
+    return sum(ch not in "\u3099\u309a" for ch in _CJK_RE.findall(unicodedata.normalize("NFC", text)))
+
+
 def count_words(text: str | None) -> int:
     """Number of words in *text* by the conventions above (0 for empty / None)."""
     if not text:
         return 0
-    text = str(text)
+    text = unicodedata.normalize("NFC", str(text))
 
-    cjk_count = len(_CJK_RE.findall(text))
+    cjk_count = count_cjk(text)
 
     sea_matches = _SEA_RE.findall(text)
     sea_graphemes = sum(1 for c in sea_matches if not unicodedata.category(c).startswith('M'))

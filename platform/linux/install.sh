@@ -102,20 +102,25 @@ deactivate
 
 # ---------------------------------------------------------------- launchers
 mkdir -p "$BIN_LOCAL"
+# Use the same byte-wise path quoting at install and uninstall, even after a locale change.
 # GUI launcher — activates the venv, puts the venv + repo bin on PATH so
 # yt-dlp / ffmpeg resolve, then runs the app.
-cat > "$BIN_LOCAL/whisper-transcriber-suite" <<EOF
-#!/usr/bin/env bash
-export PATH="$REPO_ROOT/bin:$VENV/bin:\$PATH"
-exec "$VENV/bin/python" "$REPO_ROOT/gui.py" "\$@"
+{
+  LC_ALL=C printf '#!/usr/bin/env bash\nREPO_ROOT=%q\nVENV=%q\n' "$REPO_ROOT" "$VENV"
+  cat <<'EOF'
+export PATH="$REPO_ROOT/bin:$VENV/bin:$PATH"
+exec "$VENV/bin/python" "$REPO_ROOT/gui.py" "$@"
 EOF
+} > "$BIN_LOCAL/whisper-transcriber-suite"
 chmod +x "$BIN_LOCAL/whisper-transcriber-suite"
 # Headless CLI launcher for servers: whisper-transcribe FILE [--language ..]
-cat > "$BIN_LOCAL/whisper-transcribe" <<EOF
-#!/usr/bin/env bash
-export PATH="$REPO_ROOT/bin:$VENV/bin:\$PATH"
-exec "$VENV/bin/python" "$REPO_ROOT/gui.py" transcribe "\$@"
+{
+  LC_ALL=C printf '#!/usr/bin/env bash\nREPO_ROOT=%q\nVENV=%q\n' "$REPO_ROOT" "$VENV"
+  cat <<'EOF'
+export PATH="$REPO_ROOT/bin:$VENV/bin:$PATH"
+exec "$VENV/bin/python" "$REPO_ROOT/gui.py" transcribe "$@"
 EOF
+} > "$BIN_LOCAL/whisper-transcribe"
 chmod +x "$BIN_LOCAL/whisper-transcribe"
 say "installed launchers: $BIN_LOCAL/whisper-transcriber-suite and whisper-transcribe"
 

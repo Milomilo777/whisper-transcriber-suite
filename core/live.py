@@ -33,9 +33,12 @@ skips audio is worse than one that admits it.
 from __future__ import annotations
 
 import array
+import hashlib
+import io
 import logging
 import os
 import queue
+import shutil
 import tempfile
 import threading
 import time
@@ -45,6 +48,8 @@ from pathlib import Path
 from typing import Any, Callable, Optional
 
 from . import recorder as _rec
+from . import recording_recovery as _recovery
+from .keep_awake import keep_awake
 
 logger = logging.getLogger(__name__)
 
@@ -372,6 +377,17 @@ def write_wav(path: str, pcm: bytes, sample_rate: int) -> str:
     return path
 
 
+def _matches_pcm(path: str, pcm: bytes, rate: int) -> bool:
+    """Compare to the submitted block, even on a volume without usable file IDs."""
+    try:
+        with wave.open(path, "rb") as audio:
+            return (audio.getnchannels() == 1 and audio.getsampwidth() == 2
+                    and audio.getframerate() == rate and audio.getnframes() * 2 == len(pcm)
+                    and audio.readframes(len(pcm) // 2) == pcm)
+    except (OSError, EOFError, wave.Error):
+        return False
+
+
 def _write_pcm_wav(target: Any, pcm: bytes, sample_rate: int) -> None:
     """Write the same PCM header to a path or an already-owned file handle."""
     with wave.open(target, "wb") as wf:
@@ -397,6 +413,26 @@ class LiveEvent:
 
 
 # --------------------------------------------------------------- session
+
+
+@dataclass
+class _PendingChunk:
+    pcm: bytes
+    rate: int
+    path: str = ""
+    completed: os.stat_result | None = None
+
+    def targets(self, path: str) -> bool:
+        return bool(self.path) and _same_file(path, self.path)
+
+    def matches(self, device: int, inode: int, stamp: tuple[int, int, bytes]) -> bool:
+        """Only accept the exact WAV this writer finished, even after an in-place edit."""
+        st = self.completed
+        if not st or not inode or (device, inode) != (st.st_dev, st.st_ino):
+            return False
+        expected = io.BytesIO()
+        _write_pcm_wav(expected, self.pcm, self.rate)
+        return stamp == (st.st_mtime_ns, st.st_size, hashlib.sha256(expected.getbuffer()).digest())
 
 
 @dataclass
@@ -440,6 +476,10 @@ class LiveSession:
     on_meter: Optional[Callable[[bytes, int], None]] = field(
         default=None, repr=False
     )
+    on_result: Callable[[dict[str, Any]], None] | None = field(
+        default=None, repr=False, kw_only=True,
+    )
+    startup_cancel: threading.Event = field(default_factory=threading.Event, kw_only=True, repr=False)
 
     events: "queue.Queue[LiveEvent]" = field(
         default_factory=lambda: queue.Queue(maxsize=1000), repr=False
@@ -452,6 +492,8 @@ class LiveSession:
         init=False, repr=False
     )
     _recorder: Optional[_rec.Recorder] = field(default=None, repr=False)
+    _lease: _recovery.CaptureLease | None = field(default=None, init=False, repr=False)
+    _claim_failed: bool = field(default=False, init=False, repr=False)
     _consumer: Optional[threading.Thread] = field(default=None, repr=False)
     _stopping: threading.Event = field(
         default_factory=threading.Event, repr=False
@@ -474,6 +516,7 @@ class LiveSession:
     _resampler: Optional[RateConverter] = field(default=None, repr=False)
     _consecutive_errors: int = 0
     _fatal_emitted: bool = False
+    _pending_fatal: LiveEvent | None = field(default=None, init=False, repr=False)
     #: Text events produced so far (each was journaled before it was shown).
     _text_events: int = 0
     #: Text events the UI acknowledged after appending their words.
@@ -482,10 +525,18 @@ class LiveSession:
     #: transcription) or thrown away by Discard rest. The session audio is
     #: then the only copy of those words and is kept.
     _failed_chunks: int = 0
+    _capture_failed: bool = False
     #: Files the caller saved the transcript to. A session artifact that is
     #: (or resolves to) one of them is never deleted by the cleanup.
     _protected: list = field(default_factory=list, repr=False)
     _artifact_lock: Any = field(default_factory=threading.RLock, repr=False)
+    _pending_chunk: _PendingChunk | None = field(default=None, init=False, repr=False)
+    # Keep the last known version across Stop and the eventual Save.
+    _owned: dict[str, os.stat_result | None] = field(default_factory=dict, repr=False)
+    _recording_identity: os.stat_result | None = field(default=None, init=False, repr=False)
+    _journal_path: str = field(default="", init=False, repr=False)
+    _pending_lines: list[str] = field(default_factory=list, init=False, repr=False)
+    _journal_lines: list[str] = field(default_factory=list, init=False, repr=False)
     _discarded_chunks: int = 0
     #: The window removed finished sentences before they could be saved.
     cleared_unsaved_text: bool = field(default=False, init=False)
@@ -494,7 +545,9 @@ class LiveSession:
     _started_at: float = 0.0
     _last_frames_at: float = 0.0
     _last_signal_at: float = 0.0
-    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+    _silent_seconds: float = 0.0
+    # Feed and flush both submit chunks while holding the segmenter lock.
+    _lock: threading.RLock = field(default_factory=threading.RLock, repr=False)
 
     def __post_init__(self) -> None:
         self._segmenter = Segmenter(config=self.config)
@@ -506,15 +559,18 @@ class LiveSession:
         """Begin capturing and transcribing. Raises if the backend is missing."""
         if self._recorder is not None:
             raise RuntimeError("LiveSession already started")
+        # The UI calls finish_recording even on a failed start. A collision
+        # must never let that cleanup touch another session's files.
+        self._claim_failed = True
         os.makedirs(self.work_dir, exist_ok=True)
-        self.recording_path = os.path.join(self.work_dir, "live-session.wav")
+        path = os.path.join(self.work_dir, _recovery.LIVE_AUDIO)
+        self._lease = _recovery.CaptureLease(Path(path))
+        self._recording_identity = self._lease.audio_stamp
+        self.recording_path = path
+        self._claim_failed = False
         self._stopping.clear()
         self._capture_done.clear()
         self._started_at = time.monotonic()
-        self._consumer = threading.Thread(
-            target=self._consume, name="live-transcribe", daemon=True
-        )
-        self._consumer.start()
         rec = _rec.Recorder(
             output_path=self.recording_path,
             mode=self.mode,
@@ -522,11 +578,20 @@ class LiveSession:
             sample_rate=self.config.sample_rate,
             on_frames=self._on_frames,
         )
+        rec.reserved_output = self._recording_identity
+        rec.startup_cancel = self.startup_cancel
+        # The consumer spans capture (including silence) and the final
+        # utterances. A blocked device must not hold a second request.
+        rec.session_owns_sleep = True
         if self.mode == "loopback":
             rec.on_idle = self._on_loopback_idle
+        self._consumer = threading.Thread(
+            target=self._consume, name="live-transcribe", daemon=True
+        )
+        self._consumer.start()
         try:
             rec.start()
-        except Exception:
+        except BaseException:
             # Never leave the consumer thread running behind a failed start.
             self._stopping.set()
             self._capture_done.set()
@@ -554,31 +619,36 @@ class LiveSession:
         follow with :meth:`wait_drained` (and optionally
         :meth:`discard_pending`).
         """
-        if self._stopping.is_set():
-            # Already stopped or stopping (e.g. the Stop button's worker
-            # and the app-exit teardown both call this). Re-running the
-            # teardown would queue a second sentinel with no consumer
-            # left to drain it and emit duplicate "stopped"/error events.
-            return self.recording_path
-        self._stopping.set()
+        with self._lock:
+            if self._stopping.is_set():
+                return self.recording_path  # Stop and exit can overlap
+            self._stopping.set()
         rec = self._recorder
         if rec is not None:
             try:
                 rec.stop()
             except Exception as e:  # noqa: BLE001
+                self._capture_failed = True
                 logger.exception("Stopping the recorder failed: %s", e)
                 self._emit(LiveEvent(kind="error", detail=str(e)))
-        # Flush whatever was mid-utterance when the user hit stop. Guarded
-        # by the same lock _on_frames takes around feed(): Segmenter has
-        # no lock of its own, and a capture-thread call still in flight
-        # when rec.stop()'s join times out (a wedged backend) would
-        # otherwise race flush() over the same buffer.
-        with self._lock:
-            tail = self._segmenter.flush()
-        if tail:
-            self._submit(tail)
-        self._capture_done.set()
-        self._put_sentinel()
+        try:
+            self._remember_recording()
+            # Serialize the final flush with any late frame from a device
+            # whose stop timed out. Close admission before releasing the lock.
+            with self._lock:
+                tail = self._segmenter.flush()
+                if tail:
+                    self._submit(tail)
+                self._capture_done.set()
+        except BaseException:
+            # Preserve the recording and let the consumer finish its queue
+            # and release its sleep request even if the last chunk failed.
+            with self._lock:
+                self._capture_failed = True
+                self._capture_done.set()
+            raise
+        finally:
+            self._put_sentinel()
         if rec is not None and rec.last_error:
             self._emit(LiveEvent(kind="error", detail=rec.last_error))
         return self.recording_path
@@ -652,6 +722,11 @@ class LiveSession:
         rec = self._recorder
         return rec.last_error if rec is not None else None
 
+    @property
+    def gap_detected(self) -> bool:
+        """Keep capture loss separate from transcription errors and backlog."""
+        return bool(getattr(self._recorder, "gap_detected", False))
+
     def capture_error(self) -> str:
         """Why capture ended on its own, or "" while it runs / after Stop.
 
@@ -666,7 +741,7 @@ class LiveSession:
 
     def input_signal_state(self, *, grace_s: float = 5.0,
                            now: Optional[float] = None) -> str:
-        """``"ok"``, ``"no_audio"`` (no blocks at all) or ``"silent"``.
+        """``"ok"``, ``"no_audio"`` (no recent blocks) or ``"silent"``.
 
         ``"silent"`` = only exact digital zeros for ``grace_s``: a muted
         device, or an OS that denied microphone access and delivers
@@ -680,12 +755,12 @@ class LiveSession:
         with self._lock:
             started = self._started_at
             last_frames = self._last_frames_at
-            last_signal = self._last_signal_at
+            silent_seconds = self._silent_seconds
         if now - started < grace_s:
             return "ok"
-        if not last_frames:
+        if not last_frames or now - last_frames >= grace_s:
             return "no_audio"
-        if now - (last_signal or started) >= grace_s:
+        if silent_seconds >= grace_s:
             return "silent"
         return "ok"
 
@@ -703,6 +778,8 @@ class LiveSession:
         background thread waits up to ``defer_s`` for both to end and
         cleans up then (a kept recording's path is still returned).
         """
+        if self._claim_failed:
+            return ""
         if self._threads_alive():
             threading.Thread(
                 target=self._finish_when_idle, name="live-cleanup", daemon=True
@@ -739,37 +816,88 @@ class LiveSession:
         if kept:
             logger.info("Live session audio kept at %s", kept)
 
+    def _remember_recording(self) -> None:
+        with self._artifact_lock:
+            path = self.recording_path
+            if path and path not in self._owned:
+                try:
+                    stamp = os.stat(path, follow_symlinks=False)
+                    original = self._recording_identity
+                    if original is not None and self._recorder is None:
+                        # A failed device probe never handed this reservation
+                        # to a recorder. It may only retire the empty version.
+                        self._owned[path] = original if _same_version(original, stamp) else None
+                    else:
+                        self._owned[path] = (
+                            stamp if original is None or os.path.samestat(original, stamp) else None
+                        )
+                except OSError:
+                    self._owned[path] = None
+
     def _finish_now(self) -> str:
+        # A deferred Stop and a Save may both get here after the last
+        # consumer exits. Serialize retirement with artifact reservations.
+        with self._artifact_lock:
+            return self._finish_owned()
+
+    def leave_for_recovery(self) -> None:
+        """Clear removed these words from the window, so Save cannot cover them."""
+        with self._artifact_lock:
+            self.cleared_unsaved_text = True
+            if self._lease is not None and self.is_idle() and not self._pending_lines:
+                self._lease.release()
+
+    def mark_interrupted(self) -> None:
+        """The speech worker can die before any chunk reaches it."""
+        self._capture_failed = True
+
+    def _finish_owned(self) -> str:
         work = self.work_dir
-        try:
-            names = os.listdir(work)
-        except OSError:
-            return ""
-        for name in names:
-            if name.startswith("chunk-") and name.endswith(".wav"):
-                self._remove_own(os.path.join(work, name))
         if self.unsaved_text:
+            self.retry_journal()
+        self._remember_recording()
+        recording = self._owned.get(self.recording_path)
+        try:
+            own_audio = recording is not None and _same_version(
+                recording, os.stat(self.recording_path, follow_symlinks=False)
+            )
+        except OSError:
+            own_audio = False
+        with self._artifact_lock:
+            for path in list(self._owned):
+                if path not in (self.recording_path, self.journal_path):
+                    self._remove_own(path)
+        if self.unsaved_text:
+            if self.cleared_unsaved_text:
+                self.leave_for_recovery()
             # Finished sentences exist that are not saved anywhere yet: the
             # window holds them, and this audio + journal is the only other
             # copy. Nothing is deleted until the caller says they are safe.
             logger.info("Live session %s is kept until its transcript is saved",
                         work)
-            if self.recording_path and os.path.isfile(self.recording_path)                     and self.keep_recording:
+            if own_audio and self.keep_recording:
                 return self.recording_path
             return ""
+        if self._lease is not None and (self._capture_failed or self.last_error or self._failed_chunks):
+            # A disk, device or worker failure can leave the only copy of
+            # speech in the WAV, even without any text.
+            self._lease.release()
+            return self.recording_path if own_audio else ""
         self._remove_own(self.journal_path)
         kept = ""
         incomplete = self.incomplete_reason
-        if self.recording_path and os.path.isfile(self.recording_path):
+        if own_audio:
             if self.keep_recording:
                 kept = self.recording_path
             elif incomplete:
-                # Words are missing from the transcript; the audio is the
-                # only place they still exist.
+                # The audio may be the only remaining copy of some speech.
                 kept = self.recording_path
                 logger.warning("Live session audio kept at %s (%s)", kept, incomplete)
             else:
                 self._remove_own(self.recording_path)
+        if self._lease is not None:
+            self._lease.finish()
+            self._lease = None
         if not kept:
             try:
                 os.rmdir(work)
@@ -785,12 +913,15 @@ class LiveSession:
         # Missing packets mark a pause, but insert no samples into the WAV
         # or the segmenter's byte clock. The captions stay aligned to the WAV.
         with self._lock:
-            tail = self._segmenter.flush_pause()
-        if tail:
-            self._submit(tail)
+            if not self._capture_done.is_set():
+                tail = self._segmenter.flush_pause()
+                if tail:
+                    self._submit(tail)
 
     def _on_frames(self, pcm: bytes, rate: int) -> None:
-        if self._stopping.is_set():
+        # The recorder writes before forwarding. Accept its last block
+        # during the join, up to the final flush under the same lock.
+        if self._capture_done.is_set():
             return
         rate = int(rate) or self.config.sample_rate
         meter = self.on_meter
@@ -804,6 +935,12 @@ class LiveSession:
         # denied device delivers exact zeros (see input_signal_state).
         has_signal = bool(pcm.strip(b"\x00"))
         with self._lock:
+            if self._capture_done.is_set():
+                return
+            if now - self._last_frames_at >= 1.0 or has_signal:
+                self._silent_seconds = 0.0
+            if not has_signal:
+                self._silent_seconds += len(pcm) / (rate * 2)
             self._last_frames_at = now
             if has_signal:
                 self._last_signal_at = now
@@ -816,12 +953,9 @@ class LiveSession:
             # Silence the segmenter threw away is still session time: the
             # byte clock events are stamped with must advance by it, or a
             # long pause would make every later event read too early.
-            dropped = self._segmenter.take_dropped_bytes()
-        for chunk in chunks:
-            self._submit(chunk)
-        if dropped:
-            with self._lock:
-                self._elapsed_bytes += dropped
+            for chunk in chunks:
+                self._submit(chunk)
+            self._elapsed_bytes += self._segmenter.take_dropped_bytes()
 
     def _submit(self, pcm: bytes) -> None:
         """Queue a chunk, dropping the oldest if the consumer is behind."""
@@ -875,6 +1009,8 @@ class LiveSession:
 
     # ---------- transcribe side (its own thread) ---------------------
 
+    # The last utterances can take minutes after the recorder has closed.
+    @keep_awake()
     def _consume(self) -> None:
         while True:
             try:
@@ -906,16 +1042,26 @@ class LiveSession:
         try:
             with self._artifact_lock:
                 Path(self.work_dir).mkdir(parents=True, exist_ok=True)
-                fd, path = tempfile.mkstemp(
-                    prefix=f"chunk-{seq:06d}-", suffix=".wav", dir=self.work_dir,
-                )
-                with os.fdopen(fd, "wb") as output:
-                    _write_pcm_wav(output, pcm, rate)
-                    output.flush()
-                    identity = os.fstat(output.fileno())
-                stamp = os.stat(path)
-                if (stamp.st_dev, stamp.st_ino) != (identity.st_dev, identity.st_ino):
-                    raise OSError("Live chunk was replaced before transcription")
+                # mkstemp exposes the name before it returns to us.
+                pending = _PendingChunk(pcm, rate)
+                self._pending_chunk = pending
+                try:
+                    fd, path = tempfile.mkstemp(
+                        prefix=f"chunk-{seq:06d}-", suffix=".wav", dir=self.work_dir,
+                    )
+                    pending.path = path
+                    with os.fdopen(fd, "wb") as output:
+                        _write_pcm_wav(output, pcm, rate)
+                        output.flush()
+                        identity = os.fstat(output.fileno())
+                    stamp = os.stat(path)
+                    if (not os.path.samestat(identity, stamp) or stamp.st_size != identity.st_size
+                            or not _matches_pcm(path, pcm, rate)):
+                        raise OSError("Live chunk was replaced before transcription")
+                    self._owned[path] = stamp
+                    pending.completed = stamp
+                finally:
+                    self._pending_chunk = None
         except OSError as e:
             if path:
                 self.protect_path(path)
@@ -934,19 +1080,21 @@ class LiveSession:
             self._chunk_failed(str(e))
             return
         finally:
+            unchanged = False
             try:
-                current = os.stat(path)
-            except FileNotFoundError:
-                pass
+                current = os.stat(path, follow_symlinks=False)
+                unchanged = _same_version(stamp, current) and _matches_pcm(path, pcm, rate)
             except OSError:
-                self.protect_path(path)
+                pass
+            if unchanged:
+                self._remove_own(path)
             else:
-                if (current.st_dev, current.st_ino, current.st_size, current.st_mtime_ns) != (
-                    stamp.st_dev, stamp.st_ino, stamp.st_size, stamp.st_mtime_ns,
-                ):
-                    # A Save may replace the file while the model reads it.
-                    self.protect_path(path)
-            self._remove_own(path)
+                self.protect_path(path)
+        if not unchanged:
+            # The worker reopens a path. Its answer may describe a different
+            # recording even though the request ID is correct.
+            self._chunk_failed("Could not verify the live audio chunk after transcription")
+            return
         self._consecutive_errors = 0
         text, language = _result_text(result)
         if not text:
@@ -955,6 +1103,11 @@ class LiveSession:
         # before the UI can show them.
         self._text_events += 1
         self._journal(text)
+        if self.on_result is not None and isinstance(result, dict):
+            try:
+                self.on_result(result)
+            except Exception:
+                logger.exception("Could not apply the verified live language")
         self._emit(LiveEvent(
             kind="text",
             text=text,
@@ -962,6 +1115,11 @@ class LiveSession:
             end=start_s + (len(pcm) / float(self.config.bytes_per_second())),
             language=language,
         ))
+
+    @property
+    def pending_chunk(self) -> _PendingChunk | None:
+        """Snapshot before protect_path waits for the single chunk writer."""
+        return self._pending_chunk
 
     def protect_path(self, path: str) -> bool:
         """Never delete ``path`` (or the same file under another name).
@@ -977,6 +1135,10 @@ class LiveSession:
                 return True
         return False
 
+    def owns_recording_folder(self, folder: Path) -> bool:
+        with self._artifact_lock:
+            return self._lease is not None and self._lease.owns(folder)
+
     def unprotect_path(self, path: str) -> None:
         """Undo a new reservation after a failed Save, leaving older ones alone."""
         with self._artifact_lock:
@@ -988,12 +1150,30 @@ class LiveSession:
         return not self._threads_alive()
 
     def _remove_own(self, path: str) -> None:
+        from .convert import _retire_unchanged
+
         with self._artifact_lock:
+            stamp = self._owned.get(path)
+            if stamp is None or not stamp.st_ino:
+                return
             for saved in self._protected:
                 if _same_file(saved, path):
                     logger.info("Keeping %s: the transcript was saved to it", path)
                     return
-            _remove_quietly(path)
+            try:
+                current = os.stat(path, follow_symlinks=False)
+                if not _same_version(stamp, current):
+                    return
+                _retire_unchanged(path, stamp)
+            except FileNotFoundError:
+                pass
+            except OSError as error:
+                logger.warning("Could not remove %s: %s", path, error)
+                return
+            if path != self.recording_path:
+                self._owned.pop(path, None)
+            else:
+                self._owned[path] = None
 
     @property
     def unsaved_text(self) -> bool:
@@ -1013,12 +1193,16 @@ class LiveSession:
 
     @property
     def incomplete_reason(self) -> str:
-        """Why the transcript lacks words that the session audio still has.
+        """Why capture or transcription may be incomplete.
 
-        "" when every captured chunk was transcribed. Otherwise a short
-        English reason (dropped, failed, discarded or still waiting chunks).
+        Empty when there was no recording error and every captured chunk was
+        transcribed. A possible gap alone says nothing about the saved audio.
         """
         parts = []
+        # A write can fail after part of a block reached the WAV but
+        # before any of that block reached the segmenter.
+        if self._capture_failed or self.last_error:
+            parts.append("recording interrupted")
         if self.dropped_chunks:
             parts.append(f"{self.dropped_chunks} chunk(s) skipped because transcription fell behind")
         if self._failed_chunks:
@@ -1033,7 +1217,38 @@ class LiveSession:
     @property
     def journal_path(self) -> str:
         """Plain-text journal of every finished sentence (one per line)."""
-        return os.path.join(self.work_dir, JOURNAL_NAME)
+        return self._journal_path or os.path.join(self.work_dir, JOURNAL_NAME)
+
+    def separate_journal(self, target: str) -> None:
+        """Move ongoing recovery writes off a user-selected export name."""
+        from ._checkpoint import _strict_sync
+
+        with self._artifact_lock:
+            old = self.journal_path
+            if not _same_file(old, target):
+                return
+            # Copy and sync before Save can replace the old name. A failed
+            # export still leaves both the original and a usable journal.
+            with tempfile.NamedTemporaryFile(
+                dir=self.work_dir, prefix="live-journal-", suffix=".txt", delete=False,
+            ) as dest:
+                try:
+                    source = open(old, "rb")
+                except FileNotFoundError:
+                    if old in self._owned:
+                        raise
+                else:
+                    with source:
+                        shutil.copyfileobj(source, dest)
+                _strict_sync(dest)
+                identity = os.fstat(dest.fileno())
+            stamp = os.stat(dest.name, follow_symlinks=False)
+            if not os.path.samestat(identity, stamp):
+                raise OSError("The live journal changed while saving")
+            self._owned.pop(old, None)
+            self._owned[dest.name] = stamp
+            self._journal_path = dest.name
+            _recovery.sync_directory(Path(self.work_dir))
 
     def _journal(self, text: str) -> None:
         """Append one finished sentence to the journal, flushed to disk.
@@ -1046,18 +1261,73 @@ class LiveSession:
         line = " ".join(text.splitlines()).strip()
         if not line:
             return
-        try:
-            with open(self.journal_path, "a", encoding="utf-8",
-                      errors="replace", newline="\n") as fp:
-                fp.write(line + "\n")
-                fp.flush()
+        with self._artifact_lock:
+            self._journal_lines.append(line)
+            self._pending_lines.append(line)
+            self.retry_journal()
+
+    def retry_journal(self) -> bool:
+        """Keep failed lines in order until the recovery file accepts them."""
+        with self._artifact_lock:
+            if self._journal_lines:
                 try:
-                    os.fsync(fp.fileno())
-                except OSError:
-                    pass  # flushed to the OS; a failed fsync is not a lost line
-        except OSError as e:
-            logger.warning("Could not write the live journal %s: %s",
-                           self.journal_path, e)
+                    self._append_journal()
+                except OSError as error:
+                    logger.warning("Could not write the live journal %s: %s",
+                                   self.journal_path, error)
+                    return False
+                self._pending_lines.clear()
+            return True
+
+    def _append_journal(self) -> None:
+        from ._checkpoint import _strict_sync
+
+        path = self.journal_path
+        previous = self._owned.get(path)
+        try:
+            current = os.stat(path, follow_symlinks=False)
+        except FileNotFoundError:
+            current = None
+        rebuild = (
+            (current is None and previous is not None)
+            or (current is not None and (previous is None or not _same_version(previous, current)))
+        )
+        if rebuild:
+            # If opening the new file fails, retry the entire history.
+            self._pending_lines[:] = self._journal_lines
+            # An editor replaced the journal or a failed append left a
+            # partial line. Preserve those bytes and restart on a fresh file.
+            with tempfile.NamedTemporaryFile(
+                dir=self.work_dir, prefix="live-journal-", suffix=".txt", delete=False,
+            ) as fresh:
+                identity = os.fstat(fresh.fileno())
+            current = os.stat(fresh.name, follow_symlinks=False)
+            if not os.path.samestat(identity, current):
+                raise OSError("The new live journal was replaced")
+            self._owned.pop(path, None)
+            path = self._journal_path = fresh.name
+            self._owned[path] = current
+        elif not self._pending_lines:
+            return
+        with open(path, "a" if current else "x", encoding="utf-8",
+                  errors="replace", newline="\n") as fp:
+            identity = os.fstat(fp.fileno())
+            if current is not None and not os.path.samestat(identity, current):
+                raise OSError("The live journal changed before writing")
+            lines = self._journal_lines if rebuild or current is None else self._pending_lines
+            fp.writelines(line + "\n" for line in lines)
+            _strict_sync(fp)
+        stamp = os.stat(path, follow_symlinks=False)
+        if not os.path.samestat(identity, stamp):
+            raise OSError("The live journal changed while writing")
+        self._owned[path] = stamp
+        if current is None or not current.st_size:
+            try:
+                _recovery.sync_directory(Path(self.work_dir))
+            except OSError as error:
+                # The sentences were already synced. Retrying their append
+                # after a directory error would duplicate them in the text.
+                logger.warning("Could not sync the live journal directory: %s", error)
 
     def _chunk_failed(self, detail: str) -> None:
         """Report one failed chunk; after too many in a row, report death.
@@ -1081,6 +1351,11 @@ class LiveSession:
         try:
             self.events.put_nowait(event)
         except queue.Full:
+            if event.kind == "fatal":
+                # One terminal signal per session. Give it a dedicated
+                # slot instead of evicting text or blocking the consumer.
+                self._pending_fatal = event
+                return
             # The UI is not draining; dropping a status line is better
             # than blocking the capture or transcribe thread.
             logger.warning("Live event queue full; dropped %s", event.kind)
@@ -1088,7 +1363,10 @@ class LiveSession:
     def drain_events(self, limit: int = 64) -> list[LiveEvent]:
         """Pop up to ``limit`` events. Called from the Tk main thread."""
         out: list[LiveEvent] = []
-        for _ in range(max(0, limit)):
+        if limit > 0 and self._pending_fatal is not None:
+            out.append(self._pending_fatal)
+            self._pending_fatal = None
+        for _ in range(max(0, limit - len(out))):
             try:
                 event = self.events.get_nowait()
             except queue.Empty:
@@ -1097,7 +1375,7 @@ class LiveSession:
         return out
 
 
-JOURNAL_NAME = "live-journal.txt"
+JOURNAL_NAME = _recovery.JOURNAL
 
 
 def find_leftover_sessions(live_root: str | None = None,
@@ -1117,6 +1395,7 @@ def find_leftover_sessions(live_root: str | None = None,
     skip = {os.path.normcase(os.path.abspath(p)) for p in exclude}
     found: list[str] = []
     try:
+        _recovery._info(Path(live_root), directory=True)
         names = sorted(os.listdir(live_root))
     except OSError:
         return found
@@ -1124,14 +1403,34 @@ def find_leftover_sessions(live_root: str | None = None,
         folder = os.path.join(live_root, name)
         if os.path.normcase(os.path.abspath(folder)) in skip:
             continue
-        journal = os.path.join(folder, JOURNAL_NAME)
+        # Only definitely unmarked folders belong to the older format.
+        # A marker that we cannot inspect may still be locked.
         try:
-            with open(journal, "r", encoding="utf-8", errors="replace") as fp:
-                if fp.read(65536).strip():
-                    found.append(folder)
+            _recovery._info(Path(folder), directory=True)
+            if _recovery.has_marker(Path(folder)):
+                continue
         except OSError:
             continue
+        try:
+            journals = [Path(folder) / JOURNAL_NAME, *Path(folder).glob("live-journal-*.txt")]
+        except OSError:
+            continue
+        for journal in journals:
+            try:
+                _recovery._info(journal)
+                with open(journal, "r", encoding="utf-8", errors="replace") as fp:
+                    if fp.read(65536).strip():
+                        found.append(folder)
+                        break
+            except OSError:
+                continue
     return found
+
+
+def _same_version(stamp: os.stat_result, current: os.stat_result) -> bool:
+    return (os.path.samestat(stamp, current)
+            and current.st_size == stamp.st_size
+            and current.st_mtime_ns == stamp.st_mtime_ns)
 
 
 def _same_file(a: str, b: str) -> bool:
@@ -1143,15 +1442,6 @@ def _same_file(a: str, b: str) -> bool:
         return os.path.samefile(a, b)
     except OSError:
         return False
-
-
-def _remove_quietly(path: str) -> None:
-    try:
-        os.remove(path)
-    except FileNotFoundError:
-        pass
-    except OSError as e:
-        logger.warning("Could not remove %s: %s", path, e)
 
 
 def _result_text(result: Any) -> tuple[str, str]:

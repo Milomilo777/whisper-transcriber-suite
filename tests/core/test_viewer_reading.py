@@ -4,6 +4,7 @@ from __future__ import annotations
 import errno
 import os
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -61,6 +62,96 @@ def test_reading_export_refuses_an_existing_file(tmp_path, monkeypatch):
     assert elsewhere.read_text(encoding="utf-8") == "سلام\n"
 
 
+@pytest.fixture
+def copy_viewer(monkeypatch):
+    viewer = tv.TranscriptViewer.__new__(tv.TranscriptViewer)
+    viewer._w = ".viewer"  # Tk uses the widget path in assertion messages.
+    viewer.segments = [
+        {"start": 0, "end": 1, "speaker": "A", "text": "First"},
+        {"start": 1, "end": 2, "speaker": "A", "text": "line."},
+        {"start": 2, "end": 3, "speaker": "B", "text": "Old"},
+    ]
+    viewer.filtered_indices = [0]
+    viewer._dirty = False
+    viewer._populate_listbox = lambda: None
+    viewer.clipboard_clear = MagicMock()
+    viewer.clipboard_append = MagicMock()
+    viewer.clipboard_get = MagicMock(return_value="A: First line.\n\nB: Old\n")
+    monkeypatch.setattr(tv, "notify", MagicMock())
+    return viewer
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"], ids=["lf", "crlf"])
+def test_copy_full_transcript_matches_plain_export_after_edits(copy_viewer, tmp_path, monkeypatch, newline):
+    viewer = copy_viewer
+    viewer.json_path = str(tmp_path / "source.json")
+    viewer._apply_cue_text(2, "سلام،\nدنیا! *42*", "Edit cue text")
+    monkeypatch.setattr(tv.simpledialog, "askstring", lambda *a, **k: "ب")
+    viewer._rename_speaker("B")
+    target = tmp_path / "paragraphs.txt"
+    picker = MagicMock(return_value=str(target))
+    monkeypatch.setattr(tv.filedialog, "asksaveasfilename", picker)
+    viewer._export_paragraphs("txt")
+    tv.notify.reset_mock()
+
+    viewer.clipboard_get = lambda: viewer.clipboard_append.call_args.args[0].replace("\n", newline)
+    viewer._copy_full_transcript()
+    picker.assert_called_once()
+    viewer.clipboard_clear.assert_called_once()
+    viewer.clipboard_append.assert_called_once_with("A: First line.\n\nب: سلام، دنیا! *42*\n")
+    assert viewer.clipboard_append.call_args.args[0].encode("utf-8") == target.read_bytes()
+    assert viewer._dirty and viewer.filtered_indices == [0]
+    tv.notify.assert_called_once_with(viewer, "Copied.", "success")
+
+
+def test_copy_menu_counts_all_paragraphs_only_when_lines_are_hidden(copy_viewer, monkeypatch):
+    viewer = copy_viewer
+    viewer.master = None
+    widgets = MagicMock()
+    monkeypatch.setattr(tv, "tk", widgets)
+    monkeypatch.setattr(tv, "ttk", MagicMock())
+    monkeypatch.setattr(tv.script_fonts, "use_text_font", lambda _w: None)
+    viewer._build_reading_controls(MagicMock(), MagicMock())
+    menu = widgets.Menu.return_value
+    menu.add_command.assert_called_with(label="Copy full transcript", command=viewer._copy_full_transcript)
+    post = widgets.Menu.call_args.kwargs["postcommand"]
+    viewer._reading_enabled.get.return_value = False
+    post()
+    menu.entryconfigure.assert_called_with("end", label="Copy all paragraphs (2)")
+    viewer.filtered_indices = []
+    viewer.segments[2]["speaker"] = "A"
+    post()
+    menu.entryconfigure.assert_called_with("end", label="Copy all paragraphs (1)")
+    viewer._reading_enabled.get.return_value = True
+    post()
+    menu.entryconfigure.assert_called_with("end", label="Copy full transcript")
+    viewer._reading_enabled.get.return_value = False
+    viewer.filtered_indices = [0, 1, 2]
+    post()
+    menu.entryconfigure.assert_called_with("end", label="Copy full transcript")
+
+
+@pytest.mark.parametrize("failure", ["clear", "append", "read", "truncated"])
+def test_copy_full_transcript_never_confirms_a_failed_copy(copy_viewer, failure):
+    viewer = copy_viewer
+    if failure == "truncated":
+        viewer.clipboard_get = lambda: "A: First line."
+    else:
+        method = "get" if failure == "read" else failure
+        setattr(viewer, "clipboard_" + method, MagicMock(side_effect=tv.tk.TclError("busy")))
+    viewer._copy_full_transcript()
+    tv.notify.assert_called_once_with(viewer, "Could not copy the transcript.", "warning")
+
+
+def test_copy_empty_transcript_preserves_clipboard(copy_viewer):
+    viewer = copy_viewer
+    viewer.segments = [{"text": " \r\n", "speaker": "A"}]
+    viewer._copy_full_transcript()
+    viewer.clipboard_clear.assert_not_called()
+    viewer.clipboard_append.assert_not_called()
+    tv.notify.assert_called_once_with(viewer, "The transcript is empty.", "info")
+
+
 @pytest.mark.parametrize("destination_exists", [False, True])
 def test_new_paragraph_export_on_a_volume_without_hard_links(tmp_path, monkeypatch, destination_exists):
     destination = tmp_path / "paragraphs.md"
@@ -71,7 +162,7 @@ def test_new_paragraph_export_on_a_volume_without_hard_links(tmp_path, monkeypat
         raise OSError(errno.ENOTSUP, "hard links unavailable")
 
     monkeypatch.setattr(viewer_exports, "os", SimpleNamespace(
-        name="posix", path=os.path, stat=os.stat, unlink=os.unlink, link=unsupported_link,
+        name="posix", path=os.path, stat=os.stat, fstat=os.fstat, unlink=os.unlink, link=unsupported_link,
     ))
     content = "سلام\n".encode("utf-8")
     if destination_exists:
@@ -79,6 +170,7 @@ def test_new_paragraph_export_on_a_volume_without_hard_links(tmp_path, monkeypat
             viewer_exports.write_atomically(str(destination), content, create_only=True)
         assert destination.read_bytes() == b"earlier export"
     else:
-        viewer_exports.write_atomically(str(destination), content, create_only=True)
+        stamp = viewer_exports.write_atomically(str(destination), content, create_only=True)
+        assert stamp == viewer_exports.file_stamp(str(destination))
         assert destination.read_bytes() == content
     assert list(tmp_path.iterdir()) == [destination]

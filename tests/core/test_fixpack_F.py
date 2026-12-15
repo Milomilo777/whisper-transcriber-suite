@@ -376,7 +376,13 @@ def test_aborted_install_uses_kill_process_tree(monkeypatch, tmp_path):
     monkeypatch.setattr(optional_deps, "is_available", lambda feat: False)
 
     proc = _FakeProcWithTree()
-    monkeypatch.setattr(optional_deps.subprocess, "Popen", lambda *a, **k: proc)
+    ev = threading.Event()
+
+    def fake_popen(*a, **k):
+        ev.set()
+        return proc
+
+    monkeypatch.setattr(optional_deps.subprocess, "Popen", fake_popen)
 
     tree_calls: list = []
 
@@ -386,8 +392,6 @@ def test_aborted_install_uses_kill_process_tree(monkeypatch, tmp_path):
 
     monkeypatch.setattr(optional_deps._proc, "kill_process_tree", fake_kill_tree)
 
-    ev = threading.Event()
-    ev.set()
     ok = optional_deps.install("alignment", cancel_event=ev, timeout=60)
 
     assert ok is False

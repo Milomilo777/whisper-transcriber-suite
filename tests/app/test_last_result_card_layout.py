@@ -13,6 +13,7 @@ from unittest.mock import MagicMock
 import pytest
 
 tk = pytest.importorskip("tkinter")
+from tests.app.tk_pump import pump as _update
 from tkinter import ttk  # noqa: E402
 
 from app import app as appmod  # noqa: E402
@@ -99,12 +100,12 @@ def test_long_list_scrolls_and_every_file_stays_reachable(root, tmp_path) -> Non
     assert canvas.yview()[0] == 0.0 and canvas.yview()[1] < 1.0
     # The wheel scrolls the list (X11 button 5 = down) and stops there: the page must not scroll too.
     canvas.event_generate("<Button-5>")
-    root.update()
+    _update(root)
     assert canvas.yview()[0] > 0.0
     # Tab focus on the last button scrolls it into view.
     open_buttons[-1].focus_force()
     open_buttons[-1].event_generate("<FocusIn>")
-    root.update()
+    _update(root)
     assert canvas.yview()[1] == pytest.approx(1.0, abs=0.01)
 
 

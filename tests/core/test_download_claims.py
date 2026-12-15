@@ -9,12 +9,42 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
 from app.services import download_service as ds
 from tests.core.test_downloads_keep_user_files import _run, _task, env  # noqa: F401  (env is a fixture)
 
 
 def _video(folder, **kw):
     return _task(folder, mode="Audio and video", output="mp4", **kw)
+
+
+@pytest.mark.parametrize("started", [False, True])
+def test_another_window_cannot_share_a_live_destination(env, monkeypatch, started):
+    svc, folder, _ = env
+    original = _video(folder)
+    path = str(folder / "Title A.mp4")
+    plan = [ds.download_guard.PlannedItem(path, path)]
+    command = svc.build_download_command(original)
+    svc._claim_names(original, command, plan, [])
+    try:
+        partial = folder / "Title A.mp4.part"
+        if started:
+            partial.write_bytes(b"first window")
+        # A separate app shares the profile but none of the Python globals.
+        with monkeypatch.context() as window:
+            window.setattr(ds, "_SESSION", "other-window")
+            window.setattr(ds, "_RUN_CLAIMS", {})
+            window.setattr(ds, "_RUN_HANDLES", {})
+            rc, _, _, saved, _ = _run(svc, _video(folder))
+            assert rc == 0 and saved == str(folder / "Title A (1).mp4")
+            assert not ds._RUN_HANDLES
+            if started:
+                assert partial.read_bytes() == b"first window"
+        assert not (folder / "Title A.mp4").exists()
+    finally:
+        ds._release_run_claims(original)
+    assert _run(svc, original)[3] == path
 
 
 def test_a_second_task_does_not_take_a_paused_tasks_partial(env, monkeypatch):   # noqa: F811
@@ -98,6 +128,71 @@ def test_a_fresh_claim_of_an_earlier_app_run_still_resumes(env, monkeypatch):   
     rc, _e, _l, saved, _f = _run(svc, _video(folder))
     assert rc == 0 and saved == str(folder / "Title A.mp4")
     assert (folder / "Title A.mp4").read_bytes().startswith(b"first half|video:")
+
+
+@pytest.mark.parametrize("gap", ["plain", "numbered"])
+def test_restart_prefers_the_claimed_partial_over_a_new_gap(env, monkeypatch, gap):  # noqa: F811
+    svc, folder, _ = env
+    plain = folder / "Title A.mp4"
+    first = folder / "Title A (1).mp4"
+    plain.write_bytes(b"older copy")
+    first.write_bytes(b"another copy")
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    assert _run(svc, _video(folder))[0] == 1
+    monkeypatch.delenv("FAKE_YTDLP_DIE_PART")
+    part = folder / "Title A (2).mp4.part"
+    assert part.read_bytes() == b"first half"
+    (plain if gap == "plain" else first).rename(folder / "Moved.mp4")
+    monkeypatch.setattr(ds, "_SESSION", "next-launch")
+
+    rc, _, _, saved, _ = _run(svc, _video(folder))
+    resumed = folder / "Title A (2).mp4"
+    assert rc == 0 and saved == str(resumed)
+    assert resumed.read_bytes().startswith(b"first half|video:")
+    assert not part.exists()
+
+
+@pytest.mark.parametrize("plain_taken", [False, True])
+def test_never_reuse_a_numbered_final_beside_a_part(env, monkeypatch, plain_taken):  # noqa: F811
+    svc, folder, _ = env
+    plain = folder / "Title A.mp4"
+    plain.write_bytes(b"old")
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    assert _run(svc, _video(folder))[0] == 1
+    monkeypatch.delenv("FAKE_YTDLP_DIE_PART")
+    (folder / "Title A (1).mp4").write_bytes(b"old")
+    if not plain_taken:
+        plain.rename(folder / "Moved.mp4")
+    monkeypatch.setattr(ds, "_SESSION", "next-launch")
+
+    rc, _, _, saved, _ = _run(svc, _video(folder))
+    expected = folder / "Title A (2).mp4" if plain_taken else plain
+    assert rc == 0 and saved == str(expected)
+    assert expected.read_bytes().startswith(b"video:")
+    if plain_taken:
+        assert plain.read_bytes() == b"old"
+    assert (folder / "Title A (1).mp4").read_bytes() == b"old"
+    assert (folder / "Title A (1).mp4.part").read_bytes() == b"first half"
+
+
+@pytest.mark.parametrize("retry", [False, True])
+def test_resume_keeps_its_number_when_an_earlier_row_fails(env, monkeypatch, retry):  # noqa: F811
+    svc, folder, _ = env
+    (folder / "Title A.mp4").write_bytes(b"old")
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    first, second = _video(folder), _video(folder)
+    assert _run(svc, first)[0] == 1
+    first.paused, first.status = True, "paused"
+    assert _run(svc, second)[0] == 1
+    first.paused, first.status = False, "error"
+    monkeypatch.delenv("FAKE_YTDLP_DIE_PART")
+    if retry:
+        second.status = "error"
+        second = _retry_copy(second)
+
+    rc, _, _, saved, _ = _run(svc, second)
+    assert rc == 0 and saved == str(folder / "Title A (2).mp4")
+    assert (folder / "Title A (1).mp4.part").read_bytes() == b"first half"
 
 
 def test_a_claim_that_was_just_updated_survives_the_trim(env, monkeypatch):   # noqa: F811
@@ -229,7 +324,7 @@ def test_cancel_removes_a_partial_whose_claim_owner_is_no_longer_active(env, mon
     assert not part.exists()                                  # the dead claim does not keep it forever
 
 
-def test_a_rerun_hands_the_failed_rows_files_over_to_the_new_row(env, monkeypatch):   # noqa: F811
+def _retry_copy(failed):
     import sys
     import types
 
@@ -239,17 +334,21 @@ def test_a_rerun_hands_the_failed_rows_files_over_to_the_new_row(env, monkeypatc
         sys.modules["faster_whisper"] = _fw
     from app.app import App
 
-    svc, folder, _ = env
-    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
-    failed = _video(folder)
-    _run(svc, failed)
-    failed.status = "error"
     app = types.SimpleNamespace(
         download_queue=[failed], refresh_download_queue=lambda: None,
         download_service=types.SimpleNamespace(process_queue=lambda: None),
     )
     App._rerun_download(app, failed)                          # type: ignore[arg-type]
-    copy = app.download_queue[-1]
+    return app.download_queue[-1]
+
+
+def test_a_rerun_hands_the_failed_rows_files_over_to_the_new_row(env, monkeypatch):   # noqa: F811
+    svc, folder, _ = env
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    failed = _video(folder)
+    _run(svc, failed)
+    failed.status = "error"
+    copy = _retry_copy(failed)
     assert copy is not failed and copy.partial_paths
     part = folder / "Title A.mp4.part"
     svc.remove_partial_files(failed)                          # Cancel on the old row
@@ -258,3 +357,260 @@ def test_a_rerun_hands_the_failed_rows_files_over_to_the_new_row(env, monkeypatc
     rc, _e, _l, saved, _f = _run(svc, copy)
     assert rc == 0 and saved == str(folder / "Title A.mp4")
     assert (folder / "Title A.mp4").read_bytes().startswith(b"first half|video:")
+
+
+def test_intervening_video_moves_only_unchanged_companions(env, monkeypatch):
+    svc, folder, _ = env
+    _fake_yt_dlp_for_every_phase(monkeypatch)
+    task = _video(folder)
+    task.subtitles_enabled, task.subtitle_lang = True, "fr"
+    svc._subtitle_phase(task)
+    (folder / "Title A.mp4").write_bytes(b"other")
+    edited = folder / "Title A.fr.txt"
+    edited.write_bytes(b"owner corrections")
+    rc, _, _, saved, _ = _run(svc, task)
+    assert rc == 0 and saved == str(folder / "Title A (1).mp4")
+    assert (folder / "Title A (1).fr.vtt").is_file()
+    assert not (folder / "Title A.fr.vtt").exists()
+    assert edited.read_bytes() == b"owner corrections"
+    assert (folder / "Title A.mp4").read_bytes() == b"other"
+
+
+def test_caption_reservation_never_takes_an_intervening_partial(env, monkeypatch):
+    svc, folder, _ = env
+    _fake_yt_dlp_for_every_phase(monkeypatch)
+    task = _video(folder)
+    task.subtitles_enabled, task.subtitle_lang = True, "fr"
+    svc._subtitle_phase(task)
+    partial = folder / "Title A.mp4.part"
+    partial.write_bytes(b"other")
+    rc, _, _, saved, _ = _run(svc, task)
+    assert rc == 0 and saved == str(folder / "Title A (1).mp4")
+    assert partial.read_bytes() == b"other"
+
+
+def test_a_resumable_partial_does_not_own_a_restored_movie(env, monkeypatch):
+    svc, folder, _ = env
+    task = _video(folder)
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    assert _run(svc, task)[0] == 1
+    monkeypatch.delenv("FAKE_YTDLP_DIE_PART")
+    (folder / "Title A.mp4").write_bytes(b"restored")
+    rc, _, _, saved, _ = _run(svc, task)
+    assert rc == 0 and saved == str(folder / "Title A (1).mp4")
+    assert (folder / "Title A.mp4").read_bytes() == b"restored"
+    assert (folder / "Title A.mp4.part").read_bytes() == b"first half"
+
+
+def test_replaced_partial_is_not_adopted_on_restart(env, monkeypatch):
+    svc, folder, _ = env
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    assert _run(svc, _video(folder))[0] == 1
+    monkeypatch.delenv("FAKE_YTDLP_DIE_PART")
+    (folder / "Title A.mp4.part").write_bytes(b"foreign fragment")
+    rc, _, _, saved, _ = _run(svc, _video(folder))
+    assert rc == 0 and saved == str(folder / "Title A (1).mp4")
+    assert (folder / "Title A.mp4.part").read_bytes() == b"foreign fragment"
+
+
+def test_quick_resume_rechecks_finished_file_identity(env):
+    svc, folder, _ = env
+    task = _video(folder)
+    assert _run(svc, task)[0] == 0
+    (folder / "Title A.mp4").write_bytes(b"restored movie")
+    rc, _, _, saved, _ = _run(svc, task)
+    assert rc == 0 and saved == str(folder / "Title A (1).mp4")
+    assert (folder / "Title A.mp4").read_bytes() == b"restored movie"
+
+
+def test_cancel_keeps_a_partial_replaced_after_the_download_stopped(env, monkeypatch):
+    svc, folder, _ = env
+    task = _video(folder)
+    monkeypatch.setenv("FAKE_YTDLP_DIE_PART", "1")
+    assert _run(svc, task)[0] == 1
+    partial = folder / "Title A.mp4.part"
+    partial.write_bytes(b"replacement")
+    svc.remove_partial_files(task)
+    assert partial.read_bytes() == b"replacement"
+
+
+def test_restarted_audio_extraction_keeps_ownership_across_another_failure(env, monkeypatch):
+    svc, folder, _ = env
+    monkeypatch.setenv("FAKE_YTDLP_FAIL_BEFORE_OUTPUT", "Title A")
+    assert _run(svc, _task(folder))[0] == 1
+    assert _run(svc, _task(folder))[0] == 1
+    monkeypatch.delenv("FAKE_YTDLP_FAIL_BEFORE_OUTPUT")
+    assert _run(svc, _task(folder))[0] == 0
+    assert [p.name for p in folder.iterdir()] == ["Title A.mp3"]
+
+
+@pytest.mark.parametrize("retry", [False, True])
+def test_numbered_audio_source_survives_an_offline_launch_and_a_new_gap(env, monkeypatch, retry):
+    svc, folder, _ = env
+    old = folder / "Title A.mp3"
+    old.write_bytes(b"older audio")
+    monkeypatch.setenv("FAKE_YTDLP_FAIL_BEFORE_OUTPUT", "Title A")
+    failed = _task(folder)
+    assert _run(svc, failed)[0] == 1
+    failed.status = "error"
+    monkeypatch.delenv("FAKE_YTDLP_FAIL_BEFORE_OUTPUT")
+    source = folder / "Title A (1).webm"
+    assert source.is_file()
+    old.rename(folder / "Archived.mp3")
+    pending = _retry_copy(failed) if retry else _task(folder)
+
+    # The network switch changes after planning, before real transfer.
+    skip = ds._skip_network_launch
+    with monkeypatch.context() as guard:
+        def stop_after_plan(task, generation):
+            if task.claimed_stems:
+                raise ds.offline.OfflineModeError("download")
+            return skip(task, generation)
+
+        guard.setattr(ds, "_skip_network_launch", stop_after_plan)
+        with pytest.raises(ds.offline.OfflineModeError):
+            _run(svc, pending)
+    record = ds._load_claims()[ds.download_guard.path_stem(str(source))]
+    assert record["identities"][ds.download_guard.norm(str(source))] == ds._media_stamp(str(source))
+    rc, _, _, saved, _ = _run(svc, _task(folder))
+    assert rc == 0 and saved == str(folder / "Title A (1).mp3")
+    assert not source.exists() and not old.exists()
+    assert (folder / "Archived.mp3").read_bytes() == b"older audio"
+
+
+def test_replaced_numbered_audio_source_does_not_win_over_a_free_name(env, monkeypatch):
+    svc, folder, _ = env
+    old = folder / "Title A.mp3"
+    old.write_bytes(b"older audio")
+    monkeypatch.setenv("FAKE_YTDLP_FAIL_BEFORE_OUTPUT", "Title A")
+    assert _run(svc, _task(folder))[0] == 1
+    monkeypatch.delenv("FAKE_YTDLP_FAIL_BEFORE_OUTPUT")
+    source = folder / "Title A (1).webm"
+    source.write_bytes(b"unrelated recording")
+    old.rename(folder / "Archived.mp3")
+    rc, _, _, saved, _ = _run(svc, _task(folder))
+    assert rc == 0 and saved == str(old)
+    assert source.read_bytes() == b"unrelated recording"
+
+
+@pytest.mark.parametrize("partial", [False, True])
+def test_unstamped_claim_only_proves_an_interrupted_transfer(env, monkeypatch, partial):
+    svc, folder, _ = env
+    task = _video(folder) if partial else _task(folder)
+    failure = "FAKE_YTDLP_DIE_PART" if partial else "FAKE_YTDLP_FAIL_BEFORE_OUTPUT"
+    monkeypatch.setenv(failure, "1" if partial else "Title A")
+    assert _run(svc, task)[0] == 1
+    monkeypatch.delenv(failure)
+    claims = ds._load_claims()
+    record, = claims.values()
+    record.pop("identities")
+    record["session"] = "previous-session"
+    ds._save_claims(claims)
+    restored = folder / "Title A.webm"
+    if not partial:
+        restored.write_bytes(b"another recording")
+    rc, _, _, saved, _ = _run(svc, _video(folder) if partial else _task(folder))
+    assert rc == 0
+    if partial:
+        assert saved == str(folder / "Title A.mp4")
+        assert (folder / "Title A.mp4").read_bytes().startswith(b"first half|video:")
+    else:
+        assert saved == str(folder / "Title A (1).mp3")
+        assert restored.read_bytes() == b"another recording"
+
+
+def test_cancel_keeps_a_replaced_source_after_failed_audio_extraction(env, monkeypatch):
+    svc, folder, _ = env
+    task = _task(folder)
+    monkeypatch.setenv("FAKE_YTDLP_FAIL_CONVERT", "Title A")
+    assert _run(svc, task)[0] == 1
+    source = folder / "Title A.webm"
+    source.write_bytes(b"replacement")
+    svc.remove_partial_files(task)
+    assert source.read_bytes() == b"replacement"
+
+
+def test_numbered_stream_suffix_in_real_title_keeps_source_identity(env, monkeypatch):
+    svc, folder, _ = env
+    task = _task(folder, url="https://x.test/v/Talk.f1")
+    monkeypatch.setenv("FAKE_YTDLP_FAIL_BEFORE_OUTPUT", "Talk.f1")
+    assert _run(svc, task)[0] == 1
+    source = folder / "Talk.f1.webm"
+    record = ds._load_claims()[ds.download_guard.norm(str(folder / "Talk.f1"))]
+    assert record["identities"][ds.download_guard.norm(str(source))] == ds._media_stamp(str(source))
+    source.write_bytes(b"restored")
+    svc.remove_partial_files(task)
+    assert source.read_bytes() == b"restored"
+
+
+def test_finished_title_does_not_pass_deletion_paths_to_waiting_retry(env):
+    svc, folder, _ = env
+    task = _video(folder, url="https://x.test/v/Talk.temp")
+    assert _run(svc, task)[0] == 0
+    task.status = "finished"
+    retry = _retry_copy(task)
+    assert retry.partial_paths == [] and not retry.merge_temps
+    svc.remove_partial_files(retry)
+    assert (folder / "Talk.temp.mp4").read_bytes().startswith(b"video:")
+
+
+def test_failed_extraction_does_not_remove_a_restored_audio_output(env, monkeypatch):
+    from types import SimpleNamespace
+
+    svc, folder, _ = env
+    source = folder / "Title A.webm"
+    audio = folder / "Title A.mp3"
+    task = _task(folder)
+
+    def lines():
+        yield f"[download] Destination: {source}"
+        source.write_bytes(b"download")
+        yield f"[ExtractAudio] Destination: {audio}"
+        audio.write_bytes(b"truncated")
+
+    def wait():
+        restored = folder / "restored.mp3"
+        restored.write_bytes(b"only copy")
+        restored.replace(audio)
+        return 1
+
+    with monkeypatch.context() as patch:
+        patch.setattr(svc, "_plan_pass", lambda *_: [ds.download_guard.PlannedItem(str(source), str(audio))])
+        patch.setattr(ds.subprocess, "Popen", lambda *a, **kw: SimpleNamespace(stdout=lines(), wait=wait))
+        assert _run(svc, task)[0] == 1
+    assert audio.read_bytes() == b"only copy"
+    assert _run(svc, task)[3] == str(folder / "Title A (1).mp3")
+    svc.remove_partial_files(task)
+    assert audio.read_bytes() == b"only copy"
+
+
+@pytest.mark.parametrize("exit_code", [0, 1])
+def test_source_replaced_during_extraction_is_never_retired_or_reclaimed(env, monkeypatch, exit_code):
+    from types import SimpleNamespace
+
+    svc, folder, _ = env
+    task = _task(folder)
+    source = folder / "Title A.webm"
+    output = folder / "Title A.mp3"
+
+    def lines():
+        yield f"[download] Destination: {source}"
+        source.write_bytes(b"download")
+        yield f"[ExtractAudio] Destination: {output}"
+        restored = folder / "restored.webm"
+        restored.write_bytes(b"other recording")
+        restored.replace(source)
+        output.write_bytes(b"audio")
+        if not exit_code:
+            yield f"wts-audio-done:{output}"
+
+    monkeypatch.setattr(svc, "_plan_pass", lambda *_: [ds.download_guard.PlannedItem(str(source), str(output))])
+    monkeypatch.setattr(ds.subprocess, "Popen",
+                        lambda *a, **kw: SimpleNamespace(stdout=lines(), wait=lambda: exit_code))
+    assert _run(svc, task)[0] == exit_code
+    assert ds.download_guard.norm(str(source)) not in task.completed_media
+    assert str(source) not in task.pending_sources
+    svc.remove_partial_files(task)
+    assert source.read_bytes() == b"other recording"
+    if not exit_code:
+        assert output.read_bytes() == b"audio"

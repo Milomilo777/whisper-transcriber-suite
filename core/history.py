@@ -20,6 +20,7 @@ import sys
 import tempfile
 import threading
 import time
+import unicodedata
 from contextlib import closing, contextmanager
 from pathlib import Path
 from typing import Any, Iterable
@@ -27,7 +28,9 @@ from urllib.parse import quote
 from urllib.request import pathname2url
 
 from .config import user_data_dir
-from .paths import is_other_form, names_alias_unicode_forms, path_key, same_file, unique_other_form_key
+from .paths import (
+    is_other_form, names_alias_unicode_forms, path_key, same_existing_file, same_file, unique_other_form_key,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +78,7 @@ CREATE TABLE IF NOT EXISTS transcriptions (
 );
 CREATE INDEX IF NOT EXISTS idx_downloads_status ON downloads(status);
 CREATE INDEX IF NOT EXISTS idx_transcriptions_status ON transcriptions(status);
+CREATE INDEX IF NOT EXISTS idx_transcriptions_file_id ON transcriptions(file_path, id);
 CREATE TABLE IF NOT EXISTS transcript_comparisons (
     id INTEGER PRIMARY KEY,
     original_key TEXT NOT NULL,
@@ -90,6 +94,37 @@ CREATE INDEX IF NOT EXISTS idx_comparison_result ON transcript_comparisons(resul
 
 def default_db_path() -> Path:
     return user_data_dir() / "history.db"
+
+
+def has_transcript_comparison(path: Path, outputs: Iterable[str]) -> bool:
+    """Check indexed comparison keys without opening the History maintenance path."""
+    uri = _read_only_uri(str(path.absolute()))
+    with closing(sqlite3.connect(uri, uri=True, timeout=0.2)) as conn:
+        for output in outputs:
+            if _comparison_rows(conn, path_key(output)):
+                return True
+    return False
+
+
+def _remote_drive(root: str) -> bool:
+    import ctypes
+
+    drive_type = ctypes.WinDLL("kernel32").GetDriveTypeW
+    drive_type.argtypes = [ctypes.c_wchar_p]
+    drive_type.restype = ctypes.c_uint
+    return drive_type(root) == 4  # DRIVE_REMOTE
+
+
+def _on_windows_share(path: Path) -> bool:
+    """Recognize UNC names and network drives, including extended paths."""
+    if os.name != "nt":
+        return False
+    drive = path.absolute().drive
+    if drive.startswith("\\\\?\\"):
+        drive = drive[4:]
+        if drive.upper().startswith("UNC\\"):
+            return True
+    return drive.startswith("\\\\") or _remote_drive(drive + "\\")
 
 
 def import_legacy_history(source: Path, destination: Path, source_key: str) -> None:
@@ -133,6 +168,31 @@ def _free_legacy_id(snapshot: sqlite3.Connection, connection: sqlite3.Connection
     if candidate > (1 << 63) - 1:
         raise ValueError("No available history IDs; keeping the source for retry")
     return candidate
+
+
+def _insert_job(conn: sqlite3.Connection, table: str, columns: str, values: tuple[Any, ...]) -> sqlite3.Cursor:
+    """Keep imported IDs, including the maximum that exhausts AUTOINCREMENT."""
+    marks = ",".join("?" for _ in values)
+    try:
+        return conn.execute(f"INSERT INTO {table} ({columns}) VALUES ({marks})", values)
+    except sqlite3.OperationalError as exc:
+        if getattr(exc, "sqlite_errorcode", None) != sqlite3.SQLITE_FULL:
+            raise
+        # SQLITE_FULL rolls back the failed insert. Serialize gap selection
+        # with other writers and propagate genuine storage failures.
+        if not conn.in_transaction:
+            conn.execute("BEGIN IMMEDIATE")
+        if not conn.execute(
+            "SELECT 1 FROM sqlite_sequence WHERE name=? AND seq=?", (table, (1 << 63) - 1),
+        ).fetchone():
+            raise
+        next_id = conn.execute(
+            f"SELECT COALESCE(MAX(id), 0) + 1 FROM {table} WHERE id > 0 AND id < ?",
+            ((1 << 63) - 1,),
+        ).fetchone()[0]
+        if next_id == (1 << 63) - 1:
+            next_id = _free_legacy_id(conn, conn, table)
+        return conn.execute(f"INSERT INTO {table} (id,{columns}) VALUES (?,{marks})", (next_id, *values))
 
 
 def _merge_legacy_history(snapshot: sqlite3.Connection, destination: Path, source_key: str) -> None:
@@ -269,6 +329,76 @@ def _is_corruption_error(exc: sqlite3.Error) -> bool:
     )
 
 
+def _comparison_key(key: str, path: str) -> str:
+    if sys.platform == "darwin":
+        # Keep a searchable folded prefix and a case-preserving suffix.
+        # The length makes the delimiter unambiguous inside a file name.
+        return f"mac:{len(key)}:{key}:" + os.path.realpath(path)
+    # Reserve a separate namespace for new Windows keys. A legacy
+    # lowercased key may already occupy the slot for a different file.
+    return "win:" + key if sys.platform == "win32" else key
+
+
+def _comparison_rows(conn: sqlite3.Connection, key: str) -> list[sqlite3.Row]:
+    """Indexed candidates, including older Windows keys. Check the paths before use."""
+    if sys.platform == "darwin":
+        prefix = f"mac:{len(key)}:{key}"
+        # ':' and ';' are adjacent under SQLite's default binary collation.
+        bounds = key, prefix + ":", prefix + ";"
+        return conn.execute(
+            "SELECT * FROM transcript_comparisons WHERE original_key=? OR "
+            "(original_key>=? AND original_key<?) OR result_key=? OR "
+            "(result_key>=? AND result_key<?) "
+            "ORDER BY (result_key=? OR (result_key>=? AND result_key<?)) DESC, id DESC",
+            bounds * 3,
+        ).fetchall()
+    keys = _comparison_key(key, key), key.lower() if sys.platform == "win32" else key
+    return conn.execute(
+        "SELECT * FROM transcript_comparisons WHERE original_key IN (?, ?) OR result_key IN (?, ?) "
+        "ORDER BY (result_key IN (?, ?)) DESC, id DESC", keys * 3,
+    ).fetchall()
+
+
+def _matches_transcript(path: str, stored: str, *, other_form: bool = False) -> bool:
+    key, candidate = path_key(path), path_key(stored)
+    if key != candidate and not (other_form and is_other_form(key, candidate)):
+        return False
+    try:
+        return same_existing_file(path, stored)
+    except FileNotFoundError:
+        if sys.platform == "darwin" and key == candidate:
+            # Different case can identify a separate, now offline file.
+            return os.path.realpath(path) == os.path.realpath(stored)
+        return True  # Keep the unique spelling fallback for offline files.
+    except OSError:
+        return False
+
+
+def _comparisons_for_path(conn: sqlite3.Connection, path: str) -> list[sqlite3.Row]:
+    """Use the same path matching rules for reading and invalidating votes."""
+    key = path_key(path)
+    matches = [row for row in _comparison_rows(conn, key) if any(
+        _matches_transcript(path, row[side + "_path"]) for side in ("result", "original")
+    )]
+    if matches or not names_alias_unicode_forms():
+        return matches
+    stored = conn.execute(
+        "SELECT original_key FROM transcript_comparisons UNION SELECT result_key FROM transcript_comparisons"
+    )
+    def folded(value: str) -> str:
+        if value.startswith("mac:"):
+            _, length, rest = value.split(":", 2)
+            return rest[:int(length)]
+        return value
+
+    other = unique_other_form_key(key, (folded(name[0]) for name in stored))
+    if other is None:
+        return []
+    return [row for row in _comparison_rows(conn, other) if any(
+        _matches_transcript(path, row[side + "_path"], other_form=True) for side in ("result", "original")
+    )]
+
+
 class HistoryDB:
     def __init__(self, path: str | Path | None = None, *,
                  recover_corrupt: bool = True) -> None:
@@ -289,6 +419,7 @@ class HistoryDB:
         # Open lock file while this object holds the app-instance lock
         # (see claim_instance_lock); None otherwise.
         self._instance_lock: Any = None
+        self._schema_pending = False
         if self.path.exists() or not recover_corrupt:
             # Closing a writable connection after NOTADB can delete a hot WAL
             # without checkpointing it. Inspect existing files read-only first.
@@ -308,20 +439,33 @@ class HistoryDB:
                         raise sqlite3.DatabaseError("History database requires recovery")
             finally:
                 self.close()
+        established = self.path.exists() and self.path.stat().st_size > 0
         self._conn = sqlite3.connect(str(self.path), check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
-        self._setup_pragmas()
+        try:
+            self._setup_pragmas()
+            self._create_schema()
+        except sqlite3.Error as exc:
+            if established and _is_transient_lock_error(exc):
+                logger.warning("History schema check deferred while the database is locked")
+                self._schema_pending = True
+                return
+            self.close()
+            raise
+
+    def _create_schema(self) -> None:
         try:
             with self._conn:
                 self._conn.executescript(SCHEMA)
         except sqlite3.Error as e:
-            # Same contract as _setup_pragmas above and _migrate_schema
-            # below: a locked or transiently-unavailable DB at launch must
-            # not crash the app. For an existing DB the schema is already
-            # on disk; for a fresh DB the writes that follow fail loudly
-            # through _txn() instead of taking the process down here.
+            # An existing database may already have the entire schema.
             logger.exception("history.db schema creation failed: %s", e)
         self._migrate_schema()
+        # Do not give callers a partially initialized database after an I/O
+        # error. Compile queries against the tables and migrated columns.
+        self._conn.execute("SELECT status FROM downloads LIMIT 0")
+        self._conn.execute("SELECT word_count, task, speed_x, device, run_options FROM transcriptions LIMIT 0")
+        self._conn.execute("SELECT preferred_path FROM transcript_comparisons LIMIT 0")
 
     def _setup_pragmas(self) -> None:
         """Enable WAL mode (audit D2) and the matching synchronous level.
@@ -338,6 +482,13 @@ class HistoryDB:
         in WAL mode, so FULL is kept for the rollback journal instead of
         silently weakening it.
         """
+        if _on_windows_share(self.path):
+            # SMB can accept WAL and fail only on the first schema write.
+            # Leave an existing WAL to SQLite and its current clients.
+            self._conn.execute("PRAGMA synchronous=FULL")
+            if self._conn.execute("PRAGMA journal_mode").fetchone()[0] != "wal":
+                self._conn.execute("PRAGMA journal_mode=DELETE").fetchone()
+            return
         try:
             row = self._conn.execute("PRAGMA journal_mode=WAL").fetchone()
             mode = str(row[0]).lower() if row is not None else ""
@@ -552,27 +703,54 @@ class HistoryDB:
             lock.close()  # closing the handle releases the OS lock
 
     def claim_instance_lock(self) -> bool:
-        """Take the lock that marks the app instance owning this history.
+        """Register every window for its lifetime. Only a solo launch can sweep.
 
-        Only the owner may run :meth:`mark_interrupted`: a second app
-        instance started meanwhile would otherwise flip the first one's
-        live jobs to ``interrupted`` and offer them for resume while they
-        still run. The lock is an OS file lock beside the database, so it
-        is released the moment the owning process ends, crash included.
-        Returns False while another process holds it. When the lock file
-        cannot be opened at all, logs a warning and returns True (the old,
-        unguarded behaviour) rather than leave stale rows ``running``.
+        Reuse numbered slots, keeping the first slot compatible with older
+        versions. A crash releases the OS lock. Never unlink a slot: another
+        process might already have the same file open.
         """
-        if self._instance_lock is not None:
-            return True
-        lock_path = self.path.with_name(self.path.name + ".instance.lock")
+        base = self.path.with_name(self.path.name + ".instance.lock")
+        alone = True
         try:
-            fh = open(lock_path, "a+b")  # noqa: SIM115 - held open on purpose
+            prefix = base.name + "."
+            slots = [base] + [p for p in base.parent.iterdir()
+                              if p.name.startswith(prefix) and p.name[len(prefix):].isdigit()]
+            for path in slots:
+                if self._instance_lock is not None and path == Path(self._instance_lock.name):
+                    continue
+                try:
+                    handle = self._lock_slot(path)
+                except OSError as exc:
+                    # Preserve the legacy fallback only when locking itself
+                    # is unsupported. An incomplete scan proves nothing.
+                    if (path == base and self._instance_lock is None and len(slots) == 1
+                            and exc.errno == getattr(errno, "ENOLCK", errno.EINVAL)):
+                        logger.warning("History locking unavailable on this filesystem: %s", exc)
+                        return True
+                    raise
+                if handle is None:
+                    alone = False
+                elif self._instance_lock is None:
+                    self._instance_lock = handle
+                else:
+                    handle.close()
+                if not alone and self._instance_lock is not None:
+                    return False
+            if self._instance_lock is None:
+                # Every known slot is busy. Try just one new slot: some
+                # filesystems report lock denial even for brand new files.
+                free = next(i for i in range(1, len(slots) + 1) if base.with_name(prefix + str(i)) not in slots)
+                self._instance_lock = self._lock_slot(base.with_name(prefix + str(free)))
+            return alone and self._instance_lock is not None
         except OSError as e:
-            logger.warning("Cannot open %s (%s); not guarding history rows", lock_path, e)
-            return True
+            logger.warning("Cannot verify other History writers for %s (%s)", base, e)
+            return False
+
+    @staticmethod
+    def _lock_slot(path: Path) -> Any:
+        fh = open(path, "a+b")
         try:
-            if sys.platform == "win32":
+            if os.name == "nt":
                 import msvcrt
 
                 fh.seek(0)
@@ -585,11 +763,9 @@ class HistoryDB:
             fh.close()
             if e.errno in (errno.EACCES, errno.EAGAIN, errno.EWOULDBLOCK,
                            getattr(errno, "EDEADLK", errno.EACCES)):
-                return False  # another instance holds it
-            logger.warning("Cannot lock %s (%s); not guarding history rows", lock_path, e)
-            return True
-        self._instance_lock = fh
-        return True
+                return None  # another instance holds it
+            raise
+        return fh
 
     def __enter__(self) -> "HistoryDB":
         return self
@@ -610,16 +786,32 @@ class HistoryDB:
             logger.error("history.db transaction failed: %s", e)
             raise
 
+    def _register_writer(self, conn: sqlite3.Connection) -> None:
+        """Register even non-GUI writers before their running rows become visible."""
+        if self._schema_pending:
+            self._setup_pragmas()
+            self._create_schema()
+            self._schema_pending = False
+        if self._instance_lock is None:
+            # Serialize with a competing launch, including a CLI that never
+            # performs a startup sweep or a window whose first scan failed.
+            if not conn.in_transaction:
+                conn.execute("BEGIN IMMEDIATE")
+            # False also means a secondary slot was acquired. Only the
+            # unsupported-lock fallback can admit a writer without a slot.
+            if not self.claim_instance_lock() and self._instance_lock is None:
+                raise sqlite3.OperationalError("Could not register this History writer")
+
     # ----- downloads --------------------------------------------------
 
     def insert_download(self, url: str, title: str = "", folder: str = "",
                         format_label: str = "", started_at: int | None = None) -> int:
         started_at = started_at if started_at is not None else int(time.time())
         with self._txn() as conn:
-            cur = conn.execute(
-                "INSERT INTO downloads (url, title, folder, format_label, status, started_at)"
-                " VALUES (?, ?, ?, ?, 'running', ?)",
-                (url, title, folder, format_label, started_at),
+            self._register_writer(conn)
+            cur = _insert_job(
+                conn, "downloads", "url, title, folder, format_label, status, started_at",
+                (url, title, folder, format_label, "running", started_at),
             )
             return int(cur.lastrowid or 0)
 
@@ -627,6 +819,7 @@ class HistoryDB:
         """Mark an existing row running again (a paused or retried download
         continues as the same job). Returns True iff the row exists."""
         with self._txn() as conn:
+            self._register_writer(conn)
             cur = conn.execute(
                 "UPDATE downloads SET status='running', finished_at=NULL, error=''"
                 " WHERE id=?",
@@ -676,20 +869,57 @@ class HistoryDB:
 
     # ----- transcriptions ---------------------------------------------
 
+    def record_waiting_batch(self, jobs: Iterable[tuple[str, str, str, dict[str, Any]]]) -> list[int]:
+        """Keep an accepted batch in queue order before any worker is free."""
+        ids = []
+        with self._txn() as conn:
+            self._register_writer(conn)
+            now = int(time.time())
+            for path, language, task, options in jobs:
+                cur = _insert_job(
+                    conn, "transcriptions", "file_path, language, task, status, started_at, run_options",
+                    (path, language, task, "waiting", now, json.dumps({**options, "queued_only": True})),
+                )
+                ids.append(int(cur.lastrowid or 0))
+        return ids
+
+    def cancel_waiting_transcription(self, row_id: int) -> None:
+        with self._txn() as conn:
+            conn.execute(
+                "UPDATE transcriptions SET status='cancelled' WHERE id=? AND status IN ('waiting','interrupted') "
+                "AND json_extract(run_options, '$.queued_only')=1", (row_id,),
+            )
+
     def insert_transcription(self, file_path: str, model: str = "",
                              started_at: int | None = None,
                              language: str = "",
                              task: str = "transcribe",
-                             run_options: dict[str, Any] | None = None) -> int:
+                             run_options: dict[str, Any] | None = None,
+                             resume_interrupted_ids: Iterable[int] = (), waiting_id: int = 0) -> int:
         started_at = started_at if started_at is not None else int(time.time())
         with self._txn() as conn:
-            cur = conn.execute(
-                "INSERT INTO transcriptions"
-                " (file_path, model, status, started_at, language, task, run_options)"
-                " VALUES (?, ?, 'running', ?, ?, ?, ?)",
-                (file_path, model, started_at, language, task or "transcribe",
+            self._register_writer(conn)
+            if waiting_id:
+                changed = conn.execute(
+                    "UPDATE transcriptions SET status='running', model=?, started_at=?, language=?, task=?,"
+                    " run_options=?, error='' WHERE id=? AND file_path=? AND status IN ('waiting','interrupted')"
+                    " AND json_extract(run_options, '$.queued_only')=1",
+                    (model, started_at, language, task, json.dumps(run_options or {}), waiting_id, file_path),
+                ).rowcount
+                if changed != 1:
+                    raise sqlite3.OperationalError("The waiting transcription is no longer available")
+                return waiting_id
+            cur = _insert_job(
+                conn, "transcriptions", "file_path, model, status, started_at, language, task, run_options",
+                (file_path, model, "running", started_at, language, task or "transcribe",
                  json.dumps(run_options) if run_options else ""),
             )
+            # Both operations must roll back together on a failed dispatch.
+            if resume_interrupted_ids:
+                conn.executemany(
+                    "UPDATE transcriptions SET status='cancelled' WHERE id=? AND status='interrupted'",
+                    ((row_id,) for row_id in resume_interrupted_ids),
+                )
             return int(cur.lastrowid or 0)
 
     def finish_transcription(self, row_id: int, status: str,
@@ -716,8 +946,17 @@ class HistoryDB:
         a corrupt-DB recovery reopened an empty database) must not be
         reported as a successful, durable finish.
         """
-        paths_json = json.dumps(list(output_paths))
+        paths = list(output_paths)
+        paths_json = json.dumps(paths)
         with self._txn() as conn:
+            fresh = False
+            if status == "finished" and paths:
+                if not conn.in_transaction:
+                    conn.execute("BEGIN IMMEDIATE")
+                previous = conn.execute(
+                    "SELECT status FROM transcriptions WHERE id=?", (row_id,),
+                ).fetchone()
+                fresh = previous is not None and previous[0] != "finished"
             cur = conn.execute(
                 "UPDATE transcriptions SET status=?, finished_at=?,"
                 " output_paths=?, duration_seconds=?,"
@@ -736,7 +975,33 @@ class HistoryDB:
                     "expected 1 -- the finished transcription was not "
                     "persisted.", row_id, cur.rowcount,
                 )
+            elif fresh:
+                self._clear_reused_preferences(conn, paths)
             return cur.rowcount == 1
+
+    @staticmethod
+    def _clear_reused_preferences(conn: sqlite3.Connection, paths: list[str]) -> None:
+        # Only a fresh output invalidates a vote. Reopening or recording the
+        # same comparison again must keep the user's choice.
+        for path in paths:
+            if not isinstance(path, str) or not path.lower().endswith(".json"):
+                continue
+            try:
+                rows = _comparisons_for_path(conn, path)
+            except (UnicodeError, ValueError):
+                # JSON can store filenames that SQLite TEXT cannot represent
+                # as a comparison key. Still save these completed outputs.
+                continue
+            for row in rows:
+                if row["result_path"] == os.path.abspath(path):
+                    # Reclaiming a lower numbered result is a new comparison.
+                    # Keep the pair, but order it after the older results.
+                    conn.execute(
+                        "UPDATE transcript_comparisons SET preferred_path=NULL,"
+                        " id=(SELECT MAX(id)+1 FROM transcript_comparisons) WHERE id=?", (row["id"],),
+                    )
+                elif row["preferred_path"]:
+                    conn.execute("UPDATE transcript_comparisons SET preferred_path=NULL WHERE id=?", (row["id"],))
 
     def relocate_transcription_outputs(self, replacements: dict[str, str]) -> int:
         """Commit retained-file locations without changing completion metadata.
@@ -783,27 +1048,44 @@ class HistoryDB:
                                      (json.dumps(updated), row["id"]))
                         changed += 1
                 after = int(rows[-1]["id"])
-            self._relocate_comparisons(conn, {path_key(old): os.path.abspath(new)
+            self._relocate_comparisons(conn, {os.path.abspath(old): os.path.abspath(new)
                                               for old, new in replacements.items()})
         return changed
 
     @staticmethod
     def _relocate_comparisons(conn: sqlite3.Connection, destinations: dict[str, str]) -> None:
         by_id: dict[int, sqlite3.Row] = {}
-        for key in destinations:
-            for row in conn.execute(
-                "SELECT * FROM transcript_comparisons WHERE original_key = ? OR result_key = ?", (key, key),
-            ):
+        for path in destinations:
+            for row in _comparison_rows(conn, path_key(path)):
                 by_id[row["id"]] = row
+
+        def moved(path: str) -> str:
+            if path in destinations:
+                return destinations[path]
+            for old, new in destinations.items():
+                if sys.platform == "darwin" and (not os.path.exists(old) or not os.path.exists(path)):
+                    continue
+                if _matches_transcript(old, path):
+                    return new
+            return path
+
         for row in by_id.values():
-            original = destinations.get(row["original_key"], str(row["original_path"]))
-            result = destinations.get(row["result_key"], str(row["result_path"]))
+            original = moved(row["original_path"])
+            result = moved(row["result_path"])
+            if (original, result) == (row["original_path"], row["result_path"]):
+                continue
             original_key, result_key = path_key(original), path_key(result)
-            if original_key == result_key:
+            if original_key == result_key and same_file(original, result):
                 raise ValueError("Relocation would combine two transcript versions")
+            if sys.platform == "win32" and not row["original_key"].startswith("win:"):
+                # An older client may have saved its own preference for
+                # the same pair. Keep both rows in their original namespaces.
+                original_key, result_key = original_key.lower(), result_key.lower()
+            else:
+                original_key, result_key = _comparison_key(original_key, original), _comparison_key(result_key, result)
             preferred = row["preferred_path"]
             if preferred is not None:
-                preferred = destinations.get(path_key(preferred), preferred)
+                preferred = moved(preferred)
             conn.execute(
                 "UPDATE transcript_comparisons SET original_key = ?, result_key = ?, original_path = ?, "
                 "result_path = ?, preferred_path = ? WHERE id = ?",
@@ -818,38 +1100,172 @@ class HistoryDB:
             )
             return [_row_to_dict(r, ("output_paths", "run_options")) for r in cur.fetchall()]
 
+    def can_infer_outputs(self, row_id: int, paths: list[str], previous: tuple[str, ...]) -> bool:
+        """Reject ambiguous crash recovery when another job could own the files.
+
+        Each queue serializes by source, but another window can write the same
+        names. Check after finding the files, including jobs still publishing
+        and jobs that started first but finished during this attempt.
+        """
+        with self._write_lock:
+            current = self._conn.execute(
+                "SELECT file_path, started_at FROM transcriptions WHERE id=?", (row_id,),
+            ).fetchone()
+            if not current:
+                return False
+            # Even an old export can reappear with a fresh timestamp after a
+            # move. Only probe matching names, outside the database lock.
+            def filename(p: str) -> str:
+                return unicodedata.normalize("NFC", os.path.basename(p)).lower()
+
+            candidates = {filename(p) for p in paths}
+            matching = []
+            overlapping = []
+            unreported = []
+            for row in self._conn.execute(
+                "SELECT id, file_path, output_paths, finished_at, status FROM transcriptions WHERE id<>?",
+                (row_id,),
+            ):
+                outputs = _row_to_dict(row, ("output_paths",))["output_paths"]
+                claimed = [p for p in outputs if isinstance(p, str)] if isinstance(outputs, list) else []
+                matching.extend(p for p in claimed if filename(p) in candidates)
+                if (row["id"] > row_id or row["status"] == "running"
+                        or (row["finished_at"] or 0) >= current["started_at"]):
+                    # History timestamps have second precision. An immediate
+                    # rerun can prove its predecessor's outputs were present.
+                    if (row["id"] < row_id and row["status"] == "finished"
+                            and row["finished_at"] == current["started_at"]
+                            and claimed and all(p in previous for p in claimed)):
+                        continue
+                    overlapping.append(row["file_path"])
+                    if not claimed:
+                        unreported.append(row["file_path"])
+        if any(same_file(current["file_path"], other) for other in overlapping):
+            return False
+        # A custom layout may omit the recording stem and write into any
+        # subfolder. Without a publication receipt, the candidate could
+        # belong to an overlapping job outside its immediate directory.
+        if unreported:
+            def resolved(path: str) -> Path:
+                return Path(unicodedata.normalize("NFC", path_key(path)))
+
+            writers = {resolved(os.path.dirname(other) or ".") for other in unreported}
+            if any(writers.intersection(resolved(path).parents) for path in paths):
+                return False
+        return not any(same_file(path, other) for other in matching for path in paths)
+
+    def outputs_for_transcript(self, transcript_path: str) -> list[str] | None:
+        """Return only exports recorded alongside this exact transcript."""
+        with self._write_lock:
+            row = self._conn.execute(
+                "SELECT output_paths FROM transcriptions WHERE status='finished' AND EXISTS ("
+                "SELECT 1 FROM json_each(CASE WHEN json_valid(output_paths) THEN output_paths END) "
+                "WHERE type='text' AND value=?) "
+                "ORDER BY COALESCE(finished_at, started_at, 0) DESC, "
+                "COALESCE(started_at, 0) DESC, id DESC LIMIT 1",
+                (transcript_path,),
+            ).fetchone()
+        if row is None:
+            return None
+        paths = _row_to_dict(row, ("output_paths",))["output_paths"]
+        return [p for p in paths if isinstance(p, str)] if isinstance(paths, list) else []
+
+    def iter_transcription_outputs(self) -> Iterable[dict[str, Any]]:
+        """Walk all output rows newest first, releasing the lock before yielding."""
+        before: int | None = None
+        while True:
+            with self._write_lock:
+                rows = self._conn.execute(
+                    "SELECT id, output_paths FROM transcriptions "
+                    + ("WHERE id < ? " if before is not None else "")
+                    + "ORDER BY id DESC LIMIT 512",
+                    (before,) if before is not None else (),
+                ).fetchall()
+            if not rows:
+                return
+            before = rows[-1]["id"]
+            for row in rows:
+                yield _row_to_dict(row, ("output_paths",))
+
+    def media_for_transcript(self, transcript_path: str) -> str | None:
+        """Find the source by the exact output path stored in the search index."""
+        with self._write_lock:
+            row = self._conn.execute(
+                "SELECT file_path FROM transcriptions WHERE EXISTS ("
+                "SELECT 1 FROM json_each(CASE WHEN json_valid(output_paths) THEN output_paths END) "
+                "WHERE type='text' AND value=?) "
+                "ORDER BY COALESCE(finished_at, started_at, 0) DESC, COALESCE(started_at, 0) DESC, id DESC LIMIT 1",
+                (transcript_path,),
+            ).fetchone()
+            return row[0] if row and isinstance(row[0], str) and row[0] else None
+
     def audio_track_for_transcript(self, media_path: str, transcript_path: str) -> int | None:
         """Look up the track for this output, including JSON with no cues."""
         from .media_audio import audio_ordinal
 
+        try:
+            options = self.run_options_for_transcript(media_path, transcript_path)
+        except ValueError:
+            return None
+        return audio_ordinal(options.get("audio_track"))
+
+    def run_options_for_transcript(self, media_path: str, transcript_path: str) -> dict[str, Any]:
+        """Return the latest finished run for this media/output pair, including plain runs."""
+        return self.matched_run_options(media_path, transcript_path) or {}
+
+    def matched_run_options(self, media_path: str, transcript_path: str) -> dict[str, Any] | None:
+        """Distinguish an unbounded run from no entry. Prefer recorded time to imported IDs."""
         with self._write_lock:
             rows = self._conn.execute(
                 "SELECT file_path, output_paths, run_options FROM transcriptions "
-                "WHERE status='finished' AND run_options LIKE ? ORDER BY id DESC",
-                ('%"audio_track"%',),
-            ).fetchall()
-        for row in rows:
-            saved_media = row["file_path"]
-            if not isinstance(saved_media, str) or not same_file(saved_media, media_path):
-                continue
-            saved = _row_to_dict(row, ("output_paths", "run_options"))
-            outputs, options = saved["output_paths"], saved["run_options"]
-            if isinstance(outputs, list) and any(
-                isinstance(path, str) and same_file(path, transcript_path) for path in outputs
-            ):
-                return audio_ordinal(options.get("audio_track")) if isinstance(options, dict) else None
-        return None
+                "WHERE status='finished' AND output_paths IS NOT NULL "
+                "ORDER BY COALESCE(finished_at, started_at, 0) DESC, COALESCE(started_at, 0) DESC, id DESC",
+            )
+        while True:
+            with self._write_lock:
+                page = rows.fetchmany(128)
+            if not page:
+                return None
+            for row in page:
+                saved = _row_to_dict(row, ("output_paths", "run_options"))
+                outputs, options = saved["output_paths"], saved["run_options"]
+                if not isinstance(outputs, list):
+                    continue
+                # Compare output names first. Do not probe unrelated media
+                # on a disconnected drive for every row in the library.
+                if transcript_path not in outputs and not any(
+                    isinstance(p, str) and p.lower().endswith(".json") and same_file(p, transcript_path)
+                    for p in outputs
+                ):
+                    continue
+                saved_media = row["file_path"]
+                if not isinstance(saved_media, str) or (saved_media != media_path and not same_file(saved_media, media_path)):
+                    continue
+                if not row["run_options"]:
+                    return {}
+                if not isinstance(options, dict):
+                    raise ValueError("Invalid transcription options")
+                return options
 
     def record_transcript_comparison(self, original: str, result: str) -> None:
         """Remember two saved files without changing an existing preference."""
         original_key, result_key = path_key(original), path_key(result)
-        if original_key == result_key:
+        if original_key == result_key and same_file(original, result):
             raise ValueError("A comparison requires two distinct paths")
         with self._txn() as conn:
+            if sys.platform == "win32" and self._comparison_for_pair(conn, original, result) is not None:
+                return
+            if sys.platform == "darwin" and any(
+                _matches_transcript(original, row["original_path"])
+                and _matches_transcript(result, row["result_path"])
+                for row in _comparison_rows(conn, original_key)
+            ):
+                return
             conn.execute(
                 "INSERT INTO transcript_comparisons (original_key, result_key, original_path, result_path) "
                 "VALUES (?, ?, ?, ?) ON CONFLICT (original_key, result_key) DO NOTHING",
-                (original_key, result_key, os.path.abspath(original), os.path.abspath(result)),
+                (_comparison_key(original_key, original), _comparison_key(result_key, result),
+                 os.path.abspath(original), os.path.abspath(result)),
             )
 
     def transcript_comparison_for(self, path: str) -> tuple[str, str, str | None] | None:
@@ -858,50 +1274,51 @@ class HistoryDB:
         On macOS a path may arrive in another Unicode normal form than the one stored; see
         :func:`core.paths.unique_other_form_key`. Only a miss tries it, and only one candidate counts.
         """
-        key = path_key(path)
-        query = ("SELECT original_path, result_path, preferred_path FROM transcript_comparisons "
-                 "WHERE original_key = ? OR result_key = ? ORDER BY (result_key = ?) DESC, id DESC LIMIT 1")
         with self._write_lock:
-            row = self._conn.execute(query, (key, key, key)).fetchone()
-            if row is None and names_alias_unicode_forms():
-                stored = self._conn.execute(
-                    "SELECT original_key FROM transcript_comparisons "
-                    "UNION SELECT result_key FROM transcript_comparisons",
-                ).fetchall()
-                other = unique_other_form_key(key, (name[0] for name in stored))
-                if other is not None:
-                    row = self._conn.execute(query, (other, other, other)).fetchone()
-        return (row[0], row[1], row[2]) if row is not None else None
+            for row in _comparisons_for_path(self._conn, path):
+                return row["original_path"], row["result_path"], row["preferred_path"]
+        return None
 
     @staticmethod
-    def _comparison_for_pair(conn: sqlite3.Connection, original_key: str, result_key: str) -> sqlite3.Row | None:
-        """The stored comparison of this pair; on a miss, the one stored in another normal form."""
-        row = conn.execute("SELECT * FROM transcript_comparisons WHERE original_key = ? AND result_key = ?",
-                           (original_key, result_key)).fetchone()
-        if row is not None or not names_alias_unicode_forms():
-            return row
-        found = [pair for pair in conn.execute("SELECT * FROM transcript_comparisons").fetchall()
-                 if (pair["original_key"] == original_key or is_other_form(original_key, pair["original_key"]))
-                 and (pair["result_key"] == result_key or is_other_form(result_key, pair["result_key"]))]
+    def _comparison_for_pair(conn: sqlite3.Connection, original: str, result: str) -> sqlite3.Row | None:
+        """Only accept a matching stored pair, preferring exact keys."""
+        original_key = path_key(original)
+        for row in _comparison_rows(conn, original_key):
+            if (_matches_transcript(original, row["original_path"])
+                    and _matches_transcript(result, row["result_path"])):
+                return row
+        if not names_alias_unicode_forms():
+            return None
+        found = [row for row in conn.execute("SELECT * FROM transcript_comparisons")
+                 if _matches_transcript(original, row["original_path"], other_form=True)
+                 and _matches_transcript(result, row["result_path"], other_form=True)]
         return found[0] if len(found) == 1 else None
 
-    def prefer_transcript(self, original: str, result: str, preferred: str | None) -> None:
-        """Set or clear a preference. Both files and their history rows are retained."""
-        original_key, result_key = path_key(original), path_key(result)
-        preferred_key = None if preferred is None else path_key(preferred)
-        if (preferred_key is not None and preferred_key not in (original_key, result_key)
-                and unique_other_form_key(preferred_key, (original_key, result_key)) is None):
-            raise ValueError("The preferred file must belong to this comparison")
-        with self._txn() as conn:
-            row = self._comparison_for_pair(conn, original_key, result_key)
+    def comparison_generation(self, original: str, result: str) -> int:
+        """A reused result path receives a new row ID at publication."""
+        with self._write_lock:
+            row = self._comparison_for_pair(self._conn, original, result)
             if row is None:
                 raise LookupError("The comparison no longer exists")
-            if preferred_key is not None and preferred_key not in (row["original_key"], row["result_key"]):
-                # Reached through another normal form: name the stored file, as a viewer compares it.
-                match = unique_other_form_key(preferred_key, (row["original_key"], row["result_key"]))
-                if match is None:
+            return int(row["id"])
+
+    def prefer_transcript(self, original: str, result: str, preferred: str | None,
+                          *, generation: int | None = None) -> None:
+        """Set or clear a preference. Both files and their history rows are retained."""
+        with self._txn() as conn:
+            row = self._comparison_for_pair(conn, original, result)
+            if row is None:
+                raise LookupError("The comparison no longer exists")
+            if generation is not None and generation != row["id"]:
+                raise LookupError("This comparison has changed. Reopen it before choosing a transcript.")
+            if preferred is not None:
+                pair = (row["original_path"], row["result_path"])
+                matches = [path for path in pair if _matches_transcript(preferred, path)]
+                if not matches:
+                    matches = [path for path in pair if _matches_transcript(preferred, path, other_form=True)]
+                if len(matches) != 1:
                     raise ValueError("The preferred file must belong to this comparison")
-                preferred = row["original_path"] if match == row["original_key"] else row["result_path"]
+                preferred = matches[0]
             conn.execute("UPDATE transcript_comparisons SET preferred_path = ? WHERE id = ?", (preferred, row["id"]))
 
     def recent_finished_languages(self, limit: int = 20) -> list[str]:
@@ -924,7 +1341,7 @@ class HistoryDB:
             ).fetchone()
             return row is not None
 
-    def list_interrupted_transcriptions(self, limit: int = 1000) -> list[dict[str, Any]]:
+    def list_interrupted_transcriptions(self, limit: int = -1) -> list[dict[str, Any]]:
         """Every ``interrupted`` row, newest first, however old.
 
         The resume offer must not miss an interrupted job just because 200
@@ -936,38 +1353,81 @@ class HistoryDB:
             cur = self._conn.execute(
                 "SELECT original.*, EXISTS ("
                 " SELECT 1 FROM transcriptions AS finished"
-                " WHERE finished.status='finished' AND finished.id > original.id"
+                " WHERE finished.status='finished'"
+                " AND (COALESCE(finished.started_at, finished.finished_at, 0), finished.id)"
+                " > (COALESCE(original.started_at, original.finished_at, 0), original.id)"
                 " AND finished.file_path = original.file_path"
                 " AND COALESCE(finished.task, 'transcribe') = COALESCE(original.task, 'transcribe')"
-                " AND COALESCE(finished.run_options, '') = COALESCE(original.run_options, '')"
+                # Each attempt has its own checkpoint owner, even for identical options.
+                " AND CASE WHEN json_valid(finished.run_options)"
+                " THEN json_remove(finished.run_options, '$.checkpoint_dispatch.owner',"
+                " '$.checkpoint_dispatch.selected', '$.checkpoint_dispatch.offer',"
+                " '$.checkpoint_dispatch.retry_checkpoint_id', '$.checkpoint_dispatch.retry_checkpoint_owner')"
+                " ELSE COALESCE(finished.run_options, '') END"
+                " = CASE WHEN json_valid(original.run_options)"
+                " THEN json_remove(original.run_options, '$.checkpoint_dispatch.owner',"
+                " '$.checkpoint_dispatch.selected', '$.checkpoint_dispatch.offer',"
+                " '$.checkpoint_dispatch.retry_checkpoint_id', '$.checkpoint_dispatch.retry_checkpoint_owner')"
+                " ELSE COALESCE(original.run_options, '') END"
                 " AND (COALESCE(original.language, '') = '' OR finished.language = original.language)"
                 " AND (COALESCE(original.model, '') = '' OR finished.model = original.model)"
                 ") AS has_matching_finished_run"
                 " FROM transcriptions AS original WHERE original.status='interrupted'"
-                " ORDER BY original.id DESC LIMIT ?", (limit,)
+                " ORDER BY COALESCE(original.started_at, original.finished_at, 0) DESC,"
+                " original.id DESC LIMIT ?", (limit,)
             )
-            return [_row_to_dict(r, ("output_paths", "run_options")) for r in cur.fetchall()]
+            return [_row_to_dict(r, ("output_paths", "run_options")) for r in cur]
 
-    def list_resumable_transcription_failures(self, limit: int = 1000) -> list[dict[str, Any]]:
-        """Return the latest failed attempt for each source with a resume offer."""
+    def list_resumable_transcription_failures(self, limit: int = -1) -> list[dict[str, Any]]:
+        """Return the latest failed attempt for each source with a resume offer.
+
+        Launch checks media and receipt availability after this query. A
+        default cap here could hide every available job behind missing ones.
+        """
         with self._write_lock:
             rows = self._conn.execute(
                 "SELECT failed.* FROM transcriptions AS failed WHERE failed.status='error' "
                 "AND CASE WHEN json_valid(failed.run_options) "
-                "THEN json_type(failed.run_options, '$.resume_checkpoint_id')='text' END "
+                "THEN json_type(failed.run_options, '$.resume_checkpoint_id')='text' "
+                "OR json_type(failed.run_options, '$.resume_legacy_digest')='text' END "
                 "AND NOT EXISTS (SELECT 1 FROM transcriptions AS newer "
-                "WHERE newer.file_path=failed.file_path AND newer.id>failed.id) "
-                "ORDER BY failed.id DESC LIMIT ?", (limit,),
-            ).fetchall()
+                # Import can place much older attempts above current IDs.
+                # Break same-second ties by insertion order as before.
+                "WHERE newer.file_path=failed.file_path "
+                "AND (COALESCE(newer.started_at, newer.finished_at, 0), newer.id) "
+                "> (COALESCE(failed.started_at, failed.finished_at, 0), failed.id) "
+                # Only a whole-file run can replace a whole-file checkpoint.
+                # Legacy or malformed options count as whole-file attempts.
+                # A fresh dispatch has not consumed any earlier progress.
+                # Only the selected predecessor is superseded at dispatch.
+                "AND CASE WHEN json_valid(newer.run_options) THEN ("
+                "json_type(newer.run_options, '$.checkpoint_dispatch.owner') IS NULL OR "
+                "COALESCE(json_extract(newer.run_options, '$.checkpoint_dispatch.selected'),"
+                " json_extract(newer.run_options, '$.checkpoint_dispatch.offer'),"
+                " json_extract(newer.run_options, '$.checkpoint_dispatch.retry_checkpoint_id'), '')"
+                " = COALESCE(json_extract(failed.run_options, '$.resume_checkpoint_id'),"
+                " json_extract(failed.run_options, '$.resume_legacy_digest'))) AND NOT EXISTS ("
+                "SELECT 1 FROM json_each(newer.run_options) "
+                "WHERE key IN ('clip_start','clip_end') AND type IN ('integer','real') "
+                "AND value>0 AND value<=?"
+                ") ELSE 1 END) "
+                "ORDER BY COALESCE(failed.started_at, failed.finished_at, 0) DESC, "
+                "failed.id DESC LIMIT ?", (sys.float_info.max, limit),
+            )
             return [_row_to_dict(row, ("output_paths", "run_options")) for row in rows]
 
-    def dismiss_failed_resume_offers(self, row_ids: Iterable[int]) -> None:
+    def dismiss_failed_resume_offers(
+        self, row_ids: Iterable[int], *, expected_receipt: str | None = None,
+    ) -> None:
         """Remember a declined offer while keeping the failed run in History."""
         with self._txn() as conn:
             conn.executemany(
-                "UPDATE transcriptions SET run_options=json_remove(run_options, '$.resume_checkpoint_id') "
-                "WHERE status='error' AND id=? AND json_valid(run_options)",
-                ((int(row_id),) for row_id in row_ids),
+                "UPDATE transcriptions SET run_options=json_remove(run_options, '$.resume_checkpoint_id', "
+                "'$.resume_legacy_digest') "
+                "WHERE status='error' AND id=? AND json_valid(run_options) "
+                "AND (? IS NULL OR COALESCE(json_extract(run_options, '$.resume_checkpoint_id'), "
+                "json_extract(run_options, '$.resume_legacy_digest'))=?)",
+                ((int(row_id), expected_receipt, expected_receipt) for row_id in row_ids),
             )
 
     # ----- maintenance -------------------------------------------------
@@ -975,21 +1435,34 @@ class HistoryDB:
     def mark_interrupted(self) -> int:
         """Move every still-running row to ``interrupted``. Returns rows touched."""
         with self._txn() as conn:
-            d = conn.execute(
-                "UPDATE downloads SET status='interrupted' WHERE status IN ('running','waiting')"
-            ).rowcount
-            t = conn.execute(
-                "UPDATE transcriptions SET status='interrupted' WHERE status IN ('running','waiting')"
-            ).rowcount
+            return self._mark_interrupted(conn)
+
+    @staticmethod
+    def _mark_interrupted(conn: sqlite3.Connection) -> int:
+        d = conn.execute(
+            "UPDATE downloads SET status='interrupted' WHERE status IN ('running','waiting')"
+        ).rowcount
+        t = conn.execute(
+            "UPDATE transcriptions SET status='interrupted' WHERE status IN ('running','waiting')"
+        ).rowcount
         return int(d) + int(t)
 
     def mark_interrupted_on_launch(self) -> int | None:
         """:meth:`mark_interrupted`, but only in the app instance that owns
         the history (:meth:`claim_instance_lock`). Returns None, touching
         nothing, while another instance runs: its rows are live."""
-        if not self.claim_instance_lock():
+        try:
+            with self._txn() as conn:
+                # Serialize registration with the sweep and other windows' inserts.
+                conn.execute("BEGIN IMMEDIATE")
+                if not self.claim_instance_lock():
+                    return None
+                return self._mark_interrupted(conn)
+        except sqlite3.Error as exc:
+            if not _is_transient_lock_error(exc):
+                raise
+            logger.warning("History busy at startup, deferring recovery until a later launch")
             return None
-        return self.mark_interrupted()
 
     def mark_transcriptions_closed_by_user(self, row_ids: Iterable[int]) -> int:
         """Move the given still-running transcription rows to ``interrupted``
@@ -1014,10 +1487,29 @@ class HistoryDB:
             ).rowcount
         return int(n)
 
+    def record_interrupted_outputs(self, row_id: int, output_paths: list[str]) -> None:
+        """Attach recovered text without retiring a pending restart or changing a settled row."""
+        with self._txn() as conn:
+            conn.execute(
+                "UPDATE transcriptions SET output_paths=? "
+                "WHERE id=? AND status IN ('running','waiting','interrupted')",
+                (json.dumps(output_paths), row_id),
+            )
+
+    def mark_transcription_cancelled_after_exit(self, row_id: int, output_paths: list[str]) -> None:
+        """Keep a user's cancellation and any partial exports if Quit beat the next poll."""
+        with self._txn() as conn:
+            conn.execute(
+                "UPDATE transcriptions SET status='cancelled', finished_at=?, output_paths=? "
+                "WHERE id=? AND status IN ('running','waiting','interrupted')",
+                (int(time.time()), json.dumps(output_paths), row_id),
+            )
+
     def mark_transcription_finished_after_exit(
         self, row_id: int, output_paths: Iterable[str], duration_seconds: float,
         word_count: int, error: str = "", language: str = "",
         speed_x: float = 0.0, device: str = "", model: str = "",
+        audio_track: int | None = None,
     ) -> bool:
         """Finish a row whose job completed while the app was exiting.
 
@@ -1031,6 +1523,7 @@ class HistoryDB:
         """
         if int(row_id or 0) <= 0:
             return False
+        paths = list(output_paths)
         with self._txn() as conn:
             n = conn.execute(
                 "UPDATE transcriptions SET status='finished', finished_at=?, output_paths=?,"
@@ -1038,10 +1531,21 @@ class HistoryDB:
                 " language=COALESCE(NULLIF(?, ''), language), speed_x=?, device=?,"
                 " model=COALESCE(NULLIF(?, ''), model)"
                 " WHERE id=? AND status IN ('running','waiting','interrupted')",
-                (int(time.time()), json.dumps(list(output_paths)), float(duration_seconds),
+                (int(time.time()), json.dumps(paths), float(duration_seconds),
                  int(word_count or 0), error, str(language or ""), float(speed_x or 0.0),
                  str(device or ""), str(model or ""), int(row_id)),
             ).rowcount
+            if n == 1:
+                self._clear_reused_preferences(conn, paths)
+            if n == 1 and audio_track is not None:
+                row = conn.execute("SELECT run_options FROM transcriptions WHERE id=?", (row_id,)).fetchone()
+                options = _row_to_dict(row, ("run_options",))["run_options"]
+                if options in ("", None):
+                    options = {}
+                if isinstance(options, dict):
+                    options["audio_track"] = audio_track
+                    conn.execute("UPDATE transcriptions SET run_options=? WHERE id=?",
+                                 (json.dumps(options), row_id))
         return n == 1
 
     def dismiss_interrupted_transcriptions(self, row_ids: Iterable[int]) -> int:
@@ -1073,10 +1577,11 @@ class HistoryDB:
         Audit A10: this method spans 6 SELECTs. Without holding a
         consistent snapshot, a concurrent insert could land between
         two of them and produce inconsistent totals (downloads_total
-        less than downloads_finished, etc.). Take the write lock for
-        the read so every statement sees the same DB version.
+        less than downloads_finished, etc.). The lock protects this shared
+        connection. An explicit read transaction covers other desktops.
         """
-        with self._write_lock:
+        with self._txn() as conn:
+            conn.execute("BEGIN")
             rows = {}
             rows["downloads_total"] = self._conn.execute(
                 "SELECT COUNT(*) FROM downloads"

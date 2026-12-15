@@ -7,11 +7,11 @@ from __future__ import annotations
 
 import threading
 import time
-import types
 from types import SimpleNamespace
 
 from app import app as app_module
 from core import _checkpoint
+from core.media_audio import repair_identity
 from core.task import TranscriptionTask
 
 
@@ -48,7 +48,7 @@ class TestRepairSelectedTask:
         monkeypatch.setattr(
             media_audio, "offer_repaired_audio",
             lambda app, task, folder: offered.append((task, folder)) or
-            types.SimpleNamespace(path=repaired),
+            media_audio.RepairedAudio(repaired, 1, 2),
         )
         app = _fake_app_for_repair([failed])
         app._selected_tasks = lambda: [failed]
@@ -62,6 +62,7 @@ class TestRepairSelectedTask:
         assert retry.language == "de"
         assert retry.whisper_task == "transcribe"
         assert retry.repair_name == repaired.name
+        assert retry.repair_identity == repair_identity(repaired)
         assert retry.task_settings == {"word_timestamps": True}
         assert retry.status == "waiting"
 
@@ -80,7 +81,7 @@ class TestRepairSelectedTask:
 
         monkeypatch.setattr(
             media_audio, "offer_repaired_audio",
-            lambda app, task, folder: types.SimpleNamespace(path=repaired),
+            lambda app, task, folder: media_audio.RepairedAudio(repaired, 1, 2),
         )
         app = _fake_app_for_repair([failed])
         app._selected_tasks = lambda: [failed]
@@ -122,6 +123,7 @@ class TestDismissRepairedAudio:
         done = TranscriptionTask(str(tmp_path / "clip.mkv"))
         done.status = "finished"
         done.repair_name = repaired.name
+        done.repair_identity = repair_identity(repaired)
         app = _fake_app_for_repair([done])
         app_module.App.remove_task(app, done)
         assert app.queue == []
@@ -137,6 +139,7 @@ class TestDismissRepairedAudio:
         done = TranscriptionTask(str(tmp_path / "clip.mkv"))
         done.status = "finished"
         done.repair_name = repaired.name
+        done.repair_identity = repair_identity(repaired)
         rerun = TranscriptionTask(str(tmp_path / "clip.mkv"))
         rerun.repair_name = repaired.name
         app = _fake_app_for_repair([done, rerun])
@@ -153,6 +156,7 @@ class TestDismissRepairedAudio:
         running = TranscriptionTask(str(tmp_path / "clip.mkv"))
         running.status = "running"
         running.repair_name = repaired.name
+        running.repair_identity = repair_identity(repaired)
         app = _fake_app_for_repair([], workers=[{"task": running}])
         app_module.App._dismiss_repaired_audio(app, running)
         assert repaired.exists()

@@ -469,6 +469,42 @@ def test_autosave_then_releases_audio_and_journal(tmp_path):
     assert not os.path.exists(folder), "saved text: the folder may go"
 
 
+@pytest.mark.parametrize("manual", [False, True])
+@pytest.mark.parametrize("fault", ["file", "directory"])
+def test_failed_transcript_sync_cannot_release_recovery_files(tmp_path, monkeypatch, manual, fault):
+    from core import _checkpoint, recording_recovery
+
+    session, transcriber = _spoken_session(tmp_path)
+    app = _make_app(session, transcriber, tmp_path)
+    _run_stop(app)
+    target = tmp_path / "out.txt"
+    errors = []
+    monkeypatch.setattr(live_tab, "show_error", lambda *a, **kw: errors.append(kw))
+    monkeypatch.setattr(live_tab.filedialog, "asksaveasfilename", lambda **kw: str(target))
+
+    def fail(_item):
+        raise OSError("delayed write failure")
+
+    with monkeypatch.context() as faults:
+        if fault == "file":
+            faults.setattr(_checkpoint, "_strict_sync", fail)
+        else:
+            faults.setattr(recording_recovery, "sync_directory", fail)
+        if manual:
+            assert not live_tab._save(app)
+            assert errors
+        else:
+            assert not live_tab.autosave_unsaved_transcript(app)
+    assert app._live_held and live_tab.has_unsaved_transcript(app)
+    assert Path(session.recording_path).exists()
+    assert "sentence-1" in Path(session.journal_path).read_text(encoding="utf-8")
+    assert (Path(session.work_dir) / recording_recovery.MARKER).exists()
+    if manual and fault == "directory":
+        assert "sentence-1" in target.read_text(encoding="utf-8")
+    assert live_tab._save(app)
+    assert not app._live_held
+
+
 def test_save_dialog_releases_the_session_files(tmp_path, monkeypatch):
     s, t = _spoken_session(tmp_path)
     app = _make_app(s, t, tmp_path)
@@ -486,6 +522,30 @@ def test_clear_does_not_delete_unsaved_session_files(tmp_path):
     _run_stop(app)
     live_tab._clear(app)
     assert os.path.isfile(s.journal_path) and os.path.isfile(s.recording_path)
+
+
+@pytest.mark.parametrize("clear_before_stop", [False, True])
+def test_cleared_journal_unlocks_only_after_stop(tmp_path, clear_before_stop):
+    from core import recording_recovery
+
+    session, transcriber = _spoken_session(tmp_path)
+    app = _make_app(session, transcriber, tmp_path)
+    if clear_before_stop:
+        def received():
+            live_tab._poll_once(app)
+            return bool(app.live_lines)
+
+        assert _wait(received)
+        live_tab._clear(app)
+        assert not recording_recovery.find_recordings(tmp_path)
+    _run_stop(app)
+    if not clear_before_stop:
+        assert not recording_recovery.find_recordings(tmp_path)
+        live_tab._clear(app)
+    # Keep a strong reference. Discovery must not depend on GC.
+    recovered, = recording_recovery.find_recordings(tmp_path)
+    assert recovered.has_text and recovered.folder == Path(session.work_dir)
+    assert Path(session.recording_path).is_file()
 
 
 def test_stop_with_no_speech_still_cleans_up(tmp_path):
@@ -642,6 +702,30 @@ def test_a_failed_chunk_marks_the_session_incomplete(tmp_path):
     assert s.wait_drained(timeout=10)
     assert "failed" in s.incomplete_reason
     assert s.finish_recording() == s.recording_path
+    from core import recording_recovery
+
+    item, = recording_recovery.find_recordings(tmp_path)
+    assert item.folder == Path(s.work_dir)
+
+
+def test_worker_death_before_first_caption_leaves_audio_in_recovery(tmp_path):
+    from core import recording_recovery
+
+    worker = FakeTranscriber()
+    session = live.LiveSession(worker.transcribe_chunk, str(tmp_path / "live" / "worker"))
+    session.start()
+    # Real PCM on disk, still too little for even one caption.
+    live.write_wav(session.recording_path, b"\x01\x02" * 1024, RATE)
+    app = _make_app(session, worker, tmp_path)
+    app.after = lambda _delay, callback: None
+    worker.stop()
+    live_tab._check_health(app)
+    assert _wait(lambda: bool(app.posted))
+    for callback in app.posted:
+        callback()
+    assert app.live_session is None
+    item, = recording_recovery.find_recordings(tmp_path)
+    assert item.seconds == 1024 / RATE and not item.has_text
 
 
 def test_discard_rest_keeps_the_session_audio(tmp_path):
@@ -691,6 +775,41 @@ def test_exit_with_a_late_event_does_not_release_the_session(tmp_path):
 
 
 # ------------------------------- saving onto the session's own files (R2)
+
+
+@pytest.mark.parametrize("name", ["live-session.wav", ".recording"])
+def test_transcript_save_cannot_replace_capture_or_its_lock(tmp_path, monkeypatch, name):
+    session, transcriber = _spoken_session(tmp_path)
+    app = _make_app(session, transcriber, tmp_path)
+    _run_stop(app)
+    target = Path(session.work_dir) / name
+    errors = []
+    monkeypatch.setattr(live_tab, "show_error", lambda *a, **kw: errors.append(kw))
+    monkeypatch.setattr(live_tab.filedialog, "asksaveasfilename", lambda **kw: str(target))
+    assert not live_tab._save(app)
+    assert app._live_held and errors
+    live_tab._clear(app)
+    assert target.stat().st_size > 0
+    assert Path(session.recording_path).read_bytes().startswith(b"RIFF")
+
+
+def test_transcript_save_does_not_replace_another_windows_journal(tmp_path, monkeypatch):
+    session, transcriber = _spoken_session(tmp_path)
+    owner = _make_app(session, transcriber, tmp_path)
+    _run_stop(owner)
+    other = _make_app(None, None, tmp_path)
+    other.live_lines = ["different interview"]
+    target = Path(session.journal_path)
+    before = target.read_bytes()
+    monkeypatch.setattr(live_tab, "show_error", lambda *a, **kw: None)
+    monkeypatch.setattr(live_tab.filedialog, "asksaveasfilename", lambda **kw: str(target))
+    assert not live_tab._save(other)
+    assert live_tab.has_unsaved_transcript(other)
+    assert target.read_bytes() == before
+    other.app_config["download_folder"] = session.work_dir
+    assert not live_tab.autosave_unsaved_transcript(other)
+    assert not list(target.parent.glob("live-transcript-*.txt"))
+    live_tab._clear(owner)
 
 
 def test_saving_onto_the_journal_itself_never_deletes_it(tmp_path, monkeypatch):

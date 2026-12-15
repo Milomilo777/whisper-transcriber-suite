@@ -38,7 +38,8 @@ def test_empty_resume_saves_outputs_before_dropping_checkpoint(t, monkeypatch, t
     task.output_formats = ["srt", "json"]
     dropped = []
 
-    def delete_checkpoint(path):
+    def delete_checkpoint(path, *, expected_owner):
+        assert expected_owner == task.run_id
         assert task.output_paths
         assert (tmp_path / "silence.srt").exists()
         dropped.append(path)
@@ -76,6 +77,7 @@ def test_alt_backend_saves_empty_outputs(t, monkeypatch, tmp_path):
 
 def test_empty_output_failure_keeps_checkpoint(t, monkeypatch, tmp_path):
     task = TranscriptionTask(str(tmp_path / "silence.wav"))
+    task.no_speech = True  # A reused task must not retain an earlier result.
 
     def fail_write(*args, **kwargs):
         raise OSError("disk full")
@@ -85,6 +87,7 @@ def test_empty_output_failure_keeps_checkpoint(t, monkeypatch, tmp_path):
     with pytest.raises(OSError, match="disk full"):
         t._write_resumed_outputs(task, [], "en", 0, None, None)
     assert task.output_paths is None
+    assert not task.no_speech
 
 
 def test_bad_json_does_not_hide_valid_srt_stats(tmp_path):

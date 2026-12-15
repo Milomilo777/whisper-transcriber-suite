@@ -411,12 +411,28 @@ def test_app_resume_paths_use_inherit():
     src = (Path(__file__).resolve().parents[2] / "app" / "app.py").read_text(
         encoding="utf-8")
     tree = ast.parse(src)
-    inherits: dict[str, bool] = {}
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef) and node.name in (
-                "_bulk_rerun", "_bulk_resume", "_rerun_task", "resume_task"):
-            inherits[node.name] = "task_settings.inherit" in ast.get_source_segment(
-                src, node)
+    targets = ("_bulk_rerun", "_bulk_resume", "_rerun_task", "resume_task")
+    nodes = {
+        node.name: node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name in targets
+    }
+
+    def uses_inherit(name: str, seen: set[str] | None = None) -> bool:
+        seen = set() if seen is None else seen
+        if name in seen:
+            return False
+        seen.add(name)
+        node = nodes[name]
+        if "task_settings.inherit" in (ast.get_source_segment(src, node) or ""):
+            return True
+        return any(
+            isinstance(child, ast.Call) and isinstance(child.func, ast.Attribute)
+            and child.func.attr in nodes and uses_inherit(child.func.attr, seen)
+            for child in ast.walk(node)
+        )
+
+    inherits = {name: uses_inherit(name) for name in nodes}
     assert inherits == {"_bulk_rerun": False, "_bulk_resume": True,
                         "_rerun_task": False, "resume_task": True}
 
@@ -424,7 +440,9 @@ def test_app_resume_paths_use_inherit():
 def test_ui_toggle_reaches_the_worker_through_dispatch_and_command(env, monkeypatch):
     """The whole chain: live app config -> dispatch stamp -> command JSON ->
     worker -> engine, with the box unticked between the two files."""
-    live = {"model": {"name": "m"}, "output_formats": ["srt"],
+    monkeypatch.setitem(tr.config, "model", {"name": "m"})
+    live = {"model": {"name": "m"}, "model_path": str(env.tmp),
+            "transcribe_backend": "faster_whisper", "output_formats": ["srt"],
             "diarization_enabled": True, "vad_enabled": True,
             "word_timestamps": False}
     t1 = TranscriptionTask(str(env.tmp / "one.wav"))

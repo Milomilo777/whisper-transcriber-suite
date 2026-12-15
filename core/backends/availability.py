@@ -68,6 +68,11 @@ def normalise_engine(value: Any) -> str:
     return name if name in KNOWN_ENGINES else FALLBACK_ENGINE
 
 
+def uses_whisper_catalog(value: Any) -> bool:
+    """Only these loaders need a model from the desktop Whisper picker."""
+    return normalise_engine(value) in ("faster_whisper", "mlx_whisper")
+
+
 # --------------------------------------------------------------- credentials
 
 
@@ -147,7 +152,7 @@ class EngineStatus:
 
 
 def _faster_whisper_model_present(cfg: Mapping[str, Any]) -> bool:
-    """Mirror App._model_bytes_present without importing the heavy backend.
+    """Check the worker's model folder without importing the heavy backend.
 
     Present means ``model.bin`` is there, not only the folder (a killed
     download leaves the folder without it).
@@ -156,8 +161,10 @@ def _faster_whisper_model_present(cfg: Mapping[str, Any]) -> bool:
         from core.hub import default_hub_folder, model_folder_for, model_weights_present
 
         mp = str(cfg.get("model_path") or "").strip()
-        if mp and model_weights_present(mp):
-            return True
+        if mp:
+            # Runtime configuration already resolves unavailable drives.
+            # A second copy in the hub cannot satisfy an explicit override.
+            return model_weights_present(mp)
         model_info = cfg.get("model") or {}
         name = ""
         if isinstance(model_info, dict):
@@ -245,15 +252,18 @@ def _mlx_status_deep(cfg: Mapping[str, Any]) -> EngineStatus:
     return st
 
 
-def _whisper_cpp_status(cfg: Mapping[str, Any]) -> EngineStatus:
+def _whisper_cpp_status(cfg: Mapping[str, Any], *, deep: bool = True) -> EngineStatus:
     try:
         from . import whisper_cpp
 
-        if whisper_cpp.is_available():
-            return EngineStatus("whisper_cpp", True, "")
-        return EngineStatus(
-            "whisper_cpp", False, whisper_cpp.availability_reason(), blocked=True
-        )
+        if deep and not whisper_cpp.is_available():
+            return EngineStatus(
+                "whisper_cpp", False, whisper_cpp.availability_reason(), blocked=True
+            )
+        folder = str(cfg.get("hub_folder") or "") if "hub_folder" in cfg else None
+        if not whisper_cpp.default_model_present(whisper_cpp.model_path_for_load(folder)):
+            return EngineStatus("whisper_cpp", False, "Model not downloaded yet", blocked=True)
+        return EngineStatus("whisper_cpp", True, "")
     except Exception as e:  # noqa: BLE001
         return EngineStatus("whisper_cpp", False, str(e) or "unavailable", blocked=True)
 
@@ -394,9 +404,8 @@ def engine_status(value: Any, cfg: Mapping[str, Any], *, deep: bool = True) -> E
     ``deep=True`` runs the honest import-based probes (used by the Advanced
     dialog + tests). ``deep=False`` is the cheap path for the always-on
     Transcribe-tab status line: it does NO heavy import at startup — cloud
-    readiness keys off the credential, offline whisper.cpp is assumed
-    present (a run surfaces any gap), faster-whisper keeps its
-    filesystem check.
+    readiness keys off the credential, whisper.cpp and Faster-Whisper
+    check their model files.
     """
     engine = normalise_engine(value)
     if not deep:
@@ -413,6 +422,8 @@ def engine_status(value: Any, cfg: Mapping[str, Any], *, deep: bool = True) -> E
             return _cloud_stt_status(cfg)
         if engine == "faster_whisper":
             return _faster_whisper_status(cfg)
+        if engine == "whisper_cpp":
+            return _whisper_cpp_status(cfg, deep=False)
         if engine == "nvidia_asr":
             return _nvidia_asr_light_status()
         if engine == "mlx_whisper":

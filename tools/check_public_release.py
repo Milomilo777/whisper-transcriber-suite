@@ -47,10 +47,15 @@ def check_release_notes(notes: str, *, allow_draft: bool = False) -> None:
 def check_release_assets(assets: list[str]) -> None:
     """Allow shipping packages and the GPL source archive, with no sidecars/globs."""
     assert assets, "an explicit release asset list is required"
+    versions = set()
     for asset in assets:
         assert not any(char in asset for char in "*?[]"), f"unsupported public release asset: {asset}"
         name = Path(asset.replace("\\", "/")).name
         assert ASSET.fullmatch(name), f"unsupported public release asset: {name}"
+        version = re.search(r"-v(\d+\.\d+\.\d+)", name)
+        assert version
+        versions.add(version.group(1))
+    assert len(versions) == 1, "release assets must all have the same version"
 
 
 def check_public_surfaces(root: Path) -> dict[str, tuple[str, ...]]:

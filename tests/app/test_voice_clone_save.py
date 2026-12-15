@@ -90,6 +90,68 @@ def test_successful_export_copies_complete_wav(save_case, existing):
     assert sorted(p.name for p in source.parent.iterdir()) == sorted([source.name, destination.name])
 
 
+@pytest.mark.parametrize("replace_during_copy", [False, True])
+def test_a_reused_voice_cannot_export_the_next_windows_take(save_case, monkeypatch, replace_during_copy):
+    from unittest.mock import Mock
+    from core import _threads, synthetic_audio, tts_job
+    from tests.core.test_tts_job import FakeEngine, _open
+
+    app, source, destination, logs, errors = save_case
+    monkeypatch.setitem(tts_job.PIECE_CHARS, "kokoro", 60)
+    job = _open(source.parent)
+    tts_job.run(job, FakeEngine())
+    selected = _open(source.parent)
+    selected.reuse_finished()
+    monkeypatch.setattr(tab, "_finish", lambda app: None)
+    app.vc_status_var = app.vc_progress = app.vc_save_btn = app.vc_play_btn = Mock()
+    app.post_to_main = lambda callback: callback()
+    monkeypatch.setattr(_threads, "safe_thread", lambda fn, **kw: fn())
+    played = []
+    monkeypatch.setattr(tab, "open_async", lambda path, *a: played.append(path))
+    tab._use_finished(app, SimpleNamespace(job=selected))
+    tab._play(app)
+    assert played == [str(job.output_path)]
+    original_digest = synthetic_audio.sha256_file(job.output_path)
+    previous = previous_wav(destination)
+    copy = shutil.copyfile
+
+    def new_take():
+        job.discard()
+        engine = FakeEngine()
+        engine.spoken.append("different sample values")
+        tts_job.run(job, engine)
+        assert synthetic_audio.sha256_file(job.output_path) != original_digest
+
+    if replace_during_copy:
+        def displaced(src, dst):
+            new_take()
+            return copy(src, dst)
+        monkeypatch.setattr(shutil, "copyfile", displaced)
+    else:
+        new_take()
+    tab._save(app)
+    tab._play(app)
+    assert destination.read_bytes() == previous and not logs
+    assert len(errors) == 2 and played == [str(job.output_path)]
+    assert not list(destination.parent.glob(".voice-save-*"))
+
+
+def test_existing_export_replaced_during_staging_is_preserved(save_case, monkeypatch):
+    app, source, destination, logs, errors = save_case
+    previous_wav(destination)
+    copy = shutil.copyfile
+
+    def concurrent_copy(src, dst):
+        copy(src, dst)
+        source.replace(destination)
+
+    original = source.read_bytes()
+    monkeypatch.setattr(shutil, "copyfile", concurrent_copy)
+    tab._save(app)
+    assert destination.read_bytes() == original
+    assert errors and not logs
+
+
 def test_cancelled_export_does_not_touch_files(save_case, monkeypatch):
     app, source, destination, logs, errors = save_case
     original = source.read_bytes()

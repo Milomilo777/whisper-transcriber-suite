@@ -1,6 +1,6 @@
 // /try/: pick a file, decode it to 16 kHz mono here, and let try-worker.js transcribe it in the browser.
 // Privacy rule (tested by the site tests): this file makes no network request; the audio only goes to the worker.
-import { cues, splitLong, toSrt, toVtt } from './try-format.js?v=20261020a';
+import { cues, splitLong, toSrt, toVtt } from './try-format.js?v=20261212b';
 
 const card = document.querySelector('[data-try]');
 const fileInput = document.querySelector('[data-file]');
@@ -45,13 +45,17 @@ const PHONE = window.matchMedia('(pointer: coarse)').matches;
 const MAX_SECONDS = (PHONE ? 5 : 10) * 60;
 
 let file = null;
+let selection = 0;
 let duration = 0;
 let chunks = [];
 let worker = null;
+let awaitingReply = false;
 let busy = false;
+let removing = false;
 let started = 0;
 let tick = 0;
 let wakeLock = null;
+let wakeRequest = 0;
 let hiddenAt = 0;
 
 function show(el, on) { el.hidden = !on; }
@@ -61,15 +65,34 @@ function model() {
 }
 
 // Phones pause a page whose screen turns off, and the transcription with it: keep the screen on while it runs.
+function screenNote() {
+  awakeNote.textContent = wakeLock
+    ? t('The screen stays on while this runs. Keep this page open until it finishes.')
+    : t('Keep this page open and the screen on until it finishes: a phone pauses pages in the background.');
+}
+
 async function keepAwake() {
   if (!busy || wakeLock || !('wakeLock' in navigator) || document.hidden) return;
+  const request = ++wakeRequest;
   try {
-    wakeLock = await navigator.wakeLock.request('screen');
-    wakeLock.addEventListener('release', () => { wakeLock = null; });
+    const lock = await navigator.wakeLock.request('screen');
+    if (request !== wakeRequest || !busy || document.hidden) {
+      await lock.release();
+      return;
+    }
+    if (lock.released) return;
+    wakeLock = lock;
+    screenNote();
+    lock.addEventListener('release', () => {
+      if (wakeLock !== lock) return;
+      wakeLock = null;
+      screenNote();
+    });
   } catch (e) { /* refused (battery saver): the note still asks to keep the page open */ }
 }
 
 function letSleep() {
+  wakeRequest++;
   if (wakeLock) wakeLock.release().catch(() => {});
   wakeLock = null;
 }
@@ -78,6 +101,7 @@ function onVisibility() {
   if (!busy) return;
   if (document.hidden) {
     hiddenAt = Date.now();
+    letSleep();
     return;
   }
   keepAwake();  // the browser drops the lock when the page is hidden
@@ -101,29 +125,45 @@ function languageNote() {
 
 // Large needs WebGPU: without it the option stays visible but cannot be picked, and says why.
 async function checkLarge() {
+  largeRadio.disabled = true;
+  if (largeRadio.checked) document.querySelector('input[name="model"][value="small"]').checked = true;
   let ok = false;
   try {
     ok = Boolean(navigator.gpu && await navigator.gpu.requestAdapter());
   } catch (e) { /* no adapter */ }
   largeRadio.disabled = !ok;
   show(largeNote, !ok);
-  if (!ok && largeRadio.checked) document.querySelector('input[name="model"][value="small"]').checked = true;
 }
 
 async function removeModels() {
+  if (busy || removing) return;
+  removing = true;
+  removeBtn.disabled = runBtn.disabled = true;
   let n = 0;
+  let failed = false;
   try {
     const cache = await caches.open('transformers-cache');
     for (const r of await cache.keys()) {
-      if (ALL_MODEL_IDS.some((id) => r.url.includes(id)) && await cache.delete(r)) n += 1;
+      if (!ALL_MODEL_IDS.some((id) => r.url.includes(`/${id}/`))) continue;
+      try {
+        if (await cache.delete(r)) n += 1;
+        else failed = true;
+      } catch (e) { failed = true; }
     }
-  } catch (e) { /* no Cache API */ }
-  removeNote.textContent = n ? t('Model files removed from this browser: {n}.', { n })
+  } catch (e) { failed = true; }
+  removing = false;
+  runBtn.disabled = !file;
+  removeNote.textContent = failed ? t('Could not remove all model files. Try again.')
+    : n ? t('Model files removed from this browser: {n}.', { n })
     : t('No downloaded model was found in this browser.');
   show(removeNote, true);
   cacheNote();
 }
-function minutes(sec) { return `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`; }
+
+function minutes(sec) {
+  const rounded = Math.round(sec);
+  return `${Math.floor(rounded / 60)}:${String(rounded % 60).padStart(2, '0')}`;
+}
 
 function mediaDuration(f) {
   // Read the length from the file's header via a media element, before decoding the whole file.
@@ -137,36 +177,45 @@ function mediaDuration(f) {
   });
 }
 
+function refuseLength(seconds) {
+  file = null;
+  fileInfo.textContent = '';
+  setError(t('This file is {length} long. The browser version stops at {max} minutes; the free desktop app '
+    + 'transcribes files of any length.', { length: minutes(seconds), max: MAX_SECONDS / 60 }));
+}
+
 async function pick(f) {
+  if (busy) return;  // Downloads use the running file's name and duration.
+  const current = ++selection;
   setError('');
   show(resultBox, false);
   file = null;
+  fileInfo.textContent = '';
   runBtn.disabled = true;
   if (!f) return;
   const d = await mediaDuration(f);
+  if (current !== selection) return;
   if (Number.isFinite(d) && d > MAX_SECONDS) {
-    fileInfo.textContent = '';
-    setError(t('This file is {length} long. The browser version stops at {max} minutes; the free desktop app '
-      + 'transcribes files of any length.', { length: minutes(d), max: MAX_SECONDS / 60 }));
+    refuseLength(d);
     return;
   }
   file = f;
   duration = Number.isFinite(d) ? d : 0;
   fileInfo.textContent = `${f.name}${duration ? ` (${minutes(duration)})` : ''}`;
-  runBtn.disabled = busy;
+  runBtn.disabled = busy || removing;
 }
 
 async function decode(f) {
   const ctx = new AudioContext({ sampleRate: 16000 });
   try {
     const buf = await ctx.decodeAudioData(await f.arrayBuffer());
-    if (buf.duration > MAX_SECONDS + 1) throw new Error('too long');
+    if (buf.duration > MAX_SECONDS + 1) return { audio: null, seconds: buf.duration };
     const out = new Float32Array(buf.length);
     for (let c = 0; c < buf.numberOfChannels; c++) {
       const ch = buf.getChannelData(c);
       for (let i = 0; i < ch.length; i++) out[i] += ch[i] / buf.numberOfChannels;
     }
-    return out;
+    return { audio: out, seconds: buf.duration };
   } finally {
     ctx.close();
   }
@@ -186,6 +235,8 @@ function save(kind) {
 
 function finish() {
   busy = false;
+  awaitingReply = false;
+  fileInput.disabled = false;
   hiddenAt = 0;
   letSleep();
   clearInterval(tick);
@@ -194,7 +245,6 @@ function finish() {
 }
 
 const files = new Map();  // model file -> [loaded, total]: the download progress of this run's model
-let inBrowser = false;  // the model of this run was already in this browser's cache
 
 function onMessage(event) {
   const m = event.data || {};
@@ -205,9 +255,9 @@ function onMessage(event) {
     files.forEach(([l, t]) => { loaded += l; total += t; });
     bar.max = total;
     bar.value = loaded;
-    const mb = { done: Math.round(loaded / 1048576), total: Math.round(total / 1048576) };
-    statusLine.textContent = inBrowser ? t('Loading the speech model from this browser: {done} of {total} MB', mb)
-      : t('Downloading the speech model: {done} of {total} MB', mb);
+    // The pipeline reports progress for both network transfers and cached files.
+    statusLine.textContent = t('Preparing the speech model…')
+      + ` ${Math.round(loaded / 1048576)} / ${Math.round(total / 1048576)} MB`;
   } else if (m.type === 'transcribing') {
     bar.removeAttribute('value');
     started = Date.now();
@@ -235,57 +285,66 @@ function onMessage(event) {
   }
 }
 
+function workerStopped(e) {
+  if (worker) worker.terminate();
+  worker = null;
+  // A cached worker can also stop while idle or while the next file is still being decoded.
+  if (awaitingReply) onMessage({ data: { type: 'error', message: e?.message || t('the worker stopped') } });
+}
+
 async function run() {
-  if (!file || busy) return;
+  if (!file || busy || removing) return;
+  const selectedModel = model();
+  const language = langSel.value;
   busy = true;
+  fileInput.disabled = true;
   runBtn.disabled = true;
   removeBtn.disabled = true;
   show(removeNote, false);
   setError('');
   show(resultBox, false);
   show(progressBox, true);
-  awakeNote.textContent = 'wakeLock' in navigator
-    ? t('The screen stays on while this runs. Keep this page open until it finishes.')
-    : t('Keep this page open and the screen on until it finishes: a phone pauses pages in the background.');
+  screenNote();
   keepAwake();
   bar.removeAttribute('value');
   statusLine.textContent = t('Reading the file…');
   let audio;
   try {
-    audio = await decode(file);
+    // Subtitle timestamps describe the decoded samples, even if the header was missing or inaccurate.
+    ({ audio, seconds: duration } = await decode(file));
   } catch (e) {
     show(progressBox, false);
     setError(t('This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.'));
     finish();
     return;
   }
-  if (!worker) {
-    worker = new Worker(new URL('./try-worker.js?v=20261026b', import.meta.url), { type: 'module' });
-    worker.onmessage = onMessage;
-    worker.onerror = (e) => onMessage({ data: { type: 'error', message: e.message || t('the worker stopped') } });
+  if (!audio) {
+    show(progressBox, false);
+    refuseLength(duration);
+    finish();
+    return;
   }
   statusLine.textContent = t('Preparing the speech model…');
   files.clear();
-  inBrowser = await modelCached(model());
-  worker.postMessage({ type: 'run', model: model(), language: langSel.value, audio }, [audio.buffer]);
-}
-
-async function modelCached(m) {
+  awaitingReply = true;
   try {
-    const cache = await caches.open('transformers-cache');
-    return (await cache.keys()).some((r) => r.url.includes(MODEL_IDS[m]));
-  } catch (e) { return false; /* no Cache API: say nothing about the cache */ }
+    if (!worker) {
+      const current = new Worker(new URL('./try-worker.js?v=20261026b', import.meta.url), { type: 'module' });
+      worker = current;
+      current.onmessage = (e) => { if (worker === current && awaitingReply) onMessage(e); };
+      current.onerror = current.onmessageerror = (e) => { if (worker === current) workerStopped(e); };
+    }
+    worker.postMessage({ type: 'run', model: selectedModel, language, audio }, [audio.buffer]);
+  } catch (e) {
+    workerStopped(e);
+  }
 }
 
 async function cacheNote() {
-  removeBtn.disabled = busy;
+  removeBtn.disabled = busy || removing;
   if (modelInfo.hasAttribute('data-model-info-static')) return;
-  const m = model();
-  const cached = await modelCached(m);
-  modelInfo.textContent = cached
-    ? t('This model is already in this browser: no download needed.')
-    : t('The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.',
-      { size: SIZES[m] });
+  modelInfo.textContent = t('Download size for this model from Hugging Face: {size}.',
+    { size: SIZES[model()] }) + ' ' + t('This browser may have cached the model.');
 }
 
 function init() {
@@ -318,7 +377,12 @@ function init() {
   drop.addEventListener('drop', (e) => {
     e.preventDefault();
     drop.classList.remove('over');
-    if (e.dataTransfer.files[0]) pick(e.dataTransfer.files[0]);
+    const dropped = e.dataTransfer.files;
+    if (busy || !dropped.length) return;
+    // A single-file picker must not keep the previous selection after a drop.
+    if (dropped.length === 1) fileInput.files = dropped;
+    else fileInput.value = '';
+    pick(dropped[0]);
   });
   document.querySelectorAll('input[name="model"]').forEach((r) => r.addEventListener('change', () => {
     languageNote();
@@ -329,8 +393,17 @@ function init() {
   languageNote();
   runBtn.addEventListener('click', run);
   document.querySelectorAll('[data-save]').forEach((b) => b.addEventListener('click', () => save(b.dataset.save)));
-  document.querySelector('[data-copy]').addEventListener('click', () => navigator.clipboard && navigator.clipboard.writeText(textOut.value));
-  removeBtn.addEventListener('click', () => { if (!busy) removeModels(); });
+  document.querySelector('[data-copy]').addEventListener('click', async () => {
+    const text = textOut.value;
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (e) {
+      if (resultBox.hidden || textOut.value !== text) return;
+      textOut.focus();
+      textOut.select();
+    }
+  });
+  removeBtn.addEventListener('click', removeModels);
   checkLarge().then(() => { languageNote(); cacheNote(); });
   cacheNote();
 }

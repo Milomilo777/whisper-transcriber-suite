@@ -284,6 +284,25 @@ def test_parse_results_text_only_uses_result_end_offset():
     assert "words" not in segs[0]
 
 
+@pytest.mark.parametrize("reported_end, expected_end", [(2.0, 2.0), (0.0, 1.5)])
+def test_missing_word_record_keeps_the_full_result_in_order(reported_end, expected_end):
+    results = [
+        _result("Wait", [_word("Wait", 0, .2)]),
+        _result("Do not proceed", [_word("Do", .2, .5), _word("proceed", .8, 1.5)], reported_end),
+        _result("Please", [_word("Please", 2, 2.5)]),
+    ]
+    rows = g.parse_recognize_results(results, want_words=True)
+    assert [s["text"] for s in rows] == ["Wait", "Do not proceed", "Please"]
+    assert rows[1] == {"start": .2, "end": expected_end, "text": "Do not proceed", "words": []}
+    assert rows[0]["words"] and rows[2]["words"]
+
+
+def test_missing_google_word_without_result_clock_uses_the_available_interval():
+    result = _result("Do not proceed", [_word("Do", 60, 61), _word("proceed", 62, 63)])
+    assert g.parse_recognize_results([result], want_words=True) == [
+        {"start": 60, "end": 63, "text": "Do not proceed", "words": []}]
+
+
 def test_parse_results_with_word_timings():
     words = [_word("hello", 0.5, 1.0), _word("world", 1.0, 1.8)]
     results = [_result("hello world", words=words)]
@@ -989,6 +1008,36 @@ def test_get_backend_keeps_gemini_cloud_stt_separate():
 # ---------------------------------------------------------------- batch parse
 
 
+@pytest.mark.parametrize("replace_at", ["client", "encode"])
+def test_batch_refuses_replaced_source_before_upload(tmp_path, monkeypatch, replace_at):
+    backend = g.GoogleCloudSttBackend(config={})
+    backend._ready = backend._batch_mode = True
+    backend._bucket = "test-bucket"
+    source = tmp_path / "audio.wav"
+    source.write_bytes(b"original")
+    flac = tmp_path / "stage.flac"
+
+    def client():
+        if replace_at == "client":
+            source.write_bytes(b"substitute")
+        return object()
+
+    def encode(*args):
+        assert replace_at == "encode"
+        source.write_bytes(b"substitute")
+        flac.write_bytes(b"encoded")
+        return str(flac)
+
+    monkeypatch.setattr(g, "storage_available", lambda: True)
+    monkeypatch.setattr(backend, "_cloud_speech_types", lambda: _FakeCloudSpeech)
+    monkeypatch.setattr(backend, "_build_client", client)
+    monkeypatch.setattr(g, "_encode_chunk_flac", encode)
+    monkeypatch.setattr(backend, "_upload_to_gcs", lambda *a: pytest.fail("uploaded changed audio"))
+    with pytest.raises(RuntimeError, match="recording changed"):
+        backend.transcribe_to_segments(str(source), duration=1.2)
+    assert not flac.exists()
+
+
 @pytest.mark.parametrize("batch", [False, True])
 def test_auto_language_preserves_detected_word_spacing(monkeypatch, tmp_path, batch):
     backend = g.GoogleCloudSttBackend(config={})
@@ -1292,3 +1341,20 @@ def test_successful_upload_is_kept_for_the_batch_request(monkeypatch):
     assert uri == f"gs://bkt/{name}"
     assert store["objects"] == {name}
     assert store["delete_calls"] == []
+
+
+def test_formatted_google_text_preserves_word_clocks_and_speakers():
+    words = [_word("hello", 1, 2, speaker="A"), _word("world", 3, 4, speaker="B")]
+    rows = g.parse_recognize_results(
+        [_result("Hello, world!", words, result_end=5)], want_words=True, want_speaker=True)
+    assert [(s["text"], s.get("speaker"), s["start"], s["end"]) for s in rows] == [
+        ("Hello,", "A", 1, 2), ("world!", "B", 3, 4)]
+    assert [s["words"][0]["word"] for s in rows] == ["Hello,", "world!"]
+
+
+def test_google_separate_punctuation_keeps_speaker_changes():
+    words = [_word("hello", 1, 2, speaker="A"), _word(",", 2, 2.1),
+             _word("world", 3, 4, speaker="B"), _word("!", 4, 4.1)]
+    rows = g.parse_recognize_results(
+        [_result("Hello, world!", words, result_end=5)], want_words=True, want_speaker=True)
+    assert [(s["text"], s.get("speaker")) for s in rows] == [("Hello,", "A"), ("world!", "B")]

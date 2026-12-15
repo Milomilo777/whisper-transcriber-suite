@@ -46,14 +46,23 @@ def _ensure_safe_stdio_encoding() -> None:
                 pass
 
 
+def _cli_report(*args, **kwargs) -> None:
+    """A closed pipe or full log volume must not control the job lifecycle."""
+    try:
+        print(*args, **kwargs)
+    except (OSError, ValueError):
+        pass
+
+
 def _cli_transcribe(args: argparse.Namespace) -> int:
     """Run a one-shot transcription from the command line."""
     import os
     import time
     from core.config import ConfigSaveError, load_config, save_config
-    from core.task import TranscriptionTask, task_run_options
-    from core import transcriber as _trans
+    from core.task import NO_SPEECH_NOTE, TranscriptionTask, task_run_options
+    from core import task_settings, transcriber as _trans
     from core.hub import model_weights_present
+    from core.keep_awake import keep_awake
 
     src = os.path.abspath(args.file)
     if not os.path.isfile(src):
@@ -63,6 +72,11 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     cfg = load_config()
     model_slug = (getattr(args, "model", "") or "").strip()
     if model_slug:
+        backend = str(cfg.get("transcribe_backend") or "faster_whisper").strip().lower()
+        if backend not in ("", "faster_whisper", "mlx_whisper"):
+            print(f"error: {backend} uses its own model. Omit --model or select a Whisper "
+                  "catalog engine in the app.", file=sys.stderr)
+            return 2
         from core.model_manager import catalog_models, catalog_resolve_entry
         entry = catalog_resolve_entry(cfg, model_slug)
         if entry is None:
@@ -96,7 +110,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     _trans.config.update(cfg)
 
     def _status(m: str) -> None:
-        print(f"[cli] {m}", flush=True)
+        _cli_report(f"[cli] {m}", flush=True)
 
     model_dir = str(cfg.get("model_path") or "")
     backend = str(cfg.get("transcribe_backend") or "faster_whisper").strip().lower()
@@ -105,7 +119,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
     # own way, so a missing folder there must not trigger a model download.
     if (backend and backend != "faster_whisper") or not model_dir \
             or model_weights_present(model_dir):
-        print("[cli] loading model...", flush=True)
+        _cli_report("[cli] loading model...", flush=True)
         loaded = _trans.load_existing_model(_status)
     else:
         # First run (or a newly picked model): download it, like the app's
@@ -114,7 +128,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
         from core.model_manager import approx_download_size_text
         slug = str(cfg.get("whisper_model") or "")
         size = approx_download_size_text(cfg, slug)
-        print(
+        _cli_report(
             f"[cli] model {slug or '(configured)'} is not downloaded yet; "
             f"downloading it{f' ({size})' if size else ''}, one time only...",
             flush=True,
@@ -125,7 +139,7 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
             pct = info.get("percent")
             if isinstance(pct, (int, float)) and pct >= last_pct["value"] + 5:
                 last_pct["value"] = int(pct)
-                print(f"[cli] download {int(pct)}%", flush=True)
+                _cli_report(f"[cli] download {int(pct)}%", flush=True)
 
         try:
             loaded = _trans.load_model(_status, _download_progress)
@@ -138,6 +152,8 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
         return 3
 
     task = TranscriptionTask(src)
+    task.output_formats = list(formats)
+    task.task_settings = task_settings.history_snapshot(cfg)
     task.audio_track = getattr(args, "audio_track", None)
     if args.language:
         task.language = args.language
@@ -153,14 +169,14 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
             src,
             model=(cfg.get("model") or {}).get("name", ""),
             language=args.language or "",
-            **({"run_options": task_run_options(task)} if task.audio_track is not None else {}),
+            run_options=task_run_options(task, dispatched=True),
         )
     except Exception as e:  # noqa: BLE001
-        print(f"[cli] history.db unavailable: {e}", flush=True)
+        _cli_report(f"[cli] history.db unavailable: {e}", flush=True)
         history_db = None
 
     def _on_log(m: str) -> None:
-        print(f"[cli] {m}", flush=True)
+        _cli_report(f"[cli] {m}", flush=True)
 
     last_progress = {"value": -1}
 
@@ -169,45 +185,64 @@ def _cli_transcribe(args: argparse.Namespace) -> int:
         # same live progress the GUI gets from the worker events.
         if p != last_progress["value"]:
             last_progress["value"] = p
-            print(f"[cli] progress {p}%", flush=True)
+            _on_log(f"progress {p}%")
 
     started = time.time()
     status = "finished"
     error_msg = ""
     try:
-        _trans.transcribe(task, _on_progress, _on_log, language_cb=None)
+        with keep_awake():
+            _trans.transcribe(task, _on_progress, _on_log, language_cb=None)
     except Exception as e:  # noqa: BLE001
         status = "error"
         error_msg = str(e)
-        print(f"[cli] ERROR: {e}", file=sys.stderr, flush=True)
     duration_s = time.time() - started
 
     written = [
         p for p in list(getattr(task, "output_paths", None) or [])
         if os.path.isfile(p)
     ]
-    if status == "finished":
-        print(f"[cli] wrote {len(written)} output(s) next to {src}", flush=True)
-        for p in written:
-            print(f"  {p}", flush=True)
-
+    # Settle both success and failure before writing to a possibly closed pipe.
     if history_db is not None and history_id is not None:
         try:
-            history_db.finish_transcription(
+            options = task_run_options(task, dispatched=True)
+            if status == "error" and not task.resume_checkpoint_id:
+                # The immediate receipt read can fail even when the checkpoint
+                # is complete. Only recover a write made by this invocation.
+                from core import _checkpoint
+                saved = _checkpoint.load_owned_checkpoint(src, task.run_id)
+                if saved is not None:
+                    task.resume_checkpoint_id = _checkpoint.resume_checkpoint_id(saved.get("resume_id"))
+            if status == "error" and task.resume_checkpoint_id:
+                options.update(
+                    resume_checkpoint_id=task.resume_checkpoint_id,
+                    resume_language=task.language or "",
+                    resume_settings=task.task_settings,
+                )
+            silent = status == "finished" and task.no_speech
+            committed = history_db.finish_transcription(
                 history_id, status,
                 output_paths=written,
                 duration_seconds=duration_s,
-                language=getattr(task, "detected_language", "") or args.language or "",
-                error=error_msg,
-                **({"run_options": task_run_options(task)} if task.audio_track is not None else {}),
+                language="" if silent else (task.detected_language or args.language or ""),
+                error=NO_SPEECH_NOTE if silent else error_msg,
+                **({"run_options": options} if options else {}),
             )
+            if committed is False:
+                _cli_report("[cli] could not finish history row: row unavailable", file=sys.stderr, flush=True)
         except Exception as e:  # noqa: BLE001
-            print(f"[cli] could not finish history row: {e}", flush=True)
+            _cli_report(f"[cli] could not finish history row: {e}", file=sys.stderr, flush=True)
         try:
             history_db.close()
         except Exception:  # noqa: BLE001
             pass
 
+    if status == "finished":
+        _cli_report(f"[cli] wrote {len(written)} output(s) next to {src}", flush=True)
+        for p in written:
+            _cli_report(f"  {p}", flush=True)
+    else:
+        _cli_report(f"[cli] ERROR: {error_msg}", file=sys.stderr, flush=True)
     return 0 if status == "finished" else 4
 
 
@@ -348,17 +383,26 @@ def _log_missing_stdio(command: str) -> str | None:
     import time
     from core.config import user_log_dir
 
-    path = os.path.join(user_log_dir(), f"cli-{command}.log")
+    stream = None
     try:
+        path = os.path.join(user_log_dir(), f"cli-{command}.log")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         stream = open(path, "a", encoding="utf-8", errors="replace", buffering=1)
+        # Opening an existing log for append can succeed on a full volume.
+        # Establish that it accepts a line before publishing either stream.
+        print(f"--- {time.strftime('%Y-%m-%d %H:%M:%S')} {command} (process {os.getpid()})",
+              file=stream, flush=True)
     except OSError:
-        return None  # no log folder: run without one, as before
+        if stream is not None:
+            try:
+                stream.close()
+            except OSError:
+                pass  # Closing can retry the failed flush.
+        return None
     if sys.stdout is None:
         sys.stdout = stream
     if sys.stderr is None:
         sys.stderr = stream
-    print(f"--- {time.strftime('%Y-%m-%d %H:%M:%S')} {command} (process {os.getpid()})", file=stream)
     return path
 
 
@@ -399,7 +443,7 @@ def _build_argparser() -> argparse.ArgumentParser:
         help="Whisper model, e.g. tiny, small, medium, large-v3, "
              "large-v3-turbo (default: the app's current model). Downloaded "
              "on first use and saved as the app's model, like picking it in "
-             "the app",
+             "the app. Only for Faster-Whisper and Apple-silicon MLX",
     )
 
     sv = sub.add_parser(
@@ -597,6 +641,14 @@ def main() -> int:
     from core import offline
     offline.install_network_guard()
 
+    # Register GUI and command-line readers before either can hold a model
+    # path. A move in another window must keep their original downloads.
+    from core.storage import profile_reader
+    with profile_reader():
+        return _run_frontend(stdio_mcp)
+
+
+def _run_frontend(stdio_mcp: bool) -> int:
     # macOS app only: un-quarantine the bundled yt-dlp/ffmpeg/deno so
     # Gatekeeper does not block them after a browser download.
     from core.paths import clear_bundled_quarantine

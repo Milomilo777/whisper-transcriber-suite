@@ -1,6 +1,7 @@
 """oTranscribe (and future integrations) wiring."""
 from __future__ import annotations
 
+import json
 import logging
 import os
 import webbrowser
@@ -69,8 +70,23 @@ class IntegrationsService:
             if choice is None:
                 return
             replace = bool(choice)
+        # The viewer can save while the overwrite prompt is open.
+        from app.dialogs.transcript_viewer import _subtitle_state
+
+        state = _subtitle_state(srt_path)
+        if state == "pending":
+            messagebox.showwarning(_("Some files were not updated"), srt_path, parent=self.app)
+            return
+        if state == "stale" and not messagebox.askyesno(
+            _("Some files were not updated"), srt_path + "\n" + _("Export → oTranscribe (.otr)") + "?",
+            parent=self.app, default="no",
+        ):
+            return
         try:
             payload = srt_to_otr(srt_path, os.path.basename(task.file_path))
+            # An empty export still has a nonempty JSON wrapper.
+            if not json.loads(payload)["text"].strip():
+                raise convert.ConvertError(f"{os.path.basename(srt_path)} has no subtitle cues to convert.")
             if replace:
                 _write_text_atomic(otr_path, payload)
             else:
@@ -104,14 +120,19 @@ class IntegrationsService:
         if not srt_path:
             return
         try:
+            replace = os.path.exists(srt_path)
             text = otr_to_srt(otr_path)
+            if not text.strip():
+                raise convert.ConvertError(f"{os.path.basename(otr_path)} has no subtitle cues to convert.")
             if convert._same_file(srt_path, otr_path):
                 # A mistaken Save As selection must not destroy the import.
                 srt_path = convert._publish_new_output(
                     str(Path(srt_path).with_suffix(".converted.srt")), text.encode("utf-8"),
                 )
-            else:
+            elif replace:
                 _write_text_atomic(srt_path, text)
+            else:
+                srt_path = convert._publish_new_output(srt_path, text.encode("utf-8"))
         except Exception as e:  # noqa: BLE001
             logger.exception("Import .otr → SRT failed")
             show_error(

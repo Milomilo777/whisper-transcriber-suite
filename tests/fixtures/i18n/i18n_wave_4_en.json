@@ -214,19 +214,11 @@
   ],
   [
    ".!frame.!frame3.!frame.!combobox:values",
-   "Cebuano"
-  ],
-  [
-   ".!frame.!frame3.!frame.!combobox:values",
    "Chinese (Simplified)"
   ],
   [
    ".!frame.!frame3.!frame.!combobox:values",
    "Chinese (Traditional)"
-  ],
-  [
-   ".!frame.!frame3.!frame.!combobox:values",
-   "Corsican"
   ],
   [
    ".!frame.!frame3.!frame.!combobox:values",
@@ -246,10 +238,6 @@
   ],
   [
    ".!frame.!frame3.!frame.!combobox:values",
-   "Esperanto"
-  ],
-  [
-   ".!frame.!frame3.!frame.!combobox:values",
    "Estonian"
   ],
   [
@@ -259,10 +247,6 @@
   [
    ".!frame.!frame3.!frame.!combobox:values",
    "French"
-  ],
-  [
-   ".!frame.!frame3.!frame.!combobox:values",
-   "Frisian"
   ],
   [
    ".!frame.!frame3.!frame.!combobox:values",
@@ -306,10 +290,6 @@
   ],
   [
    ".!frame.!frame3.!frame.!combobox:values",
-   "Hmong"
-  ],
-  [
-   ".!frame.!frame3.!frame.!combobox:values",
    "Hungarian"
   ],
   [
@@ -318,15 +298,7 @@
   ],
   [
    ".!frame.!frame3.!frame.!combobox:values",
-   "Igbo"
-  ],
-  [
-   ".!frame.!frame3.!frame.!combobox:values",
    "Indonesian"
-  ],
-  [
-   ".!frame.!frame3.!frame.!combobox:values",
-   "Irish"
   ],
   [
    ".!frame.!frame3.!frame.!combobox:values",
@@ -355,14 +327,6 @@
   [
    ".!frame.!frame3.!frame.!combobox:values",
    "Korean"
-  ],
-  [
-   ".!frame.!frame3.!frame.!combobox:values",
-   "Kurdish"
-  ],
-  [
-   ".!frame.!frame3.!frame.!combobox:values",
-   "Kyrgyz"
   ],
   [
    ".!frame.!frame3.!frame.!combobox:values",
@@ -430,10 +394,6 @@
   ],
   [
    ".!frame.!frame3.!frame.!combobox:values",
-   "Nyanja (Chichewa)"
-  ],
-  [
-   ".!frame.!frame3.!frame.!combobox:values",
    "Pashto"
   ],
   [
@@ -462,19 +422,7 @@
   ],
   [
    ".!frame.!frame3.!frame.!combobox:values",
-   "Samoan"
-  ],
-  [
-   ".!frame.!frame3.!frame.!combobox:values",
-   "Scots Gaelic"
-  ],
-  [
-   ".!frame.!frame3.!frame.!combobox:values",
    "Serbian"
-  ],
-  [
-   ".!frame.!frame3.!frame.!combobox:values",
-   "Sesotho"
   ],
   [
    ".!frame.!frame3.!frame.!combobox:values",
@@ -562,19 +510,11 @@
   ],
   [
    ".!frame.!frame3.!frame.!combobox:values",
-   "Xhosa"
-  ],
-  [
-   ".!frame.!frame3.!frame.!combobox:values",
    "Yiddish"
   ],
   [
    ".!frame.!frame3.!frame.!combobox:values",
    "Yoruba"
-  ],
-  [
-   ".!frame.!frame3.!frame.!combobox:values",
-   "Zulu"
   ],
   [
    ".!frame.!frame3.!frame.!label2",
@@ -754,19 +694,11 @@
   ],
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Cebuano"
-  ],
-  [
-   ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Chinese (Simplified)"
   ],
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Chinese (Traditional)"
-  ],
-  [
-   ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Corsican"
   ],
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
@@ -786,10 +718,6 @@
   ],
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Esperanto"
-  ],
-  [
-   ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Estonian"
   ],
   [
@@ -799,10 +727,6 @@
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "French"
-  ],
-  [
-   ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Frisian"
   ],
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
@@ -846,10 +770,6 @@
   ],
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Hmong"
-  ],
-  [
-   ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Hungarian"
   ],
   [
@@ -858,15 +778,7 @@
   ],
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Igbo"
-  ],
-  [
-   ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Indonesian"
-  ],
-  [
-   ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Irish"
   ],
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
@@ -895,14 +807,6 @@
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Korean"
-  ],
-  [
-   ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Kurdish"
-  ],
-  [
-   ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Kyrgyz"
   ],
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
@@ -970,10 +874,6 @@
   ],
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Nyanja (Chichewa)"
-  ],
-  [
-   ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Pashto"
   ],
   [
@@ -1002,19 +902,7 @@
   ],
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Samoan"
-  ],
-  [
-   ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Scots Gaelic"
-  ],
-  [
-   ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Serbian"
-  ],
-  [
-   ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Sesotho"
   ],
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
@@ -1102,19 +990,11 @@
   ],
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Xhosa"
-  ],
-  [
-   ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Yiddish"
   ],
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Yoruba"
-  ],
-  [
-   ".!frame.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Zulu"
   ],
   [
    ".!frame.!frame3.!disclosure.!frame.!frame3.!label",
@@ -1448,19 +1328,11 @@
   ],
   [
    ".!frame2.!frame3.!frame.!combobox:values",
-   "Cebuano"
-  ],
-  [
-   ".!frame2.!frame3.!frame.!combobox:values",
    "Chinese (Simplified)"
   ],
   [
    ".!frame2.!frame3.!frame.!combobox:values",
    "Chinese (Traditional)"
-  ],
-  [
-   ".!frame2.!frame3.!frame.!combobox:values",
-   "Corsican"
   ],
   [
    ".!frame2.!frame3.!frame.!combobox:values",
@@ -1480,10 +1352,6 @@
   ],
   [
    ".!frame2.!frame3.!frame.!combobox:values",
-   "Esperanto"
-  ],
-  [
-   ".!frame2.!frame3.!frame.!combobox:values",
    "Estonian"
   ],
   [
@@ -1493,10 +1361,6 @@
   [
    ".!frame2.!frame3.!frame.!combobox:values",
    "French"
-  ],
-  [
-   ".!frame2.!frame3.!frame.!combobox:values",
-   "Frisian"
   ],
   [
    ".!frame2.!frame3.!frame.!combobox:values",
@@ -1540,10 +1404,6 @@
   ],
   [
    ".!frame2.!frame3.!frame.!combobox:values",
-   "Hmong"
-  ],
-  [
-   ".!frame2.!frame3.!frame.!combobox:values",
    "Hungarian"
   ],
   [
@@ -1552,15 +1412,7 @@
   ],
   [
    ".!frame2.!frame3.!frame.!combobox:values",
-   "Igbo"
-  ],
-  [
-   ".!frame2.!frame3.!frame.!combobox:values",
    "Indonesian"
-  ],
-  [
-   ".!frame2.!frame3.!frame.!combobox:values",
-   "Irish"
   ],
   [
    ".!frame2.!frame3.!frame.!combobox:values",
@@ -1589,14 +1441,6 @@
   [
    ".!frame2.!frame3.!frame.!combobox:values",
    "Korean"
-  ],
-  [
-   ".!frame2.!frame3.!frame.!combobox:values",
-   "Kurdish"
-  ],
-  [
-   ".!frame2.!frame3.!frame.!combobox:values",
-   "Kyrgyz"
   ],
   [
    ".!frame2.!frame3.!frame.!combobox:values",
@@ -1664,10 +1508,6 @@
   ],
   [
    ".!frame2.!frame3.!frame.!combobox:values",
-   "Nyanja (Chichewa)"
-  ],
-  [
-   ".!frame2.!frame3.!frame.!combobox:values",
    "Pashto"
   ],
   [
@@ -1696,19 +1536,7 @@
   ],
   [
    ".!frame2.!frame3.!frame.!combobox:values",
-   "Samoan"
-  ],
-  [
-   ".!frame2.!frame3.!frame.!combobox:values",
-   "Scots Gaelic"
-  ],
-  [
-   ".!frame2.!frame3.!frame.!combobox:values",
    "Serbian"
-  ],
-  [
-   ".!frame2.!frame3.!frame.!combobox:values",
-   "Sesotho"
   ],
   [
    ".!frame2.!frame3.!frame.!combobox:values",
@@ -1796,19 +1624,11 @@
   ],
   [
    ".!frame2.!frame3.!frame.!combobox:values",
-   "Xhosa"
-  ],
-  [
-   ".!frame2.!frame3.!frame.!combobox:values",
    "Yiddish"
   ],
   [
    ".!frame2.!frame3.!frame.!combobox:values",
    "Yoruba"
-  ],
-  [
-   ".!frame2.!frame3.!frame.!combobox:values",
-   "Zulu"
   ],
   [
    ".!frame2.!frame3.!frame.!label2",
@@ -1988,19 +1808,11 @@
   ],
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Cebuano"
-  ],
-  [
-   ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Chinese (Simplified)"
   ],
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Chinese (Traditional)"
-  ],
-  [
-   ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Corsican"
   ],
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
@@ -2020,10 +1832,6 @@
   ],
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Esperanto"
-  ],
-  [
-   ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Estonian"
   ],
   [
@@ -2033,10 +1841,6 @@
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "French"
-  ],
-  [
-   ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Frisian"
   ],
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
@@ -2080,10 +1884,6 @@
   ],
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Hmong"
-  ],
-  [
-   ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Hungarian"
   ],
   [
@@ -2092,15 +1892,7 @@
   ],
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Igbo"
-  ],
-  [
-   ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Indonesian"
-  ],
-  [
-   ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Irish"
   ],
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
@@ -2129,14 +1921,6 @@
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Korean"
-  ],
-  [
-   ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Kurdish"
-  ],
-  [
-   ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Kyrgyz"
   ],
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
@@ -2204,10 +1988,6 @@
   ],
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Nyanja (Chichewa)"
-  ],
-  [
-   ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Pashto"
   ],
   [
@@ -2236,19 +2016,7 @@
   ],
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Samoan"
-  ],
-  [
-   ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Scots Gaelic"
-  ],
-  [
-   ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Serbian"
-  ],
-  [
-   ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Sesotho"
   ],
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
@@ -2336,19 +2104,11 @@
   ],
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Xhosa"
-  ],
-  [
-   ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Yiddish"
   ],
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Yoruba"
-  ],
-  [
-   ".!frame2.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Zulu"
   ],
   [
    ".!frame2.!frame3.!disclosure.!frame.!frame3.!label",
@@ -2678,19 +2438,11 @@
   ],
   [
    ".!frame3.!frame3.!frame.!combobox:values",
-   "Cebuano"
-  ],
-  [
-   ".!frame3.!frame3.!frame.!combobox:values",
    "Chinese (Simplified)"
   ],
   [
    ".!frame3.!frame3.!frame.!combobox:values",
    "Chinese (Traditional)"
-  ],
-  [
-   ".!frame3.!frame3.!frame.!combobox:values",
-   "Corsican"
   ],
   [
    ".!frame3.!frame3.!frame.!combobox:values",
@@ -2710,10 +2462,6 @@
   ],
   [
    ".!frame3.!frame3.!frame.!combobox:values",
-   "Esperanto"
-  ],
-  [
-   ".!frame3.!frame3.!frame.!combobox:values",
    "Estonian"
   ],
   [
@@ -2723,10 +2471,6 @@
   [
    ".!frame3.!frame3.!frame.!combobox:values",
    "French"
-  ],
-  [
-   ".!frame3.!frame3.!frame.!combobox:values",
-   "Frisian"
   ],
   [
    ".!frame3.!frame3.!frame.!combobox:values",
@@ -2770,10 +2514,6 @@
   ],
   [
    ".!frame3.!frame3.!frame.!combobox:values",
-   "Hmong"
-  ],
-  [
-   ".!frame3.!frame3.!frame.!combobox:values",
    "Hungarian"
   ],
   [
@@ -2782,15 +2522,7 @@
   ],
   [
    ".!frame3.!frame3.!frame.!combobox:values",
-   "Igbo"
-  ],
-  [
-   ".!frame3.!frame3.!frame.!combobox:values",
    "Indonesian"
-  ],
-  [
-   ".!frame3.!frame3.!frame.!combobox:values",
-   "Irish"
   ],
   [
    ".!frame3.!frame3.!frame.!combobox:values",
@@ -2819,14 +2551,6 @@
   [
    ".!frame3.!frame3.!frame.!combobox:values",
    "Korean"
-  ],
-  [
-   ".!frame3.!frame3.!frame.!combobox:values",
-   "Kurdish"
-  ],
-  [
-   ".!frame3.!frame3.!frame.!combobox:values",
-   "Kyrgyz"
   ],
   [
    ".!frame3.!frame3.!frame.!combobox:values",
@@ -2894,10 +2618,6 @@
   ],
   [
    ".!frame3.!frame3.!frame.!combobox:values",
-   "Nyanja (Chichewa)"
-  ],
-  [
-   ".!frame3.!frame3.!frame.!combobox:values",
    "Pashto"
   ],
   [
@@ -2926,19 +2646,7 @@
   ],
   [
    ".!frame3.!frame3.!frame.!combobox:values",
-   "Samoan"
-  ],
-  [
-   ".!frame3.!frame3.!frame.!combobox:values",
-   "Scots Gaelic"
-  ],
-  [
-   ".!frame3.!frame3.!frame.!combobox:values",
    "Serbian"
-  ],
-  [
-   ".!frame3.!frame3.!frame.!combobox:values",
-   "Sesotho"
   ],
   [
    ".!frame3.!frame3.!frame.!combobox:values",
@@ -3026,19 +2734,11 @@
   ],
   [
    ".!frame3.!frame3.!frame.!combobox:values",
-   "Xhosa"
-  ],
-  [
-   ".!frame3.!frame3.!frame.!combobox:values",
    "Yiddish"
   ],
   [
    ".!frame3.!frame3.!frame.!combobox:values",
    "Yoruba"
-  ],
-  [
-   ".!frame3.!frame3.!frame.!combobox:values",
-   "Zulu"
   ],
   [
    ".!frame3.!frame3.!frame.!label2",
@@ -3218,19 +2918,11 @@
   ],
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Cebuano"
-  ],
-  [
-   ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Chinese (Simplified)"
   ],
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Chinese (Traditional)"
-  ],
-  [
-   ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Corsican"
   ],
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
@@ -3250,10 +2942,6 @@
   ],
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Esperanto"
-  ],
-  [
-   ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Estonian"
   ],
   [
@@ -3263,10 +2951,6 @@
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "French"
-  ],
-  [
-   ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Frisian"
   ],
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
@@ -3310,10 +2994,6 @@
   ],
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Hmong"
-  ],
-  [
-   ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Hungarian"
   ],
   [
@@ -3322,15 +3002,7 @@
   ],
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Igbo"
-  ],
-  [
-   ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Indonesian"
-  ],
-  [
-   ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Irish"
   ],
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
@@ -3359,14 +3031,6 @@
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Korean"
-  ],
-  [
-   ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Kurdish"
-  ],
-  [
-   ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Kyrgyz"
   ],
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
@@ -3434,10 +3098,6 @@
   ],
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Nyanja (Chichewa)"
-  ],
-  [
-   ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Pashto"
   ],
   [
@@ -3466,19 +3126,7 @@
   ],
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Samoan"
-  ],
-  [
-   ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Scots Gaelic"
-  ],
-  [
-   ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Serbian"
-  ],
-  [
-   ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Sesotho"
   ],
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
@@ -3566,19 +3214,11 @@
   ],
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Xhosa"
-  ],
-  [
-   ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Yiddish"
   ],
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
    "Yoruba"
-  ],
-  [
-   ".!frame3.!frame3.!disclosure.!frame.!frame3.!frame.!combobox:values",
-   "Zulu"
   ],
   [
    ".!frame3.!frame3.!disclosure.!frame.!frame3.!label",
@@ -4707,6 +4347,14 @@
    " ⓘ "
   ],
   [
+   ".!frame7.!labelframe.!labelframe",
+   "Interrupted recordings"
+  ],
+  [
+   ".!frame7.!labelframe.!labelframe.!button",
+   "Open folder"
+  ],
+  [
    ".!frame7.!labelframe.!label",
    "Source:"
   ],
@@ -4792,19 +4440,11 @@
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
-   "Cebuano"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
    "Chinese (Simplified)"
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
    "Chinese (Traditional)"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
-   "Corsican"
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
@@ -4824,10 +4464,6 @@
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
-   "Esperanto"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
    "Estonian"
   ],
   [
@@ -4837,10 +4473,6 @@
   [
    ".!frame7.!labelframe.!combobox3:values",
    "French"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
-   "Frisian"
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
@@ -4884,10 +4516,6 @@
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
-   "Hmong"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
    "Hungarian"
   ],
   [
@@ -4896,15 +4524,7 @@
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
-   "Igbo"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
    "Indonesian"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
-   "Irish"
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
@@ -4933,14 +4553,6 @@
   [
    ".!frame7.!labelframe.!combobox3:values",
    "Korean"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
-   "Kurdish"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
-   "Kyrgyz"
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
@@ -5008,10 +4620,6 @@
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
-   "Nyanja (Chichewa)"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
    "Pashto"
   ],
   [
@@ -5040,19 +4648,7 @@
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
-   "Samoan"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
-   "Scots Gaelic"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
    "Serbian"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
-   "Sesotho"
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
@@ -5140,19 +4736,11 @@
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
-   "Xhosa"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
    "Yiddish"
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
    "Yoruba"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
-   "Zulu"
   ],
   [
    ".!frame7.!labelframe.!label4",
@@ -5307,6 +4895,10 @@
    " ⓘ "
   ],
   [
+   ".!frame7.!labelframe2.!label",
+   "Some audio may be missing from this recording."
+  ],
+  [
    ".!frame7.!labelframe3.!frame.!label",
    "Live transcript"
   ],
@@ -5360,7 +4952,7 @@
   ],
   [
    "help",
-   "Off: the session's audio recording is deleted when you stop (it takes 100-350 MB per hour). On: it is kept, and the log says where the file is."
+   "Off normally deletes the audio after you save or discard the text. The app may keep it for recovery. Turn this on to keep the WAV."
   ],
   [
    "section",
@@ -5671,6 +5263,14 @@
    " ⓘ "
   ],
   [
+   ".!frame7.!labelframe.!labelframe",
+   "Interrupted recordings"
+  ],
+  [
+   ".!frame7.!labelframe.!labelframe.!button",
+   "Open folder"
+  ],
+  [
    ".!frame7.!labelframe.!label",
    "Source:"
   ],
@@ -5756,19 +5356,11 @@
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
-   "Cebuano"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
    "Chinese (Simplified)"
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
    "Chinese (Traditional)"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
-   "Corsican"
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
@@ -5788,10 +5380,6 @@
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
-   "Esperanto"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
    "Estonian"
   ],
   [
@@ -5801,10 +5389,6 @@
   [
    ".!frame7.!labelframe.!combobox3:values",
    "French"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
-   "Frisian"
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
@@ -5848,10 +5432,6 @@
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
-   "Hmong"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
    "Hungarian"
   ],
   [
@@ -5860,15 +5440,7 @@
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
-   "Igbo"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
    "Indonesian"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
-   "Irish"
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
@@ -5897,14 +5469,6 @@
   [
    ".!frame7.!labelframe.!combobox3:values",
    "Korean"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
-   "Kurdish"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
-   "Kyrgyz"
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
@@ -5972,10 +5536,6 @@
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
-   "Nyanja (Chichewa)"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
    "Pashto"
   ],
   [
@@ -6004,19 +5564,7 @@
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
-   "Samoan"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
-   "Scots Gaelic"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
    "Serbian"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
-   "Sesotho"
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
@@ -6104,19 +5652,11 @@
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
-   "Xhosa"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
    "Yiddish"
   ],
   [
    ".!frame7.!labelframe.!combobox3:values",
    "Yoruba"
-  ],
-  [
-   ".!frame7.!labelframe.!combobox3:values",
-   "Zulu"
   ],
   [
    ".!frame7.!labelframe.!label4",
@@ -6273,6 +5813,10 @@
   [
    ".!frame7.!labelframe2.!frame.!label2",
    " ⓘ "
+  ],
+  [
+   ".!frame7.!labelframe2.!label",
+   "Some audio may be missing from this recording."
   ],
   [
    ".!frame7.!labelframe3.!frame.!label",

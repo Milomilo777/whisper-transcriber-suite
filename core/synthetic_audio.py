@@ -217,6 +217,7 @@ def append_consent_record(
     consent_accepted: bool,
     engine: str,
     log_path: "Path | None" = None,
+    reference_hashes: tuple[str, ...] = (),
 ) -> "dict[str, Any]":
     """Append one JSON line for a generation that used *reference_paths*.
 
@@ -230,17 +231,24 @@ def append_consent_record(
 
     if not reference_paths:
         raise ValueError("a consent record needs at least one reference file")
+    if reference_hashes and len(reference_hashes) != len(reference_paths):
+        raise ValueError("a consent record needs one digest per reference file")
     record: dict[str, Any] = {
         "time_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "output_file": os.path.abspath(output_path),
         "output_sha256": sha256_file(output_path),
-        "reference_sha256": [sha256_file(p) for p in reference_paths],
+        "reference_sha256": list(reference_hashes) or [sha256_file(p) for p in reference_paths],
         "consent_accepted": bool(consent_accepted),
         "engine": engine,
         "app_version": __version__,
     }
     target = consent_log_path() if log_path is None else log_path
     target.parent.mkdir(parents=True, exist_ok=True)
-    with open(target, "a", encoding="utf-8", newline="\n") as f:
-        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+    line = (json.dumps(record, ensure_ascii=False) + "\n").encode("utf-8")
+    with open(target, "a+b") as f:
+        if f.seek(0, os.SEEK_END):
+            f.seek(-1, os.SEEK_END)
+            if f.read(1) != b"\n":
+                line = b"\n" + line
+        f.write(line)
     return record

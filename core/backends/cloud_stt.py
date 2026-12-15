@@ -64,8 +64,9 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any, Callable, Iterator
 
 from .. import APP_USER_AGENT, offline
 from .._liveness_tick import liveness_tick
@@ -335,7 +336,7 @@ def parse_transcript_to_segments(text: str) -> list[dict[str, Any]]:
     model occasionally wraps a long utterance). When NO line matches the
     expected shape but there IS text, the whole thing is returned as a
     single ``start=0`` segment so the user still gets output instead of
-    an empty file.
+    an empty file. Empty cues and Markdown fences carry no speech.
     """
     segments: list[dict[str, Any]] = []
     stripped = text.strip()
@@ -368,6 +369,8 @@ def parse_transcript_to_segments(text: str) -> list[dict[str, Any]]:
                     segments[-1]["text"] = (
                         segments[-1]["text"] + " " + line
                     ).strip()
+                else:
+                    segments.append({"start": 0.0, "end": 0.0, "text": line})
                 continue
             segments.append({
                 "start": float(start),
@@ -380,8 +383,6 @@ def parse_transcript_to_segments(text: str) -> list[dict[str, Any]]:
         else:
             # First line had no timestamp — start a zero-based segment.
             segments.append({"start": 0.0, "end": 0.0, "text": line})
-    if not segments:
-        return [{"start": 0.0, "end": 0.0, "text": stripped}]
     return segments
 
 
@@ -413,6 +414,78 @@ def offset_segments(
             new_seg["words"] = new_words
         out.append(new_seg)
     return out
+
+
+def _source_identity(path: str) -> tuple[int, ...] | None:
+    """Detect replacements and in-place edits across independent encoder opens."""
+    try:
+        info = os.stat(path)
+    except FileNotFoundError:
+        return None  # Let the encoder diagnose an initially absent input.
+    return info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns
+
+
+@dataclass(frozen=True)
+class _CloudInput:
+    """Keep the encoder path paired with its identity from before client setup."""
+
+    path: str
+    identity: tuple[int, ...] | None
+
+
+@contextmanager
+def _cloud_input(
+    path: str, duration: float, chunk_seconds: float, cancelled: Callable[[], bool] | None,
+) -> Iterator[_CloudInput | None]:
+    """Use one private copy for multiple encoder opens on drives without file IDs."""
+    identity = _source_identity(path)
+    if identity is None or identity[1] or 0 < duration <= chunk_seconds:
+        yield _CloudInput(path, identity)
+        return
+
+    import shutil
+    import tempfile
+    from ..storage import temp_dir
+
+    # Coarse timestamps and matching lengths cannot distinguish two recordings.
+    # Copy through a single open handle before sending any of this input.
+    with tempfile.TemporaryDirectory(prefix="cloud-audio-", dir=temp_dir(), ignore_cleanup_errors=True) as folder:
+        if shutil.disk_usage(folder).free < identity[2]:
+            raise OSError("Not enough free space for a temporary copy of the recording.")
+        snapshot = os.path.join(folder, "audio" + os.path.splitext(path)[1])
+        with open(path, "rb") as source, open(snapshot, "xb") as out:
+            remaining = identity[2]
+            while remaining and not (cancelled and cancelled()):
+                block = source.read(min(remaining, 1024 * 1024))
+                if not block:
+                    raise RuntimeError("The recording changed during transcription.")
+                out.write(block)
+                remaining -= len(block)
+        if remaining:
+            yield None
+            return
+        if _source_identity(path) != identity:
+            raise RuntimeError("The recording changed during transcription.")
+        yield _CloudInput(snapshot, _source_identity(snapshot))
+
+
+def _encode_checked(
+    encode: Callable[[str, float, float], str], path: str, start: float, end: float,
+    identity: tuple[int, ...] | None,
+) -> str:
+    if _source_identity(path) != identity:
+        raise RuntimeError("The recording changed during transcription.")
+    chunk = encode(path, start, end)
+    try:
+        if _source_identity(path) != identity:
+            raise RuntimeError("The recording changed during transcription.")
+    except Exception:
+        try:
+            os.unlink(chunk)
+        except OSError:
+            pass
+        raise
+    return chunk
 
 
 def plan_chunks(
@@ -472,6 +545,11 @@ def plan_chunks(
         chunks.append((start, end))
         start = end
     return chunks or [(0.0, duration)]
+
+
+def _check_stop(cancelled: Callable[[], bool] | None) -> None:
+    if cancelled and cancelled():
+        raise RuntimeError("Task cancelled")
 
 
 def _should_inline(num_bytes: int) -> bool:
@@ -549,6 +627,7 @@ class CloudSttBackend(Backend):
         self._api_key: str = ""
         self._model: str = DEFAULT_MODEL
         self._chunk_seconds: float = 480.0
+        self.completed_seconds = 0.0
         self._error: str | None = None
         self._ready = False
         self._lock = threading.Lock()
@@ -652,6 +731,7 @@ class CloudSttBackend(Backend):
         duration: float = 0.0,
     ) -> tuple[list[dict[str, Any]], LanguageInfo]:
         # Before anything is sent: the cloud engine uploads the audio.
+        self.completed_seconds = 0.0
         offline.require_online("the Gemini cloud engine")
         with self._lock:
             if not self.is_ready() and not self.load(log_cb):
@@ -664,7 +744,19 @@ class CloudSttBackend(Backend):
         vocabulary = ", ".join(
             x.strip() for x in (hotwords, initial_prompt) if x and x.strip())
         prompt = build_prompt(language, vocabulary)
+        with _cloud_input(audio_path, duration, self._chunk_seconds, cancelled) as source:
+            if source is None:
+                return [], LanguageInfo()
+            return self._run_chunks(
+                source, prompt, language, want_words, duration, progress_cb, log_cb, cancelled, paused,
+            )
 
+    def _run_chunks(
+        self, source: _CloudInput, prompt: str, language: str | None, want_words: bool,
+        duration: float, progress_cb: Callable[[int], None] | None,
+        log_cb: Callable[[str], None] | None, cancelled: Callable[[], bool] | None,
+        paused: Callable[[], bool] | None,
+    ) -> tuple[list[dict[str, Any]], LanguageInfo]:
         # Resolve a real duration before planning chunks. A 0 / unknown
         # duration used to collapse the whole file into ONE generateContent
         # request, which hits Gemini's output-token limit on a long clip and
@@ -672,6 +764,7 @@ class CloudSttBackend(Backend):
         # ffprobe first; only if that still fails do we fall back to the
         # bounded unknown-length chunk plan (and stop early once we slice past
         # EOF). Mirrors google_cloud_stt._run_standard.
+        audio_path, identity = source.path, source.identity
         effective_duration = duration
         if effective_duration <= 0 or not math.isfinite(effective_duration):
             try:
@@ -707,6 +800,11 @@ class CloudSttBackend(Backend):
             effective_duration, self._chunk_seconds, chunk_when_unknown=True
         )
         total = len(chunks)
+        if duration_unknown:
+            # One local second beyond the budget distinguishes EOF from a
+            # truncated plan. Never submit this slice for recognition.
+            limit = chunks[-1][1]
+            chunks.append((limit, limit + 1.0))
         if log_cb:
             count_text = (
                 "unknown length, chunking until end of file"
@@ -735,8 +833,8 @@ class CloudSttBackend(Backend):
                 break
 
             try:
-                flac_path = _encode_chunk_flac(
-                    audio_path, chunk_start, chunk_end
+                flac_path = _encode_checked(
+                    _encode_chunk_flac, audio_path, chunk_start, chunk_end, identity
                 )
             except Exception as e:  # noqa: BLE001 - classified below
                 # An ffmpeg failure on chunk idx+1 (source file went
@@ -749,8 +847,7 @@ class CloudSttBackend(Backend):
                     break
                 if all_segments:
                     raise PartialResultError(
-                        f"{e} (chunks 1-{idx} of {total} were finished "
-                        "and kept as a partial subtitle file)",
+                        f"{e} (chunks 1-{idx} of {total} were finished)",
                         all_segments, language or "") from e
                 raise
             try:
@@ -770,28 +867,31 @@ class CloudSttBackend(Backend):
                     probe: bool | None = True
                     if size_bytes >= _EMPTY_FLAC_BYTES:
                         probe = probe_flac_slice(flac_path)
-                    if size_bytes < _EMPTY_FLAC_BYTES or probe is not True:
+                    if probe is None:
+                        message = "Could not verify audio in the next slice (ffprobe failed)."
+                        if all_segments:
+                            raise PartialResultError(message, all_segments, language or "")
+                        raise RuntimeError(message)
+                    if size_bytes < _EMPTY_FLAC_BYTES or not probe:
                         if log_cb:
-                            if probe is None:
-                                log_cb(
-                                    "Cloud STT: could not verify audio in "
-                                    f"the next slice (ffprobe failed); "
-                                    f"stopping after {idx} chunk(s) to avoid "
-                                    "unbounded API cost."
-                                )
-                            else:
-                                log_cb(
-                                    "Cloud STT: reached end of file "
-                                    f"after {idx} chunk(s)."
-                                )
+                            log_cb(f"Cloud STT: reached end of file after {idx} chunk(s).")
                         break
+                if idx == total:
+                    raise PartialResultError(
+                        "Audio continues beyond the unknown-duration window limit.",
+                        all_segments, language or "",
+                    )
                 try:
                     with liveness_tick(
                         log_cb, f"Cloud STT chunk {idx + 1}/{total}"
                     ):
+                        if cancelled and cancelled():
+                            if log_cb:
+                                log_cb("Task cancelled")
+                            break
                         text = call_with_retries(
                             lambda: self._transcribe_one_chunk(
-                                flac_path, prompt, log_cb),
+                                flac_path, prompt, log_cb, cancelled),
                             label=f"Cloud STT chunk {idx + 1}/{total}",
                             cancelled=cancelled, log_cb=log_cb)
                 except Exception as e:  # noqa: BLE001
@@ -801,24 +901,29 @@ class CloudSttBackend(Backend):
                         break
                     if all_segments:
                         # Keep what the finished chunks already cost: the
-                        # transcriber saves it as a resume checkpoint.
+                        # transcriber handles partial output publication.
                         raise PartialResultError(
-                            f"{e} (chunks 1-{idx} of {total} were finished "
-                            "and kept as a partial subtitle file)",
+                            f"{e} (chunks 1-{idx} of {total} were finished)",
                             all_segments, language or "") from e
                     raise
+            except OSError as error:
+                if all_segments:
+                    raise PartialResultError(str(error), all_segments, language or "") from error
+                raise
             finally:
                 try:
                     os.unlink(flac_path)
                 except OSError:
                     pass
 
+            # With unknown duration the submitted window is an estimate.
+            self.completed_seconds += chunk_end - chunk_start
             seg = parse_transcript_to_segments(text)
             seg = offset_segments(seg, chunk_start)
             all_segments.extend(seg)
 
             if progress_cb:
-                progress_cb(min(100, int(((idx + 1) / max(total, 1)) * 100)))
+                progress_cb(min(99 if duration_unknown else 100, int((idx + 1) / total * 100)))
             if log_cb:
                 log_cb(
                     f"Cloud STT: chunk {idx + 1}/{total} -> "
@@ -846,7 +951,9 @@ class CloudSttBackend(Backend):
         flac_path: str,
         prompt: str,
         log_cb: Callable[[str], None] | None = None,
+        cancelled: Callable[[], bool] | None = None,
     ) -> str:
+        _check_stop(cancelled)
         num_bytes = os.path.getsize(flac_path)
         if _should_inline(num_bytes):
             import base64
@@ -856,19 +963,19 @@ class CloudSttBackend(Backend):
                 model=self._model, prompt=prompt,
                 inline_b64=b64, inline_mime=CHUNK_MIME,
             )
-            resp = self._post_json(url, body, GENERATE_TIMEOUT_S)
+            resp = self._post_json(url, body, GENERATE_TIMEOUT_S, cancelled)
             return extract_text_from_response(resp)
         # Files-API path: the audio now sits on Google's servers. Always
         # delete that uploaded blob after we are done with it — success or
         # failure — so the user's audio is not left on Google indefinitely.
         # (Inline audio is never persisted, so only this branch needs it.)
-        file_uri, file_name = self._upload_file(flac_path, num_bytes, log_cb)
+        file_uri, file_name = self._upload_file(flac_path, num_bytes, log_cb, cancelled)
         try:
             url, body = build_generate_request(
                 model=self._model, prompt=prompt,
                 file_uri=file_uri, file_mime=CHUNK_MIME,
             )
-            resp = self._post_json(url, body, GENERATE_TIMEOUT_S)
+            resp = self._post_json(url, body, GENERATE_TIMEOUT_S, cancelled)
             return extract_text_from_response(resp)
         finally:
             self._delete_file(file_name, log_cb)
@@ -880,6 +987,7 @@ class CloudSttBackend(Backend):
         path: str,
         num_bytes: int,
         log_cb: Callable[[str], None] | None = None,
+        cancelled: Callable[[], bool] | None = None,
     ) -> tuple[str, str]:
         """Upload ``path`` via the Files API, return ``(file_uri, file_name)``.
 
@@ -906,6 +1014,7 @@ class CloudSttBackend(Backend):
             },
         )
         try:
+            _check_stop(cancelled)
             with urllib.request.urlopen(start_req, timeout=120) as resp:  # noqa: S310
                 upload_url = resp.headers.get("X-Goog-Upload-URL")
                 resp.read()
@@ -935,6 +1044,7 @@ class CloudSttBackend(Backend):
             },
         )
         try:
+            _check_stop(cancelled)
             with urllib.request.urlopen(up_req, timeout=300) as resp:  # noqa: S310
                 meta = _json_body(resp)
         except urllib.error.HTTPError as e:
@@ -981,13 +1091,13 @@ class CloudSttBackend(Backend):
             # expiry. Delete it best-effort here before re-raising so the
             # "delete on success OR failure" contract holds on this path too.
             try:
-                self._wait_for_active(str(file_name))
+                self._wait_for_active(str(file_name), cancelled)
             except Exception:
                 self._delete_file(str(file_name), log_cb)
                 raise
         return str(file_uri), str(file_name)
 
-    def _wait_for_active(self, file_name: str) -> None:
+    def _wait_for_active(self, file_name: str, cancelled: Callable[[], bool] | None = None) -> None:
         """Poll GET /files/{name} until state==ACTIVE (or FAILED/timeout)."""
         url = f"{API_HOST}/{API_VERSION}/{file_name}"
         deadline = time.time() + FILE_ACTIVE_TIMEOUT_S
@@ -996,6 +1106,7 @@ class CloudSttBackend(Backend):
                 url, method="GET", headers={API_KEY_HEADER: self._api_key, "User-Agent": APP_USER_AGENT}
             )
             try:
+                _check_stop(cancelled)
                 with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
                     meta = _json_body(resp)
             except urllib.error.HTTPError as e:
@@ -1009,6 +1120,7 @@ class CloudSttBackend(Backend):
                 return
             if state == "FAILED":
                 raise RuntimeError("Google could not process the uploaded audio.")
+            _check_stop(cancelled)
             time.sleep(2.0)
         raise RuntimeError(
             "Timed out waiting for Google to process the uploaded audio."
@@ -1061,7 +1173,8 @@ class CloudSttBackend(Backend):
     # -- POST + JSON helper ------------------------------------------------
 
     def _post_json(
-        self, url: str, body: dict[str, Any], timeout: float
+        self, url: str, body: dict[str, Any], timeout: float,
+        cancelled: Callable[[], bool] | None = None,
     ) -> dict[str, Any]:
         req = urllib.request.Request(
             url,
@@ -1074,6 +1187,8 @@ class CloudSttBackend(Backend):
             },
         )
         try:
+            # Stop may have arrived during activation or inline encoding.
+            _check_stop(cancelled)
             with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310
                 return _json_body(resp)
         except urllib.error.HTTPError as e:
@@ -1248,8 +1363,9 @@ def _encode_chunk_flac(
     """
     import tempfile
     from ..paths import bundled_binary
+    from ..storage import temp_dir
 
-    fd, out_path = tempfile.mkstemp(prefix="cloudstt-", suffix=CHUNK_EXT)
+    fd, out_path = tempfile.mkstemp(prefix="cloudstt-", suffix=CHUNK_EXT, dir=temp_dir())
     os.close(fd)
 
     ffmpeg = bundled_binary("ffmpeg")

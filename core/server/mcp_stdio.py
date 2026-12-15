@@ -91,6 +91,18 @@ def _model_settings(cfg: dict[str, Any], target: tuple[str, str]) -> tuple[objec
     return None
 
 
+def _check_queued_language(task: Any, cfg: dict[str, Any]) -> None:
+    """Settings may have changed while the task waited behind another file."""
+    from core.server import httpd
+
+    with httpd.submission_engine(cfg):
+        pair = getattr(task, "languages", None)
+        if pair:
+            mcp.validate_language_pair(list(pair))
+        else:
+            mcp._checked_language(getattr(task, "language", None))
+
+
 def main() -> int:
     _restore_windows_pipes()
     if sys.stdin is None or sys.stdout is None:
@@ -114,6 +126,7 @@ def main() -> int:
             from core.hardware import detect_device_for
 
             cfg = config.load_config()
+            _check_queued_language(task, cfg)
             transcriber.config.update(cfg)
             target = detect_device_for(cfg)
             requested = _model_settings(cfg, target)

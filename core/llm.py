@@ -63,8 +63,10 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from . import APP_USER_AGENT, offline
+from .keep_awake import keep_awake
 from ._gc_import_guard import gc_disabled_import
 from .config import user_cache_dir
+from .storage import cache_root, ensure_directory
 from .text_metrics import count_words
 
 logger = logging.getLogger(__name__)
@@ -123,7 +125,7 @@ def runtime_availability_reason() -> str:
 
 
 def model_dir() -> Path:
-    return user_cache_dir() / "llm"
+    return cache_root(user_cache_dir()) / "llm"
 
 
 def default_model_path() -> Path:
@@ -131,12 +133,13 @@ def default_model_path() -> Path:
 
 
 def is_model_present(path: Path | None = None) -> bool:
-    """True iff the model file exists and looks sane (≥ 100 MB)."""
+    """Quick size check for loading. Only the managed default has a known size."""
     p = path if path is not None else default_model_path()
-    if not p.exists():
+    if not p.is_file():
         return False
     try:
-        return p.stat().st_size > 100_000_000
+        size = p.stat().st_size
+        return size == DEFAULT_MODEL_SIZE_BYTES if p == default_model_path() else size > 100_000_000
     except OSError:
         return False
 
@@ -176,12 +179,22 @@ def download_default_model(
     partial download (network drop, user-cancel) never leaves the
     user with a half-broken model file. Returns the absolute path.
 
-    Idempotent: a full pre-existing file is detected via size sanity
-    check and skipped.
+    Verify the managed default before reusing it, including after a
+    concurrent install. Other destinations can hold custom models.
     """
     dest = dest if dest is not None else default_model_path()
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if is_model_present(dest):
+    ensure_directory(dest.parent)
+
+    def already_installed(path: Path) -> bool:
+        if url == DEFAULT_MODEL_URL and path == default_model_path():
+            from .verified_download import is_verified, raise_if_cancelled
+            return is_verified(
+                path, DEFAULT_MODEL_SIZE_BYTES, DEFAULT_MODEL_SHA256,
+                check_cancel=lambda: raise_if_cancelled(cancel_event, "model verification"),
+            )
+        return is_model_present(path)
+
+    if already_installed(dest):
         if log:
             log(f"LLM model already present at {dest}")
         return str(dest)
@@ -199,7 +212,7 @@ def download_default_model(
     cancelled = False
     digest = hashlib.sha256() if url == DEFAULT_MODEL_URL else None
     try:
-        with urllib.request.urlopen(req, timeout=60) as r:
+        with keep_awake(), urllib.request.urlopen(req, timeout=60) as r:
             total = int(r.headers.get("content-length") or 0)
             from core import _checkpoint
             with open(part, "wb") as f:
@@ -240,9 +253,7 @@ def download_default_model(
             pass
         raise RuntimeError("LLM download cancelled")
     # A server that closes the stream early ends read() with b"" as if
-    # the file were complete; promoting that .part would install a
-    # truncated model that is_model_present() (size > 100 MB) then
-    # accepts for good. Same check as core.backends.whisper_cpp.
+    # the file were complete. Reject a short response even for custom models.
     if total and bytes_done != total:
         try:
             os.unlink(part)
@@ -260,7 +271,7 @@ def download_default_model(
                             strict=True):
             if cancel_event is not None and cancel_event.is_set():
                 raise RuntimeError("LLM download cancelled")
-            if is_model_present(dest):
+            if already_installed(dest):
                 try:
                     os.unlink(part)
                 except OSError:
@@ -522,6 +533,14 @@ def _fit_messages_to_context(
     return fitted, output_tokens
 
 
+class TranslationCutoff(ValueError):
+    """The provider returned only a prefix of the requested translation."""
+
+    def __init__(self, partial: str) -> None:
+        super().__init__("Translation reached the model's answer limit.")
+        self.partial = partial
+
+
 class LLMRunner:
     """Wraps a single llama_cpp.Llama instance.
 
@@ -532,6 +551,7 @@ class LLMRunner:
 
     def __init__(self, cfg: LLMConfig) -> None:
         self.cfg = cfg
+        self.last_trimmed = False
         self._llama: Any = None
         self._lock = threading.Lock()
 
@@ -570,21 +590,27 @@ class LLMRunner:
         *,
         max_tokens: int = 512,
         temperature: float = 0.3,
+        require_complete: bool = False,
     ) -> str:
         """Run one chat completion. Caller holds the lock."""
         with self._lock:
             self.load()
             assert self._llama is not None
-            messages, max_tokens = _fit_messages_to_context(
+            fitted, max_tokens = _fit_messages_to_context(
                 messages, max_tokens, self.cfg.n_ctx, _token_counter(self._llama)
             )
+            self.last_trimmed = fitted != messages
             out = self._llama.create_chat_completion(
-                messages=messages,
+                messages=fitted,
                 max_tokens=max_tokens,
                 temperature=temperature,
             )
         try:
-            return str(out["choices"][0]["message"]["content"] or "").strip()
+            choice = out["choices"][0]
+            content = str(choice["message"]["content"] or "").strip()
+            if require_complete and choice.get("finish_reason") == "length":
+                raise TranslationCutoff(content)
+            return content
         except (KeyError, IndexError, TypeError):
             return ""
 
@@ -622,6 +648,7 @@ class LLMRunner:
         return _strip_wrapped_quotes(self._chat(
             [{"role": "user", "content": _translate_prompt(text, target_language)}],
             max_tokens=max(256, int(count_words(text) * 1.5)),
+            require_complete=True,
         ))
 
 
@@ -646,13 +673,13 @@ def _decode_json_list(raw: str) -> list[Any] | None:
         if lines and lines[-1].strip().startswith("```"):
             lines = lines[:-1]
         text = "\n".join(lines).strip()
-    # Find the first '[' that opens the array; leading prose and any
-    # trailing prose after the array's closing bracket are both ignored.
-    start = text.find("[")
-    if start == -1:
+    # Start at the outer container. An array nested in an object can
+    # describe an unrelated field, even when it is empty.
+    opening = re.search(r"[\[{]", text)
+    if opening is None:
         return None
     try:
-        data, _end = json.JSONDecoder().raw_decode(text, start)
+        data, _end = json.JSONDecoder().raw_decode(text, opening.start())
     except (ValueError, RecursionError):
         return None
     if not isinstance(data, list):
@@ -681,6 +708,10 @@ def _parse_action_items(raw: str) -> list[str]:
 
 class RemoteLLMError(RuntimeError):
     """Raised when a remote OpenAI-compatible endpoint call fails."""
+
+
+class _EmptyAnswerLimit(RemoteLLMError):
+    """The model exhausted its answer budget before producing visible text."""
 
 
 class RemoteLLMRateLimitError(RemoteLLMError):
@@ -783,14 +814,14 @@ def _retry_after_raw(headers: Any) -> float:
 
 
 @contextlib.contextmanager
-def rate_limit_batch(runner: Any) -> Iterator[None]:
+def rate_limit_batch(runner: Any) -> Iterator[RemoteLLMRunner | None]:
     """For a loop of many calls: the runner may wait out ONE explicit Retry-After in total,
     then the next one raises RemoteLLMRateLimitError so the loop can stop."""
     begin = getattr(runner, "begin_batch", None)
     if callable(begin):
         begin()
     try:
-        yield
+        yield runner if isinstance(runner, RemoteLLMRunner) else None
     finally:
         end = getattr(runner, "end_batch", None)
         if callable(end):
@@ -833,12 +864,14 @@ class RemoteLLMRunner:
         self.last_trimmed = False
         #: Explicit Retry-After waits still allowed in the running batch; None outside one.
         self._batch_waits: int | None = None
+        self.batch_cancelled: Callable[[], bool] | None = None
 
     def begin_batch(self) -> None:
         self._batch_waits = 1
 
     def end_batch(self) -> None:
         self._batch_waits = None
+        self.batch_cancelled = None
 
     def is_loaded(self) -> bool:
         # Nothing to "load" for an HTTP client — always ready to try.
@@ -856,24 +889,25 @@ class RemoteLLMRunner:
         *,
         max_tokens: int = 512,
         temperature: float = 0.3,
+        require_complete: bool = False,
     ) -> str:
         # Seconds slept on retries; shared by both requests below, so one call never waits longer
         # than _MAX_TOTAL_WAIT_S in all.
         waited = [0.0]
         sent, room = self._fit(messages, max_tokens)
         content, finish = self._chat_once(sent, max_tokens=room, temperature=temperature, waited=waited)
-        if content or finish != "length":
-            return content
-        # Every answer token went to the model's hidden reasoning: ask once more with room to spare,
-        # unless the request budget (Groq's, or the user's) leaves no more; then say so, not a blank.
-        sent, more = self._fit(messages, max(room * 2, room + _EMPTY_ANSWER_EXTRA_TOKENS))
-        if more <= room:
-            raise RemoteLLMError(_empty_answer_message(room, budget_full=True))
-        logger.info("remote LLM: empty answer at the %d-token limit; asking again with %d", room, more)
-        content, finish = self._chat_once(sent, max_tokens=more, temperature=temperature, waited=waited)
-        if content or finish != "length":
-            return content
-        raise RemoteLLMError(_empty_answer_message(more))
+        if not content and finish == "length":
+            # Hidden reasoning used the entire answer budget. Retry once if there is room.
+            sent, more = self._fit(messages, max(room * 2, room + _EMPTY_ANSWER_EXTRA_TOKENS))
+            if more <= room:
+                raise _EmptyAnswerLimit(_empty_answer_message(room, budget_full=True))
+            logger.info("remote LLM: empty answer at the %d-token limit; asking again with %d", room, more)
+            content, finish = self._chat_once(sent, max_tokens=more, temperature=temperature, waited=waited)
+            if not content and finish == "length":
+                raise _EmptyAnswerLimit(_empty_answer_message(more))
+        if require_complete and finish == "length":
+            raise TranslationCutoff(content)
+        return content
 
     def _fit(self, messages: list[dict[str, str]], max_tokens: int) -> tuple[list[dict[str, str]], int]:
         """The messages and answer limit to send: trimmed to the request budget when there is one."""
@@ -904,12 +938,6 @@ class RemoteLLMRunner:
     ) -> tuple[str, str]:
         """One request as given (with its retries): the answer text and the provider's finish_reason.
         ``waited`` holds the seconds already slept on retries by this call and is updated."""
-        if offline.is_offline() and not offline.url_stays_local(self.cfg.base_url):
-            # Same error type as every other failed call, so callers show it.
-            # A server on this computer (Ollama, LM Studio) is not the network.
-            raise RemoteLLMError(offline.refused("the remote AI provider")) from (
-                offline.OfflineModeError("the remote AI provider")
-            )
         base = self.cfg.base_url.strip().rstrip("/")
         # urlopen opens file:// and ftp:// too; the endpoint is a web API.
         try:
@@ -945,6 +973,13 @@ class RemoteLLMRunner:
         )
         raw = b""
         for attempt in range(len(_RETRY_DELAYS_S) + 1):
+            # Recheck before every attempt, including the larger-budget retry.
+            if self.batch_cancelled is not None and self.batch_cancelled():
+                return "", ""
+            if offline.is_offline() and not offline.url_stays_local(self.cfg.base_url):
+                raise RemoteLLMError(offline.refused("the remote AI provider")) from (
+                    offline.OfflineModeError("the remote AI provider")
+                )
             try:
                 raw = self._post_once(url, req)
                 break
@@ -966,7 +1001,16 @@ class RemoteLLMRunner:
                     raise
                 waited[0] += delay
                 logger.info("remote LLM: %s; retrying in %.0f s", e, delay)
-                time.sleep(delay)
+                if self.batch_cancelled is None:
+                    time.sleep(delay)
+                else:
+                    # The transcription worker has a flag, not a waitable event.
+                    while delay > 0:
+                        if self.batch_cancelled():
+                            return "", ""
+                        step = min(0.2, delay)
+                        time.sleep(step)
+                        delay -= step
         try:
             data = json.loads(raw.decode("utf-8"))
             choice = data["choices"][0]
@@ -1063,6 +1107,7 @@ class RemoteLLMRunner:
         return _strip_wrapped_quotes(self._chat(
             [{"role": "user", "content": _translate_prompt(text, target_language)}],
             max_tokens=max(512, int(count_words(text) * 4)),
+            require_complete=True,
         ))
 
 
@@ -1131,10 +1176,19 @@ def translate_segments(
 ) -> list[str]:
     """Translate each segment (see ``_translate_segments``); the whole pass may wait out one
     Retry-After, and stops calling the provider at the first limit that will not clear."""
-    with rate_limit_batch(runner):
+    with rate_limit_batch(runner) as remote:
+        if remote is not None and cancel_event is not None:
+            remote.batch_cancelled = cancel_event.is_set
         return _translate_segments(
             runner, segments, target_language=target_language, progress_cb=progress_cb,
             cancel_event=cancel_event, failed=failed)
+
+
+class _CueTranslations(list[str]):
+    """Preserve the cause of gaps across later calls and file delivery."""
+
+    shortened_count = 0
+    offline_count = 0
 
 
 def _translate_segments(
@@ -1157,17 +1211,17 @@ def _translate_segments(
     Returns a list the same length as ``segments``. An empty source
     segment or a translation failure yields ``""`` at that index
     rather than raising, so one bad segment doesn't discard an
-    otherwise-good pass (a remote provider refused by Work offline
-    raises at once instead); ``progress_cb(done, total)`` (if given) is
+    otherwise-good pass. Work offline raises only if nothing has been
+    translated yet. ``progress_cb(done, total)`` (if given) is
     called after every segment, and ``cancel_event`` (if set)
     short-circuits the remaining segments to ``""``. When ``failed`` is a
     list, the index of every segment that had text but got no translation
     (a provider error after its retries, or an empty reply) is appended, so
     a gap can be told from a segment that was empty to begin with.
     """
-    out: list[str] = []
+    out = _CueTranslations()
     total = len(segments)
-    limit_hit = False
+    stopped = False
     for i, seg in enumerate(segments):
         if cancel_event is not None and cancel_event.is_set():
             out.append("")
@@ -1175,18 +1229,31 @@ def _translate_segments(
             text = (seg.get("text") or "").strip()
             if not text:
                 out.append("")
-            elif limit_hit:
-                out.append("")  # the provider's limit is spent: no more calls this pass
+            elif stopped:
+                out.append("")  # No more calls this pass.
+                if out.offline_count:
+                    out.offline_count += 1
                 if failed is not None:
                     failed.append(i)
             else:
                 try:
-                    out.append(runner.translate(text, target_language=target_language))
+                    translated = runner.translate(text, target_language=target_language)
+                    if getattr(runner, "last_trimmed", False) is True:
+                        # A fluent reply to a partial source can reverse its meaning.
+                        out.shortened_count += 1
+                        translated = ""
+                    out.append(translated)
+                except (TranslationCutoff, _EmptyAnswerLimit):
+                    out.shortened_count += 1
+                    out.append("")
                 except Exception as e:  # noqa: BLE001
-                    if isinstance(e.__cause__, offline.OfflineModeError):
-                        raise  # Work offline: every segment would fail the same way
-                    if isinstance(e, RemoteLLMRateLimitError):
-                        limit_hit = True
+                    refused = isinstance(e.__cause__, offline.OfflineModeError)
+                    if refused and not any(out):
+                        raise
+                    if refused:
+                        out.offline_count = 1
+                    if refused or isinstance(e, RemoteLLMRateLimitError):
+                        stopped = True
                         logger.warning(
                             "translate_segments: stopping at segment %d: %s", i, e)
                     else:

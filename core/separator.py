@@ -24,7 +24,6 @@ verify that fall-through.
 """
 from __future__ import annotations
 
-import hashlib
 import logging
 import os
 import shutil
@@ -32,6 +31,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import uuid
 from pathlib import Path
 from typing import Callable
 
@@ -39,6 +39,8 @@ from . import offline
 from ._gc_import_guard import gc_disabled_import
 from ._liveness_tick import liveness_tick
 from .config import user_cache_dir
+from .storage import cache_root, ensure_directory
+from .paths import audio_cache_key, audio_input_guard, truncated_wave
 
 logger = logging.getLogger(__name__)
 
@@ -88,26 +90,17 @@ def availability_reason() -> str:
 
 
 def _cache_key(audio_path: str, model: str) -> str:
-    """Stable cache key from file size + mtime + model name.
-
-    Hashing the file content would be correct-but-slow on multi-GB
-    inputs. Size + mtime catches the common edit-then-re-transcribe
-    case without paying the hash cost.
-    """
-    try:
-        st = os.stat(audio_path)
-        token = f"{audio_path}|{st.st_size}|{int(st.st_mtime)}|{model}"
-    except OSError:
-        token = f"{audio_path}|missing|{model}"
-    return hashlib.sha1(token.encode("utf-8"), usedforsecurity=False).hexdigest()[:16]
+    return audio_cache_key(audio_path, model)
 
 
 def cache_dir() -> Path:
-    return user_cache_dir() / "demucs"
+    return cache_root(user_cache_dir()) / "demucs"
 
 
-def _cached_vocals_path(audio_path: str, model: str) -> Path:
-    return cache_dir() / f"{_cache_key(audio_path, model)}_vocals.wav"
+def _cached_vocals_path(audio_path: str, model: str, *, key: str | None = None) -> Path:
+    if key is None:
+        key = _cache_key(audio_path, model)
+    return cache_dir() / f"{key or uuid.uuid4().hex}_vocals.wav"
 
 
 # Default cap on the demucs vocals cache. Each stem is roughly the size
@@ -264,15 +257,20 @@ def _separate_vocals_inner(
     log: Callable[[str], None] | None,
 ) -> str:
     """Separate + cache. Raises on runtime failure; the caller falls back."""
-    cached = _cached_vocals_path(audio_path, model)
+    check_input = audio_input_guard(audio_path)
+    key = _cache_key(audio_path, model)
+    cached = _cached_vocals_path(audio_path, model, key=key)
     hit = False
     try:
-        hit = cached.exists() and cached.stat().st_size > _MIN_STEM_BYTES
+        hit = cached.exists() and cached.stat().st_size > _MIN_STEM_BYTES and not truncated_wave(cached)
     except OSError:
         # A concurrent prune removed the stem between exists() and
         # stat() -- treat as a miss and regenerate it.
         hit = False
     if hit:
+        if not key or key != _cache_key(audio_path, model):
+            return audio_path
+        check_input()
         # Count the hit as use: refresh mtime so LRU eviction and
         # the in-use grace period treat this stem as active.
         try:
@@ -284,7 +282,7 @@ def _separate_vocals_inner(
         return str(cached)
 
     try:
-        cache_dir().mkdir(parents=True, exist_ok=True)
+        ensure_directory(cache_dir())
         out_dir = Path(tempfile.mkdtemp(prefix="demucs_", dir=str(cache_dir())))
     except OSError as e:
         # Stems are roughly the size of the source, so a full or read-only
@@ -328,12 +326,16 @@ def _separate_vocals_inner(
             stem_size = found.stat().st_size
         except OSError:
             stem_size = 0
-        if stem_size <= _MIN_STEM_BYTES:
+        if stem_size <= _MIN_STEM_BYTES or truncated_wave(found):
             if log:
                 log("Demucs produced a degenerate vocals stem; "
                     "using original audio.")
             return audio_path
 
+        if key and key != _cache_key(audio_path, model):
+            logger.warning("Source changed while separating vocals. Discarding the render.")
+            return audio_path
+        check_input()
         try:
             os.replace(str(found), str(cached))
         except OSError:
@@ -366,7 +368,7 @@ def _separate_vocals_inner(
                 # unique across concurrent sources, and matches the
                 # "*_vocals.wav" prune glob so it is evicted normally
                 # instead of leaking in the cache dir forever.
-                survivor = cache_dir() / f"{_cache_key(audio_path, model)}_orphan_vocals.wav"
+                survivor = cache_dir() / f"{uuid.uuid4().hex}_orphan_vocals.wav"
                 try:
                     shutil.copyfile(str(found), str(survivor))
                 except OSError:
@@ -441,9 +443,16 @@ def _run_demucs_cli(
         kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
     # Work offline: Demucs fetches its weights itself on first use, so its
     # proxy settings point at a closed local port; weights on disk still load.
-    if offline.is_offline():
-        kwargs["env"] = offline.child_env(os.environ)
-        if log:
+    from .storage import selected_root
+
+    root = selected_root()
+    offline_now = offline.is_offline()
+    if root is not None or offline_now:
+        env = offline.child_env(os.environ)
+        if root is not None:
+            env.setdefault("TORCH_HOME", str(root / "torch"))
+        kwargs["env"] = env
+        if offline_now and log:
             log("Offline mode is on: Demucs uses only weights already on this computer.")
     # The demucs CLI emits its own progress bar to stderr but we
     # capture stderr (PIPE) so the worker stdout sees nothing until

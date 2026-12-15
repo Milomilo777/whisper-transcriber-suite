@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import os
 
-from .base import coerce_seconds, fmt_srt_time, normalize_text, replace_lone_surrogates
+from .base import coerce_seconds, fmt_srt_time, normalize_text, replace_lone_surrogates, unwrapped_text
 
 
 def _fmt_md_time(seconds: float) -> str:
@@ -50,7 +50,7 @@ def write(segments: list[dict], audio_path: str = "") -> str:
             # among the segments; skip it like the other writers do instead
             # of aborting the whole .md on seg.get().
             continue
-        text = normalize_text(seg.get("text", ""))
+        text = normalize_text(unwrapped_text(seg))
         if not text:
             continue
         ts = _fmt_md_time(coerce_seconds(seg.get("start")))

@@ -21,6 +21,7 @@ import os
 import re
 import secrets
 import shutil
+import stat
 import subprocess
 import tempfile
 import threading
@@ -30,6 +31,7 @@ import uuid
 from typing import Any, Callable, NamedTuple
 
 from ._proc import kill_process_tree, new_session_kwargs
+from .media_audio import audio_ordinal
 from .paths import bundled_binary, path_key, same_file
 
 logger = logging.getLogger(__name__)
@@ -171,6 +173,10 @@ class BurnCancelled(RuntimeError):
     """The caller cancelled the burn; ffmpeg was stopped and nothing written."""
 
 
+class AudioTrackError(ValueError):
+    """The selected audio stream cannot be used."""
+
+
 # A 1080p re-encode measured 2.2x real time on an 8-thread PC; slower CPUs
 # need more, so the limit grows with the video and never drops below 1 h.
 _MIN_TIMEOUT_S = 3600.0
@@ -190,8 +196,8 @@ class MediaInfo(NamedTuple):
     audio_codec: str
 
 
-def probe_media(path: str, timeout: float = 60.0) -> MediaInfo:
-    """Duration, video presence and first audio codec of *path* (one ffprobe).
+def probe_media(path: str, timeout: float = 60.0, *, audio_track: int | None = None) -> MediaInfo:
+    """Duration, video presence and selected (default first) audio codec.
 
     A probe that takes longer than *timeout* seconds counts as failed
     (``has_video`` None), like any other probe error."""
@@ -220,14 +226,13 @@ def probe_media(path: str, timeout: float = 60.0) -> MediaInfo:
         duration = float((data.get("format") or {}).get("duration") or 0.0)
     except (TypeError, ValueError):
         duration = 0.0
-    audio = next(
-        (str(st.get("codec_name") or "") for st in streams if st.get("codec_type") == "audio"),
-        "",
-    )
+    codecs = [str(st.get("codec_name") or "") for st in streams if st.get("codec_type") == "audio"]
+    if audio_track is not None and not 0 <= audio_track < len(codecs):
+        raise AudioTrackError(f"Audio track {audio_track + 1} is missing from the video.")
     return MediaInfo(
         duration if duration > 0 else 0.0,
         any(st.get("codec_type") == "video" for st in streams),
-        audio,
+        codecs[audio_track or 0] if codecs else "",
     )
 
 
@@ -260,7 +265,8 @@ def free_output_path(path: str) -> str:
 # keeps its token, so a loser can never make the winner's placeholder look
 # unreserved. The key leaves the mapping when its last token is gone or the
 # placeholder is released.
-_reserved: dict[str, set[str]] = {}
+_FileId = tuple[int, int, int]
+_reserved: dict[str, dict[str, _FileId | None]] = {}
 _reserved_lock = threading.Lock()
 
 
@@ -276,12 +282,31 @@ def _drop_reservation_token(key: str, token: str) -> None:
         tokens = _reserved.get(key)
         if tokens is None:
             return
-        tokens.discard(token)
+        tokens.pop(token, None)
         if not tokens:
             del _reserved[key]
 
 
-def reserve_output_path(path: str) -> str:
+def _file_id(info: os.stat_result) -> _FileId:
+    return info.st_dev, info.st_ino, info.st_mtime_ns
+
+
+def _reservation(path: str) -> tuple[str, _FileId] | None:
+    with _reserved_lock:
+        tokens = _reserved.get(_output_key(path), {})
+        if isinstance(path, _ReservedPath):
+            stamp = tokens.get(path.token)
+            return (path.token, stamp) if stamp is not None else None
+        return next(((token, stamp) for token, stamp in tokens.items() if stamp is not None), None)
+
+
+class _ReservedPath(str):
+    """Carry the winning token even if a retry finds a new reservation here."""
+
+    token: str
+
+
+def reserve_output_path(path: str, *, start_at: int = 1) -> str:
     """Like ``free_output_path`` but creates the file empty (exclusive create),
     so two jobs started at once never pick the same name. ``burn()`` then
     replaces this placeholder; ``release_reserved_path`` removes it when no
@@ -290,11 +315,19 @@ def reserve_output_path(path: str) -> str:
 
     token = uuid.uuid4().hex
     stem, ext = os.path.splitext(path)
-    candidate, n = path, 2
+    candidate = path if start_at == 1 else f"{stem} ({start_at}){ext}"
+    n = start_at + 1
     while True:
         key = _output_key(candidate)
         with _reserved_lock:
-            _reserved.setdefault(key, set()).add(token)
+            # A sync can remove a placeholder while its encoder is still
+            # running. Only a successful reservation owns the name. Pending
+            # opens still contend through O_EXCL.
+            if any(stamp is not None for stamp in _reserved.get(key, {}).values()):
+                candidate = f"{stem} ({n}){ext}"
+                n += 1
+                continue
+            _reserved.setdefault(key, {})[token] = None
         try:
             fd = os.open(candidate, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o666)
         except FileExistsError:
@@ -311,20 +344,158 @@ def reserve_output_path(path: str) -> str:
             raise
         # We won the create: the placeholder is ours and our token stays
         # listed until release_reserved_path or burn() clears the key.
-        os.close(fd)
-        return candidate
+        try:
+            stamp = _file_id(os.fstat(fd))
+        except OSError:
+            _drop_reservation_token(key, token)
+            raise
+        finally:
+            os.close(fd)
+        with _reserved_lock:
+            _reserved[key][token] = stamp
+        result = _ReservedPath(candidate)
+        result.token = token
+        return result
+
+
+def _release_empty(path: str) -> None:
+    """Only the unchanged empty file created at reservation time is expendable."""
+    reservation = _reservation(path)
+    if reservation is None:
+        return
+    token, stamp = reservation
+    from .convert import _retire_unchanged
+
+    try:
+        info = os.stat(path, follow_symlinks=False)
+        if info.st_size == 0 and _file_id(info) == stamp:
+            _retire_unchanged(path, info)
+    except FileNotFoundError:
+        pass
+    _drop_reservation_token(_output_key(path), token)
 
 
 def release_reserved_path(path: str) -> None:
-    """Remove a placeholder from ``reserve_output_path`` if it is still empty,
-    and stop listing it as reserved."""
-    with _reserved_lock:
-        _reserved.pop(_output_key(path), None)
+    """Remove an owned placeholder. A lock leaves the reservation available for retry."""
     try:
-        if os.path.isfile(path) and os.path.getsize(path) == 0:
-            os.unlink(path)
+        _release_empty(path)
     except OSError:
         logger.warning("Could not remove the empty placeholder %s", path)
+
+
+def _publish_reserved(staged: str, path: str) -> None:
+    """Publish without replacing even a file that arrived after the unlink."""
+    from .convert import _install_new_output
+
+    _release_empty(path)
+    _install_new_output(staged, path)
+
+
+class ManualTarget(NamedTuple):
+    """The specific file the save dialog asked permission to replace, if any."""
+
+    approved: os.stat_result | None
+
+
+def manual_target(path: str) -> ManualTarget:
+    try:
+        info = os.stat(path, follow_symlinks=False)
+    except OSError:
+        return ManualTarget(None)
+    if not stat.S_ISREG(info.st_mode) or is_reserved(path) or not info.st_size:
+        return ManualTarget(None)
+    return ManualTarget(info)
+
+
+def _publish_manual(staged: str, path: str, target: ManualTarget) -> None:
+    """Never unlink a new arrival, even between checking and installing."""
+    from .convert import _install_new_output
+
+    approved = target.approved
+    if approved is None:
+        _install_new_output(staged, path)
+        return
+
+    def matches(info: os.stat_result) -> bool:
+        return (_file_id(info) == _file_id(approved) and info.st_size == approved.st_size)
+
+    try:
+        current = os.stat(path, follow_symlinks=False)
+    except FileNotFoundError:
+        _install_new_output(staged, path)
+        return
+    if not matches(current):
+        raise FileExistsError(path)
+    # Check the actual file moved aside as well. A second encoder or sync
+    # can win the name between stat and rename. Roll back on install errors.
+    folder = tempfile.mkdtemp(prefix=".previous-", dir=os.path.dirname(os.path.abspath(path)))
+    held = os.path.join(folder, os.path.basename(path))
+    try:
+        os.rename(path, held)
+        try:
+            if not matches(os.stat(held, follow_symlinks=False)):
+                raise FileExistsError(path)
+            _install_new_output(staged, path)
+        except BaseException:
+            if not _install_new_output(held, path):
+                os.unlink(held)
+            raise
+        try:
+            os.unlink(held)
+        except OSError:
+            logger.warning("Previous video kept at %s", held)
+    finally:
+        try:
+            os.rmdir(folder)
+        except OSError:
+            logger.warning("Previous file could not be restored or removed. Check %s", held)
+
+
+_manual_publish_lock = threading.Lock()
+
+
+def _publish_burn(
+    staged: str, path: str, automatic: bool, manual_target: ManualTarget | None = None,
+) -> str:
+    """Only an explicit save may overwrite. Keep the staged encode across retries."""
+    candidate = path
+    for attempt in range(17):
+        if attempt:
+            candidate = reserve_output_path(path, start_at=2)
+        exclusive = automatic or bool(attempt)
+        key = _output_key(candidate)
+        already_known = key in _produced
+        _produced.add(key)  # The watcher can see the output before the install returns.
+        published = False
+        try:
+            deadline = time.monotonic() + 1.0
+            while True:
+                try:
+                    if exclusive:
+                        _publish_reserved(staged, candidate)
+                    elif manual_target is not None:
+                        _publish_manual(staged, candidate, manual_target)
+                    else:
+                        os.replace(staged, candidate)
+                    published = True
+                    return candidate
+                except FileExistsError:
+                    if (not exclusive and manual_target is None) or attempt == 16:
+                        raise
+                    break  # Another writer won this name. Try the next free number.
+                except PermissionError:
+                    if time.monotonic() >= deadline:
+                        if attempt:
+                            raise
+                        break  # Locked original destination. Salvage under a free name.
+                    time.sleep(0.1)
+        finally:
+            if not published:
+                if not already_known:
+                    _produced.discard(key)
+                if exclusive:
+                    release_reserved_path(candidate)
+    raise FileExistsError(path)
 
 
 # -- burns that are running: stop and clean up when the app closes ----------------
@@ -357,6 +528,8 @@ class _ActiveBurn:
         self.tmp_dir = tmp_dir
         self.tmp_out = ""
         self.placeholder = placeholder
+        reservation = _reservation(placeholder) if placeholder else None
+        self.placeholder_id = reservation[1] if reservation else None
         self.proc: Any = None
         self.abandoned = threading.Event()
         self.publication: threading.Event | None = None
@@ -439,7 +612,7 @@ def _journal_write(entry: _ActiveBurn) -> bool:
         record = {
             "pid": os.getpid(), "pid_started": entry.pid_started,
             "tmp_dir": entry.tmp_dir, "tmp_out": entry.tmp_out,
-            "placeholder": entry.placeholder,
+            "placeholder": entry.placeholder, "placeholder_id": entry.placeholder_id,
             "publishing": entry.publication is not None,
         }
         part = entry.journal + ".tmp"
@@ -582,7 +755,16 @@ def _remove_leftovers(
     if _is_empty_reserved_name(placeholder):
         def _release_placeholder() -> bool:
             if _is_empty_reserved_name(placeholder):
-                release_reserved_path(placeholder)
+                if is_reserved(placeholder):
+                    release_reserved_path(placeholder)
+                elif strict_content:  # A vetted journal from an earlier process.
+                    from .convert import _retire_unchanged
+                    try:
+                        info = os.stat(placeholder, follow_symlinks=False)
+                        if not info.st_size:
+                            _retire_unchanged(placeholder, info)
+                    except OSError:
+                        return False
             return not _is_empty_reserved_name(placeholder)
 
         _retry_for(patience, _release_placeholder)
@@ -603,6 +785,12 @@ def _vetted_leftovers(
     if _is_empty_reserved_name(placeholder):
         found.append(placeholder)
     return found
+
+
+def has_active_burns() -> bool:
+    """Whether quitting would abandon an encode, including a manual one."""
+    with _active_lock:
+        return any(entry.publication is None and not entry.abandoned.is_set() for entry in _active)
 
 
 def abandon_active_burns(patience: float = 5.0) -> int:
@@ -707,7 +895,14 @@ def sweep_stale_burns() -> list[str]:
             return value if isinstance(value, str) else ""
 
         completed = _text("tmp_out") if _completed_encode_recorded(path, record) else ""
-        paths = (_text("tmp_dir"), "" if completed else _text("tmp_out"), _text("placeholder"))
+        placeholder = _text("placeholder")
+        if placeholder and "placeholder_id" in record:
+            try:
+                if list(_file_id(os.stat(placeholder, follow_symlinks=False))) != record["placeholder_id"]:
+                    placeholder = ""
+            except OSError:
+                placeholder = ""
+        paths = (_text("tmp_dir"), "" if completed else _text("tmp_out"), placeholder)
         removed += _remove_leftovers(*paths)
         if completed and os.path.lexists(completed):
             logger.warning("Keeping a completed subtitle video from an interrupted save: %s", completed)
@@ -966,22 +1161,26 @@ def burn(
     srt_path: str,
     out_path: str,
     *,
+    audio_track: int | None = None,
     extra_args: list[str] | None = None,
     timeout: float | None = None,
     progress_cb: Callable[[float], None] | None = None,
     cancel_check: Callable[[], bool] | None = None,
     on_process: Callable[[Any], None] | None = None,
     placeholder: str = "",
+    manual_target: ManualTarget | None = None,
 ) -> str:
     """Write ``out_path`` with the SRT subtitles burned into the video.
 
+    ``audio_track`` is the zero-based audio ordinal, or None for automatic selection.
     ``timeout`` defaults to ``burn_timeout`` of the probed duration.
     ``progress_cb(percent)`` runs on a reader thread, rising to 100.
     ``cancel_check()`` is polled about ten times a second; True stops
     ffmpeg. ``on_process(popen)`` receives each ffmpeg process as it starts.
     ``placeholder`` names an empty file the caller reserved for the output
     (``reserve_output_path``): if the app is closed during the burn, it is
-    removed with the burn's other leftovers. While it runs the burn is listed
+    removed with the burn's other leftovers. For a manual save, pass the
+    destination snapshot from the picker as ``manual_target``. While it runs the burn is listed
     for ``abandon_active_burns``, after which it stops and starts no ffmpeg.
 
     Returns:
@@ -1009,7 +1208,12 @@ def burn(
     if _closing.is_set():
         raise BurnCancelled("The app is closing")
     video_path = os.path.abspath(video_path)
-    info = probe_media(video_path)
+    if audio_track is None:
+        info = probe_media(video_path)
+    else:
+        if audio_ordinal(audio_track) is None:
+            raise AudioTrackError("Invalid audio track.")
+        info = probe_media(video_path, audio_track=audio_track)
     if info.has_video is False:
         raise ValueError(
             "This file has no video picture to burn the subtitles into: "
@@ -1044,6 +1248,7 @@ def burn(
     # in the same directory (same filesystem) so os.replace below is atomic.
     out_dir = os.path.dirname(os.path.abspath(out_path))
     tmp_out = ""
+    published = False
     try:
         font = _prepare_srt(srt_path, safe_srt_file)
         if entry.abandoned.is_set() or _closing.is_set():
@@ -1095,6 +1300,10 @@ def burn(
                 "-progress", "pipe:1",
                 "-nostats",
             ]
+            if audio_track is not None:
+                # Uppercase V skips cover art. A strict audio map also catches
+                # a missing track if the probe failed or the source changed.
+                cmd += ["-map", "0:V:0", "-map", f"0:a:{audio_track}"]
             if is_mp4:
                 cmd += ["-movflags", "+faststart"]
             if extra_args:
@@ -1172,53 +1381,17 @@ def burn(
             # cannot later delete a finished video. A lock on the old record
             # leaves the staged update available to the startup sweep instead.
             _unlink_journal_files(entry.journal)
-        # Known as the app's own output BEFORE it appears: the watched
-        # folder's event for this rename must not outrun the record.
-        key = _output_key(out_path)
-        _produced.add(key)
-        try:
-            os.replace(tmp_out, out_path)
-        except FileNotFoundError:
-            _produced.discard(key)
-            raise
-        except PermissionError:
-            try:
-                salvaged = False
-                deadline = time.monotonic() + 1.0
-                while time.monotonic() < deadline:
-                    time.sleep(0.1)
-                    try:
-                        os.replace(tmp_out, out_path)
-                        salvaged = True
-                        break
-                    except PermissionError:
-                        pass
-                    except OSError:
-                        break
-                if not salvaged:
-                    salvage_path = reserve_output_path(out_path)
-                    try:
-                        os.replace(tmp_out, salvage_path)
-                        logger.warning("Subtitle burn: salvaged output to %s because the original destination was locked", salvage_path)
-                        _produced.discard(key)
-                        out_path = salvage_path
-                        key = _output_key(out_path)
-                        _produced.add(key)
-                        if placeholder:
-                            release_reserved_path(placeholder)
-                            placeholder = ""
-                    except BaseException:
-                        release_reserved_path(salvage_path)
-                        raise
-            except BaseException:
-                _produced.discard(key)
-                raise
-        except BaseException:
-            _produced.discard(key)
-            raise
-        with _reserved_lock:
-            _reserved.pop(_output_key(out_path), None)
-        return out_path
+        if manual_target is not None:
+            with _manual_publish_lock:
+                result = _publish_burn(tmp_out, out_path, automatic=False, manual_target=manual_target)
+        else:
+            result = _publish_burn(tmp_out, out_path, automatic=bool(placeholder))
+        if result != out_path:
+            logger.warning("Saved the subtitled video under a free name: %s", result)
+        # Publication succeeded even on POSIX, where a hard link leaves the
+        # private name behind. The finally block can now remove that name.
+        published = True
+        return result
     finally:
         with _active_lock:
             if entry in _active:
@@ -1226,7 +1399,11 @@ def burn(
             if entry.publication is not None:
                 entry.publication.set()
         shutil.rmtree(tmp_dir, ignore_errors=True)
-        keep_finished = entry.publication is not None and _closing.is_set()
+        # A copy-only volume may run out of space after the encode succeeded.
+        # Keep the complete private result and its journal for recovery.
+        keep_finished = not published and entry.publication is not None and (
+            bool(placeholder) or manual_target is not None or _closing.is_set()
+        )
         if tmp_out and not keep_finished:
             try:
                 os.unlink(tmp_out)

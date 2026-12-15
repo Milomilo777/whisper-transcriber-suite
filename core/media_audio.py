@@ -11,7 +11,7 @@ import subprocess
 import tempfile
 import wave
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from .paths import bundled_binary
@@ -110,6 +110,16 @@ class RepairedAudio:
     path: Path
     recovered: float
     expected: float | None
+    identity: tuple[int, int, int] = field(init=False)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "identity", repair_identity(self.path))
+
+    def unchanged(self) -> bool:
+        try:
+            return not self.path.is_symlink() and repair_identity(self.path) == self.identity
+        except OSError:
+            return False
 
 
 REPAIR_NAME = re.compile(r"repaired-audio-(?P<pid>[1-9][0-9]*)-[a-z0-9_]{8}\.wav")
@@ -162,7 +172,8 @@ def _decode(
 
 
 def _new_copy(folder: Path, *, repair: bool = False) -> tuple[Path, int]:
-    folder.mkdir(parents=True, exist_ok=True)
+    from .storage import ensure_directory
+    ensure_directory(folder)
     reserve = 64 * 1024**2
     limit = min(4 * 1024**3 - reserve, shutil.disk_usage(folder).free - reserve)
     if limit < 1024**2:

@@ -10,6 +10,44 @@ from core import history
 from core.server import jobs as J
 
 
+@pytest.mark.parametrize("legacy", [False, True])
+def test_crashed_server_clip_never_queues_the_whole_staged_upload(tmp_path, monkeypatch, legacy):
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+    from app import app as main
+
+    monkeypatch.setattr(history, "default_db_path", lambda: tmp_path / "history.db")
+    manager = J.JobManager(lambda *args: None, jobs_root=str(tmp_path / "server_jobs"))
+    jid = manager.submit_upload("meeting.wav", b"audio", ["txt", "srt"], "en",
+                                language2="fr", clip_start=5, clip_end=20)
+    job = manager.get(jid)
+    try:
+        db, row_id = manager._open_history(job)
+        assert db is not None and row_id is not None
+        with db:
+            if legacy:
+                with db._txn() as conn:
+                    conn.execute("UPDATE transcriptions SET run_options='' WHERE id=?", (row_id,))
+            db.mark_interrupted()
+            row, = db.list_interrupted_transcriptions()
+            if not legacy:
+                options = row["run_options"]
+                assert options["server_job_kind"] == "upload"
+                assert options["languages"] == ["en", "fr"]
+                assert options["output_formats"] == ["txt", "srt"]
+                assert (options["clip_start"], options["clip_end"]) == (5, 20)
+            answer = Mock(return_value=True)
+            monkeypatch.setattr(main.messagebox, "askyesno", answer)
+            app = SimpleNamespace(history=db, queue=[], log=Mock(), refresh=Mock(),
+                                  _when_worker_ready=lambda ready, **kw: ready())
+            main.App._maybe_offer_crash_resume(app)
+            answer.assert_not_called()
+            assert not app.queue
+            assert db.list_interrupted_transcriptions() == [row]
+    finally:
+        manager.stop()
+
+
 @pytest.mark.parametrize("nested", [False, True])
 @pytest.mark.parametrize("outcome", ["error", "cancel", "collection-error"])
 def test_late_engine_exit_delivers_saved_results_and_persists_history(
@@ -178,6 +216,100 @@ def _failed_history_job(tmp_path, monkeypatch):
         fault.setattr(J, "_copy_output_atomic", cannot_copy)
         manager._settle(job, J.STATUS_FINISHED, db, rid, 1.25, "en")
     return manager, job, source
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_cleanup_retains_new_viewer_exports_beside_unarchived_output(tmp_path, monkeypatch, restart):
+    manager, job, source = _failed_history_job(tmp_path, monkeypatch)
+    extra = source.with_suffix(".txt")
+    extra.write_bytes(b"only edited copy")
+    assert not manager._discard_dir(job.work_dir, None if restart else job)
+    assert extra.read_bytes() == b"only edited copy"
+    with history.HistoryDB() as saved:
+        assert saved.list_transcriptions()[0]["output_paths"] == [str(source)]
+    assert source.is_file()
+
+
+def test_restart_cannot_silently_drop_a_validated_receipt_entry(tmp_path, monkeypatch):
+    manager, job, source = _failed_history_job(tmp_path, monkeypatch)
+    isfile = J.os.path.isfile
+    probes = []
+
+    def flaky_probe(path):
+        if Path(path) == source:
+            probes.append(path)
+            return len(probes) == 1
+        return isfile(path)
+
+    with monkeypatch.context() as fault:
+        fault.setattr(J.os.path, "isfile", flaky_probe)
+        assert manager._discard_dir(job.work_dir)
+    with history.HistoryDB() as saved:
+        retained, = saved.list_transcriptions()[0]["output_paths"]
+    assert Path(retained).read_bytes() == b"complete retained result"
+    assert not source.exists()
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_archive_retry_defers_while_viewer_publishes_a_correction(tmp_path, monkeypatch, restart):
+    from app.dialogs import viewer_exports
+
+    manager, job, source = _failed_history_job(tmp_path, monkeypatch)
+    held = None if restart else job
+    publish = J.os.replace
+    attempts = []
+
+    def save_during_cleanup(part, target, *args, **kwargs):
+        if Path(target) == source:
+            attempts.append(manager._discard_dir(job.work_dir, held))
+        return publish(part, target, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(J.os, "replace", save_during_cleanup)
+        viewer_exports.write_atomically(str(source), b"corrected", expect_stamp=viewer_exports.file_stamp(str(source)))
+    assert attempts == [False] and source.read_bytes() == b"corrected"
+    assert manager._discard_dir(job.work_dir, held)
+    with history.HistoryDB() as db:
+        relocated, = db.list_transcriptions()[0]["output_paths"]
+    assert Path(relocated).read_bytes() == b"corrected" and not source.exists()
+
+
+def test_viewer_refuses_retired_path_after_incomplete_removal(tmp_path, monkeypatch):
+    from app.dialogs import viewer_exports
+
+    manager, job, source = _failed_history_job(tmp_path, monkeypatch)
+    stamp = viewer_exports.file_stamp(str(source))
+    with monkeypatch.context() as patch:
+        patch.setattr(J, "_rmtree_quiet", lambda folder: None)
+        assert manager._discard_dir(job.work_dir, job)
+    assert source.is_file()
+    with pytest.raises(OSError, match="History"):
+        viewer_exports.write_atomically(str(source), b"lost edit", expect_stamp=stamp)
+    assert manager._discard_dir(job.work_dir)
+    with history.HistoryDB() as db:
+        relocated, = db.list_transcriptions()[0]["output_paths"]
+    assert not source.exists() and Path(relocated).read_bytes() == b"complete retained result"
+
+
+def test_viewer_cannot_report_success_between_archive_retry_and_removal(tmp_path, monkeypatch):
+    from app.dialogs import viewer_exports
+
+    manager, job, source = _failed_history_job(tmp_path, monkeypatch)
+    remove = J._rmtree_quiet
+    attempts = []
+
+    def before_removal(folder):
+        with pytest.raises(OSError, match="moving"):
+            viewer_exports.write_atomically(str(source), b"late edit", expect_stamp=viewer_exports.file_stamp(str(source)))
+        attempts.append(True)
+        remove(folder)
+
+    monkeypatch.setattr(J, "_rmtree_quiet", before_removal)
+    assert manager._discard_dir(job.work_dir, job)
+    assert attempts == [True]
+    with history.HistoryDB() as db:
+        relocated, = db.list_transcriptions()[0]["output_paths"]
+    assert Path(relocated).read_bytes() == b"complete retained result"
 
 
 @pytest.mark.parametrize("restart", [False, True])

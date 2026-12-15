@@ -244,8 +244,8 @@ html.js .reveal { opacity: 0; transform: translateY(16px); animation: reveal 0.9
 .section-lede { margin-top: 18px; font-size: 1.08rem; color: var(--ink-2); max-width: 62ch; }
 
 /* Scroll reveal (only when JS is present, so content is never hidden without it). */
-html.js .sr { opacity: 0; transform: translateY(28px) scale(0.985); transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out); transition-delay: var(--sr-delay, 0ms); }
-html.js .sr.in { opacity: 1; transform: none; }
+html[data-scroll-reveal] .sr { opacity: 0; transform: translateY(28px) scale(0.985); transition: opacity 0.9s var(--ease-out), transform 0.9s var(--ease-out); transition-delay: var(--sr-delay, 0ms); }
+html[data-scroll-reveal] .sr.in { opacity: 1; transform: none; }
 
 /* ---------- Showreel (dark stage) ---------- */
 .showreel { background: radial-gradient(1200px 600px at 50% 0%, var(--night-2), var(--night) 70%); color: var(--night-text); overflow: hidden; isolation: isolate; }

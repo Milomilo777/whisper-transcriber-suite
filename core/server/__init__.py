@@ -28,7 +28,7 @@ import subprocess
 import sys
 import threading
 import time
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from typing import Any, Callable, Iterator
 
 from core.server import lanfetch
@@ -61,6 +61,10 @@ __all__ = [
 HOST_LOOPBACK = "127.0.0.1"
 HOST_LAN = "0.0.0.0"
 
+# A new GUI handle can start after a bounded stop while the previous worker
+# still owns the process-wide model and temporary per-job settings.
+_ENGINE_LOCK = threading.Lock()
+
 
 def _real_transcribe(
     task: Any,
@@ -77,6 +81,12 @@ def _real_transcribe(
     ADR 0016) runs on it; when that model cannot load, the job runs on the server's
     engine and says so in ``task.route_warning``. Only one model is kept in memory.
     """
+    with _ENGINE_LOCK:
+        if not getattr(task, "cancelled", False):
+            _transcribe_locked(task, progress_cb, log_cb, language_cb)
+
+
+def _transcribe_locked(task: Any, progress_cb: Any, log_cb: Any, language_cb: Any) -> None:
     from core import transcriber as _trans
     model_id = str(getattr(task, "language_model", "") or "")
     if model_id:
@@ -87,8 +97,8 @@ def _real_transcribe(
             logger.warning("server: language model %s did not load (%s); using the general model",
                            model_id, e)
             task.route_warning = (
-                f"The model trained for this language could not load ({e}); the general model "
-                "transcribed this file instead.")
+                f"The model trained for this language could not load ({e}). "
+                "Switched to the general model.")
     _trans.release_language_model()
 
     def watched(percent: int) -> None:
@@ -97,8 +107,11 @@ def _real_transcribe(
         if progress_cb is not None:
             progress_cb(percent)
 
-    _trans.transcribe(task, watched, log_cb, language_cb)
-    _note_gpu_fallback(task, _trans)
+    try:
+        _trans.transcribe(task, watched, log_cb, language_cb)
+    finally:
+        # Include a switch even if the first CPU decode raised before progress.
+        _note_gpu_fallback(task, _trans)
 
 
 def _note_gpu_fallback(task: Any, trans: Any) -> None:
@@ -264,7 +277,7 @@ def _download_url(url: str, dest_dir: str,
     from core._proc import kill_process_tree, new_session_kwargs
     from core.paths import bin_dir
 
-    from core import yt_dlp_update
+    from core import offline, yt_dlp_update
     from core.js_runtime import yt_dlp_js_args
 
     # A direct link to a host inside an operator-listed local network
@@ -320,12 +333,19 @@ def _download_url(url: str, dest_dir: str,
             command += ["--max-filesize", str(limits.max_bytes)]
         # End-of-options separator: the URL is never treated as a flag.
         command += ["--", url]
+        env = _proxy_environment(proxy.url)
         logger.info("server: downloading %s", strip_url_secrets(url))
+        # The updater and command preparation can outlast the initial check.
+        paused_offline = offline.is_offline()
+        if limits is not None and limits.cancelled():
+            raise DownloadCancelled()
+        if paused_offline:
+            raise offline.OfflineModeError(offline.refused("downloading this link"))
         process = subprocess.Popen(
             command, stdin=subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             text=True, encoding="utf-8", errors="replace",
-            env=_proxy_environment(proxy.url),
+            env=env,
             **new_session_kwargs(),
         )
         try:
@@ -388,23 +408,43 @@ def _download_url(url: str, dest_dir: str,
     return candidates[0]
 
 
-def _ensure_model_loaded() -> None:
+def _ensure_model_loaded(*, allow_download: bool = True) -> None:
     """Make sure the model is present + loaded before serving.
 
-    Downloads it on first run (same path the GUI uses) then loads it into
-    the module-global so the first job doesn't pay the cold-load cost.
+    The CLI can download on first run. The GUI already offered its download
+    dialog and must not start a second transfer on this thread.
     """
     from core import transcriber as _trans
+    from core.backends.availability import uses_whisper_catalog
     from core.config import load_config
     from core.model_manager import ensure_model
 
     cfg = load_config()
+    if not allow_download:
+        from core.hub import model_weights_present
+
+        backend = str(cfg.get("transcribe_backend") or "faster_whisper").strip().lower()
+        if backend == "mlx_whisper":
+            from core.backends.mlx_whisper_be import model_present
+
+            missing = not model_present(cfg)
+        else:
+            missing = backend == "faster_whisper" and not model_weights_present(cfg.get("model_path"))
+        if missing:
+            raise RuntimeError("Install the selected model in Advanced settings before starting web access.")
     _trans.config.update(cfg)
-    try:
-        ensure_model(cfg, status_cb=lambda m: logger.info("server: %s", m))
-    except Exception as e:  # noqa: BLE001
-        logger.warning("server: ensure_model failed (%s); "
-                       "the first job may need to download it", e)
+    # Like stdio, discard cached weights (including the language slot) before
+    # loading a new selection. Updating config alone leaves the old device.
+    _trans.release_language_model()
+    _trans.release_default_model()
+    _trans.release_alternate_backend()
+    _trans.device, _trans.compute_type = _trans.detect_device()
+    if allow_download and uses_whisper_catalog(cfg.get("transcribe_backend")):
+        try:
+            ensure_model(cfg, status_cb=lambda m: logger.info("server: %s", m))
+        except Exception as e:  # noqa: BLE001
+            logger.warning("server: ensure_model failed (%s); "
+                           "the first job may need to download it", e)
     if not _trans.load_existing_model(lambda m: logger.info("server: %s", m)):
         err = _trans.get_model_error() or "unknown error"
         logger.warning("server: model not loaded yet (%s); "
@@ -522,12 +562,14 @@ class ServerHandle:
         transcribe_fn: TranscribeFnT | None = None,
         download_fn: DownloadFnT | None = None,
         load_model: bool = True,
+        allow_model_download: bool = True,
     ) -> None:
         # The real engine by default; tests inject a fake that just writes
         # dummy output files so no model ever loads.
         self._transcribe_fn = transcribe_fn or _real_transcribe
         self._download_fn = download_fn if download_fn is not None else _download_url
         self._load_model = load_model
+        self._allow_model_download = allow_model_download
         self._lock = threading.Lock()
         # Signalled when a start() finishes, so a concurrent start() can wait
         # for it without holding the lock through the model load.
@@ -566,6 +608,19 @@ class ServerHandle:
         except Exception:  # noqa: BLE001 - a status probe must never block the exit prompt
             logger.exception("Could not count the active server jobs")
             return 0
+
+    def prepare_stop(self) -> int | None:
+        """Return the active count, closing admission if idle, or None if busy."""
+        with self._lock:
+            manager = self._manager
+        return manager.prepare_stop() if manager is not None else 0
+
+    def abandon_stop(self) -> None:
+        """Reopen an idle queue if the desktop could not start the stop thread."""
+        with self._lock:
+            manager = self._manager
+        if manager is not None:
+            manager.abandon_stop()
 
     def start(
         self,
@@ -626,7 +681,15 @@ class ServerHandle:
                 from core.server.tls import build_server_ssl_context
                 ssl_context = build_server_ssl_context()
             if self._load_model:
-                _ensure_model_loaded()
+                if not _ENGINE_LOCK.acquire(blocking=False):
+                    raise RuntimeError("The transcription engine is still busy. Try again shortly.")
+                try:
+                    if self._allow_model_download:
+                        _ensure_model_loaded()
+                    else:
+                        _ensure_model_loaded(allow_download=False)
+                finally:
+                    _ENGINE_LOCK.release()
             with self._lock:
                 if self._start_cancelled:
                     logger.info("server: start cancelled by stop() while starting")
@@ -637,20 +700,27 @@ class ServerHandle:
                 webhook_secret=webhook_secret, webhook_header=webhook_header,
             )
             manager.start()
-            try:
+            with ExitStack() as cleanup:
+                cleanup.callback(manager.stop)
                 server = JobHTTPServer(
                     (host, port), manager,
                     token=token, max_upload_mb=max_upload_mb,
                     ssl_context=ssl_context,
                 )
-            except OSError:
-                manager.stop()
-                raise
-            with self._lock:
-                if self._start_cancelled:
-                    cancelled = True
-                else:
-                    cancelled = False
+                cleanup.callback(server.server_close)
+                with self._lock:
+                    if self._start_cancelled:
+                        logger.info("server: start cancelled by stop() while starting")
+                        return
+                    thread = threading.Thread(
+                        target=server.serve_forever,
+                        name="server-http", daemon=True,
+                    )
+                    thread.start()
+                    # Only publish a running listener. Before this transfer
+                    # any failure closes the socket and stops the worker.
+                    cleanup.pop_all()
+                    self._thread = thread
                     self._manager = manager
                     self._server = server
                     self.host = host
@@ -662,15 +732,6 @@ class ServerHandle:
                     self.webhook_secret_set = bool(webhook_secret)
                     self.webhook_header = (
                         webhook_header or DEFAULT_WEBHOOK_HEADER)
-                    self._thread = threading.Thread(
-                        target=server.serve_forever,
-                        name="server-http", daemon=True,
-                    )
-                    self._thread.start()
-            if cancelled:
-                logger.info("server: start cancelled by stop() while starting")
-                server.server_close()
-                manager.stop()
         finally:
             with self._start_done:
                 self._starting = False
@@ -691,14 +752,22 @@ class ServerHandle:
             server = self._server
             manager = self._manager
             thread = self._thread
+            shutdown_thread = None
+            if server is not None:
+                try:
+                    shutdown_thread = threading.Thread(
+                        target=server.shutdown, name="server-shutdown", daemon=True,
+                    )
+                    shutdown_thread.start()
+                except Exception:
+                    # Nothing has stopped. Keep the handles for a later retry.
+                    if manager is not None:
+                        manager.abandon_stop()
+                    raise
             self._server = None
             self._manager = None
             self._thread = None
-        if server is not None:
-            shutdown_thread = threading.Thread(
-                target=server.shutdown, name="server-shutdown", daemon=True,
-            )
-            shutdown_thread.start()
+        if server is not None and shutdown_thread is not None:
             shutdown_thread.join(timeout=timeout)
             if shutdown_thread.is_alive():
                 logger.warning(

@@ -315,7 +315,7 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     dlg.cancel()
 
     # --- model advisor
-    mp.setattr(ma.ModelAdvisorDialog, "_check", lambda self: None)
+    mp.setattr(ma, "_run_advisor_check", lambda config, result: None)
     app = SimpleNamespace(app_config={"whisper_model": "small"}, transcribe_model_var=None)
     adv = ma.ModelAdvisorDialog(root, app)  # type: ignore[arg-type]
     states["advisor_checking"] = _texts(adv)
@@ -460,6 +460,8 @@ def tk_states(root: Any, mp: pytest.MonkeyPatch, tmp_path: Path) -> States:
     search._on_close()
 
     # --- quick start
+    # Keep the initial drive check pending for the text capture.
+    mp.setattr(qs, "probe_storage", lambda *a, **kw: None)
     done: list[Any] = []
     gpu_status = _cuda(usable=True, gpu_present=True, gpu_name="«RTX 9090»", memory_mb=8192)
     quick = qs.QuickStartDialog(root, {"download_folder": str(tmp_path)}, on_done=done.append,
@@ -594,6 +596,7 @@ def _quick_start_config(root: Any, mp: pytest.MonkeyPatch, folder: Path, languag
     from app.dialogs import quick_start as qs
 
     mp.setattr(hub, "default_hub_folder", lambda: str(folder / "hub"))
+    mp.setattr(qs, "probe_storage", lambda owner, path, done, **kw: done(20 * 1024**3))
     done: list[Any] = []
     quick = qs.QuickStartDialog(root, {"download_folder": str(folder)}, on_done=done.append,
                                 probe=lambda: (_cuda(), 4))

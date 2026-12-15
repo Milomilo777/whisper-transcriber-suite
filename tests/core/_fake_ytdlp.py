@@ -15,6 +15,7 @@ format``) and mimics the yt-dlp behaviours the tests depend on:
 * environment: ``FAKE_YTDLP_LOG`` (file that gets one line per run: plan or real),
   ``FAKE_YTDLP_PLAN_FAIL=1`` (the plan pass fails), ``FAKE_YTDLP_FAIL_CONVERT=<title>`` (writes a
   truncated target for that title, then dies with exit code 1, like a killed conversion),
+  ``FAKE_YTDLP_FAIL_BEFORE_OUTPUT=<title>`` (fails after announcing the audio destination),
   ``FAKE_YTDLP_DIE_PART=1`` (writes ``<file>.part`` and dies),
   ``FAKE_YTDLP_HANG_CONVERT=<title>`` (writes a truncated target, then waits to be killed),
   ``FAKE_YTDLP_SLOW=<seconds>`` (pause after announcing a file, so a test can stop the run first);
@@ -28,6 +29,22 @@ import re
 import sys
 import time
 import urllib.parse
+
+
+def stage_captions(command, lines):
+    """Make simulated subtitle writes respect the requested output directory."""
+    from pathlib import Path
+
+    folder = Path(command[command.index("-o") + 1]).parent
+    for line in lines:
+        prefix, marker, name = line.partition("Writing video subtitles to: ")
+        if marker:
+            source = Path(name)
+            target = folder / source.name
+            if source.exists():
+                source.rename(target)
+            line = prefix + marker + str(target)
+        yield line
 
 
 def _fill(template: str, title: str, ext: str) -> str:
@@ -105,6 +122,9 @@ def main(argv: list[str]) -> int:
             print("wts-plan:" + _fill(template, t, src_ext), flush=True)
         return 0
     for t in titles:
+        if os.environ.get("FAKE_YTDLP_MISSING_ITEM") == t:
+            print("ERROR: HTTP 404", flush=True)
+            return 1
         src = _fill(template, t, src_ext)
         if os.path.exists(src):
             print(f"[download] {src} has already been downloaded", flush=True)
@@ -127,6 +147,8 @@ def main(argv: list[str]) -> int:
         if audio:
             final = src[: -len(src_ext)] + audio_format
             print(f"[ExtractAudio] Destination: {final}", flush=True)
+            if os.environ.get("FAKE_YTDLP_FAIL_BEFORE_OUTPUT") == t:
+                os._exit(1)
             if os.environ.get("FAKE_YTDLP_FAIL_CONVERT") == t:
                 with open(final, "wb") as fh:
                     fh.write(b"trunc")
@@ -137,6 +159,8 @@ def main(argv: list[str]) -> int:
                 time.sleep(60)                     # a conversion the test stops from outside
             with open(final, "wb") as fh:
                 fh.write(b"audio:" + url.encode())
+            if "--print=after_move:wts-audio-done:%(filepath)s" in argv:
+                print("wts-audio-done:" + final, flush=True)
             if not keep:
                 print(f"Deleting original file {src} (pass -k to keep)", flush=True)
                 os.unlink(src)

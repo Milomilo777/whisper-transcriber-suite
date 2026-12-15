@@ -54,7 +54,7 @@ def bind_tooltip(
         x = widget.winfo_rootx() + 12
         if rtl_layout.active():
             # Mirrored: hangs from the widget's right edge, growing leftwards.
-            x = max(widget.winfo_rootx() + widget.winfo_width() - 12 - tip.winfo_reqwidth(), 0)
+            x = widget.winfo_rootx() + widget.winfo_width() - 12 - tip.winfo_reqwidth()
         y = widget.winfo_rooty() + widget.winfo_height() + 4
         # Keep the popup on-screen near the right/bottom edges — but only
         # when the widget itself is on the primary monitor:
@@ -64,6 +64,7 @@ def bind_tooltip(
         screen_w = widget.winfo_screenwidth()
         screen_h = widget.winfo_screenheight()
         if 0 <= widget.winfo_rootx() < screen_w and 0 <= widget.winfo_rooty() < screen_h:
+            x = max(x, 0)
             if x + tip.winfo_reqwidth() > screen_w:
                 x = max(screen_w - tip.winfo_reqwidth() - 4, 0)
             if y + tip.winfo_reqheight() > screen_h:

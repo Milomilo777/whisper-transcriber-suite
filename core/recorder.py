@@ -27,15 +27,21 @@ Design notes:
 """
 from __future__ import annotations
 
+import array
 import logging
 import os
 import stat
 import threading
 import time
 import wave
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Optional, cast
+
+from ._checkpoint import _flush_to_disk
+from .keep_awake import keep_awake
+from .recording_recovery import MAX_PCM_BYTES, CaptureLease
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +49,8 @@ logger = logging.getLogger(__name__)
 SAMPLE_RATE = 16_000
 #: How long stop() waits for the capture thread before aborting its stream.
 _ABORT_GRACE_S = 0.5
+# A normal read takes about 64 ms. Allow for scheduling and buffered audio.
+_CAPTURE_STALL_S = 2.0
 CHANNELS = 1
 SAMPLE_WIDTH_BYTES = 2  # int16
 
@@ -210,6 +218,61 @@ def _mic_error_message(error: BaseException) -> str:
     return detail
 
 
+class _CaptureWave:
+    """Publish each PCM block with a current WAV header, even before Stop."""
+
+    def __init__(self, path: str, rate: int, reserved: os.stat_result | None):
+        # Verify the very handle used for writing before a device probe can
+        # leave us pointing at a replacement. Never truncate a reservation.
+        self._file = open(path, "r+b") if reserved is not None else open(path, "wb")
+        try:
+            if reserved is not None:
+                stamp = os.fstat(self._file.fileno())
+                if stamp.st_size or not os.path.samestat(reserved, stamp):
+                    raise OSError("The reserved Live recording changed before capture")
+            self._wave = wave.open(self._file, "wb")
+            self._wave.setnchannels(CHANNELS)
+            self._wave.setsampwidth(SAMPLE_WIDTH_BYTES)
+            self._wave.setframerate(rate)
+        except Exception:
+            self._file.close()
+            raise
+        self._interval = rate * SAMPLE_WIDTH_BYTES
+        self._until_sync = 0
+
+    def __enter__(self) -> _CaptureWave:
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self.close()
+
+    def writeframes(self, block: bytes) -> None:
+        # wave appends the PCM *before* packing the 32-bit length. An
+        # overflow there would make the entire recording too large to copy.
+        remaining = MAX_PCM_BYTES - self._wave.tell() * SAMPLE_WIDTH_BYTES
+        if len(block) > remaining:
+            if remaining:
+                self._wave.writeframes(block[:remaining])
+                _flush_to_disk(self._file)
+            raise OSError("Recording stopped at the WAV size limit")
+        # writeframes patches both size fields. Flush even a short first
+        # read, then request durable storage every second of captured audio.
+        self._wave.writeframes(block)
+        self._until_sync -= len(block)
+        if self._until_sync <= 0:
+            _flush_to_disk(self._file)
+            self._until_sync = self._interval
+        else:
+            self._file.flush()
+
+    def close(self) -> None:
+        try:
+            self._wave.close()
+            _flush_to_disk(self._file)
+        finally:
+            self._file.close()
+
+
 @dataclass
 class Recorder:
     """Owns a single recording session.
@@ -236,23 +299,37 @@ class Recorder:
     # multi-hour recording no longer buffers the whole take in RAM (OOM).
     _frames: list[bytes] = field(default_factory=list, repr=False)
     _stop_event: threading.Event = field(default_factory=threading.Event, repr=False)
+    session_owns_sleep: bool = field(default=False, kw_only=True, repr=False)
+    _sleep_done: threading.Event = field(default_factory=threading.Event, init=False, repr=False)
     _thread: Optional[threading.Thread] = field(default=None, repr=False)
     _mic_device_index: Optional[int] = field(default=None, init=False, repr=False)
     _started_at: float = 0.0
     _stopped_at: float = 0.0
     _wrote_wave: bool = False
+    # Live reserves its empty recording before the native device probe.
+    reserved_output: os.stat_result | None = field(default=None, kw_only=True, repr=False)
+    startup_cancel: threading.Event = field(default_factory=threading.Event, kw_only=True, repr=False)
     #: How many ``read()`` calls came back with PortAudio's overflow flag
     #: set. Each one means samples were dropped between reads, and the
     #: WAV/live timeline does not show the gap — everything after it sits
     #: too early. The audio is unrecoverable; the count + the warning log
     #: are what makes the shortened timeline traceable.
     _overflow_blocks: int = 0
+    _last_capture_poll: float | None = field(default=None, init=False, repr=False)
+    _capture_stalled: bool = field(default=False, init=False, repr=False)
     #: The open microphone stream while the capture thread owns it, so
     #: :meth:`stop` can abort a read that does not return on its own.
     _stream: Any = field(default=None, repr=False)
     last_error: Optional[str] = None
     #: Elapsed time since the last loopback packet, on the capture thread.
     on_idle: Optional[Callable[[float], None]] = field(default=None, repr=False, kw_only=True)
+    # Live owns its own lease until the transcript is safe. A standalone
+    # reference recording needs protection only through capture and Stop.
+    recover_reference: bool = field(default=False, kw_only=True)
+    reference_silent: bool = field(default=False, init=False)
+    _reference_lease: CaptureLease | None = field(default=None, init=False, repr=False)
+    max_mic_seconds: float | None = field(default=None, kw_only=True)
+    _mic_deadline: float | None = field(default=None, init=False, repr=False)
 
     def start(self) -> None:
         """Begin recording in a background daemon thread."""
@@ -260,17 +337,23 @@ class Recorder:
             raise RuntimeError("Recorder is already running")
         self._frames.clear()
         self._wrote_wave = False
+        self.reference_silent = self.recover_reference
         self._overflow_blocks = 0
+        self._capture_stalled = False
         self._stop_event.clear()
         self.last_error = None
         self._started_at = time.time()
         self._stopped_at = 0.0
+        self._mic_deadline = (None if self.max_mic_seconds is None
+                              else time.monotonic() + self.max_mic_seconds)
         if self.mode == "mic":
             if not mic_available():
                 raise RecorderUnavailable(mic_availability_reason())
             try:
                 import sounddevice as sd  # type: ignore[import-not-found]
                 info = cast("dict[str, Any]", sd.query_devices(self.device_index, kind="input"))
+                if self.startup_cancel.is_set():
+                    raise RecorderUnavailable("Recording cancelled")
                 _check_mic_host(sd, info)
                 selected = info.get("index")
                 if type(selected) is not int or selected < 0:
@@ -291,11 +374,36 @@ class Recorder:
             target = self._loopback_loop
         else:
             raise ValueError(f"Unknown recorder mode: {self.mode!r}")
-        self._thread = threading.Thread(target=target, daemon=True)
+        if self.startup_cancel.is_set():
+            raise RecorderUnavailable("Recording cancelled")
+        self._last_capture_poll = self._started_at if self._mic_deadline is not None else time.time()
+        # A previous request may still be winding down when this recorder
+        # is reused. Never clear an earlier take's completion signal.
+        done = self._sleep_done = threading.Event()
+
+        def capture() -> None:
+            if not self.session_owns_sleep and not done.is_set() and not self.startup_cancel.is_set():
+                try:
+                    threading.Thread(target=_keep_awake_until_stopped, args=(done,),
+                                     name="recording-power", daemon=True).start()
+                except RuntimeError:
+                    logger.info("Could not start the recording sleep request", exc_info=True)
+            try:
+                if not self._stop_event.is_set() and not self.startup_cancel.is_set():
+                    target()
+            finally:
+                if self._last_capture_poll is not None:
+                    self._capture_tick(finished=True)
+                done.set()
+
+        self._thread = threading.Thread(target=capture, daemon=True)
         self._thread.start()
 
-    def stop(self, *, timeout: float = 5.0) -> str:
+    def stop(self, *, timeout: float = 5.0, interrupted: bool = False) -> str:
         """Stop the recording loop and finalize the WAV.
+
+        Pass interrupted on app exit when a reference sample will never
+        reach the clip list, even if its WAV closes successfully.
 
         Returns the recording path, including a partial WAV when capture
         is still alive; last_error then reports the unfinished stop. Joins the recording
@@ -315,7 +423,9 @@ class Recorder:
         empty or missing file. A first write can partly reach disk before
         raising, so its success flag alone cannot prove there is no audio.
         """
+        self._stopped_at = self._stopped_at or time.time()
         self._stop_event.set()
+        self._sleep_done.set()
         thread = self._thread
         if thread is not None and thread.is_alive():
             began = time.monotonic()
@@ -326,7 +436,6 @@ class Recorder:
             if thread.is_alive():
                 self._abort_stream()
                 thread.join(timeout=max(0.0, timeout - (time.monotonic() - began)))
-        self._stopped_at = time.time()
         # If the capture thread is wedged (still alive after join), leave
         # whatever it has streamed to disk untouched rather than racing it
         # for the same file handle. A partial WAV beats a truncated/empty
@@ -336,6 +445,23 @@ class Recorder:
                 f"Recording did not stop within {timeout:g} seconds; the file may be incomplete."
             )
             return self.output_path
+        try:
+            return self._finish_output()
+        finally:
+            if self._reference_lease is not None:
+                if self.last_error or interrupted:
+                    self._reference_lease.release()
+                else:
+                    self._reference_lease.finish()
+                self._reference_lease = None
+
+    def release_interrupted_reference(self) -> None:
+        """Finish a timed-out Stop without repeating the native device work."""
+        if not self.is_running() and self._reference_lease is not None:
+            self._reference_lease.release()
+            self._reference_lease = None
+
+    def _finish_output(self) -> str:
         try:
             info = os.stat(self.output_path)
         except FileNotFoundError:
@@ -401,21 +527,47 @@ class Recorder:
         except Exception:  # noqa: BLE001
             logger.exception("Recorder frame sink raised; continuing capture")
 
-    def _open_wave(self, rate: int) -> "wave.Wave_write":
+    def _open_wave(self, rate: int) -> _CaptureWave:
         """Open the output WAV for streaming (mono int16 at ``rate``)."""
         Path(self.output_path).parent.mkdir(parents=True, exist_ok=True)
-        wf = wave.open(self.output_path, "wb")
-        wf.setnchannels(CHANNELS)
-        wf.setsampwidth(SAMPLE_WIDTH_BYTES)
-        wf.setframerate(rate)
-        return wf
+        if self.recover_reference and self._reference_lease is None:
+            self._reference_lease = CaptureLease(Path(self.output_path))
+        reserved = self._reference_lease.audio_stamp if self._reference_lease else self.reserved_output
+        return _CaptureWave(self.output_path, rate, reserved)
+
+    def _capture_tick(self, *, finished: bool = False) -> None:
+        # Wall time includes suspend even where monotonic time stops. A
+        # clock adjustment or slow I/O can also cause a jump, so report a
+        # possible gap, never a definite cause or a fabricated duration.
+        now = self._stopped_at or time.time()
+        previous = self._last_capture_poll
+        if previous is not None and now - previous >= _CAPTURE_STALL_S:
+            self._capture_stalled = True
+        self._last_capture_poll = None if finished else now
+
+    @property
+    def gap_detected(self) -> bool:
+        """Also warn if the driver is still blocked on the first poll after wake."""
+        last = self._last_capture_poll
+        return (self._capture_stalled or self._overflow_blocks > 0
+                or (last is not None and (self._stopped_at or time.time()) - last >= _CAPTURE_STALL_S))
+
+    @property
+    def sample_seconds_left(self) -> float:
+        """Bound a timed take across suspend and backwards wall-clock changes."""
+        if self._mic_deadline is None or self.max_mic_seconds is None:
+            return float("inf")
+        return min(self._mic_deadline - time.monotonic(),
+                   self._started_at + self.max_mic_seconds - time.time())
 
     def _mic_loop(self) -> None:
-        wf: "wave.Wave_write | None" = None
+        wf: _CaptureWave | None = None
         wrote_any_frames = False
         reading = False
         opening = False
         try:
+            if self.sample_seconds_left <= 0:
+                return
             import sounddevice as sd  # type: ignore[import-not-found]
             stream_kwargs: dict[str, Any] = {
                 "samplerate": self.sample_rate,
@@ -427,19 +579,25 @@ class Recorder:
             if selected is not None:
                 stream_kwargs["device"] = selected
             opening = True
+            if self.startup_cancel.is_set():
+                return
             try:
                 opened = sd.RawInputStream(**stream_kwargs)
             except Exception as first:  # noqa: BLE001
                 # Some supported entries only open at the device's own
                 # rate. Retry once at that rate; the live engine resamples.
                 native = _device_default_rate(sd, selected)
+                if self.startup_cancel.is_set():
+                    return
                 if not native or native == int(stream_kwargs["samplerate"]):
                     raise
                 logger.info("Mic refused %s Hz (%s); opening at its native %s Hz",
                             stream_kwargs["samplerate"], first, native)
                 stream_kwargs["samplerate"] = native
                 opened = sd.RawInputStream(**stream_kwargs)
-            with opened as stream:
+            with opened as stream, ExitStack() as listening:
+                # Native teardown may block long after the final read.
+                listening.callback(self._capture_tick, finished=True)
                 # The requested rate is a hint; a fixed-rate device (or a
                 # future PortAudio that nearest-matches instead of
                 # raising) can silently open at a different rate. Read
@@ -457,10 +615,16 @@ class Recorder:
                 # memory (a multi-hour recording would OOM the app).
                 wf = self._open_wave(actual_rate)
                 self._stream = stream
-                while not self._stop_event.is_set():
+                remaining = (None if self.max_mic_seconds is None
+                             else int(actual_rate * self.max_mic_seconds) * CHANNELS * SAMPLE_WIDTH_BYTES)
+                self._capture_tick()
+                while not self._stop_event.is_set() and not self.startup_cancel.is_set():
+                    if remaining == 0 or self.sample_seconds_left <= 0:
+                        break
                     reading = True
                     data, overflow = stream.read(1024)
                     reading = False
+                    self._capture_tick()
                     if overflow:
                         # PortAudio dropped samples between reads: the
                         # block sequence continues but the missing audio
@@ -473,8 +637,18 @@ class Recorder:
                             "Mic input overflow: audio was dropped before "
                             "block #%d; timestamps after it sit too early "
                             "on the recording", self._overflow_blocks)
+                    # A read spanning suspend may contain later speech.
+                    if self.sample_seconds_left < 0:
+                        break
                     block = bytes(data)
+                    if remaining is not None:
+                        block = block[:remaining]
+                        remaining -= len(block)
                     wf.writeframes(block)
+                    # Signed int16 silence is exactly zero. Even one quiet
+                    # nonzero sample rules out a completely muted stream.
+                    if self.reference_silent and any(block):
+                        self.reference_silent = False
                     wrote_any_frames = True
                     self._emit_frames(block, actual_rate)
         except Exception as e:  # noqa: BLE001
@@ -501,7 +675,7 @@ class Recorder:
                         self._wrote_wave = True
 
     def _loopback_loop(self) -> None:
-        wf: "wave.Wave_write | None" = None
+        wf: _CaptureWave | None = None
         wrote_any_frames = False
         try:
             import pyaudiowpatch as pya  # type: ignore[import-not-found]
@@ -520,6 +694,8 @@ class Recorder:
                 # session's device happened to negotiate.
                 actual_rate = int(info["defaultSampleRate"])
                 channels = int(info["maxInputChannels"]) or 1
+                if self.startup_cancel.is_set():
+                    return
                 stream = p.open(
                     format=pya.paInt16,
                     channels=channels,
@@ -541,7 +717,9 @@ class Recorder:
                     # stream on this thread without waiting for new playback.
                     idle_sink = self.on_idle
                     last_packet_at: float | None = None
-                    while not self._stop_event.is_set():
+                    while not self._stop_event.is_set() and not self.startup_cancel.is_set():
+                        # Even silent speakers produce regular polls.
+                        self._capture_tick()
                         available = stream.get_read_available()
                         if available <= 0:
                             if idle_sink is not None and last_packet_at is not None:
@@ -551,6 +729,8 @@ class Recorder:
                                     logger.exception("Recorder idle sink raised; continuing capture")
                             self._stop_event.wait(0.01)
                             continue
+                        if self.startup_cancel.is_set():
+                            break
                         data = stream.read(min(1024, available), exception_on_overflow=False)
                         mono = _downmix_to_mono_int16(data, channels)
                         if not mono:
@@ -561,6 +741,7 @@ class Recorder:
                         last_packet_at = time.monotonic()
                         self._emit_frames(mono, actual_rate)
                 finally:
+                    self._capture_tick(finished=True)
                     # Each guarded independently: if stop_stream() raises
                     # (e.g. the device vanished), close() must still run
                     # rather than being skipped — and a stop_stream()
@@ -597,12 +778,20 @@ class Recorder:
         ``_frames`` that were injected. Kept so "open this file" never
         crashes on an empty take.
         """
-        Path(self.output_path).parent.mkdir(parents=True, exist_ok=True)
-        with wave.open(self.output_path, "wb") as wf:
-            wf.setnchannels(CHANNELS)
-            wf.setsampwidth(SAMPLE_WIDTH_BYTES)
-            wf.setframerate(self.sample_rate)
+        wf = self._open_wave(self.sample_rate)
+        try:
             wf.writeframes(b"".join(self._frames))
+        finally:
+            wf.close()
+
+
+def _keep_awake_until_stopped(done: threading.Event) -> None:
+    # Windows must clear the request on its owning thread. Keep this
+    # thread independent of a blocked device read, close or disk write.
+    if not done.is_set():
+        with keep_awake() as active:
+            if active:
+                done.wait()
 
 
 def _device_default_rate(sd: Any, device_index: Optional[int]) -> int:
@@ -646,12 +835,11 @@ def _downmix_to_mono_int16(data: bytes, channels: int) -> bytes:
         if not isinstance(e, ImportError):
             logger.debug("numpy downmix failed; using pure-Python fallback",
                          exc_info=True)
-        # Fall back to interleaved pick of channel 0. Acceptable for
-        # transcription where exact loudness doesn't matter as much as
-        # content. Only a COMPLETE frame (all channels) counts — a
-        # trailing stub shorter than sample_bytes is a partial frame,
-        # not a valid sample, and must be dropped like the numpy path
-        # does, not fabricated from a fraction of a frame.
+        # Match the normal path, including truncation toward zero and
+        # dropping a partial frame. Speech can be isolated on any channel.
         sample_bytes = SAMPLE_WIDTH_BYTES * channels
-        frames = [data[i:i + sample_bytes] for i in range(0, len(data), sample_bytes)]
-        return b"".join(f[:SAMPLE_WIDTH_BYTES] for f in frames if len(f) >= sample_bytes)
+        samples = array.array("h", data[:len(data) // sample_bytes * sample_bytes])
+        return array.array("h", (
+            int(sum(samples[i:i + channels]) / channels)
+            for i in range(0, len(samples), channels)
+        )).tobytes()

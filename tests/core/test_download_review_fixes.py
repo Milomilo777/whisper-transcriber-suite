@@ -526,7 +526,7 @@ def test_cancel_before_a_resumed_run_starts_still_cleans_up(tmp_path, monkeypatc
         t.cancelled = True  # cancel lands during the yt-dlp update wait
 
     monkeypatch.setattr(svc, "maybe_update_yt_dlp", _update)
-    monkeypatch.setattr(svc, "_refused_offline", lambda _t: False)
+    monkeypatch.setattr(svc, "_refused_offline", lambda _t, generation=None: False)
     svc._run_task(task)
     assert not part.exists()
     assert ("done", task, "cancelled") in _events(app)  # type: ignore[arg-type]
@@ -539,7 +539,7 @@ def test_cancel_after_the_subtitle_phase_cleans_up(tmp_path, monkeypatch):
     task = _task(str(tmp_path), subtitles_enabled=True, subtitle_lang="en")
     task.partial_paths = [str(tmp_path / "v.mp4")]
     monkeypatch.setattr(svc, "maybe_update_yt_dlp", lambda _t: None)
-    monkeypatch.setattr(svc, "_refused_offline", lambda _t: False)
+    monkeypatch.setattr(svc, "_refused_offline", lambda _t, generation=None: False)
 
     def _subs(t, run_generation=None):
         t.cancelled = True
@@ -654,7 +654,8 @@ def test_smtv_parts_are_looked_up_off_the_calling_thread(monkeypatch):
     monkeypatch.setattr(svc, "_build_smtv_sibling_tasks", _build)
     episode = SimpleNamespace(siblings=[object(), object()])
     svc._enqueue_smtv_siblings_async(episode, mode="Audio", video_label="", folder="f",  # type: ignore[arg-type]
-                                     format_label="x", output="mp3")
+                                     format_label="x", output="mp3",
+                                     transcribe_language="fr", translate_to_english=True)
     assert done.wait(5)
     for _ in range(100):
         if posted:
@@ -664,6 +665,8 @@ def test_smtv_parts_are_looked_up_off_the_calling_thread(monkeypatch):
     assert len(posted) == 1
     posted[0]()
     assert len(app.download_queue) == 1
+    assert app.download_queue[0].transcribe_language == "fr"
+    assert app.download_queue[0].translate_to_english
     # Parts that arrive while the app closes are dropped.
     app._closing = True
     done.clear()

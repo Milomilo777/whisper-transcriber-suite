@@ -96,6 +96,34 @@ def test_poll_failure_is_a_reported_check_not_a_crash(root):
         bar.destroy()
 
 
+def test_offline_bar_recovers_lost_poll(root, monkeypatch):
+    posted = _Bridge()
+    workers = []
+    monkeypatch.setattr(osm.threading, "Thread", lambda target, **kw: SimpleNamespace(
+        start=lambda: workers.append(target)))
+    result = offline.ConnectionCheck(time.time(), False, error="unavailable")
+    bar = osm.OfflineStatusBar(root, post_to_main=posted, poll=lambda: result)
+    bar.pack()
+    try:
+        bar.check = offline.ConnectionCheck(time.time(), True)
+        bar.tick()
+        assert bar._after_id is not None
+        bar.check = offline.ConnectionCheck(time.time() - osm.FRESH_SECONDS - 1, True)
+        bar.tick()
+        assert "too old" in bar.text_var.get()
+        assert len(workers) == 1
+        workers.pop()()
+        assert posted.queue
+        bar.tick()  # no delivery from the main queue
+        assert bar.check is result and not bar._polling
+        assert bar._after_id is not None
+        bar.tick()
+        posted.drain()  # a delayed callback must not finish the next poll
+        assert bar._polling and len(workers) == 1
+    finally:
+        bar.destroy()
+
+
 def test_a_bar_hidden_during_a_poll_does_not_start_polling_again(root):
     bridge = _Bridge()
     started = threading.Event()
@@ -159,6 +187,60 @@ def test_reopening_a_bar_discards_the_previous_sessions_poll(root):
         release.set()
         bar.destroy()
         anchor.destroy()
+
+
+@pytest.mark.parametrize("start_fails", [False, True])
+def test_verify_recovers_missing_completion(root, monkeypatch, start_fails):
+    posted, timers = _Bridge(), []
+    monkeypatch.setattr(offline, "is_offline", lambda: True)
+    monkeypatch.setattr(offline, "self_test", lambda: [offline.ProbeResult("probe", True, "refused")])
+    win = osm.NetworkLogWindow(root, get_check=lambda: None, post_to_main=posted)
+
+    def worker(target, **kw):
+        def start():
+            if start_fails:
+                raise RuntimeError("no thread")
+            target()
+        return SimpleNamespace(start=start)
+
+    monkeypatch.setattr(osm.threading, "Thread", worker)
+    monkeypatch.setattr(win, "after", lambda delay, fn: timers.append(fn) or "timer")
+    monkeypatch.setattr(win, "after_cancel", lambda token: timers.clear())
+    try:
+        win.verify()
+        if not start_fails:
+            assert posted.queue and timers
+            timers.pop()()
+        assert not win._verifying and not win.verify_button.instate(["disabled"])
+        assert win._probes[0].detail == ("no thread" if start_fails else "refused")
+        if not start_fails:
+            win.verify()
+            posted.queue.pop(0)()  # The first callback finally arrives.
+            assert win._verifying
+            posted.drain()
+            assert not win._verifying and not timers
+    finally:
+        win.destroy()
+
+
+def test_copy_uses_displayed_network_log(root, monkeypatch):
+    monkeypatch.setattr(offline, "is_offline", lambda: True)
+    check = offline.ConnectionCheck(time.time(), True)
+    win = osm.NetworkLogWindow(root, get_check=lambda: check, post_to_main=_Bridge())
+    try:
+        copied = []
+        monkeypatch.setattr(win, "clipboard_clear", copied.clear)
+        monkeypatch.setattr(win, "clipboard_append", copied.append)
+        visible = win.text.get("1.0", "end-1c")
+        connection = offline.OpenConnection(12, "new process", "TCP", "192.0.2.1:443", False)
+        check = offline.ConnectionCheck(time.time(), True, outside=(connection,))
+        win.copy_all()
+        assert copied == [visible]
+        win.refresh()
+        win.copy_all()
+        assert connection.remote in copied[0]
+    finally:
+        win.destroy()
 
 
 def test_privacy_log_follows_the_running_server_webhook(root, monkeypatch):

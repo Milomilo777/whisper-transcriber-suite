@@ -206,7 +206,7 @@ def test_primary_502_falls_back(tmp_path):
 
 def test_wrong_hash_never_installed_and_next_host_used(tmp_path):
     with Server(b"x" * len(PAYLOAD)) as bad, Server() as good:
-        original = md.os.replace
+        original = md._publish_model_file
 
         def checked_replace(src, dst):
             assert Path(src).read_bytes() == PAYLOAD
@@ -214,7 +214,7 @@ def test_wrong_hash_never_installed_and_next_host_used(tmp_path):
             return original(src, dst)
 
         with pytest.MonkeyPatch.context() as patch:
-            patch.setattr(md.os, "replace", checked_replace)
+            patch.setattr(md, "_publish_model_file", checked_replace)
             assert downloader(bad.url, good.url).download(REPO, tmp_path, entry())
         assert good.gets[0][1] is None
     assert (tmp_path / "model.bin").read_bytes() == PAYLOAD
@@ -269,7 +269,7 @@ def test_cancel_transfer_keeps_part_and_returns_false(tmp_path):
 
 
 def test_replace_permission_error_twice_then_success(tmp_path, monkeypatch):
-    original = md.os.replace
+    original = md._publish_model_file
     calls = []
 
     def held(src, dst):
@@ -278,7 +278,7 @@ def test_replace_permission_error_twice_then_success(tmp_path, monkeypatch):
             raise PermissionError(errno.EACCES, "antivirus")
         return original(src, dst)
 
-    monkeypatch.setattr(md.os, "replace", held)
+    monkeypatch.setattr(md, "_publish_model_file", held)
     with Server() as server:
         assert downloader(server.url).download(REPO, tmp_path, entry())
     assert len(calls) == 3
@@ -303,6 +303,7 @@ def test_no_manifest_uses_legacy_function(tmp_path, monkeypatch):
 
 
 def test_builder_pins_every_registry_repo_and_hashes_small_files():
+    from core.language_models import CANDIDATES
     from tools.build_model_manifest import build_manifest
 
     calls = []
@@ -321,11 +322,23 @@ def test_builder_pins_every_registry_repo_and_hashes_small_files():
         return data
 
     built = build_manifest(fetch)
-    assert set(built) == {item["hf_repo"] for item in mm.MODEL_REGISTRY.values()}
+    assert set(built) == ({item["hf_repo"] for item in mm.MODEL_REGISTRY.values()}
+                          | {row.hf_repo for row in CANDIDATES})
     for raw in built.values():
         parsed = md.parse_entry(raw)
         assert parsed.files["config.json"].sha256 == hashlib.sha256(data).hexdigest()
     assert not any("README" in url for url in calls)
+
+
+def test_builder_never_fetches_weights_for_a_missing_lfs_hash():
+    from tools.build_model_manifest import build_manifest
+
+    def fetch(url):
+        assert "/api/models/" in url
+        return json.dumps({"sha": COMMIT, "siblings": [{"rfilename": "model.bin"}]}).encode()
+
+    with pytest.raises(ValueError, match="LFS"):
+        build_manifest(fetch)
 
 
 def test_fixture_and_empty_safe_manifest_loader(tmp_path, caplog):
@@ -374,8 +387,8 @@ def test_attack_lying_length_and_range_never_installed(tmp_path, headers):
 
 
 def test_attack_wrong_bytes_never_renamed(tmp_path, monkeypatch):
-    rename = Mock(wraps=md.os.replace)
-    monkeypatch.setattr(md.os, "replace", rename)
+    rename = Mock(wraps=md._publish_model_file)
+    monkeypatch.setattr(md, "_publish_model_file", rename)
     with Server(b"x" * len(PAYLOAD)) as server:
         with pytest.raises(mm.HuggingFaceDownloadError, match="checksum"):
             downloader(server.url).download(REPO, tmp_path, entry())
@@ -421,7 +434,7 @@ def test_attack_disk_full_keeps_part_and_plain_message(tmp_path, monkeypatch):
 @pytest.mark.parametrize("rename_succeeds", [False, True])
 def test_attack_cancel_during_final_rename(tmp_path, monkeypatch, rename_succeeds):
     cancel = threading.Event()
-    original = md.os.replace
+    original = md._publish_model_file
 
     def cancel_rename(src, dst):
         cancel.set()
@@ -429,7 +442,7 @@ def test_attack_cancel_during_final_rename(tmp_path, monkeypatch, rename_succeed
             return original(src, dst)
         raise PermissionError(errno.EACCES, "scanner")
 
-    monkeypatch.setattr(md.os, "replace", cancel_rename)
+    monkeypatch.setattr(md, "_publish_model_file", cancel_rename)
     with Server() as server:
         assert downloader(server.url).download(REPO, tmp_path, entry(), cancel_event=cancel) is False
     saved = tmp_path / ("model.bin" if rename_succeeds else "model.bin.part")
@@ -1442,14 +1455,14 @@ def hold_download_file(path, monkeypatch, release_after=None):
                     kernel.CloseHandle(handle)
             else:
                 # POSIX does not deny rename for open files; reproduce that OS contract.
-                replace = md.os.replace
+                replace = md._publish_model_file
 
                 def blocked(source, target):
                     if Path(source) == path and not release.is_set():
                         raise PermissionError(errno.EACCES, "in use")
                     return replace(source, target)
 
-                monkeypatch.setattr(md.os, "replace", blocked)
+                monkeypatch.setattr(md, "_publish_model_file", blocked)
                 held.set()
                 release.wait(release_after)
         except BaseException as exc:
@@ -1536,7 +1549,7 @@ def test_r3_rename_winerror5_is_in_use_only_for_rename(tmp_path, monkeypatch):
         error.winerror = 5
         raise error
 
-    monkeypatch.setattr(md.os, "replace", denied)
+    monkeypatch.setattr(md, "_publish_model_file", denied)
     with Server() as server:
         with pytest.raises(mm.HuggingFaceDownloadError, match="in use"):
             downloader(server.url).download(REPO, tmp_path, entry())

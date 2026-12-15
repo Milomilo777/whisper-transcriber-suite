@@ -103,6 +103,87 @@ def test_media_download_keeps_local_write_timestamp(service):
     assert "--no-mtime" in svc.build_download_command(task)
 
 
+@pytest.mark.parametrize("resuming", [False, True])
+def test_already_downloaded_requires_the_original_file(service, tmp_path, monkeypatch, resuming):
+    svc, task = service
+    path = tmp_path / "Clip.mp4"
+    if resuming:
+        path.write_bytes(b"our download")
+        task.completed_media = {ds.download_guard.norm(str(path)): ds._media_stamp(str(path))}
+    monkeypatch.setattr(svc, "_plan_pass", lambda *_: None)
+    monkeypatch.setattr(ds, "kill_download_tree", Mock())
+
+    def launch(*args, **kwargs):
+        path.write_bytes(b"a different recording")
+        return SimpleNamespace(stdout=iter([f"[download] {path} has already been downloaded"]), wait=lambda: 0)
+
+    monkeypatch.setattr(ds.subprocess, "Popen", launch)
+    with pytest.raises(ds.DownloadRefused):
+        svc._run_media_process(task, ["yt-dlp", "--", task.url], 1)
+    assert path.read_bytes() == b"a different recording"
+    svc.app.enqueue_transcription_from_download.assert_not_called()
+
+
+def test_reused_file_replaced_during_wait_cannot_refresh_its_identity(service, tmp_path, monkeypatch):
+    svc, task = service
+    path = tmp_path / "Clip.mp4"
+    path.write_bytes(b"original")
+    key = ds.download_guard.norm(str(path))
+    original = ds._media_stamp(str(path))
+    task.completed_media = {key: original}
+    monkeypatch.setattr(svc, "_plan_pass", lambda *_: None)
+
+    def wait():
+        path.write_bytes(b"different recording during wait")
+        return 0
+
+    line = f"[download] {path} has already been downloaded"
+    proc = SimpleNamespace(stdout=iter([line]), wait=wait)
+    monkeypatch.setattr(ds.subprocess, "Popen", lambda *args, **kwargs: proc)
+    with pytest.raises(ds.DownloadRefused):
+        svc._run_media_process(task, ["yt-dlp", "--", task.url], 1)
+    assert task.completed_media[key] == original
+    assert str(path) not in task.created_paths
+    assert path.read_bytes() == b"different recording during wait"
+
+
+def test_replaced_download_before_delivery_is_not_transcribed(service, tmp_path, monkeypatch):
+    svc, task = service
+    path = tmp_path / "Clip.mp4"
+    monkeypatch.setattr(svc, "_plan_pass", lambda *_: None)
+
+    def launch(*args, **kwargs):
+        path.write_bytes(b"ours")
+        return SimpleNamespace(stdout=iter([f"[download] Destination: {path}"]), wait=lambda: 0)
+
+    monkeypatch.setattr(ds.subprocess, "Popen", launch)
+    rc, _, _, saved, _ = svc._run_media_process(task, ["yt-dlp", "--", task.url], 1)
+    assert rc == 0 and saved == str(path)
+    path.write_bytes(b"restored in the meantime")
+    svc._finish(task, "finished", saved)
+    assert task.status == "error" and task.saved_path is None
+    svc.app.enqueue_transcription_from_download.assert_not_called()
+    row = svc.app.history.finish_download.call_args.kwargs
+    assert row["status"] == "error" and row["output_paths"] == []
+
+
+@pytest.mark.parametrize("announced", [True, False])
+def test_restored_download_is_never_recorded_as_success_before_poll(service, tmp_path, announced):
+    svc, task = service
+    path = tmp_path / "Clip.mp4"
+    path.write_bytes(b"our download")
+    task.completed_media = {ds.download_guard.norm(str(path)): ds._media_stamp(str(path))}
+    path.write_bytes(b"restored movie")
+    svc.app.history.finish_download.return_value = True
+    payload = {"status": "finished", "saved_path": str(path) if announced else None}
+    svc._post_terminal("done_full", task, payload, 1)
+    row = svc.app.history.finish_download.call_args.kwargs
+    assert row["status"] == "error" and row["output_paths"] == []
+    svc.poll()
+    assert task.status == "error" and task.saved_path is None
+    svc.app.enqueue_transcription_from_download.assert_not_called()
+
+
 def test_offline_refusal_before_history_start_skips_row_zero(service, monkeypatch):
     svc, task = service
     task.history_id = 0

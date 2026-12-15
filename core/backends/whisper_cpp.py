@@ -5,9 +5,8 @@ much smaller than the faster-whisper download (~3 GB) and run on weak
 CPUs that struggle with the float16 path. The trade-off is slightly
 worse accuracy on edge cases.
 
-The model file lives at ``user_cache_dir() / "whisper_cpp" /
-ggml-large-v3-q5_0.bin`` and is downloaded on demand via
-:func:`download_default_model`.
+The model is downloaded on demand into the selected hub's whisper_cpp
+directory. Existing models in the original profile cache remain usable.
 """
 from __future__ import annotations
 
@@ -23,9 +22,10 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .. import offline
+from ..keep_awake import keep_awake
 from .._gc_import_guard import gc_disabled_import
 from .._liveness_tick import liveness_tick
-from ..config import user_cache_dir
+from ..config import load_config, user_cache_dir
 from .base import Backend, LanguageInfo
 
 logger = logging.getLogger(__name__)
@@ -40,12 +40,31 @@ DEFAULT_MODEL_SIZE_BYTES = 1_081_140_203
 DEFAULT_MODEL_SHA256 = "d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1"
 
 
-def model_dir() -> Path:
-    return user_cache_dir() / "whisper_cpp"
+def model_dir(hub_folder: str | None = None) -> Path:
+    if hub_folder is None:
+        hub_folder = str(load_config(fetch_online=False).get("hub_folder") or "")
+    root = Path(hub_folder) if hub_folder else user_cache_dir()
+    return root / "whisper_cpp"
 
 
 def default_model_path() -> Path:
     return model_dir() / DEFAULT_MODEL_NAME
+
+
+def default_model_present(path: Path | None = None) -> bool:
+    """Use the pinned size for the bundled choice, including manual copies."""
+    if path is None:
+        path = model_path_for_load()
+    try:
+        return path.is_file() and path.stat().st_size == DEFAULT_MODEL_SIZE_BYTES
+    except OSError:
+        return False
+
+
+def model_path_for_load(hub_folder: str | None = None) -> Path:
+    selected = default_model_path() if hub_folder is None else model_dir(hub_folder) / DEFAULT_MODEL_NAME
+    legacy = user_cache_dir() / "whisper_cpp" / DEFAULT_MODEL_NAME
+    return legacy if not selected.exists() and legacy.is_file() else selected
 
 
 def is_available() -> bool:
@@ -88,8 +107,15 @@ def download_default_model(
     dest = dest if dest is not None else default_model_path()
     if dest.is_dir():
         raise IsADirectoryError(f"whisper.cpp model destination is a directory: {dest}")
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.exists() and dest.stat().st_size > 100_000_000:  # ~100 MB sanity
+    from ..storage import ensure_directory
+    ensure_directory(dest.parent)
+
+    def already_present(path: Path) -> bool:
+        if url == DEFAULT_MODEL_URL:
+            return path.is_file() and path.stat().st_size == DEFAULT_MODEL_SIZE_BYTES
+        return path.is_file() and path.stat().st_size > 100_000_000
+
+    if already_present(dest):
         if log:
             log(f"whisper.cpp model already present at {dest}")
         return str(dest)
@@ -100,7 +126,7 @@ def download_default_model(
     fd, staged = tempfile.mkstemp(prefix=".whisper-cpp-", suffix=".part", dir=dest.parent)
     digest = hashlib.sha256() if url == DEFAULT_MODEL_URL else None
     try:
-        with os.fdopen(fd, "wb") as fp:
+        with os.fdopen(fd, "wb") as fp, keep_awake():
             # Bound each blocking socket operation as before. Closing either
             # context on failure precedes cleanup, including on Windows.
             with urllib.request.urlopen(url, timeout=60) as resp:  # noqa: S310 — known URL
@@ -140,7 +166,7 @@ def download_default_model(
         with exclusive_lock(dest.with_name(dest.name + ".lock"),
                             "The model is being published by another download. Try again shortly.",
                             strict=True):
-            if dest.is_file() and dest.stat().st_size > 100_000_000:
+            if already_present(dest):
                 try:
                     os.unlink(staged)
                 except OSError:
@@ -164,12 +190,20 @@ def download_default_model(
     return str(dest)
 
 
+def _decode_audio(path: str) -> Any:
+    """Decode media to 16 kHz mono float32 samples with PyAV (bundled with faster-whisper)."""
+    from faster_whisper.audio import decode_audio
+
+    return decode_audio(path, sampling_rate=16000)
+
+
 class WhisperCppBackend(Backend):
     """Wraps a ``pywhispercpp.Model`` instance."""
 
     name = "whisper_cpp"
 
-    def __init__(self) -> None:
+    def __init__(self, model_path: Path | None = None) -> None:
+        self._model_path = model_path
         self._model: Any = None
         self._ready = False
         self._error: str | None = None
@@ -194,10 +228,10 @@ class WhisperCppBackend(Backend):
                 status_cb(f"whisper.cpp unavailable: {self._error}")
             return False
 
-        model_path = default_model_path()
-        if not model_path.exists():
+        model_path = self._model_path or model_path_for_load()
+        if not default_model_present(model_path):
             self._error = (
-                f"whisper.cpp model missing at {model_path}. "
+                f"whisper.cpp model missing or incomplete at {model_path}. "
                 "Use the Advanced dialog to download it."
             )
             if status_cb:
@@ -260,23 +294,40 @@ class WhisperCppBackend(Backend):
         if not math.isfinite(duration):
             duration = 0.0
 
+        if cancelled and cancelled():
+            if log_cb:
+                log_cb("Task cancelled")
+            return [], LanguageInfo(language=language or "", probability=0.0)
+
         kwargs: dict[str, Any] = {}
         if language:
             kwargs["language"] = language
         if initial_prompt:
             kwargs["initial_prompt"] = initial_prompt
+        # Decode in-process via PyAV to a 16 kHz mono float32 NumPy array so
+        # pywhispercpp never invokes system ``ffmpeg`` from PATH or rejects
+        # non-16 kHz WAV files.
+        #
         # pywhispercpp's `transcribe` accepts a path or numpy array. It
         # returns a list of Segment(start, end, text) — start/end are
         # in centiseconds in some versions, milliseconds in others.
         # We normalise via the .t0_to_seconds helper if present, and
         # fall back to dividing by 100 (centisecond default).
         #
-        # The call is a single blocking C invocation that returns only
-        # once the whole file is decoded — no events emitted while it
-        # runs. Wrap it in a liveness tick so the parent watchdog
+        # Both decoding and inference are blocking calls that emit no events
+        # while running. Wrap them in a liveness tick so the parent watchdog
         # sees a heartbeat at least every 10 s on slow CPUs.
         with liveness_tick(log_cb, "whisper.cpp transcribe"):
-            segments = self._model.transcribe(audio_path, **kwargs)
+            audio = _decode_audio(audio_path)
+            if cancelled and cancelled():
+                del audio
+                if log_cb:
+                    log_cb("Task cancelled")
+                return [], LanguageInfo(language=language or "", probability=0.0)
+            segments = self._model.transcribe(audio, **kwargs)
+            del audio
+
+        from ..segment_ops import remember_edge_spaces
 
         segments_data: list[dict[str, Any]] = []
         n = len(segments) if hasattr(segments, "__len__") else 0
@@ -318,6 +369,7 @@ class WhisperCppBackend(Backend):
                 "end": end_s,
                 "text": text.strip(),
             }
+            remember_edge_spaces(payload, text)
             if want_words:
                 # pywhispercpp doesn't expose word-level timestamps
                 # in the public API; surface an empty list rather
@@ -336,7 +388,7 @@ class WhisperCppBackend(Backend):
                 break
         if not detected and language:
             detected = language
-        return segments_data, LanguageInfo(language=detected, probability=1.0 if detected else 0.0)
+        return segments_data, LanguageInfo(language=detected, probability=1.0 if language and detected == language else 0.0)
 
 
 _ = os  # keep "os" import alive for static checkers that warn on unused stdlib

@@ -116,6 +116,7 @@ def test_segment_popup_stays_live_and_reuses_its_menu(monkeypatch):
     viewer = SimpleNamespace(
         _row_menu=None, tree=Mock(identify_row=lambda _y: "0"), segments=[{"text": "First"}],
         _qc_suggestion_for_cue=lambda _idx: None,  # 2.6 line-break item: none for this cue
+        _can_join_next=lambda _idx: False,
     )
     event = SimpleNamespace(y=0, x_root=10, y_root=20)
     tv.TranscriptViewer._on_segment_right_click(viewer, event)

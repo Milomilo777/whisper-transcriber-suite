@@ -11,7 +11,7 @@ import sys
 import threading
 import tkinter as tk
 from tkinter import font as tkfont
-from tkinter import ttk
+from tkinter import messagebox, ttk
 from typing import TYPE_CHECKING, Any, Callable
 
 from app.domain.cookies import cookie_browser_choices, cookie_browser_label
@@ -20,6 +20,7 @@ from app import rtl_layout
 from app.dpi import px
 from app.i18n import N_, _, pgettext, translate
 from app.theme import tokens
+from app.widgets import WidgetResult
 from app.widgets.disclosure import Disclosure
 from app.widgets.tooltip import bind_tooltip, help_icon, section_labelframe
 from app.widgets.wrap_row import WrapRow
@@ -193,11 +194,13 @@ def fit_or_scroll(page: tk.Misc) -> ttk.Frame:
         # The notebook maps this page again when its tab is selected (the canvas itself gets
         # no <Map>): repaint the embedded content once per switch, not on a timer, so an
         # idle window stays idle.
-        page.bind(
-            "<Map>",
-            lambda _e: _after(None, lambda: _redraw_embedded_window(canvas, window)),
-            add="+",
-        )
+        def _on_map(event: tk.Event) -> None:
+            # A toplevel page receives its children's <Map> events too; only repaint for the page itself.
+            if event.widget is not page:
+                return
+            _after(None, lambda: _redraw_embedded_window(canvas, window))
+
+        page.bind("<Map>", _on_map, add="+")
 
     def _scrollable() -> bool:
         first, last_frac = canvas.yview()
@@ -372,6 +375,9 @@ def task_status_label(task: object) -> str:
     status = str(getattr(task, "status", "") or "")
     if status == "finished" and getattr(task, "no_speech", False):
         return "⚠ " + pgettext("task status", "no speech found")
+    if status == "finished" and (getattr(task, "speaker_labels_failed", False)
+                                 or getattr(task, "speaker_labels_missing", False)):
+        return "⚠ " + _status_text(status)
     return status_label(status)
 
 
@@ -414,6 +420,12 @@ def queue_failure_line(selected: list[Any]) -> str:
     Empty unless exactly one row is selected and it failed. A Treeview cell has no room
     for a reason, so the row says only "error" (click-through test, 2026-10-21). No Tk.
     """
+    if len(selected) == 1 and getattr(selected[0], "status", "") == "finished":
+        task = selected[0]
+        if not getattr(task, "no_speech", False) and (
+            getattr(task, "speaker_labels_failed", False) or getattr(task, "speaker_labels_missing", False)
+        ):
+            return _("Speaker detection failed — the transcript was saved without speaker labels.")
     if len(selected) != 1 or getattr(selected[0], "status", "") != "error":
         return ""
     reason = str(getattr(selected[0], "error_reason", "") or "")
@@ -896,18 +908,24 @@ def sync_transcribe_empty_state(app: "App") -> None:
     if app.queue:
         if frame.winfo_manager():
             frame.pack_forget()
-        if sample_row is not None and sample_row.winfo_manager():
-            sample_row.pack_forget()
-    else:
-        if not frame.winfo_manager():
-            frame.pack(fill="x", before=app.transcribe_browse_row)
-        if sample_row is not None and not sample_row.winfo_manager():
+    elif not frame.winfo_manager():
+        frame.pack(fill="x", before=app.transcribe_browse_row)
+    # A finished sample opens its result automatically. Keep the button
+    # available for another run without bringing back the empty headline.
+    if sample_row is not None:
+        show_sample = all(
+            getattr(task, "open_when_done", False) and task.status == "finished"
+            for task in app.queue
+        )
+        if show_sample and not sample_row.winfo_manager():
             sample_row.pack(pady=(10, 0), after=app.transcribe_browse_row)
+        elif not show_sample and sample_row.winfo_manager():
+            sample_row.pack_forget()
 
 
 def _check_diarization_availability(app: "App", check: ttk.Checkbutton) -> None:
     """Resolve the optional native component without holding up tab setup."""
-    post_to_main = app.post_to_main
+    delivery = WidgetResult(check, app.post_to_main)
 
     def apply(available: bool, reason: str | None) -> None:
         # The checkbutton is the ticket for this particular tab build.
@@ -934,11 +952,12 @@ def _check_diarization_availability(app: "App", check: ttk.Checkbutton) -> None:
             reason = "" if available else diarization.availability_reason()
         except Exception:  # noqa: BLE001
             available, reason = False, None
-        post_to_main(lambda: apply(available, reason))
+        delivery.post(lambda: apply(available, reason))
 
     try:
         threading.Thread(target=worker, name="diarization-availability", daemon=True).start()
     except RuntimeError:
+        delivery.cancel()
         logger.exception("Could not start the diarization availability check")
         apply(False, None)
 
@@ -971,7 +990,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     suite don't need to know the UI was rebuilt. Vars without a
     matching widget are simply not packed.
     """
-    from app.domain.languages import SUBTITLE_LANGUAGES as _LANGS
+    from app.domain.languages import WHISPER_LANGUAGES, transcribe_language_names
 
     # ── all vars created up-front (some have no UI surface; they're
     #     still referenced by config save + test suite + Advanced
@@ -1237,14 +1256,28 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     lang_labels = {"Auto": auto_label}
     # Not the list's own "Automatic" row: it meant the same as "Auto", and the two stood one
     # above the other (click-through test, 2026-10-21).
-    lang_labels.update((name, subtitle_language_label(name)) for name, code in _LANGS if code)
+    lang_labels.update((name, subtitle_language_label(name)) for name, code in SUBTITLE_LANGUAGES if code)
     lang_combo = ttk.Combobox(
         opts_line1,
         textvariable=translated_choice_var(opts_line1, app.transcribe_lang_var, lang_labels),
-        values=list(lang_labels.values()),
         state="readonly",
         width=14,
     )
+
+    def sync_languages() -> None:
+        names = ["Auto", *transcribe_language_names(app.app_config.get("transcribe_backend"))]
+        lang_combo.configure(values=[lang_labels[name] for name in names])
+        previous = app.transcribe_lang_var.get()
+        if previous not in names:
+            old_label = lang_labels.get(previous, previous)
+            messagebox.showwarning(
+                _("Unavailable: {reason}", reason=old_label),
+                f"{_('Language:')} {old_label} → {auto_label}", parent=lang_combo.winfo_toplevel(),
+            )
+            app.transcribe_lang_var.set("Auto")
+
+    app.sync_transcribe_languages = sync_languages
+    sync_languages()
     lang_combo.pack(side="left", padx=(6, 4))
     help_icon(
         opts_line1,
@@ -1312,20 +1345,24 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     )
     app._refresh_accuracy_row()
 
-    # A model trained for the picked language (core/language_models.py, ADR 0015): one line
-    # with a "Use it" / "Switch back" button, packed right under the note line only when
-    # there is something to offer (App._refresh_language_model_hint).
+    # Each choice keeps its own button, including when that button becomes Switch back.
+    from core import language_models as lm
+
+    def model_offer(slot: int) -> tuple[ttk.Frame, tk.StringVar, ttk.Button]:
+        row = ttk.Frame(quick_opts)
+        hint = tk.StringVar(value="")
+        ttk.Label(
+            row, textvariable=hint, foreground=tokens.themed(tokens.TEXT_MUTED),
+            wraplength=640, justify="left",
+        ).pack(side="left", padx=(0, 8))
+        button = ttk.Button(row, text=_("Use it"), command=lambda: app._on_language_model_button(slot))
+        button.pack(side="left")
+        return row, hint, button
+
     app.language_model_anchor = note_row
-    app.language_model_row = ttk.Frame(quick_opts)
-    app.language_model_hint_var = tk.StringVar(value="")
-    ttk.Label(
-        app.language_model_row, textvariable=app.language_model_hint_var,
-        foreground=tokens.themed(tokens.TEXT_MUTED), wraplength=640, justify="left",
-    ).pack(side="left", padx=(0, 8))
-    app.language_model_button = ttk.Button(
-        app.language_model_row, text=_("Use it"), command=app._on_language_model_button,
-    )
-    app.language_model_button.pack(side="left")
+    app.language_model_row, app.language_model_hint_var, app.language_model_button = model_offer(0)
+    languages = [model.language for model in lm.desktop_models()]
+    app.language_model_alternative = model_offer(1) if len(languages) > len(set(languages)) else None
     app._refresh_language_model_hint()  # a language model may already be active from an earlier session
 
     # "More options": closed on a new install, remembered across restarts
@@ -1447,7 +1484,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     app.transcribe_lang2_frame = ttk.Frame(opts_line3)
     ttk.Label(app.transcribe_lang2_frame, text=_("Second language:")).pack(side="left")
     # a real language only: no "Automatic" entry for the second one
-    lang2_labels = {name: subtitle_language_label(name) for name, code in _LANGS if code}
+    lang2_labels = {name: subtitle_language_label(name) for name in WHISPER_LANGUAGES}
     ttk.Combobox(
         app.transcribe_lang2_frame,
         textvariable=translated_choice_var(app.transcribe_lang2_frame, app.transcribe_lang2_var, lang2_labels),
@@ -2241,6 +2278,8 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
         text=_("Use the subtitles"),
         command=app.download_service.enqueue_caption_only_from_form,
     )
+    for var in (app.download_start_time_var, app.download_end_time_var, app.make_subbed_video_var):
+        var.trace_add("write", lambda *_args: app.update_caption_shortcut_state())
     # Not packed here — update_caption_shortcut_state packs/unpacks it on
     # demand so it stays invisible for the common case (no captions, or
     # not in the requested language).
@@ -2392,6 +2431,7 @@ def build_download_tab(app: "App", parent: ttk.Frame) -> None:
     )
 
     app.update_download_mode()
+    app.auto_transcribe_var.trace_add("write", lambda *_args: app.update_subtitle_state())
     app.update_subtitle_state()
     app.after(200, app.format_service.poll)
     app.after(300, app.download_service.poll)

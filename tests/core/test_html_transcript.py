@@ -470,6 +470,20 @@ def test_chapters_link_to_their_segment():
     assert _island(p)["chapters"] == [0.0, 10.0, 41.0]
 
 
+@pytest.mark.parametrize("marker", [
+    {"segment_start": 2}, {"segment_start": 1}, {"segment_start": 2, "start": "unknown"},
+])
+def test_chapter_without_time_plays_from_the_linked_visible_cue(marker):
+    segs = [
+        {"start": 0, "end": 2, "text": "Intro"},
+        {"start": 2, "end": 3, "text": ""},
+        {"start": 75.5, "end": 79, "text": "Chapter two"},
+    ]
+    page = _page(segs, chapters=[marker, {"segment_start": 2, "start": 76.5}])
+    assert 'href="#s1" data-c="0">1:15</a>' in page
+    assert _island(_parse(page))["chapters"] == [75.5, 76.5]
+
+
 # ---------------------------------------------------------------- linked audio href
 
 

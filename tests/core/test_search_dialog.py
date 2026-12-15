@@ -12,6 +12,107 @@ import pytest
 tk = pytest.importorskip("tkinter")
 
 
+def _search_with_callbacks(monkeypatch):
+    from unittest.mock import Mock
+    from app.dialogs.search_dialog import SearchDialog
+
+    callbacks = []
+    dialog = SearchDialog.__new__(SearchDialog)
+    dialog._search_seq = 1
+    dialog._worker_timers = set()
+    dialog._can_update = lambda: True
+    dialog._reindex_btn = Mock()
+    dialog.status_var = Mock()
+    dialog.query_var = Mock()
+    dialog.tree = Mock()
+    dialog.tree.get_children.return_value = ("0",)
+    dialog._hits = [object()]
+    dialog.master = Mock(post_to_main=callbacks.append)
+    dialog.after = lambda delay, callback: callbacks.append(callback)
+    monkeypatch.setattr("core._threads.safe_thread", lambda target, name: target())
+    return dialog, callbacks
+
+
+def test_failed_reindex_survives_pending_query(monkeypatch):
+    from unittest.mock import Mock
+
+    dialog, callbacks = _search_with_callbacks(monkeypatch)
+    dialog.query_var.get.return_value = "old query"
+    monkeypatch.setattr("core.search.reindex_all_history", Mock(side_effect=OSError("locked")))
+    search = Mock(return_value=[])
+    monkeypatch.setattr("core.search.search", search)
+    dialog._reindex()
+    callbacks.pop(0)()
+    dialog._finish_search([], None, 1)
+    assert "locked" in dialog.status_var.set.call_args.args[0]
+    assert dialog._hits == []
+    dialog.tree.delete.assert_called_once_with("0")
+    search.assert_not_called()
+    assert not dialog._reindexing
+
+
+def test_busy_main_queue_cannot_lose_search_completions(monkeypatch):
+    dialog, callbacks = _search_with_callbacks(monkeypatch)
+    dialog.master.post_to_main = lambda fn: None
+    dialog.query_var.get.return_value = "hello"
+    monkeypatch.setattr("core.search.reindex_all_history", lambda: 1)
+    monkeypatch.setattr("core.search.search", lambda query, limit: [])
+    dialog._reindex()
+    callbacks.pop(0)()
+    dialog._reindex_btn.state.assert_called_with(["!disabled"])
+    assert not dialog._reindexing
+    callbacks.pop(0)()
+    dialog.status_var.set.assert_called_with("0 result(s)")
+    assert not callbacks
+
+
+@pytest.mark.parametrize("first", ["timer", "post"])
+def test_search_completion_posts_promptly_and_runs_once(monkeypatch, first):
+    dialog, timers = _search_with_callbacks(monkeypatch)
+    posted = []
+    dialog.master.post_to_main = posted.append
+    dialog.query_var.get.return_value = ""
+    monkeypatch.setattr("core.search.reindex_all_history", lambda: 1)
+    dialog._reindex()
+    assert len(posted) == len(timers) == 1
+    primary, late = (timers, posted) if first == "timer" else (posted, timers)
+    primary.pop()()
+    assert not dialog._reindexing
+    dialog._reindex_btn.state.reset_mock()
+    late.pop()()
+    dialog._reindex_btn.state.assert_not_called()
+    assert not timers
+
+
+def test_search_launch_failure_allows_retry(monkeypatch):
+    from unittest.mock import Mock
+
+    dialog, callbacks = _search_with_callbacks(monkeypatch)
+    monkeypatch.setattr("core._threads.safe_thread", Mock(side_effect=RuntimeError("no threads")))
+    dialog._reindex()
+    assert not dialog._reindexing
+    assert "no threads" in dialog.status_var.set.call_args.args[0]
+    assert not callbacks
+
+
+def test_search_destroy_cancels_pending_result_timers(monkeypatch):
+    from app.dialogs.search_dialog import SearchDialog
+
+    monkeypatch.setattr("core._threads.safe_thread", lambda *args, **kwargs: None)
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        dialog = SearchDialog(root)
+        dialog.query_var.set("draft")
+        dialog._run_search()
+        pending = set(dialog._worker_timers)
+        assert len(pending) == 2
+        dialog.destroy()
+        assert pending.isdisjoint(root.tk.call("after", "info"))
+    finally:
+        root.destroy()
+
+
 def test_dialog_builds_and_starts_indexing(monkeypatch):
     import app.dialogs.search_dialog as sd
 
@@ -109,10 +210,11 @@ def test_open_selected_opens_viewer_at_result_time(monkeypatch, tmp_path):
 
     opened: dict = {}
 
-    def fake_open_viewer(master, path, initial_seek_seconds=None):
+    def fake_open_viewer(master, path, initial_seek_seconds=None, **kwargs):
         opened["master"] = master
         opened["path"] = path
         opened["seek"] = initial_seek_seconds
+        opened["index"] = kwargs["initial_segment_index"]
 
     monkeypatch.setattr(
         "app.dialogs.transcript_viewer.open_viewer", fake_open_viewer,
@@ -139,6 +241,7 @@ def test_open_selected_opens_viewer_at_result_time(monkeypatch, tmp_path):
             dialog._open_selected()
             assert opened["path"] == str(json_path)
             assert opened["seek"] == 42.0
+            assert opened["index"] == 0
         finally:
             dialog._on_close()
     finally:

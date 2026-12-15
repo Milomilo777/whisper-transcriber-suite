@@ -103,13 +103,13 @@ def test_burn_gets_the_srt_the_transcription_wrote(tmp_path, media, monkeypatch,
     calls = []
     monkeypatch.setattr(
         burn_subs, "burn",
-        lambda v, s, o, **kw: (calls.append((v, s, o)), open(o, "wb").close(), o)[-1],
+        lambda v, s, o, **kw: (calls.append((v, s, o, kw["audio_track"])), open(o, "wb").close(), o)[-1],
     )
     app, dl = _App(), _dl(media)
 
-    subbed_video.after_transcription(app, dl, _tr(str(real)), True)
+    subbed_video.after_transcription(app, dl, _tr(str(real), audio_track=1), True)
 
-    assert calls == [(media, str(real), str(tmp_path / "Talk [x]-subbed.mp4"))]
+    assert calls == [(media, str(real), str(tmp_path / "Talk [x]-subbed.mp4"), 1)]
     assert dl.status == "finished"
     assert dl.burned_path == str(tmp_path / "Talk [x]-subbed.mp4")
     assert app.history_rows == [("finished", [media, dl.burned_path], "")]
@@ -216,7 +216,8 @@ def test_cancel_during_burn(tmp_path, media, monkeypatch, sync_threads):
     srt.write_text("x", encoding="utf-8")
     seen = {}
 
-    def fake_burn(v, s, o, *, progress_cb, cancel_check, on_process, placeholder=None):
+    def fake_burn(v, s, o, *, progress_cb, cancel_check, on_process, placeholder=None, audio_track=None):
+        assert audio_track is None
         on_process("proc")
         seen["registered"] = dl.process
         progress_cb(30.0)
@@ -575,3 +576,26 @@ def test_probe_media_passes_its_timeout_to_ffprobe(monkeypatch, media):
 
     assert seen["timeout"] == 3.0
     assert info.has_video is None
+
+
+def test_chain_recomputes_worker_default_when_track_is_missing(tmp_path, monkeypatch):
+    from pathlib import Path
+    from core import media_audio
+
+    media = str(tmp_path / "Two.mp4")
+    Path(media).write_bytes(b"media")
+    srt = tmp_path / "Two.srt"
+    srt.write_bytes(b"captions")
+    tracks = [media_audio.AudioTrack(0, "eng", "", 1, False),
+              media_audio.AudioTrack(1, "fra", "", 2, True)]
+    monkeypatch.setattr(media_audio, "probe_audio_tracks", lambda _: tracks)
+    monkeypatch.setattr("core._threads.safe_thread", lambda target, **kw: target())
+    seen = []
+
+    def burn(video, subs, output, **kwargs):
+        seen.append(kwargs["audio_track"])
+        return output
+
+    monkeypatch.setattr(burn_subs, "burn", burn)
+    subbed_video.after_transcription(_App(), _dl(media), _tr(str(srt)), True)
+    assert seen == [1]

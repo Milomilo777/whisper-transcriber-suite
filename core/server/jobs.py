@@ -35,7 +35,6 @@ import json
 import logging
 import math
 import os
-import queue
 import re
 import shutil
 import socket
@@ -49,11 +48,15 @@ import urllib.parse
 import urllib.request
 import uuid
 import weakref
-from dataclasses import dataclass, field
-from typing import Any, BinaryIO, Callable, Protocol
+from contextlib import contextmanager
+from collections import deque
+from dataclasses import dataclass, field, replace
+from pathlib import Path
+from typing import Any, BinaryIO, Callable, Iterator, Protocol
 
 from core import __version__, distribution, offline
 from core._checkpoint import _strict_sync
+from core.keep_awake import keep_awake, set_job_paused
 from core.config import (
     PROJECT_FILE_NAME,
     user_cache_dir,
@@ -81,6 +84,34 @@ def _is_transcript_with_chapter_suffix(path: str) -> bool:
     # emits its fixed keys before the text, so long cues need no full JSON read.
     with open(path, "rb") as stream:
         return _JSON_TRANSCRIPT_HEADER.match(stream.read(256)) is not None
+
+
+def is_staged_history_row(row: dict[str, Any]) -> bool:
+    """Server staging is temporary and cannot be resumed as a desktop input."""
+    options = row.get("run_options")
+    if isinstance(options, dict) and options.get("server_job_kind"):
+        return True
+    # Older releases did not persist the job kind or clip bounds.
+    folder = Path(row.get("file_path") or "").parent
+    return bool(_JOB_DIR_NAME_RE.fullmatch(folder.name)
+                and (folder.parent.name == "server_jobs" or (folder / _JOB_DIR_MARKER).is_file()))
+
+
+def _reported_file(path: str) -> bool:
+    """Let archiving retry an engine-reported file on an inconclusive stat."""
+    try:
+        try:
+            info = os.stat(path)
+        except FileNotFoundError:
+            # A newly published file may not be visible on the first lookup.
+            info = os.stat(path)
+        return stat.S_ISREG(info.st_mode)
+    except FileNotFoundError:
+        return False
+    except OSError:
+        # isfile would silently drop a locked result. A failed archive copy
+        # instead records its path for recovery and warns the client.
+        return True
 
 
 def _same_output_contents(source: str, destination: str) -> bool:
@@ -159,14 +190,52 @@ def _pick_output(outputs: list[tuple[str, str]], fmt: str) -> str | None:
     return None
 
 
-def _copy_output_atomic(source: str, destination: str) -> None:
+@contextmanager
+def history_output_lock(work: Path, *, editing: bool = False) -> Iterator[None]:
+    """Serialize viewer saves and moves of a working file named in History.
+
+    Keep a bounded set of locks outside the tree removed by cleanup. An
+    existing lock name still counts while removal is deleting the receipt.
+    """
+    from core.verified_download import DownloadError, exclusive_lock
+
+    lock = work.with_name(f".wts-edit-{work.name[:2].lower()}.lock")
+    if not (os.path.lexists(work / _KEEP_FILE) or os.path.lexists(work / _JOB_DIR_MARKER)
+            or os.path.lexists(lock)):
+        yield
+        return
+    try:
+        with exclusive_lock(lock, "The server is moving this result. Reopen it from History.", strict=True):
+            if editing and not os.path.lexists(work / _KEEP_FILE):
+                raise OSError("This result has moved. Reopen it from History.")
+            yield
+    except DownloadError as exc:
+        raise OSError(str(exc)) from exc
+
+
+def _copy_output_atomic(source: str, destination: str, *, exclusive: bool = False) -> None:
     fd, staging = tempfile.mkstemp(prefix=".server-output-", suffix=".tmp",
                                    dir=os.path.dirname(destination))
     try:
         with os.fdopen(fd, "r+b") as kept:
             shutil.copy2(source, staging)
             _strict_sync(kept)
-        os.replace(staging, destination)
+            if exclusive and os.name != "nt":
+                # Reuse the local export path's exclusive, synced copy on
+                # volumes without hard links. It also cleans a failed copy.
+                from core.server.mcp_files import _publish_posix
+
+                directory = os.open(os.path.dirname(destination), os.O_RDONLY)
+                try:
+                    _publish_posix(kept, os.path.basename(staging), os.path.basename(destination), directory)
+                finally:
+                    os.close(directory)
+        if exclusive and os.name != "nt":
+            os.unlink(staging)
+        elif exclusive:
+            os.rename(staging, destination)  # Windows refuses an existing name.
+        else:
+            os.replace(staging, destination)
         staging = None
     finally:
         if staging is not None:
@@ -177,6 +246,40 @@ def _copy_output_atomic(source: str, destination: str) -> None:
                 pass
             except OSError:
                 logger.exception("server: could not remove staged output")
+
+
+def read_output(job: Job, paths: list[str], *, refresh: Callable[[], list[str]]) -> tuple[str, bytes]:
+    """Read a held job's live output, then its current archive after any read failure.
+
+    Eviction can move the original away from an editable History path
+    between lookup and open. Refresh only when falling back.
+    """
+    failure: OSError | None = None
+    for index in range(2):
+        current = paths if index == 0 else refresh()
+        if len(current) <= index:
+            break
+        path = current[index]
+        try:
+            if not os.path.isfile(path):
+                os.stat(path)  # Surface a permission error hidden by isfile.
+                continue
+            with open(path, "rb") as stream:
+                data = stream.read()
+            # A locked live file must not expose a later local edit to a client.
+            shared = getattr(job, "shared_history", {})
+            if path in shared and hashlib.sha256(data).digest() != shared[path]:
+                logger.warning("server: a History result changed after transcription")
+                continue
+            return path, data
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            logger.warning("server: cannot read result %s: %s", os.path.basename(path), exc)
+            failure = exc
+    if failure is not None:
+        raise failure
+    raise FileNotFoundError("Result file not found")
 
 
 # --- public types ------------------------------------------------------------
@@ -273,6 +376,12 @@ def require_staging_space(directory: str, size: int) -> None:
         "smaller format such as FLAC or MP3, then try again.")
 
 
+def _same_recording(before: os.stat_result, after: os.stat_result) -> bool:
+    return (os.path.samestat(before, after) and before.st_size == after.st_size
+            and before.st_mtime_ns == after.st_mtime_ns
+            and before.st_ctime_ns == after.st_ctime_ns)
+
+
 def copy_local_media(src: BinaryIO, dest: BinaryIO, size: int) -> None:
     """Copy ``src`` to ``dest``: exactly ``size`` bytes (its length when it was
     opened), never more than ``size + 1`` read. A source that holds more or
@@ -333,6 +442,7 @@ MAX_JOB_WARNING_CHARS = 1000
 # What a cloud engine that died part-way leaves beside the media
 # (core.transcriber._save_partial_subtitles): paid text, never deleted.
 _PARTIAL_SUFFIX = ".partial.srt"
+_PARTIAL_NAME = re.compile(r"(.+)\.partial(?: \([1-9][0-9]*\))?\.srt", re.IGNORECASE)
 # The output key under which a failed job offers that file for download.
 PARTIAL_OUTPUT_KEY = "partial_srt"
 
@@ -390,9 +500,8 @@ class Job:
     # _ServerTask.clip_start / clip_end attributes the engine already reads.
     clip_start: float | None = None
     clip_end: float | None = None
-    # Validated per-job advanced options (vad/diarization/etc.). Written into
-    # ``work_dir/.whisperproject.json`` before transcribe so they take effect
-    # for THIS job only via the audited per-folder override mechanism.
+    # Validated per-job advanced options (vad/diarization/etc.). Also written
+    # to work_dir/.whisperproject.json for file-based consumers.
     options: dict[str, Any] = field(default_factory=dict)
     # Set once the job is ending (outputs being saved): a cancel is refused.
     settling: bool = False
@@ -404,7 +513,26 @@ class Job:
     # Local MCP inputs are staged; exports go beside the original under this grant.
     local_source: str = ""
     local_root: str = ""
+    local_recording: os.stat_result | None = None
     no_speech: bool = False
+    # A published copy can be edited independently of the running server.
+    archived_outputs: dict[str, str] = field(default_factory=dict)
+    shared_history: dict[str, bytes | None] = field(default_factory=dict)
+    output_digests: dict[str, bytes] = field(default_factory=dict)
+    # A failed local export changes the job status after transcription succeeded.
+    export_failed_after_completion: bool = False
+    # Working files whose History row was committed entirely outside the job.
+    archived_history_sources: frozenset[str] = frozenset()
+    chapter_path: str = ""
+    # Keep producer-reported paths even if they cannot be offered for download.
+    unconfirmed_outputs: list[str] = field(default_factory=list)
+
+    def retained_paths(self) -> list[str]:
+        """Archive the companion last, outside the public transcript list."""
+        paths = [path for _, path in self.outputs]
+        if self.chapter_path:
+            paths.append(self.chapter_path)
+        return paths
 
     def add_warning(self, text: str) -> None:
         """Add one note for the client; blank and repeated notes are ignored.
@@ -419,6 +547,12 @@ class Job:
         if not text or text in self.warnings or len(self.warnings) >= MAX_JOB_WARNINGS:
             return
         self.warnings = [*self.warnings, text]
+
+    def set_warning(self, text: str) -> None:
+        """Keep earlier diagnostics when another warning takes priority."""
+        if self.warning and self.warning != text:
+            self.add_warning(self.warning)
+        self.warning = text
 
     def public_warnings(self) -> list[str]:
         """The client-safe copy of :attr:`warnings`: at most ``MAX_JOB_WARNINGS``, no host paths.
@@ -502,13 +636,27 @@ class _ServerTask:
     """
 
     def __init__(self, job: Job) -> None:
+        from pathlib import Path
+
+        from core.config import _validate_overrides
+
         self.file_path: str = job.media_path
+        self.run_id: str = uuid.uuid4().hex[:16]
+        # Snapshot and apply the same validated options, even on a full disk
+        # or if the job's settings file is briefly unreadable.
+        options = getattr(job, "options", None)
+        self.server_overrides = (
+            _validate_overrides(options, Path(self.file_path).parent / PROJECT_FILE_NAME)
+            if options else None
+        )
         self.language: str | None = job.language or None
         self.languages: tuple[str, str] | None = (
             (job.language, job.language2)
             if job.language and getattr(job, "language2", "") else None)
         self.language_model: str = getattr(job, "language_model", "")
         self.route_warning: str = ""
+        self.speaker_labels_failed = False
+        self.speaker_labels_missing = False
         self.output_formats: list[str] | None = list(job.formats) or None
         self.output_paths: list[str] | None = None
         # Set by the engine when the run found no speech. The API answers
@@ -616,8 +764,11 @@ class JobManager:
         _MANAGERS[self._instance_id] = self
         self._jobs: dict[str, Job] = {}
         self._order: list[str] = []
-        self._queue: "queue.Queue[str]" = queue.Queue()
         self._lock = threading.Lock()
+        self._idle_stop_pending = threading.Event()
+        # Cancellation and the worker's claim must be mutually exclusive.
+        self._queue: deque[str] = deque()
+        self._ready = threading.Condition(self._lock)
         self._stop = threading.Event()
         self._worker: threading.Thread | None = None
 
@@ -641,6 +792,7 @@ class JobManager:
             os.makedirs(self._jobs_root, exist_ok=True)
             self._purge_stale_dirs_locked()
             self._stop.clear()
+            self._idle_stop_pending.clear()
             self._worker = threading.Thread(
                 target=self._drain, name="server-job-worker", daemon=True
             )
@@ -752,6 +904,26 @@ class JobManager:
         """
         if not work_dir:
             return True
+        work = Path(work_dir)
+        # A failed copy can put this exact path in History. Keep a save
+        # from landing after the copy but before removal, including on restart.
+        try:
+            (work / _KEEP_FILE).lstat()
+        except FileNotFoundError:
+            return self._discard_after_save(work_dir, job)
+        except OSError:
+            return False
+        if (_JOB_DIR_NAME_RE.fullmatch(work.name)
+                and _read_keep_record(str(work / _KEEP_FILE)) != ([], False)):
+            try:
+                with history_output_lock(work):
+                    return self._discard_after_save(work_dir, job, retire_receipt=True)
+            except OSError as exc:
+                logger.warning("server: deferred cleanup of %s: %s", work.name, exc)
+                return False
+        return self._discard_after_save(work_dir, job)
+
+    def _discard_after_save(self, work_dir: str, job: Job | None, *, retire_receipt: bool = False) -> bool:
         if not self._save_protected(work_dir, job):
             logger.warning(
                 "server: kept job folder %s: its results could not be "
@@ -761,6 +933,10 @@ class JobManager:
                 # more and can be gigabytes, whatever happens to the results.
                 self._drop_input_media(job)
             return False
+        if retire_receipt:
+            # The History transaction committed. Even if a reader holds a
+            # Windows file open, the leftover is no longer the editable copy.
+            (Path(work_dir) / _KEEP_FILE).unlink(missing_ok=True)
         _rmtree_quiet(work_dir)
         if os.path.isdir(work_dir):
             # Something would not go (on Windows a file a handler is still
@@ -770,7 +946,8 @@ class JobManager:
             self._write_marker(work_dir)
         return True
 
-    def _protected_files(self, work_dir: str, job: Job | None) -> list[str]:
+    def _protected_files(self, work_dir: str, job: Job | None,
+                         required: tuple[str, ...] = ()) -> list[str]:
         """Files of ``work_dir`` that must have a durable copy before it goes.
 
         * the job's outputs and the engine's own ``<media>.partial.srt``
@@ -784,7 +961,8 @@ class JobManager:
         """
         media = (os.path.normcase(os.path.abspath(job.media_path))
                  if job is not None and job.media_path else "")
-        found: dict[str, str] = {}
+        # A transient second stat must never drop a validated receipt entry.
+        found = {os.path.normcase(os.path.abspath(path)): path for path in required}
 
         def add(path: str, *, is_output: bool = False) -> None:
             if not path or not os.path.isfile(path):
@@ -795,25 +973,21 @@ class JobManager:
             found.setdefault(key, path)
 
         if job is not None:
-            for _fmt, out in job.outputs:
+            for out in job.retained_paths():
                 add(out, is_output=True)
             add(self._partial_file(job))
         try:
             names = os.listdir(work_dir)
         except OSError:
             return list(found.values())
-        if _KEEP_FILE in names:
-            record = _read_keep_record(os.path.join(work_dir, _KEEP_FILE))
-            listed = record[0] if record is not None else None
-            for name in listed or []:
-                add(os.path.join(work_dir, *name.split("/")))
         if job is None:
             for name in names:
-                if not name.lower().endswith(_PARTIAL_SUFFIX):
+                partial = _PARTIAL_NAME.fullmatch(name)
+                if not partial:
                     continue
-                stem = name[:-len(_PARTIAL_SUFFIX)]
+                stem = partial.group(1)
                 if any(other != name and not other.startswith(".")
-                       and not other.lower().endswith(_PARTIAL_SUFFIX)
+                       and not _PARTIAL_NAME.fullmatch(other)
                        and os.path.splitext(other)[0] == stem
                        for other in names):
                     add(os.path.join(work_dir, name))
@@ -826,23 +1000,31 @@ class JobManager:
         saved = True
         relocated: dict[str, str] = {}
         uncertain = False
+        record = None
         keep = os.path.join(work_dir, _KEEP_FILE)
-        if os.path.exists(keep):
+        required: tuple[str, ...] = ()
+        try:
+            os.lstat(keep)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            return False
+        else:
             record = _read_keep_record(keep)
             listed = record[0] if record is not None else None
             uncertain = record[1] if record is not None else False
+            required = tuple(os.path.join(work_dir, *name.split("/")) for name in listed or ())
             # A missing, escaped or unreadable named result is uncertainty,
             # not proof that every result has already been copied elsewhere.
             if listed is None or any(
-                _relative_output_path(work_dir, os.path.join(work_dir, *name.split("/"))) is None
-                or not os.path.isfile(os.path.join(work_dir, *name.split("/")))
-                for name in listed
+                _relative_output_path(work_dir, path) is None or not os.path.isfile(path)
+                for path in required
             ):
                 logger.error("server: the keep list of job folder %s is "
                              "unreadable or unresolved; the folder is kept",
                              os.path.basename(work_dir))
-                saved = False
-        for src in self._protected_files(work_dir, job):
+                return False
+        for src in self._protected_files(work_dir, job, required):
             relative = _relative_output_path(work_dir, src)
             if relative is None:
                 saved = False
@@ -851,25 +1033,51 @@ class JobManager:
             try:
                 if _relative_output_path(self._outputs_root, dest) is None:
                     raise OSError("Output archive path escapes its directory")
-                if not (os.path.isfile(dest) and _same_output_contents(src, dest)):
+                # A published archive may now be the user's only saved edit.
+                # The job marker survives a restart even when the map is gone.
+                published = (job is not None and src in job.archived_outputs
+                             or os.path.lexists(os.path.join(work_dir, _JOB_DIR_MARKER))
+                             or uncertain)
+                shared = job is not None and dest in job.shared_history and os.path.lexists(dest)
+                identical = not shared and os.path.isfile(dest) and _same_output_contents(src, dest)
+                if shared or (published and not identical and os.path.lexists(dest)):
+                    folder = os.path.basename(os.path.normpath(work_dir)) + "-original"
+                    dest = os.path.join(self._outputs_root, folder, *relative.split("/"))
+                    if _relative_output_path(self._outputs_root, dest) is None:
+                        raise OSError("Original output path escapes its directory")
+                    identical = os.path.isfile(dest) and _same_output_contents(src, dest)
+                if not identical:
                     os.makedirs(os.path.dirname(dest), exist_ok=True)
-                    _copy_output_atomic(src, dest)
+                    _copy_output_atomic(src, dest, exclusive=published)
+                if job is not None:
+                    if src in job.shared_history:
+                        # A failed archive put the working copy in History.
+                        # A successful retry might already contain edits.
+                        job.shared_history[dest] = job.shared_history[src]
+                    job.archived_outputs[src] = dest
                 relocated[src] = dest
             except OSError as e:
                 logger.warning("server: could not keep %s: %s",
                                os.path.basename(src), e)
                 saved = False
-        if saved and uncertain:
-            # A late engine failure can precede result registration. Known
-            # copies do not justify deleting an unreported sibling.
+        if saved and (uncertain or required):
+            # A retained folder may also contain a viewer export created
+            # after settlement. Leave its History paths and receipt intact.
             saved = self._only_retained_files(work_dir, set(relocated))
         if saved and relocated:
             try:
-                from core.history import HistoryDB, default_db_path
+                from core.history import HistoryDB, default_db_path, has_transcript_comparison
                 path = default_db_path()
                 # Disabling NEW records does not invalidate rows an earlier
                 # server saved. An absent database needs no repair or creation.
                 if path.exists():
+                    # A normal live job published only archive paths. A restart,
+                    # extra partial, missing receipt or comparison still needs
+                    # the full transactional relocation before removal.
+                    if (job is not None and record == ([], False)
+                            and job.archived_history_sources == relocated.keys()
+                            and not has_transcript_comparison(path, relocated)):
+                        return True
                     with HistoryDB(path, recover_corrupt=False) as db:
                         db.relocate_transcription_outputs(relocated)
             except Exception as e:  # noqa: BLE001 - uncertainty keeps originals
@@ -879,7 +1087,7 @@ class JobManager:
         return saved
 
     def _only_retained_files(self, directory: str, retained: set[str]) -> bool:
-        """Prove an uncertain folder has no unaccounted-for files or links."""
+        """Prove a retained folder has no unaccounted-for files or links."""
         accounted = {os.path.normcase(os.path.abspath(path)) for path in retained}
         # PROJECT_FILE_NAME is the settings file this server wrote for the job
         # (never a result), so it must not keep the folder retained for ever.
@@ -914,6 +1122,27 @@ class JobManager:
                 "results without a copy in %s: %s",
                 job.job_id, e, job.work_dir, ", ".join(names))
 
+    def prepare_stop(self) -> int | None:
+        """Count active jobs without blocking Tk on a folder copy.
+
+        Only an idle queue may stop without confirmation. Close admission
+        under the same lock so a new job cannot slip into that interval.
+        None means the count is unknown and a prompt is needed.
+        """
+        if not self._lock.acquire(blocking=False):
+            return None
+        try:
+            active = sum(job.status not in _TERMINAL for job in self._jobs.values())
+            if not active:
+                self._idle_stop_pending.set()
+            return active
+        finally:
+            self._lock.release()
+
+    def abandon_stop(self) -> None:
+        """The desktop could not launch the stop thread. Keep serving."""
+        self._idle_stop_pending.clear()
+
     def stop(self, *, timeout: float = 5.0) -> None:
         """Signal the worker to exit, wait briefly, reclaim work_dirs.
 
@@ -937,14 +1166,14 @@ class JobManager:
         downloads. ``_rmtree_quiet`` tolerates the open media handle a
         still-running engine may briefly hold on Windows.
         """
-        self._stop.set()
         with self._lock:
+            self._stop.set()
+            self._queue.clear()
+            self._ready.notify_all()
             for job in self._jobs.values():
                 if job.status not in _TERMINAL:
                     job.cancelled = True
                     job.paused = False
-        # Unblock a waiting get().
-        self._queue.put("")
         w = self._worker
         if w is not None:
             w.join(timeout=timeout)
@@ -977,6 +1206,10 @@ class JobManager:
 
         Caller must hold ``self._lock``.
         """
+        if self._idle_stop_pending.is_set():
+            raise QueueFull("server is stopping; try again later")
+        if self.stopped:
+            raise QueueFull("server is shutting down")
         if len(self._queued_ids()) >= self._max_queued:
             raise QueueFull("too many queued jobs; try again later")
         # Evict the oldest terminal job(s) once we exceed the total cap so a
@@ -1031,7 +1264,8 @@ class JobManager:
                 self._discard_dir(job.work_dir, job)
                 raise
             job.media_path = media_path
-            self._queue.put(job.job_id)
+            self._queue.append(job.job_id)
+            self._ready.notify()
             return job.job_id
 
     def submit_upload_stream(
@@ -1058,12 +1292,17 @@ class JobManager:
             job.media_path = os.path.join(job.work_dir, safe)
             return job.job_id, job.media_path
 
-    def enqueue_upload(self, job_id: str) -> None:
-        """Queue a streamed-upload job once its bytes are on disk."""
+    def enqueue_upload(self, job_id: str) -> Job:
+        """Queue a complete upload and give the caller a reference through eviction."""
         with self._lock:
-            if job_id not in self._jobs:
-                raise KeyError(job_id)
-        self._queue.put(job_id)
+            if self.stopped:
+                raise QueueFull("server is shutting down")
+            job = self._jobs.get(job_id)
+            if job is None or job.cancelled:
+                raise QueueFull("upload was cancelled")
+            self._queue.append(job_id)
+            self._ready.notify()
+            return job
 
     def discard(self, job_id: str) -> None:
         """Remove a never-enqueued job + its dir (streamed upload failed).
@@ -1106,14 +1345,18 @@ class JobManager:
             job.media_path = os.path.join(job.work_dir, _safe_filename(physical.name))
         try:
             with confined_open(physical.parent, grant, physical.name, "rb") as src:
-                size = os.fstat(src.fileno()).st_size
+                before = os.fstat(src.fileno())
+                size = before.st_size
                 require_staging_space(job.work_dir, size)
                 with open(job.media_path, "xb") as dest:
                     copy_local_media(src, dest, size)
+                if not _same_recording(before, os.fstat(src.fileno())):
+                    raise ValueError("local media changed while it was being copied")
+                job.local_recording = before
+            self.enqueue_upload(job.job_id)
         except BaseException:
             self.discard(job.job_id)
             raise
-        self.enqueue_upload(job.job_id)
         return job.job_id
 
     def submit_url(self, url: str, formats: list[str],
@@ -1147,7 +1390,8 @@ class JobManager:
                                 clip_end=clip_end, language2=language2,
                                 language_model=language_model)
             job.media_path = ""  # filled in after the download
-            self._queue.put(job.job_id)
+            self._queue.append(job.job_id)
+            self._ready.notify()
             return job.job_id
 
     # --- queries -------------------------------------------------------------
@@ -1174,18 +1418,18 @@ class JobManager:
 
         For a handler that already holds the Job: eviction from the table moves a
         finished job's files into ``outputs_root`` and deletes its folder, so the
-        job's own path can vanish between a check and the read. The archived copy
-        (same relative path under ``outputs_root/<id>``) is the second choice.
+        job's own path can vanish between a check and the read. A successfully
+        published archive is the second choice.
         """
         with self._lock:
             path = _pick_output(job.outputs, fmt)
-            work_dir = job.work_dir
         if not path:
             return []
         found = [path]
-        relative = _relative_output_path(work_dir, path) or os.path.basename(path)
-        copy = os.path.join(self._outputs_root, job.job_id[:12], *relative.split("/"))
-        if _relative_output_path(self._outputs_root, copy) is not None:
+        # A failed publication can leave an unrelated file under the
+        # expected name. Only successful copies belong to this job.
+        copy = job.archived_outputs.get(path)
+        if copy and _relative_output_path(self._outputs_root, copy) is not None:
             found.append(copy)
         return found
 
@@ -1215,6 +1459,14 @@ class JobManager:
             # A paused job must un-pause so the engine's segment loop can see
             # the cancel and exit instead of spinning on ``while task.paused``.
             job.paused = False
+            if job.status == STATUS_QUEUED:
+                # A streamed upload may still be staging. Its handler checks
+                # cancellation again before enqueueing and retries cleanup.
+                if job_id in self._queue:
+                    self._queue.remove(job_id)
+                self._set_status(job, STATUS_CANCELLED)
+                self._discard_dir(job.work_dir, job)
+            self._ready.notify()  # also wake a link paused after dispatch
             return True
 
     def pause(self, job_id: str) -> bool:
@@ -1244,6 +1496,7 @@ class JobManager:
             if job is None or job.settling or job.status in _TERMINAL:
                 return False
             job.paused = False
+            self._ready.notify()
             return True
 
     @property
@@ -1289,26 +1542,34 @@ class JobManager:
                 return  # nothing terminal to evict; the cap check will reject
             victim = self._jobs.pop(victim_id)
             self._order.remove(victim_id)
+            if victim.shared_history and victim.archived_history_sources:
+                # Once removed from the table, only existing readers can
+                # hold the job. Keep their independent original through
+                # concurrent History edits. Delayed GC just costs a copy.
+                held = weakref.ref(victim)
+                snapshot = replace(victim, shared_history={})
+                del victim
+                victim = held() or snapshot
             self._discard_dir(victim.work_dir, victim)
 
     # --- worker --------------------------------------------------------------
 
     def _drain(self) -> None:
-        while not self._stop.is_set():
-            try:
-                job_id = self._queue.get(timeout=0.5)
-            except queue.Empty:
-                continue
-            if self._stop.is_set():
-                break
-            if not job_id:
-                continue
-            job = self.get(job_id)
-            if job is None or job.cancelled:
-                if job is not None:
-                    self._set_status(job, STATUS_CANCELLED)
-                    self._discard_dir(job.work_dir, job)
-                continue
+        while True:
+            with self._ready:
+                self._ready.wait_for(lambda: self.stopped or bool(self._queue))
+                if self.stopped:
+                    return
+                job = self._jobs.get(self._queue[0])
+                if job is not None and job.paused:
+                    # Leave the job queued and cancellable until resumed.
+                    # In particular, do not start a metered download yet.
+                    self._ready.wait()
+                    continue
+                self._queue.popleft()
+                if job is None or job.status != STATUS_QUEUED:
+                    continue
+                self._set_status(job, STATUS_DOWNLOADING if job.kind == "url" else STATUS_RUNNING)
             self._run_one(job)
             # Path B reclaim: a job that ended CANCELLED (cancelled mid-run)
             # or ERROR (engine raised) owns no downloadable output, so its
@@ -1320,7 +1581,9 @@ class JobManager:
             # any partial a cancelled job left before deleting.
             if job.status in (STATUS_CANCELLED, STATUS_ERROR) and not job.outputs:
                 self._discard_dir(job.work_dir, job)
+            del job  # Do not keep the previous result alive while idle.
 
+    @keep_awake()
     def _run_one(self, job: Job) -> None:
         history_db = None
         history_id = None
@@ -1330,6 +1593,17 @@ class JobManager:
         try:
             if job.kind == "url":
                 self._set_status(job, STATUS_DOWNLOADING)
+                # The sleep request may have blocked after dispatch. A
+                # paused link must not start a transfer or hold the request.
+                while not job.cancelled and job.paused:
+                    set_job_paused(True)
+                    with self._ready:
+                        self._ready.wait_for(lambda: job.cancelled or not job.paused)
+                    if not job.cancelled:
+                        set_job_paused(False)
+                if job.cancelled:
+                    self._set_status(job, STATUS_CANCELLED)
+                    return
                 if self._download is None:
                     raise RuntimeError("URL downloads are not configured")
                 # A job queued before Work offline was turned on.
@@ -1350,13 +1624,8 @@ class JobManager:
                 raise RuntimeError("no media file to transcribe")
 
             history_db, history_id = self._open_history(job)
-            # Write the per-job advanced options into a .whisperproject.json
-            # in the job's work_dir BEFORE transcribe. The engine's
-            # _runtime_overrides_scope calls load_project_overrides(
-            # task.file_path) at the start of each transcribe() and restores
-            # config after, so these options apply to THIS job only and the
-            # single-threaded worker stays race-free. The media lives in the
-            # SAME work_dir, so find_project_file walks up to this file.
+            # Keep the on-disk copy for consumers that read the job folder.
+            # The engine takes the same options directly from _ServerTask.
             self._write_override_file(job)
             # An empty keep file means uncertainty to current and older
             # readers. Persist it BEFORE the engine can produce irreplaceable
@@ -1371,10 +1640,18 @@ class JobManager:
             def _progress(p: int) -> None:
                 job.progress = max(0, min(100, int(p)))
 
-            self._transcribe(task, _progress, None, None)
-            if getattr(task, "route_warning", ""):
-                job.language_model_name = ""  # the general model ran instead
-                job.warning = job.warning or task.route_warning
+            try:
+                self._transcribe(task, _progress, None, None)
+            finally:
+                if task.route_warning:
+                    job.language_model_name = ""
+                    job.set_warning(task.route_warning)
+                # A provider may already have supplied labels even when the
+                # optional local detector failed. Do not claim they are gone.
+                if task.speaker_labels_failed:
+                    task.add_warning("Local speaker detection failed or was unavailable.")
+                elif task.speaker_labels_missing:
+                    task.add_warning("Speaker detection found no labels for the transcribed speech.")
 
             # Set before the status flips: a client polling for "finished"
             # (the OpenAI-compatible route) must never read the old value.
@@ -1385,7 +1662,7 @@ class JobManager:
                 job.settling = True  # from here a cancel() is refused
             job.outputs = self._collect_outputs(job, task)
             if cancelled:
-                self._include_partial_output(job)
+                self._include_partial_output(job, task)
                 self._settle(job, STATUS_CANCELLED, history_db, history_id,
                              time.time() - started, job.detected_language,
                              guard_created=guard_created)
@@ -1412,13 +1689,17 @@ class JobManager:
                     logger.exception("server: could not collect saved outputs of job %s", job.job_id)
             # A paid cloud run that died part-way left its finished text in
             # a partial subtitle file: offer it as the job's output.
-            self._include_partial_output(job)
+            self._include_partial_output(job, task)
             self._settle(job, STATUS_ERROR, history_db, history_id,
                          time.time() - started, job.language, error=str(e),
                          guard_created=guard_created)
             self._fire_webhook(job)
 
-    def _include_partial_output(self, job: Job) -> None:
+    def _include_partial_output(self, job: Job, task: _ServerTask | None) -> None:
+        # Only legacy producers need filename inference. The current engine
+        # reports the actual path (possibly numbered), or no successful write.
+        if isinstance(getattr(getattr(task, "output_paths", None), "by_format", None), dict):
+            return
         partial = self._partial_file(job)
         if partial:
             key = os.path.normcase(os.path.abspath(partial))
@@ -1447,33 +1728,56 @@ class JobManager:
         status is always set, whatever a step above did.
         """
         job.settling = True
+        job.archived_history_sources = frozenset()
         try:
             kept = self._archive_outputs(job)
         except Exception:  # noqa: BLE001
             logger.exception("server: could not archive outputs of job %s",
                              job.job_id)
-            kept = [p for _fmt, p in job.outputs]
+            kept = job.retained_paths()
         # A path still inside the job folder is a copy that failed.
         unsaved = [p for p in kept if _relative_output_path(job.work_dir, p, resolve_links=False) is not None]
-        uncertain = guard_created and status != STATUS_FINISHED
+        uncertain = guard_created and (status != STATUS_FINISHED or bool(job.unconfirmed_outputs))
+        if job.unconfirmed_outputs:
+            job.set_warning("The server could not find a reported result. It kept the job folder for recovery.")
         if unsaved:
             logger.error("server: %d result file(s) of job %s have no copy "
                          "outside the job folder", len(unsaved), job.job_id)
-            job.warning = _UNSAVED_WARNING
+            if unsaved == [job.chapter_path]:
+                job.set_warning("The server kept the chapter file in the job folder because it could not archive it.")
+            else:
+                job.set_warning(_UNSAVED_WARNING)
         if job.local_source and job.outputs:
             try:
                 self._export_local_outputs(job)
             except (OSError, ValueError):
                 logger.exception("server: local export failed for job %s", job.job_id)
-                job.warning = "Results retained by the server; saving beside the original failed."
+                job.set_warning("Results retained by the server; saving beside the original failed.")
                 if status == STATUS_FINISHED:
+                    job.export_failed_after_completion = True
                     status = STATUS_ERROR
                     job.error = job.warning
         if uncertain:
-            self._write_keep_file(job, [path for _, path in job.outputs], uncertain=True)
+            self._write_keep_file(job, job.retained_paths() + job.unconfirmed_outputs, uncertain=True)
         elif unsaved:
             self._write_keep_file(job, unsaved)
         try:
+            if db is not None and rid is not None:
+                # Even a matching archive may be replaced by the viewer
+                # between comparison and deletion. Keep an independent
+                # original for readers holding this job through eviction.
+                for original, path in zip(job.retained_paths(), kept):
+                    # If publication failed, History exposes the working file itself.
+                    digest = job.output_digests.get(original)
+                    if digest is not None:
+                        job.shared_history[path] = digest
+                        continue
+                    job.shared_history[path] = None
+                    try:
+                        with open(path, "rb") as stream:
+                            job.shared_history[path] = hashlib.file_digest(stream, "sha256").digest()
+                    except OSError:
+                        logger.warning("server: cannot verify the original for History fallback")
             self._finish_history(db, rid, job, duration_s, language,
                                  error=error, status=status, output_paths=kept)
         except Exception:  # noqa: BLE001
@@ -1494,7 +1798,6 @@ class JobManager:
 
     def _export_local_outputs(self, job: Job) -> None:
         """Export without replacing existing files or following output links."""
-        from pathlib import Path
         from core.server.mcp import _ToolError
         from core.server.mcp_control import allowed_file
         from core.server.mcp_files import confined_open
@@ -1503,12 +1806,20 @@ class JobManager:
         except _ToolError as exc:
             raise ValueError(str(exc)) from exc
         for index, (_fmt, path) in enumerate(job.outputs):
-            target = source.parent / f"{source.stem[:80]}.{job.job_id}.{index}{Path(path).suffix}"
+            suffix = f".{job.job_id}.{index}{Path(path).suffix}"
+            target = source.parent / _fit_filename(source.stem[:80], suffix)
             # Publish only after the copy is complete and synced.
             with open(path, "rb") as src, confined_open(source.parent, Path(job.local_root), target.name, "xb") as dest:
                 shutil.copyfileobj(src, dest)
                 dest.flush()
                 os.fsync(dest.fileno())
+                # Exiting the export context publishes the file. Recheck the
+                # original name after copying and before that publication.
+                if job.local_recording is not None:
+                    with confined_open(source.parent, _root, source.name, "rb") as current:
+                        if (str(source) != job.local_source
+                                or not _same_recording(job.local_recording, os.fstat(current.fileno()))):
+                            raise ValueError("local media changed since staging")
 
     def _drop_input_media(self, job: Job) -> None:
         """Delete the media the server itself stored for a finished job.
@@ -1527,7 +1838,7 @@ class JobManager:
         if os.path.dirname(media) != work or os.path.dirname(work) != root:
             return
         if any(os.path.normcase(os.path.abspath(p)) == media
-               for _fmt, p in job.outputs):
+               for p in job.retained_paths() + job.unconfirmed_outputs):
             return
         for attempt in range(_MEDIA_REMOVE_ATTEMPTS):
             try:
@@ -1546,14 +1857,7 @@ class JobManager:
     def _write_override_file(self, job: Job) -> None:
         """Drop the job's validated options into ``work_dir/.whisperproject.json``.
 
-        The engine's per-folder override mechanism
-        (``core.config.load_project_overrides`` →
-        ``core.transcriber._runtime_overrides_scope``) reads this file at the
-        start of transcribe() and restores ``config`` after, so the options
-        apply to THIS job only. The media file lives in the same work_dir, so
-        ``find_project_file`` walks up from ``task.file_path`` and finds it.
-        Never fatal: a write failure just means the job runs with the
-        server-level config (a worse result, not a crash).
+        Failure is nonfatal because the task also carries these settings.
         """
         if not job.options or not job.work_dir:
             return
@@ -1588,10 +1892,26 @@ class JobManager:
         identities = getattr(written, "by_format", None)
         if isinstance(written, list) and isinstance(identities, dict):
             # Producer metadata survives custom names, aliases and failed writers.
+            # A real JSON transcript may itself be named *.chapters.json.
+            job.chapter_path = next((
+                p for p in written if isinstance(p, str) and p.endswith(".chapters.json")
+                and p not in identities.values()
+            ), "")
             requested = {key.lower() for key in job.formats}
-            return [(key, path) for key, path in identities.items()
-                    if key in requested and isinstance(path, str)
-                    and path in written and os.path.isfile(path)]
+            requested.add(PARTIAL_OUTPUT_KEY)
+            confirmed: list[tuple[str, str]] = []
+            job.unconfirmed_outputs = []
+            digests = getattr(written, "digests", None)
+            for key, path in identities.items():
+                if key not in requested or not isinstance(path, str) or path not in written:
+                    continue
+                if _reported_file(path):
+                    confirmed.append((key, path))
+                    if isinstance(digests, dict) and isinstance(digests.get(path), bytes):
+                        job.output_digests[path] = digests[path]
+                else:
+                    job.unconfirmed_outputs.append(path)
+            return confirmed
         if written:
             try:
                 from core.transcriber import _FMT_EXTENSIONS
@@ -1647,7 +1967,7 @@ class JobManager:
                          if _FMT_EXTENSIONS.get(k.lower(), k.lower()).lower() == ext
                          and k.lower() not in seen_keys),
                         None)
-                if key and key not in seen_keys and os.path.isfile(p):
+                if key and key not in seen_keys and _reported_file(p):
                     out.append((key, p))
                     seen_keys.add(key)
             if out:
@@ -1745,8 +2065,19 @@ class JobManager:
         try:
             from core.history import HistoryDB
             db = HistoryDB()
+            options: dict[str, Any] = {
+                "server_job_kind": job.kind,
+                "output_formats": list(job.formats),
+            }
+            if job.language2:
+                options["languages"] = [job.language, job.language2]
+            if job.clip_start is not None:
+                options["clip_start"] = job.clip_start
+            if job.clip_end is not None:
+                options["clip_end"] = job.clip_end
             rid = db.insert_transcription(
                 job.media_path or job.source, model="", language=job.language,
+                run_options=options,
             )
             return db, rid
         except Exception as e:  # noqa: BLE001
@@ -1761,18 +2092,18 @@ class JobManager:
         eviction and the start-up purge delete. A copy that fails keeps the
         original path (the row is then only as durable as before).
         """
-        if not job.outputs:
-            return []
         dest_dir = os.path.join(self._outputs_root, job.job_id[:12])
         paths: list[str] = []
-        for _fmt, src in job.outputs:
+        for src in job.retained_paths():
             try:
                 relative = _relative_output_path(job.work_dir, src) or os.path.basename(src)
                 dest = os.path.join(dest_dir, *relative.split("/"))
                 if _relative_output_path(self._outputs_root, dest) is None:
                     raise OSError("Output archive path escapes its directory")
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
-                _copy_output_atomic(src, dest)
+                _copy_output_atomic(src, dest, exclusive=(
+                    src in job.archived_outputs or os.path.lexists(os.path.join(job.work_dir, _JOB_DIR_MARKER))))
+                job.archived_outputs[src] = dest
                 paths.append(dest)
             except OSError as e:
                 logger.warning("server: could not keep output %s of job %s: %s",
@@ -1794,12 +2125,18 @@ class JobManager:
             STATUS_CANCELLED: "cancelled",
         }
         try:
-            db.finish_transcription(
+            kept = output_paths if output_paths is not None else self._archive_outputs(job)
+            written = db.finish_transcription(
                 rid, status_map.get(status or job.status, "error"),
-                output_paths=(output_paths if output_paths is not None
-                              else self._archive_outputs(job)),
+                output_paths=kept[:len(job.outputs)],
                 duration_seconds=duration_s, language=language, error=error,
             )
+            if (written is True and status == STATUS_FINISHED and output_paths
+                    and len(output_paths) == len(job.retained_paths())
+                    and all(_relative_output_path(self._outputs_root, path) is not None
+                            and _relative_output_path(job.work_dir, path, resolve_links=False) is None
+                            for path in output_paths)):
+                job.archived_history_sources = frozenset(job.retained_paths())
         except Exception as e:  # noqa: BLE001
             logger.warning("could not finish history row for job %s: %s",
                            job.job_id, e)
@@ -1958,6 +2295,14 @@ def redact_url(url: str) -> str:
     return f"{split.scheme}://{host}{f':{port}' if port else ''}/..."
 
 
+def _fit_filename(stem: str, suffix: str, limit: int = 255) -> str:
+    """Keep the complete suffix within a UTF-8 component budget."""
+    room = limit - len(suffix.encode("utf-8"))
+    if room < 1:
+        raise ValueError("filename suffix is too long")
+    return stem.encode("utf-8")[:room].decode("utf-8", "ignore") + suffix
+
+
 def _safe_filename(name: str) -> str:
     """Reduce an uploaded filename to a safe basename.
 
@@ -1994,7 +2339,8 @@ def _safe_filename(name: str) -> str:
     if len(ext) > _MAX_UPLOAD_EXT or " " in ext:
         # Not a real extension ("notes.from the meeting"): keep it whole.
         stem, ext = cleaned, ""
-    cleaned = (stem[:_MAX_UPLOAD_STEM] + ext).rstrip(" .")
+    # Leave room for the device-name prefix and generated output suffixes.
+    cleaned = _fit_filename(stem[:_MAX_UPLOAD_STEM], ext, 200).rstrip(" .")
     if not cleaned:
         return f"upload-{uuid.uuid4().hex[:8]}.bin"
     # Reserved-name guard: if the part before the FIRST dot is a reserved

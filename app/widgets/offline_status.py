@@ -143,7 +143,8 @@ def _has_web_endpoint(value: object) -> bool:
         return False
 
 
-def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = False) -> list[str]:
+def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = False,
+                      server_backend: str = "") -> list[str]:
     """Describe network use allowed by the current settings when online."""
     cloud_label = _CLOUD_BACKENDS.get(normalise_engine(config.get("transcribe_backend")))
     lines: list[str] = []
@@ -152,6 +153,12 @@ def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = 
     else:
         lines.append(_("- Optional cloud engine ({engine}): sends audio to that service.",
                        engine=translate(cloud_label)))
+    if server_backend:
+        server_cloud = _CLOUD_BACKENDS.get(normalise_engine(server_backend))
+        detail = (_("- Optional cloud engine ({engine}): sends audio to that service.",
+                    engine=translate(server_cloud)) if server_cloud
+                  else _("- One-time model download: each local model downloads if it is missing."))
+        lines.append(_("Web / LAN access") + " " + detail)
     if _has_web_endpoint(config.get("config_url", DEFAULT_CONFIG["config_url"])):
         lines.append(_("- App configuration: fetched automatically."))
     if updates.automatic_check_enabled(config):
@@ -164,7 +171,7 @@ def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = 
             lines.append(_("- Optional usage statistics: sends run details and an install ID, "
                            "without file names or audio."))
         if _has_web_endpoint(os.environ.get("WHISPER_TELEMETRY_URL")):
-            lines.append(_("- Launch ping: sends app and system details."))
+            lines.append(_("- Launch ping: sends a separate install ID along with app and system details."))
         if os.environ.get("SENTRY_DSN", "").strip():
             lines.append(_("- Crash reports: may be sent automatically."))
     if (config.get("ai_enabled") and str(config.get("llm_provider") or "").strip().lower() == "remote"
@@ -192,12 +199,14 @@ def log_text(
     offline_on: bool = True,
     now: float | None = None,
     server_webhook_enabled: bool = False,
+    server_backend: str = "",
 ) -> str:
     """The Network log as plain, copyable text."""
     lines: list[str] = []
     if config is not None:
         lines += [_("What may use the network"),
-                  *network_use_lines(config, server_webhook_enabled=server_webhook_enabled), ""]
+                  *network_use_lines(config, server_webhook_enabled=server_webhook_enabled,
+                                     server_backend=server_backend), ""]
     lines += [
         _("Work offline: Network log of this window since {time}", time=_clock(act.since)),
         _("Refused: {refused}    Automatic requests not sent: {skipped}    Connections allowed "
@@ -265,6 +274,7 @@ class NetworkLogWindow(tk.Toplevel):
         post_to_main: Callable[[Callable[[], None]], None],
         get_config: Callable[[], dict[str, Any]] | None = None,
         get_server_webhook_enabled: Callable[[], bool] | None = None,
+        get_server_backend: Callable[[], str] | None = None,
     ) -> None:
         super().__init__(master)
         self.title(_("Network log (Work offline)"))
@@ -273,10 +283,13 @@ class NetworkLogWindow(tk.Toplevel):
         self._post = post_to_main
         self._get_config = get_config
         self._get_server_webhook_enabled = get_server_webhook_enabled
+        self._get_server_backend = get_server_backend
         self._probes: list[offline.ProbeResult] = []
         self._probes_when: float | None = None
         self._probes_since: float | None = None
         self._verifying = False
+        self._verify_after: str | None = None
+        self._copy_text = ""
         body = ttk.Frame(self, padding=10)
         body.pack(fill="both", expand=True)
         buttons = ttk.Frame(body)
@@ -300,6 +313,7 @@ class NetworkLogWindow(tk.Toplevel):
         activity = offline.activity()
         offline_on = offline.is_offline()
         show_probes = offline_on and self._probes_since == activity.since
+        get_server_backend = getattr(self, "_get_server_backend", None)
         return log_text(
             activity,
             self._get_check(),
@@ -309,6 +323,7 @@ class NetworkLogWindow(tk.Toplevel):
             offline_on=offline_on,
             server_webhook_enabled=(self._get_server_webhook_enabled()
                                     if self._get_server_webhook_enabled is not None else False),
+            server_backend=get_server_backend() if get_server_backend else "",
         )
 
     def refresh(self) -> None:
@@ -317,16 +332,18 @@ class NetworkLogWindow(tk.Toplevel):
                 return
         except tk.TclError:
             return
+        content = self.content()
         self.text.configure(state="normal")
         self.text.delete("1.0", "end")
-        self.text.insert("1.0", self.content())
+        self.text.insert("1.0", content)
+        self._copy_text = plain(content)
         self.text.configure(state="disabled")
         can_verify = offline.is_offline() and not self._verifying
         self.verify_button.configure(state="normal" if can_verify else "disabled")
 
     def copy_all(self) -> None:
         self.clipboard_clear()
-        self.clipboard_append(plain(self.content()))
+        self.clipboard_append(self._copy_text)
 
     def verify(self) -> None:
         """Run :func:`core.offline.self_test` off the Tk thread, then show the result."""
@@ -335,15 +352,44 @@ class NetworkLogWindow(tk.Toplevel):
         since = offline.activity().since
         self._verifying = True
         self.verify_button.configure(state="disabled")
+        pending: list[list[offline.ProbeResult]] = []
+
+        def deliver() -> None:
+            if not pending:
+                return
+            if self._verify_after is not None:
+                self.after_cancel(self._verify_after)
+                self._verify_after = None
+            self._show_probes(pending.pop(), since)
+
+        def poll() -> None:
+            # The main callback queue may have dropped the completion.
+            self._verify_after = None
+            if pending:
+                deliver()
+            else:
+                self._verify_after = self.after(500, poll)
 
         def work() -> None:
             try:
                 probes = offline.self_test()
-            except RuntimeError as e:
+            except Exception as e:
                 probes = [offline.ProbeResult(_("Verify offline now"), False, str(e))]
-            self._post(lambda: self._show_probes(probes, since))
+            pending.append(probes)
+            self._post(deliver)
 
-        threading.Thread(target=work, name="offline-verify", daemon=True).start()
+        self._verify_after = self.after(500, poll)
+        try:
+            threading.Thread(target=work, name="offline-verify", daemon=True).start()
+        except RuntimeError as e:
+            pending.append([offline.ProbeResult(_("Verify offline now"), False, str(e))])
+            deliver()
+
+    def destroy(self) -> None:
+        if self._verify_after is not None:
+            self.after_cancel(self._verify_after)
+            self._verify_after = None
+        super().destroy()
 
     def _show_probes(self, probes: list[offline.ProbeResult], since: float) -> None:
         self._verifying = False
@@ -371,6 +417,7 @@ class OfflineStatusBar(ttk.Frame):
         self._after_id: str | None = None
         self._closed = False
         self._polling = False
+        self._poll_result: tuple[offline.ConnectionCheck, int] | None = None
         self._poll_generation = 0
         self.check: offline.ConnectionCheck | None = None
         self._log_window: NetworkLogWindow | None = None
@@ -432,8 +479,12 @@ class OfflineStatusBar(ttk.Frame):
         if self._closed:
             return
         self._cancel_tick()
+        if self._poll_result is not None:
+            self._deliver_poll()
+            return
+        # Stay on the timer even during a slow poll or a full callback queue.
+        self._after_id = self.after(POLL_MS, self.tick)
         if self._polling:
-            self._after_id = self.after(POLL_MS, self.tick)
             self.render()
             return
 
@@ -446,15 +497,26 @@ class OfflineStatusBar(ttk.Frame):
                 result = offline.ConnectionCheck(
                     time.time(), False, error=f"{type(e).__name__}: {e}"
                 )
-            self._post(lambda: self._land(result, generation))
+            self._poll_result = (result, generation)
+            self._post(self._deliver_poll)
 
         self._polling = True
-        threading.Thread(target=work, name="offline-bar-poll", daemon=True).start()
+        try:
+            threading.Thread(target=work, name="offline-bar-poll", daemon=True).start()
+        except RuntimeError as e:
+            self._land(offline.ConnectionCheck(time.time(), False, error=str(e)), generation)
+            return
         # Before the first result lands the bar stays empty rather than
         # flashing "not checked yet" — the poll takes a moment, not a
         # cadence. Later ticks re-render to refresh the activity counter.
         if self.check is not None:
             self.render()
+
+    def _deliver_poll(self) -> None:
+        pending = self._poll_result
+        if pending is not None:
+            self._poll_result = None
+            self._land(*pending)
 
     def _land(self, result: offline.ConnectionCheck, generation: int) -> None:
         """Take a finished poll back on the Tk thread and schedule the next."""

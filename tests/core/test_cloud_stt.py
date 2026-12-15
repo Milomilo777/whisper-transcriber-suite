@@ -333,7 +333,7 @@ def test_unknown_duration_stops_on_past_eof_slice_above_byte_threshold(
 
     calls = {"n": 0}
 
-    def fake_one_chunk(self, flac_path, prompt, log_cb=None):
+    def fake_one_chunk(self, flac_path, prompt, log_cb=None, cancelled=None):
         calls["n"] += 1
         return "[00:00:00.000 --> 00:00:01.000] hi"
 

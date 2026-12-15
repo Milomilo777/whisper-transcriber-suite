@@ -35,16 +35,18 @@ viewer and the Last result card call :func:`write_page`.
 from __future__ import annotations
 
 import base64
+import errno
 import hashlib
 import html
 import json
 import os
 import re
 import urllib.parse
+from bisect import bisect_left
 from pathlib import PurePath
 from typing import Any
 
-from .base import coerce_seconds, is_rtl_text, karaoke_tokens, normalize_text
+from .base import coerce_seconds, is_rtl_text, karaoke_tokens, normalize_text, unwrapped_text
 
 FOOTER_URL = "https://github.com/Milomilo777/whisper-transcriber-suite"
 FOOTER_TEXT = "made with Whisper Transcriber Suite"
@@ -123,6 +125,16 @@ def audio_href(media_path: str, out_path: str) -> str:
         rel = os.path.relpath(media, out_dir)
     except ValueError:
         rel = os.path.basename(media)
+        neighbor = os.path.join(out_dir, rel)
+        try:
+            os.lstat(neighbor)
+        except FileNotFoundError:
+            pass  # The user can still copy the media next to the page.
+        else:
+            from core.paths import same_existing_file
+
+            if not same_existing_file(neighbor, media):
+                raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), neighbor)
     parts = PurePath(rel).parts
     # clean_text: an unpaired surrogate (NTFS allows one in a name) would make
     # quote() raise; such a link cannot resolve anyway, so the page shows its
@@ -152,7 +164,7 @@ def _csp(script: str) -> str:
 
 def _segment_html(index: int, seg: dict, start: float) -> tuple[str, list[list[float]] | None]:
     """One segment's markup and its word timings (None = line-level)."""
-    text = _text(seg.get("text"))
+    text = _text(unwrapped_text(seg))
     clean = dict(seg)
     clean["text"] = text
     words = seg.get("words")
@@ -196,6 +208,7 @@ def build_page(
     chapters: list[Any] | None = None,
     language: str | None = None,
     footer: bool = True,
+    single_track_copy: bool = False,
 ) -> str:
     """The whole page as a string. *audio_href* is the already encoded link
     to the media (None = no player)."""
@@ -205,8 +218,12 @@ def build_page(
     ]
     seg_html: list[str] = []
     island_segs: list[list[Any]] = []
+    first_at_time: dict[float, int] = {}
     for index, (_orig, seg) in enumerate(shown):
         start, end = _times(seg)
+        if chapters:
+            # Index cue times once, before word alignment expands the playback range.
+            first_at_time.setdefault(_t(start), index)
         markup, timings = _segment_html(index, seg, start)
         seg_html.append(markup)
         if timings:
@@ -223,9 +240,13 @@ def build_page(
         if not isinstance(chapter, dict):
             continue
         c_start, _c_end = _times(chapter)
-        target = _chapter_target(chapter, c_start, shown, island_segs)
+        target = _chapter_target(chapter, c_start, shown, island_segs, first_at_time)
         if target is None:
             continue
+        if coerce_seconds(chapter.get("start"), -1.0) < 0:
+            # The player seeks by time while text-only links use the cue ID.
+            # An index-only marker must lead both to the same visible cue.
+            c_start, _c_end = _times(shown[target][1])
         c_index = len(chapter_starts)
         chapter_starts.append(_t(c_start))
         name = _text(chapter.get("title")) or f"Chapter {c_index + 1}"
@@ -257,8 +278,19 @@ def build_page(
         f'<h1 dir="{title_dir}">{_esc(page_title)}</h1>',
     ]
     if audio_href:
+        # A native player may silently choose commentary over the selected
+        # track. Only enable playback once the browser confirms our choice.
+        from core.media_audio import audio_ordinal
+
+        track = next((n for _, seg in shown
+                      if (n := audio_ordinal(seg.get("audio_track"))) is not None), None)
+        controls = "controls"
+        if track is not None and not single_track_copy:
+            controls = f'hidden data-track="{track}"'
+            out.append(f'<p class="note">This transcript uses audio track {track + 1}. '
+                       'If the player is unavailable, select that track in a media player.</p>')
         out += [
-            f'<audio id="wts-audio" controls preload="metadata" src="{_esc(audio_href)}"></audio>',
+            f'<audio id="wts-audio" {controls} preload="metadata" src="{_esc(audio_href)}"></audio>',
             '<p id="wts-missing" class="note" hidden>The audio file was not found. Keep it '
             "in the same place relative to this page (for example, both in one folder) and "
             "reload.</p>",
@@ -292,20 +324,29 @@ def build_page(
 
 
 def _chapter_target(
-    chapter: dict, c_start: float, shown: list[tuple[int, dict]], island: list[list[Any]]
+    chapter: dict, c_start: float, shown: list[tuple[int, dict]], island: list[list[Any]],
+    first_at_time: dict[float, int],
 ) -> int | None:
-    """Index of the first shown segment at or after the chapter's first
-    segment (by ``segment_start`` when it is a usable int, else by time)."""
+    """Resolve a chapter against the edited cues, keeping index-only sidecars usable."""
     first = chapter.get("segment_start")
+    indexed = None
     if isinstance(first, int) and not isinstance(first, bool) and first >= 0:
-        for index, (orig, _seg) in enumerate(shown):
-            if orig >= first:
+        # Original indices stay ordered even if a timestamp was edited.
+        pos = bisect_left(shown, first, key=lambda item: item[0])
+        if pos < len(shown):
+            indexed = pos
+            if shown[pos][0] == first and _t(coerce_seconds(shown[pos][1].get("start"), -1.0)) == _t(c_start):
+                return pos  # The saved index disambiguates simultaneous speakers.
+    elif shown and c_start == 0:
+        indexed = 0
+    if coerce_seconds(chapter.get("start"), -1.0) >= 0:
+        # A join or split may have shifted the saved index.
+        if _t(c_start) in first_at_time:
+            return first_at_time[_t(c_start)]
+        for index, row in enumerate(island):
+            if row[1] > c_start or row[0] >= c_start:
                 return index
-        return None
-    for index, row in enumerate(island):
-        if row[1] >= c_start:
-            return index
-    return None
+    return indexed
 
 
 def write_page(
@@ -318,9 +359,10 @@ def write_page(
     footer: bool = True,
     audio: str = "linked",
     title: str | None = None,
+    create_only: bool = False,
 ) -> str:
     """Write the page to *out_path* (UTF-8, ``\\n`` line ends, through a
-    unique short temporary file and ``os.replace`` so a failure never leaves half a page)
+    unique short temporary file, replacing only an existing chosen destination)
     and return *out_path*.
 
     *audio*: ``"linked"`` links *audio_path* relative to the page (nothing
@@ -328,17 +370,46 @@ def write_page(
     """
     if audio not in AUDIO_MODES:
         raise ValueError(f"audio must be one of {AUDIO_MODES}, not {audio!r}")
+    try:
+        previous = None if create_only else os.lstat(out_path)
+    except FileNotFoundError:
+        previous = None
     href = audio_href(audio_path, out_path) if (audio == "linked" and audio_path) else None
+    single_track_copy = False
+    if href and any(isinstance(s, dict) and s.get("audio_repaired") is True for s in segments):
+        # Last result links the original container. Only the viewer's
+        # managed repair copy already contains just the selected stream.
+        from core._checkpoint import partials_dir
+        from core.media_audio import repair_input
+        from core.paths import same_file
+
+        copy = repair_input(partials_dir(), os.path.basename(audio_path))
+        single_track_copy = copy is not None and same_file(str(copy), audio_path)
     if title is None:
         source = audio_path or out_path
         title = os.path.splitext(os.path.basename(source))[0]
     page = build_page(
         segments, audio_href=href, title=title, chapters=chapters,
-        language=language, footer=footer,
+        language=language, footer=footer, single_track_copy=single_track_copy,
     )
     from core import convert
 
-    convert._replace_atomically(out_path, page.encode("utf-8"))
+    staged = convert._stage_output(out_path, page.encode("utf-8"))
+    moved = False
+    try:
+        if previous is None:
+            moved = convert._install_new_output(staged, out_path)
+        else:
+            current = os.lstat(out_path)
+            if (not os.path.samestat(previous, current)
+                    or previous.st_mtime_ns != current.st_mtime_ns
+                    or previous.st_size != current.st_size):
+                raise FileExistsError(out_path)
+            os.replace(staged, out_path)
+            moved = True
+    finally:
+        if not moved:
+            convert._remove_staging(staged)
     return out_path
 
 
@@ -358,7 +429,7 @@ h2{font-size:1rem;margin:.2rem 0}
 audio{width:100%;display:block}
 .note{margin:.3rem 0 0;color:var(--muted);font-size:.9rem}
 .search{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-top:.4rem;font-size:.9rem}
-.search[hidden],.note[hidden]{display:none}
+.search[hidden],.note[hidden],audio[hidden]{display:none}
 .search input[type=search]{flex:1 1 12rem;min-width:8rem;font:inherit;padding:.2rem .4rem}
 button{font:inherit;padding:.15rem .6rem}
 nav{padding:.4rem 1rem;border-bottom:1px solid var(--line)}
@@ -412,7 +483,7 @@ _SCRIPT = """
   // one time (zero-length words) and segments can overlap, so the time alone
   // cannot always tell which one was clicked.
   function seek(t, i, j) {
-    if (!audio || !isFinite(t)) { return; }
+    if (!audio || audio.hidden || !isFinite(t)) { return; }
     pin = (i === undefined) ? null : {t: t, i: i, j: j};
     try { audio.currentTime = t; } catch (e) { return; }
     var p = audio.play();
@@ -467,17 +538,37 @@ _SCRIPT = """
     var hint = document.getElementById("wts-hint");
     var showMissing = function () { missing.hidden = false; hint.hidden = true; };
     audio.addEventListener("error", showMissing);
-    if (audio.error) { showMissing(); } else { hint.hidden = false; }
-    audio.addEventListener("loadedmetadata", function () { missing.hidden = true; });
+    function enableAudio() {
+      if (audio.error) { showMissing(); return; }
+      if (audio.hasAttribute("data-track")) {
+        var tracks = audio.audioTracks, requested = +audio.getAttribute("data-track");
+        if (!tracks || !tracks[requested]) { return; }
+        try {
+          for (var k = 0; k < tracks.length; k++) { tracks[k].enabled = k === requested; }
+          for (var j = 0; j < tracks.length; j++) {
+            if (tracks[j].enabled !== (j === requested)) { return; }
+          }
+        } catch (e) { return; }
+        audio.controls = true;
+        audio.hidden = false;
+        follow.parentElement.hidden = false;
+      }
+      missing.hidden = true;
+      hint.hidden = false;
+      document.body.classList.add("playable");
+      pad();
+    }
+    if (audio.hidden) { follow.parentElement.hidden = true; }
+    audio.addEventListener("loadedmetadata", enableAudio);
+    if (!audio.hidden || audio.readyState || audio.error) { enableAudio(); }
     audio.addEventListener("timeupdate", update);
     audio.addEventListener("seeked", update);
     var tick = function () { update(); if (!audio.paused) { requestAnimationFrame(tick); } };
     audio.addEventListener("play", function () { requestAnimationFrame(tick); });
-    document.body.classList.add("playable");
   }
 
   document.getElementById("wts-transcript").addEventListener("click", function (ev) {
-    if (!audio || audio.error) { return; }
+    if (!audio || audio.hidden || audio.error) { return; }
     if (window.getSelection && String(window.getSelection())) { return; }
     var el = ev.target;
     while (el && el !== this) {
@@ -502,7 +593,7 @@ _SCRIPT = """
   if (nav) {
     nav.addEventListener("click", function (ev) {
       var a = ev.target.closest ? ev.target.closest("a[data-c]") : null;
-      if (!a || !audio || audio.error) { return; }
+      if (!a || !audio || audio.hidden || audio.error) { return; }
       var t = data.chapters[+a.getAttribute("data-c")];
       if (typeof t !== "number") { return; }
       ev.preventDefault();

@@ -239,6 +239,20 @@ def test_resume_wording_follows_the_reason(
     assert text.rstrip().endswith("now?")
 
 
+@pytest.mark.parametrize("options", [
+    {"clip_start": 10}, {"clip_end": 12.5}, {"clip_start": 0, "clip_end": 30},
+])
+def test_resume_explains_range_restart(options):
+    clip = {"run_options": options}
+    for rows in ([clip], [{}, clip]):
+        assert "Each time range restarts from its beginning." in app_module._resume_prompt_text(rows)
+
+
+def test_resume_wording_ignores_empty_or_invalid_ranges():
+    for options in (None, [], {"clip_start": 0}, {"clip_end": True}, {"clip_start": "broken"}):
+        assert "time range" not in app_module._resume_prompt_text([{"run_options": options}])
+
+
 def test_resume_wording_pluralises() -> None:
     one = app_module._resume_prompt_text([{"error": EXIT_REASON}])
     two = app_module._resume_prompt_text([{"error": EXIT_REASON}, {"error": EXIT_REASON}])

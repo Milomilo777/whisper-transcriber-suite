@@ -14,26 +14,28 @@ quietly, and is left exactly as it is.
 from __future__ import annotations
 
 import glob
+import hashlib
 import io
 import json
 import logging
 import os
 import re
+import stat
 import sys
 import threading
 import uuid
 import zipfile
 import zlib
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterator
 from urllib.parse import unquote_to_bytes, urlsplit
 from urllib.request import url2pathname
+from xml.etree import ElementTree
 from xml.sax.saxutils import unescape as xml_unescape
 
 from app.i18n import _
-from core.writers.base import normalize_text
 
 logger = logging.getLogger(__name__)
 
@@ -90,24 +92,53 @@ def responsive_threads() -> Iterator[None]:
                 sys.setswitchinterval(_SWITCH_SAVED)
 
 
-def file_stamp(path: str) -> tuple[int, int] | None:
-    """``(mtime_ns, size)`` of ``path``, or None when it cannot be read."""
+FileStamp = tuple[int, int, bytes]
+
+
+def stamp_for_bytes(st: os.stat_result, data: bytes) -> FileStamp:
+    return (st.st_mtime_ns, st.st_size, hashlib.sha256(data).digest())
+
+
+def file_stamp(path: str, raw: bytes | None = None) -> FileStamp | None:
+    """Identify the exact bytes read, even if an edit preserved size and mtime."""
     try:
-        st = os.stat(path)
+        if raw is not None:
+            return stamp_for_bytes(os.stat(path), raw)
+        with open(path, "rb") as stream:
+            st = os.fstat(stream.fileno())
+            before_path = os.stat(path)
+            digest = hashlib.file_digest(stream, "sha256").digest()
+            after_fd = os.fstat(stream.fileno())
+            after_path = os.stat(path)
+            # On POSIX a rename can change the name without disturbing our
+            # open handle. Neither that nor an in-place edit is a stable read.
+            # Compare st_ctime_ns only within the same stat call: on Windows,
+            # os.stat reports ChangeTime while os.fstat reports CreationTime.
+            if (not os.path.samestat(st, after_fd) or st.st_size != after_fd.st_size
+                    or st.st_mtime_ns != after_fd.st_mtime_ns
+                    or st.st_ctime_ns != after_fd.st_ctime_ns):
+                return None
+            if (not os.path.samestat(before_path, after_path) or before_path.st_size != after_path.st_size
+                    or before_path.st_mtime_ns != after_path.st_mtime_ns
+                    or before_path.st_ctime_ns != after_path.st_ctime_ns):
+                return None
+            if (not os.path.samestat(st, after_path) or st.st_size != after_path.st_size
+                    or st.st_mtime_ns != after_path.st_mtime_ns):
+                return None
+            return (st.st_mtime_ns, st.st_size, digest)
     except OSError:
         return None
-    return (st.st_mtime_ns, st.st_size)
 
 
 def link_reason(path: str) -> str | None:
     """Why ``path`` must not be replaced (a symlink, or a file with other hard links)."""
-    try:
-        if os.path.islink(path):
-            return "symbolic link"
-        if os.lstat(path).st_nlink > 1:
-            return "hard link"
-    except OSError:
-        return None
+    # One observation for both checks. An I/O failure cannot establish
+    # that replacing this directory entry is safe.
+    info = os.lstat(path)
+    if stat.S_ISLNK(info.st_mode):
+        return "symbolic link"
+    if info.st_nlink > 1:
+        return "hard link"
     return None
 
 
@@ -132,15 +163,20 @@ def signature(fmt: str, raw: bytes) -> object | None:
     """What makes two copies of an export "the same transcript"; None when unreadable.
 
     Text: the content with a BOM dropped and CRLF read as LF. Word: every part of the zip
-    except the core properties (they carry the save time, so the bytes differ on every
-    build): a change to the styles, headers or anything else made elsewhere counts too.
+    except for automatic timestamps. Editorial metadata is part of the document.
     """
     try:
         if fmt == "docx":
             with zipfile.ZipFile(io.BytesIO(raw)) as z:
-                return {n: z.read(n) for n in z.namelist() if n != _DOCX_VOLATILE_PART}
+                parts = {n: z.read(n) for n in z.namelist()}
+                props = ElementTree.fromstring(parts[_DOCX_VOLATILE_PART])
+                for tag in ("created", "modified"):
+                    for field in props.findall("{http://purl.org/dc/terms/}" + tag):
+                        field.text = None
+                parts[_DOCX_VOLATILE_PART] = ElementTree.tostring(props)
+                return parts
         return raw.decode("utf-8-sig").replace("\r\n", "\n").rstrip("\n")
-    except _UNREADABLE:
+    except _UNREADABLE + (ElementTree.ParseError,):
         return None
 
 
@@ -191,14 +227,12 @@ def audio_path_candidates(fmt: str, raw: bytes, media_path: str | None) -> list[
     """The ``audio_path`` values to try when rebuilding ``fmt``, best guess first."""
     if fmt not in WRITERS_USING_AUDIO_PATH:
         return [""]
-    # Prefer the stored title. ELAN may need the actual media path if its URI
-    # cannot be reversed on this system.
+    # Rebuilding from the export's own title would let an unrelated recording
+    # prove its own identity. Recover that title only without a known source.
+    if media_path:
+        return [media_path]
     title = title_in_export(fmt, raw)
-    if title is not None:
-        if fmt == "elan" and media_path and media_path != title:
-            return [title, media_path]
-        return [title]
-    return [media_path, ""] if media_path else [""]
+    return [title or ""]
 
 
 def sibling_files(json_path: str) -> list[tuple[str, list[str]]]:
@@ -210,6 +244,21 @@ def sibling_files(json_path: str) -> list[tuple[str, list[str]]]:
         if os.path.isfile(path):
             by_path.setdefault(path, []).append(fmt)
     return list(by_path.items())
+
+
+def export_files(
+    json_path: str, output_paths: tuple[str, ...] | None,
+) -> list[tuple[str, list[str]]]:
+    """Respect recorded membership even for matching text and relocated exports."""
+    if output_paths is None:
+        return sibling_files(json_path)
+    files = []
+    for path in dict.fromkeys(output_paths):
+        suffix = os.path.splitext(path)[1].lower()
+        formats = [fmt for fmt, ext in SIBLING_FILES if ext == suffix]
+        if formats:
+            files.append((path, formats))
+    return files
 
 
 def unrebuildable_files(json_path: str) -> list[str]:
@@ -244,10 +293,33 @@ class ChangedWhileBuilding(Exception):
     """The target changed (or became a link) between the check and the replace."""
 
 
+class _SourceChanged(ChangedWhileBuilding):
+    """The saved transcript revision no longer matches the export."""
+
+
+@contextmanager
+def transcript_locks(*paths: str) -> Iterator[None]:
+    """Serialize final checks and publication across viewer and Live windows."""
+    from core import _checkpoint
+    from core.config import user_data_dir
+    from core.paths import path_key
+
+    folder = user_data_dir() / "viewer-locks"
+    folder.mkdir(parents=True, exist_ok=True)
+    # Checkpoint locks use only the first hex digit. Acquire each
+    # bucket once, in a stable order even for overlapping pairs.
+    buckets = {hashlib.sha256(os.fsencode(path_key(p))).hexdigest()[0] for p in paths}
+    with ExitStack() as locks:
+        for bucket in sorted(buckets):
+            locks.enter_context(_checkpoint._checkpoint_lock(folder / bucket))
+        yield
+
+
 def write_atomically(
-    path: str, data: bytes, expect_stamp: tuple[int, int] | None = None,
+    path: str, data: bytes, expect_stamp: FileStamp | None = None,
     *, check_missing: bool = False, create_only: bool = False,
-) -> tuple[int, int]:
+    source: tuple[str, FileStamp] | None = None,
+) -> FileStamp:
     """Write ``data`` to a temp sibling of ``path``, then move it into place.
 
     With ``expect_stamp`` the target is checked once more right before the move and left
@@ -255,20 +327,41 @@ def write_atomically(
     ``check_missing`` also checks an expected absent target. ``create_only``
     publishes only to a new name. Return the staged file's stamp.
     """
-    part = os.path.join(os.path.dirname(os.path.abspath(path)), f".viewer-{uuid.uuid4().hex}.part")
+    from core.paths import windows_io_path
+    part = windows_io_path(os.path.join(
+        os.path.dirname(os.path.abspath(path)), f".viewer-{uuid.uuid4().hex}.part",
+    ))
     created = False
+    locks = ExitStack()
     try:
+        # A failed server archive can leave History pointing inside a job.
+        # Protect staging and publication from a concurrent cleanup retry.
+        for folder in Path(os.path.abspath(path)).parents:
+            if re.fullmatch(r"[0-9a-fA-F]{32}", folder.name):
+                from core.server.jobs import history_output_lock
+
+                locks.enter_context(history_output_lock(folder, editing=True))
         from core import _checkpoint
         with open(part, "xb") as f:
             created = True
             f.write(data)
             _checkpoint._flush_to_disk(f)
-        staged = os.stat(part)
-        stamp = (staged.st_mtime_ns, staged.st_size)
+        stamp = stamp_for_bytes(os.stat(part), data)
+        if expect_stamp is not None or source is not None:
+            # Acquire after any server lock, and hold through publication.
+            protected = [path] if expect_stamp is not None else []
+            if source is not None:
+                protected.append(source[0])
+            locks.enter_context(transcript_locks(*protected))
+        if source is not None and file_stamp(source[0]) != source[1]:
+            raise _SourceChanged(source[0])
         if (expect_stamp is not None or check_missing) and (
-            file_stamp(path) != expect_stamp or link_reason(path) is not None
+            file_stamp(path) != expect_stamp or (expect_stamp is not None and link_reason(path) is not None)
         ):
             raise ChangedWhileBuilding(path)
+        # An unreadable destination must never count as an absent one.
+        if check_missing and expect_stamp is None:
+            create_only = True
         if create_only and os.name != "nt":
             try:
                 os.link(part, path)  # publish atomically without replacing an existing name
@@ -282,6 +375,12 @@ def write_atomically(
                 with confined_open(parent, parent, destination.name, "xb") as output:
                     output.write(data)
                     _checkpoint._flush_to_disk(output)
+                # A no-link filesystem copies the inner staging file to a
+                # newly created destination. Its modification time can differ.
+                actual = file_stamp(path)
+                if actual is None or actual[1:] != stamp[1:]:
+                    raise ChangedWhileBuilding(path)
+                stamp = actual
         else:
             publish = os.rename if create_only else os.replace
             publish(part, path)  # Windows rename fails if the target already exists
@@ -293,22 +392,11 @@ def write_atomically(
                 os.unlink(part)
             except OSError:
                 pass
+        locks.close()
 
 
 class _CannotCheck(Exception):
     """A writer failed while rebuilding a file to compare it."""
-
-
-def _legacy_subtitle_segments(segments: list[dict[str, Any]]) -> list[dict[str, Any]] | None:
-    """Recreate the flat cue text used in older SRT, VTT and ASS exports."""
-    flattened = None
-    for index, segment in enumerate(segments):
-        text = segment.get("text")
-        if isinstance(text, str) and ("\n" in text or "\r" in text):
-            if flattened is None:
-                flattened = segments.copy()
-            flattened[index] = {**segment, "text": normalize_text(text)}
-    return flattened
 
 
 def _matching_audio_path(
@@ -322,16 +410,10 @@ def _matching_audio_path(
     for audio_path in audio_path_candidates(fmt, raw, media_path):
         try:
             rendered = render_bytes(fmt, segments, audio_path)
+            # A flat cue beside a wrapped transcript might be an older export
+            # or a deliberate external edit. Only the saved layout proves a match.
             if signature(fmt, rendered) == wanted:
                 return audio_path
-            if fmt in ("srt", "vtt", "ass"):
-                # A saved transcript can predate multiline exports. Require
-                # the same full-file match before adopting a legacy sibling.
-                legacy = _legacy_subtitle_segments(segments)
-                if legacy is not None:
-                    rendered = render_bytes(fmt, legacy, audio_path)
-                    if signature(fmt, rendered) == wanted:
-                        return audio_path
         except Exception as e:  # noqa: BLE001 - a writer bug must not block the viewer
             render_error = e
             continue
@@ -345,9 +427,14 @@ def _matching_audio_path(
 class ScanResult:
     """Per export path: the stamp it matched with and how to rebuild it."""
 
-    synced: dict[str, tuple[int, int] | None] = field(default_factory=dict)
+    synced: dict[str, FileStamp | None] = field(default_factory=dict)
     plan: dict[str, tuple[str, str]] = field(default_factory=dict)  # path -> (writer, audio_path)
     unchecked: set[str] = field(default_factory=set)  # unreadable, or its writer failed
+    # Unlike synced (which survives a failed rebuild for retry), this belongs to one Save.
+    published: dict[str, FileStamp] | None = None
+    source: str | None = None
+    output_paths: tuple[str, ...] | None = None
+    saved_json: tuple[str, FileStamp] | None = None
 
 
 def _is_slow(formats: list[str]) -> bool:
@@ -367,11 +454,11 @@ def scan_exports(
     are added to ``result`` when given, so a quick pass can be shown before the slow one.
     """
     result = ScanResult() if result is None else result
-    for path, formats in sibling_files(json_path):
+    for path, formats in export_files(json_path, result.output_paths):
         if slow is not None and _is_slow(formats) != slow:
             continue
-        stamp = file_stamp(path)
         raw = read_bytes(path)
+        stamp = file_stamp(path, raw) if raw is not None else None
         if stamp is None or raw is None:
             result.unchecked.add(path)
             continue
@@ -404,11 +491,12 @@ class ExportReport:
     failed: list[str] = field(default_factory=list)  # the writer or the disk failed
     unrebuildable: list[str] = field(default_factory=list)  # PDF, SMTV document
     other: list[str] = field(default_factory=list)  # bilingual subtitles, chapters
+    source_changed: list[str] = field(default_factory=list)
 
     def old_text_files(self) -> list[str]:
         """Every export that still holds the old text."""
         return (self.stale + self.unchecked + self.linked + self.raced + self.failed
-                + self.unrebuildable)
+                + self.unrebuildable + self.source_changed)
 
 
 def update_exports(
@@ -428,13 +516,19 @@ def update_exports(
     file has been dealt with, whatever the outcome.
     """
     report = ExportReport()
-    files = sibling_files(json_path)
+    files = export_files(json_path, scan.output_paths)
     for slow in (False, True):
         if slow and wait_slow_scan is not None:
             if fast_done is not None:
                 fast_done()
                 fast_done = None
             wait_slow_scan()
+        # isfile() can hide a matched sibling on a transient I/O error.
+        # Retry it through the normal revision and deletion checks.
+        listed = {path for path, _ in files}
+        for path, (fmt, _) in list(scan.plan.items()):
+            if (scan.output_paths is None and path not in listed and _is_slow([fmt]) == slow):
+                files.append((path, [fmt]))
         for path, formats in files:
             if _is_slow(formats) == slow:
                 _update_one(path, scan, segments, report)
@@ -442,7 +536,8 @@ def update_exports(
                     progress(path)
     if fast_done is not None:
         fast_done()
-    report.unrebuildable = unrebuildable_files(json_path)
+    report.unrebuildable = (unrebuildable_files(json_path) if scan.output_paths is None else
+                            [p for p in scan.output_paths if p.lower().endswith(UNREBUILDABLE_SUFFIXES)])
     report.other = other_files(json_path)
     # In the log too: the window that would show the notices may be closed by now.
     for label, paths in (("not matching", report.stale), ("unreadable", report.unchecked),
@@ -457,22 +552,43 @@ def update_exports(
 def _update_one(
     path: str, scan: ScanResult, segments: list[dict[str, Any]], report: ExportReport,
 ) -> None:
-    stamp = file_stamp(path)
-    if stamp is None:
-        return  # gone since the scan: nothing to update
     plan = scan.plan.get(path)
     if plan is None:
         (report.unchecked if path in scan.unchecked else report.stale).append(path)
         return
+    stamp = file_stamp(path)
+    if stamp is None:
+        try:
+            os.lstat(path)
+        except FileNotFoundError:
+            return
+        except OSError:
+            pass  # A second I/O error is not proof of deletion.
+        report.unchecked.append(path)
+        return
     if scan.synced.get(path) != stamp:
         report.stale.append(path)
         return
-    if link_reason(path) is not None:
+    try:
+        linked = link_reason(path)
+    except OSError:
+        report.unchecked.append(path)
+        return
+    if linked is not None:
         report.linked.append(path)
         return
     fmt, audio_path = plan
+    if scan.source and fmt in WRITERS_USING_AUDIO_PATH and audio_path != scan.source:
+        # Search supplied a more specific recording after the opening scan.
+        report.stale.append(path)
+        return
     try:
-        written_stamp = write_atomically(path, render_bytes(fmt, segments, audio_path), expect_stamp=stamp)
+        written_stamp = write_atomically(
+            path, render_bytes(fmt, segments, audio_path), expect_stamp=stamp, source=scan.saved_json,
+        )
+    except _SourceChanged:
+        report.source_changed.append(path)
+        return
     except ChangedWhileBuilding:
         report.raced.append(path)
         return
@@ -481,6 +597,8 @@ def _update_one(
         report.failed.append(path)
         return
     scan.synced[path] = written_stamp
+    if scan.published is not None:
+        scan.published[path] = written_stamp
     report.updated.append(path)
 
 
@@ -489,7 +607,10 @@ def segments_from_json(text: str) -> list[dict[str, Any]]:
     payload = json.loads(text)
     if not isinstance(payload, list):
         raise ValueError("a transcript JSON is a list of segments")
-    return [item for item in payload if isinstance(item, dict)]
+    segments = [item for item in payload if isinstance(item, dict)]
+    if payload and not segments:
+        raise ValueError("The transcript contains no segment records.")
+    return segments
 
 
 def _names(paths: list[str]) -> str:
@@ -508,6 +629,8 @@ def report_notices(report: ExportReport, json_path: str) -> list[tuple[str, str]
     if report.failed:
         warn.append(_("Could not update {names}; it still holds the OLD text "
                       "(the details are in app.log).", names=_names(report.failed)))
+    if report.source_changed:
+        warn.append(_("Transcript changed on disk") + " (" + _names(report.source_changed) + ")")
     if report.raced:
         warn.append(_("Not updated: {names} changed while Save was rebuilding "
                       "it, so it was left as it is and still holds the old text; save again to retry.",

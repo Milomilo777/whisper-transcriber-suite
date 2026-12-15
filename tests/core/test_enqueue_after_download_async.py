@@ -87,6 +87,21 @@ def _call(app: _FakeApp) -> None:
     App.enqueue_transcription_from_download(app, "/tmp/clip.mp4", "en")  # type: ignore[arg-type]
 
 
+def test_download_changed_between_delivery_and_enqueue_is_not_adopted(tmp_path):
+    from app.services import download_service as ds
+
+    app = _FakeApp(_FakeService(ready=True), _FakeAfter())
+    path = tmp_path / "movie.mp4"
+    path.write_bytes(b"our download")
+    source = SimpleNamespace(status="transcribing", completed_media={
+        ds.download_guard.norm(str(path)): ds._media_stamp(str(path)),
+    })
+    path.write_bytes(b"another take with different length")
+    App.enqueue_transcription_from_download(app, str(path), "en", source_download=source)
+    assert not app.queue
+    assert any("changed" in line for line in app.logs)
+
+
 def test_enqueue_immediate_when_worker_ready():
     svc = _FakeService(ready=True)
     after = _FakeAfter()

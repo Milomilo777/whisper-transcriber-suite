@@ -1,8 +1,13 @@
 # "Try it now" sample clip
 
-`assets/sample_clip.mp3` is a spoken clip of about 18 seconds that a new user can transcribe with
-one click ("Finish and try it now" in the quick start window, or "Try it now (sample clip)" on the
-Transcribe tab) before they have a file of their own. The app copies it to its user data folder
+`assets/sample_clip.mp3` contains about 18 seconds of spoken English. In Quick start, **Finish**
+saves your settings. **Save & try English sample** saves the same settings and then starts a
+transcription of the clip. If the chosen model is missing, the app asks before downloading it.
+Declining leaves your settings saved and the clip out of the queue. The sample button is disabled
+when the model can write only another language.
+
+You can also choose **Try it now (sample clip)** on the Transcribe tab.
+The app copies the clip to its user data folder
 (`samples/`) first, because the install folder can be read-only and a transcript is written next
 to its source file. Code: `core/sample_clip.py`, `App.try_sample_clip`.
 

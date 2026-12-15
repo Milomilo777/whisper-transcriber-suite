@@ -136,7 +136,8 @@ def test_tools_list_schemas():
     gr = tools["get_result"]["inputSchema"]["properties"]
     assert "fmt" not in gr
     assert gr["format"]["default"] == "txt"
-    assert gr["format"]["enum"] == supported_formats()
+    assert gr["format"]["enum"] == [*supported_formats(), "partial_srt"]
+    assert "partial_srt" not in tr["properties"]["formats"]["items"]["enum"]
 
 
 def test_tools_list_formats_follow_the_writer_registry(monkeypatch):
@@ -335,6 +336,28 @@ def test_get_result_reads_text(tmp_path):
     assert result["content"][0]["text"] == "1\n"
 
 
+@pytest.mark.parametrize("status", ["error", "cancelled"])
+def test_get_result_reads_only_explicit_recovery_on_interrupted_jobs(tmp_path, status):
+    mgr = _StubManager()
+    job_id = mgr.submit_url("http://x/a", ["srt"])
+    job = mgr.jobs[job_id]
+    path = tmp_path / "talk.partial (1).srt"
+    path.write_bytes(b"paid prefix")
+    mgr.paths[(job_id, "partial_srt")] = str(path)
+    mgr.paths[(job_id, "srt")] = str(path)
+    args = {"job_id": job_id, "format": "partial_srt"}
+    job.status = status
+    _tool_err(_call(mgr, "get_result", args))  # An unlisted file is insufficient.
+    job.outputs = [("partial_srt", str(path))]
+    listed = _tool_ok(_call(mgr, "job_status", {"job_id": job_id}))["structuredContent"]
+    assert listed["outputs"] == [{"fmt": "partial_srt", "name": path.name}]
+    recovered = _tool_ok(_call(mgr, "get_result", args))
+    assert recovered["content"][0]["text"] == "paid prefix"
+    _tool_err(_call(mgr, "get_result", dict(args, format="srt")))
+    job.status = "running"
+    _tool_err(_call(mgr, "get_result", args))
+
+
 def test_get_result_reads_the_md_format(tmp_path):
     mgr = _StubManager()
     job_id = _finished(mgr, tmp_path, "md",
@@ -358,6 +381,26 @@ def test_get_result_binary_names_the_http_route(tmp_path, fmt):
     text = _tool_err(_call(mgr, "get_result",
                            {"job_id": job_id, "format": fmt}))
     assert f"/api/jobs/{job_id}/result?fmt={fmt}" in text
+
+
+def test_stdio_can_recover_a_binary_after_local_export_failure(tmp_path):
+    import base64
+
+    mgr = _StubManager()
+    payload = b"PK\x03\x04\xff"
+    job_id = _finished(mgr, tmp_path, "docx", payload)
+    job = mgr.jobs[job_id]
+    job.status = "error"
+    job.export_failed_after_completion = True
+    request = _rpc("tools/call", {"name": "get_result",
+                                  "arguments": {"job_id": job_id, "format": "docx"}})
+    result = _tool_ok(mcp.handle(request, mgr, app_version="test", client_address="stdio"))
+    message, attachment = result["content"]
+    assert "History" in message["text"] and "/api/jobs/" not in message["text"]
+    assert attachment["type"] == "resource"
+    assert base64.b64decode(attachment["resource"]["blob"]) == payload
+    job.export_failed_after_completion = False
+    assert "not finished" in _tool_err(mcp.handle(request, mgr, app_version="test", client_address="stdio"))
 
 
 def test_get_result_errors(tmp_path):
@@ -468,16 +511,18 @@ def _transcribe(task, progress_cb=None, log_cb=None, language_cb=None):
 
 
 class _Server:
-    def __init__(self, tmp_path, token: str = "") -> None:
+    def __init__(self, tmp_path, token: str = "", *, start_worker: bool = True) -> None:
         self.tmp_path = tmp_path
         self.token = token
+        self.start_worker = start_worker
 
     def __enter__(self) -> "_Server":
         self.manager = JobManager(
             _transcribe, download_fn=_download,
             jobs_root=str(self.tmp_path / "server_jobs"),
             record_history=False)
-        self.manager.start()
+        if self.start_worker:
+            self.manager.start()
         self.server = JobHTTPServer(("127.0.0.1", 0), self.manager,
                                     token=self.token)
         self.port = self.server.server_address[1]
@@ -578,8 +623,7 @@ def test_http_full_session_on_one_keep_alive_connection(tmp_path):
 
 
 def test_http_cancel_job_of_a_queued_job(tmp_path):
-    with _Server(tmp_path) as srv:
-        srv.manager.stop()          # nothing runs: the job stays queued
+    with _Server(tmp_path, start_worker=False) as srv:
         conn = srv.conn()
         sub = _post_rpc(conn, _rpc("tools/call", {
             "name": "transcribe_url",

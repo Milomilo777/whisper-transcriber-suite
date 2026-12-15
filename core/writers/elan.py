@@ -15,7 +15,7 @@ import math
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-from .base import coerce_seconds, normalize_text, replace_lone_surrogates, sanitize_for_xml, speaker_prefix
+from .base import coerce_seconds, normalize_text, replace_lone_surrogates, sanitize_for_xml, speaker_prefix, unwrapped_text
 
 
 def _media_url(audio_path: str) -> str:
@@ -87,7 +87,7 @@ def write(segments: list[dict], audio_path: str = "") -> str:
             # among the segments; skip it like the other writers do instead
             # of aborting the whole .eaf on seg.get().
             continue
-        text = sanitize_for_xml(speaker_prefix(seg) + normalize_text(seg.get("text", "")))
+        text = sanitize_for_xml(speaker_prefix(seg) + normalize_text(unwrapped_text(seg)))
         if not text:
             continue
         start_s = coerce_seconds(seg.get("start"))

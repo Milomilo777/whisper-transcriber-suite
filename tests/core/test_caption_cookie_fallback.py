@@ -13,6 +13,7 @@ import types
 import tkinter.messagebox  # noqa: F401
 from queue import Queue
 
+from tests.core._fake_ytdlp import stage_captions
 from app.domain.tasks import VideoDownloadTask
 from app.services.download_service import DownloadService
 
@@ -45,7 +46,8 @@ def _cookie_aware_popen(monkeypatch, caption_path):
             calls.append(list(command))
         if "--cookies-from-browser" in command:
             return _FakeProcess([COOKIE_ERROR_LINE], 1)
-        return _FakeProcess([f"Writing video subtitles to: {caption_path}"], 0)
+        lines = [f"Writing video subtitles to: {caption_path}"]
+        return _FakeProcess(list(stage_captions(command, lines)), 0)
 
     monkeypatch.setattr("app.services.download_service.subprocess.Popen", _popen)
     return calls

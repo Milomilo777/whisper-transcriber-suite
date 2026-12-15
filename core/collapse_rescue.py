@@ -21,8 +21,8 @@ from statistics import median
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable
 
-from .loop_guard import repeat_key
-from .text_metrics import _CJK_RE, count_words
+from .loop_guard import repeat_tokens
+from .text_metrics import count_cjk, count_words
 from .writers.base import coerce_seconds
 
 SAMPLE_RATE = 16000
@@ -90,7 +90,13 @@ def _fmt(seconds: float) -> str:
 
 
 def _units(segments: Iterable[dict[str, Any]]) -> int:
-    return sum(count_words(str(s.get("text") or "")) for s in segments)
+    # Standalone punctuation is a whitespace token in general statistics,
+    # but it provides no evidence of recovered speech.
+    total = 0
+    for segment in segments:
+        tokens = str(segment.get("text") or "").split()
+        total += count_words(" ".join(t for t in tokens if any(ch.isalnum() for ch in t)))
+    return total
 
 
 def find_suspect_spans(segments: list[dict[str, Any]], duration: float) -> list[Span]:
@@ -109,7 +115,7 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float) -> list[
         if math.isfinite(start) and math.isfinite(end) and start >= 0 and end - start >= 8:
             units = count_words(text)
             if units:
-                rates[len(_CJK_RE.findall(text)) > units / 2].append(units / (end - start))
+                rates[count_cjk(text) > units / 2].append(units / (end - start))
     baselines = {script: median(values) for script, values in rates.items() if len(values) >= 5}
     spans: list[Span] = []
     previous_end = 0.0
@@ -123,7 +129,7 @@ def find_suspect_spans(segments: list[dict[str, Any]], duration: float) -> list[
         length = end - start
         text = str(seg.get("text") or "")
         units = count_words(text)
-        baseline = baselines.get(len(_CJK_RE.findall(text)) > units / 2, 0.0)
+        baseline = baselines.get(count_cjk(text) > units / 2, 0.0)
         partial = length >= PIECE_MAX_S and units < length * baseline * 0.55
         if partial or (length >= MIN_COLLAPSED_S and units < length * MAX_UNITS_PER_S):
             spans.append(Span(start, end, i, i + 1, "collapsed"))
@@ -166,8 +172,14 @@ def group_pieces(speech: list[tuple[float, float]]) -> list[tuple[float, float]]
 
 def is_loop(segments: list[dict[str, Any]]) -> bool:
     """True when the new text is mostly one line said again and again (an invented-text loop)."""
-    keys = [repeat_key(str(s.get("text") or "")) for s in segments]
+    keys = [repeat_tokens(str(s.get("text") or "")) for s in segments]
     keys = [k for k in keys if k]
+    if len(keys) == 1:
+        # A decoder can put every copy in one cue. Require the entire
+        # reading to repeat, so a stutter inside a sentence is harmless.
+        words = keys[0]
+        return any(len(words) >= 3 * n and words == words[:n] * (len(words) // n)
+                   for n in (1, 2, 3))
     if len(keys) < 3:
         return False
     most = max(keys.count(k) for k in set(keys))

@@ -45,7 +45,8 @@ if [ -z "$PY" ] || ! command -v "$PY" >/dev/null 2>&1; then
   exit 1
 fi
 PYVER="$("$PY" -c 'import sys;print("%d.%d"%sys.version_info[:2])')"
-say "using Python $PYVER at $("$PY" -c 'import sys;print(sys.executable)')"
+PY_EXE="$("$PY" -c 'import sys;print(sys.executable)')"
+say "using Python $PYVER at $PY_EXE"
 TKVER="$("$PY" -c 'import tkinter;print(tkinter.TkVersion)' 2>/dev/null || echo none)"
 if [ "$TKVER" = "none" ]; then
   warn "tkinter missing — the GUI won't start. Use the python.org build (bundles Tk 8.6)"
@@ -61,6 +62,23 @@ fi
 # ---- venv + deps --------------------------------------------------------
 # Rebuild from scratch so a re-run after switching Python (e.g. Apple →
 # python.org) doesn't silently reuse a stale venv built against the old Tk.
+if [ -d "$VENV" ]; then
+  # A venv interpreter is often a symlink to a system binary. Its directory,
+  # not the final link target, is what removing the environment destroys.
+  venv_dir="$(cd "$VENV" && pwd -P)"
+  for candidate in "$(command -v "$PY")" "$PY_EXE"; do
+    while true; do
+      py_dir="$(cd "$(dirname "$candidate")" && pwd -P)"
+      if [[ "$py_dir" == "$venv_dir" || "$py_dir" == "$venv_dir/"* || "$py_dir" -ef "$VENV/bin" ]]; then
+        warn "Select a Python outside $VENV before reinstalling."
+        exit 1
+      fi
+      [ -L "$candidate" ] || break
+      candidate="$(readlink "$candidate")"
+      case "$candidate" in /*) ;; *) candidate="$py_dir/$candidate" ;; esac
+    done
+  done
+fi
 say "creating virtualenv at $VENV"
 rm -rf "$VENV"
 "$PY" -m venv "$VENV"
@@ -160,11 +178,13 @@ mkdir -p "$APPS_DIR" "$BIN_LOCAL"
 APP="$APPS_DIR/Whisper Transcriber Suite.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
-cat > "$APP/Contents/MacOS/whisper-transcriber-suite" <<EOF
-#!/bin/bash
-export PATH="$REPO_ROOT/bin:$VENV/bin:\$PATH"
+{
+  printf '#!/bin/bash\nREPO_ROOT=%q\nVENV=%q\n' "$REPO_ROOT" "$VENV"
+  cat <<'EOF'
+export PATH="$REPO_ROOT/bin:$VENV/bin:$PATH"
 exec "$VENV/bin/python" "$REPO_ROOT/gui.py"
 EOF
+} > "$APP/Contents/MacOS/whisper-transcriber-suite"
 chmod +x "$APP/Contents/MacOS/whisper-transcriber-suite"
 # Version from core.__version__ (this used to be a hard-coded 1.3.6).
 VERSION="$(sed -n 's/^__version__ = "\(.*\)"/\1/p' "$REPO_ROOT/core/__init__.py")"
@@ -192,11 +212,13 @@ EOF
 codesign --force --deep -s - "$APP" 2>/dev/null || true
 
 # Headless CLI for servers / scripting.
-cat > "$BIN_LOCAL/whisper-transcribe" <<EOF
-#!/usr/bin/env bash
-export PATH="$REPO_ROOT/bin:$VENV/bin:\$PATH"
-exec "$VENV/bin/python" "$REPO_ROOT/gui.py" transcribe "\$@"
+{
+  printf '#!/usr/bin/env bash\nREPO_ROOT=%q\nVENV=%q\n' "$REPO_ROOT" "$VENV"
+  cat <<'EOF'
+export PATH="$REPO_ROOT/bin:$VENV/bin:$PATH"
+exec "$VENV/bin/python" "$REPO_ROOT/gui.py" transcribe "$@"
 EOF
+} > "$BIN_LOCAL/whisper-transcribe"
 chmod +x "$BIN_LOCAL/whisper-transcribe"
 say "installed app: $APP"
 say "installed CLI: $BIN_LOCAL/whisper-transcribe"

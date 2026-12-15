@@ -33,6 +33,7 @@ except ImportError:  # pragma: no cover
 from .. import gpu_temperature, loop_guard, speech_collect, vad_window
 from ..config import load_config
 from ..model_manager import DownloadCancelled, ensure_model
+from ..paths import audio_input_guard
 from .base import Backend, LanguageInfo
 
 logger = logging.getLogger(__name__)
@@ -297,12 +298,12 @@ class WhisperDecode:
                 if control is None:
                     return runner.detect_language(**kwargs)
 
-                def detect() -> Any:
-                    yield runner.detect_language(**kwargs)
+                def detect(active: Any) -> Any:
+                    yield active.detect_language(**kwargs)
 
                 # Include language-ID work in the same cooling/cancel contract
                 # as decoding, including its final cooling gap before return.
-                results = list(control.pace(detect()))
+                results = list(control.pace(detect(runner)))
                 if not results:
                     raise RuntimeError("Language detection cancelled")
                 return results[0]
@@ -310,11 +311,14 @@ class WhisperDecode:
                 failure = _cuda_failure(exc)
                 if not self.retry_enabled or not self._is_cuda() or not failure:
                     raise
+            # Release the eager call's references before allocating a retry.
+            runner = control = None
             self.before_retry()
             self._recover({}, failure == "out_of_memory")
 
     def transcribe(self, audio: Any, **kwargs: Any) -> tuple[Any, Any]:
         options = dict(kwargs)
+        check_input = audio_input_guard(str(audio)) if isinstance(audio, (str, os.PathLike)) else None
         vad_options = options.get("vad_parameters")
         padding_ms = (vad_options.get("speech_pad_ms", 400) if isinstance(vad_options, dict)
                       else getattr(vad_options, "speech_pad_ms", 400))
@@ -332,6 +336,8 @@ class WhisperDecode:
                         control = factory(runner) if factory is not None else None
                         if control is not None:
                             control.before_step()
+                        if check_input and source is audio:
+                            check_input()
                         segments, info = runner.transcribe(source, **options)
                         return (control.pace(segments) if control is not None else segments), info
                 except RuntimeError as exc:
@@ -339,6 +345,7 @@ class WhisperDecode:
                     if not self.retry_enabled or not self._is_cuda() or not failure:
                         raise
                     oom = failure == "out_of_memory"
+                runner = control = None
                 self.before_retry()
                 self._recover(options, oom)
 
@@ -374,6 +381,8 @@ class WhisperDecode:
                     iterator = None
                     self.before_retry()
                     self._recover(options, oom)
+                    if check_input:
+                        check_input()
                     # Pin the detected language for the remaining audio, unless
                     # mixed-language decoding deliberately detects each stretch.
                     if not options.get("language") and not options.get("multilingual"):
@@ -405,6 +414,8 @@ class WhisperDecode:
                         if isinstance(audio, (str, os.PathLike)):
                             source = _slice_audio_from(str(audio), cursor, _checkpoint.partials_dir())
                             temporary.append(source)
+                            if check_input:
+                                check_input()
                         else:
                             source = audio[round(cursor * 16000):]
                     offset = cursor

@@ -17,12 +17,16 @@ an explicit physical-folder grant.
 """
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import math
 from typing import Any, Callable
 
-from core.server.jobs import STATUS_FINISHED, QueueFull, public_error_text
+from core.server.jobs import (
+    PARTIAL_OUTPUT_KEY, STATUS_CANCELLED, STATUS_ERROR, STATUS_FINISHED,
+    QueueFull, public_error_text, read_output,
+)
 from core.writers import BINARY_WRITERS, extension_for, supported_formats
 
 logger = logging.getLogger(__name__)
@@ -89,6 +93,10 @@ def _schema(properties: dict[str, Any],
     return schema
 
 
+_LANGUAGE_DEFAULT = "Omit language to use the saved setting. Send null or an empty string to auto-detect."
+_LANGUAGE_HELP = "Spoken language as an ISO 639-1 code (for example 'en', 'fa'). " + _LANGUAGE_DEFAULT
+
+
 _JOB_ID = {"type": "string", "description": "A job id from transcribe_url "
                                             "or list_jobs."}
 
@@ -110,9 +118,7 @@ def tool_definitions() -> list[dict[str, Any]]:
                         "description": "http(s) link to the media."},
                 "language": {
                     "type": ["string", "null"],
-                    "description": ("Spoken language as an ISO 639-1 code "
-                                    "(for example 'en', 'fa'); omit, null or "
-                                    "'' to auto-detect.")},
+                    "description": _LANGUAGE_HELP},
                 "formats": {
                     "type": "array", "minItems": 1,
                     "items": {"type": "string", "enum": formats},
@@ -135,12 +141,12 @@ def tool_definitions() -> list[dict[str, Any]]:
         {
             "name": "get_result",
             "description": (
-                "Text of one output of a finished job. Binary formats "
-                "(docx, pdf) are not returned here: download them from the "
-                "HTTP route /api/jobs/<id>/result?fmt=<format>."),
+                "Text of a finished output or the partial_srt listed for a "
+                "failed or cancelled job. Binary formats are embedded resources "
+                "over stdio. For HTTP use /api/jobs/<id>/result?fmt=<format>."),
             "inputSchema": _schema({
                 "job_id": _JOB_ID,
-                "format": {"type": "string", "enum": formats,
+                "format": {"type": "string", "enum": [*formats, PARTIAL_OUTPUT_KEY],
                            "default": "txt"},
             }, ["job_id"]),
         },
@@ -199,8 +205,8 @@ def _checked_language(raw_language: Any) -> str:
     if raw_language.strip() and not language:
         raise _ToolError(
             f"unsupported language {raw_language!r}; use one of: "
-            f"{', '.join(c for c in httpd.WEB_LANGUAGE_CODES if c)}, "
-            "or omit it to auto-detect")
+            f"{', '.join(c for c in httpd.WEB_LANGUAGE_CODES if c)}. "
+            f"{_LANGUAGE_DEFAULT}")
     problem = httpd.english_only_problem(language)
     if problem:
         raise _ToolError(problem)
@@ -275,19 +281,17 @@ def validate_transcribe_args(
 
 # --- tools -------------------------------------------------------------------------
 
-def _transcribe_url(args: dict[str, Any], manager: Any) -> dict[str, Any]:
+def _transcribe_url(args: dict[str, Any], manager: Any, *, stdio: bool = False) -> dict[str, Any]:
     from core import config
     from core.server.mcp_control import safe_settings
     cfg = config.load_config()
     args = dict(args)
     args.setdefault("language", cfg.get("mcp_language", ""))
-    url, formats, language, clip_start, clip_end = (
-        validate_transcribe_args(args))
+    from core.server import httpd
+    with httpd.submission_engine(cfg if stdio else None):
+        url, formats, language, clip_start, clip_end = validate_transcribe_args(args)
+        chosen = httpd.job_language_model(language)
     try:
-        from core.server.httpd import job_language_model
-
-        # Only when a language model is chosen (ADR 0016), so other managers keep working.
-        chosen = job_language_model(language)
         extra = {"language_model": chosen} if chosen[0] else {}
         options = {k: v for k, v in safe_settings(cfg).items() if k in config.PROJECT_ALLOWED_KEYS}
         job_id = manager.submit_url(url, formats, language, options=options,
@@ -316,23 +320,31 @@ def _is_binary_format(fmt: str) -> bool:
                                             for k in BINARY_WRITERS}
 
 
-def _get_result(args: dict[str, Any], manager: Any) -> dict[str, Any]:
+def _get_result(args: dict[str, Any], manager: Any, *, stdio: bool = False) -> dict[str, Any]:
     _check_keys(args, ("job_id", "format"))
     job_id = _job_id(args)
     raw_fmt = args.get("format", "txt")
-    if not isinstance(raw_fmt, str) or (
-            raw_fmt.strip().lower() not in set(supported_formats())):
+    readable = [*supported_formats(), PARTIAL_OUTPUT_KEY]
+    if not isinstance(raw_fmt, str) or raw_fmt.strip().lower() not in readable:
         raise _ToolError(f"unsupported format {raw_fmt!r}; supported: "
-                         f"{', '.join(supported_formats())}")
+                         f"{', '.join(readable)}")
     fmt = raw_fmt.strip().lower()
     job = manager.get(job_id)
     if job is None:
         raise _ToolError(f"no such job: {job_id}")
-    if job.status != STATUS_FINISHED:
+    if fmt == PARTIAL_OUTPUT_KEY:
+        if job.status not in (STATUS_ERROR, STATUS_CANCELLED) or not any(
+            key == fmt for key, _ in getattr(job, "outputs", ())
+        ):
+            raise _ToolError(f"job {job_id} has no available partial subtitles")
+    elif job.status != STATUS_FINISHED and not (
+        job.status == STATUS_ERROR and getattr(job, "export_failed_after_completion", False)
+    ):
         raise _ToolError(f"job {job_id} is not finished (status: "
                          f"{job.status})")
     route = f"/api/jobs/{job_id}/result?fmt={fmt}"
-    if _is_binary_format(fmt):
+    binary = _is_binary_format(fmt)
+    if binary and not stdio:
         raise _ToolError(f"'{fmt}' is a binary format; download it over "
                          f"HTTP from {route}")
     # The Job is already held: a table eviction now may move its files to the
@@ -347,26 +359,30 @@ def _get_result(args: dict[str, Any], manager: Any) -> dict[str, Any]:
     if not paths:
         raise _ToolError(f"job {job_id} has no '{fmt}' output; ask for one "
                          "of the formats job_status lists")
-    data: bytes | None = None
-    path = paths[0]
     try:
-        for path in paths:
-            try:
-                with open(path, "rb") as f:
-                    data = f.read()
-                break
-            except FileNotFoundError:
-                if path == paths[-1]:
-                    raise
+        _, data = read_output(job, paths, refresh=lambda: (
+            manager.output_candidates(job, fmt) if hasattr(manager, "output_candidates") else paths))
     except OSError as exc:
-        logger.warning("mcp: cannot read %s: %s", path, exc)
         raise _ToolError(f"the '{fmt}' output of job {job_id} cannot be "
                          f"read: {exc.strerror or exc}") from None
-    if data is None:  # unreachable: the loop either read a copy or raised
-        raise _ToolError(f"the '{fmt}' output of job {job_id} cannot be read")
+    if binary:
+        hint = "If your client cannot save attachments, open History on the host computer."
+        if len(data) > 16 * 1024 * 1024:
+            raise _ToolError("This attachment exceeds 16 MiB. Open History on the host computer.")
+        extension = extension_for(fmt)
+        mime = {"docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "pdf": "application/pdf"}.get(extension, "application/octet-stream")
+        result = _tool_result(text=hint)
+        result["content"].append({"type": "resource", "resource": {
+            "uri": f"wts://result/{job_id}/{fmt}.{extension}",
+            "mimeType": mime, "blob": base64.b64encode(data).decode("ascii"),
+        }})
+        return result
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError:
+        if stdio:
+            raise _ToolError("This output is not UTF-8 text. Open History on the host computer.") from None
         raise _ToolError(f"the '{fmt}' output is not UTF-8 text; download "
                          f"it over HTTP from {route}") from None
     return _tool_result(text=text)
@@ -432,6 +448,10 @@ def _tools_call(msg_id: Any, params: dict[str, Any],
     try:
         if name in mcp_control.NAMES:
             return _result(msg_id, mcp_control.call(name, args, manager, client_address))
+        if tool is _transcribe_url:
+            return _result(msg_id, _transcribe_url(args, manager, stdio=client_address == "stdio"))
+        if tool is _get_result:
+            return _result(msg_id, _get_result(args, manager, stdio=client_address == "stdio"))
         assert tool is not None
         return _result(msg_id, tool(args, manager))
     except _ToolError as exc:

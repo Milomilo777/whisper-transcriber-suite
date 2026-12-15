@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import types
 from pathlib import Path
 from typing import Any
@@ -53,7 +54,8 @@ def _disk(ok: bool = True) -> Any:
 
 def _job(done: int = 0, total: int = 5, finished: bool = False) -> Any:
     return types.SimpleNamespace(
-        finished=finished, finished_audio_seconds=754.0, done=list(range(done)),
+        finished=finished, finished_audio_seconds=754.0, finished_sha256="",
+        done=list(range(done)),
         spoken=lambda: list(range(total)), pending=lambda: list(range(total - done)),
         total_units=100.0, done_units=40.0, output_path=Path("out.wav"))
 
@@ -154,6 +156,7 @@ def capture_tab(mp: pytest.MonkeyPatch, root: Any, fakes: Any, tmp_path: Path) -
     from tkinter import filedialog
 
     from app.services import voice_clone_service
+    from app.widgets import live_tab
     from core import offline, recorder, synthetic_audio, tts_job, tts_kokoro, voice_clone
 
     from tests.app.i18n_walk import visible_texts
@@ -165,6 +168,14 @@ def capture_tab(mp: pytest.MonkeyPatch, root: Any, fakes: Any, tmp_path: Path) -
     patterns: list[Any] = []
     status: list[str] = []
     confirm: list[str] = []
+    mic_gate_calls: list[tuple[Any, str]] = []
+
+    if sys.platform == "darwin":
+        def _allow_mic_gate(target_app: Any, mode: str = "mic") -> bool:
+            mic_gate_calls.append((target_app, mode))
+            return True
+
+        mp.setattr(live_tab, "_mac_mic_gate", _allow_mic_gate)
 
     def record_error(_parent: Any, title: str, message: str, detail: "str | None" = None) -> None:
         errors.append([title, message, detail])
@@ -290,6 +301,8 @@ def capture_tab(mp: pytest.MonkeyPatch, root: Any, fakes: Any, tmp_path: Path) -
     mp.setattr(recorder, "Recorder", BrokenRecorder)
     vct._record_sample(app)
     vct._tick_recording(app, 0)
+    if sys.platform == "darwin":
+        assert mic_gate_calls == [(app, "mic"), (app, "mic")]
     mark("recording")
 
     # Kept clips offered back for an earlier job of this text.

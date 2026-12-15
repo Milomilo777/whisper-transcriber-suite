@@ -17,6 +17,7 @@ pick any model from the catalog; the choice is stored as ``live_model``.
 """
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,48 @@ LIVE_DEFAULT = "tiny"
 
 #: Environment variable the Live tab sets on its worker subprocess.
 LIVE_MODEL_ENV = "WHISPER_LIVE_MODEL"
+LIVE_MAIN_ENV = "WHISPER_LIVE_MAIN"
+
+
+def main_model_identity(config: dict[str, Any]) -> str:
+    """Only the main model selection checked in this window crosses to the worker."""
+    from .model_manager import DEFAULT_MODEL_SLUG
+
+    engine = str(config.get("transcribe_backend") or "faster_whisper").strip().lower()
+    if engine == "nvidia_asr":
+        return json.dumps([engine, str(config.get("nvidia_asr_model_id") or "").strip()])
+    if engine == "whisper_cpp":
+        from .backends.whisper_cpp import model_path_for_load
+        path = model_path_for_load(str(config.get("hub_folder") or ""))
+        return json.dumps([engine, os.path.normcase(str(path))])
+    slug = str(config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
+    folder = config.get("hub_folder" if engine == "mlx_whisper" else "model_path")
+    if engine == "faster_whisper" and not str(folder or "").strip():
+        from .config import _apply_runtime_fallbacks
+        folder = _apply_runtime_fallbacks(dict(config))["model_path"]
+    return json.dumps([engine, slug, os.path.normcase(str(folder or ""))])
+
+
+def require_local_engine(name: str) -> None:
+    """Live microphone and system audio must stay on this computer."""
+    if name not in ("faster_whisper", "whisper_cpp", "mlx_whisper", "nvidia_asr"):
+        raise RuntimeError("Live needs a local speech model. Pick a model in the Live tab.")
+
+
+def prepare_worker_model(config: dict[str, Any]) -> str | None:
+    """Reject a missing override or a main model changed by another window."""
+    if os.environ.get(LIVE_MODEL_ENV):
+        slug = apply_env_override(config)
+        if not slug:
+            raise RuntimeError("Live model unavailable. Check the download and press Start again.")
+    else:
+        slug = None
+    expected = os.environ.get(LIVE_MAIN_ENV)
+    if expected and expected != main_model_identity(config):
+        raise RuntimeError("Live model settings changed. Check the model and press Start again.")
+    if expected:
+        require_local_engine(str(config.get("transcribe_backend") or "faster_whisper").strip().lower())
+    return slug
 
 
 def recommended_cpu_slug(language: str | None, cpu_count: int | None = None) -> str:
@@ -87,7 +130,8 @@ def live_alternative(
         pick = recommended_cpu_slug(language)
         return pick, pick
     main = str(config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
-    if is_english_only(config, main) is False:
+    engine = str(config.get("transcribe_backend") or "faster_whisper").strip().lower()
+    if engine in ("faster_whisper", "mlx_whisper") and is_english_only(config, main) is False:
         return LIVE_MAIN, main
     pick = multilingual_counterpart(config, slug)
     return pick, pick
@@ -124,8 +168,8 @@ def apply_env_override(config: dict[str, Any]) -> str | None:
     """Worker side: repoint ``config`` in place at the model named in the env.
 
     Only the live worker's environment carries :data:`LIVE_MODEL_ENV`.
-    Returns the slug applied, or None when unset / unknown / not on disk
-    (the worker then loads its normal model instead of failing).
+    Returns the slug applied, or None when unset, unknown or missing.
+    The worker checks this result before loading any weights.
     """
     slug = os.environ.get(LIVE_MODEL_ENV, "").strip()
     if not slug:

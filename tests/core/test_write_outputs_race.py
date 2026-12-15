@@ -88,7 +88,7 @@ def test_claim_error_on_existing_file_never_overwrites_it(tmp_path, monkeypatch)
     real_open = os.open
 
     def flaky_open(path, flags, *a, **k):
-        if os.path.basename(str(path)) == "talk.srt":
+        if str(path) == tr._output_claim_path(str(tmp_path / "talk.srt")):
             raise PermissionError(13, "Access is denied")
         return real_open(path, flags, *a, **k)
 
@@ -124,7 +124,7 @@ def test_failed_claim_of_absent_name_is_never_published_to(tmp_path, monkeypatch
     real_open = os.open
 
     def flaky_open(path, flags, *a, **k):
-        if os.path.basename(str(path)) == "talk.srt":
+        if str(path) == tr._output_claim_path(str(tmp_path / "talk.srt")):
             raise PermissionError(13, "Access is denied")
         return real_open(path, flags, *a, **k)
 

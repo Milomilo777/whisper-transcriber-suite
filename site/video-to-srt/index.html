@@ -271,7 +271,7 @@
       <h1>How to convert a video to SRT subtitles for free</h1>
       <p class="guide-sub">A free desktop app you install once (Windows, macOS, Linux). Whisper, the speech-recognition model inside it, runs on your computer, so with the default engines your video is not uploaded.</p>
       <p class="guide-lede">To convert a video to SRT subtitles, open the Transcribe tab, drop in a video or audio file, check that SRT is ticked under Advanced settings and press Transcribe. Whisper writes the SRT, the common subtitle file format, next to the original file, ready for a player, an editor or an upload. For a link, see the <a href="../youtube-to-text/">YouTube guide</a>.</p>
-      <aside class="try-box"><p><b>No install?</b> <a href="../try/">Try it in your browser</a>: a free page that transcribes a short file (up to 10 minutes) on your device, with no upload and no sign-up. The app below handles longer files.</p></aside>
+      <aside class="try-box"><p><b>No install?</b> <a href="../try/">Try it in your browser</a> for free, without uploading or signing up. Up to 10 minutes on a computer or 5 on a phone.</p></aside>
       <div class="guide-cta">
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download the free app</a>
       </div>
@@ -281,21 +281,21 @@
 
       <h2>1. Create the SRT</h2>
       <ol class="guide-steps">
-        <li><b>Open the Transcribe tab</b> and drag your video or audio file onto the window, or click <b>Browse files...</b>. You can pick several files at once.</li>
+        <li><b>Open the Transcribe tab.</b> For one file, drop it here or use <b>Browse files...</b>. For a batch, set the language, time range and formats before adding files.</li>
         <li><b>Set the Language</b>, or leave <b>Auto</b> to detect it. Picking it yourself is faster and can be more accurate for short or noisy clips. Next to it, <b>Accuracy</b> chooses the model: <b>Fast</b> for a quick draft, <b>Balanced</b>, or <b>Best</b> for the most careful result (slower). A model you picked in <b>Advanced settings</b> shows as <b>Custom</b> and is left alone.</li>
         <li><b>Optional:</b> open <b>More options</b> and fill in <b>Time range</b> (H:MM:SS) to transcribe only part of the file.</li>
-        <li><b>Choose the subtitle formats.</b> Click <b>Advanced settings…</b> and look for <b>Output formats</b>. SRT plus JSON is the default. Tick <b>VTT</b> (the web subtitle format) for web video, or <b>ASS (styled subtitles / karaoke)</b> if you style subtitles in an editor. Every ticked format is written for every job. Keep JSON ticked: it is a JSON file the app uses to open the transcript viewer.</li>
+        <li><b>Check Output formats</b> in <b>Advanced settings…</b>. New installs save <b>SRT</b>, JSON and TXT. After an upgrade, check TXT. Add <b>VTT</b> for web video or <b>ASS</b> for karaoke. Keep JSON for the viewer.</li>
         <li><b>Optional:</b> under <b>More options</b>, tick <b>Per-word timestamps</b> to store a start and end time for every word; the files get larger. Your SRT cues still follow whole segments, one cue per segment of speech. Word timing is used by VTT and ASS for karaoke-style highlighting.</li>
-        <li><b>Click Transcribe.</b> Follow the job in the <b>Transcription Queue</b> tab. The subtitle file lands beside your original with the same name and a new extension, for example talk.mp4 becomes talk.srt, and the <b>Last result</b> card has an <b>Open</b> button for each file.</li>
+        <li><b>For one file, click Transcribe.</b> For a batch, drop the files or select them and confirm. They queue automatically. Follow <b>Transcription Queue</b>. Use <b>Open</b> in <b>Last result</b> to open the SRT.</li>
       </ol>
       <figure class="guide-fig">
         <img src="../assets/shots/transcribe.webp" alt="Transcribe tab: drop target, Language and Accuracy pickers, More options" width="1180" height="668" loading="lazy" decoding="async">
-        <figcaption>The Transcribe tab: pick the language and an Accuracy level, then click Transcribe.</figcaption>
+        <figcaption>For one file, choose a language and accuracy, then click Transcribe.</figcaption>
       </figure>
 
       <h2>Subtitles in another language</h2>
       <div class="guide-body">
-        <p>For English subtitles from non-English speech, open <b>More options</b> and tick <b>Output: English translation</b>; the files get an .en-translated name. It is off by default and does not work with every engine or model. For other languages, an optional AI Tools tab in the transcript viewer can write a bilingual SRT once you set up its AI layer (a local model you install, or an online provider you choose); it is off by default.</p>
+        <p>For manual transcription, turn off Transcribe after download and Make subtitled video. For links, download first and transcribe the saved file. For English subtitles from non-English speech, open <b>More options</b> and tick <b>Output: English translation</b>; the files get an .en-translated name. It is off by default and does not work with every engine or model. For other languages, an optional AI Tools tab in the transcript viewer can write a bilingual SRT once you set up its AI layer (a local model you install, or an online provider you choose); it is off by default.</p>
       </div>
       <h2>2. Correct it (optional)</h2>
       <div class="guide-body">
@@ -318,7 +318,7 @@
       <div class="faq-list">
         <article class="qa"><h3>Which subtitle formats does it write?</h3><div class="faq-a"><p>SRT, VTT and ASS, plus TSV, TXT, JSON, LRC, Markdown, DOCX and PDF, and the oTranscribe, ELAN, InqScribe and Express Scribe formats.</p></div></article>
         <article class="qa"><h3>How do I add the SRT to YouTube or a video editor?</h3><div class="faq-a"><p>Upload or import the .srt as a subtitle (caption) file. The app writes it next to your video, with the same name and a .srt ending.</p></div></article>
-        <article class="qa"><h3>Is my video uploaded?</h3><div class="faq-a"><p>No, not with the default engines. Two cloud engines exist but stay off until you switch them on yourself, and <b>File → Work offline</b> stops all network use.</p></div></article>
+        <article class="qa"><h3>Is my video uploaded?</h3><div class="faq-a"><p>No upload by default. Cloud transcription sends audio. <b>File → Work offline</b> blocks online features and automatic requests.</p></div></article>
       </div>
 
       <h2>More guides</h2>

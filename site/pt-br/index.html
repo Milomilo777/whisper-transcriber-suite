@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212home">
+<link rel="stylesheet" href="/styles.css?v=20261212reveal">
 
 <script type="application/ld+json">
 {
@@ -242,7 +242,7 @@
       "name": "O Whisper Transcriber Suite é gratuito?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sim. Ele é licenciado sob a BSD-3-Clause, sem assinatura e sem custo por minuto. O modelo Whisper em si é baixado uma única vez (cerca de 1-3 GB) na primeira inicialização; depois disso, a transcrição funciona sem conexão com a internet."
+        "text": "Sim. O aplicativo é gratuito e distribuído sob a licença BSD-3-Clause. Baixe o modelo no primeiro uso e depois transcreva offline."
       }
     },
     {
@@ -250,7 +250,7 @@
       "name": "Ele faz upload do meu áudio ou vídeo para algum lugar?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Não, por padrão não. Todos os backends padrão — faster-whisper, whisper.cpp, NVIDIA Parakeet — rodam localmente na sua máquina. Dois backends são estritamente opcionais (cloud_stt via Gemini API e google_cloud_stt), e ambos permanecem desativados até que você os ative em Configurações avançadas → Backend. As Estatísticas de uso (sem áudio, sem nomes de arquivos) vêm ativadas por padrão e podem ser desativadas em Ajuda > Estatísticas de uso; o aplicativo verifica o GitHub uma vez por dia em busca de novas versões, e Arquivo > Trabalhar offline interrompe todo o uso da rede."
+        "text": "Por padrão, nenhum arquivo é enviado. A transcrição na nuvem envia o áudio. Arquivo → Trabalhar offline bloqueia os recursos online e as solicitações automáticas."
       }
     },
     {
@@ -346,7 +346,7 @@
       "name": "Posso manter o aplicativo completamente desconectado da rede?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Sim. Arquivo > Trabalhar offline interrompe a verificação de atualizações, as estatísticas de uso, o download de modelos e os provedores remotos de IA. Enquanto estiver ativado, uma linha na parte inferior da janela informa se alguma conexão está aberta, e Verificar offline agora mostra as conexões de teste sendo recusadas. Quando desativado, o aplicativo só acessa a rede para obter suas configurações online na inicialização, na verificação diária de atualizações, para estatísticas de uso (que podem ser desativadas em Ajuda > Estatísticas de uso) e nos downloads iniciados por você."
+        "text": "Arquivo → Trabalhar offline bloqueia os recursos online e as verificações automáticas. Para confirmar, selecione Verificar offline agora. O compartilhamento na rede local pode continuar ativo. Quando há conexão com a internet, o aplicativo também verifica as configurações e atualizações e envia estatísticas de uso por padrão (Ajuda → Estatísticas de uso)."
       }
     },
     {
@@ -373,7 +373,7 @@
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
   "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
-  "inLanguage": "pt-BR",
+  "inLanguage": "en",
   "isAccessibleForFree": true,
   "publisher": {
     "@id": "https://whisper-transcriber-suite.com/#org"
@@ -567,7 +567,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">Sem instalar</p>
           <h2 id="try-strip-title">Teste no navegador</h2>
-          <p>Solte um arquivo de áudio ou vídeo com até 10 minutos e obtenha uma transcrição. Grátis, sem enviar arquivos, sem cadastro: o Whisper roda dentro da aba do seu navegador. Para arquivos mais longos, use o <a href="#download">aplicativo para desktop</a>.</p>
+          <p>Solte aqui um arquivo de até 10 minutos (5 no celular). Para arquivos mais longos, use o <a href="#download">aplicativo para computador</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/pt-br/try/">Testar agora<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -763,7 +763,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · Todas as plataformas</p>
           <h3>Trabalhar offline de forma visível</h3>
-          <p>Uma única chave em Arquivo mantém o aplicativo fora da rede. Uma linha na parte inferior da janela informa se alguma conexão está aberta, e <em>Verificar offline agora</em> mostra as conexões de teste sendo recusadas. As estatísticas de uso vêm ativadas por padrão e podem ser desativadas em Ajuda.</p>
+          <p>Arquivo → Trabalhar offline bloqueia os recursos online e as verificações automáticas. Para confirmar, selecione <em>Verificar offline agora</em>. O compartilhamento na rede local pode continuar ativo.</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · Todas as plataformas</p>
@@ -900,7 +900,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Como funciona</p>
         <h2 id="how-title">Roda no seu computador. <span class="h2-soft">Seu áudio permanece lá.</span></h2>
-        <p class="section-lede">A transcrição é executada no seu próprio computador. Seu áudio só é enviado se você ativar um dos dois mecanismos opcionais na nuvem, e o texto da transcrição só sai se você mesmo conectar um modelo remoto de IA.</p>
+        <p class="section-lede">Por padrão, a transcrição é feita no seu computador. Os serviços na nuvem recebem o áudio. Serviços remotos de IA podem receber texto. Se você ativar o compartilhamento da transcrição, um webhook também poderá receber o texto ao final da tarefa.</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Animação: uma linha do tempo se transforma em legendas com marcas de tempo por palavra, legendas em inglês geradas offline com faster-whisper, whisper.cpp ou Parakeet e 14 formatos de transcrição sem necessidade de conta." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -909,12 +909,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Solte um arquivo ou cole um link</h3>
-          <p>Áudio ou vídeo do disco, ou qualquer item que o <code>yt-dlp</code> possa buscar. A interface Tk roda no processo principal e enfileira a tarefa instantaneamente.</p>
+          <p>Para um único arquivo, clique em “Transcrever”. Para vários arquivos, configure as opções antes de soltá-los na janela. Para links, use <b>Baixar vídeos</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>Um worker mantém o modelo</h3>
-          <p>Cada tarefa é executada em seu próprio subprocesso worker de longa duração, que mantém o Whisper na memória e transmite o progresso via JSON delimitado por quebras de linha — para que a janela nunca trave.</p>
+          <p>Um processo em segundo plano carrega o modelo e exibe o progresso na janela.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -936,7 +936,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Baixar · <span data-auto="version">v2.5.0</span> · lançado em <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">Baixe agora. <span class="h2-soft">Transcreva hoje mesmo.</span></h2>
-        <p class="section-lede">Tudo o que é necessário já vem incluído — um ambiente Python dedicado, ffmpeg, ffprobe e yt-dlp. Apenas o modelo de fala em si é baixado depois (cerca de 1–3 GB, uma única vez); depois disso, a transcrição funciona sem conexão com a internet.</p>
+        <p class="section-lede">Os pacotes para computador incluem Python, ffmpeg, ffprobe e yt-dlp. Baixe o modelo de reconhecimento de fala antes de trabalhar offline.</p>
       </header>
 
       <div class="dl-grid">
@@ -990,7 +990,7 @@ python gui.py</code></pre>
         </div>
         <div class="code-box">
           <button class="copy-btn" type="button" data-copy="#mac-cmd">Copiar</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; curl -fL -o /tmp/wts.dmg "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint /tmp/wts-dmg /tmp/wts.dmg &amp;&amp; cp -R "/tmp/wts-dmg/Whisper Transcriber Suite.app" /Applications/ &amp;&amp; hdiutil detach -quiet /tmp/wts-dmg &amp;&amp; rm /tmp/wts.dmg &amp;&amp; open "/Applications/Whisper Transcriber Suite.app"</code></pre>
+          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
         </div>
         <p class="mac-note">Prefere o jeito tradicional? Abra o <code>.dmg</code> e arraste o app para Aplicativos; a primeira inicialização exigirá clique com o botão direito → <b>Abrir</b> (macOS 14 e anteriores) ou Ajustes do Sistema → Privacidade e Segurança → <b>Abrir Mesmo Assim</b> (macOS 15+).</p>
       </div>
@@ -1049,8 +1049,8 @@ python gui.py</code></pre>
         <p class="section-lede">Tem outra dúvida? Pergunte no <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>O Whisper Transcriber Suite é gratuito?</h3><div class="faq-a"><p>Sim. Ele é licenciado sob a BSD-3-Clause, sem assinatura e sem custo por minuto. O modelo Whisper em si é baixado uma única vez (cerca de 1-3 GB) na primeira inicialização; depois disso, a transcrição funciona sem conexão com a internet.</p></div></article>
-        <article class="qa"><h3>Ele faz upload do meu áudio ou vídeo para algum lugar?</h3><div class="faq-a"><p>Não, por padrão não. Todos os backends padrão — faster-whisper, whisper.cpp, NVIDIA Parakeet — funcionam localmente no seu computador. Dois backends dependem de ativação prévia (um backend em nuvem com a API Gemini e o Google Cloud Speech-to-Text), e ambos ficam desligados até que você os ative em Avançado → Backend. As estatísticas de uso (sem áudio, sem nomes de arquivos) vêm ativadas por padrão e podem ser desativadas em Ajuda → Estatísticas de uso, o app consulta o GitHub uma vez ao dia para verificar novas versões e <b>Arquivo → Trabalhar offline</b> interrompe todo o uso de rede.</p></div></article>
+        <article class="qa"><h3>O Whisper Transcriber Suite é gratuito?</h3><div class="faq-a"><p>Sim. O aplicativo é gratuito e distribuído sob a licença BSD-3-Clause. Baixe o modelo no primeiro uso e depois transcreva offline.</p></div></article>
+        <article class="qa"><h3>Ele faz upload do meu áudio ou vídeo para algum lugar?</h3><div class="faq-a"><p>Por padrão, nenhum arquivo é enviado. A transcrição na nuvem envia o áudio. <b>Arquivo → Trabalhar offline</b> bloqueia os recursos online e as solicitações automáticas.</p></div></article>
         <article class="qa"><h3>Em quais plataformas ele funciona?</h3><div class="faq-a"><p>Windows, macOS e Linux. Os downloads disponibilizados são um instalador para Windows, um ZIP portátil para Windows e um DMG para macOS; no Linux, a execução é a partir do código-fonte.</p></div></article>
         <article class="qa"><h3>Quais formatos de transcrição ele pode gerar?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, além de oTranscribe, ELAN, InqScribe e Express Scribe.</p></div></article>
         <article class="qa"><h3>Ele consegue identificar quem está falando?</h3><div class="faq-a"><p>Sim — diarização opcional de locutores ("Identificar locutores"), com marcas de tempo por palavra e recorte de intervalos de tempo.</p></div></article>
@@ -1062,7 +1062,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Várias pessoas na mesma rede podem usá-lo sem precisar instalar em todas as máquinas?</h3><div class="faq-a"><p>Sim — o modo de acesso web / LAN transforma este computador em uma página de transcrição que outros dispositivos na rede podem usar.</p></div></article>
         <article class="qa"><h3>O que há de novo na versão 2.3?</h3><div class="faq-a"><p>Um botão com um globo acima das abas permite mudar o idioma da interface. Persa, árabe e hebraico agora também funcionam no macOS. Nos Macs com chips da série M, o Whisper usa a GPU por meio do MLX da Apple. As transcrições concluídas podem ser salvas como notas no Obsidian ou enviadas a um webhook como o n8n. O servidor integrado protege contra links de download perigosos e retarda tentativas com senhas incorretas. Os downloads não sobrescrevem mais arquivos com o mesmo nome, as legendas ao vivo são preservadas após uma falha e o Groq fica a um clique em <em>Configurações avançadas → AI</em>. Mais de 107 bugs foram corrigidos. A versão 2.2 trouxe os níveis de precisão Rápido, Equilibrado e Melhor qualidade, modelos treinados para um único idioma, acesso pelo celular via código QR, uma janela da direita para a esquerda no Windows e uma <a href="/pt-br/try/">página que transcreve arquivos curtos diretamente no navegador</a>. A versão 2.1 adicionou a interface em 42 idiomas, identificação confiável dos falantes e salvamento mais seguro. A versão 2.0 trouxe velocidade e tempo restante na fila, vídeos legendados a partir de links, transcrições em uma única página web offline, um modo offline verificável e tradução para o inglês. Confira as <a href="#whats-new">novidades da versão 2.3</a> e o <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">registro de alterações</a>.</p></div></article>
         <article class="qa"><h3>Ele consegue transformar o link de um vídeo em um vídeo com legendas?</h3><div class="faq-a"><p>Sim. Na aba Baixar vídeos, marque <b>Criar vídeo legendado</b>: o app baixa o vídeo, transcreve com o Whisper e embute as legendas com ffmpeg, gerando um arquivo nomeado com base no vídeo e <code>-subbed.mp4</code>. O download e a transcrição são preservados, e um <code>-subbed.mp4</code> existente nunca é substituído.</p></div></article>
-        <article class="qa"><h3>Posso manter o aplicativo completamente desconectado da rede?</h3><div class="faq-a"><p>Sim. <b>Arquivo → Trabalhar offline</b> interrompe a verificação de atualizações, as estatísticas de uso, o download de modelos e os provedores remotos de IA. Enquanto estiver ativado, uma linha na parte inferior da janela avisa se alguma conexão está aberta, e <em>Verificar offline agora</em> mostra conexões de teste sendo recusadas. Com a opção desativada, o app se conecta à rede apenas para suas configurações online na inicialização, para a verificação diária de atualizações, estatísticas de uso (que podem ser desativadas em Ajuda → Estatísticas de uso) e downloads iniciados por você.</p></div></article>
+        <article class="qa"><h3>Posso manter o aplicativo completamente desconectado da rede?</h3><div class="faq-a"><p><b>Arquivo → Trabalhar offline</b> bloqueia os recursos online e as verificações automáticas. Para confirmar, selecione <em>Verificar offline agora</em>. O compartilhamento na rede local pode continuar ativo. Quando há conexão com a internet, o aplicativo também verifica as configurações e atualizações e envia estatísticas de uso por padrão (Ajuda → Estatísticas de uso).</p></div></article>
         <article class="qa"><h3>Como entro em contato com o projeto?</h3><div class="faq-a"><p>Bugs e sugestões de recursos vão para o <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, dúvidas para o <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> e qualquer outro assunto por e-mail (o endereço é exibido mediante solicitação na <a href="#contact">seção de contato</a>). Relatórios de segurança são enviados pelo relatório privado de vulnerabilidades do GitHub.</p></div></article>
       </div>
     </div>
@@ -1159,7 +1159,7 @@ python gui.py</code></pre>
   "Copied": "Copiado"
 }
 </script>
-<script src="/js/main.js?v=20261030a" defer></script>
+<script src="/js/main.js?v=20261212b" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>

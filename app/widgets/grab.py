@@ -17,6 +17,7 @@ import tkinter as tk
 #: (minimised main window, no visible desktop).
 _GRAB_TRIES = 50
 _GRAB_POLL_MS = 20
+PREVIOUS_GRAB_ATTR = "_wts_previous_grab"
 
 
 def take_grab_over(owner: tk.Misc, dlg: tk.Toplevel) -> None:
@@ -28,30 +29,46 @@ def take_grab_over(owner: tk.Misc, dlg: tk.Toplevel) -> None:
     the grab simply ends with the child, exactly like a plain ``grab_set``.
     """
     try:
-        had_grab = owner.grab_current() is owner
-    except tk.TclError:
-        had_grab = False
-    if had_grab:
-        owner.grab_release()
+        previous = owner.grab_current()
+    except (tk.TclError, KeyError):
+        previous = None
+    # A later error can outlive this child and still needs the original owner.
+    if previous is owner:
+        setattr(dlg, PREVIOUS_GRAB_ATTR, owner)
+    pending: str | None = None
 
     def _grab_when_viewable(tries: int = 0) -> None:
+        nonlocal pending
+        pending = None
         try:
             if not dlg.winfo_exists():
                 return
             if dlg.winfo_viewable():
-                dlg.grab_set()
+                # grab_set replaces the old grab. Keep it until the child
+                # maps so a newer modal can remember and restore its owner.
+                try:
+                    current = owner.grab_current()
+                except KeyError:
+                    pass  # An unwrapped Tcl popup holds the grab.
+                else:
+                    if current is None or current is previous or current is dlg:
+                        dlg.grab_set()
+                        return
+                pending = dlg.after(100, _grab_when_viewable)
             elif tries < _GRAB_TRIES:
-                dlg.after(_GRAB_POLL_MS, lambda: _grab_when_viewable(tries + 1))
+                pending = dlg.after(_GRAB_POLL_MS, lambda: _grab_when_viewable(tries + 1))
         except tk.TclError:
             pass  # the window still works without a grab
 
     _grab_when_viewable()
 
     def _give_back(event: "tk.Event[tk.Misc]") -> None:
-        if event.widget is not dlg or not had_grab:
+        if event.widget is not dlg:
             return
         try:
-            if not owner.winfo_exists():
+            if pending is not None:
+                dlg.after_cancel(pending)
+            if previous is not owner or not owner.winfo_exists():
                 return
             current = owner.grab_current()
             # During <Destroy> the dying window's grab may still be
@@ -59,7 +76,7 @@ def take_grab_over(owner: tk.Misc, dlg: tk.Toplevel) -> None:
             # is the dying dialog"; anything newer must not be stolen.
             if current is None or current is dlg:
                 owner.grab_set()
-        except tk.TclError:
+        except (tk.TclError, KeyError):
             pass
 
     dlg.bind("<Destroy>", _give_back, add="+")

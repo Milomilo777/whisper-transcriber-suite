@@ -62,6 +62,38 @@ def test_startup_returns_during_diarization_probe(startup_config, monkeypatch):
         app.destroy()
 
 
+def test_speaker_check_survives_lost_callback(monkeypatch):
+    from tkinter import ttk
+    from types import SimpleNamespace
+
+    from app.widgets.tabs import _check_diarization_availability
+
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        pytest.skip("no display")
+    try:
+        root.withdraw()
+        check = ttk.Checkbutton(root)
+        check.state(["disabled"])
+        posted, syncs = [], []
+        app = SimpleNamespace(
+            diarization_check=check, post_to_main=posted.append,
+            _sync_diarization_speakers_option=lambda: syncs.append(True),
+        )
+        monkeypatch.setattr("core.diarization.is_available", lambda: True)
+        _check_diarization_availability(app, check)
+        deadline = time.monotonic() + 3
+        while not syncs and time.monotonic() < deadline:
+            root.update()
+            time.sleep(0.01)
+        assert posted and check.instate(["!disabled"])
+        posted.pop()()
+        assert syncs == [True]
+    finally:
+        root.destroy()
+
+
 def test_startup_finishes_if_diarization_thread_cannot_start(startup_config, monkeypatch):
     start = threading.Thread.start
 

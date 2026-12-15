@@ -52,7 +52,9 @@ from typing import Any, Callable, Iterator, cast
 
 from .._liveness_tick import liveness_tick
 from ..config import load_config
-from .base import Backend, LanguageInfo, PartialResultError
+from ..keep_awake import keep_awake
+from ..paths import audio_input_guard
+from .base import Backend, LanguageInfo, PartialResultError, timed_words_omit_text
 from .cloud_stt import offset_segments, plan_chunks
 
 logger = logging.getLogger(__name__)
@@ -171,6 +173,83 @@ def _clean_word(text: Any) -> str:
     return str(text or "").strip()
 
 
+def _word_times(chunk: dict[str, Any]) -> tuple[float, float] | None:
+    stamp = chunk.get("timestamp")
+    if not isinstance(stamp, (tuple, list)) or len(stamp) < 2:
+        return None
+    try:
+        start, end = float(stamp[0]), float(stamp[1])
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return (start, end) if 0 <= start < end and math.isfinite(end) else None
+
+
+def _speech_tokens(value: str) -> list[str]:
+    """Ignore sentence punctuation but keep a decimal split between chunks."""
+    parts = value.casefold().replace("’", "'").split()
+    tokens = []
+    for i, part in enumerate(parts):
+        following = parts[i + 1] if i + 1 < len(parts) else ""
+        before = part[:-1] or (parts[i - 1] if i else "")
+        decimal = part.endswith((".", ",")) and before[-1:].isdecimal() and following[:1].isdecimal()
+        if not decimal:
+            part = part.rstrip(".!?,。！？，؟،")
+        if part:
+            tokens.append(part)
+    return tokens
+
+
+def _covers_text(tokens: list[str], expected: list[str]) -> bool:
+    """Allow split tokens on either side and extra timed words."""
+    if tokens == expected:
+        return True
+    if timed_words_omit_text(" ".join(expected), tokens):
+        return False
+
+    # A character subsequence alone could turn a signed number into an
+    # unsigned one or match "no" inside "now". Require complete timed tokens.
+    target = "".join(expected)
+    if not target:
+        return False
+    boundaries = {0}
+    offset = 0
+    for word in expected:
+        offset += len(word)
+        boundaries.add(offset)
+    # A summary can omit whole words. Split tokens on either side can
+    # still match, but never skip speech inside a summary word.
+    positions = {0}
+    for token in tokens:
+        positions = (positions & boundaries) | {
+            pos + len(token) for pos in positions if target.startswith(token, pos)
+        }
+        if len(target) in positions:
+            return True
+    return False
+
+
+def _word_segments(result: dict[str, Any], duration: float) -> list[dict[str, Any]]:
+    """Keep a piece intact if grouping timed words would omit speech."""
+    chunks = [c for c in result["chunks"] if isinstance(c, dict) and _clean_word(c.get("text"))]
+    text = " ".join(_clean_word(result.get("text")).split())
+    words = " ".join(word for c in chunks for word in _clean_word(c["text"]).split())
+    tokens, expected = _speech_tokens(words), _speech_tokens(text)
+    if chunks and (not text or _covers_text(tokens, expected)):
+        if not text or timed_words_omit_text(" ".join(tokens), expected):
+            text = words
+        last_start = last_end = 0.0
+        for chunk in chunks:
+            times = _word_times(chunk)
+            if times is None or times[0] < last_start or not last_end <= times[1] <= duration:
+                break
+            last_start, last_end = times
+        else:
+            return chunks_to_segments(chunks)
+    if text:
+        logger.warning("Parakeet returned incomplete word timings. Using the decoded audio bounds.")
+    return text_to_segment(text, 0.0, duration)
+
+
 def chunks_to_segments(
     chunks: Any, max_segment_seconds: float = MAX_SEGMENT_SECONDS
 ) -> list[dict[str, Any]]:
@@ -191,11 +270,10 @@ def chunks_to_segments(
     for ch in chunks:
         if not isinstance(ch, dict):
             continue
-        ts = ch.get("timestamp")
-        if not ts or len(ts) < 2 or ts[0] is None or ts[1] is None:
+        ts = _word_times(ch)
+        if ts is None:
             continue
-        start = float(ts[0])
-        end = float(ts[1])
+        start, end = ts
         word = _clean_word(ch.get("text"))
         current.append({
             "word": word,
@@ -385,6 +463,7 @@ class NvidiaAsrBackend(Backend):
     def __init__(self, config: dict[str, Any] | None = None) -> None:
         self._config = config
         self._model_id: str = DEFAULT_MODEL_ID
+        self._model_source: str = DEFAULT_MODEL_ID
         self._device_cfg: str = "auto"
         self._dtype_cfg: str = "auto"
         self._chunk_seconds: float = DEFAULT_CHUNK_SECONDS
@@ -432,6 +511,9 @@ class NvidiaAsrBackend(Backend):
         if self._chunk_seconds <= 0:
             self._chunk_seconds = DEFAULT_CHUNK_SECONDS
 
+    # Both managed model resolution and the default pipeline can fetch
+    # weights before the worker starts its first transcription.
+    @keep_awake()
     def load(
         self,
         status_cb: Callable[[str], None] | None = None,
@@ -479,11 +561,16 @@ class NvidiaAsrBackend(Backend):
                 "(first run downloads the model)…"
             )
         try:
+            from ..language_model_fetch import transformer_source
+
+            # Keep the repository ID for recipes and diagnostics. A CPU retry
+            # must use the very same local files as the initial GPU load.
+            self._model_source = transformer_source(self._model_id)
             if self._recipe and self._recipe.get("kind") == "rnnt":
-                self._runner = _build_rnnt(self._model_id, self._device, torch_dtype, self._recipe)
+                self._runner = _build_rnnt(self._model_source, self._device, torch_dtype, self._recipe)
             else:
                 self._pipe = _build_pipeline(
-                    pipeline, self._model_id, device_arg, torch_dtype
+                    pipeline, self._model_source, device_arg, torch_dtype
                 )
         except Exception as e:  # noqa: BLE001
             self._error = friendly_load_error(e)
@@ -722,9 +809,9 @@ class NvidiaAsrBackend(Backend):
                 self._cuda_max_samples = 0
                 dtype = getattr(torch, "float32", None)
                 if rnnt:
-                    self._runner = _build_rnnt(self._model_id, "cpu", dtype, self._recipe or {})
+                    self._runner = _build_rnnt(self._model_source, "cpu", dtype, self._recipe or {})
                 else:
-                    self._pipe = _build_pipeline(pipeline, self._model_id, -1, dtype)
+                    self._pipe = _build_pipeline(pipeline, self._model_source, -1, dtype)
                 self._ready = True
                 # The headless warning (worker event, server job ``warnings``) reads these.
                 self._requested_device = self._requested_device or failed_device
@@ -830,6 +917,9 @@ class NvidiaAsrBackend(Backend):
                 raise RuntimeError(self._error or "NVIDIA Parakeet backend not ready")
         if self._pipe is None and self._runner is None:
             raise RuntimeError(self._error or "NVIDIA Parakeet model not loaded")
+        # The worker reuses this pipeline. A failed timing call on one file
+        # may reflect its memory needs, so probe support again on the next.
+        self._supports_word_ts = None
         from types import SimpleNamespace
         from .. import gpu_temperature
 
@@ -846,6 +936,7 @@ class NvidiaAsrBackend(Backend):
                 f"({language or 'Auto'}) does not change that."
             )
 
+        check_input = audio_input_guard(audio_path)
         effective_duration = duration
         if effective_duration <= 0 or not math.isfinite(effective_duration):
             try:
@@ -864,6 +955,11 @@ class NvidiaAsrBackend(Backend):
             else plan_chunks(effective_duration, self._chunk_seconds)
         )
         total = len(chunks)
+        if duration_unknown and chunks:
+            # One local second beyond the budget distinguishes EOF from a
+            # truncated plan. Never submit this slice for recognition.
+            limit = chunks[-1][1]
+            chunks.append((limit, limit + 1.0))
         if log_cb:
             log_cb(
                 f"NVIDIA Parakeet: transcribing {total} window(s) locally "
@@ -884,7 +980,9 @@ class NvidiaAsrBackend(Backend):
                 break
 
             try:
+                check_input()
                 audio = _decode_window(audio_path, chunk_start, chunk_end)
+                check_input()
             except Exception as e:  # noqa: BLE001 - classified below
                 # A decode failure on window idx+1 (source file went
                 # unreadable / corrupt mid-run) must not discard the windows
@@ -907,6 +1005,11 @@ class NvidiaAsrBackend(Backend):
                         f"NVIDIA Parakeet: reached end of file after {idx} window(s)."
                     )
                 break
+            if idx == total:
+                raise PartialResultError(
+                    "Audio continues beyond the unknown-duration window limit.",
+                    all_segments, detected,
+                )
             if audio.size == 0:
                 continue
 
@@ -922,7 +1025,7 @@ class NvidiaAsrBackend(Backend):
                 if cancelled and cancelled():
                     continue  # the loop's next check logs and stops; no 100% for a cancelled window
                 if progress_cb:
-                    progress_cb(min(100, int(((idx + 1) / max(total, 1)) * 100)))
+                    progress_cb(min(99 if duration_unknown else 100, int((idx + 1) / total * 100)))
                 continue
             seg = []
             try:
@@ -933,7 +1036,7 @@ class NvidiaAsrBackend(Backend):
                         audio, self._run_pipe, log_cb, cancelled, paused,
                     ):
                         if has_words and isinstance(result, dict):
-                            part = chunks_to_segments(result.get("chunks"))
+                            part = _word_segments(result, (b - a) / TARGET_SR)
                         else:
                             text = result.get("text") if isinstance(result, dict) else result
                             part = text_to_segment(text, 0.0, (b - a) / TARGET_SR)
@@ -949,7 +1052,7 @@ class NvidiaAsrBackend(Backend):
             if cancelled and cancelled():
                 continue
             if progress_cb:
-                progress_cb(min(100, int(((idx + 1) / max(total, 1)) * 100)))
+                progress_cb(min(99 if duration_unknown else 100, int((idx + 1) / total * 100)))
             if log_cb:
                 log_cb(
                     f"NVIDIA Parakeet: window {idx + 1}/{total} -> "

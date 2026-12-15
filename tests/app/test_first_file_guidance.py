@@ -494,7 +494,8 @@ def test_download_error_shows_one_step_and_redacts_the_details(monkeypatch) -> N
     monkeypatch.setattr(model_download, "ensure_model", fail)
     showerror = Mock()
     monkeypatch.setattr(model_download.messagebox, "showerror", showerror)
-    dialog = SimpleNamespace(events=Queue(), cancel_event=None, not_writable_dir=None, destroy=Mock())
+    from threading import Event
+    dialog = SimpleNamespace(events=Queue(), cancel_event=Event(), not_writable_dir=None, destroy=Mock())
     model_download.ModelDownloadDialog._worker(dialog)
     model_download.ModelDownloadDialog._poll(dialog)
 

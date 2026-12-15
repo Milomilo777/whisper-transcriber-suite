@@ -17,8 +17,10 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -33,18 +35,21 @@ def main() -> int:
     if not VIDEO.exists():
         print(f"SKIP: test video not present: {VIDEO}")
         return 0
+    # Checkpoints are keyed by source path. Keep the configured model but
+    # give both phases their own input, including when startup fails.
+    with tempfile.TemporaryDirectory(prefix="pause-check-") as directory:
+        video = Path(directory) / ("sample" + VIDEO.suffix)
+        shutil.copyfile(VIDEO, video)
+        return _run(video)
+
+
+def _run(video: Path) -> int:
     try:
         from core.transcriber import has_resumable_checkpoint
         from core import _checkpoint
     except Exception as e:  # noqa: BLE001
         print(f"SKIP: cannot import core: {e}")
         return 0
-
-    # Start clean so the checkpoint assertion is meaningful.
-    try:
-        _checkpoint.delete_checkpoint(str(VIDEO))
-    except Exception:  # noqa: BLE001
-        pass
 
     env = os.environ.copy()
     env["PYTHONUNBUFFERED"] = "1"
@@ -123,7 +128,7 @@ def main() -> int:
 
         # ---- PHASE A: pause holds, resume lets it finish ---------------
         print("[e2e] PHASE A: pause/resume")
-        send({"action": "transcribe", "file_path": str(VIDEO)})
+        send({"action": "transcribe", "file_path": str(video)})
         if not wait_progress(1, timeout=180):
             print("FAIL: no progress within 180s (transcription never started)")
             return 1
@@ -150,11 +155,11 @@ def main() -> int:
         # flush) — deterministic even when transcription is very fast.
         print("[e2e] PHASE B: cancel-while-paused + checkpoint")
         try:
-            _checkpoint.delete_checkpoint(str(VIDEO))
+            _checkpoint.delete_checkpoint(str(video))
         except Exception:  # noqa: BLE001
             pass
         reset_phase()
-        send({"action": "transcribe", "file_path": str(VIDEO)})
+        send({"action": "transcribe", "file_path": str(video)})
         if not wait_progress(1, timeout=180):
             print("FAIL: PHASE B produced no progress")
             return 1
@@ -170,7 +175,7 @@ def main() -> int:
             return 1
         time.sleep(0.5)
         alive = proc.poll() is None
-        has_cp = has_resumable_checkpoint(str(VIDEO))
+        has_cp = has_resumable_checkpoint(str(video))
         # The cancel SIGNAL reaching the worker is the thing this E2E
         # proves (pause holding above already showed the side channel
         # works). Whether a checkpoint REMAINS depends on how far the run
@@ -197,10 +202,15 @@ def main() -> int:
         try:
             if proc.poll() is None:
                 proc.terminate()
+                try:
+                    proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait()
         except Exception:  # noqa: BLE001
             pass
         try:
-            _checkpoint.delete_checkpoint(str(VIDEO))
+            _checkpoint.delete_checkpoint(str(video))
         except Exception:  # noqa: BLE001
             pass
 

@@ -4,7 +4,22 @@ from __future__ import annotations
 import threading
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any, Callable, Iterable
+
+from ..loop_guard import repeat_key
+
+
+def timed_words_omit_text(text: str, words: Iterable[str]) -> bool:
+    """Detect omissions even when every supplied word has a valid clock.
+
+    Require a strict subsequence so a shorter or conflicting summary cannot
+    displace timed speech. Ignore spacing, case and sentence punctuation.
+    """
+    # Word entries may split a contraction or decimal across two records.
+    full = repeat_key("".join(text.split()))
+    timed = repeat_key("".join("".join(word.split()) for word in words))
+    remaining = iter(full)
+    return len(timed) < len(full) and all(ch in remaining for ch in timed)
 
 
 @dataclass
@@ -104,7 +119,7 @@ class PartialResultError(RuntimeError):
     """A cloud run failed after some chunks were transcribed (and paid for).
 
     ``segments`` are those finished chunks on the original timeline; the
-    transcriber saves them as a resume checkpoint before the error is reported.
+    transcriber tries to save them before the error is reported.
     """
 
     def __init__(self, message: str, segments: list[dict[str, Any]],

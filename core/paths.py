@@ -13,12 +13,16 @@ here.
 """
 from __future__ import annotations
 
+import errno
 import functools
+import hashlib
+import logging
 import os
 import sys
 import unicodedata
+from ntpath import normcase as _windows_normcase
 from pathlib import Path
-from typing import Iterable
+from typing import Callable, Iterable
 
 APP_NAME = "WhisperTranscriberSuite"
 APP_AUTHOR = False  # platformdirs: omit author segment on Windows
@@ -41,6 +45,75 @@ def user_cache_dir() -> Path:
     return Path(platformdirs.user_cache_dir(APP_NAME, APP_AUTHOR))
 
 
+def _published_audio_render(path: str) -> bool:
+    """Only the app's atomically published cache entries get LRU touches."""
+    entry = Path(path)
+    key, _, suffix = entry.name.partition("_")
+    if len(key) != 32 or any(ch not in "0123456789abcdef" for ch in key):
+        return False
+    if suffix == "denoised.wav":
+        from .denoise import cache_dir
+    elif suffix == "vocals.wav":
+        from .separator import cache_dir
+    else:
+        return False
+    return entry.parent == cache_dir()
+
+
+def audio_input_guard(path: str, *, require_stamp: bool = False) -> Callable[[], None]:
+    """Check that a later read still refers to the same decoder input."""
+    def stamp() -> tuple[int, int, int, int, int] | None:
+        try:
+            st = os.stat(path)
+        except OSError:
+            return None
+        return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
+
+    original = stamp()
+
+    def check() -> None:
+        current = stamp()
+        if current == original and (original is not None or not require_stamp):
+            return
+        # A second reader refreshes mtime. New renders replace the whole file.
+        if (original and current and original[1] and current[:3] == original[:3]
+                and _published_audio_render(path)):
+            return
+        raise OSError("the source file changed or could not be verified")
+
+    return check
+
+
+def truncated_wave(path: Path) -> bool:
+    """Reject a WAV shorter than its declared RIFF size without decoding it."""
+    with path.open("rb") as stream:
+        header = stream.read(12)
+        if header[:4] != b"RIFF" or header[8:] != b"WAVE":
+            return False
+        size = int.from_bytes(header[4:8], "little")
+        # Streaming writers can leave the length unspecified.
+        return size != 0xFFFFFFFF and size + 8 > os.fstat(stream.fileno()).st_size
+
+
+def audio_cache_key(source: str, option: str) -> str:
+    """Identify a source generation without reading a multi-GB recording.
+
+    A composed and decomposed spelling may name different files. Only
+    normalize alongside a file ID. Without trustworthy metadata, render
+    into a fresh, normally evictable slot instead of trusting a hit.
+    """
+    try:
+        st = os.stat(source)
+    except OSError:
+        return ""
+    if not st.st_ino or st.st_mtime_ns is None:
+        return ""  # The renderer supplies a unique, non-reusable name.
+    path = unicodedata.normalize("NFC", os.path.abspath(source))
+    identity = (st.st_dev, st.st_ino, st.st_mtime_ns, st.st_ctime_ns)
+    token = (path, identity, st.st_size, option)
+    return hashlib.blake2b(ascii(token).encode("ascii"), digest_size=16).hexdigest()
+
+
 def resource_base() -> str:
     meipass = getattr(sys, "_MEIPASS", None)
     if meipass:
@@ -59,8 +132,11 @@ def path_key(path: str) -> str:
     volumes' own (it turns the German sharp s into "ss"), which merged two different files.
     Prefer :func:`same_file` when both paths exist.
     """
-    key = os.path.normcase(os.path.realpath(path))
-    return key.lower() if sys.platform in ("win32", "darwin") else key
+    resolved = os.path.realpath(path)
+    if sys.platform == "win32":
+        # Windows' own mapping can keep letters distinct that lower() merges.
+        return _windows_normcase(resolved)
+    return resolved.lower() if sys.platform == "darwin" else os.path.normcase(resolved)
 
 
 def names_alias_unicode_forms() -> bool:
@@ -91,18 +167,88 @@ def unique_other_form_key(key: str, stored: Iterable[str]) -> str | None:
     return next(iter(found)) if len(found) == 1 else None
 
 
-def same_file(a: str, b: str) -> bool:
+def same_existing_file(a: str, b: str) -> bool:
+    """Compare existing files, propagating errors to the caller.
+
+    Some volumes report zero for every file ID. There only trust identical
+    resolved names, without guessing at case or Unicode aliases.
+    """
+    first, second = os.stat(a), os.stat(b)
+    if not first.st_ino or not second.st_ino:
+        return os.path.realpath(a, strict=True) == os.path.realpath(b, strict=True)
+    return os.path.samestat(first, second)
+
+
+def same_file(a: str, b: str, *, protect_existing: bool = False) -> bool:
     """True when *a* and *b* name the same file (``b`` may not exist yet).
 
-    ``os.path.samefile`` asks the filesystem, so it is right on case-insensitive volumes
-    whatever the platform; the :func:`path_key` compare covers a name not on disk.
+    For overwrite guards, keep treating uncertain hard links as possible
+    aliases. The key comparison covers a name not on disk.
     """
     try:
-        if os.path.exists(a) and os.path.exists(b):
+        if protect_existing:
             return os.path.samefile(a, b)
+        return same_existing_file(a, b)
     except OSError:
         pass
     return path_key(a) == path_key(b)
+
+
+def output_claim_path(path: str) -> str:
+    """The writer keeps this reservation until the complete set is published."""
+    import hashlib
+
+    name = os.path.normcase(os.path.basename(path))
+    key = hashlib.blake2b(os.fsencode(name), digest_size=16).hexdigest()
+    return windows_io_path(os.path.join(os.path.dirname(path), f".wts-{key}.claim"))
+
+
+def windows_io_path(path: str) -> str:
+    """Use an extended path for long Windows file operations only.
+
+    The directory limit can be lower than MAX_PATH. Count UTF-16 units,
+    including both halves of supplementary characters. Resolve relative
+    segments before entering the extended namespace.
+    """
+    if os.name != "nt" or path.startswith(("\\\\?\\", "\\\\.\\")):
+        return path
+    absolute = os.path.abspath(path)
+    if absolute.startswith(("\\\\?\\", "\\\\.\\")):
+        return absolute
+    if len(absolute.encode("utf-16-le", "surrogatepass")) < 248 * 2:
+        return path
+    if absolute.startswith("\\\\"):
+        return "\\\\?\\UNC\\" + absolute[2:]
+    return "\\\\?\\" + absolute
+
+
+def publish_new_file(part: Path, final: Path) -> None:
+    """Publish a complete file without exposing a partial or replacing another file."""
+    if os.name == "nt":
+        os.rename(part, final)  # Refuses existing targets on Windows.
+        return
+    # Prefer a single exclusive rename even on drives without hard links.
+    import ctypes
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    src, dst = os.fsencode(part), os.fsencode(final)
+    if sys.platform == "darwin" and hasattr(libc, "renamex_np"):
+        result = libc.renamex_np(src, dst, 4)  # RENAME_EXCL
+    elif sys.platform.startswith("linux") and hasattr(libc, "renameat2"):
+        result = libc.renameat2(-100, src, -100, dst, 1)  # AT_FDCWD, RENAME_NOREPLACE
+    else:
+        result = None
+    if result == 0:
+        return
+    if result is not None:
+        error = ctypes.get_errno()
+        if error not in (errno.ENOSYS, errno.EINVAL, errno.ENOTSUP):
+            raise OSError(error, os.strerror(error), final)
+    os.link(part, final)
+    try:
+        part.unlink()
+    except OSError:
+        logging.getLogger(__name__).warning("Could not remove temporary link: %s", part)
 
 
 def bin_dir() -> str:
@@ -239,7 +385,20 @@ def render_filename_template(
 
     legacy = f"{base}.{ext}"
     try:
+        # A relative prefix belongs under the source folder. Leading
+        # {base} and absolute layouts already supply their own directory.
+        separators = os.sep + (os.altsep or "")
+        relative_prefix = ("{base}" in template and not template.startswith("{base}")
+                           and not template.startswith(tuple(separators)) and not os.path.splitdrive(template)[0])
+        if relative_prefix:
+            fields["base"] = os.path.basename(base)
         rendered = template.format_map(_Fmt(fields))
+        if relative_prefix:
+            # An empty leading language or speaker count leaves a separator.
+            rel = rendered.lstrip(separators)
+            if os.altsep:
+                rel = rel.replace(os.altsep, os.sep)
+            rendered = os.path.join(os.path.dirname(base), rel)
     except (IndexError, KeyError, ValueError, TypeError, AttributeError):
         # Malformed template (unbalanced braces, positional `{0}`,
         # attribute access in a token, etc.). Fall back to the safe
@@ -263,6 +422,12 @@ def render_filename_template(
             return legacy
         if os.path.normcase(common) != os.path.normcase(base_dir):
             return legacy
+        if relative_prefix:
+            # A configured subfolder may itself be a link outside the source.
+            root = os.path.realpath(base_dir)
+            resolved = os.path.realpath(rendered)
+            if os.path.normcase(os.path.commonpath([root, resolved])) != os.path.normcase(root):
+                return legacy
     except (OSError, ValueError):
         return legacy
 

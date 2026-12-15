@@ -52,6 +52,83 @@ def build_app(tmp_path):
     return app
 
 
+def test_previous_link_cannot_report_its_subtitles_under_a_new_link(tmp_path):
+    app = build_app(tmp_path)
+    shown = []
+    app.subtitle_status_var = types.SimpleNamespace(set=shown.append)
+    app.after = lambda *_: "pending"
+    old = VideoDownloadTask("http://example.com/old", str(tmp_path), "x", {})
+    current = VideoDownloadTask(app.download_url_var.get(), str(tmp_path), "x", {})
+    app.download_current = old
+    service = DownloadService(app)
+
+    FormatService(app).schedule_lookup()
+    assert shown == [""]
+    service._dispatch_event(app, "subtitle_status", old, "saved French subtitles")
+    assert shown == [""]
+    app.download_current = current
+    service._dispatch_event(app, "subtitle_status", current, "fetching English subtitles")
+    service._dispatch_event(app, "subtitle_status", old, "paused")
+    assert shown == ["", "fetching English subtitles"]
+
+
+def test_resumed_row_ignores_old_subtitle_and_transfer_progress(tmp_path, monkeypatch):
+    from app.services import download_service as ds
+
+    app = build_app(tmp_path)
+    shown = []
+    app.subtitle_status_var = types.SimpleNamespace(set=shown.append)
+    app.refresh_download_queue = lambda: None
+    task = VideoDownloadTask(app.download_url_var.get(), str(tmp_path), "x", {}, subtitle_lang="en")
+    app.download_current = task
+    service = DownloadService(app)
+    task._run_generation = 1
+    monkeypatch.setattr(service, "_reserve_name", lambda *_: None)
+    monkeypatch.setattr(service, "_fetch_subtitles", lambda *_: ([], True, 0))
+    service._subtitle_phase(task, run_generation=1)
+    app.download_events.put(ds._RunEvent("progress", task, 92.0, 1))
+    task._run_generation = 2
+    task.progress = 3
+    service.poll()
+    assert shown == [] and task.progress == 3
+    service._subtitle_phase(task, run_generation=2)
+    service.poll()
+    assert len(shown) == 2
+
+
+def test_paused_row_cannot_replace_the_status_of_another_row_for_the_same_url(tmp_path):
+    app = build_app(tmp_path)
+    shown = []
+    app.subtitle_status_var = types.SimpleNamespace(set=shown.append)
+    old = VideoDownloadTask(app.download_url_var.get(), str(tmp_path), "x", {})
+    old.status, old.paused = "paused", True
+    app.download_current = VideoDownloadTask(old.url, str(tmp_path), "y", {})
+    service = DownloadService(app)
+    service._dispatch_event(app, "subtitle_status", app.download_current, "fetching")
+    service._dispatch_event(app, "subtitle_status", old, "paused")
+    assert shown == ["fetching"]
+
+
+def test_late_pause_cannot_replace_a_finished_rows_caption_status(monkeypatch, tmp_path):
+    app = build_app(tmp_path)
+    shown = []
+    app.subtitle_status_var = types.SimpleNamespace(set=shown.append)
+    app.refresh_download_queue = lambda: None
+    old = VideoDownloadTask(app.download_url_var.get(), str(tmp_path), "x", {})
+    old.status, old.paused = "paused", True
+    latest = VideoDownloadTask(old.url, str(tmp_path), "y", {})
+    app.download_queue = [old, latest]
+    monkeypatch.setattr("core._threads.safe_thread", lambda *_a, **_kw: None)
+    service = DownloadService(app)
+    service.process_queue()
+    assert app.download_current is latest
+    service._dispatch_event(app, "subtitle_status", latest, "saved")
+    latest.status = "finished"
+    app.download_current = None
+    service._dispatch_event(app, "subtitle_status", old, "paused")
+    assert shown == ["saved"]
+
+
 def test_r1_stale_run_never_starts_download(monkeypatch, tmp_path):
     app = build_app(tmp_path)
     svc = DownloadService.__new__(DownloadService)
@@ -72,6 +149,36 @@ def test_r1_stale_run_never_starts_download(monkeypatch, tmp_path):
 
     svc._subtitle_phase(task, run_generation=1)
     assert not started, "Stale run started a caption download"
+
+
+@pytest.mark.parametrize("ids", [["chosen", "other"], ["other"], [], ["chosen"]])
+def test_caption_only_validates_video_before_publishing_tracks(tmp_path, monkeypatch, ids):
+    from pathlib import Path
+    from app.services import download_service as ds
+
+    service = DownloadService(build_app(tmp_path))
+    task = VideoDownloadTask("url", str(tmp_path), "Captions", {"caption_video_id": "chosen"},
+                             subtitle_lang="en", caption_only=True)
+    monkeypatch.setattr(ds, "yt_dlp_js_args", lambda *_: [])
+
+    def fetch(command, **kwargs):
+        assert "--print=video:wts-caption-id:%(id)j" in command
+        stage = Path(command[command.index("-o") + 1]).parent
+        lines = [f'wts-caption-id:"{video}"' for video in ids]
+        for name in ("Talk.en.vtt", "Talk.en-US.vtt"):
+            path = stage / name
+            path.write_bytes(b"caption")
+            lines.append(f"Writing video subtitles to: {path}")
+        return types.SimpleNamespace(stdout=iter(lines), wait=lambda: 0)
+
+    monkeypatch.setattr(ds.subprocess, "Popen", fetch)
+    if ids == ["chosen"]:
+        paths, *_ = service._run_subtitle_process(task, "en")
+        assert len(paths) == 2
+    else:
+        with pytest.raises(ds.DownloadRefused):
+            service._run_subtitle_process(task, "en")
+        assert not list(tmp_path.iterdir()) and not task.subtitle_files
 
 
 def test_r1_cancelled_run_never_starts_download(monkeypatch, tmp_path):

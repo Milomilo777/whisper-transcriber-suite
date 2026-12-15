@@ -25,6 +25,30 @@ _PIECES = (".part", ".ytdl")
 _PIECE_SUFFIX = re.compile(r"\.(?:part(?:-frag\d+)?|ytdl)", re.IGNORECASE)
 
 
+class MediaResponse:
+    """Reject sign-in and error pages even if the server labels them as media."""
+
+    _html = re.compile(rb"<(?:!doctype\s+html|html|head|body)(?:\s|/?>)", re.I)
+
+    def __init__(self, content_type: str | None):
+        kind = (content_type or "").partition(";")[0].strip().lower()
+        if kind in {"text/html", "application/xhtml+xml"}:
+            raise RuntimeError("The link returned an HTML page instead of media.")
+        self._head = bytearray()
+
+    def check(self, chunk: bytes) -> None:
+        if len(self._head) >= 1024:
+            return
+        self._head.extend(chunk[:1024 - len(self._head)])
+        head = bytes(self._head).removeprefix(b"\xef\xbb\xbf").lstrip()
+        if b"\0" in head:
+            return
+        if self._html.match(head) or (
+            head.startswith((b"<!--", b"<?xml")) and self._html.search(head)
+        ):
+            raise RuntimeError("The link returned an HTML page instead of media.")
+
+
 class DownloadRefused(Exception):
     """The download was not started (or was stopped before it wrote anything) because a file it
     would use belongs to someone else. ``str()`` is the text shown to the user."""
@@ -157,19 +181,21 @@ def stem_key(item: PlannedItem) -> str:
 
 
 def find_clash(
-    items: Iterable[PlannedItem], own: Iterable[str], owned_stems: Iterable[str] = ()
+    items: Iterable[PlannedItem], own: Iterable[str], owned_stems: Iterable[str] = (), *, exact: bool = False,
 ) -> str | None:
     """The first existing file that a planned item would use and that the job did not create, or None.
 
     *owned_stems* are the names the job claimed in an earlier run (also in an earlier session of
     the app): everything planned under such a name is the job's to resume."""
     own = list(own)
+    # A verified inventory authorizes just those entries, not implied siblings.
+    verified = {norm(p) for p in own} if exact else None
     owned = set(owned_stems)
     for item in items:
         if stem_key(item) in owned:
             continue
         for path in _paths_in_use(item):
-            if not is_own(path, own):
+            if not (norm(path) in verified if verified is not None else is_own(path, own)):
                 return path
     return None
 
@@ -211,9 +237,45 @@ def _stem_in_use(item: PlannedItem) -> bool:
     return any(n.casefold() == stem or n.casefold().startswith(stem + ".") for n in names)
 
 
+def conflicting_partials(items: Sequence[PlannedItem], owned: set[str]) -> set[str]:
+    """A source or final beside unfinished pieces may be a different recording."""
+    extensions = {os.path.splitext(path)[1] for item in items for path in (item.source, item.final)}
+    return {
+        stem for stem in owned
+        if any(os.path.lexists(stem + ext) for ext in extensions) and has_partial(stem)
+    }
+
+
+def resume_number(
+    items: Sequence[PlannedItem], owned: set[str], held: set[str],
+    *, verified_sources: set[str] | None = None,
+) -> int:
+    """Find an existing numbered partial before allocating a newly vacant name.
+
+    Only consider a complete set of matching claims for the current plan.
+    A final file that appeared beside a partial is not proof of a completed job.
+    """
+    if not items or not owned or any(stem_key(item) in owned for item in items):
+        return 0
+    pattern = re.compile(re.escape(stem_key(items[0])) + r" \(([1-9][0-9]{0,3})\)")
+    numbers = sorted(int(m[1]) for stem in owned if (m := pattern.fullmatch(stem)))
+    for number in numbers:
+        candidates = [numbered(item, number) for item in items]
+        if any(stem_key(item) not in owned or stem_key(item) in held for item in candidates):
+            continue
+        # A complete input awaiting audio extraction is resumable only
+        # when its saved identity still matches. A final never qualifies.
+        if any(os.path.lexists(item.final)
+               or (os.path.lexists(item.source) and norm(item.source) not in (verified_sources or set()))
+               or not _paths_in_use(item) for item in candidates):
+            continue
+        return number
+    return 0
+
+
 def choose_number(
     items: Sequence[PlannedItem], owned_stems: Iterable[str], claimed: Iterable[str],
-    limit: int = 9999,
+    limit: int = 9999, *, resume_paths: set[str] | None = None,
 ) -> int:
     """The first number whose names are free for every item: no file or sidecar of the new stem
     exists and no other running job holds it. A stem the job owns (an earlier run of the same
@@ -226,7 +288,9 @@ def choose_number(
         if any(k in held for k in keys):
             continue
         if all(k in owned for k in keys):
-            return n
+            if resume_paths is None or not find_clash(candidates, resume_paths, exact=True):
+                return n
+            continue
         if any(_stem_in_use(c) for c in candidates):
             continue
         return n
@@ -239,13 +303,18 @@ _STREAM_SUFFIX = re.compile(r"\.f(?:\d|hls-|dash-|http-)[^.]*$")
 def path_stem(path: str) -> str:
     """The name a file belongs to, as :func:`stem_key` writes it: ``Title.f137.mp4.part`` and
     ``Title.mp4`` are both ``Title``."""
-    p = re.sub(r"\.(?:part-Frag\d+|part|ytdl)$", "", path)
+    p = re.sub(r"\.(?:part-Frag\d+|part|ytdl)$", "", path, flags=re.I)
     root = os.path.splitext(p)[0]
     root = re.sub(r"\.temp$", "", _STREAM_SUFFIX.sub("", root))
     return norm(root)
 
 
-_PIECE_NAME = re.compile(r"\.(?:part(?:-Frag\d+)?|ytdl)$")
+_PIECE_NAME = re.compile(r"\.(?:part(?:-Frag\d+)?|ytdl)$", re.I)
+
+
+def is_partial(path: str) -> bool:
+    name = os.path.basename(path)
+    return bool(_PIECE_NAME.search(name) or _STREAM_SUFFIX.search(os.path.splitext(name)[0]))
 
 
 def has_partial(stem: str) -> bool:
@@ -260,6 +329,6 @@ def has_partial(stem: str) -> bool:
     for name in names:
         if path_stem(os.path.join(folder, name)) != stem:
             continue
-        if _PIECE_NAME.search(name) or _STREAM_SUFFIX.search(os.path.splitext(name)[0]):
+        if is_partial(name):
             return True
     return False

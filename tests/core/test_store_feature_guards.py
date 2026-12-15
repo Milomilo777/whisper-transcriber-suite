@@ -109,7 +109,7 @@ def test_omit_url_submission_uses_value_error_before_dns_or_job_insert(policy, m
         mgr.submit_url("https://example.com/video", ["txt"])
     dns.assert_not_called()
     insert.assert_not_called()
-    assert mgr._queue.empty()
+    assert not mgr._queue
     assert not (tmp_path / "jobs").exists()
 
 
@@ -122,7 +122,7 @@ def test_allowed_url_submission_keeps_existing_queue_behavior(policy, monkeypatc
     insert = Mock(return_value=job)
     monkeypatch.setattr(mgr, "_new_job", insert)
     assert mgr.submit_url("https://example.com/video", ["txt"]) == "job"
-    assert mgr._queue.get_nowait() == "job"
+    assert mgr._queue.popleft() == "job"
     assert job.media_path == ""
     insert.assert_called_once()
 

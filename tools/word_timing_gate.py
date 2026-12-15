@@ -84,16 +84,19 @@ def edit_counts(reference: list[str], hypothesis: list[str]) -> dict[str, int]:
         band *= 2
 
 
-def read_records(path: Path, *, repair_tail: bool = False) -> list[dict[str, Any]]:
-    data = path.read_bytes()
+def _parse_records(data: bytes, repair_tail: bool) -> tuple[list[dict[str, Any]], int | None]:
+    end = None
     if data and not data.endswith(b'\n'):
         if not repair_tail:
             raise ValueError('incomplete final JSON line; resume run to repair it')
-        end = data.rfind(b'\n') + 1
-        print('Repairing incomplete final JSON line at byte ' + str(end), file=sys.stderr)
-        with path.open('r+b') as stream:
-            stream.truncate(end)
-        data = data[:end]
+        start = data.rfind(b'\n') + 1
+        try:
+            json.loads(data[start:].decode('utf-8-sig'))
+        except ValueError:
+            end = start
+            data = data[:start]
+        else:
+            end = len(data)
     rows = []
     for number, line in enumerate(data.decode('utf-8-sig').splitlines(), 1):
         try:
@@ -103,6 +106,27 @@ def read_records(path: Path, *, repair_tail: bool = False) -> list[dict[str, Any
         if not isinstance(row, dict):
             raise ValueError(f'JSON line {number} is not an object')
         rows.append(row)
+    if end is not None and (not rows or rows[0].get('type') != 'manifest'):
+        raise ValueError('cannot repair a log without a manifest')
+    return rows, end
+
+
+def _repair_tail(path: Path, data: bytes, end: int | None) -> None:
+    if end is None:
+        return
+    with path.open('r+b') as stream:
+        if stream.read() != data:
+            raise ValueError('log changed during recovery')
+        if end == len(data):
+            stream.write(b'\n')
+        else:
+            stream.truncate(end)
+
+
+def read_records(path: Path, *, repair_tail: bool = False) -> list[dict[str, Any]]:
+    data = path.read_bytes()
+    rows, end = _parse_records(data, repair_tail)
+    _repair_tail(path, data, end)
     return rows
 
 
@@ -393,11 +417,10 @@ def run(args) -> int:
                     'core/transcriber.py', 'core/config.py', 'core/loop_guard.py', 'core/vad_window.py')}}
     manifest['id'] = hashlib.sha256(json.dumps(manifest, sort_keys=True).encode()).hexdigest()
     output = Path(args.output)
-    rows = read_records(output, repair_tail=True) if output.exists() else []
+    data = output.read_bytes() if output.exists() else b''
+    rows, end = _parse_records(data, repair_tail=True)
     if rows and rows[0] != manifest:
         raise ValueError('existing log has a different manifest; choose a new output file')
-    if not rows:
-        append_record(output, manifest)
     expected = len(files)*args.pairs*2
     expected_keys = {(f['path'], pair, setting) for f in files for pair, setting in run_order(args.pairs)}
     done = set()
@@ -415,6 +438,10 @@ def run(args) -> int:
                 raise ValueError('incomplete or misplaced end marker')
         elif row.get('type') != 'error':
             raise ValueError('unknown record in existing log')
+    # Only resume (and repair) a log that belongs to this measurement.
+    _repair_tail(output, data, end)
+    if not rows:
+        append_record(output, manifest)
     profile = output.parent / (output.stem + '.profile')
     profile.mkdir(exist_ok=True)
     for file in files:

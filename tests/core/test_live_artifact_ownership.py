@@ -109,6 +109,16 @@ def test_unchanged_owned_chunk_is_still_removed(tmp_path):
     assert paths and not paths[0].exists()
 
 
+def test_new_chunk_bytes_are_checked_even_when_the_inode_is_unchanged(tmp_path, monkeypatch):
+    calls = []
+    session = make_session(tmp_path, lambda path: calls.append(path) or "")
+    write = live._write_pcm_wav
+    monkeypatch.setattr(live, "_write_pcm_wav", lambda out, pcm, rate: write(out, b"\x02\x00" * 512, rate))
+    session._consume_one((1, b"\x01\x00" * 512, 0.0, 16000))
+    assert not calls and session._failed_chunks == 1
+    assert session.finish_recording() == session.recording_path
+
+
 def test_replacement_before_transcription_preserves_new_file(tmp_path, monkeypatch):
     calls = []
     session = make_session(tmp_path, lambda path: calls.append(path) or "")
@@ -261,3 +271,83 @@ def test_save_during_initial_chunk_write_survives_the_later_writer(tmp_path, mon
     assert paths[0].read_text(encoding="utf-8") == app.live_lines[0] + "\n"
     session.finish_recording()
     assert paths[0].read_text(encoding="utf-8") == app.live_lines[0] + "\n"
+
+
+@pytest.mark.parametrize("peer", [False, True])
+@pytest.mark.parametrize("phase", ["creating", "writing", "switched", "alias"])
+def test_save_waits_for_own_chunk_but_rejects_peer_edit(tmp_path, monkeypatch, peer, phase):
+    writing = threading.Event()
+    resume = threading.Event()
+    decoding = threading.Event()
+    finish = threading.Event()
+
+    def decode(path):
+        decoding.set()
+        assert finish.wait(10)
+        return ""
+
+    session = make_session(tmp_path, decode)
+    app = make_app(session, monkeypatch)
+    app.live_lines = ["local words"]
+    errors = []
+    edits = []
+    write = live._write_pcm_wav
+    create = live.tempfile.mkstemp
+    reserve = live_tab._reserve_save_target
+
+    def creating(*args, **kwargs):
+        result = create(*args, **kwargs)
+        writing.set()
+        assert resume.wait(10)
+        return result
+
+    def paused(output, pcm, rate):
+        writing.set()
+        assert resume.wait(10)
+        write(output, pcm, rate)
+
+    def wait_for_writer(app, path):
+        resume.set()
+        assert decoding.wait(10)
+        if peer:
+            before = target.stat()
+            changed = target.read_bytes()[:-1] + b"!"
+            edits.append(changed)
+            target.write_bytes(changed)
+            live.os.utime(target, ns=(before.st_atime_ns, before.st_mtime_ns))
+        return reserve(app, path)
+
+    if phase == "creating":
+        monkeypatch.setattr(live.tempfile, "mkstemp", creating)
+    else:
+        monkeypatch.setattr(live, "_write_pcm_wav", paused)
+    monkeypatch.setattr(live_tab, "_reserve_save_target", wait_for_writer)
+    monkeypatch.setattr(live_tab, "show_error", lambda *a, **kw: errors.append(kw))
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        consumer = pool.submit(session._consume_one, (1, b"\x01\x00" * 512, 0.0, 16000))
+        try:
+            assert writing.wait(10)
+            target, = Path(session.work_dir).glob("chunk-*.wav")
+            if phase == "alias":
+                alias = tmp_path / "linked.txt"
+                live.os.link(target, alias)
+                target = alias
+            if phase == "switched":
+                app.live_session = None
+
+            def choose(**kwargs):
+                app.live_session = session
+                return str(target)
+
+            monkeypatch.setattr(live_tab.filedialog, "asksaveasfilename", choose)
+            assert live_tab._save(app) is not peer
+        finally:
+            resume.set()
+            finish.set()
+        consumer.result(timeout=10)
+    assert bool(errors) is peer
+    assert live_tab.has_unsaved_transcript(app) is peer
+    if peer:
+        assert edits == [target.read_bytes()]
+    else:
+        assert target.read_bytes() == ("local words" + live.os.linesep).encode()

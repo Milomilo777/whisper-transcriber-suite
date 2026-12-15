@@ -284,9 +284,10 @@ def stage_package(*, payload: Path, assets: Path, destination: Path, identity: s
         (temporary / "AppxManifest.xml").write_bytes(_manifest(identity, publisher, version, display_name))
         inventory = {path.relative_to(temporary).as_posix(): _hash(path) for path in _files(temporary)}
         (temporary / "payload-sha256.json").write_text(json.dumps(inventory, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-        # Normalize metadata; MakeAppx reproducibility must also be verified with its exact SDK version.
+        # Normalize metadata (1980-01-02T00:00:00Z stays >= 1980 in every local timezone for ZIP/MakeAppx);
+        # MakeAppx reproducibility must also be verified with its exact SDK version.
         for path in _files(temporary):
-            os.utime(path, (315532800, 315532800))
+            os.utime(path, (315619200, 315619200))
         if destination.exists():
             raise FileExistsError(f"Destination appeared during staging: {destination}")
         temporary.rename(destination)

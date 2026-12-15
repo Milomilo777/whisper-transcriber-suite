@@ -26,9 +26,11 @@ import sys
 import tempfile
 import threading
 import time
+from pathlib import Path
 from typing import Callable, Generator, Literal
 
-from . import _proc, offline
+from . import _proc, offline, storage
+from .keep_awake import keep_awake
 from .config import user_cache_dir
 
 logger = logging.getLogger(__name__)
@@ -400,7 +402,15 @@ def _merge_units(staging: str, final: str, *, depth: int = 0,
 
 def extras_dir() -> str:
     """User-writable dir where on-demand packages are installed."""
-    return os.path.join(str(user_cache_dir()), "pylibs")
+    return str(storage.cache_root(user_cache_dir()) / "pylibs")
+
+
+def _pip_environment() -> dict[str, str] | None:
+    """Keep the unpacked wheels off the system disk as well as the installed files."""
+    scratch = storage.temp_dir()
+    if scratch is None:
+        return None
+    return dict(os.environ, TMPDIR=scratch, TMP=scratch, TEMP=scratch, PIP_NO_CACHE_DIR="1")
 
 
 # What a cut install leaves behind: ``.<name>.bak-<pid>`` (the live package moved aside),
@@ -855,7 +865,8 @@ def install(
     with _activity:
         _active_installs += 1
     try:
-        return _install_impl(feature, log_cb, cancel_event, timeout, force, packages)
+        with keep_awake():
+            return _install_impl(feature, log_cb, cancel_event, timeout, force, packages)
     finally:
         with _activity:
             _active_installs -= 1
@@ -897,9 +908,15 @@ def _install_impl(
         if log_cb is not None:
             log_cb(FROZEN_INSTALL_MESSAGE)
         return False
-    if offline.is_offline():
+
+    def refused_offline() -> bool:
+        if not offline.is_offline():
+            return False
         if log_cb is not None:
             log_cb(offline.refused(f"installing {feature}"))
+        return True
+
+    if refused_offline():
         return False
     with _install_lock, contextlib.ExitStack() as held:
         # Check the installed versions after taking both locks. Another
@@ -907,7 +924,7 @@ def _install_impl(
         if _stop_requested.is_set():
             return False  # the app is exiting: do not start another pip
         final_target = extras_dir()
-        os.makedirs(final_target, exist_ok=True)
+        storage.ensure_directory(Path(final_target))
         got = held.enter_context(
             _extras_file_lock(final_target, cancel_event, timeout, log_cb, strict=True)
         )
@@ -956,8 +973,13 @@ def _install_impl(
             # backend / downloaders — can be reaped on cancel/timeout
             # instead of orphaning grandchildren that hold the staging dir
             # open and defeat the rmtree below.
+            # Reading the saved offline setting may block on disk.
+            if _cancel_requested(cancel_event) or refused_offline() or _cancel_requested(cancel_event):
+                shutil.rmtree(staging, ignore_errors=True)
+                return False
             proc = subprocess.Popen(
                 cmd,
+                env=_pip_environment(),
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,

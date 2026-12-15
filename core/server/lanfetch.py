@@ -31,7 +31,7 @@ import time
 import urllib.parse
 from typing import Any
 
-from core import offline
+from core import download_guard, offline
 from core.server import dlproxy, netguard
 from core.server.jobs import (
     DownloadCancelled,
@@ -262,6 +262,9 @@ def fetch(url: str, dest_dir: str, limits: DownloadLimits | None = None) -> str:
             conn = cls(parts.hostname, hop_port, timeout=_READ_TIMEOUT_S)
             target = urllib.parse.urlunsplit(
                 ("", "", parts.path or "/", parts.query, ""))
+            # HTTP request lines are ASCII. Preserve existing escapes and
+            # delimiters in both the path and the query on every hop.
+            target = urllib.parse.quote(target, safe="/%:?@!$&'()*+,;=[]")
             try:
                 conn.connect()
                 # getresponse() hands the socket to the response and clears
@@ -301,7 +304,9 @@ def fetch(url: str, dest_dir: str, limits: DownloadLimits | None = None) -> str:
         declared = response.getheader("Content-Length", "")
         if max_bytes > 0 and declared.isdigit() and int(declared) > max_bytes:
             raise RuntimeError(too_big)
-        name = _file_name(current, response.getheader("Content-Type", ""))
+        content_type = response.getheader("Content-Type", "")
+        media = download_guard.MediaResponse(content_type)
+        name = _file_name(current, content_type)
         path = os.path.join(dest_dir, name)
         part = path + ".part"
         total = 0
@@ -319,6 +324,7 @@ def fetch(url: str, dest_dir: str, limits: DownloadLimits | None = None) -> str:
                 total += len(chunk)
                 if max_bytes > 0 and total > max_bytes:
                     raise RuntimeError(too_big)
+                media.check(chunk)
                 out.write(chunk)
         if declared.isdigit() and total < int(declared):
             raise RuntimeError("the download ended early")

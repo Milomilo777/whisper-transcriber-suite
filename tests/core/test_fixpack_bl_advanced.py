@@ -40,7 +40,9 @@ def _fake_dialog(app, *, slug, slug_map, calls):
     ``calls`` is an ordered list each stubbed method appends its name to, so
     a test can assert teardown happens BEFORE destroy.
     """
-    return types.SimpleNamespace(
+    from tests.core.test_advanced_simplified import _fake_dialog as advanced_dialog
+
+    return advanced_dialog(
         app=app,
         _model_display=_V(slug_map_label(slug_map, slug)),
         _model_label_to_slug=slug_map,
@@ -59,6 +61,7 @@ def _fake_app(cfg):
 
     app = types.SimpleNamespace(
         app_config=cfg,
+        transcription_service=types.SimpleNamespace(stop_all=lambda: None, restart_when_idle=lambda: None),
         log=lambda _m: None,
         after=_after,
         download_model_now=lambda: None,

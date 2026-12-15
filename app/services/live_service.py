@@ -62,11 +62,13 @@ class LiveTranscriber:
         language: Optional[str] = None,
         log: Optional[Callable[[str], None]] = None,
         model_slug: Optional[str] = None,
+        expected_main: Optional[str] = None,
     ) -> None:
         self.entry_file = entry_file
         self.language = language
         #: Catalog slug for the worker to load instead of the main model.
         self.model_slug = model_slug
+        self.expected_main = expected_main
         #: Set when auto-detect locked onto a language this session.
         self.locked_language = ""
         self._log = log
@@ -92,12 +94,15 @@ class LiveTranscriber:
 
         env = transcription_worker_env()
         env["WHISPER_WORKER_TOKEN"] = self._token
-        from core.live_model import LIVE_MODEL_ENV
+        from core.live_model import LIVE_MAIN_ENV, LIVE_MODEL_ENV
 
+        env.pop(LIVE_MAIN_ENV, None)
         if self.model_slug:
             env[LIVE_MODEL_ENV] = self.model_slug
         else:
             env.pop(LIVE_MODEL_ENV, None)
+        if self.expected_main:
+            env[LIVE_MAIN_ENV] = self.expected_main
         kwargs: dict[str, Any] = {
             "cwd": os.path.dirname(os.path.abspath(self.entry_file)),
             "stdin": subprocess.PIPE,
@@ -122,19 +127,22 @@ class LiveTranscriber:
 
     def wait_ready(self, timeout: float = MODEL_READY_TIMEOUT_S) -> None:
         """Block until the worker's model is loaded. Raises on failure."""
-        deadline = time.time() + timeout
-        while time.time() < deadline:
-            if self._ready.wait(timeout=0.2):
-                return
-            if self._dead.is_set():
+        deadline = time.monotonic() + timeout
+        while True:
+            remaining = deadline - time.monotonic()
+            ready = self._ready.wait(timeout=max(0.0, min(0.2, remaining)))
+            if self._dead.is_set() or (ready and not self.is_running()):
                 raise LiveWorkerError(
                     self._startup_error
                     or "The live worker exited while loading the model."
                 )
-        raise LiveWorkerError(
-            "Timed out waiting for the speech model to load. "
-            "Pick a faster model in the Live tab's Model list."
-        )
+            if ready:
+                return
+            if remaining <= 0:
+                raise LiveWorkerError(
+                    "Timed out waiting for the speech model to load. "
+                    "Pick a faster model in the Live tab's Model list."
+                )
 
     def stop(self) -> None:
         proc = self._process
@@ -163,11 +171,11 @@ class LiveTranscriber:
 
     def is_running(self) -> bool:
         proc = self._process
-        return proc is not None and proc.poll() is None
+        return proc is not None and not self._dead.is_set() and proc.poll() is None
 
     # ---------- the call core.live.LiveSession makes ------------------
 
-    def transcribe_chunk(self, wav_path: str) -> dict[str, Any]:
+    def transcribe_chunk(self, wav_path: str, *, defer_language: bool = False) -> dict[str, Any]:
         """Send one chunk and block until its text comes back.
 
         Runs on the live consumer thread. Raises on worker death or
@@ -217,10 +225,11 @@ class LiveTranscriber:
         if slot["error"]:
             raise LiveWorkerError(str(slot["error"]))
         result = slot["result"] or {"text": "", "language": ""}
-        self._maybe_lock_language(result)
+        if not defer_language:
+            self.accept_language(result)
         return result
 
-    def _maybe_lock_language(self, result: dict[str, Any]) -> None:
+    def accept_language(self, result: dict[str, Any]) -> None:
         """After auto-detect is confident once, stop re-detecting per chunk."""
         if self.language:
             return

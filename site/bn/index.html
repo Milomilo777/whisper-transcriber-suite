@@ -82,7 +82,7 @@
 
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212home">
+<link rel="stylesheet" href="/styles.css?v=20261212reveal">
 
 <script type="application/ld+json">
 {
@@ -240,7 +240,7 @@
       "name": "Whisper Transcriber Suite কি ফ্রি?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "হ্যাঁ। এটি BSD-3-Clause লাইসেন্সযুক্ত, কোনো সাবস্ক্রিপশন এবং প্রতি-মিনিট খরচ নেই। Whisper মডেলটি প্রথম চালু হওয়ার সময় একবার (প্রায় ১-৩ জিবি) ডাউনলোড হয়; এর পরে, ইন্টারনেট সংযোগ ছাড়াই ট্রান্সক্রিপশন কাজ করে।"
+        "text": "হ্যাঁ। BSD-3-Clause লাইসেন্সে অ্যাপটি বিনামূল্যে ব্যবহার করা যায়। প্রথমবার ব্যবহারের সময় মডেলটি ডাউনলোড করুন, তারপর অফলাইনে অডিও থেকে লেখা তৈরি করুন।"
       }
     },
     {
@@ -248,7 +248,7 @@
       "name": "এটি কি আমার অডিও বা ভিডিও কোথাও আপলোড করে?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "না, ডিফল্টভাবে নয়। প্রতিটি ডিফল্ট ব্যাকএন্ড — faster-whisper, whisper.cpp, NVIDIA Parakeet — আপনার মেশিনে স্থানীয়ভাবে চলে। দুটি ব্যাকএন্ড কেবল ঐচ্ছিক (Gemini API-এর মাধ্যমে cloud_stt, এবং google_cloud_stt), এবং আপনি নিজে উন্নত সেটিংস → ব্যাকএন্ড-এ সেগুলি চালু না করা পর্যন্ত দুটিই বন্ধ থাকে। ব্যবহারের পরিসংখ্যান (কোনো অডিও বা ফাইলের নাম নেই) ডিফল্টভাবে চালু থাকে এবং সাহায্য > ব্যবহারের পরিসংখ্যান-এর অধীনে বন্ধ করা যেতে পারে, অ্যাপটি একটি নতুন সংস্করণের জন্য দিনে একবার GitHub চেক করে, এবং ফাইল > অফলাইনে কাজ করুন সমস্ত নেটওয়ার্ক ব্যবহার বন্ধ করে দেয়।"
+        "text": "ডিফল্টভাবে ফাইল আপলোড হয় না। ক্লাউডে ট্রান্সক্রিপশনের জন্য অডিও পাঠানো হয়। ফাইল → অফলাইনে কাজ করুন বেছে নিলে অনলাইন সুবিধা ও স্বয়ংক্রিয় অনুরোধ বন্ধ হয়।"
       }
     },
     {
@@ -344,7 +344,7 @@
       "name": "আমি কি অ্যাপটিকে সম্পূর্ণরূপে নেটওয়ার্ক থেকে দূরে রাখতে পারি?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "হ্যাঁ। ফাইল > অফলাইনে কাজ করুন আপডেট চেক, ব্যবহারের পরিসংখ্যান, মডেল ডাউনলোড এবং রিমোট AI প্রোভাইডারদের বন্ধ করে দেয়। এটি চালু থাকাকালীন, উইন্ডোর নিচের দিকের একটি লাইনে বলা হয় যে একটি সংযোগ খোলা আছে কিনা, এবং এখনই অফলাইন যাচাই করুন পরীক্ষার সংযোগগুলি প্রত্যাখ্যান করা হচ্ছে দেখায়। এটি বন্ধ থাকলে, অ্যাপটি কেবল স্টার্টআপে তার অনলাইন সেটিংস, দৈনিক আপডেট চেক, ব্যবহারের পরিসংখ্যান (যা সাহায্য > ব্যবহারের পরিসংখ্যান-এর অধীনে বন্ধ করা যেতে পারে) এবং আপনার শুরু করা ডাউনলোডগুলির জন্য নেটওয়ার্কের সাথে যোগাযোগ করে।"
+        "text": "ফাইল → অফলাইনে কাজ করুন বেছে নিলে অনলাইন সুবিধা ও স্বয়ংক্রিয় পরীক্ষা বন্ধ হয়। নিশ্চিত হতে এখনই অফলাইন যাচাই করুন বেছে নিন। স্থানীয় নেটওয়ার্কে শেয়ার করা চালু থাকতে পারে। ইন্টারনেট সংযোগ থাকলে অ্যাপটি ডিফল্টভাবে সেটিংস ও আপডেটও পরীক্ষা করে এবং ব্যবহারের পরিসংখ্যান পাঠায় (সাহায্য → ব্যবহারের পরিসংখ্যান)।"
       }
     },
     {
@@ -371,7 +371,7 @@
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
   "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
-  "inLanguage": "bn",
+  "inLanguage": "en",
   "isAccessibleForFree": true,
   "publisher": {
     "@id": "https://whisper-transcriber-suite.com/#org"
@@ -565,7 +565,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">ইনস্টল লাগে না</p>
           <h2 id="try-strip-title">ব্রাউজারেই ট্রাই করুন</h2>
-          <p>10 মিনিট পর্যন্ত অডিও বা ভিডিও ফাইল দিন আর ট্রান্সক্রিপ্ট পান। ফ্রি, আপলোড ছাড়া, সাইন-আপ ছাড়া: Whisper চলে আপনার ব্রাউজার ট্যাবের ভেতরেই। লম্বা ফাইলের জন্য <a href="#download">ডেস্কটপ অ্যাপ</a> ব্যবহার করুন।</p>
+          <p>সর্বোচ্চ ১০ মিনিটের ফাইল এখানে টেনে ছাড়ুন (ফোনে ৫ মিনিট)। আরও দীর্ঘ ফাইলের জন্য <a href="#download">ডেস্কটপ অ্যাপ</a> ব্যবহার করুন।</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/bn/try/">এখনই ট্রাই করুন<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -761,7 +761,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · সব প্ল্যাটফর্ম</p>
           <h3>অফলাইনে কাজ করুন, দৃশ্যমান করা হয়েছে</h3>
-          <p>File-এর অধীনে একটি সুইচ অ্যাপটিকে নেটওয়ার্ক থেকে দূরে রাখে। উইন্ডোর নিচের একটি লাইন বলে একটি সংযোগ খোলা আছে কি না, এবং <em>এখনই অফলাইন যাচাই করুন</em> পরীক্ষামূলক সংযোগগুলি প্রত্যাখ্যান করা দেখায়। ব্যবহারের পরিসংখ্যান ডিফল্টভাবে চালু থাকে এবং সাহায্য-এর অধীনে বন্ধ করা যেতে পারে।</p>
+          <p>ফাইল → অফলাইনে কাজ করুন বেছে নিলে অনলাইন সুবিধা ও স্বয়ংক্রিয় পরীক্ষা বন্ধ হয়। নিশ্চিত হতে <em>এখনই অফলাইন যাচাই করুন</em> বেছে নিন। স্থানীয় নেটওয়ার্কে শেয়ার করা চালু থাকতে পারে।</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · সব প্ল্যাটফর্ম</p>
@@ -898,7 +898,7 @@
       <header class="section-head sr">
         <p class="eyebrow">এটি কীভাবে কাজ করে</p>
         <h2 id="how-title">আপনার কম্পিউটারে চলে। <span class="h2-soft">আপনার অডিও সেখানেই থাকে।</span></h2>
-        <p class="section-lede">আপনার নিজের কম্পিউটারে ট্রান্সক্রিপশন চলে। আপনি দুটি ঐচ্ছিক ক্লাউড ইঞ্জিনের একটি চালু করলে কেবল তখনই আপনার অডিও আপলোড করা হয় এবং আপনি নিজে একটি রিমোট AI মডেল সংযুক্ত করলে কেবল তখনই ট্রান্সক্রিপ্ট টেক্সট বের হয়।</p>
+        <p class="section-lede">ডিফল্টভাবে আপনার কম্পিউটারেই অডিও থেকে লেখা তৈরি হয়। ক্লাউড ইঞ্জিন অডিও পায়। দূরবর্তী এআই সেবা লেখা পেতে পারে। ট্রান্সক্রিপ্ট শেয়ার করার অনুমতি দিলে কাজ শেষে ওয়েবহুকও লেখা পেতে পারে।</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="অ্যানিমেশন: একটি টাইমলাইন প্রতি শব্দের সময়যুক্ত সাবটাইটেলে পরিণত হয়, faster-whisper, whisper.cpp বা Parakeet দিয়ে অফলাইনে তৈরি করা ইংরেজি সাবটাইটেল এবং কোনো অ্যাকাউন্ট ছাড়াই 14টি ট্রান্সক্রিপ্ট ফরম্যাট।" width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -907,12 +907,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>একটি ফাইল ফেলে দিন, বা একটি লিঙ্ক পেস্ট করুন</h3>
-          <p>ডিস্ক থেকে অডিও বা ভিডিও, বা <code>yt-dlp</code> যা কিছু আনতে পারে। Tk ইন্টারফেসটি মূল প্রসেসে চলে এবং কাজটি সাথে সাথেই সারিবদ্ধ করে।</p>
+          <p>একটি ফাইলের জন্য ‘ট্রান্সক্রাইব করুন’ ক্লিক করুন। একাধিক ফাইল হলে সেগুলো টেনে ছাড়ার আগে বিকল্পগুলো ঠিক করুন। লিংকের জন্য <b>ভিডিও ডাউনলোড</b> ব্যবহার করুন।</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>একটি ওয়ার্কার মডেলটি ধরে রাখে</h3>
-          <p>প্রতিটি কাজ তার নিজস্ব দীর্ঘস্থায়ী ওয়ার্কার সাবপ্রসেসে চলে যা Whisper-কে মেমরিতে রাখে এবং নিউলাইন-ডিলিমিটেড JSON-এর মাধ্যমে অগ্রগতি ফিরিয়ে দেয় — তাই উইন্ডোটি কখনও হিমশীতল হয় প্রস্রাব করে না।</p>
+          <p>পটভূমিতে একটি প্রক্রিয়া মডেলটি লোড করে এবং উইন্ডোতে কাজের অগ্রগতি দেখায়।</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -934,7 +934,7 @@
       <header class="section-head sr">
         <p class="eyebrow">ডাউনলোড · <span data-auto="version">v2.5.0</span> · প্রকাশিত <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">ডাউনলোড করুন। <span class="h2-soft">আজ রাতেই ট্রান্সক্রাইব করুন।</span></h2>
-        <p class="section-lede">প্রয়োজনীয় সবকিছুই বান্ডল করা আছে — একটি ব্যক্তিগত Python রানটাইম, ffmpeg, ffprobe এবং yt-dlp। কেবল স্পিচ মডেলটি পরে ডাউনলোড হয় (প্রায় ১–৩ জিবি, একবার); এর পরে, ট্রান্সক্রিপশন ইন্টারনেট সংযোগ ছাড়াই কাজ করে।</p>
+        <p class="section-lede">ডেস্কটপ প্যাকেজে Python, ffmpeg, ffprobe ও yt-dlp থাকে। অফলাইনে কাজ করার আগে কথা শনাক্ত করার মডেলটি ডাউনলোড করুন।</p>
       </header>
 
       <div class="dl-grid">
@@ -988,7 +988,7 @@ python gui.py</code></pre>
         </div>
         <div class="code-box">
           <button class="copy-btn" type="button" data-copy="#mac-cmd">কপি করুন</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; curl -fL -o /tmp/wts.dmg "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint /tmp/wts-dmg /tmp/wts.dmg &amp;&amp; cp -R "/tmp/wts-dmg/Whisper Transcriber Suite.app" /Applications/ &amp;&amp; hdiutil detach -quiet /tmp/wts-dmg &amp;&amp; rm /tmp/wts.dmg &amp;&amp; open "/Applications/Whisper Transcriber Suite.app"</code></pre>
+          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
         </div>
         <p class="mac-note">প্রচলিত পদ্ধতিই বেছে নিতে চান? <code>.dmg</code> খুলুন এবং অ্যাপটি Applications-এ টেনে নিন; এরপর প্রথমবার চালু করার সময় ডান-ক্লিক করে <b>Open</b> (macOS 14 এবং তার আগের ভার্সন) অথবা System Settings → গোপনীয়তা &amp; Security → <b>Open Anyway</b> (macOS 15+) নির্বাচন করতে হবে।</p>
       </div>
@@ -1047,8 +1047,8 @@ python gui.py</code></pre>
         <p class="section-lede">আরও কিছু জানার আছে? <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>-এ জিজ্ঞাসা করুন।</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Whisper Transcriber Suite কি ফ্রি?</h3><div class="faq-a"><p>হ্যাঁ। এটি BSD-3-Clause লাইসেন্সযুক্ত, কোনো সাবস্ক্রিপশন এবং প্রতি-মিনিট খরচ নেই। Whisper মডেলটি প্রথম চালু হওয়ার সময় একবার (প্রায় ১-৩ জিবি) ডাউনলোড হয়; এর পরে, ইন্টারনেট সংযোগ ছাড়াই ট্রান্সক্রিপশন কাজ করে।</p></div></article>
-        <article class="qa"><h3>এটি কি আমার অডিও বা ভিডিও কোথাও আপলোড করে?</h3><div class="faq-a"><p>না, ডিফল্টভাবে নয়। প্রতিটি ডিফল্ট ব্যাকএন্ড — faster-whisper, whisper.cpp, NVIDIA Parakeet — আপনার মেশিনেই লোকালি চলে। দুটি ব্যাকএন্ড কেবল অপ্ট-ইন (একটি ক্লাউড Gemini-API ব্যাকএন্ড এবং Google Cloud Speech-to-Text), এবং আপনি নিজে Advanced → Backend-এ সেগুলো চালু না করা পর্যন্ত বন্ধই থাকে। ব্যবহারের পরিসংখ্যান (কোনো অডিও বা ফাইলের নাম নয়) ডিফল্টভাবে চালু থাকে এবং Help → ব্যবহারের পরিসংখ্যান থেকে বন্ধ করা যায়, অ্যাপটি নতুন ভার্সনের জন্য দিনে একবার GitHub চেক করে, এবং <b>File → অফলাইনে কাজ করুন</b> সমস্ত নেটওয়ার্ক ব্যবহার বন্ধ করে দেয়।</p></div></article>
+        <article class="qa"><h3>Whisper Transcriber Suite কি ফ্রি?</h3><div class="faq-a"><p>হ্যাঁ। BSD-3-Clause লাইসেন্সে অ্যাপটি বিনামূল্যে ব্যবহার করা যায়। প্রথমবার ব্যবহারের সময় মডেলটি ডাউনলোড করুন, তারপর অফলাইনে অডিও থেকে লেখা তৈরি করুন।</p></div></article>
+        <article class="qa"><h3>এটি কি আমার অডিও বা ভিডিও কোথাও আপলোড করে?</h3><div class="faq-a"><p>ডিফল্টভাবে ফাইল আপলোড হয় না। ক্লাউডে ট্রান্সক্রিপশনের জন্য অডিও পাঠানো হয়। <b>ফাইল → অফলাইনে কাজ করুন</b> বেছে নিলে অনলাইন সুবিধা ও স্বয়ংক্রিয় অনুরোধ বন্ধ হয়।</p></div></article>
         <article class="qa"><h3>এটি কোন প্ল্যাটফর্মে চলে?</h3><div class="faq-a"><p>Windows, macOS এবং Linux। প্রকাশিত ডাউনলোডগুলি হল একটি Windows ইনস্টলার, একটি Windows পোর্টেবল ZIP, এবং একটি macOS DMG; Linux সোর্স থেকে চলে।</p></div></article>
         <article class="qa"><h3>এটি কী কী ট্রান্সক্রিপ্ট ফরম্যাট তৈরি করতে পারে?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, এছাড়াও oTranscribe, ELAN, InqScribe এবং Express Scribe।</p></div></article>
         <article class="qa"><h3>এটি কি চিহ্নিত করতে পারে যে কে কথা বলছে?</h3><div class="faq-a"><p>হ্যাঁ — ঐচ্ছিক স্পিকার ডায়ারাইজেশন ("বক্তা শনাক্ত করুন"), যাতে প্রতিটি শব্দের টাইমস্ট্যাম্প এবং সময়-ব্যাপ্তি ক্লিপিং রয়েছে।</p></div></article>
@@ -1060,7 +1060,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>একই নেটওয়ার্কের কয়েকজন লোক কি প্রতিটি মেশিনে ইনস্টল না করেই এটি ব্যবহার করতে পারে?</h3><div class="faq-a"><p>হ্যাঁ — Web/LAN অ্যাক্সেস মোড এই মেশিনটিকে একটি ট্রান্সক্রিপশন পেজে পরিণত করে যা নেটওয়ার্কের অন্যান্য ডিভাইসগুলো ব্যবহার করতে পারে।</p></div></article>
         <article class="qa"><h3>সংস্করণ 2.3-এ নতুন কী আছে?</h3><div class="faq-a"><p>ট্যাবগুলোর ওপরে থাকা গ্লোব বোতাম দিয়ে ইন্টারফেসের ভাষা বদলানো যায়। এখন macOS-এ ফারসি, আরবি ও হিব্রুও কাজ করে। M-series চিপযুক্ত Mac-এ Apple-এর MLX ব্যবহার করে Whisper GPU-তে চলে। সম্পূর্ণ হওয়া ট্রান্সক্রিপ্ট Obsidian নোট হিসেবে সংরক্ষণ করা যায় বা n8n-এর মতো ওয়েবহুকে পাঠানো যায়। বিল্ট-ইন সার্ভার লিংক থেকে ডাউনলোডের সময় সুরক্ষা দেয় এবং ভুল পাসওয়ার্ড দেওয়ার চেষ্টা ধীর করে। ডাউনলোড কখনো একই নামের ফাইলের ওপর লিখে দেয় না, অ্যাপ ক্র্যাশ করলেও লাইভ ক্যাপশন হারায় না এবং <em>উন্নত → AI</em> থেকে এক ক্লিকেই Groq ব্যবহার করা যায়। 107টির বেশি বাগ ঠিক করা হয়েছে। সংস্করণ 2.2-এ এসেছে দ্রুত, ভারসাম্যপূর্ণ বা সর্বোত্তম নির্ভুলতার বিকল্প, একটি ভাষার জন্য প্রশিক্ষিত মডেল, QR কোড দিয়ে ফোন থেকে অ্যাক্সেস, Windows-এ ডান থেকে বামে সাজানো উইন্ডো এবং <a href="/bn/try/">ব্রাউজারে ছোট ফাইল ট্রান্সক্রাইব করার পেজ</a>। সংস্করণ 2.1-এ এসেছে 42টি ভাষায় ইন্টারফেস, নির্ভরযোগ্য বক্তার লেবেল ও আরও নিরাপদে সংরক্ষণ। সংস্করণ 2.0-এ এসেছে সারির কাজের গতি ও বাকি সময়, লিংক থেকে সাবটাইটেলযুক্ত ভিডিও, একটি অফলাইন ওয়েব পেজে ট্রান্সক্রিপ্ট, যাচাই করা যায় এমন অফলাইনে কাজ করার মোড এবং ইংরেজিতে অনুবাদ। দেখুন <a href="#whats-new">2.3-এ নতুন কী আছে</a> এবং <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">পরিবর্তনের তালিকা</a>।</p></div></article>
         <article class="qa"><h3>এটি কি একটি ভিডিও লিঙ্ককে সাবটাইটেলযুক্ত ভিডিওতে পরিণত করতে পারে?</h3><div class="faq-a"><p>হ্যাঁ। ভিডিও ডাউনলোড ট্যাবে, <b>সাবটাইটেলযুক্ত ভিডিও তৈরি করুন</b> টিক দিন: অ্যাপটি ভিডিওটি ডাউনলোড করে, Whisper দিয়ে ট্রান্সক্রাইব করে এবং ffmpeg দিয়ে সাবটাইটেলগুলো বার্ন করে, যার ফলে ভিডিওটির নামের সাথে মিলিয়ে <code>-subbed.mp4</code> সহ একটি ফাইল তৈরি হয়। ডাউনলোড এবং ট্রান্সক্রিপ্টটি রাখা হয়, এবং একটি বিদ্যমান <code>-subbed.mp4</code> কখনোই প্রতিস্থাপিত হয় না।</p></div></article>
-        <article class="qa"><h3>আমি কি অ্যাপটিকে সম্পূর্ণরূপে নেটওয়ার্ক থেকে দূরে রাখতে পারি?</h3><div class="faq-a"><p>হ্যাঁ। <b>File → অফলাইনে কাজ করুন</b> আপডেট চেক, ব্যবহারের পরিসংখ্যান, মডেল ডাউনলোড এবং রিমোট AI প্রোভাইডারগুলো বন্ধ করে দেয়। এটি চালু থাকাকালীন, উইন্ডোর নিচের দিকের একটি লাইনে বলা থাকে যে কোনো সংযোগ খোলা আছে কিনা, এবং <em>এখনই অফলাইন যাচাই করুন</em> টেস্ট সংযোগগুলো প্রত্যাখ্যাত হতে দেখায়। এটি বন্ধ থাকলে, অ্যাপটি কেবল স্টার্টআপে এর অনলাইন সেটিংস, দৈনিক আপডেট চেক, ব্যবহারের পরিসংখ্যান (যা Help → ব্যবহারের পরিসংখ্যান থেকে বন্ধ করা যায়) এবং আপনার শুরু করা ডাউনলোডগুলোর জন্য নেটওয়ার্কে যোগাযোগ করে।</p></div></article>
+        <article class="qa"><h3>আমি কি অ্যাপটিকে সম্পূর্ণরূপে নেটওয়ার্ক থেকে দূরে রাখতে পারি?</h3><div class="faq-a"><p><b>ফাইল → অফলাইনে কাজ করুন</b> বেছে নিলে অনলাইন সুবিধা ও স্বয়ংক্রিয় পরীক্ষা বন্ধ হয়। নিশ্চিত হতে <em>এখনই অফলাইন যাচাই করুন</em> বেছে নিন। স্থানীয় নেটওয়ার্কে শেয়ার করা চালু থাকতে পারে। ইন্টারনেট সংযোগ থাকলে অ্যাপটি ডিফল্টভাবে সেটিংস ও আপডেটও পরীক্ষা করে এবং ব্যবহারের পরিসংখ্যান পাঠায় (সাহায্য → ব্যবহারের পরিসংখ্যান)।</p></div></article>
         <article class="qa"><h3>আমি কীভাবে প্রকল্পের সাথে যোগাযোগ করতে পারি?</h3><div class="faq-a"><p>বাগ এবং ফিচারের অনুরোধগুলো <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>-এ করুন, প্রশ্নগুলো <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>-এ, এবং অন্য যেকোনো কিছু ইমেলের মাধ্যমে (ঠিকানাটি অনুরোধের পর <a href="#contact">যোগাযোগ বিভাগে</a> দেখানো হয়)। নিরাপত্তা রিপোর্টগুলো GitHub-এর প্রাইভেট ভালনারেবিলিটি রিপোর্টিংয়ের মাধ্যমে যায়।</p></div></article>
       </div>
     </div>
@@ -1157,7 +1157,7 @@ python gui.py</code></pre>
   "Copied": "কপি করা হয়েছে"
 }
 </script>
-<script src="/js/main.js?v=20261030a" defer></script>
+<script src="/js/main.js?v=20261212b" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>

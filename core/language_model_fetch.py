@@ -48,7 +48,7 @@ def start(language: str, cfg: dict[str, Any]) -> tuple[str, str]:
     (another download runs), "unknown" (no model for that language), or "refused" (offline, no
     room on the disk, or this build cannot install the engine). Never raises.
     """
-    row = lm.for_language(language)
+    row = lm.LANGUAGE_MODELS.get(lm.normalize(language))
     if row is None:
         return "unknown", "No model trained for that language is offered."
     if lm.installed_here(row, cfg):
@@ -120,9 +120,89 @@ def _existing_parent(path: Path) -> Path | None:
 
 
 def _hf_cache_root() -> Path:
+    from .storage import selected_root
+
+    root = selected_root()
+    if root is not None:
+        return root / "huggingface"
     from huggingface_hub import constants
 
     return Path(constants.HF_HUB_CACHE)
+
+
+def _has_weights(folder: Path) -> bool:
+    return (folder / "config.json").is_file() and any(
+        path.is_file() and path.stat().st_size > 0
+        for pattern in ("*.safetensors", "*.bin") for path in folder.glob(pattern)
+    )
+
+
+def _managed_folder(repo: str, root: Path) -> Path:
+    return root / "huggingface" / ("models--" + repo.replace("/", "--"))
+
+
+def transformer_snapshot(repo: str, root: Path | None) -> Path | None:
+    """Look up a complete managed download, then a pre-existing shared snapshot."""
+    from huggingface_hub import try_to_load_from_cache
+
+    from .model_manager import _hf_download_unfinished
+
+    if root is not None:
+        folder = _managed_folder(repo, root)
+        if ((folder / ".wts-ready").is_file() and _has_weights(folder)
+                and not _hf_download_unfinished(folder)):
+            return folder
+    file = try_to_load_from_cache(repo, "config.json")
+    if isinstance(file, str):
+        snapshot = Path(file).parent
+        if _has_weights(snapshot) and not any((snapshot.parent.parent / "blobs").glob("*.incomplete")):
+            return snapshot
+    return None
+
+
+def transformer_source(model_id: str) -> str:
+    """Resolve built-in repositories only. Keep custom IDs and local directories intact."""
+    from .backends.nvidia_asr import DEFAULT_MODEL_ID
+    from .storage import selected_root
+
+    root = selected_root()
+    if root is None:
+        return model_id
+    row = lm.by_model(model_id)
+    if row is not None and row.engine == lm.ENGINE_TRANSFORMERS:
+        repo = row.model
+    elif model_id.lower() == DEFAULT_MODEL_ID.lower():
+        repo = DEFAULT_MODEL_ID
+    else:
+        return model_id
+    snapshot = transformer_snapshot(repo, root)
+    if snapshot is not None:
+        return str(snapshot)
+
+    from huggingface_hub import snapshot_download
+
+    from . import offline
+    from .model_manager import _hf_download_unfinished
+    from .verified_download import exclusive_lock
+
+    # local_dir keeps regular files together on the chosen disk. Never relocate
+    # the shared cache or change where unrelated libraries find their models.
+    folder = _managed_folder(repo, root)
+    from .storage import ensure_directory
+    ensure_directory(folder.parent, storage_folder=str(root))
+    lock_path = folder.with_name(folder.name + ".lock")
+    with exclusive_lock(lock_path, "Another model download is running.", strict=True):
+        snapshot = transformer_snapshot(repo, root)
+        if snapshot is not None:
+            return str(snapshot)
+        marker = folder / ".wts-ready"
+        marker.unlink(missing_ok=True)
+        offline.require_online(f"downloading {repo}")
+        snapshot_download(repo, local_dir=str(folder), ignore_patterns=_SKIP_FILES)
+        if not _has_weights(folder) or _hf_download_unfinished(folder):
+            raise RuntimeError("the files are not complete after the download")
+        marker.touch()
+    return str(folder)
 
 
 def _set(language: str, **changes: Any) -> None:
@@ -182,6 +262,7 @@ def _fetch_transformers(row: lm.LanguageModel, cfg: dict[str, Any], status_cb: C
     from . import offline
     from .backends.nvidia_asr import NvidiaAsrBackend
     from .model_manager import _progress_feed
+    from .storage import selected_root
 
     engine = NvidiaAsrBackend(config={**cfg, "nvidia_asr_model_id": row.model})
     if not engine.prepare_engine(status_cb):
@@ -190,4 +271,7 @@ def _fetch_transformers(row: lm.LanguageModel, cfg: dict[str, Any], status_cb: C
     status_cb("Downloading the model…")
     folder = _hf_cache_root() / ("models--" + row.model.replace("/", "--"))
     with _progress_feed(folder, int(row.size_gb * 1024 ** 3), progress_cb):
-        snapshot_download(row.model, ignore_patterns=_SKIP_FILES)
+        if selected_root() is None:
+            snapshot_download(row.model, ignore_patterns=_SKIP_FILES)
+        else:
+            transformer_source(row.model)

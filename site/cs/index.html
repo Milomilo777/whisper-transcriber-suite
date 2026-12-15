@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212home">
+<link rel="stylesheet" href="/styles.css?v=20261212reveal">
 
 <script type="application/ld+json">
 {
@@ -242,7 +242,7 @@
       "name": "Je Whisper Transcriber Suite zdarma?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ano. Má licenci BSD-3-Clause, bez předplatného a bez poplatků za minutu. Samotný model Whisper se stáhne jednou (přibližně 1–3 GB) při prvním spuštění; poté již přepis funguje bez připojení k internetu."
+        "text": "Ano. Aplikace je zdarma pod licencí BSD-3-Clause. Při prvním použití stáhněte model a pak přepisujte offline."
       }
     },
     {
@@ -250,7 +250,7 @@
       "name": "Nahrává můj zvuk nebo video někam?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ne, ve výchozím nastavení nikoli. Každý výchozí backend — faster-whisper, whisper.cpp, NVIDIA Parakeet — běží lokálně na vašem počítači. Dva backendy jsou pouze volitelné (cloud_stt přes Gemini API a google_cloud_stt) a oba zůstávají vypnuté, dokud je sami nezapnete v Pokročilá nastavení → Backend. Statistiky používání (žádný zvuk, žádné názvy souborů) jsou ve výchozím stavu zapnuté a lze je vypnout v Nápověda > Statistiky používání, aplikace jednou denně kontroluje GitHub na novou verzi a možnost Soubor > Pracovat offline zastaví veškeré využití sítě."
+        "text": "Ve výchozím nastavení se soubory nikam neodesílají. Při přepisu v cloudu se odesílá zvuk. Soubor → Pracovat offline blokuje online funkce a automatické požadavky."
       }
     },
     {
@@ -346,7 +346,7 @@
       "name": "Mohu aplikaci provozovat zcela bez přístupu k síti?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ano. Možnost Soubor > Pracovat offline zastaví kontrolu aktualizací, statistiky používání, stahování modelů i vzdálené poskytovatele AI. Dokud je tento režim zapnutý, řádek ve spodní části okna informuje o tom, zda je otevřeno nějaké spojení, a funkce Ověřit offline nyní ukazuje, že testovací připojení jsou odmítána. Pokud je vypnutý, aplikace se připojuje k síti pouze kvůli online nastavením při spuštění, denní kontrole aktualizací, statistikám používání (které lze vypnout v Nápověda > Statistiky používání) a stahováním, která sami spustíte."
+        "text": "Volba Soubor → Pracovat offline zablokuje online funkce a automatické kontroly. Stav ověříte volbou Ověřit offline nyní. Sdílení v místní síti může zůstat zapnuté. Při připojení k internetu aplikace ve výchozím nastavení také kontroluje nastavení a aktualizace a odesílá statistiky používání (Nápověda → Statistiky používání)."
       }
     },
     {
@@ -373,7 +373,7 @@
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
   "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
-  "inLanguage": "cs",
+  "inLanguage": "en",
   "isAccessibleForFree": true,
   "publisher": {
     "@id": "https://whisper-transcriber-suite.com/#org"
@@ -567,7 +567,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">Bez instalace</p>
           <h2 id="try-strip-title">Vyzkoušejte to v prohlížeči</h2>
-          <p>Přetáhněte zvukový nebo video soubor do 10 minut a získejte přepis. Zdarma, bez nahrávání a bez registrace: Whisper běží přímo na kartě prohlížeče. Pro delší soubory použijte <a href="#download">aplikaci pro počítač</a>.</p>
+          <p>Přetáhněte sem soubor o délce až 10 minut (5 na telefonu). Pro delší soubory použijte <a href="#download">desktopovou aplikaci</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/cs/try/">Vyzkoušet<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -763,7 +763,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · Všechny platformy</p>
           <h3>Práce offline na první pohled</h3>
-          <p>Jediný přepínač v nabídce Soubor odpojí aplikaci od sítě. Řádek v dolní části okna uvádí, zda je spojení otevřené, a volba <em>Ověřit offline nyní</em> ukáže, že testovací připojení byla odmítnuta. Statistiky používání jsou ve výchozím nastavení zapnuté a lze je vypnout v nabídce Nápověda.</p>
+          <p>Volba Soubor → Pracovat offline zablokuje online funkce a automatické kontroly. Stav ověříte volbou <em>Ověřit offline nyní</em>. Sdílení v místní síti může zůstat zapnuté.</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · Všechny platformy</p>
@@ -900,7 +900,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Jak to funguje</p>
         <h2 id="how-title">Běží na vašem počítači. <span class="h2-soft">Váš zvuk zůstává u vás.</span></h2>
-        <p class="section-lede">Přepis probíhá na vašem vlastním počítači. Váš zvuk se odesílá pouze tehdy, pokud zapnete jeden ze dvou volitelných cloudových enginů, a text přepisu opustí váš počítač jen v případě, že sami připojíte vzdálený model AI.</p>
+        <p class="section-lede">Ve výchozím nastavení probíhá přepis na vašem počítači. Cloudové služby dostávají zvuk. Text mohou dostat vzdálené služby AI a po zapnutí sdílení přepisu také webhook při dokončení úlohy.</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Animace: časová osa se mění na titulky časované po jednotlivých slovech, anglické titulky vytvořené offline pomocí faster-whisper, whisper.cpp nebo Parakeet a 14 formátů přepisu bez nutnosti účtu." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -909,12 +909,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Přetáhněte soubor nebo vložte odkaz</h3>
-          <p>Zvuk či video z disku nebo cokoli, co dokáže stáhnout <code>yt-dlp</code>. Rozhraní Tk běží v hlavním procesu a úlohu okamžitě zařadí do fronty.</p>
+          <p>U jednoho souboru klikněte na „Přepsat“. U více souborů nastavte možnosti před přetažením souborů do okna. Pro odkazy použijte <b>Stáhnout videa</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>Model udržuje samostatný worker proces</h3>
-          <p>Každá úloha běží ve vlastním dlouhoběžícím podprocesu, který udržuje Whisper v paměti a odesílá průběh přes JSON oddělený novými řádky — okno tak nikdy nezamrzne.</p>
+          <p>Proces na pozadí načte model a v okně zobrazuje průběh zpracování.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -936,7 +936,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Stáhnout · <span data-auto="version">v2.5.0</span> · vydáno <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">Stáhnout. <span class="h2-soft">Přepisujte ještě dnes večer.</span></h2>
-        <p class="section-lede">Vše potřebné je součástí balíčku — vlastní běhové prostředí Pythonu, ffmpeg, ffprobe a yt-dlp. Dodatečně se stáhne pouze samotný model pro rozpoznávání řeči (přibližně 1–3 GB, jednorázově); poté již přepis funguje bez připojení k internetu.</p>
+        <p class="section-lede">Balíčky pro počítače obsahují Python, ffmpeg, ffprobe a yt-dlp. Před prací offline si stáhněte model pro rozpoznávání řeči.</p>
       </header>
 
       <div class="dl-grid">
@@ -990,7 +990,7 @@ python gui.py</code></pre>
         </div>
         <div class="code-box">
           <button class="copy-btn" type="button" data-copy="#mac-cmd">Kopírovat</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; curl -fL -o /tmp/wts.dmg "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint /tmp/wts-dmg /tmp/wts.dmg &amp;&amp; cp -R "/tmp/wts-dmg/Whisper Transcriber Suite.app" /Applications/ &amp;&amp; hdiutil detach -quiet /tmp/wts-dmg &amp;&amp; rm /tmp/wts.dmg &amp;&amp; open "/Applications/Whisper Transcriber Suite.app"</code></pre>
+          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
         </div>
         <p class="mac-note">Dáváte přednost klasickému postupu? Otevřete <code>.dmg</code> a přetáhněte aplikaci do složky Aplikace; při prvním spuštění je pak nutné kliknout pravým tlačítkem → <b>Otevřít</b> (macOS 14 a starší) nebo přejít do Nastavení systému → Soukromí a zabezpečení → <b>Přesto otevřít</b> (macOS 15+).</p>
       </div>
@@ -1049,8 +1049,8 @@ python gui.py</code></pre>
         <p class="section-lede">Zajímá vás něco dalšího? Zeptejte se v <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Je Whisper Transcriber Suite zdarma?</h3><div class="faq-a"><p>Ano. Má licenci BSD-3-Clause, bez předplatného a bez poplatků za minutu. Samotný model Whisper se stáhne jednou (přibližně 1–3 GB) při prvním spuštění; poté již přepis funguje bez připojení k internetu.</p></div></article>
-        <article class="qa"><h3>Nahrává můj zvuk nebo video někam?</h3><div class="faq-a"><p>Ne, ve výchozím nastavení ne. Každý výchozí backend — faster-whisper, whisper.cpp, NVIDIA Parakeet — běží lokálně na vašem počítači. Dva backendy jsou pouze volitelné (cloudový backend pro Gemini-API a Google Cloud Speech-to-Text) a oba zůstávají vypnuté, dokud je sami nepovolíte v nabídce Pokročilé → Backend. Statistiky používání (žádný zvuk, žádné názvy souborů) jsou ve výchozím nastavení zapnuté a lze je vypnout v nabídce Nápověda → Statistiky používání; aplikace jednou denně kontroluje na GitHubu novou verzi a volba <b>Soubor → Pracovat offline</b> zastaví veškerou síťovou komunikaci.</p></div></article>
+        <article class="qa"><h3>Je Whisper Transcriber Suite zdarma?</h3><div class="faq-a"><p>Ano. Aplikace je zdarma pod licencí BSD-3-Clause. Při prvním použití stáhněte model a pak přepisujte offline.</p></div></article>
+        <article class="qa"><h3>Nahrává můj zvuk nebo video někam?</h3><div class="faq-a"><p>Ve výchozím nastavení se soubory nikam neodesílají. Při přepisu v cloudu se odesílá zvuk. <b>Soubor → Pracovat offline</b> blokuje online funkce a automatické požadavky.</p></div></article>
         <article class="qa"><h3>Na jakých platformách aplikace běží?</h3><div class="faq-a"><p>Windows, macOS a Linux. Ke stažení je k dispozici instalátor pro Windows, přenosný ZIP pro Windows a DMG pro macOS; Linux běží ze zdrojového kódu.</p></div></article>
         <article class="qa"><h3>Jaké formáty přepisu dokáže vytvořit?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, plus oTranscribe, ELAN, InqScribe a Express Scribe.</p></div></article>
         <article class="qa"><h3>Dokáže označit, kdo mluví?</h3><div class="faq-a"><p>Ano — volitelná diarizace mluvčích („Identifikovat mluvčí“), s časovými značkami pro jednotlivá slova a oříznutím časového rozsahu.</p></div></article>
@@ -1062,7 +1062,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Může aplikaci používat více lidí ve stejné síti, aniž by ji museli instalovat na každý počítač?</h3><div class="faq-a"><p>Ano — režim Webový / LAN přístup promění tento počítač na stránku pro přepis, kterou mohou používat ostatní zařízení v síti.</p></div></article>
         <article class="qa"><h3>Co je nového ve verzi 2.3?</h3><div class="faq-a"><p>Tlačítko s glóbusem nad kartami umožňuje změnit jazyk rozhraní. Perština, arabština a hebrejština nyní fungují i na macOS. Na počítačích Mac s čipy řady M běží Whisper na GPU přes technologii MLX od Applu. Hotové přepisy lze uložit jako poznámky v Obsidian nebo odeslat na webhook, například n8n. Vestavěný server zabezpečuje stahování odkazů a zpomaluje opakované pokusy s nesprávným heslem. Stahování nikdy nepřepíše soubor se stejným názvem, živé titulky se zachovají i po pádu aplikace a Groq je dostupný jedním kliknutím v <em>Pokročilé → AI</em>. Bylo opraveno více než 107 chyb. Verze 2.2 přinesla úrovně přesnosti Rychlá, Vyvážená a Nejlepší, modely trénované pro jeden jazyk, přístup z telefonu pomocí QR kódu, rozložení okna zprava doleva ve Windows a <a href="/cs/try/">stránku, která přepíše krátký soubor přímo ve vašem prohlížeči</a>. Verze 2.1 přidala rozhraní ve 42 jazycích, spolehlivé označování mluvčích a bezpečnější ukládání. Verze 2.0 přidala rychlost a zbývající čas fronty, vytváření videí s titulky z odkazu, přepisy jako jednu offline webovou stránku, režim práce offline s možností ověřit jeho fungování a překlad do angličtiny. Podívejte se na <a href="#whats-new">Co je nového ve verzi 2.3?</a> a <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">seznam změn</a>.</p></div></article>
         <article class="qa"><h3>Dokáže proměnit odkaz na video ve video s titulky?</h3><div class="faq-a"><p>Ano. Na kartě Stáhnout videa zaškrtněte <b>Vytvořit video s titulky</b>: aplikace video stáhne, přepíše pomocí Whisper a vypálí titulky do videa pomocí ffmpeg, čímž vznikne soubor pojmenovaný podle videa s <code>-subbed.mp4</code>. Stažený soubor i přepis zůstanou zachovány a existující <code>-subbed.mp4</code> se nikdy nepřepíše.</p></div></article>
-        <article class="qa"><h3>Mohu aplikaci provozovat zcela bez přístupu k síti?</h3><div class="faq-a"><p>Ano. Volba <b>Soubor → Pracovat offline</b> zastaví kontrolu aktualizací, statistiky používání, stahování modelů i vzdálené poskytovatele AI. Když je tento režim zapnutý, řádek v dolní části okna informuje o tom, zda je otevřené nějaké spojení, a volba <em>Ověřit offline nyní</em> ukáže, že testovací spojení byla odmítnuta. Když je vypnutý, aplikace se připojuje k síti pouze kvůli načtení online nastavení při spuštění, denní kontrole aktualizací, statistikám používání (které lze vypnout v nabídce Nápověda → Statistiky používání) a stahováním, která sami zahájíte.</p></div></article>
+        <article class="qa"><h3>Mohu aplikaci provozovat zcela bez přístupu k síti?</h3><div class="faq-a"><p>Volba <b>Soubor → Pracovat offline</b> zablokuje online funkce a automatické kontroly. Stav ověříte volbou <em>Ověřit offline nyní</em>. Sdílení v místní síti může zůstat zapnuté. Při připojení k internetu aplikace ve výchozím nastavení také kontroluje nastavení a aktualizace a odesílá statistiky používání (Nápověda → Statistiky používání).</p></div></article>
         <article class="qa"><h3>Jak mohu projekt kontaktovat?</h3><div class="faq-a"><p>Chyby a žádosti o nové funkce posílejte do <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, dotazy do <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> a vše ostatní e-mailem (adresa se zobrazí na vyžádání v <a href="#contact">sekci Kontakt</a>). Bezpečnostní hlášení probíhají prostřednictvím soukromého hlášení zranitelností na GitHubu.</p></div></article>
       </div>
     </div>
@@ -1159,7 +1159,7 @@ python gui.py</code></pre>
   "Copied": "Zkopírováno"
 }
 </script>
-<script src="/js/main.js?v=20261030a" defer></script>
+<script src="/js/main.js?v=20261212b" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>

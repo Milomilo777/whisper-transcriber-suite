@@ -131,6 +131,12 @@ folder (config, cache, logs and data go into subfolders there; nothing is migrat
 in from your profile). Point `hub_folder` in its `config/config.json` at an existing
 model folder to skip the model download.
 
+The macOS disk-image test (`platform/macos/pyinstaller/test_dmg.sh`) passes the
+same temporary profile to its CLI and the copy launched by LaunchServices.
+It checks both a fresh startup log there and the identity of the running copy.
+The offline fixtures in `tests/test_mac_packaging_entrypoints.py` exercise these
+checks without mounting an image. Run the real image on macOS before release.
+
 ### Linux click-through on GitHub Actions
 
 `.github/workflows/linux-gui-click.yml` (manual, "Run workflow") installs the app the way a

@@ -189,6 +189,9 @@ def refine_word_timestamps_in_place(
                 return False
             if not math.isfinite(start) or not math.isfinite(end) or start < 0 or end < start:
                 return False
+            # Neighbouring words can overlap, but their clocks must advance in text order.
+            if seg_words and (start < seg_words[-1]["start"] or end < seg_words[-1]["end"]):
+                return False
             # Repeated text alone cannot associate a result with its cue. Keep
             # crossover words, but decline the entire optional result if a word
             # is wholly outside its known source interval. Unknown bounds do

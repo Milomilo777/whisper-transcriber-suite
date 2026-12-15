@@ -61,7 +61,10 @@ def test_task_srt_output_falls_back_to_the_source_stem(tmp_path):
 def test_task_srt_output_skips_a_listed_file_that_is_gone(tmp_path):
     task = _rerun_task(tmp_path)
     os.remove(tmp_path / "talk (1).srt")
-    assert task_outputs.task_srt_output(task) == str(tmp_path / "talk.srt")
+    assert (tmp_path / "talk.srt").is_file()
+    assert task_outputs.task_srt_output(task) is None
+    task.output_paths = []
+    assert task_outputs.task_srt_output(task) is None
 
 
 def test_task_output_folder_is_where_the_outputs_are(tmp_path):
@@ -83,7 +86,7 @@ def test_burn_uses_the_srt_the_rerun_wrote(tmp_path, monkeypatch):
     task = _rerun_task(tmp_path)
     burned: list[tuple[str, str, str]] = []
     monkeypatch.setattr(
-        "core.burn_subs.burn", lambda src, srt, out: burned.append((src, srt, out))
+        "core.burn_subs.burn", lambda src, srt, out, *, audio_track, manual_target: burned.append((src, srt, out))
     )
     monkeypatch.setattr("core._threads.safe_thread", lambda fn, **k: fn())
     monkeypatch.setattr(
@@ -118,6 +121,16 @@ class _FakeApp:
 
     def log(self, m):
         self.logs.append(m)
+
+
+@pytest.mark.parametrize("state", ["pending", "stale"])
+def test_otr_export_never_silently_uses_old_subtitle(tmp_path, monkeypatch, state):
+    task = _rerun_task(tmp_path)
+    monkeypatch.setattr(tv, "_subtitle_state", lambda path: state)
+    monkeypatch.setattr(integ.messagebox, "showwarning", lambda *a, **kw: None)
+    monkeypatch.setattr(integ.messagebox, "askyesno", lambda *a, **kw: False)
+    integ.IntegrationsService(_FakeApp()).export_task_to_otr(task)
+    assert not (tmp_path / "talk (1).otr").exists()
 
 
 def test_otr_export_reads_the_rerun_srt_and_writes_beside_it(tmp_path):

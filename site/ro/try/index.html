@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Transcriere Audio Online Gratuită, Fără Încărcare (Whisper)</title>
-<meta name="description" content="Trageți un MP3, WAV, M4A sau MP4 (până la 10 min) pentru o transcriere și SRT/VTT. Whisper rulează în browserul dvs., deci conținutul audio nu părăsește niciodată dispozitivul. Gratuit, fără înregistrare.">
+<meta name="description" content="Transcrie conținut audio sau video în browser, fără să încarci fișiere sau să te înregistrezi. Obții text și fișiere SRT și VTT. Până la 10 minute pe computer sau 5 pe telefon.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Transcriere Audio Online Gratuită, Fără Încărcare (Whisper)">
-<meta property="og:description" content="Trageți un MP3, WAV, M4A sau MP4 (până la 10 min) pentru o transcriere și SRT/VTT. Whisper rulează în browserul dvs., deci conținutul audio nu părăsește niciodată dispozitivul. Gratuit, fără înregistrare.">
+<meta property="og:description" content="Transcrie conținut audio sau video în browser, fără să încarci fișiere sau să te înregistrezi. Obții text și fișiere SRT și VTT. Până la 10 minute pe computer sau 5 pe telefon.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ro/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="ro_RO">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Transcriere Audio Online Gratuită, Fără Încărcare (Whisper)">
-<meta name="twitter:description" content="Trageți un MP3, WAV, M4A sau MP4 (până la 10 min) pentru o transcriere și SRT/VTT. Whisper rulează în browserul dvs., deci conținutul audio nu părăsește niciodată dispozitivul. Gratuit, fără înregistrare.">
+<meta name="twitter:description" content="Transcrie conținut audio sau video în browser, fără să încarci fișiere sau să te înregistrezi. Obții text și fișiere SRT și VTT. Până la 10 minute pe computer sau 5 pe telefon.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,7 +151,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Transcriere audio online gratuită fără încărcare: Whisper rulează în interiorul browserului dvs. și transformă un fișier MP3, WAV, M4A sau video de până la 10 minute în text, SRT și VTT. Fără înregistrare. Conținutul audio nu părăsește niciodată dispozitivul.",
+      "description": "Transcrie conținut audio sau video în browser, fără să încarci fișiere sau să te înregistrezi. Obții text și fișiere SRT și VTT. Până la 10 minute pe computer sau 5 pe telefon.",
       "featureList": [
         "Transcrieți un fișier MP3, WAV, M4A, OGG sau MP4 de până la 10 minute (5 pe telefon)",
         "Whisper Small (250 MB) sau Large v3 Turbo (730 MB, WebGPU) rulează în fila de browser",
@@ -204,15 +204,15 @@
           "name": "Conținutul meu audio este încărcat?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nu. Fișierul este citit de această pagină și transcris în interiorul browserului dvs. Singura descărcare este modelul de vorbire în sine, de la Hugging Face, la prima utilizare."
+            "text": "Nu. Sunetul rămâne în browser. Acesta descarcă modelul de pe Hugging Face și mediul de execuție de pe jsDelivr."
           }
         },
         {
           "@type": "Question",
-          "name": "De ce este mai lent decât aplicația desktop?",
+          "name": "Când ar trebui să folosesc aplicația desktop?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "O filă de browser are acces limitat la procesorul și placa dvs. video. Aplicația desktop rulează modelele complete Whisper la viteză maximă, pe fișiere de orice lungime."
+            "text": "Folosește aplicația desktop pentru înregistrări mai lungi, procesare în loturi sau etichetarea vorbitorilor. Viteza depinde de model și de echipamentele folosite."
           }
         },
         {
@@ -220,7 +220,7 @@
           "name": "Ce fișiere funcționează?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Majoritatea fișierelor audio (MP3, WAV, M4A, OGG) și videoclipurilor MP4 sau WebM cu sunet, de până la 10 minute. Ceea ce poate deschide un browser variază; aplicația desktop deschide aproape orice format."
+            "text": "Încearcă MP3, WAV, M4A, OGG, MP4 sau WebM. Formatele acceptate depind de browser. Până la 10 minute pe computer sau 5 pe telefon."
           }
         },
         {
@@ -228,7 +228,7 @@
           "name": "Modelul este păstrat și îl pot șterge?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Rămâne în acest browser, așa că următorul fișier nu are nevoie de descărcare. Eliminați modelele descărcate, de sub pasul 2, îl șterge; ștergerea datelor acestui site în browser o face, de asemenea."
+            "text": "Browserul poate salva modelul în memoria cache. Alege Eliminați modelele descărcate la pasul 2 sau șterge datele site-ului."
           }
         },
         {
@@ -236,7 +236,7 @@
           "name": "Ce browsere?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Chrome, Edge, Firefox și Safari actuale rulează Small. Large are nevoie de WebGPU: Chrome sau Edge actual pe un computer. Pe telefon, folosiți Small și un fișier scurt."
+            "text": "Modelul mic folosește WebAssembly. Cel mare necesită WebGPU."
           }
         }
       ]
@@ -323,9 +323,9 @@
     <nav class="crumbs" aria-label="Traseu de navigare"><a href="/ro/">Acasă</a> › Încercați în browser</nav>
     <article>
       <h1>Transcrieți audio în text online, gratuit, fără încărcare</h1>
-      <p class="guide-lede">O modalitate online gratuită de a transforma un MP3 în text, fără înregistrare și fără nimic de instalat. Trageți un fișier audio sau video, iar Whisper transformă vorbirea în text chiar aici, în această filă de browser. Este privat: modelul de vorbire este descărcat o dată și rulează pe dispozitivul dvs., astfel încât conținutul audio nu îl părăsește niciodată.</p>
+      <p class="guide-lede">Transcrie conținut audio sau video în browser, fără să încarci fișiere sau să te înregistrezi. Obții text și fișiere SRT și VTT.</p>
       <p class="guide-sub">MP3 în text, WAV în text, audio sau video în subtitrări SRT și VTT: o pagină, totul pe dispozitivul dvs.</p>
-      <p class="guide-sub">Până la 10 minute per fișier (5 pe telefon). Pentru fișiere mai lungi, multe fișiere simultan, etichete de vorbitor și rezultate mult mai rapide, utilizați <a href="/ro/#download">aplicația desktop gratuită</a>.</p>
+      <p class="guide-sub">Plasează aici un fișier de cel mult 10 minute (5 pe telefon). Pentru fișiere mai lungi, folosește <a href="/ro/#download">aplicația desktop</a>.</p>
 
       <noscript><p class="try-err">Această pagină are nevoie de JavaScript pentru a rula modelul de vorbire în browserul dvs.</p></noscript>
 
@@ -342,10 +342,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Alegeți modelul de vorbire și limba</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: bun, funcționează peste tot (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: cea mai bună calitate (730 MB, are nevoie de WebGPU)</label>
+            <label><input type="radio" name="model" value="small" checked> Mic · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Mare · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Large are nevoie de WebGPU, pe care acest browser nu îl oferă. Chrome și Edge actuale pe un computer îl au.</p>
+          <p class="try-note" data-large-note hidden>Acest browser nu are WebGPU, de care are nevoie modelul Large. Alegeți Small.</p>
           <div class="try-row">
             <label>Limba vorbită în fișier
               <select data-language>
@@ -369,7 +369,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Modelul este descărcat o dată de la Hugging Face și apoi păstrat în acest browser.</p>
+          <p class="try-note" data-model-info>Browserul descarcă modelul de pe Hugging Face și îl salvează în memoria cache dacă există suficient spațiu.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Eliminați modelele descărcate</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Se pare că sunteți pe date mobile sau în modul de economisire a datelor. Descărcarea modelului este mare; Wi-Fi este mai bun.</p>
         </section>
@@ -401,17 +401,17 @@
 
       <div class="guide-cta-box">
         <h2>Fișiere mai lungi și acuratețe mai bună</h2>
-        <p>Aplicația desktop gratuită rulează modelele mari Whisper pe computerul dvs.: fișiere de orice lungime, o coadă, etichete de vorbitor, export în Word și PDF, linkuri YouTube și subtitrări live. Nu există cont și nici încărcare nici acolo.</p>
+        <p>Transcriere gratuită pe computer, cu o coadă de procesare, etichete pentru vorbitori, export în Word și PDF, linkuri YouTube și subtitrări în timp real. În mod implicit, fișierele nu sunt încărcate.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Descărcați aplicația gratuită</a>
       </div>
 
       <h2>Întrebări</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Conținutul meu audio este încărcat?</h3><div class="faq-a"><p>Nu. Fișierul este citit de această pagină și transcris în interiorul browserului dvs. Singura descărcare este modelul de vorbire în sine, de la Hugging Face, la prima utilizare.</p></div></article>
-        <article class="qa"><h3>De ce este mai lent decât aplicația desktop?</h3><div class="faq-a"><p>O filă de browser are acces limitat la procesorul și placa dvs. video. Aplicația desktop rulează modelele complete Whisper la viteză maximă, pe fișiere de orice lungime.</p></div></article>
-        <article class="qa"><h3>Ce fișiere funcționează?</h3><div class="faq-a"><p>Majoritatea fișierelor audio (MP3, WAV, M4A, OGG) și videoclipurilor MP4 sau WebM cu sunet, de până la 10 minute. Ceea ce poate deschide un browser variază; aplicația desktop deschide aproape orice format.</p></div></article>
-        <article class="qa"><h3>Modelul este păstrat și îl pot șterge?</h3><div class="faq-a"><p>Rămâne în acest browser, așa că următorul fișier nu are nevoie de descărcare. <strong>Eliminați modelele descărcate</strong>, de sub pasul 2, îl șterge; ștergerea datelor acestui site în browser o face, de asemenea.</p></div></article>
-        <article class="qa"><h3>Ce browsere?</h3><div class="faq-a"><p>Chrome, Edge, Firefox și Safari actuale rulează Small. Large are nevoie de WebGPU: Chrome sau Edge actual pe un computer. Pe telefon, folosiți Small și un fișier scurt.</p></div></article>
+        <article class="qa"><h3>Conținutul meu audio este încărcat?</h3><div class="faq-a"><p>Nu. Sunetul rămâne în browser. Acesta descarcă modelul de pe Hugging Face și mediul de execuție de pe jsDelivr.</p></div></article>
+        <article class="qa"><h3>Când ar trebui să folosesc aplicația desktop?</h3><div class="faq-a"><p>Folosește aplicația desktop pentru înregistrări mai lungi, procesare în loturi sau etichetarea vorbitorilor. Viteza depinde de model și de echipamentele folosite.</p></div></article>
+        <article class="qa"><h3>Ce fișiere funcționează?</h3><div class="faq-a"><p>Încearcă MP3, WAV, M4A, OGG, MP4 sau WebM. Formatele acceptate depind de browser. Până la 10 minute pe computer sau 5 pe telefon.</p></div></article>
+        <article class="qa"><h3>Modelul este păstrat și îl pot șterge?</h3><div class="faq-a"><p>Browserul poate salva modelul în memoria cache. Alege <strong>Eliminați modelele descărcate</strong> la pasul 2 sau șterge datele site-ului.</p></div></article>
+        <article class="qa"><h3>Ce browsere?</h3><div class="faq-a"><p>Modelul mic folosește WebAssembly. Cel mare necesită WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -436,10 +436,9 @@
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Această pagină a fost în fundal timp de {time}. Un telefon poate întrerupe o pagină în fundal; transcrierea continuă acum. Mențineți această pagină deschisă până când se termină.",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small face multe greșeli în {language}. Alegeți Large pentru un rezultat mult mai bun sau folosiți aplicația desktop gratuită.",
   "Model files removed from this browser: {n}.": "Fișiere de model eliminate din acest browser: {n}.",
+  "Could not remove all model files. Try again.": "Nu s-au putut elimina toate fișierele modelului. Încercați din nou.",
   "No downloaded model was found in this browser.": "Niciun model descărcat nu a fost găsit în acest browser.",
   "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Acest fișier are lungimea de {length}. Versiunea de browser se oprește la {max} minute; aplicația desktop gratuită transcrie fișiere de orice lungime.",
-  "Loading the speech model from this browser: {done} of {total} MB": "Se încarcă modelul de vorbire din acest browser: {done} din {total} MB",
-  "Downloading the speech model: {done} of {total} MB": "Se descarcă modelul de vorbire: {done} din {total} MB",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Se transcrie în acest browser... {time} până acum (poate dura aproximativ la fel de mult ca și conținutul audio sau mai mult pe un telefon).",
   "No speech was found in this file.": "Nu a fost găsită nicio vorbire în acest fișier.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Acest browser nu are WebGPU, de care are nevoie modelul Large. Alegeți Small.",
@@ -450,12 +449,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Acest browser nu poate citi sunetul acestui fișier. Încercați un MP3, WAV sau M4A sau aplicația desktop.",
   "the worker stopped": "procesul s-a oprit",
   "Preparing the speech model…": "Se pregătește modelul de vorbire...",
-  "This model is already in this browser: no download needed.": "Acest model este deja în acest browser: nu este necesară descărcarea.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "Modelul ({size}) este descărcat o dată de la Hugging Face când apăsați pe Transcrieți, apoi este păstrat în acest browser.",
+  "This browser may have cached the model.": "Este posibil ca acest browser să fi salvat modelul în memoria cache.",
+  "Download size for this model from Hugging Face: {size}.": "Dimensiunea modelului de descărcat de pe Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Acest browser nu poate rula modelul de vorbire. Încercați un Chrome, Edge, Firefox sau Safari actual sau aplicația desktop gratuită."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

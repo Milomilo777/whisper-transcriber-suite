@@ -263,10 +263,11 @@ def test_bulk_enqueue_declined_gate_enqueues_nothing(tmp_path, run_batch_checks_
     assert calls["refresh"] == 0
 
 
-def test_bulk_enqueue_skips_missing_files(tmp_path, run_batch_checks_inline):
+def test_bulk_enqueue_skips_missing_files(tmp_path, monkeypatch, run_batch_checks_inline):
     # Only files that still exist on disk are enqueued.
     real = tmp_path / "real.mp4"
     real.touch()
+    monkeypatch.setattr("app.app.show_error", lambda *_a, **_k: None)
     app = types.SimpleNamespace(
         queue=[],
         nb=_FakeNotebook(),

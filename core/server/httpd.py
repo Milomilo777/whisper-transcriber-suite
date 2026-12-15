@@ -76,12 +76,15 @@ import sys
 import threading
 import time
 import urllib.parse
+from contextvars import ContextVar
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Iterator, NamedTuple
 
 from core import __version__
 from core.config import _PROJECT_KEY_RANGES
+from core.segment_ops import cue_separator
+from core.writers.base import unwrapped_text
 from core.server.jobs import (
     STATUS_CANCELLED,
     STATUS_ERROR,
@@ -91,6 +94,7 @@ from core.server.jobs import (
     JobManager,
     QueueFull,
     redact_paths,
+    read_output,
 )
 from core.server import auth_session, mcp
 from core.server.auth_throttle import AuthThrottle
@@ -735,6 +739,35 @@ def normalize_language(raw: Any) -> str:
     return code if code in WEB_LANGUAGE_CODES else ""
 
 
+# Stdio admits jobs against the saved settings for the next run. Never
+# change an in-flight engine's config while serving a new request.
+_pending_engine: ContextVar[dict[str, Any] | None] = ContextVar("pending_engine", default=None)
+
+
+@contextlib.contextmanager
+def submission_engine(settings: dict[str, Any] | None) -> Iterator[None]:
+    token = _pending_engine.set(settings)
+    try:
+        yield
+    finally:
+        _pending_engine.reset(token)
+
+
+def _engine_config() -> dict[str, Any]:
+    pending = _pending_engine.get()
+    if pending is not None:
+        return pending
+    from core import transcriber
+    return transcriber.config
+
+
+def running_backend() -> str:
+    """The engine serving this queue, independent of later desktop edits."""
+    from core.backends.availability import normalise_engine
+
+    return normalise_engine(_engine_config().get("transcribe_backend"))
+
+
 def english_only_problem(language: str) -> str | None:
     """A client-facing message when the server's model cannot do ``language``.
 
@@ -748,25 +781,10 @@ def english_only_problem(language: str) -> str | None:
     """
     if not language or language == "en":
         return None
-    try:
-        from core import transcriber as _trans
-        from core.backends.availability import normalise_engine
-        from core.model_manager import (
-            DEFAULT_MODEL_SLUG,
-            is_english_only,
-            multilingual_counterpart,
-        )
-
-        cfg = _trans.config
-        if normalise_engine(cfg.get("transcribe_backend")) != "faster_whisper":
-            return None
-        slug = str(cfg.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
-        if is_english_only(cfg, slug) is not True:
-            return None
-        alt = multilingual_counterpart(cfg, slug)
-    except Exception:  # noqa: BLE001 - a guard must never block a request
-        logger.debug("server: English-only model check failed", exc_info=True)
+    models = _english_only_model()
+    if models is None:
         return None
+    slug, alt = models
     return (
         f"The server's Whisper model '{slug}' understands English only, so it "
         f"cannot transcribe language '{language}'. Send language=en, or ask "
@@ -775,13 +793,34 @@ def english_only_problem(language: str) -> str | None:
     )
 
 
+def _english_only_model() -> tuple[str, str] | None:
+    """Share the admission decision with the browser's language picker."""
+    try:
+        from core.backends.availability import normalise_engine
+        from core.model_manager import (
+            DEFAULT_MODEL_SLUG,
+            is_english_only,
+            multilingual_counterpart,
+        )
+
+        cfg = _engine_config()
+        if normalise_engine(cfg.get("transcribe_backend")) != "faster_whisper":
+            return None
+        slug = str(cfg.get("whisper_model") or DEFAULT_MODEL_SLUG).strip()
+        if is_english_only(cfg, slug) is not True:
+            return None
+        return slug, multilingual_counterpart(cfg, slug)
+    except Exception:  # noqa: BLE001 - a guard must never block a request
+        logger.debug("server: English-only model check failed", exc_info=True)
+        return None
+
+
 def _server_engine_is_faster_whisper() -> bool:
     """True when the server transcribes with the Faster-Whisper engine (or the check fails)."""
     try:
-        from core import transcriber as _trans
         from core.backends.availability import normalise_engine
 
-        return normalise_engine(_trans.config.get("transcribe_backend")) == "faster_whisper"
+        return normalise_engine(_engine_config().get("transcribe_backend")) == "faster_whisper"
     except Exception:  # noqa: BLE001 - a guard must never block a request
         logger.debug("server: engine check failed", exc_info=True)
         return True
@@ -823,9 +862,8 @@ def job_language_model(language: str, language2: str = "") -> tuple[str, str]:
     """
     try:
         from core import language_models as lm
-        from core import transcriber as _trans
 
-        row = lm.web_job_model(_trans.config, language, language2)
+        row = lm.web_job_model(_engine_config(), language, language2)
     except Exception:  # noqa: BLE001 - the choice must never block a request
         logger.debug("server: language model choice failed", exc_info=True)
         return "", ""
@@ -849,10 +887,12 @@ def language_model_notes() -> dict[str, dict[str, Any]]:
         whisper_server = (str(cfg.get("transcribe_backend") or lm.ENGINE_WHISPER).strip().lower()
                           == lm.ENGINE_WHISPER)
         notes: dict[str, dict[str, Any]] = {}
-        for code, row in lm.LANGUAGE_MODELS.items():
+        current = lm.active(cfg)
+        for code, primary in lm.LANGUAGE_MODELS.items():
             if code not in WEB_LANGUAGE_CODES:
                 continue
-            ready = lm.active(cfg) == row or lm.web_job_model(cfg, code) is not None
+            row = current if current and current.language == code else primary
+            ready = current == row or lm.web_job_model(cfg, code) is not None
             note: dict[str, Any] = {"name": row.name, "ready": bool(ready),
                                     "size_gb": round(row.size_gb, 1)}
             progress = fetch.status(code)
@@ -1047,10 +1087,26 @@ def openai_error_payload(
     }
 
 
-def openai_full_text(segments: list[dict[str, Any]]) -> str:
+def openai_full_text(segments: list[dict[str, Any]], language: str = "") -> str:
     """The concatenated transcript text the ``json`` / ``text`` responses use."""
-    parts = [str(seg.get("text") or "").strip() for seg in segments]
-    return " ".join(p for p in parts if p).strip()
+    parts: list[str] = []
+    previous = ""
+    space_after = False
+    for seg in segments:
+        raw = unwrapped_text(seg)
+        text = raw.strip()
+        if not text:
+            continue
+        if previous:
+            if space_after or seg.get("space_before") is True or previous[-1].isspace() or raw[0].isspace():
+                parts.append(" ")
+            else:
+                parts.append(cue_separator(previous, text, seg.get("language") or language,
+                                           continuation=seg.get("hangul_continuation")))
+        parts.append(text)
+        previous = raw
+        space_after = seg.get("space_after") is True
+    return "".join(parts)
 
 
 def openai_verbose_segments(
@@ -1125,7 +1181,7 @@ def build_openai_verbose_json(
         "task": "transcribe",
         "language": language,
         "duration": duration,
-        "text": openai_full_text(segments),
+        "text": openai_full_text(segments, language),
         "segments": openai_verbose_segments(segments),
         "usage": {"type": "duration", "seconds": int(round(duration))},
     }
@@ -1937,28 +1993,36 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             diar_available = bool(_diar.is_available())
         except Exception:  # noqa: BLE001
             diar_available = False
+        english_only = _english_only_model() is not None
         return {
             "formats": supported_formats(),
             "defaults": {"word_timestamps": _server_word_timestamps_default()},
-            "languages": list(WEB_LANGUAGE_CODES),
+            "languages": ["", "en"] if english_only else list(WEB_LANGUAGE_CODES),
             "diarization_available": diar_available,
             # The page offers the "two languages in this file" tick only here.
-            "mixed_language_available": _server_engine_is_faster_whisper(),
+            "mixed_language_available": not english_only and _server_engine_is_faster_whisper(),
             # Languages with a model trained for them (ADR 0016): the page says whether it is used.
-            "language_models": language_model_notes(),
+            "language_models": {} if english_only else language_model_notes(),
             # Backend is a server-level setting and NOT switchable per job
             # over the web (cloud engines need keys + upload audio; an
             # alt-backend switch is a heavy server-global reload).
             "backend_switchable": False,
+            "backend": running_backend(),
         }
 
     def _start_language_model_download(self, language: str) -> None:
         """POST /api/language-models/<language>/download (ADR 0018): fetch the model trained
         for ``language`` to this computer, in the background; ``/api/options`` reports progress."""
         from core import language_model_fetch as fetch
+        from core import language_models as lm
         from core import transcriber as _trans
 
-        outcome, message = fetch.start(language, _trans.config)
+        row = lm.for_language(language)
+        problem = english_only_problem(row.language) if row is not None else None
+        if problem:
+            outcome, message = "refused", problem
+        else:
+            outcome, message = fetch.start(language, _trans.config)
         status = {"started": HTTPStatus.ACCEPTED, "installed": HTTPStatus.OK,
                   "busy": HTTPStatus.CONFLICT, "unknown": HTTPStatus.NOT_FOUND}.get(
                       outcome, HTTPStatus.CONFLICT)
@@ -1997,20 +2061,10 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         copy second. Raises ``FileNotFoundError`` when no copy exists and the last
         ``OSError`` when copies exist but none can be read.
         """
-        failure: OSError | None = None
-        for path in self._srv.manager.output_candidates(job, fmt):
-            if not os.path.isfile(path):
-                continue
-            try:
-                with open(path, "rb") as f:
-                    return path, f.read()
-            except FileNotFoundError:
-                continue  # evicted between the check and the read
-            except OSError as e:
-                failure = e
-        if failure is not None:
-            raise failure
-        raise FileNotFoundError(fmt)
+        def candidates() -> list[str]:
+            return self._srv.manager.output_candidates(job, fmt)
+
+        return read_output(job, candidates(), refresh=candidates)
 
     def _serve_result(self, route: Route) -> None:
         fmt = route.query.get("fmt", "")
@@ -2351,6 +2405,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         failure; on success the caller owns ``tmp_path`` and must delete it.
         """
         import tempfile
+        from core.storage import temp_dir
 
         if ("chunked" in self.headers.get("Transfer-Encoding", "").lower()
                 or self.headers.get("Content-Length") is None):
@@ -2368,7 +2423,12 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 f"{self._srv.max_upload_bytes // (1024 * 1024)} MB cap",
             )
 
-        fd, tmp_path = tempfile.mkstemp(prefix="upload-", suffix=".part")
+        try:
+            fd, tmp_path = tempfile.mkstemp(prefix="upload-", suffix=".part", dir=temp_dir())
+        except OSError as e:
+            logger.warning("server: could not create upload file: %s", e)
+            self._drain_for_reject()
+            raise _UploadError(HTTPStatus.INTERNAL_SERVER_ERROR, _JOB_STORAGE_FAILED) from e
         written = 0
         too_slow = False
         sanity_end = time.monotonic() + min(
@@ -2497,7 +2557,12 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 self._send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR,
                                       "could not save the upload on the server")
                 return
-            manager.enqueue_upload(job_id)
+            try:
+                manager.enqueue_upload(job_id)
+            except QueueFull as e:
+                manager.discard(job_id)
+                self._send_error_json(HTTPStatus.SERVICE_UNAVAILABLE, str(e))
+                return
             self._send_json(HTTPStatus.ACCEPTED, {"job_id": job_id})
         finally:
             try:
@@ -2776,27 +2841,34 @@ class JobRequestHandler(BaseHTTPRequestHandler):
         try:
             upload = self._receive_upload(boundary)
         except _UploadError as e:
-            self._send_openai_error_close(e.status, e.message)
+            self._send_openai_error_close(
+                e.status, e.message,
+                err_type="server_error" if e.status >= 500 else "invalid_request_error")
             return
+        waiting = False
         try:
-            if not self._srv.take_sync_wait():
-                self._send_openai_error(
-                    HTTPStatus.SERVICE_UNAVAILABLE,
-                    "too many transcriptions are waiting; try again later",
-                    err_type="server_error")
-                return
             try:
-                self._openai_handle_upload(upload)
+                waiting = self._srv.take_sync_wait()
+                if not waiting:
+                    self._send_openai_error(
+                        HTTPStatus.SERVICE_UNAVAILABLE,
+                        "too many transcriptions are waiting; try again later",
+                        err_type="server_error")
+                    return
+                queued = self._openai_stage_upload(upload)
             finally:
-                self._srv.release_sync_wait()
+                # Only the job's own copy is needed during the potentially
+                # long wait for the worker. Release the multipart body now.
+                with contextlib.suppress(OSError):
+                    os.unlink(upload.tmp_path)
+            if queued is not None:
+                self._openai_wait_and_reply(*queued)
         finally:
-            try:
-                os.unlink(upload.tmp_path)
-            except OSError:
-                pass
+            if waiting:
+                self._srv.release_sync_wait()
 
-    def _openai_handle_upload(self, upload: _StreamedUpload) -> None:
-        """Validate the OpenAI fields, run the job, and send the response."""
+    def _openai_stage_upload(self, upload: _StreamedUpload) -> tuple[Job, str] | None:
+        """Validate the fields and enqueue the media, or send an error."""
         if (not upload.filename or upload.file_start < 0
                 or upload.file_end <= upload.file_start):
             self._send_openai_error(
@@ -2859,15 +2931,16 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 "could not save the upload on the server",
                 err_type="server_error")
             return
-        manager.enqueue_upload(job_id)
-        job = manager.get(job_id)
-        if job is None:  # pragma: no cover - just registered
-            self._send_openai_error(
-                HTTPStatus.INTERNAL_SERVER_ERROR, "job disappeared",
-                err_type="server_error")
-            return
         try:
-            job = self._wait_for_job(job)
+            return manager.enqueue_upload(job_id), response_format
+        except QueueFull as e:
+            manager.discard(job_id)
+            self._send_openai_error(HTTPStatus.SERVICE_UNAVAILABLE, str(e), err_type="server_error")
+            return None
+
+    def _openai_wait_and_reply(self, queued: Job, response_format: str) -> None:
+        try:
+            job = self._wait_for_job(queued)
         except _ClientGone:
             return
         if job is None:
@@ -2950,7 +3023,7 @@ class JobRequestHandler(BaseHTTPRequestHandler):
             return
         language = job.detected_language or job.language
         if response_format == "text":
-            body = openai_full_text(segments).encode("utf-8")
+            body = openai_full_text(segments, language).encode("utf-8")
             self._send_body(HTTPStatus.OK, body, "text/plain; charset=utf-8")
             return
         if response_format in ("srt", "vtt"):
@@ -2971,4 +3044,4 @@ class JobRequestHandler(BaseHTTPRequestHandler):
                 segments, language=language))
             return
         self._send_json(
-            HTTPStatus.OK, {"text": openai_full_text(segments)})
+            HTTPStatus.OK, {"text": openai_full_text(segments, language)})

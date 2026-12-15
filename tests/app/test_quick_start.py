@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import socket
 import time
+from pathlib import Path
 from tkinter import ttk
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -20,6 +21,7 @@ from core import config as cfg
 from core import hardware as hw
 from core import hub
 from core.model_manager import DEFAULT_MODEL_SLUG, MODEL_REGISTRY
+from tests.app.tk_pump import pump
 
 _CPU = hw.CudaStatus(usable=False, gpu_present=False)
 _GPU = hw.CudaStatus(usable=True, gpu_present=True, gpu_name="NVIDIA Test GPU", memory_mb=8192)
@@ -172,6 +174,56 @@ def test_finish_keeps_a_model_folder_that_is_already_set(tmp_path):
     assert config["hub_folder"] == str(tmp_path / "hub")
 
 
+def test_selected_storage_precedes_catalog_and_language_model(isolated_config, tmp_path, monkeypatch):
+    from core import model_manager, storage
+
+    config = _load()
+    config["hub_folder"] = str(tmp_path / "previous")
+    root = storage.new_folder(tmp_path)
+    storage.reserve(root)
+    real = model_manager.catalog_resolve_entry
+    seen = []
+
+    def resolve(staged, slug):
+        seen.append(staged["hub_folder"])
+        return real(staged, slug)
+
+    monkeypatch.setattr(model_manager, "catalog_resolve_entry", resolve)
+    choice = qs.QuickStartChoice("fa", "best", str(tmp_path), storage_folder=str(root))
+    qs.apply_choice(config, choice)
+    assert seen[0] == str(root / "models")
+    assert storage.selected_root() is None
+    cfg.save_config(config)
+    assert storage.selected_root() == root
+    assert _load()["hub_folder"] == str(root / "models")
+    assert config["download_folder"] == str(tmp_path)
+
+
+@pytest.mark.parametrize("other_drive", ["", "second"])
+def test_two_first_run_windows_cannot_split_the_saved_locations(isolated_config, tmp_path, other_drive):
+    first, second = _load(), _load()
+    root = tmp_path / "first"
+    qs.apply_choice(first, qs.QuickStartChoice("en", "fast", str(tmp_path), storage_folder=str(root)))
+    cfg.save_config(first)
+    other = str(tmp_path / other_drive) if other_drive else ""
+    qs.apply_choice(second, qs.QuickStartChoice("en", "fast", str(tmp_path), storage_folder=other))
+    with pytest.raises(cfg.ConfigSaveError):
+        cfg.save_config(second)
+    saved = _load()
+    assert saved["storage_folder"] == str(root) and saved["hub_folder"] == str(root / "models")
+
+
+def test_default_drive_also_counts_as_a_completed_first_run(isolated_config, tmp_path):
+    first, second = _load(), _load()
+    qs.apply_choice(first, qs.QuickStartChoice("en", "fast", str(tmp_path)))
+    cfg.save_config(first)
+    qs.apply_choice(second, qs.QuickStartChoice("en", "fast", str(tmp_path), storage_folder=str(tmp_path)))
+    with pytest.raises(cfg.ConfigSaveError):
+        cfg.save_config(second)
+    saved = _load()
+    assert not saved["storage_folder"] and saved["hub_folder"] == first["hub_folder"]
+
+
 def test_a_model_missing_from_the_catalog_keeps_the_current_one(tmp_path, monkeypatch):
     import core.model_manager as mm
 
@@ -254,13 +306,27 @@ def test_unknown_model_has_no_estimate():
 # ------------------------------------------------------------ the window
 
 @pytest.fixture
-def tk_root():
+def tk_root(monkeypatch):
     tk = pytest.importorskip("tkinter")
     root = tk.Tk()
     root.withdraw()
+    threads: list = []
+    real_open = qs.QuickStartDialog._open_window
+
+    def tracked_open(self, *args, **kwargs):
+        try:
+            return real_open(self, *args, **kwargs)
+        finally:
+            thread = getattr(self, "_thread", None)
+            if thread is not None:
+                threads.append(thread)
+
+    monkeypatch.setattr(qs.QuickStartDialog, "_open_window", tracked_open)
     try:
         yield root
     finally:
+        for thread in threads:
+            thread.join(timeout=10)
         try:
             root.destroy()
         except tk.TclError:
@@ -271,7 +337,7 @@ def _pump(root, until, timeout=60.0):
     deadline = time.monotonic() + timeout
     while not until():
         assert time.monotonic() < deadline, "timed out waiting for the window"
-        root.update()
+        pump(root)
         time.sleep(0.02)
 
 
@@ -290,7 +356,7 @@ def test_window_shows_sizes_and_times_and_follows_the_language(tk_root, tmp_path
     assert "4-core processor" in dialog.hardware_var.get()
     dialog.language_var.set("Spanish")
     dialog.language_combo.event_generate("<<ComboboxSelected>>")
-    tk_root.update()
+    pump(tk_root)
     assert dialog.mode_detail_vars["best"].get().startswith("Large v3 Turbo · about 1.6 GB")
     shown = [str(w.cget("text")) for w in _all_widgets(dialog) if "text" in w.keys()]
     shown += [dialog.hardware_var.get()] + [v.get() for v in dialog.mode_detail_vars.values()]
@@ -348,10 +414,170 @@ def test_finish_returns_the_choice_and_creates_the_folder(tk_root, tmp_path):
     dialog.language_var.set("Persian")
     dialog.mode_var.set("best")
     dialog.finish()
+    _pump(tk_root, lambda: bool(results))
     assert results == [qs.QuickStartChoice("fa", "best", str(out))]
     assert results[0].model_slug == "large-v3"
     assert out.is_dir()
     assert not dialog.winfo_exists()
+
+
+def test_storage_picker_stages_until_finish(tk_root, tmp_path, monkeypatch):
+    monkeypatch.setattr(qs.shutil, "disk_usage", lambda path: SimpleNamespace(free=20 * 1024**3))
+    config = {"download_folder": str(tmp_path)}
+    dialog, results = _open(tk_root, config)
+    monkeypatch.setattr(qs.filedialog, "askdirectory", lambda **kw: str(tmp_path))
+    dialog._browse_storage()
+    root = Path(dialog.choice().storage_folder)
+    _pump(tk_root, lambda: "Free disk space" in dialog._space.get())
+    assert root.parent == tmp_path and not root.exists()
+    assert "storage_folder" not in config
+    dialog.finish()
+    _pump(tk_root, lambda: bool(results))
+    assert results[0].storage_folder == str(root) and root.is_dir()
+
+
+def test_default_storage_denial_and_insufficient_room_prevent_finish(tk_root, tmp_path, monkeypatch):
+    from core import model_manager as mm
+
+    warnings = []
+    monkeypatch.setattr(qs.messagebox, "showwarning", lambda *a, **kw: warnings.append(a))
+    answer = PermissionError("denied")
+    monkeypatch.setattr(qs, "probe_storage", lambda owner, path, done, **kw: done(answer))
+    dialog, results = _open(tk_root, {"download_folder": str(tmp_path)})
+    dialog.finish()
+    assert "denied" in warnings[-1][1] and not results
+    answer = mm._approx_model_bytes({}, dialog.choice().model_slug) + mm._FREE_SPACE_MARGIN - 1
+    dialog.finish()
+    assert "Not enough free" in warnings[-1][1] and not results
+    answer += 1
+    dialog.finish()
+    assert results and not results[0].storage_folder
+
+
+def test_mount_name_is_visible_and_mlx_uses_its_own_estimate(tmp_path):
+    from core.backends import mlx_whisper_be
+
+    folder = tmp_path / "external drive"
+    assert str(folder) in qs.space_text(folder, 1024**3)
+    choice = qs.QuickStartChoice("en", "fast", str(tmp_path))
+    cfg = {"transcribe_backend": "mlx_whisper"}
+    assert qs._download_bytes(cfg, choice) == mlx_whisper_be.approx_bytes_for({"whisper_model": "small"})
+
+
+def test_apple_silicon_previews_mlx_files_without_cpu_benchmarks(tk_root, tmp_path, monkeypatch):
+    monkeypatch.setattr(qs, "probe_storage", lambda owner, path, done, **kw: done(10 * 1024**3))
+    monkeypatch.setattr(qs.filedialog, "askdirectory", lambda **kw: str(tmp_path))
+    dialog, _ = _open(tk_root, {"transcribe_backend": "mlx_whisper", "download_folder": str(tmp_path),
+                                "hub_folder": str(tmp_path / "old")})
+    assert dialog.mode_detail_vars["fast"].get() == "Small · about 481 MB download"
+    assert dialog.hardware_var.get() == "MLX · Apple GPU"
+    assert dialog._preview_folder == tmp_path / "old" / "mlx-whisper" / "small"
+    dialog._browse_storage()
+    dialog.mode_var.set("best")
+    root = Path(dialog.choice().storage_folder)
+    assert dialog._preview_folder == root / "models" / "mlx-whisper" / "large-v3"
+    assert str(dialog._preview_folder) in dialog._model_note.get()
+    dialog.skip()
+
+
+def test_frozen_build_without_transformers_keeps_a_usable_whisper_choice(tmp_path, monkeypatch):
+    from core import optional_deps
+    from core.backends import nvidia_asr
+
+    monkeypatch.setattr(optional_deps, "can_install", lambda: False)
+    monkeypatch.setattr(nvidia_asr, "_deps_available", lambda: False)
+    choice = qs.QuickStartChoice("fa", "best", str(tmp_path), ram_gb=16)
+    assert choice.language_model is None
+    assert choice.model_slug == "large-v3"
+
+
+def test_use_default_discards_pending_destination_without_creating_it(tk_root, tmp_path, monkeypatch):
+    monkeypatch.setattr(qs.filedialog, "askdirectory", lambda **kw: str(tmp_path))
+    monkeypatch.setattr(qs, "probe_storage", lambda owner, path, done, **kw: done(10 * 1024**3))
+    dialog, results = _open(tk_root, {"download_folder": str(tmp_path)})
+    dialog._browse_storage()
+    chosen = Path(dialog.choice().storage_folder)
+    dialog._use_default_storage()
+    dialog.finish()
+    assert not chosen.exists() and results[0].storage_folder == ""
+
+
+def test_short_screen_keeps_actions_outside_the_scrolling_choices(tk_root, tmp_path, monkeypatch):
+    monkeypatch.setattr(qs, "fit_size", lambda master, w, h: (w, 300))
+    tk_root.deiconify()
+    dialog, _ = _open(tk_root, {"download_folder": str(tmp_path)})
+    dialog.update_idletasks()
+    actions = dialog._actions
+    assert actions.winfo_ismapped() and actions.winfo_y() + actions.winfo_height() <= dialog.winfo_height()
+    assert dialog._scroll_body.winfo_reqheight() > dialog.winfo_height()
+    dialog.skip()
+
+
+def test_pending_sample_cannot_start_with_a_new_incompatible_model(tk_root, tmp_path, monkeypatch):
+    probes, results = [], []
+    monkeypatch.setattr(qs, "probe_storage", lambda owner, path, done, **kw: probes.append(done))
+    sample = MagicMock()
+    dialog = qs.QuickStartDialog(tk_root, {"download_folder": str(tmp_path)}, on_done=results.append,
+                                 probe=lambda: (_CPU, 4, 16.0), on_try_sample=sample)
+    dialog.finish_and_try_sample()
+    pending = probes[-1]
+    dialog.language_var.set("Persian")
+    dialog.mode_var.set("best")
+    pending(20 * 1024**3)
+    assert not results and dialog.winfo_exists()
+    sample.assert_not_called()
+    dialog.skip()
+
+
+def test_stale_storage_probe_and_full_disk_cannot_save_or_start_sample(tk_root, tmp_path, monkeypatch):
+    probes, warnings, results = [], [], []
+    monkeypatch.setattr(qs, "probe_storage", lambda owner, path, done, **kw: probes.append(done))
+    monkeypatch.setattr(qs.filedialog, "askdirectory", lambda **kw: str(tmp_path))
+    monkeypatch.setattr(qs.messagebox, "showwarning", lambda *a, **kw: warnings.append(a))
+    sample = MagicMock()
+    dialog = qs.QuickStartDialog(tk_root, {"download_folder": str(tmp_path)}, on_done=results.append,
+                                 probe=lambda: (_CPU, 4), on_try_sample=sample)
+    dialog._browse_storage()
+    dialog.finish_and_try_sample()
+    probes[0](OSError("stale"))
+    probes[1](20 * 1024**3)
+    assert not warnings and dialog._space.get() == "Checking…"
+    probes[2](0)
+    assert warnings and not results and not Path(dialog.choice().storage_folder).exists()
+    sample.assert_not_called()
+    dialog.dismiss()
+
+
+def test_refused_save_releases_empty_storage_and_preserves_choice_for_retry(tk_root, tmp_path, monkeypatch):
+    monkeypatch.setattr(qs, "probe_storage", lambda owner, path, done, **kw: done(20 * 1024**3))
+    monkeypatch.setattr(qs.filedialog, "askdirectory", lambda **kw: str(tmp_path))
+    monkeypatch.setattr(qs.messagebox, "showwarning", MagicMock())
+    save = MagicMock(side_effect=[False, True])
+    dialog = qs.QuickStartDialog(tk_root, {"download_folder": str(tmp_path)}, on_done=save,
+                                 probe=lambda: (_CPU, 4))
+    dialog._browse_storage()
+    root = Path(dialog.choice().storage_folder)
+    dialog.finish()
+    assert not root.exists() and dialog.winfo_exists()
+    dialog.finish()
+    assert save.call_count == 2 and root.is_dir()
+
+
+def test_disconnected_storage_blocks_finish_but_not_skip(tk_root, tmp_path, monkeypatch):
+    parent = tmp_path / "external"
+    parent.mkdir()
+    dialog, results = _open(tk_root, {"download_folder": str(tmp_path)})
+    monkeypatch.setattr(qs.filedialog, "askdirectory", lambda **kw: str(parent))
+    warnings = []
+    monkeypatch.setattr(qs.messagebox, "showwarning", lambda *a, **kw: warnings.append(a))
+    dialog._browse_storage()
+    _pump(tk_root, lambda: "Free disk space" in dialog._space.get())
+    parent.rmdir()
+    dialog.finish()
+    _pump(tk_root, lambda: bool(warnings))
+    assert not results and not parent.exists()
+    dialog.skip()
+    assert results == [None]
 
 
 @pytest.mark.parametrize("how", ["skip", "close"])
@@ -380,6 +606,7 @@ def test_a_relative_folder_is_made_absolute(tk_root, tmp_path, monkeypatch):
     dialog, results = _open(tk_root, {})
     dialog.folder_var.set("rel_out")
     dialog.finish()
+    _pump(tk_root, lambda: bool(results))
     assert results[0].output_folder == str(tmp_path / "rel_out")
     assert (tmp_path / "rel_out").is_dir()
 
@@ -401,7 +628,7 @@ def test_a_failing_window_leaves_nothing_behind(tk_root, monkeypatch):
     monkeypatch.setattr(qs, "language_options", broken)
     with pytest.raises(RuntimeError):
         qs.QuickStartDialog(tk_root, {}, on_done=lambda c: None, probe=lambda: (_CPU, 4))
-    tk_root.update()
+    pump(tk_root)
     assert tk_root.winfo_children() == []
 
 
@@ -416,6 +643,7 @@ def test_hardware_check_failure_still_lets_the_user_finish(tk_root, tmp_path):
     _pump(tk_root, lambda: "Could not check" in dialog.hardware_var.get())
     assert "per minute" not in dialog.mode_detail_vars["fast"].get()
     dialog.finish()
+    _pump(tk_root, lambda: bool(results))
     assert results == [qs.QuickStartChoice("", "fast", str(tmp_path))]
 
 
@@ -444,9 +672,10 @@ def test_no_network_call_while_the_window_is_open(tk_root, tmp_path, monkeypatch
     for label in ("Persian", "English", qs.AUTO_LANGUAGE_LABEL, "Japanese"):
         dialog.language_var.set(label)
         dialog.language_combo.event_generate("<<ComboboxSelected>>")
-        tk_root.update()
+        pump(tk_root)
     dialog.mode_var.set("best")
     dialog.finish()
+    _pump(tk_root, lambda: bool(results))
     assert results and results[0].language == "ja"
     assert attempts == []
 
@@ -532,6 +761,7 @@ def test_app_finish_saves_before_updating_the_widgets(monkeypatch, tmp_path):
     )
     assert order == ["save", "ui"]
     assert saved[-1]["whisper_model"] == "small" and saved[-1]["quick_start_done"] is True
+    assert fake._accuracy_choice == fake._accuracy_picked_level == "fast"
     fake.download_folder_var.set.assert_called_once_with(str(tmp_path))
     fake._ensure_hub_folder.assert_not_called()
 
@@ -557,6 +787,7 @@ def test_first_file_bar_opens_the_saved_result_once(tk_root, monkeypatch, tmp_pa
     fake._open_file = MagicMock()
     fake._task_json_output = app_type._task_json_output
     fake.open_sample_result = lambda task: app_type.open_sample_result(fake, task)
+    fake._run_input_check = lambda work, done: done(work())
     fake.browse = MagicMock()
     bar = app_mod.FirstFileBar(
         tk_root, on_pick=lambda: app_type._first_file_pick(fake),
@@ -586,6 +817,14 @@ def test_first_file_bar_opens_the_saved_result_once(tk_root, monkeypatch, tmp_pa
     task.output_paths = [str(transcript)]
     app_type.offer_first_file_result(fake, task)
     assert bar.action_button.cget("text") == "Open result"
+    alert = MagicMock()
+    monkeypatch.setattr(app_mod, "show_error", alert)
+    offline = transcript.with_suffix(".away")
+    transcript.rename(offline)
+    bar.action_button.invoke()
+    assert bar.visible and fake._first_file_result_task is task
+    alert.assert_called_once()
+    offline.rename(transcript)
     bar.action_button.invoke()
     fake._open_file.assert_called_once_with(str(transcript))
     assert not bar.visible
@@ -649,7 +888,45 @@ def test_best_quality_is_sized_for_a_4_gb_computer(tk_root, tmp_path):
     assert "sized for this computer's 4 GB of memory" in best
     dialog.mode_var.set("best")
     dialog.finish()
+    _pump(tk_root, lambda: bool(_results))
     assert _results[0].model_slug == "small"
+
+
+def test_mode_detail_labels_wrap_within_the_window_width(tk_root, tmp_path, monkeypatch):
+    """Long post-probe detail lines (time + memory cap) wrap inside the sized window."""
+    geometries: list[str] = []
+    real_geometry = qs.QuickStartDialog.geometry
+
+    def record_geometry(self, *args, **kwargs):
+        if args:
+            geometries.append(str(args[0]))
+        return real_geometry(self, *args, **kwargs)
+
+    monkeypatch.setattr(qs.QuickStartDialog, "geometry", record_geometry)
+    dialog, _results = _open(tk_root, {"download_folder": str(tmp_path)})
+    try:
+        assert geometries
+        window_width = int(geometries[-1].split("x", 1)[0])
+        dialog._ram_gb = 6.0
+        dialog._refresh_details()
+        dialog.update_idletasks()
+        assert any("sized for" in var.get() for var in dialog.mode_detail_vars.values())
+
+        detail_labels = [
+            (mode, widget)
+            for mode, var in dialog.mode_detail_vars.items()
+            for widget in _all_widgets(dialog)
+            if isinstance(widget, ttk.Label) and str(widget.cget("textvariable")) == str(var)
+        ]
+        assert len(detail_labels) == len(dialog.mode_detail_vars)
+        for mode, label in detail_labels:
+            raw_wrap = str(label.cget("wraplength") or "").strip()
+            assert raw_wrap, f"mode {mode!r} detail label has no wraplength"
+            wraplength = label.winfo_fpixels(raw_wrap)
+            assert 0 < wraplength <= window_width
+            assert label.winfo_reqwidth() <= window_width
+    finally:
+        dialog.skip()
 
 
 def test_the_window_names_the_persian_model_and_turns_off_the_english_sample(tk_root, tmp_path):
@@ -661,7 +938,7 @@ def test_the_window_names_the_persian_model_and_turns_off_the_english_sample(tk_
     assert button is not None and not button.instate(["disabled"])
     dialog.language_var.set("Persian")
     dialog.language_combo.event_generate("<<ComboboxSelected>>")
-    tk_root.update()
+    pump(tk_root)
     assert dialog.mode_detail_vars["best"].get() == "Nemotron ASR Persian · about 3.5 GB download"
     assert dialog.mode_detail_vars["fast"].get().startswith("Small ·")
     assert not button.instate(["disabled"])  # still "Fast"
@@ -674,7 +951,7 @@ def test_the_window_names_the_persian_model_and_turns_off_the_english_sample(tk_
     for label, disabled in (("English", False), ("Persian", True)):
         dialog.language_var.set(label)
         dialog.language_combo.event_generate("<<ComboboxSelected>>")
-        tk_root.update()
+        pump(tk_root)
         assert button.instate(["disabled"]) is disabled
     dialog.skip()
 
@@ -686,7 +963,7 @@ def test_persian_best_below_8_gb_keeps_whisper_and_the_sample(tk_root, tmp_path)
     dialog.language_var.set("Persian")
     dialog.language_combo.event_generate("<<ComboboxSelected>>")
     dialog.mode_var.set("best")
-    tk_root.update()
+    pump(tk_root)
     assert dialog.mode_detail_vars["best"].get().startswith("Large v3 ·")
     assert dialog._try_button is not None and not dialog._try_button.instate(["disabled"])
     assert dialog.choice().language_model is None

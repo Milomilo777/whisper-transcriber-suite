@@ -99,6 +99,43 @@ def test_load_segments_mixed_list_keeps_only_dicts(tmp_path, monkeypatch):
     assert captured == {}
 
 
+def test_save_preserves_non_cue_entries_in_a_mixed_transcript(tmp_path, monkeypatch):
+    original = ["Introduction", {"start": 0, "end": 2, "text": "Draft"},
+                ["Editorial note", 7], None, {"start": 3, "end": 4, "text": "End"}]
+    path = tmp_path / "mixed.json"
+    path.write_text(json.dumps(original), encoding="utf-8")
+    viewer = _make_viewer(str(path))
+    viewer._find_dialog = None
+    viewer._populate_listbox = lambda: None
+    monkeypatch.setattr(tv_mod, "notify", lambda *args: None)
+    viewer._load_segments()
+    for edit in ("Corrected", "Final"):
+        viewer._apply_cue_text(0, edit, "Edit")
+        viewer._save_changes()
+        original[1]["text"] = edit
+        assert json.loads(path.read_bytes()) == original
+        assert len(viewer.segments) == 2 and not viewer._dirty
+
+
+def test_save_retains_non_segment_entries_in_mixed_json(tmp_path, monkeypatch):
+    path = tmp_path / "mixed.json"
+    one = {"start": 0, "end": 1, "text": "first"}
+    two = {"start": 1, "end": 2, "text": "second"}
+    payload = ["header", one, None, ["note", 7], two, False]
+    path.write_text(json.dumps(payload), encoding="utf-8")
+    viewer = _make_viewer(str(path))
+    viewer._populate_listbox = lambda: None
+    monkeypatch.setattr(tv_mod, "notify", lambda *args: None)
+    viewer._load_segments()
+
+    for text in ("corrected", "final"):
+        viewer._apply_cue_text(1, text, "Edit cue")
+        viewer._save_changes()
+        two["text"] = text
+        assert json.loads(path.read_bytes()) == payload
+        assert len(viewer.segments) == 2
+
+
 def test_load_segments_valid_list_unchanged(tmp_path, monkeypatch):
     """A normal list of segment dicts loads verbatim — the fix must not
     change the happy path."""

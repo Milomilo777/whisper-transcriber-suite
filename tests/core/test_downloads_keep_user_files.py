@@ -34,7 +34,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("FAKE_YTDLP_LOG", str(log))
     monkeypatch.setattr(ds, "_claims_path", lambda: tmp_path / "claims.json")
     for var in ("FAKE_YTDLP_PLAN_FAIL", "FAKE_YTDLP_FAIL_CONVERT", "FAKE_YTDLP_SLOW", "FAKE_YTDLP_DIE_PART",
-                "FAKE_YTDLP_HANG_CONVERT"):
+                "FAKE_YTDLP_HANG_CONVERT", "FAKE_YTDLP_FAIL_BEFORE_OUTPUT"):
         monkeypatch.delenv(var, raising=False)
     folder = tmp_path / "dl"
     folder.mkdir()
@@ -186,20 +186,23 @@ def test_audio_run_removes_only_its_own_source(env):
     assert (folder / "Title A.mp3").read_bytes().startswith(b"audio:")
 
 
-def test_failed_conversion_leaves_no_truncated_audio_and_a_retry_works(env, monkeypatch):
+def test_failed_conversion_never_reuses_unverified_audio_on_retry(env, monkeypatch):
     svc, folder, _ = env
     task = _task(folder)
     monkeypatch.setenv("FAKE_YTDLP_FAIL_CONVERT", "Title A")
     rc, *_ = _run(svc, task)
     assert rc == 1
-    assert "Title A.mp3" not in _names(folder)    # the truncated audio would be taken as finished
+    unknown = folder / "Title A.mp3"
+    assert unknown.read_bytes() == b"trunc"
+    assert str(unknown) not in task.created_paths
     monkeypatch.delenv("FAKE_YTDLP_FAIL_CONVERT")
-    rc, _e, _l, saved, _f = _run(svc, task)       # the job's own source is accepted again
-    assert rc == 0 and saved == str(folder / "Title A.mp3")
-    assert (folder / "Title A.mp3").read_bytes().startswith(b"audio:")
+    rc, _e, _l, saved, _f = _run(svc, task)
+    assert rc == 0 and saved == str(folder / "Title A (1).mp3")
+    assert Path(saved).read_bytes().startswith(b"audio:")
+    assert unknown.read_bytes() == b"trunc"
 
 
-def test_pause_during_conversion_removes_the_truncated_audio(env, monkeypatch):
+def test_pause_during_conversion_does_not_claim_the_announced_output(env, monkeypatch):
     svc, folder, _ = env
     task = _task(folder)
     monkeypatch.setenv("FAKE_YTDLP_HANG_CONVERT", "Title A")
@@ -214,11 +217,47 @@ def test_pause_during_conversion_removes_the_truncated_audio(env, monkeypatch):
     threading.Thread(target=pause_when_converting, daemon=True).start()
     rc, *_ = _run(svc, task)
     assert rc != 0
-    assert "Title A.mp3" not in _names(folder)
+    assert (folder / "Title A.mp3").read_bytes() == b"trunc"
+    assert str(folder / "Title A.mp3") not in task.created_paths
     assert "Title A.webm" in _names(folder)       # the downloaded source stays for the resume
 
 
-def test_playlist_failure_removes_only_the_failing_item(env, monkeypatch):
+@pytest.mark.parametrize("with_captions", [False, True])
+def test_queued_link_that_expands_after_lookup_stops_before_writing(env, monkeypatch, with_captions):
+    svc, folder, log = env
+    task = _task(folder, url="https://x.test/playlist/One,Two")
+    svc.app.download_current = task
+    task.status = "running"
+    task.subtitles_enabled = with_captions
+    task.subtitle_lang = "en"
+    command = svc.build_download_command(task)
+    command[:1] = [sys.executable, str(FAKE)]
+    monkeypatch.setattr(svc, "build_download_command", lambda *_a, **_kw: command)
+    monkeypatch.setattr(svc, "_fetch_subtitles", lambda *_a: pytest.fail("captions started"))
+
+    with pytest.raises(DownloadRefused, match="one video"):
+        if with_captions:
+            svc._subtitle_phase(task)
+        else:
+            svc._run_media_process(task, command)
+    assert _runs(log) == ["plan"]
+    assert not list(folder.iterdir())
+    assert not task.claimed_stems
+
+
+def test_worker_plan_still_rejects_multiple_items_after_the_queue_slot_changes(env):
+    svc, folder, log = env
+    task = _task(folder, url="https://x.test/playlist/One,Two")
+    task._run_generation = 4
+    svc.app.download_current = _task(folder)
+    command = svc.build_download_command(task)
+    command[:1] = [sys.executable, str(FAKE)]
+    with pytest.raises(DownloadRefused, match="one video"):
+        svc._run_media_process(task, command, 4)
+    assert _runs(log) == ["plan"] and not _names(folder)
+
+
+def test_playlist_failure_keeps_the_finished_item_and_disowns_the_failure(env, monkeypatch):
     svc, folder, _ = env
     task = _task(folder, url="https://x.test/playlist/One,Two")
     monkeypatch.setenv("FAKE_YTDLP_FAIL_CONVERT", "Two")
@@ -226,7 +265,8 @@ def test_playlist_failure_removes_only_the_failing_item(env, monkeypatch):
     assert rc == 1
     names = _names(folder)
     assert "One.mp3" in names                     # the finished first item survives
-    assert "Two.mp3" not in names
+    assert (folder / "Two.mp3").read_bytes() == b"trunc"
+    assert str(folder / "Two.mp3") not in task.created_paths
     assert "One.webm" not in names                # its own source was removed after conversion
 
 
@@ -253,6 +293,89 @@ def test_a_stop_during_the_plan_pass_starts_nothing(env):
     svc._plan_pass = plan_then_cancel               # type: ignore[method-assign]
     rc, *_ = _run(svc, task)
     assert rc != 0 and "real" not in _runs(log) and _names(folder) == []
+
+
+def test_work_offline_during_plan_prevents_new_media_process(env, monkeypatch):
+    svc, folder, log = env
+    task = _task(folder)
+    monkeypatch.setattr(ds.offline, "_override", False)
+    monkeypatch.setattr(svc, "maybe_update_yt_dlp", lambda _task: None)
+    build = svc.build_download_command
+    plan = svc._plan_pass
+
+    def fake_command(*args, **kwargs):
+        return [sys.executable, str(FAKE), *build(*args, **kwargs)[1:]]
+
+    def switch_during_plan(*args, **kwargs):
+        result = plan(*args, **kwargs)
+        ds.offline.set_offline(True)
+        return result
+
+    monkeypatch.setattr(svc, "build_download_command", fake_command)
+    monkeypatch.setattr(svc, "_plan_pass", switch_during_plan)
+    svc._run_task(task)
+    assert ds.offline.is_offline()
+    assert _runs(log) == ["plan"]
+    assert _names(folder) == []
+    terminal = [e for e in _events(svc) if e[0] in ("error", "done", "done_full")]
+    assert len(terminal) == 1 and terminal[0][0] == "error" and "offline" in str(terminal[0][2]).lower()
+
+
+@pytest.mark.parametrize("stop", ["paused", "cancelled", "superseded"])
+def test_stop_during_offline_check_takes_precedence(env, monkeypatch, stop):
+    svc, folder, log = env
+    task = _task(folder)
+    monkeypatch.setattr(ds.offline, "_override", False)
+    monkeypatch.setattr(svc, "maybe_update_yt_dlp", lambda _task: None)
+
+    def stop_and_refuse(what):
+        if stop == "superseded":
+            task._run_generation += 1
+        else:
+            setattr(task, stop, True)
+        raise ds.offline.OfflineModeError(what)
+
+    monkeypatch.setattr(ds.offline, "require_online", stop_and_refuse)
+    svc._run_task(task)
+    terminal = [(e[0], e[2]) for e in _events(svc) if e[0] in ("error", "done", "done_full")]
+    assert terminal == ([("done", stop)] if stop != "superseded" else [])
+    assert not _runs(log)
+
+
+@pytest.mark.parametrize("phase", ["plan", "subtitle"])
+def test_offline_at_command_build_prevents_launch(env, monkeypatch, phase):
+    svc, folder, log = env
+    task = _task(folder)
+    monkeypatch.setattr(ds.offline, "_override", False)
+    build = svc.build_subtitle_command
+
+    def switch(*args, **kwargs):
+        # Caption staging rewrites the real -o template before launch.
+        command = build(*args, **kwargs) if phase == "subtitle" else []
+        ds.offline.set_offline(True)
+        return [sys.executable, str(FAKE), *command[1:]]
+
+    monkeypatch.setattr(ds.download_guard, "plan_command", switch)
+    monkeypatch.setattr(svc, "build_subtitle_command", switch)
+    with pytest.raises(ds.offline.OfflineModeError):
+        if phase == "plan":
+            svc._plan_pass(task, ["yt-dlp"], None, _retry_without_cookies=True)
+        else:
+            svc._run_subtitle_process(task, "en", force_no_cookies=True, run_generation=None)
+    assert not _runs(log)
+    assert _names(folder) == []
+
+
+def test_offline_after_subtitle_staging_prevents_launch(env, monkeypatch):
+    svc, folder, log = env
+    task = _task(folder)
+    monkeypatch.setattr(ds.offline, "_override", False)
+    command = svc.build_subtitle_command(task, "en")
+    command[:1] = [sys.executable, str(FAKE)]
+    monkeypatch.setattr(ds.offline, "_override", True)
+    with pytest.raises(ds.offline.OfflineModeError):
+        svc._collect_subtitles(task, command, None)
+    assert not _runs(log) and _names(folder) == []
 
 
 def test_resume_in_audio_mode_converts_the_jobs_own_source_and_removes_it(env):
@@ -380,3 +503,13 @@ def test_rerun_of_a_failed_download_continues_its_own_partial(env):
     rc, _e, _l, saved, _f = _run(svc, copy)
     assert rc == 0 and saved == str(folder / "Title A.mp4")
     assert (folder / "Title A.mp4").read_bytes().startswith(b"first half|video:")
+
+
+def test_playlist_item_failure_before_destination_keeps_finished_audio(env, monkeypatch):
+    svc, folder, _ = env
+    task = _task(folder, url="https://x.test/playlist/One,Missing")
+    monkeypatch.setenv("FAKE_YTDLP_MISSING_ITEM", "Missing")
+    rc, error, *_ = _run(svc, task)
+    assert rc and "404" in error
+    assert (folder / "One.mp3").read_bytes() == b"audio:" + task.url.encode()
+    assert _names(folder) == ["One.mp3"]

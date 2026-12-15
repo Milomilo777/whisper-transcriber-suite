@@ -16,7 +16,7 @@
 #      the packaged app silently fell back to a missing "yt-dlp" on PATH).
 #
 # Usage: bash platform/macos/pyinstaller/smoke_test_app.sh [app] [python-with-repo-deps] [model-slug]
-# The user's WhisperTranscriberSuite config.json is backed up and restored.
+# All smoke settings belong to this run, even if the caller selected a profile.
 set -euo pipefail
 cd "$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../.." && pwd)"
 REPO="$PWD"
@@ -30,19 +30,33 @@ TOOLS="$APP/Contents/Frameworks/bin"
 # The path the app itself resolves at runtime via core.paths.bundled_binary()
 # (core.paths.resource_base() = dirname(sys.executable) = Contents/MacOS/).
 RUNTIME_BIN="$APP/Contents/MacOS/bin"
-CFG_DIR="$HOME/Library/Application Support/WhisperTranscriberSuite"
-LOG_DIR="$HOME/Library/Logs/WhisperTranscriberSuite"
 WORK="$(mktemp -d)"
+export WTS_PROFILE_DIR="$WORK/profile"
+LOG_DIR="$WTS_PROFILE_DIR/logs"
 fail=0
 
+GUI_APP="$WORK/Whisper Transcriber Suite.app"
+GUI_BIN="$GUI_APP/Contents/MacOS/Whisper Transcriber Suite"
+PROOF="$REPO/platform/macos/pyinstaller/copied_gui_process.py"
+RECEIPT="$WORK/gui-processes.json"
+GUI_STARTED=""
+stop_gui() {
+  [ -n "$GUI_STARTED" ] || return 0
+  if [ ! -f "$RECEIPT" ]; then
+    "$PY" "$PROOF" capture "$GUI_BIN" "$GUI_STARTED" "$RECEIPT" || [ "$?" = 1 ] || return 1
+  fi
+  "$PY" "$PROOF" stop "$GUI_BIN" "$GUI_STARTED" "$RECEIPT" || return 1
+  GUI_STARTED=""
+}
+
 cleanup() {
-  pkill -f "$APP/Contents/MacOS/" 2>/dev/null || true
-  if [ -f "$WORK/config.json.bak" ]; then cp "$WORK/config.json.bak" "$CFG_DIR/config.json"; fi
+  if ! stop_gui; then
+    echo "FAIL GUI cleanup unresolved, preserving $WORK" >&2
+    return 1
+  fi
   rm -rf "$WORK"
 }
-trap cleanup EXIT
-mkdir -p "$CFG_DIR"
-[ -f "$CFG_DIR/config.json" ] && cp "$CFG_DIR/config.json" "$WORK/config.json.bak"
+trap 'cleanup || exit 1' EXIT
 
 echo "== 1. test media (say + bundled ffmpeg)"
 SENTENCE="The quick brown fox jumps over the lazy dog. Whisper Transcriber Suite is now running on a Mac."
@@ -60,10 +74,11 @@ from core.model_manager import resolve_model_entry, ensure_model
 from core import config as c
 entry = resolve_model_entry(sys.argv[1])
 p = c.config_path()
-cfg = json.load(open(p)) if os.path.exists(p) else {}
+cfg = {"whisper_model": sys.argv[1]}
 cfg["model"] = {k: entry[k] for k in ("name", "hf_repo")}
 os.makedirs(os.path.dirname(p), exist_ok=True)
-json.dump(cfg, open(p, "w"), indent=2)
+with open(p, "w", encoding="utf-8") as stream:
+    json.dump(cfg, stream, indent=2)
 print("model ready:", ensure_model(c.load_config(fetch_online=False), status_cb=print))
 EOF
 
@@ -74,7 +89,7 @@ for media in sample.wav sample.mp4; do
   d="$WORK/run-${media##*.}"; mkdir -p "$d"; cp "$WORK/$media" "$d/"
   # PDF too: reportlab needs Pillow's native code, which failed to load on
   # macOS 10.15 once (a wrong liblzma) while SRT output still worked.
-  if env -i HOME="$HOME" PATH=/usr/bin:/bin "$BIN" transcribe "$d/$media" --formats srt pdf --language en \
+  if env -i HOME="$HOME" WTS_PROFILE_DIR="$WTS_PROFILE_DIR" PATH=/usr/bin:/bin "$BIN" transcribe "$d/$media" --formats srt pdf --language en \
        > "$WORK/$media.log" 2>&1; then
     srt="$d/${media%.*}.srt"
     pdf="$d/${media%.*}.pdf"
@@ -98,8 +113,14 @@ for media in sample.wav sample.mp4; do
 done
 
 echo "== 4. GUI launch through LaunchServices"
+# The original bundle may already be open or launch again during the check.
+"$PY" "$PROOF" preflight
+# Follow an alias supplied as the argument, preserving internal bundle links.
+cp -RH "$APP" "$GUI_APP"
+[ ! -L "$GUI_APP" ] && [ -d "$GUI_APP" ] || exit 1
 before="$(grep -c 'App startup' "$LOG_DIR/app.log" 2>/dev/null || true)"
-open "$APP"
+GUI_STARTED="$("$PY" -c 'import time; print(time.time())')"
+open -n --env "WTS_PROFILE_DIR=$WTS_PROFILE_DIR" "$GUI_APP"
 ok=0
 for _ in $(seq 1 90); do
   now="$(grep -c 'App startup' "$LOG_DIR/app.log" 2>/dev/null || true)"
@@ -107,13 +128,13 @@ for _ in $(seq 1 90); do
   sleep 1
 done
 sleep 5
-if [ "$ok" = 1 ] && pgrep -f "$APP/Contents/MacOS/" >/dev/null; then
+if [ "$ok" = 1 ] && "$PY" "$PROOF" capture "$GUI_BIN" "$GUI_STARTED" "$RECEIPT"; then
   echo "OK   GUI started and is still running"
 else
   echo "FAIL GUI did not start (or died)"; tail -30 "$LOG_DIR/app.log" 2>/dev/null || true; fail=1
 fi
 grep -iE "Traceback|ERROR" "$LOG_DIR/app.log" 2>/dev/null | tail -5 || true
-pkill -f "$APP/Contents/MacOS/" 2>/dev/null || true
+stop_gui
 
 echo "== 5. runtime-resolved yt-dlp/ffmpeg/deno: real download + merge (Contents/MacOS/bin)"
 for _n in yt-dlp ffmpeg deno; do

@@ -73,6 +73,7 @@ def _fake_dialog(app: Any, **overrides: Any) -> types.SimpleNamespace:
         _model_label_to_slug={"Large-v3": "large-v3"},
         _telemetry_opt_in=_V(False),
         _work_offline=_V(False),
+        _prevent_idle_sleep=_V(True),
         _update_check_enabled=_V(True),
         _yt_dlp_update_mode=_V("ask"),
         _caption_choice_var=_V("ask"),
@@ -502,6 +503,42 @@ def test_save_keeps_a_cookie_pick_made_in_the_download_tab(monkeypatch) -> None:
     dlg = _fake_dialog(_fake_app(cfg), _cookies_browser=_V("edge"))
     adv.AdvancedDialog._save_and_close(dlg)  # type: ignore[arg-type]
     assert cfg["cookies_from_browser"] == "edge"
+
+
+def test_sleep_switch_defaults_on_and_respects_saved_choice(make_dialog):
+    assert make_dialog()._prevent_idle_sleep.get() is True
+    assert make_dialog(prevent_idle_sleep=False)._prevent_idle_sleep.get() is False
+
+
+def test_sleep_switch_reflects_a_save_in_another_window(make_dialog, tmp_path, monkeypatch):
+    from app.dialogs import advanced
+    from core import config
+
+    monkeypatch.setattr(config, "user_config_dir", lambda: tmp_path)
+    (tmp_path / "config.json").write_text('{"prevent_idle_sleep": false}', encoding="utf-8")
+    root = make_dialog().app
+    root.app_config = config.LoadedConfig(root.app_config, baseline=dict(root.app_config))
+    dialog = advanced.AdvancedDialog(root)
+    try:
+        assert dialog._prevent_idle_sleep.get() is False
+        assert dialog._switches_at_open["prevent_idle_sleep"] is False
+    finally:
+        dialog.destroy()
+
+
+@pytest.mark.parametrize("before, selected, expected", [
+    (True, False, False), (False, True, True), (True, True, False),
+])
+def test_sleep_switch_only_writes_a_changed_choice(monkeypatch, before, selected, expected):
+    from app.dialogs import advanced as adv
+
+    monkeypatch.setattr(adv, "save_config", lambda cfg: None)
+    cfg = _base_cfg()
+    cfg["prevent_idle_sleep"] = before if before != selected else False
+    dlg = _fake_dialog(_fake_app(cfg), _prevent_idle_sleep=_V(selected),
+                       _switches_at_open={"prevent_idle_sleep": before})
+    adv.AdvancedDialog._save_and_close(dlg)
+    assert cfg["prevent_idle_sleep"] is expected
 
 
 @pytest.mark.parametrize("notify", [True, False])

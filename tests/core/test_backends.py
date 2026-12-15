@@ -114,9 +114,12 @@ def test_whisper_cpp_centisecond_segments_normalise(backends_module, monkeypatch
                 _FakeSeg(250, 500, "second segment"),  # 2.5 → 5 s
             ]
 
+    import numpy as np
+
     backend = wc.WhisperCppBackend()
     backend._model = _FakeModel()  # type: ignore[attr-defined]
     backend._ready = True  # type: ignore[attr-defined]
+    monkeypatch.setattr(wc, "_decode_audio", lambda _p: np.zeros(1600, dtype=np.float32))
 
     segs, lang = backend.transcribe_to_segments(
         "/tmp/fake.wav",
@@ -130,10 +133,11 @@ def test_whisper_cpp_centisecond_segments_normalise(backends_module, monkeypatch
     assert lang.language == "en"
 
 
-def test_whisper_cpp_word_timestamps_emit_empty_list(backends_module):
+def test_whisper_cpp_word_timestamps_emit_empty_list(backends_module, monkeypatch):
     """pywhispercpp doesn't expose word timestamps; the backend must
     still surface a `words: []` field so downstream writers don't
     KeyError when word_timestamps is enabled."""
+    import numpy as np
     from core.backends import whisper_cpp as wc
 
     class _FakeSeg:
@@ -149,6 +153,7 @@ def test_whisper_cpp_word_timestamps_emit_empty_list(backends_module):
     backend = wc.WhisperCppBackend()
     backend._model = _FakeModel()  # type: ignore[attr-defined]
     backend._ready = True  # type: ignore[attr-defined]
+    monkeypatch.setattr(wc, "_decode_audio", lambda _p: np.zeros(1600, dtype=np.float32))
 
     segs, _ = backend.transcribe_to_segments(
         "/tmp/fake.wav",
@@ -158,8 +163,9 @@ def test_whisper_cpp_word_timestamps_emit_empty_list(backends_module):
     assert segs[0]["words"] == []
 
 
-def test_whisper_cpp_cancel_short_circuits(backends_module):
+def test_whisper_cpp_cancel_short_circuits(backends_module, monkeypatch):
     """A cancelled task must short-circuit the segment loop."""
+    import numpy as np
     from core.backends import whisper_cpp as wc
 
     class _FakeSeg:
@@ -173,6 +179,7 @@ def test_whisper_cpp_cancel_short_circuits(backends_module):
     backend = wc.WhisperCppBackend()
     backend._model = _FakeModel()  # type: ignore[attr-defined]
     backend._ready = True  # type: ignore[attr-defined]
+    monkeypatch.setattr(wc, "_decode_audio", lambda _p: np.zeros(1600, dtype=np.float32))
 
     state = {"calls": 0}
 

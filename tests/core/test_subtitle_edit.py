@@ -184,6 +184,20 @@ class _FakeKey:
         return None
 
 
+@pytest.mark.parametrize("value,command", [
+    ("DisplayIcon", r'"Tools.exe\Editor\SubtitleEdit.exe",0'),
+    ("UninstallString", r'"Tools.exe\Editor\uninstall.exe" /SILENT'),
+    ("UninstallString", r'Tools.exe\Editor\uninstall.exe /SILENT'),
+])
+def test_detection_keeps_folders_containing_exe(monkeypatch, tmp_path, value, command):
+    folder = str(tmp_path) + r"\Tools.exe\Editor"
+    full = command.replace("Tools.exe", str(tmp_path) + r"\Tools.exe")
+    entries = {"editor": {"DisplayName": "Subtitle Edit", value: full}}
+    monkeypatch.setitem(sys.modules, "winreg", _fake_winreg(entries))
+    exe = os.path.join(folder, EXE)
+    assert se.find_subtitle_edit(platform=WIN, env={}, isfile=_files(exe)) == exe
+
+
 def _fake_winreg(uninstall: dict[str, dict[str, str]]) -> types.ModuleType:
     mod = types.ModuleType("winreg")
     mod.HKEY_LOCAL_MACHINE = "HKLM"  # type: ignore[attr-defined]

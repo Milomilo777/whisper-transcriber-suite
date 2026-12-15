@@ -90,10 +90,11 @@ def test_matching_default_or_explicit_custom_stream_can_publish(tmp_path, monkey
 @pytest.mark.parametrize("provider", [whisper_cpp, llm], ids=["cpp", "gguf"])
 def test_bad_default_response_preserves_a_concurrent_accepted_destination(tmp_path, monkeypatch, provider):
     expected = b"verified contents!"
+    dest = tmp_path / "model.bin"
     monkeypatch.setattr(provider, "DEFAULT_MODEL_SIZE_BYTES", len(expected))
     monkeypatch.setattr(provider, "DEFAULT_MODEL_SHA256", hashlib.sha256(expected).hexdigest())
+    monkeypatch.setattr(provider, "default_model_path", lambda: dest)
     monkeypatch.setattr(provider.offline, "require_online", lambda *args: None)
-    dest = tmp_path / "model.bin"
 
     class Response(io.BytesIO):
         headers = {}
@@ -105,14 +106,10 @@ def test_bad_default_response_preserves_a_concurrent_accepted_destination(tmp_pa
         def read(self, count):
             if not self.published:
                 self.published = True
-                with dest.open("wb") as completed:
-                    completed.write(b"other accepted download")
-                    completed.truncate(100_000_001)
+                dest.write_bytes(expected)
             return super().read(count)
 
     monkeypatch.setattr(provider.urllib.request, "urlopen", lambda *a, **k: Response(b"bad"))
     assert provider.download_default_model(dest=dest) == str(dest)
-    assert dest.stat().st_size == 100_000_001
-    with dest.open("rb") as saved:
-        assert saved.read(23) == b"other accepted download"
+    assert dest.read_bytes() == expected
     assert not any(p.suffix == ".part" for p in tmp_path.iterdir())

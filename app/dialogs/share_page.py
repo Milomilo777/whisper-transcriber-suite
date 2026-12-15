@@ -43,6 +43,11 @@ def load_transcript(json_path: str) -> list[dict[str, Any]]:
 def load_chapters(json_path: str) -> list[dict[str, Any]]:
     """The ``<name>.chapters.json`` sidecar next to *json_path*; [] when absent or unreadable."""
     path = os.path.splitext(json_path)[0] + ".chapters.json"
+    return read_chapter_file(path)
+
+
+def read_chapter_file(path: str) -> list[dict[str, Any]]:
+    """A recording named talk.chapters.wav can own this same JSON name."""
     if not os.path.isfile(path):
         return []
     try:
@@ -50,7 +55,10 @@ def load_chapters(json_path: str) -> list[dict[str, Any]]:
             data = json.load(f)
     except (OSError, ValueError):
         return []
-    return [c for c in data if isinstance(c, dict)] if isinstance(data, list) else []
+    rows = [c for c in data if isinstance(c, dict)] if isinstance(data, list) else []
+    if any("text" in row and "title" not in row and "segment_start" not in row for row in rows):
+        return []
+    return rows
 
 
 def privacy_note(media_path: str | None) -> str:
@@ -172,9 +180,10 @@ def save_shareable_page(
     )
     if not path:
         return None
+    create_only = not os.path.lexists(path)
     # "All files" lets any name through: never replace the transcript or the media.
     # Ask the filesystem (os.path.normcase folds no case on macOS, whose volumes do).
-    if any(same_file(path, p) for p in (json_path, media) if p):
+    if any(same_file(path, p, protect_existing=True) for p in (json_path, media) if p):
         messagebox.showerror(translate(BUTTON_TEXT), _("Choose another file name: this one is the "
                                                      "transcript or media file itself."),
                              parent=master)  # type: ignore[arg-type]
@@ -182,7 +191,7 @@ def save_shareable_page(
     try:
         html_transcript.write_page(
             segments, media or "", out_path=path, chapters=chapters, language=language,
-            footer=footer, title=stem,
+            footer=footer, title=stem, create_only=create_only,
         )
     except OSError as e:
         messagebox.showerror(translate(BUTTON_TEXT), _("Could not save the page:\n{error}", error=e),

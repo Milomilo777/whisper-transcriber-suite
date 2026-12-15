@@ -21,8 +21,9 @@ def test_queued_save_retains_every_unfinished_latest_export(tmp_path, monkeypatc
     for filename, fmt in zip(files, ("srt", "vtt", "txt")):
         Path(filename).write_bytes(ve.render_bytes(fmt, old, ""))
     scan = ve.scan_exports(path, old, "")
+    Path(path).write_text(json.dumps(segments("edit A")), encoding="utf-8")
     host = SimpleNamespace(
-        json_path=path, _export_lock=threading.Lock(), _export_running=True,
+        json_path=path, _export_pending_stamp=ve.file_stamp(path), _export_lock=threading.Lock(), _export_running=True,
         _export_pending=json.dumps(segments("edit A")), _export_remaining=set(files),
         _export_reports=[], _export_fast_done=threading.Event(),
         _export_idle=threading.Event(), _scan_fast_done=threading.Event(),
@@ -73,10 +74,12 @@ def test_queued_save_retains_every_unfinished_latest_export(tmp_path, monkeypatc
         assert a_paused.wait(5)
         payload = json.dumps(segments("edit B"))
         Path(path).write_text(payload, encoding="utf-8")
+        host._disk_stamp = ve.file_stamp(path)
         tv.TranscriptViewer._queue_exports(host, payload)
         release_a.set()
         assert b_paused.wait(5)
-        # All siblings still carry A while the authoritative JSON holds B.
+        # The older pass must stop publishing after the authoritative JSON changes.
+        assert b"edit A" not in Path(files[1]).read_bytes()
         assert host._export_remaining == set(files)
         assert set(tv.finish_exports_before_exit(timeout=0)) == set(files)
         assert not host._export_fast_done.is_set()
@@ -86,6 +89,7 @@ def test_queued_save_retains_every_unfinished_latest_export(tmp_path, monkeypatc
         worker.join(8)
     assert not worker.is_alive() and not failures
     assert not any(report.failed for report in host._export_reports)
+    assert not host._export_reports[0].old_text_files()
     assert original_remaining == set()
     assert host._export_idle.is_set() and tv._EXPORTING == []
     assert all(b"edit B" in Path(filename).read_bytes() for filename in files)
@@ -101,3 +105,36 @@ def test_fast_done_already_waits_for_a_pending_save():
     host._export_pending = None
     tv.TranscriptViewer._mark_export_fast_done(host)
     assert host._export_fast_done.is_set()
+
+
+def test_queued_export_cannot_publish_after_another_viewer_saved(tmp_path, monkeypatch, caplog):
+    path = str(tmp_path / "talk.json")
+    subtitle = tmp_path / "talk.srt"
+    old = segments("original")
+    original = ve.render_bytes("srt", old, "")
+    subtitle.write_bytes(original)
+    scan = ve.scan_exports(path, old, "")
+    payload = json.dumps(segments("edit A"))
+    Path(path).write_text(payload, encoding="utf-8")
+    host = SimpleNamespace(
+        json_path=path, _disk_stamp=ve.file_stamp(path), _export_lock=threading.Lock(),
+        _export_running=True, _export_reports=[], _export_fast_done=threading.Event(),
+        _export_idle=threading.Event(), _scan_fast_done=threading.Event(),
+        _synced_siblings=scan.synced, _sibling_plan=scan.plan, _sibling_unchecked=scan.unchecked,
+        _start_scan=lambda: None, _wait_for_scan=lambda: None,
+        _set_busy=lambda *a: None, _schedule_export_poll=lambda: None,
+    )
+    host._scan_fast_done.set()
+    host._mark_export_fast_done = MethodType(tv.TranscriptViewer._mark_export_fast_done, host)
+    monkeypatch.setattr(tv, "_EXPORTING", [])
+    monkeypatch.setattr(tv, "_SUBTITLE_SAVES", {})
+    tv.TranscriptViewer._queue_exports(host, payload)
+    Path(path).write_text(json.dumps(segments("edit B")), encoding="utf-8")
+    host._disk_stamp = ve.file_stamp(path)
+    tv.TranscriptViewer._export_loop(host)
+    assert subtitle.read_bytes() == original
+    assert host._export_reports[0].source_changed == [str(subtitle)]
+    notices = ve.report_notices(host._export_reports[0], path)
+    assert any("Transcript changed on disk" in text and subtitle.name in text for text, _ in notices)
+    assert "transcript changed" in caplog.text and subtitle.name in caplog.text
+    assert not host._saved_exports

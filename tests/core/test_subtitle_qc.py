@@ -255,6 +255,18 @@ def test_check_segments_empty_text():
     assert issues[0].code == "empty_text"
 
 
+@pytest.mark.parametrize("hidden", ["\u200f" * 5, "\x00" * 5])
+def test_manual_split_and_qc_reject_invisible_only_cues(hidden):
+    from core import segment_ops
+
+    cue = {"start": 0, "end": 4, "text": "Hello " + hidden}
+    with pytest.raises(segment_ops.SegmentOpError):
+        segment_ops.split_viewer_cue(cue, 5)
+    issues = subtitle_qc.check_segments([{**cue, "text": hidden}])
+    assert [issue.code for issue in issues] == ["empty_text"]
+    assert not subtitle_qc.check_segments([cue])
+
+
 def test_check_segments_reading_speed():
     segments = [{"start": 1.0, "end": 2.0, "text": "a" * 21}]
     issues = subtitle_qc.check_segments(segments)
@@ -323,6 +335,16 @@ def test_check_segments_repeated():
     issues = subtitle_qc.check_segments(segments)
     assert len(issues) == 1
     assert issues[0].code == "repeated"
+
+
+def test_repeat_warning_survives_an_applied_break_in_only_one_copy():
+    text = "Please check the final numbers before the meeting on Friday."
+    cues = [{"start": 0, "end": 4, "text": text}, {"start": 5, "end": 9, "text": text}]
+    issues = subtitle_qc.check_segments(cues)
+    assert any(issue.code == "repeated" for issue in issues)
+    suggestion = next(issue.suggestion for issue in issues if issue.index == 0 and issue.suggestion)
+    wrapped = subtitle_qc.apply_line_break(cues, 0, suggestion)
+    assert [i.index for i in subtitle_qc.check_segments(wrapped) if i.code == "repeated"] == [1]
 
 
 def test_summarize():
@@ -577,15 +599,16 @@ _BIDI_CONTROLS = frozenset({
     ("fa", "سلام دوستان عزیز امروز می‌خواهیم درباره ابزار Whisper صحبت کنیم", True),
 ])
 def test_check_segments_attaches_suggestion_and_apply_preserves_content(language, text, spaced):
-    split_at = {"zh": 7, "ja": 14}.get(language)
+    split_at = {"zh": 7, "ja": 13}.get(language)
     tokens = [text[:split_at], text[split_at:]] if split_at is not None else text.split()
     words = [{"start": float(i), "end": float(i + 1), "word": token, "probability": 0.9}
              for i, token in enumerate(tokens)]
+    speaker = "A"
     segments = [{
         "start": 1.0,
         "end": 6.0,
         "text": text,
-        "speaker": "Speaker 1",
+        "speaker": speaker,
         "words": deepcopy(words),
     }]
     original = deepcopy(segments)
@@ -606,7 +629,7 @@ def test_check_segments_attaches_suggestion_and_apply_preserves_content(language
     # Timings, words and metadata are unchanged.
     assert updated[0]["start"] == 1.0
     assert updated[0]["end"] == 6.0
-    assert updated[0]["speaker"] == "Speaker 1"
+    assert updated[0]["speaker"] == speaker
     assert updated[0]["words"] == words
 
     new_text = updated[0]["text"]

@@ -75,3 +75,51 @@ def test_history_caps_actions_and_shares_unchanged_word_data(tmp_path):
     viewer._apply_edit([*viewer.segments[:-1], {"text": "branch"}], "Edit")
     viewer._redo_edit()
     assert viewer.segments[-1]["text"] == "branch"
+
+
+def test_rename_requires_consent_to_merge_a_hidden_speaker(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    viewer = _viewer(tmp_path)
+    viewer.filtered_indices = [1]
+    monkeypatch.setattr(tv.simpledialog, "askstring", lambda *a, **k: " A ")
+    confirm = Mock(return_value=False)
+    monkeypatch.setattr(tv.messagebox, "askyesno", confirm)
+    monkeypatch.setattr(tv, "notify", lambda *a, **k: None)
+    viewer._rename_speaker("B")
+    assert confirm.call_args.kwargs["default"] == "no"
+    assert [cue["speaker"] for cue in viewer.segments] == ["A", "B"]
+    assert not viewer._dirty and viewer.__dict__.get("_edit_history") is None
+    confirm.return_value = True
+    viewer._rename_speaker("B")
+    assert [cue["speaker"] for cue in viewer.segments] == ["A", "A"]
+    viewer._undo_edit()
+    assert [cue["speaker"] for cue in viewer.segments] == ["A", "B"]
+
+
+def test_vote_refuses_a_changed_transcript(tmp_path, monkeypatch):
+    from pathlib import Path
+    from unittest.mock import Mock
+
+    paths = (str(tmp_path / "one.json"), str(tmp_path / "two.json"))
+    for path in paths:
+        Path(path).write_text("[]", encoding="utf-8")
+    dialog = tv.TranscriptComparison.__new__(tv.TranscriptComparison)
+    dialog.paths = paths
+    dialog.snapshots = ([], [])
+    dialog.on_disk = ([], [])
+    dialog.generation = 3
+    dialog.history = Mock()
+    dialog.preference = Mock()
+    dialog.preference.get.return_value = paths[0]
+    dialog.preferred = None
+    monkeypatch.setattr(tv, "notify", lambda *args: None)
+    Path(paths[0]).write_text('[{"text":"new"}]', encoding="utf-8")
+    dialog._save_preference()
+    dialog.history.prefer_transcript.assert_not_called()
+    dialog.preference.get.return_value = paths[1]
+    dialog._save_preference()
+    dialog.history.prefer_transcript.assert_not_called()
+    Path(paths[0]).write_text("[]", encoding="utf-8")
+    dialog._save_preference()
+    dialog.history.prefer_transcript.assert_called_once_with(*paths, paths[1], generation=3)

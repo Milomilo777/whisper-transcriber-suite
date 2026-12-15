@@ -49,6 +49,7 @@ class VoiceCloneWorker:
     SILENCE_TIMEOUT_S = 300.0
     #: How often a waiting generate() checks the silence and the deadline.
     WAIT_POLL_S = 1.0
+    SUSPEND_GAP_S = 5.0
 
     def __init__(
         self,
@@ -179,7 +180,7 @@ class VoiceCloneWorker:
 
     def is_running(self) -> bool:
         proc = self._process
-        return proc is not None and proc.poll() is None
+        return proc is not None and not self._dead.is_set() and proc.poll() is None
 
     # ---------- the call the tab makes --------------------------------
 
@@ -192,11 +193,13 @@ class VoiceCloneWorker:
         consent_accepted: bool,
         device: str = "cpu",
         on_model_loading: Optional[Callable[[], None]] = None,
+        on_model_ready: Optional[Callable[[], None]] = None,
         instruct: str = "",
         language: str = "",
         speed: float = 1.0,
         timeout_s: float = GENERATE_TIMEOUT_S,
         consent_record: bool = True,
+        reference_hashes: tuple[str, ...] | None = None,
     ) -> dict[str, Any]:
         """Send one generation request and block until it answers.
 
@@ -212,6 +215,7 @@ class VoiceCloneWorker:
         slot: dict[str, Any] = {
             "event": done, "result": None, "error": None,
             "on_model_loading": on_model_loading,
+            "on_model_ready": on_model_ready,
         }
         with self._lock:
             self._pending[req_id] = slot
@@ -227,6 +231,7 @@ class VoiceCloneWorker:
             "language": language,
             "speed": speed,
             "consent_record": consent_record,
+            "reference_hashes": reference_hashes,
         }
         try:
             if proc.stdin is None:
@@ -240,6 +245,7 @@ class VoiceCloneWorker:
 
         sent = time.monotonic()
         deadline = sent + max(GENERATE_TIMEOUT_S, timeout_s)
+        last_poll = last_activity = sent
         while not done.wait(timeout=self.WAIT_POLL_S):
             if self._dead.is_set():
                 # The session died (stop() or a worker exit) after this
@@ -250,12 +256,20 @@ class VoiceCloneWorker:
                     self._pending.pop(req_id, None)
                 raise VoiceCloneWorkerError("The voice-clone worker is not running.")
             now = time.monotonic()
+            # A long gap in our own polling (for example system sleep)
+            # says nothing about synthesis time or worker responsiveness.
+            gap = now - last_poll
+            if gap > self.SUSPEND_GAP_S:
+                deadline += gap
+                last_activity += gap
+            last_poll = now
+            last_activity = max(last_activity, self._last_seen)
             # The reason is shown to the person (interface language); the log says why in
             # English.
             if now >= deadline:
                 log_reason = "no answer in time"
                 reason = _("The voice-clone worker did not answer in time.")
-            elif now - max(self._last_seen, sent) >= self.SILENCE_TIMEOUT_S:
+            elif now - last_activity >= self.SILENCE_TIMEOUT_S:
                 minutes = max(1, round(self.SILENCE_TIMEOUT_S / 60))
                 log_reason = f"no sign of life for {minutes} min"
                 reason = ngettext(
@@ -331,21 +345,21 @@ class VoiceCloneWorker:
             if self._log:
                 self._log(str(msg.get("message") or ""))
             return
-        if event == "model_loading":
+        if event in ("model_loading", "model_ready"):
             # Broadcast to every pending request -- there is at most one
             # in flight in practice (the tab serialises generate calls),
             # but this stays correct even if that ever changes.
             with self._lock:
                 slots = list(self._pending.values())
             for slot in slots:
-                cb = slot.get("on_model_loading")
+                cb = slot.get(f"on_{event}")
                 if cb:
                     try:
                         cb()
                     except Exception:  # noqa: BLE001
-                        logger.exception("on_model_loading callback failed")
+                        logger.exception("on_%s callback failed", event)
             return
-        if event in ("model_ready", "started"):
+        if event == "started":
             return
         if event in ("done", "error"):
             req_id = str(msg.get("id") or "")

@@ -93,8 +93,11 @@ class WrapRow(ttk.Frame):
         for line_no, line in enumerate(self._lines):
             for position, index in enumerate(line):
                 gap = 0 if position == 0 else self._gap
+                # A cell on its own line must not widen the first column of every other line.
+                span = ncols if len(line) == 1 else 1
                 self._cells[index].grid(
-                    row=line_no, column=ncols - 1 - position if rtl else position,
+                    row=line_no, column=ncols - span - position if rtl else position,
+                    columnspan=span,
                     sticky="e" if rtl else "w",
                     padx=(0, gap) if rtl else (gap, 0),
                     pady=(0 if line_no == 0 else self._line_gap, 0),

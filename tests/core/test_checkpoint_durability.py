@@ -106,7 +106,12 @@ def test_source_path_with_a_lone_surrogate_round_trips(data_dir, tmp_path):
     # same class is an undecodable name byte (surrogateescape).
     name = "bad\ud800name.wav" if sys.platform == "win32" else os.fsdecode(b"bad\xffname.wav")
     src = tmp_path / name
-    src.write_bytes(b"0123456789")
+    try:
+        src.write_bytes(b"0123456789")
+    except OSError as exc:
+        if exc.errno in (errno.EILSEQ, errno.EINVAL):
+            pytest.skip(f"filesystem rejects non-UTF-8 file names ({exc.strerror})")
+        raise
     # Every periodic write of the whole run used to raise
     # UnicodeEncodeError here; the transcriber then disabled checkpoints.
     path = _write(src)

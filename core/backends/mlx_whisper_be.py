@@ -25,6 +25,7 @@ import logging
 import math
 import platform
 import threading
+import time
 from pathlib import Path
 from typing import Any, Callable, Mapping
 
@@ -212,6 +213,7 @@ def ensure_mlx_model(
     resumes in place. Raises the same errors as ``ensure_model``.
     """
     from .. import model_manager as mm
+    from ..storage import ensure_directory
 
     folder = model_folder(config)
     repo = repo_for(config)
@@ -229,7 +231,9 @@ def ensure_mlx_model(
     offline.require_online(f"downloading the model {repo}")
     approx = approx_bytes_for(config)
     try:
-        folder.mkdir(parents=True, exist_ok=True)
+        ensure_directory(folder, storage_folder=config.get("storage_folder"))
+    except FileNotFoundError as e:
+        raise mm.ModelDestinationNotWritable(folder.parent, reason="missing") from e
     except OSError as e:
         if mm._is_permission_error(e):
             raise mm.ModelDestinationNotWritable(folder.parent) from e
@@ -277,6 +281,8 @@ def map_result(
     result: Mapping[str, Any], *, want_words: bool,
 ) -> tuple[list[dict[str, Any]], str]:
     """Turn an ``mlx_whisper.transcribe`` result into writer segments + language."""
+    from ..segment_ops import remember_edge_spaces
+
     segments: list[dict[str, Any]] = []
     for seg in result.get("segments") or []:
         text = str(seg.get("text") or "").strip()
@@ -285,6 +291,7 @@ def map_result(
             "end": float(seg.get("end") or 0.0),
             "text": text,
         }
+        remember_edge_spaces(payload, str(seg.get("text") or ""))
         if want_words:
             words: list[dict[str, Any]] = []
             for w in seg.get("words") or []:
@@ -444,6 +451,10 @@ class MlxWhisperBackend(Backend):
             progress_cb(0)
         with liveness_tick(log_cb, "Apple-silicon transcribe"):
             result = mlx_whisper.transcribe(audio, **kwargs)
+            # Inference is indivisible. Honor a pending Pause before the
+            # result reaches the export pipeline, and let Stop release it.
+            while paused and paused() and not (cancelled and cancelled()):
+                time.sleep(0.1)
         if cancelled and cancelled():
             if log_cb:
                 log_cb("Task cancelled")
@@ -456,4 +467,4 @@ class MlxWhisperBackend(Backend):
         if progress_cb:
             progress_cb(100)
         detected = detected or (language or "")
-        return segments, LanguageInfo(language=detected, probability=1.0 if detected else 0.0)
+        return segments, LanguageInfo(language=detected, probability=1.0 if language and detected == language else 0.0)

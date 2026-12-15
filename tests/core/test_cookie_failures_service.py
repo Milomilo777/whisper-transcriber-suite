@@ -157,7 +157,9 @@ def test_the_caption_retry_remembers_the_failure(monkeypatch, windows, tmp_path)
         ([f"[info] Writing video subtitles to: {vtt}"], 0),
     ])
     svc = DownloadService(app)
-    wrote, _no, rc = svc._fetch_subtitles(_task(), "en")
+    task = _task()
+    task.folder = str(tmp_path)
+    wrote, _no, rc = svc._fetch_subtitles(task, "en")
     assert rc == 0 and wrote
     assert len(calls) == 2 and "--cookies-from-browser" not in calls[1]
     assert ck.cookies_failed_before(app, "brave")
@@ -207,7 +209,9 @@ def test_a_caption_file_that_was_announced_but_never_written_is_not_counted(monk
     _fake_popen_factory(monkeypatch, [(
         [f"[info] Writing video subtitles to: {tmp_path / 'never.en.vtt'}",
          f"[info] Writing video subtitles to: {empty}", ERRNO22], 1)])
-    wrote, _no, rc = DownloadService(app)._fetch_subtitles(_task(), "en")
+    task = _task()
+    task.folder = str(tmp_path)
+    wrote, _no, rc = DownloadService(app)._fetch_subtitles(task, "en")
     assert rc == 1 and wrote == []
 
 

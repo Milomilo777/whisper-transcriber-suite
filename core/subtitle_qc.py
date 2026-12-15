@@ -11,7 +11,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from core.writers.base import coerce_seconds, karaoke_tokens, normalize_text
+from core.completeness import INVISIBLE_CONTROLS
+from core.loop_guard import is_number_punctuation
+from core.writers.base import coerce_seconds, karaoke_tokens, normalize_text, speaker_prefix
 
 
 @dataclass(frozen=True)
@@ -42,13 +44,17 @@ def limits_for_language(language: str | None) -> QcLimits:
     return QcLimits()
 
 
-_INVISIBLE_CHARS = frozenset({
-    '\u200B', '\u200C', '\u200D', '\u200E', '\u200F',
-    '\u202A', '\u202B', '\u202C', '\u202D', '\u202E',
-    '\u2066', '\u2067', '\u2068', '\u2069', '\uFEFF'
-})
-
 _CJK_BREAK_PUNCTUATION = frozenset("、。，！？；")
+
+
+def _line_content(ch: str) -> bool:
+    return (not ch.isspace() and ord(ch) not in INVISIBLE_CONTROLS
+            and not unicodedata.category(ch).startswith(("M", "Cf", "Cc")))
+
+
+def has_visible_text(text: str) -> bool:
+    """Require some content beyond whitespace, format controls and marks."""
+    return any(map(_line_content, text))
 
 
 def _is_cjk(ch: str) -> bool:
@@ -72,7 +78,7 @@ def visible_length(text: str) -> int:
     for ch in text_nfc:
         if ch in ('\n', '\r'):
             continue
-        if ch in _INVISIBLE_CHARS:
+        if ord(ch) in INVISIBLE_CONTROLS:
             continue
         # Unicode category Mn (Mark, Nonspacing), Me (Mark, Enclosing), Mc (Mark, Spacing Combining)
         # Spec says: do not count combining marks (unicodedata.combining(ch) != 0)
@@ -95,19 +101,19 @@ class QcIssue:
 
 def suggest_line_break(
     text: str, max_line_chars: int, max_lines: int = 2,
-    *, word_boundaries: set[int] | None = None,
+    *, word_boundaries: set[int] | None = None, prefix_length: int = 0,
 ) -> list[str] | None:
     """Suggests breaking a single line into two lines."""
     if max_lines < 2 or "\n" in text or "\r" in text:
         return None
 
     full_len = visible_length(text)
-    if full_len <= max_line_chars:
+    if full_len + prefix_length <= max_line_chars:
         return None
     # Both lines must have content, including when the cue ends with Unicode
     # whitespace that counts toward its visible length.
-    first_content = len(text) - len(text.lstrip())
-    content_end = len(text.rstrip())
+    first_content = next((i for i, ch in enumerate(text) if _line_content(ch)), len(text))
+    content_end = next((i + 1 for i in reversed(range(len(text))) if _line_content(text[i])), 0)
 
     # Early exit: a break drops one run of spaces between two lines of at most max_line_chars, so
     # no break can exist when the text is longer than both lines plus its longest space run.
@@ -172,8 +178,8 @@ def suggest_line_break(
         len_r = full_len - len_l - skipped_len
 
         # end_spaces[idx] == len(text): only trailing spaces follow, the second line would be empty
-        if 0 < len_l <= max_line_chars and 0 < len_r <= max_line_chars:
-            diff = abs(len_l - len_r)
+        if 0 < len_l <= max_line_chars - prefix_length and 0 < len_r <= max_line_chars:
+            diff = abs(len_l + prefix_length - len_r)
             if diff < min_diff or (diff == min_diff and len_l < best_len_l):
                 min_diff = diff
                 best_len_l = len_l
@@ -200,9 +206,11 @@ def _timed_word_boundaries(segment: dict) -> set[int]:
 def _normalize_text_for_repeated(text: str) -> str:
     nfc = unicodedata.normalize('NFC', text.casefold())
     res = []
-    for ch in nfc:
+    for i, ch in enumerate(nfc):
         cat = unicodedata.category(ch)
-        if not (cat.startswith('P') or cat.startswith('Z')):
+        if ch.isspace():
+            continue
+        if not cat.startswith('P') or is_number_punctuation(nfc, i):
             res.append(ch)
     return "".join(res)
 
@@ -228,6 +236,7 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
             text = ""
         elif not isinstance(text, str):
             text = str(text)
+        prefix_length = visible_length(speaker_prefix(seg)) if text.strip() else 0
 
         if not (math.isfinite(start) and math.isfinite(end) and start >= 0 and end >= 0):
             issues.append(QcIssue(
@@ -245,7 +254,7 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
                     value=duration, limit=0.0
                 ))
             else:
-                vis_len = visible_length(text)
+                vis_len = prefix_length + visible_length(text)
                 cps = vis_len / duration
                 if cps > limits.max_cps:
                     issues.append(QcIssue(
@@ -292,11 +301,11 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
             prev_valid_end = end
 
         # text checks
-        stripped_text = text.strip()
-        if not stripped_text:
+        norm_text = ""
+        if not has_visible_text(text):
             issues.append(QcIssue(
                 index=i, code='empty_text', severity='error',
-                message='Text is empty after stripping whitespace.',
+                message='Text has no visible characters.',
                 value=None, limit=None
             ))
         else:
@@ -309,7 +318,8 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
                     value=len(non_empty_lines), limit=limits.max_lines
                 ))
 
-            longest_line = max((visible_length(line) for line in lines), default=0)
+            longest_line = max(visible_length(line) + (0 if idx else prefix_length)
+                               for idx, line in enumerate(lines))
             if longest_line > limits.max_line_chars:
                 msg = f'Line is too long: {longest_line} characters (limit {limits.max_line_chars}).'
                 suggestion: tuple[str, ...] | None = None
@@ -319,6 +329,7 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
                     suggested = suggest_line_break(
                         text, limits.max_line_chars, limits.max_lines,
                         word_boundaries=_timed_word_boundaries(seg),
+                        prefix_length=prefix_length,
                     )
                     if suggested is not None:
                         msg += ' (a 2-line break fits)'
@@ -339,7 +350,7 @@ def check_segments(segments: list[dict], limits: QcLimits | None = None, languag
                     value=None, limit=None
                 ))
 
-        prev_norm_text = _normalize_text_for_repeated(text) if text.strip() else ""
+        prev_norm_text = norm_text
 
     # Sort by index, then code
     issues.sort(key=lambda iss: (iss.index, iss.code))
@@ -355,18 +366,25 @@ def summarize(issues: list[QcIssue]) -> dict[str, int]:
     return {k: counts[k] for k in sorted(counts.keys())}
 
 
-def _line_break_text(source: object, suggestion: Sequence[str]) -> str | None:
+def _wrapped_cue(cue: dict[str, Any], suggestion: Sequence[str]) -> dict[str, Any] | None:
     """Validate that the preview still only replaces a separator in this cue."""
+    source = cue.get("text")
     if not isinstance(source, str) or "\r" in source or "\n" in source or len(suggestion) != 2:
         return None
     left, right = suggestion
-    if (not left.strip() or not right.strip() or len(left) + len(right) > len(source)
+    if (not has_visible_text(left) or not has_visible_text(right)
+            or len(left) + len(right) > len(source)
             or not source.startswith(left) or not source.endswith(right)):
         return None
     separator = source[len(left):len(source) - len(right)]
     if separator.strip(" \t"):
         return None
-    return "\n".join(suggestion)
+    updated = {**cue, "text": "\n".join(suggestion)}
+    if separator:
+        updated.pop("unspaced_break", None)
+    else:
+        updated["unspaced_break"] = {"offset": len(left.lstrip()), "edge": left[-1] + right[0]}
+    return updated
 
 
 def apply_line_break(
@@ -382,12 +400,10 @@ def apply_line_break(
     """
     if not 0 <= index < len(segments):
         raise IndexError(f"Segment index {index} out of range.")
-    new_text = _line_break_text(segments[index].get("text"), suggestion)
-    if new_text is None:
+    updated = _wrapped_cue(segments[index], suggestion)
+    if updated is None:
         raise ValueError("Line-break suggestion does not match the cue text.")
     result = list(segments)
-    updated = dict(segments[index])
-    updated["text"] = new_text
     result[index] = updated
     return result
 
@@ -410,11 +426,9 @@ def apply_line_breaks(
         idx = issue.index
         if idx in seen or not 0 <= idx < len(result):
             continue
-        new_text = _line_break_text(result[idx].get("text"), issue.suggestion)
-        if new_text is None:
+        updated = _wrapped_cue(result[idx], issue.suggestion)
+        if updated is None:
             continue
-        updated = dict(result[idx])
-        updated["text"] = new_text
         result[idx] = updated
         seen.add(idx)
         applied += 1

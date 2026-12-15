@@ -40,7 +40,7 @@ def test_claim_failure_keeps_os_cause_and_releases_earlier_claim(tmp_path, monke
     attempts = []
 
     def failing_open(path, flags, *args, **kwargs):
-        if str(path).endswith(".json"):
+        if str(path) in {tr._output_claim_path(str(tmp_path / name)) for name in ("talk.json", "talk (1).json")}:
             attempts.append(str(path))
             raise OSError(number, "private destination", str(path))
         return real_open(path, flags, *args, **kwargs)
@@ -64,7 +64,7 @@ def test_write_failure_keeps_os_cause_and_cleans_parts(tmp_path, monkeypatch, ph
     if phase == "flush":
         monkeypatch.setattr(tr._checkpoint, "_flush_to_disk", fail)
     else:
-        monkeypatch.setattr(os, "replace", fail)
+        monkeypatch.setattr("core.convert._install_new_output", fail)
     with pytest.raises(RuntimeError) as caught:
         tr._write_outputs(str(tmp_path / "talk"), [], "input.wav", ["srt", "json"],
                           chapters=[{"start": 0.0, "title": "One"}])

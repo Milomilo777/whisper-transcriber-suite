@@ -287,7 +287,7 @@ def filename_for(episode: SmtvEpisode, mode: str) -> str:
         # attacker-influenceable; run it through the same sanitiser as the
         # title-based fallback so a colon (NTFS ADS) or a reserved device
         # stem (CON/PRN/…) can't reach os.path.join downstream.
-        return _sanitise_filename(cdn_basename)
+        return _sanitise_filename(cdn_basename, keep_extension=True)
     ext = ".mp3" if mode == "audio" else ".mp4"
     return _sanitise_filename(episode.title) + ext
 
@@ -305,7 +305,7 @@ def transcript_filename(episode: SmtvEpisode) -> str:
             # Same attacker-influenceable CDN basename as filename_for():
             # sanitise the .txt name so an ADS colon / reserved stem can't
             # slip through the splitext path unguarded.
-            return _sanitise_filename(os.path.splitext(base)[0] + ".txt")
+            return _sanitise_filename(os.path.splitext(base)[0] + ".txt", keep_extension=True)
     return _sanitise_filename(episode.title) + ".txt"
 
 
@@ -518,11 +518,15 @@ _WINDOWS_RESERVED_NAMES = frozenset({
 })
 
 
-def _sanitise_filename(name: str) -> str:
+def _sanitise_filename(name: str, *, keep_extension: bool = False) -> str:
     cleaned = _UNSAFE_FILENAME_CHARS.sub("_", name).strip().strip(".")
     cleaned = re.sub(r"\s+", " ", cleaned)
-    if len(cleaned) > 180:
-        cleaned = cleaned[:180].rstrip()
+    suffix = ""
+    if keep_extension:
+        stem, ext = os.path.splitext(cleaned)
+        if 1 < len(ext) <= 16 and ext[1:].isalnum():
+            cleaned, suffix = stem, ext
+    cleaned = cleaned[:180 - len(suffix)].rstrip()
     # macOS and Linux cap ONE FILE NAME at 255 UTF-8 bytes, and the
     # downloader still appends an extension, run tags and "(N)" suffixes
     # afterwards: a 90-character Chinese or 130-character Arabic episode
@@ -530,10 +534,11 @@ def _sanitise_filename(name: str) -> str:
     # fail the write with ENAMETOOLONG. Whole characters only, and bytes
     # not characters — the same trim core.finish_hooks.safe_note_stem
     # makes for note names.
-    cleaned = cleaned.encode("utf-8", "ignore")[:_MAX_FILENAME_BYTES]
-    cleaned = cleaned.decode("utf-8", "ignore").strip(" .")
+    room = _MAX_FILENAME_BYTES - len(suffix.encode("utf-8"))
+    cleaned = cleaned.encode("utf-8", "ignore")[:room].decode("utf-8", "ignore").strip(" .")
     if not cleaned:
-        return "smtv_episode"
+        return "smtv_episode" + suffix
+    cleaned += suffix
     # Windows reserves CON / PRN / AUX / NUL / COM1-9 / LPT1-9 as
     # device names — writing a file with that stem fails with OSError.
     # Treat the stem (everything before the first dot) and prefix '_'

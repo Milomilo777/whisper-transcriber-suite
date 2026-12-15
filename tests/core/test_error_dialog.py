@@ -123,7 +123,8 @@ def test_stays_on_a_monitor_left_of_the_primary_one():
     root.geometry("600x400+-1500+100")
     try:
         root.update()
-        assert root.winfo_rootx() < 0
+        if root.winfo_rootx() >= 0:
+            pytest.skip("no monitor left of the primary one (window manager clamped x >= 0)")
         show_error(root, "Left monitor", "message")
         dlg = _error_dialog(root, "Left monitor")
         dlg.update()

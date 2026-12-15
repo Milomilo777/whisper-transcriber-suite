@@ -19,21 +19,99 @@ Implemented in `core/live.py` (engine, Tk-free),
 4. **Start listening**. The first start loads the speech model, which
    takes a while; the tab says so.
 5. Text appears a few seconds behind the speech (see *Latency* below).
-6. **Stop**, then **Save transcript…** or **Copy all**. Closing the app
-   with an unsaved transcript asks whether to save it; text that is
-   still unsaved at teardown is written to the download folder (or the
-   app's data folder) and the log names the file.
+6. **Stop**, then **Save transcript…** or **Copy all**. Copying leaves
+   the text marked as unsaved. Closing the app asks whether to save it.
+   Unless you choose to discard it, the app tries to save any remaining
+   text at exit in the download folder or the app's data folder. Check
+   the log for the file location.
 
-The whole session is also written to a WAV under the app's cache folder
-while it runs. Tick **Keep the audio** to keep that file after Stop (the
-log names it), for example to re-transcribe it properly afterwards;
-otherwise it is deleted at Stop, since it takes 100-350 MB per hour.
+The app writes the session to a WAV file in its cache as you speak.
+Tick **Keep the audio** to keep that file after Stop. The log gives its
+location. An hour takes about 115 MB at 16 kHz or 346 MB at 48 kHz.
+With this option off, the app normally removes the audio after Stop
+once the text is saved or discarded, or immediately if there is no text.
+It can retain the file for recovery, including when transcription failed
+or skipped parts. **Clear** removes text from the window. Unsaved lines
+that were cleared stay in the session folder.
 
 If the device fails (it cannot be opened, or it is unplugged), or the
-speech worker dies, the tab stops the session, says why, and still
-transcribes what was already captured. A microphone that delivers no
+speech worker dies, the tab stops the session and says why. It keeps the
+text so far and tries to finish any pending speech if the model still
+works. A microphone that delivers no
 sound, or only digital silence (muted, or the OS denied access), gets a
 hint in the status line.
+
+## Recover an interrupted recording
+
+After a crash or power cut, open **Live** in the same profile.
+**Interrupted recordings** lists available sessions from version 2.6
+onward, newest first. It also finds interrupted voice samples, including
+ones cut short by quitting the app, and sound saved before the first
+caption, even with **Keep the audio** off.
+You can open the folder or save a copy without starting the microphone
+or downloading a model. Switch away from **Live** and back to refresh.
+An active session or a copy in progress in another window can keep a
+recording out of the list.
+
+1. Pick a recording by its start date, local time and saved audio length.
+   **Transcript** means a text file contains data. A dash means the
+   date or audio length is unknown. If the audio cannot be read, you
+   can still open the folder.
+2. Choose **Open folder** to find the WAV or read the text. Look for
+   `live-journal.txt` and any other files starting with `live-journal-`.
+   Copy the files you need somewhere safe before clearing the app cache.
+3. If the WAV plays only part of the recording, or you want to transcribe
+   it, choose **Save copy for transcription…** and pick a writable folder
+   outside the session. The app rebuilds the WAV length from complete
+   audio samples. It logs the new path and selects the file in **Transcribe**
+   unless you changed the input during the copy. Review the engine and
+   language, then click **Transcribe**. If you select the app's watched
+   folder, confirming the warning lets the watcher queue the copy
+   automatically. Check **Queue** before starting another job.
+
+Recovery leaves the originals in the cache. A power cut can lose the
+last moments of sound. Text can end mid-sentence if a write was interrupted.
+Time spent asleep or waiting for a silent output device may be missing
+from the recorded length. A single WAV can hold just under 4 GiB of audio
+(about 12 hours at 48 kHz). Recording stops when it reaches that limit.
+
+If a drive was removed or access was denied, restore access and reopen
+**Live**. After upgrading from 2.5.1, check the log for older text folders.
+Older files have no session lock, so the app cannot distinguish a kept WAV
+from an interrupted one. Look in the cache under `live` for `live-session.wav`
+or under `voice_clone` for `sample_*.wav`. The usual cache locations are
+
+- Windows — `%LOCALAPPDATA%\WhisperTranscriberSuite\Cache`
+- macOS — `~/Library/Caches/WhisperTranscriberSuite`
+- Linux — `~/.cache/WhisperTranscriberSuite` or `$XDG_CACHE_HOME/WhisperTranscriberSuite`
+
+## Sleep and recording gaps
+
+By default, the app asks Windows, macOS or Linux to stay awake during
+recording, live sessions, transcription and downloads. The screen can
+still turn off. After **Stop**, Live keeps its request while it processes
+the remaining audio. **Discard rest** skips the waiting parts. Other
+active recordings, transcriptions and downloads have their own requests.
+
+To turn this off, open **Advanced settings → App behaviour**, clear
+**Keep the computer awake** and save. The change applies to new work
+in all windows that share these settings. Pausing a transcription
+releases its request when decoding pauses. Resuming it uses the original
+choice. The app never changes your power settings. If the settings
+file is temporarily unreadable or the system refuses the request, work
+continues without protection. On Linux, support depends on the system
+and desktop idle settings.
+
+Closing the lid, choosing Sleep or running low on battery can still
+interrupt a recording. Even with the setting off, a stall of at least
+two seconds or a microphone report of dropped samples triggers a warning
+under the input meter or the voice sample controls. A clock change or
+slow drive can also trigger it. Short gaps may go unnoticed.
+To review the captured audio, select **Keep the audio** before **Stop**.
+In the voice sample list, ⚠ marks the affected clip. Record a new take
+if needed.
+Speech missed during sleep cannot be recovered from the recording, and
+later timestamps may be earlier than you expect.
 
 ## Requirements
 

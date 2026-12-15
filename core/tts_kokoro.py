@@ -14,17 +14,21 @@ Tk-free; the tab calls :func:`generate` from a worker thread.
 """
 from __future__ import annotations
 
+import contextlib
 import functools
 import logging
 import os
 import re
 import shutil
 import tarfile
+import tempfile
 import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable
+
+from .keep_awake import keep_awake
 
 logger = logging.getLogger(__name__)
 
@@ -136,13 +140,21 @@ def voice_by_key(key: str) -> Voice:
 
 def model_dir() -> Path:
     from .config import user_cache_dir
+    from .storage import cache_root
 
-    return user_cache_dir() / "tts" / MODEL_NAME
+    return cache_root(user_cache_dir()) / "tts" / MODEL_NAME
+
+
+def _has_model_files(folder: Path) -> bool:
+    return all(path.is_file() and path.stat().st_size > 0
+               for path in (folder / _MODEL_FILE, folder / "voices.bin"))
 
 
 def is_downloaded() -> bool:
-    d = model_dir()
-    return (d / _MODEL_FILE).is_file() and (d / "voices.bin").is_file()
+    try:
+        return _has_model_files(model_dir())
+    except OSError:
+        return False
 
 
 def download(
@@ -159,21 +171,41 @@ def download(
     The ``.part`` goes once it is unpacked, or when it turns out not to be
     a readable archive.
     """
-    import requests
-
-    from core import offline
+    from core import offline, optional_deps
 
     target = model_dir()
     if is_downloaded():
         return target
     offline.require_online("downloading the Kokoro voice model")
-    target.parent.mkdir(parents=True, exist_ok=True)
+    from .storage import ensure_directory
+    ensure_directory(target.parent)
+    # Both the partial archive and extraction directory are shared by
+    # every window. Check again once the previous installer has left.
+    with optional_deps._extras_file_lock(
+        str(target.parent), cancel_event, 600, logger.info, strict=True,
+    ) as locked:
+        if cancel_event is not None and cancel_event.is_set():
+            raise RuntimeError("Download cancelled.")
+        if not locked:
+            raise RuntimeError("Could not lock the package folder. Close the app and try again.")
+        if is_downloaded():
+            return target
+        return _install_model(target, progress_cb, cancel_event)
+
+
+def _install_model(
+    target: Path,
+    progress_cb: Callable[[int, int], None] | None,
+    cancel_event: threading.Event | None,
+) -> Path:
+    import requests
+
     archive = target.parent / f"{MODEL_NAME}.tar.bz2.part"
     staging = target.parent / f"{MODEL_NAME}.staging"
     _fetch_archive(requests, archive, progress_cb, cancel_event)
     try:
         shutil.rmtree(staging, ignore_errors=True)
-        staging.mkdir(parents=True)
+        staging.mkdir()
         damaged: BaseException | None = None
         try:
             with tarfile.open(archive, "r:bz2") as tar:
@@ -193,6 +225,11 @@ def download(
             ) from damaged
         inner = staging / MODEL_NAME
         src = inner if inner.is_dir() else staging
+        if not _has_model_files(src):
+            # A readable archive may still lack a required file. Keeping
+            # it would let a matching size response repeat this forever.
+            archive.unlink(missing_ok=True)
+            raise RuntimeError("The downloaded voice model is incomplete.")
         shutil.rmtree(target, ignore_errors=True)
         os.replace(src, target)
     finally:
@@ -203,6 +240,7 @@ def download(
     return target
 
 
+@keep_awake()
 def _fetch_archive(
     requests: Any,
     archive: Path,
@@ -214,6 +252,8 @@ def _fetch_archive(
         existing = archive.stat().st_size if archive.is_file() else 0
         headers = {"Range": f"bytes={existing}-"} if existing else {}
         with requests.get(MODEL_URL, stream=True, timeout=(10, 60), headers=headers) as r:
+            if cancel_event is not None and cancel_event.is_set():
+                raise RuntimeError("Download cancelled.")
             if existing and r.status_code == 416:
                 # Nothing left to send: complete only when the server's
                 # size matches the file, else the leftover is not this
@@ -228,18 +268,27 @@ def _fetch_archive(
             done = existing if resumed else 0
             length = int(r.headers.get("content-length") or 0)
             total = done + length if length else 0
-            with open(archive, "ab" if resumed else "wb") as f:
-                for chunk in r.iter_content(chunk_size=1 << 20):
-                    if cancel_event is not None and cancel_event.is_set():
-                        raise RuntimeError("Download cancelled.")
-                    f.write(chunk)
-                    done += len(chunk)
-                    if progress_cb:
-                        progress_cb(done, total)
-            if total and done < total:
-                raise RuntimeError(
-                    "The voice model download was cut off; try again to resume it."
-                )
+            with contextlib.ExitStack() as stack:
+                target = archive
+                if existing and not resumed:
+                    # The server ignored Range. Keep the earlier prefix
+                    # until the full replacement has arrived.
+                    scratch = stack.enter_context(tempfile.TemporaryDirectory(dir=archive.parent))
+                    target = Path(scratch) / archive.name
+                with open(target, "ab" if resumed else "wb") as f:
+                    for chunk in r.iter_content(chunk_size=1 << 20):
+                        if cancel_event is not None and cancel_event.is_set():
+                            raise RuntimeError("Download cancelled.")
+                        f.write(chunk)
+                        done += len(chunk)
+                        if progress_cb:
+                            progress_cb(done, total)
+                if not done or (total and done < total):
+                    raise RuntimeError(
+                        "The voice model download was cut off; try again to resume it."
+                    )
+                if target != archive:
+                    os.replace(target, archive)
             return
     raise RuntimeError("The voice model server did not send the archive.")
 
@@ -414,11 +463,12 @@ def measure_speed(cancel_event: "threading.Event | None" = None) -> KokoroResult
     """
     import tempfile
 
+    from .storage import temp_dir
     from .tts_plan import CALIBRATION_TEXT
 
     if not is_downloaded():
         raise RuntimeError("The Kokoro voice model is not downloaded yet.")
-    fd, tmp = tempfile.mkstemp(suffix=".wav", prefix="kokoro_speed_")
+    fd, tmp = tempfile.mkstemp(suffix=".wav", prefix="kokoro_speed_", dir=temp_dir())
     os.close(fd)
     try:
         return generate(CALIBRATION_TEXT, DEFAULT_VOICE, tmp, cancel_event=cancel_event)

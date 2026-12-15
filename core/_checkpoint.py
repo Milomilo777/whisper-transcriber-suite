@@ -29,10 +29,12 @@ import re
 import tempfile
 import time
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
+from contextvars import ContextVar
 from pathlib import Path
-from typing import Any
+from typing import Any, BinaryIO, Literal
 
+from . import storage
 from .config import user_data_dir
 
 logger = logging.getLogger(__name__)
@@ -134,6 +136,12 @@ def partials_dir() -> Path:
     return p
 
 
+def scratch_dir() -> Path:
+    """Disposable slices and selected tracks. Resumable repairs stay beside the JSON."""
+    selected = storage.temp_dir()
+    return Path(selected) if selected else partials_dir()
+
+
 def source_key(source_path: str) -> str:
     """Stable sha1 of the absolute source path.
 
@@ -168,7 +176,7 @@ def _checkpoint_owner(value: Any) -> str:
     return value if isinstance(value, str) and re.fullmatch(r"[0-9a-f]{16}", value) else ""
 
 
-def _has_checkpoint_owner(path: Path, run_id: str) -> bool:
+def _has_checkpoint_owner(path: Path, run_id: str, *, unreceipted_only: bool = False) -> bool:
     if not _checkpoint_owner(run_id):
         return False
     try:
@@ -178,6 +186,8 @@ def _has_checkpoint_owner(path: Path, run_id: str) -> bool:
         return False
     # The receipt stays first for legacy readers. The owner immediately follows.
     # A volume without file IDs (st_ino 0) gets no receipt, so the owner leads.
+    if unreceipted_only:
+        return header.startswith(b'{"owner_run_id": "' + run_id.encode("ascii") + b'"')
     return bool(re.match(
         rb'\{(?:"resume_id": "[0-9a-f]{32}", )?"owner_run_id": "' + run_id.encode("ascii") + rb'"', header,
     ))
@@ -186,6 +196,64 @@ def _has_checkpoint_owner(path: Path, run_id: str) -> bool:
 def has_resume_checkpoint(source_path: str, checkpoint_id: str) -> bool:
     """Check the receipt at the start of the file without reading its segments."""
     return _has_resume_id(checkpoint_path(source_path), checkpoint_id)
+
+
+def _offer_token(stream: BinaryIO) -> str:
+    """Use the receipt when possible, otherwise fingerprint the original bytes."""
+    match = re.match(rb'\{"resume_id": "([0-9a-f]{32})"', stream.read(64))
+    if match:
+        return match.group(1).decode("ascii")
+    stream.seek(0)
+    digest = hashlib.sha256()
+    while block := stream.read(256 * 1024):
+        digest.update(block)
+    return digest.hexdigest()
+
+
+def checkpoint_offer_token(source_path: str) -> str | None:
+    """Distinguish missing, legacy and receipted saves. I/O errors are uncertain."""
+    try:
+        with checkpoint_path(source_path).open("rb") as stream:
+            return _offer_token(stream)
+    except FileNotFoundError:
+        return ""
+    except OSError:
+        return None
+
+
+# Last non-missing checkpoint that failed a non-strict load with OSError, so
+# quarantine_checkpoint can distinguish a transient read failure on an unchanged
+# file from a newly valid save written by another process.
+_LAST_UNREADABLE_STAMP: ContextVar[tuple[Path, tuple[int, int, int, int]] | None] = ContextVar(
+    "wts_last_unreadable_checkpoint_stamp", default=None,
+)
+
+
+def _checkpoint_file_stamp(path: Path) -> tuple[int, int, int, int] | None:
+    """Identity of a checkpoint file on disk, or None when absent or unidentifiable."""
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    if not st.st_ino:
+        return None
+    return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns
+
+
+def load_offered_checkpoint(source_path: str, token: str) -> dict[str, Any] | None:
+    """Verify on the same open file that supplies the worker's decoded JSON."""
+    if not token:
+        return load_checkpoint(source_path)
+    _LAST_UNREADABLE_STAMP.set(None)
+    with checkpoint_path(source_path).open("rb") as stream:
+        if _offer_token(stream) != token:
+            raise RuntimeError("The saved checkpoint changed. Choose Re-run to start again.")
+        stream.seek(0)
+        try:
+            data = json.load(stream)
+        except (ValueError, RecursionError):
+            return None
+    return data if isinstance(data, dict) else None
 
 
 def _has_resume_id(path: Path, checkpoint_id: str) -> bool:
@@ -197,6 +265,22 @@ def _has_resume_id(path: Path, checkpoint_id: str) -> bool:
             return stream.read(len(prefix)) == prefix
     except OSError:
         return False
+
+
+def checkpoint_guard(data: dict[str, Any]) -> tuple[str, bytes]:
+    """Identify the exact progress read, including pre-receipt checkpoints.
+
+    Keep only a digest of a legacy record. Its segments may be edited in
+    memory by the post-processing steps before the comparison under lock.
+    """
+    if receipt := resume_checkpoint_id(data.get("resume_id")):
+        return receipt, b""
+    return "", hashlib.sha256(json.dumps(data, ensure_ascii=True).encode("ascii")).digest()
+
+
+def _matches_legacy(source_path: str, digest: bytes) -> bool:
+    current = load_checkpoint(source_path)
+    return current is not None and checkpoint_guard(current) == ("", digest)
 
 
 @contextmanager
@@ -223,6 +307,12 @@ def _checkpoint_lock(path: Path) -> Iterator[None]:
                     raise
                 time.sleep(0.02)
         yield
+
+
+def _repair_lock(folder: Path):
+    # A repair can be referenced by more than one source. Use one separate
+    # profile lock for publishing those references and reaping old repairs.
+    return _checkpoint_lock(folder.parent / "repairs")
 
 
 def config_fingerprint(
@@ -305,10 +395,13 @@ _RUN_IDENTITY: dict[str, os.stat_result] = {}
 UNVERIFIABLE_PREFIX = "checkpoint identity cannot be verified"
 
 
-def note_source_identity(source_path: str, *, observed: os.stat_result | None = None) -> None:
+def note_source_identity(
+    source_path: str, *, observed: os.stat_result | None = None, cache: bool = True,
+) -> os.stat_result | None:
     """Remember the identity of the media a run starts on.
 
-    Call once at run start, before the first checkpoint write. The note is
+    Tasks hold the result themselves. Direct callers can cache the note
+    for later writes that omit the identity. The note is
     authoritative for the whole run: :func:`write_checkpoint` never replaces
     it, so media swapped in mid-run cannot relabel segments that came from
     the original. A failed stat DROPS any earlier note: it may belong to a
@@ -318,9 +411,14 @@ def note_source_identity(source_path: str, *, observed: os.stat_result | None = 
     """
     abs_path = os.path.abspath(source_path)
     try:
-        _RUN_IDENTITY[abs_path] = observed if observed is not None else os.stat(abs_path)
+        st = observed if observed is not None else os.stat(abs_path)
     except OSError:
-        _RUN_IDENTITY.pop(abs_path, None)
+        if cache:
+            _RUN_IDENTITY.pop(abs_path, None)
+        return None
+    if cache:
+        _RUN_IDENTITY[abs_path] = st
+    return st
 
 
 def _previous_identity(abs_path: str) -> tuple[int, float] | None:
@@ -576,7 +674,8 @@ def _copy_aside(path: Path, why: OSError) -> tuple[Path | None, bool]:
 
 def quarantine_checkpoint(
     source_path: str, reason: str = "", *, expected_resume_id: str = "",
-    require_match: bool = False, expected_owner: str = "",
+    require_match: bool = False, expected_owner: str = "", expected_offer: str | None = None,
+    observed: tuple[str, bytes] | None = None,
 ) -> Path | None:
     """Keep the checkpoint aside; return the kept path (None = nothing to keep).
 
@@ -596,9 +695,34 @@ def quarantine_checkpoint(
     require_match so a checkpoint belonging to another attempt stops the retry.
     """
     path = checkpoint_path(source_path)
+    unreadable = _LAST_UNREADABLE_STAMP.get()
+    _LAST_UNREADABLE_STAMP.set(None)
     if not require_match and not path.exists():
         return None
     with _checkpoint_lock(path):
+        if expected_offer is not None and checkpoint_offer_token(source_path) != expected_offer:
+            return None
+        if observed is not None:
+            receipt, digest = observed
+            if receipt:
+                matches = _has_resume_id(path, receipt)
+            elif digest:
+                matches = _matches_legacy(source_path, digest)
+            else:
+                # A failed first read must not displace a newly valid save.
+                try:
+                    current = load_checkpoint(source_path, strict_io=True)
+                except OSError as error:
+                    raise CheckpointNotKeptError("Saved progress could not be verified.") from error
+                matches = current is None or (
+                    unreadable is not None
+                    and unreadable[0] == path
+                    and _checkpoint_file_stamp(path) == unreadable[1]
+                )
+            if not matches:
+                # A silent fallback would let a fresh run adopt the new
+                # generation and replace it on its first periodic write.
+                raise CheckpointNotKeptError("Saved progress changed before it could be kept aside.")
         if (expected_resume_id or require_match) and not _has_resume_id(path, expected_resume_id):
             if require_match:
                 if _has_checkpoint_owner(path, expected_owner):
@@ -679,14 +803,18 @@ def write_checkpoint(
     resume_id: str = "",
     requested_language: str = "",
     expected_resume_id: str = "",
+    expected_legacy: bytes = b"",
+    allow_missing: bool = False,
     owner_run_id: str = "",
     protect_foreign: bool = False,
+    keep_previous: bool = False,
+    published_receipts: list[str] | None = None,
+    source_identity: os.stat_result | None | Literal["auto"] = "auto",
 ) -> Path:
     """Atomically persist a checkpoint.
 
-    Stat the source file once at write time so the resume path can
-    detect a moved/edited source. Errors are propagated — callers
-    log/swallow them.
+    A task supplies its pre-decode observation, including an explicit
+    None for a failed check. Only legacy callers infer identity here.
     """
     import time as _time
 
@@ -694,16 +822,15 @@ def write_checkpoint(
     # The identity noted at run start is authoritative: a later stat would
     # describe whatever sits at the path NOW, and media replaced mid-run
     # would then be recorded for segments that came from the original.
-    st = _RUN_IDENTITY.get(abs_path)
-    if st is None:
-        try:
-            st = os.stat(abs_path)
-            _RUN_IDENTITY[abs_path] = st
-        except OSError:
-            pass
-    # A transient stat failure can retain the legacy size/mtime, but cannot
-    # grant a receipt for a selected resume without an observed file ID.
-    identity = (st.st_size, st.st_mtime) if st is not None else _previous_identity(abs_path)
+    identity = None
+    if isinstance(source_identity, str):
+        st = _RUN_IDENTITY.get(abs_path) or note_source_identity(abs_path)
+        if st is None:
+            identity = _previous_identity(abs_path)
+    else:
+        st = source_identity
+    if st is not None:
+        identity = (st.st_size, st.st_mtime)
     size: int | None = identity[0] if identity else None
     mtime: float | None = identity[1] if identity else None
 
@@ -779,20 +906,41 @@ def write_checkpoint(
         # writers raised PermissionError about once in 100 rounds).
         deadline = _time.monotonic() + _REPLACE_RETRY_SECONDS
         delay = 0.005
-        with _checkpoint_lock(path):
-            if expected_resume_id and not _has_resume_id(path, expected_resume_id):
-                raise OSError("Another run replaced the selected checkpoint.")
-            if protect_foreign and not expected_resume_id and not _has_checkpoint_owner(path, owner_run_id):
+        with _checkpoint_lock(path), (_repair_lock(path.parent) if repair_name else nullcontext()):
+            if ((expected_resume_id and not _has_resume_id(path, expected_resume_id))
+                    or (expected_legacy and not _matches_legacy(source_path, expected_legacy))):
+                # An ordinary decoder may continue after its last save was
+                # moved aside. A selected resume still requires its receipt.
                 try:
-                    path.stat()
+                    path.lstat()
+                except FileNotFoundError:
+                    if not allow_missing:
+                        raise OSError("Another run removed the selected checkpoint.") from None
+                else:
+                    raise OSError("Another run replaced the selected checkpoint.")
+            if (protect_foreign and not expected_resume_id and not expected_legacy
+                    and not _has_checkpoint_owner(path, owner_run_id)):
+                try:
+                    path.lstat()
                 except FileNotFoundError:
                     pass
                 else:
                     raise OSError("Another run created a checkpoint for this file.")
+            if keep_previous and (expected_resume_id or expected_legacy):
+                # The receipt proves which bytes were seen. A fresh run has
+                # not consumed those words, so preserve them independently.
+                why = OSError("a new transcription is saving its first checkpoint")
+                copy, created = _copy_aside(path, why)
+                if copy is None:
+                    raise CheckpointNotKeptError("The previous checkpoint could not be verified.")
+                if created:
+                    _write_recovery_sidecar(copy, abs_path, str(why))
             while True:
                 try:
                     os.replace(tmp, path)
                     replaced = True
+                    if receipt and published_receipts is not None:
+                        published_receipts.append(resume_id)
                     break
                 except PermissionError:
                     if _time.monotonic() >= deadline:
@@ -810,22 +958,34 @@ def write_checkpoint(
     return path
 
 
-def load_checkpoint(source_path: str) -> dict[str, Any] | None:
+def load_checkpoint(source_path: str, *, strict_io: bool = False) -> dict[str, Any] | None:
     """Return the on-disk checkpoint dict, or None if missing/corrupt.
 
     Catches ``ValueError`` (not just ``json.JSONDecodeError``) because a
     checkpoint file that is not valid UTF-8 raises ``UnicodeDecodeError``
     from the read itself — still "corrupt", and the resume path's
     contract is a silent fallback to a full re-transcribe, never an
-    exception out of the worker.
+    exception out of the worker. Before moving an unreadable record,
+    strict_io distinguishes a failed read from malformed JSON.
     """
     path = checkpoint_path(source_path)
-    if not path.exists():
+    if not strict_io:
+        _LAST_UNREADABLE_STAMP.set(None)
+    if not strict_io and not path.exists():
         return None
+    stamp = None if strict_io else _checkpoint_file_stamp(path)
     try:
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
+    except FileNotFoundError:
+        if strict_io:
+            raise
+        return None
     except (OSError, ValueError) as e:
+        if strict_io and isinstance(e, OSError):
+            raise
+        if not strict_io and isinstance(e, OSError) and stamp is not None:
+            _LAST_UNREADABLE_STAMP.set((path, stamp))
         logger.warning("Corrupt checkpoint at %s: %s", path, e)
         return None
     if not isinstance(data, dict):
@@ -864,6 +1024,39 @@ def load_owned_checkpoint(source_path: str, run_id: str) -> dict[str, Any] | Non
         or data.get("owner_run_id") != owner
     ):
         return None
+    return _resumable_progress(data)
+
+
+def load_selected_checkpoint(source_path: str, receipt: str) -> dict[str, Any] | None:
+    """Revalidate the exact progress selected before a resume attempt failed."""
+    if not has_resume_checkpoint(source_path, receipt):
+        return None
+    data = load_checkpoint(source_path)
+    if not data or data.get("resume_id") != receipt:
+        return None
+    saved = data.get("source_path")
+    if not isinstance(saved, str) or source_key(saved) != source_key(source_path):
+        return None
+    return _resumable_progress(data)
+
+
+def load_legacy_progress(source_path: str, digest: str) -> dict[str, Any] | None:
+    """Recover the exact pre-receipt progress that a dead worker was offered."""
+    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+        return None
+    try:
+        data = load_offered_checkpoint(source_path, digest)
+    except (OSError, RuntimeError):
+        return None
+    if not data or data.get("resume_id"):
+        return None
+    saved = data.get("source_path")
+    if not isinstance(saved, str) or source_key(saved) != source_key(source_path):
+        return None
+    return _resumable_progress(data)
+
+
+def _resumable_progress(data: dict[str, Any]) -> dict[str, Any] | None:
     segments = data.get("segments")
     if not isinstance(segments, list) or not segments:
         return None
@@ -876,7 +1069,8 @@ def load_owned_checkpoint(source_path: str, run_id: str) -> dict[str, Any] | Non
     return data
 
 
-def delete_checkpoint(source_path: str, *, expected_resume_id: str = "", expected_owner: str = "") -> None:
+def delete_checkpoint(source_path: str, *, expected_resume_id: str = "", expected_owner: str = "",
+                      expected_legacy: bytes = b"") -> None:
     """Remove the checkpoint file for ``source_path``, if any."""
     path = checkpoint_path(source_path)
     _RUN_IDENTITY.pop(os.path.abspath(source_path), None)
@@ -885,7 +1079,9 @@ def delete_checkpoint(source_path: str, *, expected_resume_id: str = "", expecte
             with _checkpoint_lock(path):
                 if expected_resume_id and not _has_resume_id(path, expected_resume_id):
                     return
-                if expected_owner and not _has_checkpoint_owner(path, expected_owner):
+                if expected_owner and not _has_checkpoint_owner(path, expected_owner, unreceipted_only=True):
+                    return
+                if expected_legacy and not _matches_legacy(source_path, expected_legacy):
                     return
                 path.unlink()
     except FileNotFoundError:
@@ -897,6 +1093,52 @@ def delete_checkpoint(source_path: str, *, expected_resume_id: str = "", expecte
 def has_checkpoint(source_path: str) -> bool:
     """True iff a checkpoint JSON exists for the given source path."""
     return checkpoint_path(source_path).exists()
+
+
+def _checkpoint_for_cleanup(path: Path) -> dict[str, Any] | None:
+    """Read only the metadata before a potentially large list of segments.
+
+    The writer puts repair_name before segments. Keep an unfamiliar or
+    truncated record and its possible audio dependency on uncertainty.
+    """
+    limit = 64 * 1024
+    with path.open("rb") as stream:
+        header = stream.read(limit)
+    try:
+        if len(header) == limit:
+            prefix, separator, _ = header.partition(b', "segments": [')
+            if not separator or b'"repair_name": ' not in prefix:
+                return None
+            header = prefix + b', "segments": []}'
+        data = json.loads(header)
+    except (ValueError, RecursionError):
+        return None if header.lstrip().startswith(b"{") else {}
+    return data if isinstance(data, dict) else {}
+
+
+def recovery_header(source_path: str) -> dict[str, Any] | None:
+    """Inspect a launch candidate without parsing an entire interview on Tk."""
+    try:
+        header = _checkpoint_for_cleanup(checkpoint_path(source_path))
+    except FileNotFoundError:
+        return None
+    if not header:
+        raise OSError("Could not read the saved progress header")
+    return header
+
+
+def discard_unused_repair(path: Path, identity: tuple[int, int, int]) -> None:
+    """Serialize last-holder cleanup with publication under any source key."""
+    from .media_audio import repair_identity
+
+    with _repair_lock(path.parent):
+        for candidate in path.parent.iterdir():
+            if _CHECKPOINT_NAME.fullmatch(candidate.name):
+                data = _checkpoint_for_cleanup(candidate)
+                if data is None or data.get("repair_name") == path.name:
+                    return
+        if not path.is_symlink() and repair_identity(path) == identity:
+            path.unlink()
 
 
 def sweep_partials(
@@ -913,15 +1155,13 @@ def sweep_partials(
     than the same short window — a
     worker killed mid-write leaves one behind, and it would otherwise never
     be reclaimed (only ``*.json``/``*.slice.wav`` were swept before); and
-    (c) checkpoint ``<sha1>.json`` older than ``max_age_days`` — a
-    cancelled-but-never-resumed or crashed-then-declined partial that would
-    otherwise live (and hold its full captured-segments list, potentially
-    MBs) on disk forever. Timing-recovery records and other names are
-    retained regardless of age: they may be the only surviving text.
+    (c) empty checkpoint files older than ``max_age_days`` and abandoned
+    audio repairs. A saved transcript and its repair must survive until
+    completion or explicit removal, even if another window runs cleanup
+    before the worker takes an accepted resume.
 
     Intended to run once at startup. Never raises — a sweep failure must
-    never block launch. ``max_age_days`` is generous so a partial the user
-    might still want to resume isn't reaped prematurely.
+    never block launch.
     """
     import time as _time
     from .media_audio import PREPARED_NAME, REPAIR_NAME
@@ -931,10 +1171,20 @@ def sweep_partials(
         entries = list(d.iterdir())
     except OSError:
         return 0
+    try:
+        scratch = scratch_dir()
+        if scratch != d and not scratch.is_symlink():
+            # Never apply the profile's checkpoint or repair retention policy
+            # to other files which happen to be in the scratch directory.
+            entries.extend(p for p in scratch.iterdir()
+                           if _SLICE_NAME.fullmatch(p.name) or PREPARED_NAME.fullmatch(p.name))
+    except OSError:
+        pass  # The removable drive can be offline.
     now = _time.time()
     json_cutoff = now - max(0.0, max_age_days) * 86400.0
     slice_cutoff = now - max(0.0, slice_max_age_minutes) * 60.0
     removed = 0
+    repairs: list[Path] = []
     for p in entries:
         try:
             name = p.name
@@ -960,16 +1210,44 @@ def sweep_partials(
                             continue
                     except Exception:  # noqa: BLE001 - unknown is not abandoned
                         continue
+                    if REPAIR_NAME.fullmatch(name):
+                        repairs.append(p)
+                        continue
                     p.unlink()
                     removed += 1
             elif _CHECKPOINT_NAME.fullmatch(name):
                 if p.stat().st_mtime < json_cutoff:
                     with _checkpoint_lock(p):
                         if p.stat().st_mtime < json_cutoff:
+                            data = _checkpoint_for_cleanup(p)
+                            if data is None or "segments" in data or data.get("transcription_completed"):
+                                continue
                             p.unlink()
                             removed += 1
         except OSError:
             continue
+    if repairs:
+        # A fresh checkpoint can still reference a much older repair.
+        # Failure to read even one dependency makes deletion unsafe.
+        try:
+            with _repair_lock(d):
+                needed: set[str] = set()
+                for path in d.iterdir():
+                    if _CHECKPOINT_NAME.fullmatch(path.name):
+                        data = _checkpoint_for_cleanup(path)
+                        if data is None:
+                            return removed
+                        if isinstance(name := data.get("repair_name"), str):
+                            needed.add(name)
+                for repair in repairs:
+                    if repair.name not in needed:
+                        try:
+                            repair.unlink()
+                            removed += 1
+                        except OSError:
+                            continue
+        except OSError:
+            return removed
     return removed
 
 

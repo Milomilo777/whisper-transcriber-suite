@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import base64
 import contextlib
 import errno
+import hashlib
 import math
 import os
+import re
 import shutil
 import threading
 import time
@@ -11,7 +14,8 @@ from functools import partial
 from pathlib import Path
 from typing import Any, Callable, Generator, Iterable
 
-from core import offline
+from core import language_models, offline
+from core.keep_awake import keep_awake
 from core.logging_setup import redact_urls
 from core.hub import model_weights_present
 
@@ -481,6 +485,11 @@ MODEL_REGISTRY: dict[str, dict[str, Any]] = {
 }
 
 
+MODEL_REGISTRY.update({
+    row.model: language_models.candidate_entry(row)
+    for row in language_models.CANDIDATES if row.model in language_models.APPROVED_LANGUAGE_MODEL_SLUGS
+})
+
 DEFAULT_MODEL_SLUG = "large-v3"
 
 
@@ -538,6 +547,9 @@ def _merged_catalog(config: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
 
     for slug, entry in extra.items():
         if not isinstance(slug, str) or not isinstance(entry, dict):
+            continue
+        # Never redirect a confirmed choice to a different conversion.
+        if slug in language_models.APPROVED_LANGUAGE_MODEL_SLUGS:
             continue
         # ``name`` is always required AND must be a safe single folder
         # component: it becomes the model directory under the hub, so a
@@ -707,6 +719,14 @@ def multilingual_counterpart(config: dict[str, Any] | None, slug: str) -> str:
         if candidate != key and is_english_only(config, candidate) is False:
             return candidate
     return "small"
+
+
+def selected_model_downloaded(config: dict[str, Any]) -> bool:
+    """Status for the active model, which may use a folder outside the hub."""
+    path = str(config.get("model_path") or "").strip()
+    if path and str(config.get("transcribe_backend") or "").strip().lower() != "mlx_whisper":
+        return model_weights_present(path)
+    return model_downloaded(config, str(config.get("whisper_model") or DEFAULT_MODEL_SLUG).strip())
 
 
 def model_downloaded(config: dict[str, Any] | None, slug: str) -> bool:
@@ -906,6 +926,10 @@ def _download_via_huggingface(
     manifest = model_download.load_manifest()
     canonical_repo = _resolve_hf_repo(model_name, hf_repo)
     manifest_entry = manifest.get(canonical_repo or "")
+    if any(r.hf_repo == canonical_repo and r.model in language_models.APPROVED_LANGUAGE_MODEL_SLUGS
+           for r in language_models.CANDIDATES):
+        if manifest_entry is None or manifest_entry.files.keys() != language_models.CT2_RUNTIME_FILES:
+            raise HuggingFaceDownloadError("Missing or incomplete language model download manifest")
     ref = canonical_repo if manifest_entry is not None else _hf_model_ref(model_name, hf_repo)
     if not ref:
         if status_cb:
@@ -1012,7 +1036,8 @@ def _progress_feed(
     thread measures the legacy folder or uses the pinned downloader's byte count.
     """
     if progress_cb is None or approx_bytes <= 0:
-        yield
+        with keep_awake():
+            yield
         return
     stop = threading.Event()
     def legacy_bytes() -> int:
@@ -1048,7 +1073,8 @@ def _progress_feed(
     feeder = threading.Thread(target=_feed, name="model-download-progress", daemon=True)
     feeder.start()
     try:
-        yield
+        with keep_awake():
+            yield
     finally:
         stop.set()
         feeder.join(timeout=interval + 1)
@@ -1063,10 +1089,10 @@ def _hf_download_unfinished(model_path: Path, hf_repo: str | None = None) -> boo
     """True when a Hugging Face download into ``model_path`` was cut off.
 
     Pinned downloads inspect only this entry's files and partial names.
-    The legacy path also counts cache remnants as unfinished.
-    huggingface_hub writes each file as ``<hash>.<etag>.incomplete`` under
+    The legacy path checks whether a newer finished file supersedes a partial.
+    The client writes each file as ``<hash>.<etag>.incomplete`` under
     ``.cache/huggingface/download`` and renames it into place when it is
-    complete, so a leftover ``.incomplete`` means a file of the model
+    complete. An unsuperseded ``.incomplete`` means a file of the model
     (``model.bin`` or a tokenizer / vocabulary file) is still missing.
     """
     if hf_repo:
@@ -1075,6 +1101,13 @@ def _hf_download_unfinished(model_path: Path, hf_repo: str | None = None) -> boo
         entry = model_download.load_manifest().get(_resolve_hf_repo(hf_repo) or "")
         if entry is not None:
             return not model_download.model_complete(model_path, entry)
+    if os.name == "nt":
+        # The Hub can create a transfer name beyond MAX_PATH even when
+        # the final file has a short name. Stat the same extended path.
+        absolute = os.path.abspath(model_path)
+        if not absolute.startswith("\\\\?\\"):
+            model_path = Path("\\\\?\\UNC\\" + absolute[2:] if absolute.startswith("\\\\")
+                              else "\\\\?\\" + absolute)
     download_dir = model_path / ".cache" / "huggingface" / "download"
     try:
         if any(model_path.glob("*.part")):
@@ -1089,7 +1122,7 @@ def _hf_download_unfinished(model_path: Path, hf_repo: str | None = None) -> boo
 
 
 def _is_leftover_partial(model_path: Path, download_dir: Path, partial: Path) -> bool:
-    """True for a ``<file>.<etag>.incomplete`` that a later, finished download of ``<file>`` left behind.
+    """Match legacy and hashed transfer names to a single newer finished file.
 
     A file that changed between two attempts leaves the first attempt's partial (another etag)
     next to the finished file. It is a leftover only when ``<file>`` exists and was finished
@@ -1102,8 +1135,27 @@ def _is_leftover_partial(model_path: Path, download_dir: Path, partial: Path) ->
         name, dot, etag = relative.name[: -len(".incomplete")].rpartition(".")
         if not (dot and name and etag):
             return False
-        finished = model_path / relative.parent / name
-        return finished.is_file() and finished.stat().st_mtime > partial.stat().st_mtime
+        folder = model_path / relative.parent
+        finished = folder / name
+        # Adapted from huggingface_hub (https://github.com/huggingface/huggingface_hub/blob/main/src/huggingface_hub/_local_folder.py)
+        # Local downloads encode the metadata basename, with an optional transfer ID after the etag.
+        match = re.fullmatch(
+            r"([A-Za-z0-9_-]{27}=)\.(?:[0-9a-f]{40}|[0-9a-f]{64})(?:\.[0-9a-f]{8})?\.incomplete",
+            relative.name,
+        )
+        if match:
+            if os.path.lexists(finished):
+                return False  # Also a plausible literal name.
+            candidates = [
+                path for path in folder.iterdir()
+                if base64.urlsafe_b64encode(hashlib.sha1(
+                    (path.name + ".metadata").encode("utf-8"), usedforsecurity=False
+                ).digest()).decode("ascii") == match[1]
+            ]
+            if len(candidates) != 1:
+                return False
+            finished = candidates[0]
+        return finished.is_file() and finished.stat().st_mtime_ns > partial.stat().st_mtime_ns
     except (OSError, ValueError):
         return False
 
@@ -1213,9 +1265,11 @@ def _ensure_model(
 ) -> str:
     hf_repo = _resolve_hf_repo(str(model.get("name") or ""), _hf_repo_for(config, model))
 
-    cache_dir=model_path.parent
+    from .storage import ensure_directory
+
+    cache_dir = model_path.parent
     try:
-        cache_dir.mkdir(parents=True, exist_ok=True)
+        ensure_directory(cache_dir, storage_folder=config.get("storage_folder"))
     except OSError as e:
         if _is_permission_error(e):
             raise ModelDestinationNotWritable(cache_dir) from e
@@ -1286,7 +1340,7 @@ def _ensure_model(
             raise
         reason = _describe_download_error(exc, model_path, "the model hosts")
     if reason is not None:
-        if weights_present:
+        if weights_present and model_weights_present(model_path):
             # An installed model with a leftover blob from an older cut-off
             # download: the resume failed, but the model itself is there.
             if status_cb:

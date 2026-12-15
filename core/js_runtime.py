@@ -36,7 +36,9 @@ from pathlib import Path
 from typing import Callable
 
 from . import distribution, offline
+from .keep_awake import keep_awake
 from .config import user_cache_dir
+from .storage import cache_root, ensure_directory
 from .paths import bundled_binary
 
 logger = logging.getLogger(__name__)
@@ -55,7 +57,7 @@ def _exe_name() -> str:
 
 def installed_deno_path() -> Path:
     """Where the on-demand install puts Deno (may not exist yet)."""
-    return user_cache_dir() / "tools" / "deno" / _exe_name()
+    return cache_root(user_cache_dir()) / "tools" / "deno" / _exe_name()
 
 
 def find_deno(*, include_path: bool = True) -> str | None:
@@ -228,7 +230,7 @@ def _download(url: str, dest: Path, progress_cb: Callable[[int], None] | None,
               cancel_event: threading.Event | None) -> None:
     import requests
 
-    with requests.get(url, stream=True, timeout=60) as r:
+    with keep_awake(), requests.get(url, stream=True, timeout=60) as r:
         r.raise_for_status()
         total = int(r.headers.get("content-length") or 0)
         done = 0
@@ -273,7 +275,7 @@ def install_deno(
             return str(target)
         if offline.is_offline():
             raise RuntimeError(offline.refused("installing the YouTube helper"))
-        target.parent.mkdir(parents=True, exist_ok=True)
+        ensure_directory(target.parent)
         with tempfile.TemporaryDirectory(dir=str(target.parent)) as tmp:
             tmp_dir = Path(tmp)
             zip_path = tmp_dir / asset

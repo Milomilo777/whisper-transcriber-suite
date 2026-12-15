@@ -201,8 +201,9 @@ class Calibration:
 
 def calibration_path() -> Path:
     from .config import user_cache_dir
+    from .storage import cache_root
 
-    return user_cache_dir() / "tts" / "speed_calibration.json"
+    return cache_root(user_cache_dir()) / "tts" / "speed_calibration.json"
 
 
 def _key(engine: str, device: str) -> str:
@@ -287,7 +288,8 @@ def record_measurement(
     target = path or calibration_path()
     entries = _read_store(target)
     entries[_key(engine, device)] = asdict(cal)
-    target.parent.mkdir(parents=True, exist_ok=True)
+    from .storage import ensure_directory
+    ensure_directory(target.parent)
     # A unique temp name per writer, so two app windows never write the
     # same temp file; the replace keeps the store whole for every reader.
     fd, tmp = tempfile.mkstemp(prefix=target.name + ".", suffix=".tmp", dir=target.parent)

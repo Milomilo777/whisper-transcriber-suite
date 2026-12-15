@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -33,6 +34,19 @@ def test_long_cue_stays_aligned_with_every_overlapping_cue():
     assert [(block.original, block.result) for block in blocks] == [
         ("Continuous", "0\n30\n60"),
     ]
+
+
+def test_comparison_rejects_a_legacy_caption_only_preset_before_loading(tmp_path, monkeypatch):
+    media = tmp_path / "sample.wav"
+    media.touch()
+    fake = SimpleNamespace(queue=[], app_config={"transcribe_backend": "faster_whisper"},
+                           _same_job_active=lambda task: False)
+    errors = []
+    monkeypatch.setattr(app_module, "show_error", lambda *args: errors.append(args))
+    assert not app_module.App.queue_transcript_comparison(
+        fake, str(media), str(tmp_path / "sample.json"), {"language": "Cebuano"},
+    )
+    assert errors and not fake.queue
 
 
 def test_comparison_checks_the_preset_language_before_worker_readiness(tmp_path, monkeypatch):
@@ -148,6 +162,21 @@ def test_viewer_comparison_reruns_the_original_audio_track(
 
     assert selected == [track, track]
     assert transcribe_command(app.queue[-1])["audio_track"] == track
+
+
+def test_comparison_vote_cannot_follow_a_reused_result_name(tmp_path):
+    original, result = (str(tmp_path / name) for name in ("talk.json", "talk (1).json"))
+    for path in (original, result):
+        Path(path).write_text("[]", encoding="utf-8")
+    with HistoryDB(tmp_path / "history.db") as history:
+        history.record_transcript_comparison(original, result)
+        generation = history.comparison_generation(original, result)
+        history.prefer_transcript(original, result, original, generation=generation)
+        row = history.insert_transcription(str(tmp_path / "talk.wav"))
+        history.finish_transcription(row, "finished", output_paths=[result])
+        with pytest.raises(LookupError):
+            history.prefer_transcript(original, result, result, generation=generation)
+        assert history.transcript_comparison_for(result) == (original, result, None)
 
 
 def test_preference_persists_without_deleting_either_file(tmp_path):

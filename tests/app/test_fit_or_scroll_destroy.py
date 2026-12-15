@@ -16,6 +16,7 @@ from typing import Any
 import pytest
 
 from app.widgets import tabs
+from tests.app.tk_pump import pump as _update
 
 
 @pytest.fixture
@@ -36,7 +37,7 @@ def _pending_scripts(root: tk.Tk) -> list[str]:
 def _pump(root: tk.Tk, seconds: float) -> None:
     end = time.monotonic() + seconds
     while time.monotonic() < end:
-        root.update()
+        _update(root)
         time.sleep(0.01)
 
 

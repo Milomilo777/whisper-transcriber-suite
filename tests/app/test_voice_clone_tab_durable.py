@@ -133,6 +133,28 @@ def test_generate_on_a_finished_job_reuses_its_file(root, fakes, monkeypatch):
     assert not _confirm_shown(app) and not app.vc_busy
 
 
+def test_changed_finished_speech_requires_start_over(root, fakes, monkeypatch):
+    from pathlib import Path
+    from core import tts_plan
+    from tests.core.test_hunt64_voice_audio_identity import _replace_audio
+
+    monkeypatch.setitem(tts_job.PIECE_CHARS, "kokoro", 600)
+    app = _build(root, fakes)
+    _engine(app, vct._engine_label(True), LONG)
+    path = Path(_finish_long_kokoro(app))
+    _replace_audio(path)
+    changed = path.read_bytes()
+    fakes["kokoro"].clear()
+    monkeypatch.setattr(tts_plan, "needs_confirm", lambda est: False)
+    app.vc_generate_btn.invoke()
+    assert _confirm_shown(app) and _packed(app.vc_confirm_restart_btn)
+    assert not _packed(app.vc_confirm_start_btn)
+    vct._confirm_start(app)
+    assert path.read_bytes() == changed and not fakes["kokoro"]
+    app.vc_confirm_restart_btn.invoke()
+    assert fakes["kokoro"] and path.read_bytes() != changed
+
+
 def test_start_over_on_a_finished_job_speaks_it_again(root, fakes, monkeypatch):
     monkeypatch.setitem(tts_job.PIECE_CHARS, "kokoro", 600)
     app = _build(root, fakes)

@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Besplatna online audio transkripcija, bez prijenosa (Whisper)</title>
-<meta name="description" content="Dovucite MP3, WAV, M4A ili MP4 (do 10 min) za transkript i SRT/VTT. Whisper se izvodi u vašem pregledniku, pa zvuk nikada ne napušta vaš uređaj. Besplatno, bez prijave.">
+<meta name="description" content="Transkribirajte zvuk ili videozapis u pregledniku bez slanja datoteka ili registracije. Dobit ćete tekst te datoteke SRT i VTT. Do 10 minuta na računalu ili 5 na telefonu.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Besplatna online audio transkripcija, bez prijenosa (Whisper)">
-<meta property="og:description" content="Dovucite MP3, WAV, M4A ili MP4 (do 10 min) za transkript i SRT/VTT. Whisper se izvodi u vašem pregledniku, pa zvuk nikada ne napušta vaš uređaj. Besplatno, bez prijave.">
+<meta property="og:description" content="Transkribirajte zvuk ili videozapis u pregledniku bez slanja datoteka ili registracije. Dobit ćete tekst te datoteke SRT i VTT. Do 10 minuta na računalu ili 5 na telefonu.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/hr/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="hr_HR">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Besplatna online audio transkripcija, bez prijenosa (Whisper)">
-<meta name="twitter:description" content="Dovucite MP3, WAV, M4A ili MP4 (do 10 min) za transkript i SRT/VTT. Whisper se izvodi u vašem pregledniku, pa zvuk nikada ne napušta vaš uređaj. Besplatno, bez prijave.">
+<meta name="twitter:description" content="Transkribirajte zvuk ili videozapis u pregledniku bez slanja datoteka ili registracije. Dobit ćete tekst te datoteke SRT i VTT. Do 10 minuta na računalu ili 5 na telefonu.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,7 +151,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Besplatna online audio transkripcija bez prijenosa: Whisper se izvodi unutar vašeg preglednika i pretvara MP3, WAV, M4A ili videodatoteku do 10 minuta u tekst, SRT i VTT. Bez prijave. Zvuk nikada ne napušta vaš uređaj.",
+      "description": "Transkribirajte zvuk ili videozapis u pregledniku bez slanja datoteka ili registracije. Dobit ćete tekst te datoteke SRT i VTT. Do 10 minuta na računalu ili 5 na telefonu.",
       "featureList": [
         "Transkribirajte MP3, WAV, M4A, OGG ili MP4 datoteku do 10 minuta (5 na telefonu)",
         "Whisper Small (250 MB) ili Large v3 Turbo (730 MB, WebGPU) izvodi se u kartici preglednika",
@@ -204,15 +204,15 @@
           "name": "Prenosi li se moj zvuk?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ne. Ova stranica čita datoteku i transkribira je unutar vašeg preglednika. Jedino se pri prvom korištenju preuzima sam model govora s Hugging Facea."
+            "text": "Ne. Zvuk ostaje u vašem pregledniku. Preglednik preuzima model s usluge Hugging Face i izvršno okruženje s usluge jsDelivr."
           }
         },
         {
           "@type": "Question",
-          "name": "Zašto je sporije od aplikacije za računalo?",
+          "name": "Kada trebam upotrebljavati aplikaciju za računalo?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Kartica preglednika ima ograničen pristup vašem procesoru i grafičkoj kartici. Aplikacija za računalo pokreće pune Whisper modele punom brzinom, na datotekama bilo koje duljine."
+            "text": "Aplikaciju za računalo upotrijebite za dulje snimke, skupnu obradu ili označavanje govornika. Brzina ovisi o modelu i hardveru."
           }
         },
         {
@@ -220,7 +220,7 @@
           "name": "Koje datoteke rade?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Većina zvučnih datoteka (MP3, WAV, M4A, OGG) te MP4 ili WebM videozapisa sa zvukom, do 10 minuta. Ono što preglednik može otvoriti se razlikuje; aplikacija za računalo otvara gotovo svaki format."
+            "text": "Isprobajte MP3, WAV, M4A, OGG, MP4 ili WebM. Podrška ovisi o pregledniku. Do 10 minuta na računalu ili 5 na telefonu."
           }
         },
         {
@@ -228,7 +228,7 @@
           "name": "Čuva li se model i mogu li ga izbrisati?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ostaje u ovom pregledniku, tako da za sljedeću datoteku nije potrebno preuzimanje. Gumb Ukloni preuzete modele pod korakom 2 ga briše; brisanje podataka ove stranice u pregledniku također to čini."
+            "text": "Preglednik može spremiti model u predmemoriju. U 2. koraku odaberite Ukloni preuzete modele ili izbrišite podatke web-mjesta."
           }
         },
         {
@@ -236,7 +236,7 @@
           "name": "Koji preglednici?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Trenutačni Chrome, Edge, Firefox i Safari pokreću Small. Large treba WebGPU: trenutačni Chrome ili Edge na računalu. Na telefonu koristite Small i kratku datoteku."
+            "text": "Mali model koristi WebAssembly. Veliki zahtijeva WebGPU."
           }
         }
       ]
@@ -323,9 +323,9 @@
     <nav class="crumbs" aria-label="Putanja"><a href="/hr/">Početna</a> › Isprobajte u pregledniku</nav>
     <article>
       <h1>Transkribirajte zvuk u tekst online, besplatno, bez prijenosa</h1>
-      <p class="guide-lede">Besplatan online način za pretvaranje MP3 datoteke u tekst, bez prijave i bez ičega za instalaciju. Dovucite zvučnu ili videodatoteku, a Whisper pretvara govor u tekst baš ovdje, u ovoj kartici preglednika. Privatno je: model govora preuzima se jednom i pokreće se na vašem uređaju, tako da ga vaš zvuk nikada ne napušta.</p>
+      <p class="guide-lede">Transkribirajte zvuk ili videozapis u pregledniku bez slanja datoteka ili registracije. Dobit ćete tekst te datoteke SRT i VTT.</p>
       <p class="guide-sub">MP3 u tekst, WAV u tekst, zvuk ili video u SRT i VTT titlove: jedna stranica, sve na vašem uređaju.</p>
-      <p class="guide-sub">Do 10 minuta po datoteci (5 na telefonu). Za dulje datoteke, više datoteka odjednom, oznake govornika i mnogo brže rezultate, upotrijebite <a href="/hr/#download">besplatnu aplikaciju za računalo</a>.</p>
+      <p class="guide-sub">Ispustite ovdje datoteku u trajanju do 10 minuta (5 na mobitelu). Za dulje datoteke koristite <a href="/hr/#download">aplikaciju za računalo</a>.</p>
 
       <noscript><p class="try-err">Ova stranica zahtijeva JavaScript za pokretanje modela govora u vašem pregledniku.</p></noscript>
 
@@ -342,10 +342,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Odaberite model govora i jezik</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: dobro, radi svugdje (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: najbolja kvaliteta (730 MB, treba WebGPU)</label>
+            <label><input type="radio" name="model" value="small" checked> Mali · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Veliki · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Large treba WebGPU, koji ovaj preglednik ne nudi. Trenutačni Chrome i Edge na računalu ga imaju.</p>
+          <p class="try-note" data-large-note hidden>Ovaj preglednik nema WebGPU, koji treba Large modelu. Odaberite Small.</p>
           <div class="try-row">
             <label>Jezik koji se govori u datoteci
               <select data-language>
@@ -369,7 +369,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Model se preuzima jednom s Hugging Facea, a zatim se čuva u ovom pregledniku.</p>
+          <p class="try-note" data-model-info>Preglednik preuzima model s usluge Hugging Face i sprema ga u predmemoriju ako ima dovoljno prostora.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Ukloni preuzete modele</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Čini se da ste na mobilnim podacima ili u načinu uštede podataka. Preuzimanje modela je veliko; Wi-Fi je bolji.</p>
         </section>
@@ -401,17 +401,17 @@
 
       <div class="guide-cta-box">
         <h2>Dulje datoteke i bolja točnost</h2>
-        <p>Besplatna aplikacija za računalo pokreće velike Whisper modele na vašem računalu: datoteke bilo koje duljine, red čekanja, oznake govornika, izvoz u Word i PDF, YouTube veze i titlovi uživo. Ni tamo nema računa ni prijenosa.</p>
+        <p>Besplatna transkripcija na računalu uz red čekanja, oznake govornika, izvoz u Word i PDF, poveznice na YouTube i titlove uživo. Prema zadanim postavkama datoteke se ne šalju.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Preuzmi besplatnu aplikaciju</a>
       </div>
 
       <h2>Pitanja</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Prenosi li se moj zvuk?</h3><div class="faq-a"><p>Ne. Ova stranica čita datoteku i transkribira je unutar vašeg preglednika. Jedino se pri prvom korištenju preuzima sam model govora s Hugging Facea.</p></div></article>
-        <article class="qa"><h3>Zašto je sporije od aplikacije za računalo?</h3><div class="faq-a"><p>Kartica preglednika ima ograničen pristup vašem procesoru i grafičkoj kartici. Aplikacija za računalo pokreće pune Whisper modele punom brzinom, na datotekama bilo koje duljine.</p></div></article>
-        <article class="qa"><h3>Koje datoteke rade?</h3><div class="faq-a"><p>Većina zvučnih datoteka (MP3, WAV, M4A, OGG) te MP4 ili WebM videozapisa sa zvukom, do 10 minuta. Ono što preglednik može otvoriti se razlikuje; aplikacija za računalo otvara gotovo svaki format.</p></div></article>
-        <article class="qa"><h3>Čuva li se model i mogu li ga izbrisati?</h3><div class="faq-a"><p>Ostaje u ovom pregledniku, tako da za sljedeću datoteku nije potrebno preuzimanje. Gumb <strong>Ukloni preuzete modele</strong> pod korakom 2 ga briše; brisanje podataka ove stranice u pregledniku također to čini.</p></div></article>
-        <article class="qa"><h3>Koji preglednici?</h3><div class="faq-a"><p>Trenutačni Chrome, Edge, Firefox i Safari pokreću Small. Large treba WebGPU: trenutačni Chrome ili Edge na računalu. Na telefonu koristite Small i kratku datoteku.</p></div></article>
+        <article class="qa"><h3>Prenosi li se moj zvuk?</h3><div class="faq-a"><p>Ne. Zvuk ostaje u vašem pregledniku. Preglednik preuzima model s usluge Hugging Face i izvršno okruženje s usluge jsDelivr.</p></div></article>
+        <article class="qa"><h3>Kada trebam upotrebljavati aplikaciju za računalo?</h3><div class="faq-a"><p>Aplikaciju za računalo upotrijebite za dulje snimke, skupnu obradu ili označavanje govornika. Brzina ovisi o modelu i hardveru.</p></div></article>
+        <article class="qa"><h3>Koje datoteke rade?</h3><div class="faq-a"><p>Isprobajte MP3, WAV, M4A, OGG, MP4 ili WebM. Podrška ovisi o pregledniku. Do 10 minuta na računalu ili 5 na telefonu.</p></div></article>
+        <article class="qa"><h3>Čuva li se model i mogu li ga izbrisati?</h3><div class="faq-a"><p>Preglednik može spremiti model u predmemoriju. U 2. koraku odaberite <strong>Ukloni preuzete modele</strong> ili izbrišite podatke web-mjesta.</p></div></article>
+        <article class="qa"><h3>Koji preglednici?</h3><div class="faq-a"><p>Mali model koristi WebAssembly. Veliki zahtijeva WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -436,10 +436,9 @@
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Ova je stranica bila u pozadini {time}. Telefon može pauzirati stranicu u pozadini; transkripcija se sada nastavlja. Držite ovu stranicu otvorenom dok ne završi.",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Small radi mnoge greške na jeziku {language}. Odaberite Large za puno bolji rezultat ili upotrijebite besplatnu aplikaciju za računalo.",
   "Model files removed from this browser: {n}.": "Datoteke modela uklonjene iz ovog preglednika: {n}.",
+  "Could not remove all model files. Try again.": "Nije moguće ukloniti sve datoteke modela. Pokušajte ponovno.",
   "No downloaded model was found in this browser.": "U ovom pregledniku nije pronađen nijedan preuzeti model.",
   "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Ova je datoteka duga {length}. Verzija za preglednik zaustavlja se na {max} minuta; besplatna aplikacija za računalo transkribira datoteke bilo koje duljine.",
-  "Loading the speech model from this browser: {done} of {total} MB": "Učitavanje modela govora iz ovog preglednika: {done} od {total} MB",
-  "Downloading the speech model: {done} of {total} MB": "Preuzimanje modela govora: {done} od {total} MB",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Transkribiranje u ovom pregledniku... dosad {time} (može potrajati otprilike jednako dugo kao i zvuk ili dulje na telefonu).",
   "No speech was found in this file.": "U ovoj datoteci nije pronađen govor.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Ovaj preglednik nema WebGPU, koji treba Large modelu. Odaberite Small.",
@@ -450,12 +449,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Ovaj preglednik ne može pročitati zvuk ove datoteke. Pokušajte s MP3, WAV ili M4A ili s aplikacijom za računalo.",
   "the worker stopped": "pozadinski proces se zaustavio",
   "Preparing the speech model…": "Priprema modela govora...",
-  "This model is already in this browser: no download needed.": "Ovaj je model već u ovom pregledniku: nije potrebno preuzimanje.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "Model ({size}) se preuzima jednom s Hugging Facea kada pritisnete Transkribiraj, a zatim se čuva u ovom pregledniku.",
+  "This browser may have cached the model.": "Ovaj je preglednik možda spremio model u predmemoriju.",
+  "Download size for this model from Hugging Face: {size}.": "Veličina ovog modela za preuzimanje s usluge Hugging Face: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Ovaj preglednik ne može pokrenuti model govora. Pokušajte s trenutačnim Chromeom, Edgeom, Firefoxom ili Safarijem ili besplatnom aplikacijom za računalo."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

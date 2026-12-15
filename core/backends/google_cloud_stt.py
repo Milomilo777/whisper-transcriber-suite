@@ -88,7 +88,9 @@ from .base import (
 # an ffprobe duration probe (probe_flac_slice), plus an up-front ffprobe
 # health check (ffprobe_is_usable) so a dead probe aborts the paid loop
 # instead of letting it fall back to its worst-case chunk plan.
-from .cloud_stt import ffprobe_is_usable, probe_flac_slice
+from .cloud_stt import (
+    _CloudInput, _cloud_input, _encode_checked, _source_identity, ffprobe_is_usable, probe_flac_slice,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -580,6 +582,32 @@ def group_words_into_phrases(
     return segments
 
 
+def _formatted_words(
+    text: str, words: list[dict[str, Any]], no_spaces: bool,
+) -> list[dict[str, Any]]:
+    """Align case and sentence punctuation without guessing missing speech."""
+    tokens = text.split()
+    if no_spaces and len(tokens) != 1:
+        return []
+    punctuation = ".,!?;:،؛؟。！？、，"
+    aligned: list[dict[str, Any]] = []
+    for word in words:
+        raw = word["word"].strip()
+        stem = raw.rstrip(punctuation)
+        if not stem:
+            if not aligned or (word.get("speaker") and word["speaker"] != aligned[-1].get("speaker")):
+                return []
+            aligned[-1]["end"] = max(aligned[-1]["end"], word["end"])
+            continue
+        if len(aligned) >= len(tokens):
+            return []
+        token = tokens[len(aligned)]
+        if stem.casefold() != token.rstrip(punctuation).casefold():
+            return []
+        aligned.append({**word, "word": token})
+    return aligned if len(aligned) == len(tokens) else []
+
+
 def parse_recognize_results(
     results: Any,
     *,
@@ -677,13 +705,28 @@ def _parse_recognize_results(
                 wd["speaker"] = speaker_label
             word_dicts.append(wd)
 
-        if word_dicts:
+        # A single untimed reply can become a zero-length speaker phrase.
+        # Use the result interval if words omit any of the spoken text.
+        spoken = [w for w in word_dicts if w["word"].strip()]
+        valid = [w for w in spoken if 0 <= w["start"] < w["end"] and math.isfinite(w["end"])]
+        joined = ("" if pending_no_spaces else " ").join(w["word"].strip() for w in spoken)
+        if not text:
+            text = joined
+        aligned = "".join(joined.split()) == "".join(text.split())
+        if valid and len(valid) == len(spoken) and not aligned:
+            # Google may format the transcript separately. Preserve the
+            # displayed spelling only when each spoken token still matches.
+            formatted = _formatted_words(text, spoken, pending_no_spaces)
+            if formatted:
+                word_dicts = formatted
+                aligned = True
+        if valid and len(valid) == len(spoken) and aligned:
             # Accumulate into the global word stream; phrase grouping happens
             # once, across results, on flush.
             pending_words.extend(word_dicts)
             continue
 
-        # No word timings for this result — flush any accumulated words first
+        # No usable timings for this result — flush any accumulated words first
         # (to keep ordering), then emit one fallback segment from the
         # result-level end offset so the transcript text is not lost.
         if not text:
@@ -691,6 +734,13 @@ def _parse_recognize_results(
         _flush_words()
         seg_start = prev_end
         seg_end = _offset_to_seconds(getattr(result, "result_end_offset", None))
+        if valid and (not math.isfinite(seg_end) or seg_end <= seg_start):
+            # Keep the available interval when the result has no end offset.
+            seg_end = max(w["end"] for w in valid)
+            seg_start = min(w["start"] for w in valid)
+        if word_dicts and (not math.isfinite(seg_end) or seg_end <= seg_start):
+            # No result interval to rescue a zero-length word fragment.
+            continue
         if seg_end <= seg_start:
             seg_end = seg_start
         seg: dict[str, Any] = {
@@ -1018,7 +1068,10 @@ def format_usage(
     month_stored: str,
     month_now: str,
     cap: int,
-    batch: bool,
+    batch: bool | None = None,
+    *,
+    standard_minutes: float = 0.0,
+    batch_minutes: float = 0.0,
 ) -> str:
     """Build the one-line usage/cost string shown in the Advanced dialog.
 
@@ -1035,12 +1088,25 @@ def format_usage(
     """
     effective = effective_minutes_this_month(minutes_used, month_stored, month_now)
     cap_int = int(cap) if cap and int(cap) > 0 else 60
-    cost = estimate_cost(effective, batch)
+    if batch is not None:  # A caller reporting a single known mode.
+        standard_minutes, batch_minutes = (0.0, effective) if batch else (effective, 0.0)
+    standard = min(effective, max(0.0, standard_minutes))
+    batched = min(effective - standard, max(0.0, batch_minutes))
+    unknown = round(effective - standard - batched, 3)
+    cost = estimate_cost(standard, False) + estimate_cost(batched, True)
+    amount = f"${cost:.2f}"
+    rate = "batch rate" if batched else "standard rate"
+    if unknown:
+        # Older profiles kept only a total. Bound its cost without
+        # assigning today's checkbox value to historical recordings.
+        amount = (f"${cost + estimate_cost(unknown, True):.2f}–"
+                  f"${cost + estimate_cost(unknown, False):.2f}")
+    if unknown or (standard and batched):
+        rate = "standard + batch rates"
     return (
         f"This month: {effective:.1f} / {cap_int} free minutes  -  "
-        f"estimated cost ~ ${cost:.2f} of your "
-        f"${int(NEW_CUSTOMER_CREDIT_USD)} credit "
-        f"({'batch' if batch else 'standard'} rate)"
+        f"estimated cost ~ {amount} of your "
+        f"${int(NEW_CUSTOMER_CREDIT_USD)} credit ({rate})"
     )
 
 
@@ -1294,16 +1360,19 @@ class GoogleCloudSttBackend(Backend):
         self._last_detected_language = ""
 
         try:
-            if self._batch_mode:
-                segments = self._run_batch(
-                    audio_path, language_code, effective_words, duration,
-                    progress_cb, log_cb, cancelled,
-                )
-            else:
-                segments = self._run_standard(
-                    audio_path, language_code, effective_words, duration,
-                    progress_cb, log_cb, cancelled, paused,
-                )
+            with _cloud_input(audio_path, duration, self._chunk_seconds, cancelled) as source:
+                if source is None:
+                    return [], LanguageInfo()
+                if self._batch_mode:
+                    segments = self._run_batch(
+                        source, language_code, effective_words, duration,
+                        progress_cb, log_cb, cancelled,
+                    )
+                else:
+                    segments = self._run_standard(
+                        source, language_code, effective_words, duration,
+                        progress_cb, log_cb, cancelled, paused,
+                    )
         finally:
             # Local monthly minute accounting (free tier is 60 min/month and
             # NOT readable from the key). Record the audio Google actually
@@ -1323,7 +1392,7 @@ class GoogleCloudSttBackend(Backend):
 
     def _run_standard(
         self,
-        audio_path: str,
+        audio_path: str | _CloudInput,
         language_code: str,
         want_words: bool,
         duration: float,
@@ -1341,6 +1410,11 @@ class GoogleCloudSttBackend(Backend):
         (never the full file length, and never zero for audio already billed);
         ``self._last_was_cancelled`` records whether the user pressed Stop.
         """
+        if isinstance(audio_path, _CloudInput):
+            identity = audio_path.identity
+            audio_path = audio_path.path
+        else:
+            identity = _source_identity(audio_path)
         client = self._build_client()
         cloud_speech = self._cloud_speech_types()
         recognizer = recognizer_path(self._project_id, self._location)
@@ -1394,6 +1468,11 @@ class GoogleCloudSttBackend(Backend):
             )
         chunks = plan_chunks(effective_duration, self._chunk_seconds)
         total = len(chunks)
+        if duration_unknown:
+            # One local second beyond the budget distinguishes EOF from a
+            # truncated plan. Never submit this slice for recognition.
+            limit = chunks[-1][1]
+            chunks.append((limit, limit + 1.0))
         if log_cb:
             count_text = (
                 "unknown length, chunking until end of file"
@@ -1432,7 +1511,9 @@ class GoogleCloudSttBackend(Backend):
                 break
 
             try:
-                flac_path = _encode_chunk_flac(audio_path, chunk_start, chunk_end)
+                flac_path = _encode_checked(
+                    _encode_chunk_flac, audio_path, chunk_start, chunk_end, identity
+                )
             except Exception as e:  # noqa: BLE001 - classified below
                 # An ffmpeg failure on chunk idx+1 (source file went
                 # unreadable / corrupt mid-run) must not discard the chunks
@@ -1445,8 +1526,7 @@ class GoogleCloudSttBackend(Backend):
                     break
                 if all_segments:
                     raise PartialResultError(
-                        f"{e} (chunks 1-{idx} of {total} were finished and "
-                        "kept as a partial subtitle file)",
+                        f"{e} (chunks 1-{idx} of {total} were finished)",
                         all_segments, detected) from e
                 raise
             try:
@@ -1466,21 +1546,20 @@ class GoogleCloudSttBackend(Backend):
                     probe: bool | None = True
                     if len(content) >= _EMPTY_FLAC_BYTES:
                         probe = probe_flac_slice(flac_path)
-                    if len(content) < _EMPTY_FLAC_BYTES or probe is not True:
+                    if probe is None:
+                        message = "Could not verify audio in the next slice (ffprobe failed)."
+                        if all_segments:
+                            raise PartialResultError(message, all_segments, detected)
+                        raise RuntimeError(message)
+                    if len(content) < _EMPTY_FLAC_BYTES or not probe:
                         if log_cb:
-                            if probe is None:
-                                log_cb(
-                                    "Google Cloud STT: could not verify audio "
-                                    f"in the next slice (ffprobe failed); "
-                                    f"stopping after {idx} chunk(s) to avoid "
-                                    "unbounded API cost."
-                                )
-                            else:
-                                log_cb(
-                                    "Google Cloud STT: reached end of file "
-                                    f"after {idx} chunk(s)."
-                                )
+                            log_cb(f"Google Cloud STT: reached end of file after {idx} chunk(s).")
                         break
+                if idx == total:
+                    raise PartialResultError(
+                        "Audio continues beyond the unknown-duration window limit.",
+                        all_segments, detected,
+                    )
                 request = cloud_speech.RecognizeRequest(
                     recognizer=recognizer,
                     config=config,
@@ -1490,6 +1569,11 @@ class GoogleCloudSttBackend(Backend):
                     with liveness_tick(
                         log_cb, f"Google Cloud STT chunk {idx + 1}/{total}"
                     ):
+                        if cancelled and cancelled():
+                            was_cancelled = True
+                            if log_cb:
+                                log_cb("Task cancelled")
+                            break
                         # Bounded RPC deadline: liveness_tick would otherwise
                         # keep the parent watchdog from killing a worker wedged
                         # on a half-open connection. timeout= caps the hang.
@@ -1508,11 +1592,10 @@ class GoogleCloudSttBackend(Backend):
                         break
                     if all_segments:
                         # Keep what the finished chunks already cost: the
-                        # transcriber saves it as a resume checkpoint.
+                        # transcriber handles partial output publication.
                         raise PartialResultError(
                             f"{classify_google_error(e)} (chunks 1-{idx} of "
-                            f"{total} were finished and kept as a partial "
-                            "subtitle file)",
+                            f"{total} were finished)",
                             all_segments, detected) from e
                     raise RuntimeError(classify_google_error(e)) from e
                 # This chunk was actually sent to Google — count its audio
@@ -1529,6 +1612,10 @@ class GoogleCloudSttBackend(Backend):
                 else:
                     upper = min(chunk_end, effective_duration)
                     self._last_billable_seconds += max(0.0, upper - chunk_start)
+            except OSError as error:
+                if all_segments:
+                    raise PartialResultError(str(error), all_segments, detected) from error
+                raise
             finally:
                 try:
                     os.unlink(flac_path)
@@ -1553,7 +1640,7 @@ class GoogleCloudSttBackend(Backend):
             all_segments.extend(seg)
 
             if progress_cb:
-                progress_cb(min(100, int(((idx + 1) / max(total, 1)) * 100)))
+                progress_cb(min(99 if duration_unknown else 100, int((idx + 1) / total * 100)))
             if log_cb:
                 log_cb(
                     f"Google Cloud STT: chunk {idx + 1}/{total} -> "
@@ -1567,7 +1654,7 @@ class GoogleCloudSttBackend(Backend):
 
     def _run_batch(
         self,
-        audio_path: str,
+        source: _CloudInput,
         language_code: str,
         want_words: bool,
         duration: float,
@@ -1628,7 +1715,9 @@ class GoogleCloudSttBackend(Backend):
         try:
             with liveness_tick(log_cb, "Google Cloud STT batch preparation"):
                 # Batch accepts the whole file, without chunking.
-                flac_path = _encode_chunk_flac(audio_path, 0.0, 0.0)
+                flac_path = _encode_checked(
+                    _encode_chunk_flac, source.path, 0.0, 0.0, source.identity
+                )
                 try:
                     if log_cb:
                         log_cb("Uploading audio for Google Cloud batch transcription...")
@@ -1688,7 +1777,7 @@ class GoogleCloudSttBackend(Backend):
             # understate what was billed. (A cancel that worked, or an op that
             # failed, did not bill the file and stays at 0.)
             if _operation_completed(operation):
-                self._last_billable_seconds = _seconds_for(audio_path, duration)
+                self._last_billable_seconds = _seconds_for(source.path, duration)
             else:
                 self._last_billable_seconds = 0.0
             self._last_was_cancelled = True
@@ -1699,7 +1788,7 @@ class GoogleCloudSttBackend(Backend):
         # empty response that fails to parse does not discard real usage
         # from the local counter (same fail-safe as _run_standard, which
         # records each chunk before parsing its results).
-        self._last_billable_seconds = _seconds_for(audio_path, duration)
+        self._last_billable_seconds = _seconds_for(source.path, duration)
         self._last_was_cancelled = False
         segments = self._parse_batch_response(
             response, gcs_uri, want_words, language_code=language_code
@@ -1916,18 +2005,25 @@ class GoogleCloudSttBackend(Backend):
                 return
             from ..config import update_config
             cfg = self._cfg()
-            result: list[tuple[float, str]] = []
+            result: dict[str, Any] = {}
 
             def _roll(target: dict[str, Any]) -> None:
-                try:
-                    prev = float(target.get("gcloud_stt_minutes_used") or 0.0)
-                except (TypeError, ValueError):
-                    prev = 0.0
+                def previous(key: str) -> float:
+                    try:
+                        value = float(target.get(key) or 0.0)
+                    except (TypeError, ValueError, OverflowError):
+                        return 0.0
+                    return max(0.0, value) if math.isfinite(value) else 0.0
+
                 prev_month = str(target.get("gcloud_stt_minutes_month") or "")
-                total, month = accumulate_minutes(prev, prev_month, minutes)
-                target["gcloud_stt_minutes_used"] = round(total, 3)
-                target["gcloud_stt_minutes_month"] = month
-                result.append((total, month))
+                total, month = accumulate_minutes(previous("gcloud_stt_minutes_used"), prev_month, minutes)
+                result["gcloud_stt_minutes_used"] = round(total, 3)
+                result["gcloud_stt_minutes_month"] = month
+                for mode, active in (("standard", not self._batch_mode), ("batch", self._batch_mode)):
+                    key = f"gcloud_stt_{mode}_minutes"
+                    prior = previous(key) if prev_month == month else 0.0
+                    result[key] = round(prior + (minutes if active else 0.0), 3)
+                target.update(result)
 
             # With a live config (the default) the counter is rolled on the
             # file itself in one locked transaction, so the app's own save of
@@ -1935,11 +2031,11 @@ class GoogleCloudSttBackend(Backend):
             # dict, it is updated in place and nothing is written.
             if self._config is None:
                 update_config(_roll)
-                cfg["gcloud_stt_minutes_used"] = round(result[-1][0], 3)
-                cfg["gcloud_stt_minutes_month"] = result[-1][1]
+                cfg.update(result)
             else:
                 _roll(cfg)
-            new_total, marker = result[-1]
+            new_total = result["gcloud_stt_minutes_used"]
+            marker = result["gcloud_stt_minutes_month"]
             if log_cb:
                 log_cb(
                     f"Google Cloud STT minutes this month ({marker}): "
@@ -2082,8 +2178,9 @@ def _encode_chunk_flac(
     """
     import tempfile
     from ..paths import bundled_binary
+    from ..storage import temp_dir
 
-    fd, out_path = tempfile.mkstemp(prefix="gcloudstt-", suffix=CHUNK_EXT)
+    fd, out_path = tempfile.mkstemp(prefix="gcloudstt-", suffix=CHUNK_EXT, dir=temp_dir())
     os.close(fd)
 
     ffmpeg = bundled_binary("ffmpeg")

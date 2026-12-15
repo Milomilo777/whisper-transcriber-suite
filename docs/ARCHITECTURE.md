@@ -75,6 +75,9 @@ core/
 ├── backends/               ASR engines (faster-whisper, Apple-silicon MLX, whisper.cpp, NVIDIA, cloud)
 ├── writers/                one module per output format
 ├── model_manager.py, hub.py   model catalog, Hub download, model folders
+├── storage.py              managed model and add-on locations, verified moves and temporary media
+├── recording_recovery.py   capture leases, interrupted session discovery and WAV copies
+├── keep_awake.py           platform-specific idle sleep requests during active work
 ├── history.py              SQLite history of downloads and transcriptions
 ├── transcript_qa.py        grounding core for questions about a transcript (retrieval, evidence ids)
 ├── llama_runtime.py        pinned llama.cpp server download, safe unpack, install (ADR 0013)
@@ -158,6 +161,17 @@ Typing in the URL field debounces 800 ms (`FormatService.schedule_lookup`), then
 - A callable drained by `_drain_main_calls` may enter a nested Tk loop (a modal dialog, or a Transcribe continued after the input check that waits in `ensure_worker_ready`). The drain schedules its next tick before it runs the callables, so calls posted during that nested loop, such as the loading dialog's own close, still run. Keep that order.
 - Subprocess `stdout` is read on a dedicated daemon thread per process (`core._threads.safe_thread` logs an uncaught exception). The reader pushes JSON events (worker) or raw lines plus parsed progress (yt-dlp) onto the appropriate queue.
 - `App.download_current` and the task lists are plain instance attributes with no lock. They are safe because every state transition happens on the Tk main thread: `process_queue` is called only from `loop` and from queue events handled by `DownloadService.poll`. Download threads mostly read the task flags (`cancelled`, `paused`) and post events; the few fields they write, such as `task.process`, are guarded by a per-run generation counter so a stale run cannot touch a resumed one.
+
+## Storage and recording recovery
+
+`core.storage.move_files` verifies the copies before switching the profile to the new
+`storage_folder`. It rechecks source and destination before removing originals.
+`temp_dir()` selects the new drive for temporary media. Existing recordings, history
+and results stay in place. See [storage choices](INSTALL.md#where-the-models-live).
+
+`core.recording_recovery.find_recordings` looks for interrupted sessions.
+`Recording.save_copy` writes a new WAV from complete audio frames. The original
+remains available. See [Live recovery](LIVE.md) for the user steps and limits.
 
 ## Temporary files
 

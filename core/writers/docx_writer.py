@@ -29,6 +29,7 @@ import os
 from typing import Any
 
 from .base import (
+    unwrapped_text,
     coerce_seconds,
     fmt_srt_time,
     is_rtl_text,
@@ -149,7 +150,7 @@ def write_bytes(segments: list[dict], audio_path: str = "") -> bytes:
             if raw_speaker not in (None, "")
             else ""
         )
-        text = sanitize_for_xml(normalize_text(seg.get("text", "")))
+        text = sanitize_for_xml(normalize_text(unwrapped_text(seg)))
 
         para = document.add_paragraph()
         if is_rtl_text(text):

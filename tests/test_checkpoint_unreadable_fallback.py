@@ -9,7 +9,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from core import _checkpoint as cp, media_audio
+from core import _checkpoint as cp, media_audio, task_settings
+from core.paths import audio_input_guard
 from core.task import TranscriptionTask
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -44,7 +45,8 @@ def route(tmp_path, monkeypatch):
         cp.delete_checkpoint(str(source))
 
     config = {'transcribe_backend': 'test_offline'}
-    namespace = {'_checkpoint': cp, 'command': {}, 'config': config, 'logger': logging.getLogger(__name__),
+    namespace = {'_checkpoint': cp, '_transcriber': SimpleNamespace(config=config), 'command': {},
+        'config': config, 'logger': logging.getLogger(__name__), 'os': os, 'task_settings': task_settings,
         '_remember_task_device': lambda *a, **k: None, '_clue_phase': lambda *a: None,
         '_with_task_prefix': lambda callback, task: callback,
         '_runtime_overrides_scope': lambda task: nullcontext(config),
@@ -52,11 +54,13 @@ def route(tmp_path, monkeypatch):
         'JobProgress': lambda callback, **kwargs: SimpleNamespace(transcription=callback),
         '_checked_whisper_task': lambda *a: None, '_transcribe_via_alt_backend': backend,
         'log': lambda message, callback=None: logs.append(message), 'keep_awake': nullcontext,
-        'ExitStack': ExitStack, 'media_audio': media_audio}
+        'ExitStack': ExitStack, 'media_audio': media_audio,
+        'audio_input_guard': audio_input_guard}
     tree = ast.parse((ROOT / 'core/transcriber.py').read_text(encoding='utf-8'))
     names = {'resume_transcription', 'transcribe', '_protect_existing_checkpoint',
-             '_keep_checkpoint_aside', '_note_run_identity', '_checkpoint_track_problem',
-             '_choose_default_track', '_prepare_task_input'}
+             '_keep_checkpoint_aside', '_note_run_identity', '_publication_stamp',
+             '_decode_input_stamp', '_checkpoint_track_problem',
+             '_choose_default_track', '_audio_input', '_prepare_task_input'}
     functions = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in names]
     assert len(functions) == len(names)
     # Execute the actual worker's fallback branch, not a handwritten substitute.

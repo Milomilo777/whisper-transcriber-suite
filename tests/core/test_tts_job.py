@@ -137,8 +137,8 @@ def test_property_check_fails_on_a_broken_splitter(monkeypatch):
     a cut (a deliberately broken version)."""
     real = tts_job._split_long
 
-    def broken(seg: str, max_chars: int) -> "list[str]":
-        return [p.rstrip(" ") or p for p in real(seg, max_chars)]
+    def broken(seg: str, max_chars: int, **kwargs) -> "list[str]":
+        return [p.rstrip(" ") or p for p in real(seg, max_chars, **kwargs)]
 
     monkeypatch.setattr(tts_job, "_split_long", broken)
     text = "aaaa bbbb cccc dddd eeee"

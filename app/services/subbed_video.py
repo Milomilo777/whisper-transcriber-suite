@@ -19,7 +19,9 @@ from typing import Any
 
 from app import desktop_alert
 from app.domain.task_outputs import task_output_with_ext
+from app.i18n import _
 from core import burn_subs
+from core.task import source_unchanged
 
 logger = logging.getLogger(__name__)
 
@@ -99,14 +101,17 @@ def after_transcription(app: Any, dl: Any, tr: Any, finished: bool) -> None:
     if getattr(tr, "no_speech", False):
         end_chain(app, dl, "error", error="No speech was found; no subtitled video was made.")
         return
+    if not source_unchanged(tr, getattr(dl, "saved_path", None)):
+        end_chain(app, dl, "error", error="The downloaded file changed; no subtitled video was made.")
+        return
     srt = task_output_with_ext(tr, ".srt")
     if srt is None:
         end_chain(app, dl, "error", error="The transcription wrote no .srt file; no subtitled video was made.")
         return
-    start_burn(app, dl, srt)
+    start_burn(app, dl, srt, audio_track=getattr(tr, "audio_track", None))
 
 
-def start_burn(app: Any, dl: Any, srt_path: str) -> None:
+def start_burn(app: Any, dl: Any, srt_path: str, *, audio_track: int | None = None) -> None:
     """Burn *srt_path* into the download's file on a background thread."""
     from core._threads import safe_thread
 
@@ -138,8 +143,17 @@ def start_burn(app: Any, dl: Any, srt_path: str) -> None:
     def _worker() -> None:
         nonlocal out_path
         try:
+            # An automatic choice made in the transcription subprocess may
+            # not have reached the GUI task. Apply its rule off the UI thread.
+            selected = audio_track
+            if selected is None:
+                from core import media_audio
+                tracks = media_audio.probe_audio_tracks(media)
+                if len(tracks) > 1:
+                    selected = media_audio.default_audio_track(tracks)
             out_path = burn_subs.burn(
                 media, srt_path, out_path,
+                audio_track=selected,
                 progress_cb=_progress,
                 cancel_check=lambda: bool(getattr(dl, "cancelled", False)),
                 on_process=_on_process,
@@ -151,7 +165,8 @@ def start_burn(app: Any, dl: Any, srt_path: str) -> None:
         except Exception as e:  # noqa: BLE001 - reported on the row and in the log
             burn_subs.release_reserved_path(out_path)
             logger.exception("Subtitle burn failed: file=%s out=%s", media, out_path)
-            msg = f"Burning the subtitles failed: {e}"
+            msg = (_("Cannot open the selected audio track in {name}.", name=os.path.basename(media))
+                   if isinstance(e, burn_subs.AudioTrackError) else f"Burning the subtitles failed: {e}")
             app.post_to_main(lambda: end_chain(app, dl, "error", error=msg))
         else:
             # The video is on disk: record it in the history here, before the
@@ -200,11 +215,10 @@ def _record_finished(app: Any, dl: Any, burned: str) -> bool:
         return False
     paths = [p for p in (getattr(dl, "saved_path", None), burned) if p]
     try:
-        service._finish_history(dl, "finished", paths)
+        return service._finish_history(dl, "finished", paths) is not False
     except Exception:  # noqa: BLE001 - end_chain tries again on the main thread
         logger.exception("Could not record the finished subtitled video in the history")
         return False
-    return True
 
 
 def end_chain(

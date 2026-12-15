@@ -89,6 +89,23 @@ def _make_viewer(segments):
     return v
 
 
+def test_oversized_integer_clocks_do_not_break_rows_or_karaoke():
+    from unittest.mock import Mock
+
+    huge = 10**400
+    viewer = _make_viewer([{"start": huge, "end": 3, "text": "one two", "words": [
+        {"word": "one", "start": huge, "end": 1},
+        {"word": "two", "start": 1, "end": 3},
+    ]}])
+    viewer._populate_listbox()
+    assert viewer.tree.rows[0]["values"][0] == "00:00:00"
+    viewer._active_segment_idx = 0
+    viewer._active_word_idx = None
+    viewer._words_lbl = Mock()
+    viewer._update_karaoke(2)
+    assert viewer._active_word_idx == 1
+
+
 def test_populate_listbox_survives_non_numeric_timestamps():
     """A list-of-dicts whose start/end are non-numeric strings must
     populate without raising; the offending timestamps coerce to
@@ -118,6 +135,20 @@ def test_populate_listbox_survives_non_numeric_timestamps():
     # The text/speaker columns are untouched by the timestamp coercion.
     assert rows[0]["values"][2] == "european decimal"
     assert rows[0]["values"][1] == "A"
+
+
+def test_large_clocks_leave_rows_and_timestamp_editing_available():
+    from app.dialogs.transcript_viewer import _fmt_hms_ms, _parse_hms_ms
+
+    viewer = _make_viewer([
+        {"start": 10**399, "end": 1e306, "text": "Bad clocks"},
+        {"start": 4, "end": 6, "text": "Normal"},
+    ])
+    viewer._populate_listbox()
+    assert [row["values"][0] for row in viewer.tree.rows] == ["00:00:00", "00:00:04"]
+    assert _parse_hms_ms("1e306") is None
+    assert _parse_hms_ms("00:00:1e306") is None
+    assert _parse_hms_ms(_fmt_hms_ms(1e306)) is not None
 
 
 def test_populate_listbox_survives_non_finite_timestamps():

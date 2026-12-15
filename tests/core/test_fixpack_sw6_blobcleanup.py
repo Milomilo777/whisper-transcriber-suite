@@ -100,7 +100,7 @@ def test_upload_deletes_blob_when_wait_for_active_raises(monkeypatch, tmp_path):
 
     # Make the wait-for-active poll fail the way a real timeout / FAILED state
     # / HTTP error would.
-    def boom_wait(file_name: str) -> None:
+    def boom_wait(file_name: str, cancelled=None) -> None:
         raise RuntimeError("Timed out waiting for Google to process the audio.")
 
     monkeypatch.setattr(b, "_wait_for_active", boom_wait)
@@ -148,3 +148,43 @@ def test_upload_returns_tuple_and_does_not_delete_on_active(monkeypatch, tmp_pat
     assert file_uri == "https://files/ok"
     assert file_name == "files/ok"
     assert deleted == []  # no pre-emptive delete on the happy path
+
+
+@pytest.mark.parametrize("stop_at", ["finalize", "poll", "active"])
+def test_stop_during_upload_keeps_previous_text_without_new_paid_call(tmp_path, monkeypatch, stop_at):
+    backend = _backend()
+    backend._chunk_seconds = 10.0
+    stopped = False
+    calls = []
+    deleted = []
+
+    def encode(*args):
+        chunk = tmp_path / "slice.flac"
+        chunk.write_bytes(b"audio")
+        return str(chunk)
+
+    def respond(req, timeout=None):
+        nonlocal stopped
+        if req.full_url.endswith(":generateContent"):
+            calls.append("paid")
+            assert not stopped
+            parts = [{"text": "[00:00:00.000 --> 00:00:01.000] previous words"}]
+            return _FakeResp(json.dumps({"candidates": [{"content": {"parts": parts}}]}).encode())
+        if req.full_url.endswith("/upload/v1beta/files"):
+            return _FakeResp(headers={"X-Goog-Upload-URL": "https://upload.example/session"})
+        if req.full_url == "https://upload.example/session":
+            stopped = stop_at == "finalize"
+            return _FakeResp(b'{"file":{"uri":"https://files/test","name":"files/test","state":"PROCESSING"}}')
+        assert req.get_method() == "GET" and not stopped
+        stopped = True
+        return _FakeResp(b'{"state":"ACTIVE"}' if stop_at == "active" else b'{"state":"PROCESSING"}')
+
+    monkeypatch.setattr(cs, "_should_inline", lambda size: not calls)
+    monkeypatch.setattr(cs, "_encode_chunk_flac", encode)
+    monkeypatch.setattr(cs.urllib.request, "urlopen", respond)
+    monkeypatch.setattr(backend, "_delete_file", lambda name, log_cb: deleted.append(name))
+    monkeypatch.setattr(cs.offline, "require_online", lambda *args: None)
+    segments, _ = backend.transcribe_to_segments("absent.wav", duration=20, cancelled=lambda: stopped)
+    assert [s["text"] for s in segments] == ["previous words"]
+    assert calls == ["paid"] and deleted == ["files/test"]
+    assert backend.completed_seconds == 10

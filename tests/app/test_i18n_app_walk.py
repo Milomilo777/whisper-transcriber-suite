@@ -70,6 +70,7 @@ def _dynamic_allowed() -> set[str]:
     from app.dialogs import advanced as adv
     from app.dialogs import ui_language
     from app.domain.cookies import cookie_browser_choices
+    from app.theme import bidi_display
     from core import tts_kokoro, updates
     from core.backends.availability import ENGINE_CHOICES, UNAVAILABLE_MARK
     from core.model_manager import catalog_models
@@ -84,6 +85,9 @@ def _dynamic_allowed() -> set[str]:
     texts |= {lang.endonym for lang in i18n.SUPPORTED_LANGUAGES}
     # Linux with arabic-reshaper and python-bidi: the same names, display-shaped (ltr_base).
     texts |= {rtl_shaping.visual(lang.endonym, base="L") for lang in i18n.SUPPORTED_LANGUAGES}
+    if bidi_display.is_aqua():
+        # macOS Aqua prefixes RTL language endonyms with LRM so they stay left-aligned in LTR lists.
+        texts |= {bidi_display.ltr_base(lang.endonym) for lang in i18n.SUPPORTED_LANGUAGES}
     texts.add(ui_language.button_text())  # the language button: the running language's own name
     texts |= set(cookie_browser_choices("")[1:])
     texts |= {name.upper() for name in supported_formats() if name not in adv._FORMAT_LABELS}
@@ -239,12 +243,28 @@ def _video_site(app: Any, path: str) -> bool:
     return path == tab or path.startswith(tab + ".") or path == f"{app.nb}:{tab}"
 
 
+def _is_aqua_help_cascade(app: Any, state: str, path: str, text: str) -> bool:
+    """On Aqua macOS attaches its Help search field only to a menu titled literally 'Help',
+    so app/app.py keeps that single cascade label untranslated on Aqua only."""
+    from app import mac_native
+    from app.app import _HELP_MENU_LABEL
+
+    if not mac_native.is_aqua(app):
+        return False
+    return (
+        state == "main window"
+        and path == f"{app._menubar}#{app._help_cascade_index}"
+        and text == _HELP_MENU_LABEL
+    )
+
+
 def _left_over(app: Any, rows: list[tuple[str, str, str]], marked: Callable[[str], bool],
                recorder: _Recorder, rest: Callable[[str], str] = lambda t: t) -> list[str]:
     allowed = set(ALLOWED) | _dynamic_allowed()
     left = sorted({f"{state} | {path} | {text!r}" for state, path, text in rows
                    if not marked(text) and text not in allowed
-                   and not _allowed_shape(text, rest(text)) and not _video_site(app, path)})
+                   and not _allowed_shape(text, rest(text)) and not _video_site(app, path)
+                   and not _is_aqua_help_cascade(app, state, path, text)})
     left += [f"message box {kind} | {title!r} | {message!r}"
              for kind, title, message in recorder.boxes
              if not (marked(title) and marked(message))]
@@ -252,6 +272,8 @@ def _left_over(app: Any, rows: list[tuple[str, str, str]], marked: Callable[[str
 
 
 def test_tk_whole_app_pseudo_leaves_no_text_untranslated(build_app: Any) -> None:
+    from app import mac_native
+    from app.app import _HELP_MENU_LABEL
     from tests.app.i18n_walk import is_pseudo_marked, unmarked_rest
 
     i18n.set_language(i18n.PSEUDO_LOCALE)
@@ -263,6 +285,11 @@ def test_tk_whole_app_pseudo_leaves_no_text_untranslated(build_app: Any) -> None
     tab_texts = [t for _s, p, t in rows if p.startswith(f"{app.nb}:")]
     assert len(tab_texts) >= 7, tab_texts
     assert any("#" in p for _s, p, _t in rows), "no menu entries collected"
+    help_label = str(app._menubar.entrycget(app._help_cascade_index, "label"))
+    if mac_native.is_aqua(app):
+        assert help_label == _HELP_MENU_LABEL
+    else:
+        assert is_pseudo_marked(help_label)
     left = _left_over(app, rows, is_pseudo_marked, build_app.recorder, unmarked_rest)
     if left:
         pytest.fail(f"{len(left)} texts without the pseudo marker:\n" + "\n".join(left))
@@ -324,10 +351,10 @@ def test_tk_rtl_catalog_reaches_the_widgets_unchanged(build_app: Any, monkeypatc
     assert i18n.set_language("he") == "he"
     assert i18n.current_direction() == "rtl"
     app = build_app()
-    # The catalog's text, character for character; on Windows each line inside one RLE ... PDF
-    # pair (U+202B ... U+202C), on Linux with the display shaping (app.rtl_shaping) in visual
-    # order, elsewhere unchanged. Tk does not reorder, and no LRM is added off macOS.
-    marks = (chr(0x202B), chr(0x202C)) if sys.platform == "win32" else ("", "")
+    # The catalog's text, character for character; on Windows and macOS each line inside one
+    # RLE ... PDF pair (U+202B ... U+202C), on Linux with the display shaping (app.rtl_shaping)
+    # in visual order, elsewhere unchanged. Tk does not reorder, and no LRM is added off macOS.
+    marks = (chr(0x202B), chr(0x202C)) if sys.platform in i18n.RTL_PLATFORMS else ("", "")
 
     def shown(text: str) -> str:
         from app import rtl_shaping
@@ -338,17 +365,19 @@ def test_tk_rtl_catalog_reaches_the_widgets_unchanged(build_app: Any, monkeypatc
         "Transcription Queue", "Download Videos", "Web / LAN access",
         "tab" + i18n.CONTEXT_SEPARATOR + "Live")}
     assert expected <= tabs, tabs
+    rows = _collect(app)
     if not bidi_display.is_aqua():
-        rows = _collect(app)
         bad = [t for _s, _p, t in rows if bidi_display.LRM in t]
         assert bad == []
-        left = _left_over(app, rows, _hebrew_marked, build_app.recorder)
-        if left:
-            pytest.fail(f"{len(left)} texts without the test translation:\n" + "\n".join(left))
+    left = _left_over(app, rows, _hebrew_marked, build_app.recorder)
+    if left:
+        pytest.fail(f"{len(left)} texts without the test translation:\n" + "\n".join(left))
 
 
 def test_tk_rtl_catalog_is_not_offered_until_the_layout_is_mirrored(
         build_app: Any, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    from app.theme import bidi_display
+
     folder = tmp_path / "locales"
     folder.mkdir()
     _hebrew_catalog(folder)
@@ -372,7 +401,8 @@ def test_tk_rtl_catalog_is_not_offered_until_the_layout_is_mirrored(
         values = list(dlg.tk.splitlist(dlg._ui_language_combo.cget("values")))
         assert values[1] == "English"
         # The language name stands alone: no "(machine translation)" note next to it.
-        assert i18n.plain(values[2]) == "עברית", values
+        expected_he = bidi_display.LRM + "עברית" if bidi_display.is_aqua() else "עברית"
+        assert i18n.plain(values[2]) == expected_he, values
     finally:
         dlg.destroy()
 

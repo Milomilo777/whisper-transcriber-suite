@@ -76,18 +76,55 @@ _PAYLOAD = {"title": "Talk", "formats": [
 
 def test_formats_in_start_the_waiting_download_once() -> None:
     app = _download_tab_app(URL, pending=URL)
+    started = []
+    app.add_download = lambda: started.append(URL)
     service = fs.FormatService(app)  # type: ignore[arg-type]
     service._handle_event("formats", URL, _PAYLOAD)
-    assert app.calls == [(0, "ADD_DOWNLOAD")]
+    (delay, start), = app.calls
+    assert delay == 0
+    start()
+    assert started == [URL]
     assert app.pending_link_start == ""
     service._handle_event("formats", URL, _PAYLOAD)  # a second lookup of the same link
-    assert app.calls == [(0, "ADD_DOWNLOAD")]
+    assert app.calls == [(0, start)]
 
 
 def test_a_link_typed_on_the_download_tab_never_starts_by_itself() -> None:
     app = _download_tab_app(URL, pending="")
     fs.FormatService(app)._handle_event("formats", URL, _PAYLOAD)  # type: ignore[arg-type]
     assert app.calls == []
+
+
+def test_playlist_cannot_start_a_batch_as_one_video() -> None:
+    url = "https://example.invalid/playlist"
+    app = _download_tab_app(url, pending=url)
+    service = fs.FormatService(app)  # type: ignore[arg-type]
+    service._handle_event("formats", url, _PAYLOAD)  # prior lookup of the same URL
+    app.calls.clear()
+    app.pending_link_start = url
+    service._handle_event("formats", url, {
+        "_type": "playlist", "title": "Both talks",
+        "entries": [_PAYLOAD, {"title": "Another talk"}],
+    })
+    assert app.pending_link_start == "" and app.calls == []
+    assert not app.audio_format_map and not app.video_format_map
+    assert not app.audio_format_var.get() and not app.video_format_var.get()
+    assert app.format_status_var.get() == app.format_lookup_error
+    assert "one video" in app.format_lookup_error
+
+
+def test_single_watch_link_in_playlist_still_starts() -> None:
+    url = "https://example.invalid/watch?v=abc&list=xyz"
+    app = _download_tab_app(url, pending=url)
+    started = []
+    app.add_download = lambda: started.append(url)
+    fs.FormatService(app)._handle_event("formats", url, {  # type: ignore[arg-type]
+        **_PAYLOAD, "playlist_count": 12, "playlist_index": 3,
+    })
+    (delay, start), = app.calls
+    assert delay == 0
+    start()
+    assert started == [url]
 
 
 def test_a_link_that_cannot_be_read_drops_the_waiting_start_and_says_so() -> None:

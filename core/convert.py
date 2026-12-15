@@ -58,6 +58,7 @@ import logging
 import os
 import re
 import stat
+import tempfile
 import uuid
 from pathlib import Path
 from collections.abc import Iterable
@@ -66,6 +67,7 @@ from xml.etree import ElementTree as ET
 
 from . import writers as _writers
 from .integrations import otranscribe as _otr
+from .paths import windows_io_path
 from .writers.base import coerce_seconds
 from .writers.base import normalize_text as _normalize_text
 
@@ -177,6 +179,17 @@ def _cue_bounds(start: object, end: object) -> tuple[float, float]:
     return start_s, max(start_s, coerce_seconds(end, start_s))
 
 
+def _copy_split_boundary(source: dict, cues: list[dict], index: int) -> None:
+    """Carry only the separator and matching edge, never arbitrary metadata."""
+    from .segment_ops import _has_matching_boundary
+
+    marker = source.get("split_boundary")
+    if index and isinstance(marker, dict) and _has_matching_boundary(
+        marker, cues[index - 1]["text"], cues[index]["text"]
+    ):
+        cues[index]["split_boundary"] = {"edge": marker["edge"], "separator": marker["separator"]}
+
+
 def _parse_json(text: str, path: str) -> list[dict]:
     """Parse this app's JSON output — a list of segment dicts.
 
@@ -210,6 +223,22 @@ def _parse_json(text: str, path: str) -> list[dict]:
         if not body:
             continue
         seg: dict[str, Any] = {"start": start, "end": end, "text": body}
+        if segments and "hangul_continuation" in entry:
+            from .segment_ops import valid_hangul_continuation
+
+            marker = entry["hangul_continuation"]
+            if valid_hangul_continuation(marker, body, segments[-1]["text"]):
+                seg["hangul_continuation"] = marker
+        if isinstance(entry.get("unspaced_break"), dict):
+            seg["unspaced_break"] = entry["unspaced_break"]
+        for key in ("space_before", "space_after"):
+            if entry.get(key) is True:
+                seg[key] = True
+        for key in ("language", "suspect_reason"):
+            if isinstance(entry.get(key), str) and entry[key]:
+                seg[key] = entry[key]
+        if entry.get("suspect") is True:
+            seg["suspect"] = True
         track = entry.get("audio_track")
         if type(track) is int and track >= 0:
             seg["audio_track"] = track
@@ -228,6 +257,8 @@ def _parse_json(text: str, path: str) -> list[dict]:
             if valid_words:
                 seg["words"] = valid_words
         segments.append(seg)
+        if "split_boundary" in entry:
+            _copy_split_boundary(entry, segments, len(segments) - 1)
     return segments
 
 
@@ -263,8 +294,8 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
     to the next blank line or the next timing line. Whitespace-only lines
     BEFORE the text are skipped, not treated as the end: YouTube's VTT puts
     a single space on a cue's first payload line, and splitting there cut
-    the cue's text off its timing. A line holding only digits right before
-    the next timing line is that cue's SRT number, not text. Lines outside cues (the SRT number, the
+    the cue's text off its timing. In numbered compact files a trailing
+    number after cue text can introduce the next cue. Lines outside cues (the SRT number, the
     ``WEBVTT`` header, ``NOTE`` / ``STYLE`` blocks, cue identifiers) are
     skipped.
 
@@ -277,6 +308,7 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
     """
     lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
     tag_re = _VTT_TAG if vtt else _SRT_TAG
+    numbered = False
     segments: list[dict] = []
     skipped = 0
     i, n = 0, len(lines)
@@ -301,6 +333,8 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
                 continue
             i += 1
             continue
+        if i and (i == 1 or not lines[i - 2].strip()) and _is_ascii_digits(lines[i - 1]):
+            numbered = True
         g = m.groups()
         start = _clock_to_seconds(g[0], g[1], g[2], g[3])
         end = _clock_to_seconds(g[4], g[5], g[6], g[7])
@@ -313,7 +347,7 @@ def _parse_cue_format(text: str, path: str, *, vtt: bool = False) -> list[dict]:
                 i += 1  # YouTube's " " before the text
                 continue
             if _timing(lines[i]):
-                if body_lines and _is_ascii_digits(body_lines[-1]):
+                if numbered and len(body_lines) > 1 and _is_ascii_digits(body_lines[-1]):
                     body_lines.pop()
                 break
             body_lines.append(lines[i])
@@ -433,6 +467,9 @@ def _parse_eaf(text: str, path: str) -> list[dict]:
         if not body:
             continue
         segments.append({"start": start, "end": end, "text": body})
+    # ELAN groups speakers by tier. Stable ordering keeps simultaneous
+    # annotations in document order while interleaving turns across tiers.
+    segments.sort(key=lambda cue: cue["start"])
     return segments
 
 
@@ -871,7 +908,14 @@ def dedupe_rolling_captions(segments: list[dict]) -> list[dict]:
     """
     cleaned: list[dict] = []
     prev_words: list[str] = []
+    previous_end = 0.0
     for seg in segments:
+        # Rolling cues overlap or abut, allowing a little timestamp rounding.
+        # After a pause the same words may be a new answer.
+        start, end = _cue_bounds(seg.get("start"), seg.get("end"))
+        if start > previous_end + 0.25:
+            prev_words = []
+        previous_end = end
         # normalize_text maps a null text to "" (str(None) was the word "None").
         words = _normalize_text(seg.get("text")).split()
         overlap = _prefix_suffix_overlap(prev_words, words)
@@ -900,7 +944,8 @@ def _prefix_suffix_overlap(prev: list[str], cur: list[str]) -> int:
 
 def convert_file(
     in_path: str, out_format: str, out_path: str | None = None,
-    *, segments: list[dict] | None = None, overwrite: bool = False,
+    *, segments: list[dict] | None = None, overwrite: bool | None = None,
+    ownership: dict[str, os.stat_result] | None = None,
 ) -> str:
     """Convert *in_path* to *out_format*, writing beside the input by default.
 
@@ -913,7 +958,9 @@ def convert_file(
     already exists it is kept and the output goes to ``name (1).ext`` (the
     first free name) unless *overwrite* is True. Automatically chosen names
     are installed without replacing existing files; a same-input fallback is also
-    automatic. An explicit different *out_path* is the caller's choice.
+    automatic. An explicit different *out_path* is the caller's choice when
+    *overwrite* is omitted or True; passing ``overwrite=False`` installs it
+    exclusively without replacing an existing file.
     Complete bytes are staged beside the target before publication. Existing
     targets survive failed writes. On POSIX filesystems without hard links,
     automatic output uses exclusive copying; a failed copy can leave a new
@@ -967,9 +1014,20 @@ def convert_file(
     else:
         # No media file is known here: do not invent a media link or title.
         body = _writers.get_writer(fmt)(segments, "")
+        if fmt == "json" and any(isinstance(seg, dict) and "split_boundary" in seg for seg in segments):
+            # The general writer's preserve_metadata option would also pass
+            # through private fields and unvalidated word data. Keep its
+            # normal sanitization and check edges against the emitted text.
+            cues = json.loads(body)
+            for index, seg in enumerate(s for s in segments if isinstance(s, dict)):
+                if "split_boundary" in seg:
+                    _copy_split_boundary(seg, cues, index)
+            body = json.dumps(cues, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
         # Preserve the writers' UTF-8 bytes and LF line endings on every OS.
         payload = body.encode("utf-8")
-    if automatic and not overwrite:
+    if overwrite is False or (overwrite is None and automatic):
+        if ownership is not None:
+            return _publish_new_output(target, payload, ownership=ownership)
         return _publish_new_output(target, payload)
     _replace_atomically(target, payload)
     return target
@@ -977,6 +1035,31 @@ def convert_file(
 
 _IS_WINDOWS = os.name == "nt"
 _LINK_UNAVAILABLE = {errno.EPERM, errno.EXDEV, errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP}
+
+
+def _retire_unchanged(path: str, owned: os.stat_result) -> None:
+    """Recheck the entry away from its public name before deleting it.
+
+    If another writer replaced the file during the rename, put that entry
+    back without clobbering a further arrival. Never sweep the private folder
+    recursively: it may now hold the only copy of someone else's work.
+    """
+    folder = tempfile.mkdtemp(prefix=".hold-", dir=os.path.dirname(os.path.abspath(path)))
+    held = os.path.join(folder, "file")
+    try:
+        os.rename(path, held)
+        actual = os.stat(held, follow_symlinks=False)
+        if (os.path.samestat(owned, actual) and owned.st_size == actual.st_size
+                and owned.st_mtime_ns == actual.st_mtime_ns):
+            os.unlink(held)
+        else:
+            if not _install_new_output(held, path):
+                os.unlink(held)
+    finally:
+        try:
+            os.rmdir(folder)
+        except OSError:
+            logger.warning("Could not clear the holding folder. Check %s for a recovered file.", held)
 
 
 def _remove_staging(path: str) -> None:
@@ -991,9 +1074,9 @@ def _stage_output(target: str, payload: bytes) -> str:
 
 
 def _stage_output_chunks(target: str, payload: Iterable[bytes]) -> str:
-    tmp = os.path.join(
+    tmp = windows_io_path(os.path.join(
         os.path.dirname(os.path.abspath(target)), f".convert-{uuid.uuid4().hex}.part",
-    )
+    ))
     created = False
     try:
         from core import _checkpoint
@@ -1025,13 +1108,33 @@ def _copied_output_matches(path: str, owned: os.stat_result, expected: bytes) ->
             current.st_dev, current.st_ino,
         ) != (owned.st_dev, owned.st_ino):
             return False
+        if current.st_size != owned.st_size:
+            return False
+        # A file may grow during verification. Never chase a moving EOF,
+        # especially when the viewer is waiting to acknowledge delivery.
+        remaining = current.st_size
         digest = hashlib.sha256()
-        for chunk in iter(lambda: stream.read(1 << 20), b""):
+        while remaining:
+            chunk = stream.read(min(remaining, 1 << 20))
+            if not chunk:
+                return False
             digest.update(chunk)
-        return digest.digest() == expected
+            remaining -= len(chunk)
+        if stream.read(1) or digest.digest() != expected:
+            return False
+    # A sync client may have replaced the pathname during the read.
+    # An open descriptor still returns all the old bytes in that case.
+    try:
+        final = os.lstat(path)
+    except FileNotFoundError:
+        return False
+    return (
+        stat.S_ISREG(final.st_mode) and os.path.samestat(current, final)
+        and final.st_size == current.st_size and final.st_mtime_ns == current.st_mtime_ns
+    )
 
 
-def _copy_new_output(staged: str, target: str) -> None:
+def _copy_new_output(staged: str, target: str) -> os.stat_result:
     """Fallback for a filesystem without hard links: create only a NEW file.
 
     A failed copy may leave its new partial file; it is never unlinked through
@@ -1051,32 +1154,44 @@ def _copy_new_output(staged: str, target: str) -> None:
             owned = os.fstat(output.fileno())
     if not _copied_output_matches(target, owned, digest.digest()):
         raise FileExistsError(target)
+    return owned
 
 
-def _install_new_output(staged: str, target: str) -> bool:
+def _install_new_output(
+    staged: str, target: str, *, ownership: dict[str, os.stat_result] | None = None,
+) -> bool:
     """Install without replacing anything. Return whether staging was moved."""
+    stamp = os.stat(staged, follow_symlinks=False) if ownership is not None else None
     if _IS_WINDOWS:
         # Unlike POSIX rename, Windows rename always refuses an existing target.
         os.rename(staged, target)
-        return True
-    try:
-        os.link(staged, target)
-    except OSError as error:
-        if error.errno not in _LINK_UNAVAILABLE:
-            raise
-        _copy_new_output(staged, target)
-    return False
+    else:
+        try:
+            os.link(staged, target)
+        except OSError as error:
+            if error.errno not in _LINK_UNAVAILABLE:
+                raise
+            stamp = _copy_new_output(staged, target)
+    if ownership is not None and stamp is not None:
+        ownership[target] = stamp
+    return _IS_WINDOWS
 
 
-def _publish_new_output(path: str, payload: bytes) -> str:
-    return _publish_staged_output(_stage_output(path, payload), path)
+def _publish_new_output(
+    path: str, payload: bytes, *, ownership: dict[str, os.stat_result] | None = None,
+) -> str:
+    return _publish_staged_output(_stage_output(path, payload), path, ownership=ownership)
 
 
-def _publish_staged_output(staged: str, path: str) -> str:
+def _publish_staged_output(
+    staged: str, path: str, *, ownership: dict[str, os.stat_result] | None = None,
+    require_atomic: bool = False,
+) -> str:
     """Publish the complete private file *staged* as *path*, or as the first free ``name (N).ext``.
 
     Nothing that exists is replaced, not even a name created after it was checked. The staging
     file is always consumed: moved onto the public name or removed.
+    With require_atomic, never copy bytes into a name visible to a watcher.
     """
     moved = False
     root, ext = os.path.splitext(path)
@@ -1088,7 +1203,18 @@ def _publish_staged_output(staged: str, path: str) -> str:
                 target = f"{root} ({number}){ext}"
                 continue
             try:
-                moved = _install_new_output(staged, target)
+                if require_atomic:
+                    from .paths import publish_new_file
+
+                    stamp = os.lstat(staged) if ownership is not None else None
+                    publish_new_file(Path(staged), Path(windows_io_path(target)))
+                    moved = True
+                    if ownership is not None and stamp is not None:
+                        ownership[target] = stamp
+                elif ownership is None:
+                    moved = _install_new_output(staged, target)
+                else:
+                    moved = _install_new_output(staged, target, ownership=ownership)
                 return target
             except FileExistsError:
                 collisions += 1

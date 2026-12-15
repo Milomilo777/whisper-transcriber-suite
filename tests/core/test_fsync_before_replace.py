@@ -23,6 +23,7 @@ from core.writers import html_transcript
 def events(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     got: list[str] = []
     real_fsync, real_replace = os.fsync, os.replace
+    real_rename, real_link = os.rename, os.link
 
     def fsync(fd: int) -> None:
         got.append("fsync")
@@ -32,8 +33,18 @@ def events(monkeypatch: pytest.MonkeyPatch) -> list[str]:
         got.append("replace")
         real_replace(src, dst)
 
+    def rename(src, dst) -> None:
+        got.append("rename")
+        real_rename(src, dst)
+
+    def link(src, dst) -> None:
+        got.append("link")
+        real_link(src, dst)
+
     monkeypatch.setattr(os, "fsync", fsync)
     monkeypatch.setattr(os, "replace", replace)
+    monkeypatch.setattr(os, "rename", rename)
+    monkeypatch.setattr(os, "link", link)
     return got
 
 
@@ -54,8 +65,9 @@ def test_writer_fsyncs_before_the_replace(name, tmp_path, events):
     target = str(tmp_path / "out.bin")
     WRITERS[name](target)
     assert os.path.getsize(target) > 0
-    assert "replace" in events
-    assert "fsync" in events[:events.index("replace")], events
+    publish = next((i for i, e in enumerate(events) if e in {"replace", "rename", "link"}), None)
+    assert publish is not None, events
+    assert "fsync" in events[:publish], events
 
 
 @pytest.mark.parametrize("name", list(WRITERS))

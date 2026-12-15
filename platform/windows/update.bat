@@ -39,14 +39,17 @@ if not exist "%REPO_ROOT%\gui.py" (
 )
 
 REM --- 1. Update the source --------------------------------------------------
+set "PULL_FAILED="
 if exist "%REPO_ROOT%\.git" (
     where git >nul 2>&1
     if errorlevel 1 (
-        echo [whisper] git is not on PATH - skipping the source update.
+        set "PULL_FAILED=1"
+        echo [whisper] git is not on PATH - install Git and retry the source update.
     ) else (
         echo [whisper] updating source ^(git pull --ff-only^)...
         git -C "%REPO_ROOT%" pull --ff-only
         if errorlevel 1 (
+            set "PULL_FAILED=1"
             echo [whisper] WARNING: git pull failed. You may have local changes,
             echo           or the branch may have diverged. The dependency
             echo           refresh below still runs against the current source.
@@ -116,7 +119,7 @@ REM Import the app rather than only trusting pip's exit code: a resolver
 REM conflict can install "successfully" and still leave a tree that cannot
 REM start. Better to fail here than on the user's next launch.
 echo [whisper] verifying the install...
-"%PY%" %PY_ARGS% -c "import core, sys; print('[whisper] core version', core.__version__); sys.exit(0)"
+"%PY%" %PY_ARGS% -c "import core, sys; from app import App; print('[whisper] core version', core.__version__); sys.exit(0)"
 if errorlevel 1 (
     echo [whisper] ERROR: the app does not import after the update.
     echo           Fix the errors above before launching.
@@ -125,6 +128,11 @@ if errorlevel 1 (
 )
 
 echo.
+if defined PULL_FAILED (
+    echo [whisper] Dependencies refreshed, but the source update failed.
+    popd
+    exit /b 1
+)
 echo [whisper] update complete. Launch with:  python gui.py
 popd
 endlocal

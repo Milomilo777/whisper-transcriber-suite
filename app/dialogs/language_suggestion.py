@@ -26,7 +26,7 @@ def maybe_suggest(app: Any) -> None:
     if getattr(app, "_closing", False):
         return
     if (getattr(app, "_quick_start_open", False) or getattr(app, "_hub_setup_open", False)
-            or getattr(app, "_model_question_open", False)):
+            or getattr(app, "_model_question_open", False) or getattr(app, "model_loading", False)):
         # Those windows hold the input grab, so this one's buttons would do nothing; ask again later.
         app.after(RETRY_MS, lambda: maybe_suggest(app))
         return

@@ -143,6 +143,7 @@ def test_copied_gui_matches_canonical_owned_process(tmp_path,temporary_root):
  assert result.returncode==0,result.stdout+result.stderr
  assert 'OK   GUI started from the copy and is still running' in result.stdout
  assert (tmp_path/'killed').read_text().splitlines()==['42424']
+ assert (tmp_path/'home/Library/Logs/WhisperTranscriberSuite/app.log').read_text()=='App startup old\n'
 
 
 @pytest.mark.parametrize('fresh_log,owned_process',[(False,True),(True,False)])
@@ -186,6 +187,7 @@ case "$TMP_MODE" in
   missing-root) TMPDIR="$BASE/missing" ;;
 esac
 HOME="$BASE/home"; export HOME TMPDIR
+unset WTS_PROFILE_DIR
 GUI=1
 SCRIPT_DIR=unused-proof-fixture
 VERIFY_PYTHON=python_stub
@@ -194,8 +196,13 @@ printf 'App startup old\\n' > "$HOME/Library/Logs/WhisperTranscriberSuite/app.lo
 open() {
   printf called > "$BASE/opened"
   if [ "$OPEN_OK" != 1 ]; then OWNED_PROCESS=0; return 1; fi
+  [ "${1-}" = -n ] && [ "${2-}" = --env ] || return 1
+  [ "$(printenv WTS_PROFILE_DIR)" = "$DEST/profile" ] || return 1
+  [ "${3-}" = "WTS_PROFILE_DIR=$WTS_PROFILE_DIR" ] || return 1
+  shift 3
+  mkdir -p "$WTS_PROFILE_DIR/logs"
   ACTUAL_OWNED_ARGV="$(cd -- "$1" && pwd -P)/Contents/MacOS/Whisper Transcriber Suite"
-  if [ "$FRESH_LOG" = 1 ]; then printf 'App startup new\\n' >> "$HOME/Library/Logs/WhisperTranscriberSuite/app.log"; fi
+  if [ "$FRESH_LOG" = 1 ]; then printf 'App startup new\\n' >> "$WTS_PROFILE_DIR/logs/app.log"; fi
 }
 pgrep() { [ "$OWNED_PROCESS" = 1 ] && [[ "$ACTUAL_OWNED_ARGV" =~ $2 ]] && printf '42424\\n'; }
 kill() { printf '%s\\n' "$1" >> "$BASE/killed"; OWNED_PROCESS=0; }
@@ -261,7 +268,7 @@ def test_builder_passes_the_dependency_python_to_dmg(tmp_path):
  script=(root/'platform/macos/build_mac.sh').read_text()
  line=next(line for line in script.splitlines() if line.startswith('PYTHON=') and 'builddmg.command' in line)
  environment=os.environ.copy();environment['BASE_FIXTURE']=str(tmp_path).replace('\\','/')
- code='set -euo pipefail\ncd "$BASE_FIXTURE"\nPY=base_python; SUFFIX=x64; PACKAGE_ARGS=()\nbash() { printf "%s" "$PYTHON"; }\n'+line+'\n'
+ code='set -euo pipefail\ncd "$BASE_FIXTURE"\nPY=base_python; SUFFIX=x64; PACKAGE_ARGS=(--manifest manifest.json)\nbash() { printf "%s" "$PYTHON"; }\n'+line+'\n'
  result=subprocess.run([bash,'-c',code],env=environment,capture_output=True,text=True,timeout=10)
  assert result.returncode==0,result.stderr
  assert result.stdout.endswith('/.buildenv/bin/python'),result.stdout

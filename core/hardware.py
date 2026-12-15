@@ -1192,7 +1192,10 @@ def save_hardware_choice(
             f.write("\n")
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp, path)
+        from .verified_download import exclusive_lock
+
+        with exclusive_lock(path.with_suffix(".json.lock"), "Hardware settings are busy. Try again."):
+            os.replace(tmp, path)
     except Exception:
         try:
             os.unlink(tmp)
@@ -1204,6 +1207,14 @@ def save_hardware_choice(
         tier.slug, tier.device, tier.compute_type,
     )
     return path
+
+
+def _read_hardware_choice(path: Path) -> dict[str, Any]:
+    with open(path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    if not isinstance(data, dict):
+        raise ValueError("hardware.json is not a JSON object")
+    return data
 
 
 def load_hardware_choice() -> dict[str, Any] | None:
@@ -1218,21 +1229,25 @@ def load_hardware_choice() -> dict[str, Any] | None:
     if not path.exists():
         return None
     try:
-        with open(path, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        if not isinstance(data, dict):
-            raise ValueError("hardware.json is not a JSON object")
+        return _read_hardware_choice(path)
     except OSError as e:
         logger.warning("Could not read hardware settings %s (%s); retaining file", path, e)
         return None
-    except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as e:
+    except ValueError as e:
         logger.exception("Could not read %s (%s); ignoring", path, e)
+        from .verified_download import DownloadError, exclusive_lock
+
+        # Another window may have replaced the corrupt file since we
+        # closed it. Only quarantine a confirmed bad read under the save lock.
         try:
-            os.replace(path, str(path) + ".corrupt")
-        except OSError:
+            with exclusive_lock(path.with_suffix(".json.lock"), "Hardware settings are busy.", strict=True):
+                try:
+                    return _read_hardware_choice(path)
+                except ValueError:
+                    os.replace(path, str(path) + ".corrupt")
+        except (OSError, DownloadError):
             pass
         return None
-    return data
 
 
 def device_choice_from_hardware_file() -> tuple[str, str] | None:
@@ -1250,6 +1265,17 @@ def device_choice_from_hardware_file() -> tuple[str, str] | None:
       * the wizard picked CUDA but CUDA is not usable now (laptop dock
         unplug, driver uninstall, CUDA runtime library removed)
     """
+    choice = _saved_device_choice()
+    if choice is None:
+        return None
+    device, compute_type = choice
+    if device != "cuda":
+        return choice
+    return _validated_cuda_choice(compute_type)
+
+
+def _saved_device_choice() -> tuple[str, str] | None:
+    """Read a current wizard preference without touching native drivers."""
     data = load_hardware_choice()
     if not data:
         return None
@@ -1271,32 +1297,35 @@ def device_choice_from_hardware_file() -> tuple[str, str] | None:
             device, compute_type,
         )
         return None
-    if device == "cuda":
-        # Honouring CUDA when it is no longer usable would hand a doomed
-        # device to the model loader; fall back to the auto-probe instead.
-        status = cuda_status()
-        if not status.usable:
-            logger.info(
-                "hardware.json picks CUDA but CUDA is not usable now (%s); "
-                "falling back to auto-probe.", status.summary(),
-            )
-            return None
-        if status.compute_types and compute_type not in status.compute_types:
-            # CTranslate2 raises for an unsupported explicit compute type
-            # (e.g. int8 on a GPU generation where it is disabled).
-            best = next(
-                (ct for ct in ("float16", "int8_float16", "int8")
-                 if ct in status.compute_types),
-                None,
-            )
-            if best is None:
-                return None
-            logger.info(
-                "hardware.json picks cuda/%s, which this GPU does not "
-                "support; using cuda/%s.", compute_type, best,
-            )
-            compute_type = best
     return device, compute_type
+
+
+def _validated_cuda_choice(compute_type: str) -> tuple[str, str] | None:
+    # Honouring CUDA when it is no longer usable would hand a doomed
+    # device to the model loader; fall back to the auto-probe instead.
+    status = cuda_status()
+    if not status.usable:
+        logger.info(
+            "hardware.json picks CUDA but CUDA is not usable now (%s); "
+            "falling back to auto-probe.", status.summary(),
+        )
+        return None
+    if status.compute_types and compute_type not in status.compute_types:
+        # CTranslate2 raises for an unsupported explicit compute type
+        # (e.g. int8 on a GPU generation where it is disabled).
+        best = next(
+            (ct for ct in ("float16", "int8_float16", "int8")
+             if ct in status.compute_types),
+            None,
+        )
+        if best is None:
+            return None
+        logger.info(
+            "hardware.json picks cuda/%s, which this GPU does not "
+            "support; using cuda/%s.", compute_type, best,
+        )
+        compute_type = best
+    return "cuda", compute_type
 
 
 def _cpu_compute_type(value: Any) -> str:
@@ -1504,9 +1533,9 @@ def cpu_forced(config: dict[str, Any]) -> bool:
     if device != "auto":
         return device == "cpu"
     try:
-        choice = device_choice_from_hardware_file()
+        choice = _saved_device_choice()
     except Exception:  # noqa: BLE001 -- a recommendation must never fail on a bad file
-        logger.exception("device_choice_from_hardware_file probe raised")
+        logger.exception("Could not read the saved device preference")
         return False
     return choice is not None and choice[0] == "cpu"
 

@@ -37,6 +37,7 @@ from typing import Callable
 
 from . import distribution, verified_download
 from .config import user_cache_dir
+from .storage import cache_root, ensure_directory
 from .paths import resource_base
 
 logger = logging.getLogger(__name__)
@@ -151,7 +152,7 @@ def server_exe_name() -> str:
 
 
 def runtime_root() -> Path:
-    return user_cache_dir() / "tools" / "llama.cpp"
+    return cache_root(user_cache_dir()) / "tools" / "llama.cpp"
 
 
 def runtime_dir() -> Path:
@@ -328,7 +329,7 @@ def install_runtime(
             ensure_vc_runtime(existing.parent)  # the system's runtime may have changed since
             return existing
         root = runtime_root()
-        root.mkdir(parents=True, exist_ok=True)
+        ensure_directory(root)
         busy = "Another window of the app is installing the offline AI engine; wait for it to finish."
         with verified_download.exclusive_lock(root / ".install.lock", busy):
             return _install_locked(root, asset, base_url, progress_cb, cancel_event)

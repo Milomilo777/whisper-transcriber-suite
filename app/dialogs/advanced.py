@@ -12,9 +12,12 @@ import copy
 import logging
 import os
 import sys
+import threading
 import tkinter as tk
 import unicodedata
-from collections.abc import Collection
+import weakref
+from collections.abc import Callable, Collection
+from pathlib import Path
 from tkinter import font as tkfont
 from tkinter import ttk
 from typing import TYPE_CHECKING, Any
@@ -27,9 +30,10 @@ from core.backends.availability import (
     engine_value_for_label,
     format_engine_status,
 )
-from core import offline, subtitle_edit, tts_plan
+from core import offline, storage, subtitle_edit, tts_plan
 from core.config import (
     DEFAULT_CONFIG,
+    LoadedConfig,
     gpu_temperature_ceiling,
     NOISY_AUDIO_PRESET,
     save_config,
@@ -68,6 +72,18 @@ from app.widgets.tooltip import (
 
 logger = logging.getLogger(__name__)
 
+_model_jobs: weakref.WeakSet[threading.Thread] = weakref.WeakSet()
+
+
+def _start_model_job(worker: Callable[[], None], name: str) -> None:
+    """A download can outlive the settings dialog that started it."""
+    from core._threads import safe_thread
+
+    job = safe_thread(worker, name=name)
+    if job is not None:
+        _model_jobs.add(job)
+
+
 if TYPE_CHECKING:
     from app.app import App
 
@@ -101,8 +117,8 @@ _FORMAT_HELP: dict[str, str] = {
            "effects. Used by subtitle editors like Aegisub."),
     "vtt": N_("The web-standard subtitle format (HTML5 video, YouTube). "
            "Also supports per-word karaoke highlighting."),
-    "tsv": N_("Tab-separated start/end/text — opens directly as an Audacity "
-           "Labels track for lining the transcript up against a waveform."),
+    "tsv": N_("Tab-separated start and end times in milliseconds, with text. "
+           "For Audacity labels, remove the header and divide both times by 1,000."),
     "txt": N_("Plain text, one line per segment, no timestamps — for "
            "reading or pasting the transcript elsewhere."),
     "json": N_("This app's own detailed format: every timestamp, word and "
@@ -422,6 +438,7 @@ class AdvancedDialog(tk.Toplevel):
             value=str(cfg.get("whisper_model") or DEFAULT_MODEL_SLUG)
         )
         self._hub_folder_display = tk.StringVar(value=self._resolved_hub_folder())
+        self._storage_display = tk.StringVar(value=cfg.get("storage_folder") or _("Default"))
         # Cloud Speech-to-Text (Google Gemini API) — opt-in, uploads audio.
         self._cloud_api_key = tk.StringVar(
             value=str(cfg.get("cloud_stt_api_key") or "")
@@ -522,6 +539,11 @@ class AdvancedDialog(tk.Toplevel):
         )
         # Work offline (core.offline); also File → Work offline.
         self._work_offline = tk.BooleanVar(value=offline.flag_from(cfg))
+        if isinstance(cfg, LoadedConfig):
+            # Workers read the saved switch per job, including changes by
+            # other windows. Refresh its save baseline along with the value.
+            sync_from_disk(cfg, ("prevent_idle_sleep",))
+        self._prevent_idle_sleep = tk.BooleanVar(value=cfg.get("prevent_idle_sleep", True))
         # Updates: True = tell me about a new version (default), False = off.
         self._update_check_enabled = tk.BooleanVar(
             value=bool(cfg.get("update_check_enabled", True))
@@ -532,6 +554,7 @@ class AdvancedDialog(tk.Toplevel):
         self._switches_at_open = {
             "telemetry_opt_in": bool(self._telemetry_opt_in.get()),
             offline.CONFIG_KEY: bool(self._work_offline.get()),
+            "prevent_idle_sleep": bool(self._prevent_idle_sleep.get()),
             "update_check_enabled": bool(self._update_check_enabled.get()),
         }
         # Interface language: the picker shows a label (a language's own name); config stores
@@ -880,7 +903,7 @@ class AdvancedDialog(tk.Toplevel):
                 self._whisper_cpp_btn.grid_remove()
             self._refresh_engine_combo_values()
             self._refresh_engine_warning()
-            self._sync_model_picker_engine_state()
+            self._refresh_model_picker_labels()
             self._probe_selected_engine()
             self._refresh_nav()
         except Exception:  # noqa: BLE001
@@ -930,7 +953,7 @@ class AdvancedDialog(tk.Toplevel):
             )
             combo.configure(values=[o.display_label for o in options])
             combo.configure(
-                state="readonly" if any(o.ready for o in options) else "disabled"
+                state="readonly" if any(not o.blocked for o in options) else "disabled"
             )
             current = self._selected_backend()
             for opt in options:
@@ -1027,13 +1050,11 @@ class AdvancedDialog(tk.Toplevel):
         if combo is None:
             return
         try:
-            combo.configure(
-                state=(
-                    "readonly"
-                    if self._selected_backend() in ("faster_whisper", "mlx_whisper")
-                    else "disabled"
-                )
-            )
+            enabled = self._selected_backend() in ("faster_whisper", "mlx_whisper")
+            combo.configure(state="readonly" if enabled else "disabled")
+            slug = self._model_label_to_slug.get(self._model_display.get())
+            downloadable = enabled and slug and not self._model_downloaded(slug)
+            self._download_button.configure(state="normal" if downloadable else "disabled")
         except Exception:  # noqa: BLE001
             logger.debug("Could not sync model picker state", exc_info=True)
 
@@ -1116,7 +1137,7 @@ class AdvancedDialog(tk.Toplevel):
         self._model_slug_to_label = {slug: lbl for slug, lbl in labeled}
         self._model_label_to_slug = {lbl: slug for slug, lbl in labeled}
         current_label = self._model_slug_to_label.get(
-            self._whisper_model.get(), labeled[0][1]
+            self._whisper_model.get(), self._whisper_model.get()
         )
         self._model_display = tk.StringVar(value=current_label)
         self._model_combo = ttk.Combobox(
@@ -1133,9 +1154,11 @@ class AdvancedDialog(tk.Toplevel):
         ttk.Button(
             engine, text="?", width=3, command=self._show_model_info,
         ).grid(row=0, column=2, sticky="w", padx=(0, 8), pady=4)
-        ttk.Button(
-            engine, text=_("Download now"), command=self._download_selected_model,
-        ).grid(row=0, column=3, sticky="w", padx=(0, 8), pady=4)
+        self._download_button = ttk.Button(
+            engine, text=_("Save") + " + " + _("Download now"), command=self._download_selected_model,
+        )
+        self._download_button.grid(row=0, column=3, sticky="w", padx=(0, 8), pady=4)
+        self._model_combo.bind("<<ComboboxSelected>>", lambda _event: self._sync_model_picker_engine_state())
 
         # Model folder (v0.9) — where the picker above actually downloads
         # to / reads from. Reuses HubSetupDialog (first-run's own picker)
@@ -1159,7 +1182,7 @@ class AdvancedDialog(tk.Toplevel):
         help_icon(
             engine,
             _("Where downloaded model files are stored (faster-whisper, "
-            "whisper.cpp, NVIDIA Parakeet). Change it to send future "
+            "whisper.cpp, MLX). Change it to send future "
             "downloads to a different drive -- for example one with more "
             "free space. Changing this does NOT move models you've "
             "already downloaded; point it at a folder that already has "
@@ -1251,6 +1274,19 @@ class AdvancedDialog(tk.Toplevel):
         ttk.Spinbox(temperature_row, from_=60, to=90, width=5,
                     textvariable=self._gpu_temperature_c).pack(side="left")
         ttk.Label(temperature_row, text=_("°C")).pack(side="left", padx=4)
+        storage_row = ttk.Frame(engine)
+        storage_row.grid(row=7, column=0, columnspan=4, sticky="ew", padx=8, pady=4)
+        ttk.Label(storage_row, text=_("Models, optional components and temporary media"),
+                  wraplength=px(260)).pack(side="left")
+        self._move_button = ttk.Button(storage_row, text=_("Move files…"), command=self._move_storage)
+        self._move_button.pack(side="right")
+        self._default_storage_button = ttk.Button(
+            storage_row, text=_("Use default"), command=self._use_default_storage,
+            state="normal" if self.app.app_config.get("storage_folder") else "disabled",
+        )
+        self._default_storage_button.pack(side="right", padx=4)
+        ttk.Entry(storage_row, textvariable=self._storage_display, state="readonly",
+                  width=18).pack(side="left", padx=6, fill="x", expand=True)
         engine.columnconfigure(1, weight=1)
         return engine
 
@@ -1865,6 +1901,15 @@ class AdvancedDialog(tk.Toplevel):
             misc, text=_("Send usage statistics (on by default; also in the Help menu)"),
             variable=self._telemetry_opt_in,
         ).pack(anchor="w", padx=8, pady=4)
+        ttk.Checkbutton(
+            misc, text=_("Keep the computer awake"),
+            variable=self._prevent_idle_sleep,
+        ).pack(anchor="w", padx=8, pady=(4, 0))
+        ttk.Label(
+            misc, text=_("For new recordings, transcriptions and downloads. "
+                         "The screen can turn off. The system may ignore this request."),
+            wraplength=px(520), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+        ).pack(anchor="w", padx=28, pady=(0, 4))
         offline_row = ttk.Frame(misc)
         offline_row.pack(anchor="w", fill="x")
         ttk.Checkbutton(
@@ -2261,9 +2306,9 @@ class AdvancedDialog(tk.Toplevel):
         Reads the catalog entry for whichever slug the combobox currently
         shows and displays its label, description, and approximate size.
         """
-        slug = self._model_label_to_slug.get(
-            self._model_display.get() or "", DEFAULT_MODEL_SLUG
-        )
+        slug = self._model_label_to_slug.get(self._model_display.get())
+        if not slug:
+            return
         info = catalog_entry_info(self.app.app_config, slug)
         if info is None:
             return
@@ -2310,7 +2355,8 @@ class AdvancedDialog(tk.Toplevel):
         Transcribe tab's quick model picker) -- kept as a thin instance
         method so existing tests can still monkeypatch it per-instance.
         """
-        return model_downloaded(self.app.app_config, slug)
+        selection = dict(self.app.app_config, transcribe_backend=self._selected_backend())
+        return model_downloaded(selection, slug)
 
     def _resolved_hub_folder(self) -> str:
         """The model folder actually in effect right now: the configured
@@ -2329,7 +2375,7 @@ class AdvancedDialog(tk.Toplevel):
         if combo is None:
             return
         current_slug = self._model_label_to_slug.get(
-            self._model_display.get() or "", DEFAULT_MODEL_SLUG
+            self._model_display.get(), self._model_display.get()
         )
         labeled = [
             (slug, _model_choice_label(base, self._model_downloaded(slug)))
@@ -2339,8 +2385,9 @@ class AdvancedDialog(tk.Toplevel):
         self._model_label_to_slug = {lbl: slug for slug, lbl in labeled}
         combo["values"] = [lbl for _slug, lbl in labeled]
         self._model_display.set(
-            self._model_slug_to_label.get(current_slug, labeled[0][1] if labeled else "")
+            self._model_slug_to_label.get(current_slug, current_slug)
         )
+        self._sync_model_picker_engine_state()
 
     def _change_model_folder(self) -> None:
         """Open the model-folder picker -- the same dialog first-run setup
@@ -2357,13 +2404,25 @@ class AdvancedDialog(tk.Toplevel):
         what tells a real pick apart from a dismiss.
         """
         from app.dialogs.hub_setup import HubSetupDialog
+        from core.task_settings import model_selection
 
         holder: dict[str, Any] = {}
+        live = self.app.app_config
+        candidate = live.copy()
 
         def _on_done(path: str) -> None:
             dlg = holder.get("dlg")
             if dlg is not None and not getattr(dlg, "saved", False):
                 return  # "Skip for now" -- nothing was actually changed
+            # The picker also allows session-only choices on first launch.
+            # Advanced adopts a change only after successful persistence.
+            previous = model_selection(live)
+            for key in ("hub_folder", "model_path"):
+                live[key] = candidate[key]
+                if isinstance(live, LoadedConfig) and live._config_baseline is not None:
+                    live._config_baseline[key] = candidate[key]
+            if model_selection(live) != previous:
+                self.app.transcription_service.restart_when_idle()
             self._hub_folder_display.set(path)
             self._refresh_model_picker_labels()
             refresh = getattr(self.app, "_refresh_model_selector", None)
@@ -2373,7 +2432,198 @@ class AdvancedDialog(tk.Toplevel):
                 except Exception:  # noqa: BLE001
                     pass
 
-        holder["dlg"] = HubSetupDialog(self, self.app.app_config, on_done=_on_done)
+        holder["dlg"] = HubSetupDialog(self, candidate, on_done=_on_done)
+
+    def _storage_ready(self) -> bool:
+        """Recheck on the UI thread before publishing, including newly opened windows."""
+        from core import language_model_fetch, optional_deps, yt_dlp_update
+
+        app = self.app
+        history = app.history
+        service = getattr(app, "transcription_service", None)
+        return bool(
+            not app._jobs_active() and not app._server_is_running()
+            and not any(getattr(app, name, None) for name in (
+                "_closing", "_server_busy", "live_session", "vc_busy", "vc_recorder",
+                "vc_confirm_open", "_model_question_open", "_live_startup", "_live_model_downloading",
+            ))
+            and not any(job.is_alive() for job in _model_jobs)
+            and (service is None or (not service.model_load_pending()
+                 and all(w.get("task") is None for w in service.active_workers())))
+            and not language_model_fetch.busy() and yt_dlp_update.wait_while_updating(0)
+            and not yt_dlp_update.downloads_running()
+            and optional_deps.wait_until_idle(0)
+            and history is not None and history.claim_instance_lock() and history._instance_lock is not None
+        )
+
+    def _use_default_storage(self) -> None:
+        from tkinter import messagebox
+
+        title = _("Models, optional components and temporary media")
+        if not messagebox.askyesno(
+            title, _("Use default storage? Files stay where they are. Restart the app afterwards."),
+            parent=self, default="no",
+        ):
+            return
+        if not self._storage_ready():
+            busy = _("Stop active jobs and close other app windows.")
+            if self.app._server_is_running():
+                busy += "\n\n" + _("Stop web access")
+            messagebox.showwarning(title, busy, parent=self)
+            return
+        service = self.app.transcription_service
+        for worker in service.idle_workers():
+            service.retire_worker(worker)
+        try:
+            changes = storage.use_default(self.app.app_config)
+        except storage.StorageBusy:
+            messagebox.showwarning(_("Settings not saved"), _("Stop active jobs and close other app windows."),
+                                   parent=self)
+            return
+        except OSError as error:
+            messagebox.showerror(_("Settings not saved"), str(error), parent=self)
+            return
+        self._adopt_move(storage.MoveResult(changes, True))
+
+    def _move_storage(self) -> None:
+        from tkinter import filedialog, messagebox
+
+        from app.dialogs.quick_start import probe_storage, space_text, storage_error
+
+        title = _("Models, optional components and temporary media")
+        busy = _("Stop active jobs and close other app windows.")
+        if not self._storage_ready():
+            if self.app._server_is_running():
+                busy += "\n\n" + _("Stop web access")
+            messagebox.showwarning(title, busy, parent=self)
+            return
+        folder = filedialog.askdirectory(parent=self, title=title, mustexist=True)
+        if not folder:
+            return
+        parent = Path(folder).absolute()
+        root = storage.new_folder(parent)
+        self._move_button.configure(text=_("Checking…"), state="disabled")
+
+        def confirm(free: int | Exception) -> None:
+            self._move_button.configure(text=_("Move files…"), state="normal")
+            if isinstance(free, Exception):
+                storage_error(self, parent, free)
+                return
+            question = _("Move models and components to {folder}? New temporary files will go there too.",
+                         folder=root)
+            if not messagebox.askyesno(title, space_text(parent, free) + "\n\n" + question,
+                                       parent=self, default="no"):
+                return
+            if not self._storage_ready():
+                messagebox.showwarning(title, busy, parent=self)
+                return
+            # An idle worker keeps its model paths until it exits. The next
+            # transcription will start a fresh one from the saved settings.
+            service = self.app.transcription_service
+            for worker in service.idle_workers():
+                service.retire_worker(worker)
+            self._run_storage_move(root, title, busy)
+
+        probe_storage(self, parent, confirm)
+
+    def _run_storage_move(self, root: Path, title: str, busy: str) -> None:
+        from tkinter import messagebox
+
+        from app.dialogs.quick_start import storage_error
+
+        progress = tk.Toplevel(self)
+        progress.title(title)
+        progress.transient(self)
+        ttk.Label(progress, text=_("Moving files…")).pack(padx=18, pady=10)
+        ttk.Label(progress, text=str(root), wraplength=px(430)).pack(padx=18, pady=(0, 10))
+        bar = ttk.Progressbar(progress, mode="indeterminate", length=px(280))
+        bar.pack(padx=18, pady=(0, 14))
+        bar.start()
+        snapshot = copy.deepcopy(dict(self.app.app_config))
+        request = threading.Event()
+        reply = threading.Event()
+        cancelled = threading.Event()
+        approved = False
+        outcome: list[storage.MoveResult | Exception] = []
+
+        def cancel() -> None:
+            if reply.is_set():
+                return
+            cancelled.set()
+            reply.set()
+            cancel_button.configure(text=_("Cancelling…"), state="disabled")
+
+        cancel_button = ttk.Button(progress, text=_("Cancel"), command=cancel)
+        cancel_button.pack(pady=(0, 10))
+        progress.protocol("WM_DELETE_WINDOW", cancel)
+        progress.bind("<Escape>", lambda event: cancel())
+        take_grab_over(self, progress)
+        cancel_button.focus_set()
+
+        def ready() -> bool:
+            # A closed window cannot authorize removing any originals.
+            request.set()
+            return reply.wait(30) and approved
+
+        def work() -> None:
+            try:
+                outcome.append(storage.move_files(snapshot, root, ready, cancelled=cancelled.is_set))
+            except Exception as error:
+                outcome.append(error)
+
+        def poll() -> None:
+            nonlocal approved
+            if request.is_set() and not reply.is_set():
+                try:
+                    approved = self._storage_ready()
+                except Exception:
+                    logger.exception("Could not check for active jobs during the storage move")
+                finally:
+                    reply.set()
+                cancel_button.configure(state="disabled")
+            if not outcome:
+                progress.after(100, poll)
+                return
+            bar.stop()
+            progress.destroy()
+            result = outcome[0]
+            if cancelled.is_set() and isinstance(result, (storage.MoveCancelled, storage.StorageBusy)):
+                messagebox.showinfo(title, _("Cancelled. A partial copy may remain in {folder}.", folder=root),
+                                    parent=self)
+                return
+            if isinstance(result, storage.StorageBusy):
+                messagebox.showwarning(title, busy, parent=self)
+            elif isinstance(result, Exception):
+                storage_error(self, root, result)
+            else:
+                self._adopt_move(result)
+                note = (_("Some originals were kept. Restart the app before using the new folder.")
+                        if result.kept else _("Files moved. Restart the app to finish."))
+                messagebox.showinfo(title, note + "\n\n" + str(root), parent=self)
+
+        try:
+            threading.Thread(target=work, daemon=True, name="storage-move").start()
+        except RuntimeError as error:
+            outcome.append(error)
+        progress.after(100, poll)
+
+    def _adopt_move(self, result: storage.MoveResult) -> None:
+        from core import optional_deps
+        from core.config import LoadedConfig
+
+        cfg = self.app.app_config
+        cfg.update(result.changes)
+        if isinstance(cfg, LoadedConfig) and cfg._config_baseline is not None:
+            cfg._config_baseline.update(copy.deepcopy(result.changes))
+        self._hub_folder_display.set(self._resolved_hub_folder())
+        self._storage_display.set(cfg["storage_folder"] or _("Default"))
+        self._default_storage_button.configure(state="normal" if cfg["storage_folder"] else "disabled")
+        try:
+            optional_deps.activate()
+        except OSError:
+            logger.warning("Could not activate moved packages before restart", exc_info=True)
+        self._refresh_model_picker_labels()
+        self.app._refresh_model_selector()
 
     def _open_model_folder(self) -> None:
         """Reveal the current model folder in the OS file manager."""
@@ -2384,48 +2634,18 @@ class AdvancedDialog(tk.Toplevel):
     def _download_selected_model(self) -> None:
         """Download / install the model chosen in the picker, on demand —
         instead of waiting for the first transcription to trigger it."""
-        slug = self._model_label_to_slug.get(
-            self._model_display.get() or "", DEFAULT_MODEL_SLUG
-        )
+        slug = self._model_label_to_slug.get(self._model_display.get())
+        if not slug:
+            return
         entry = catalog_resolve_entry(self.app.app_config, slug)
         if entry is None:
             return
         if self._model_downloaded(slug):
             self.app.log("That model is already downloaded.")
             return
-        cfg = self.app.app_config
-        # A failed save puts the old choice back: the live config must not
-        # keep a model that never reached the disk (the next save from
-        # anywhere would write it silently).
-        before = copy.deepcopy(dict(cfg))
-        cfg["whisper_model"] = slug
-        cfg["model"] = entry
-        cfg["model_path"] = ""  # let ensure_model fetch it into the hub
-        try:
-            save_config(cfg)
-        except Exception as e:  # noqa: BLE001
-            cfg.clear()
-            cfg.update(before)
-            self.app.log(f"Could not save model choice: {e}")
-            return
-        # Close Advanced first, then open the download modal on the app so
-        # two modal grabs don't stack. Tear down the global mousewheel binds
-        # before destroy() — same as _save_and_close / _on_close. Without
-        # this, closing via "Download now" while the pointer is over the
-        # canvas leaves a bind_all pointing at the destroyed widget (the
-        # <Leave> unbind never fires), leaking a stray callback on every
-        # later scroll.
-        self._teardown_mousewheel()
-        try:
-            self.grab_release()
-        except tk.TclError:
-            pass
-        self.destroy()
-        # Use download_model_now (not ensure_model_with_modal): the latter
-        # early-returns on the app-global model_ready flag, so once ANY model
-        # was loaded "Download now" did nothing. We already confirmed THIS
-        # slug's bytes are absent via _model_downloaded above; force the modal.
-        self.app.after(0, lambda: self.app.download_model_now())
+        # Save every visible choice together, including a pending switch
+        # away from a cloud engine. A failed save leaves Advanced open.
+        AdvancedDialog._save_and_close(self, download=True)
 
     def _restore_transcription_defaults(self) -> None:
         """Reset per-job transcription tuning knobs to `DEFAULT_CONFIG`.
@@ -2456,7 +2676,19 @@ class AdvancedDialog(tk.Toplevel):
         # _save_and_close, like everything else above.
         self._reset_hidden_tuning = True
 
-    def _save_and_close(self) -> None:
+    def _save_and_close(self, *, download: bool = False) -> None:
+        # A warning runs a nested event loop. Let callbacks save their own
+        # changes before taking our snapshot or touching any live settings.
+        from core import finish_hooks
+        vault = finish_hooks.strip_path_quotes(self._obsidian_vault_dir.get())
+        resolved = finish_hooks.resolve_vault_dir(vault) if vault else ""
+        if vault and not (resolved and os.path.isdir(resolved)):
+            from tkinter import messagebox
+            messagebox.showwarning(
+                _("Obsidian folder"),
+                _("This folder was not found. No note is written until it exists."),
+                parent=self,
+            )
         cfg = self.app.app_config
         # A failed save puts these values back, so the dialog (left open)
         # and a retry see exactly what they saw before this click.
@@ -2468,7 +2700,12 @@ class AdvancedDialog(tk.Toplevel):
         cfg["vad_min_silence_ms"] = int(self._vad_min_silence.get())
         cfg["vad_threshold"] = round(float(self._vad_threshold.get()), 2)
         cfg["vad_speech_pad_ms"] = int(self._vad_speech_pad.get())
-        cfg["output_formats"] = [name for name, v in self._format_vars.items() if v.get()] or ["srt"]
+        formats = [name for name, v in self._format_vars.items() if v.get()]
+        # Registry order differs from saved order. Preserve an untouched
+        # list, including any names this version does not offer.
+        previous = set(cfg.get("output_formats") or [])
+        if set(formats) != previous.intersection(self._format_vars) or not previous:
+            cfg["output_formats"] = formats or ["srt"]
         # Settings with no control in this dialog are left exactly as they
         # are: batch_size (GPU tuning; only "Restore transcription defaults"
         # resets it), output_filename_template (config.json only), and
@@ -2507,7 +2744,11 @@ class AdvancedDialog(tk.Toplevel):
         cfg["gcloud_stt_diarization"] = bool(self._gcloud_diarization.get())
         # NVIDIA Parakeet / FastConformer (local transformers) settings.
         cfg["nvidia_asr_model_id"] = self._nvidia_model_id.get().strip()
-        cfg["alignment"] = "stable_ts" if self._alignment_enabled.get() else "none"
+        alignment = "stable_ts" if self._alignment_enabled.get() else "none"
+        # Missing means off. Materializing it in a merged save would undo
+        # another window's later choice even when the box was untouched.
+        if self._reset_hidden_tuning or alignment != "none" or "alignment" in cfg or not isinstance(cfg, LoadedConfig):
+            cfg["alignment"] = alignment
         cfg["hallucination_detect_enabled"] = bool(self._hallucination_detect.get())
         cfg["demucs_enabled"] = bool(self._demucs_enabled.get())
         cfg["denoise_enabled"] = bool(self._denoise_enabled.get())
@@ -2524,9 +2765,9 @@ class AdvancedDialog(tk.Toplevel):
         # model_path to "" forces _apply_runtime_fallbacks to point
         # at the right cache folder for the new model.
         chosen_label = self._model_display.get() or ""
-        new_slug = self._model_label_to_slug.get(chosen_label, DEFAULT_MODEL_SLUG)
+        new_slug = self._model_label_to_slug.get(chosen_label)
         _model_changed = False
-        if new_slug and new_slug != cfg.get("whisper_model"):
+        if new_slug and (download or new_slug != cfg.get("whisper_model")):
             entry = catalog_resolve_entry(cfg, new_slug)
             if entry is not None:
                 cfg["whisper_model"] = new_slug
@@ -2542,6 +2783,7 @@ class AdvancedDialog(tk.Toplevel):
         for key, var in (
             ("telemetry_opt_in", self._telemetry_opt_in),
             (offline.CONFIG_KEY, self._work_offline),
+            ("prevent_idle_sleep", self._prevent_idle_sleep),
             ("update_check_enabled", self._update_check_enabled),
         ):
             value = bool(var.get())
@@ -2563,17 +2805,7 @@ class AdvancedDialog(tk.Toplevel):
             cfg["minimise_to_tray"] = bool(self._minimise_to_tray.get())
         cfg[tts_plan.NO_LIMIT_KEY] = bool(self._tts_no_text_limit.get())
         cfg[subtitle_edit.CONFIG_KEY] = (self._subtitle_edit_path.get() or "").strip()
-        from core import finish_hooks
-        vault = finish_hooks.strip_path_quotes(self._obsidian_vault_dir.get())
         cfg["obsidian_vault_dir"] = vault
-        resolved = finish_hooks.resolve_vault_dir(vault) if vault else ""
-        if vault and not (resolved and os.path.isdir(resolved)):
-            from tkinter import messagebox
-            messagebox.showwarning(
-                _("Obsidian folder"),
-                _("This folder was not found. No note is written until it exists."),
-                parent=self,
-            )
         cfg["finish_webhook_url"] = (self._finish_webhook_url.get() or "").strip()
         cfg["finish_webhook_secret"] = webhook_secret_from_input(
             self._finish_webhook_secret.get())
@@ -2590,8 +2822,20 @@ class AdvancedDialog(tk.Toplevel):
         revoked_install_id = cfg.get("install_id")
         if turned_stats_off and "install_id" in cfg:
             cfg["install_id"] = ""
+        # Save + Download explicitly selects the displayed local engine,
+        # model and hub together, even if another window changed one of
+        # them while this dialog was open. Keep unrelated merge tracking.
+        candidate = cfg
+        if download and isinstance(cfg, LoadedConfig):
+            candidate = cfg.copy()
+            if candidate._config_baseline is not None:
+                for field in ("transcribe_backend", "whisper_model", "model", "model_path", "hub_folder"):
+                    candidate._config_baseline.pop(field, None)
         try:
-            save_config(cfg)
+            save_config(candidate)
+            if candidate is not cfg and isinstance(cfg, LoadedConfig) and isinstance(candidate, LoadedConfig):
+                cfg.update(candidate)
+                cfg._config_baseline = candidate._config_baseline
         except Exception as e:  # noqa: BLE001
             # Stay open: closing would look like a successful save. Undo the
             # unsaved values in memory: a later save from elsewhere must not
@@ -2612,9 +2856,19 @@ class AdvancedDialog(tk.Toplevel):
                 parent=self,
             )
             return
+        # A restart question or another modal can run scheduled downloads
+        # before the caller's wait_window returns. Apply the saved switch now.
+        sync_offline = getattr(self.app, "_sync_offline_menu", None)
+        if callable(sync_offline):
+            sync_offline()
+        if download and offline.flag_from(cfg):
+            download = False
+            self.app.log(offline.message("downloading the model"))
+        from app.dialogs.transcript_viewer import refresh_ai_status
+        refresh_ai_status(self.app)
         if turned_stats_off:
             forget_install_id(cfg, revoked_install_id=revoked_install_id)
-        if _model_changed:
+        if _model_changed and not download:
             self.app.log(
                 f"Whisper model changed to {new_slug}. The new model "
                 "will download on the next transcription."
@@ -2629,7 +2883,10 @@ class AdvancedDialog(tk.Toplevel):
         # per-task Cancel. Declining still saves the choice above; the active
         # job finishes on its current worker, which is then marked stale so the
         # service replaces it once it is idle (restart_when_idle).
-        if _backend_changed or _model_changed:
+        if download and not _backend_changed:
+            # Downloading can take a while. Let current jobs finish.
+            self.app.transcription_service.restart_when_idle()
+        elif _backend_changed or _model_changed:
             confirm = getattr(self.app, "_confirm_backend_switch", None)
             if not callable(confirm):
                 restart = True
@@ -2665,6 +2922,19 @@ class AdvancedDialog(tk.Toplevel):
                         f"{what}; the current worker keeps running its active job "
                         "and is replaced once it's free."
                     )
+        else:
+            # These engines cache their options at load. Let active work finish
+            # but retire the old instance before handing it another recording.
+            cached_keys = {
+                "google_cloud_stt": (
+                    "gcloud_stt_credentials_json", "gcloud_stt_bucket",
+                    "gcloud_stt_batch_mode", "gcloud_stt_diarization",
+                ),
+                "cloud_stt": ("cloud_stt_model", "cloud_stt_api_key"),
+                "nvidia_asr": ("nvidia_asr_model_id",),
+            }.get(cfg["transcribe_backend"], ())
+            if any(before.get(key) != cfg[key] for key in cached_keys):
+                self.app.transcription_service.restart_when_idle()
         # Refresh the Transcribe-tab engine + model pickers to match what was
         # just saved (backend, model, and/or model folder may have changed).
         _refresh = getattr(self.app, "_refresh_engine_selector", None)
@@ -2696,6 +2966,17 @@ class AdvancedDialog(tk.Toplevel):
                     self.app.log(f"Watched-folder restart failed: {e}")
         self._teardown_mousewheel()
         self.destroy()
+        if download:
+            def download_then_offer_restart() -> None:
+                if getattr(self.app, "_closing", False):
+                    return
+                if not offline.is_offline():
+                    self.app.download_model_now()
+                if ui_language_changed and not getattr(self.app, "_closing", False):
+                    self._notify_ui_language_restart(str(cfg["ui_language"]))
+
+            self.app.after(0, download_then_offer_restart)
+            return
         # After the dialog is gone: "Restart now" closes the whole app.
         if ui_language_changed:
             self._notify_ui_language_restart(str(cfg["ui_language"]))
@@ -2854,36 +3135,47 @@ class AdvancedDialog(tk.Toplevel):
                 logger.exception("LLM model download failed")
                 self.app.log_threadsafe(f"LLM model download failed: {e}")
 
-        from core._threads import safe_thread
-        safe_thread(_worker, name="llm-model-download")
+        _start_model_job(_worker, "llm-model-download")
 
     def _download_whisper_cpp_model(self) -> None:
         """Kick off the whisper.cpp model download in a daemon thread.
 
-        The model lives under ``user_cache_dir() / "whisper_cpp" /
-        ggml-large-v3-q5_0.bin``. The download is a single HTTPS
+        The model goes into the selected model folder. The download is a single HTTPS
         request to the project's HuggingFace mirror (no auth needed).
         We surface progress + final status via the App's log() so the
         user can leave the dialog open while it runs.
         """
-        import threading
         try:
             from core.backends import whisper_cpp as _wc
         except Exception as e:  # noqa: BLE001
             self.app.log(f"whisper.cpp backend unavailable: {e}")
             return
 
+        def _refresh() -> None:
+            if self.winfo_exists():
+                self._engine_deep_statuses.pop("whisper_cpp", None)
+                self._refresh_engine_combo_values()
+                if self._selected_backend() == "whisper_cpp":
+                    self._refresh_engine_warning()
+                    self._probe_selected_engine()
+            elif not getattr(self.app, "_closing", False):
+                self.app._refresh_engine_selector()
+
+        hub = str(self.app.app_config.get("hub_folder") or "")
+        dest = _wc.model_dir(hub) / _wc.DEFAULT_MODEL_NAME
+
         def _worker() -> None:
             try:
                 self.app.log_threadsafe("Downloading whisper.cpp model (~1.1 GB)…")
-                path = _wc.download_default_model(log=self.app.log_threadsafe)
+                path = _wc.download_default_model(dest=dest, log=self.app.log_threadsafe)
                 self.app.log_threadsafe(f"whisper.cpp model ready at {path}")
             except Exception as e:  # noqa: BLE001
                 logger.exception("whisper.cpp model download failed")
                 self.app.log_threadsafe(f"whisper.cpp model download failed: {e}")
+            else:
+                self.app.post_to_main(_refresh)
 
-        from core._threads import safe_thread
-        safe_thread(_worker, name="whispercpp-model-download")
+        _start_model_job(_worker, "whispercpp-model-download")
 
     def _prepare_nvidia_asr_model(self) -> None:
         """Install deps + download the NVIDIA Parakeet model ahead of time.
@@ -2894,6 +3186,10 @@ class AdvancedDialog(tk.Toplevel):
         a daemon thread, lets the user pre-fetch everything from Advanced
         settings instead of discovering the wait mid-transcription.
         """
+        # Snapshot the field on the Tk thread without committing the edit.
+        options = self.app.app_config.copy()
+        options["nvidia_asr_model_id"] = self._nvidia_model_id.get().strip()
+
         def _worker() -> None:
             try:
                 self.app.log_threadsafe(
@@ -2902,7 +3198,7 @@ class AdvancedDialog(tk.Toplevel):
                 )
                 from core.backends.nvidia_asr import NvidiaAsrBackend
 
-                backend = NvidiaAsrBackend()
+                backend = NvidiaAsrBackend(config=options)
                 if backend.load(status_cb=self.app.log_threadsafe):
                     self.app.log_threadsafe("NVIDIA Parakeet is ready.")
                 else:
@@ -2913,8 +3209,7 @@ class AdvancedDialog(tk.Toplevel):
                 logger.exception("NVIDIA Parakeet preparation failed")
                 self.app.log_threadsafe(f"NVIDIA Parakeet preparation failed: {e}")
 
-        from core._threads import safe_thread
-        safe_thread(_worker, name="nvidia-asr-model-prepare")
+        _start_model_job(_worker, "nvidia-asr-model-prepare")
 
     def _test_cloud_key(self) -> None:
         """Validate the pasted Google API key on a DAEMON thread.
@@ -3028,9 +3323,10 @@ class AdvancedDialog(tk.Toplevel):
         used = float(cfg.get("gcloud_stt_minutes_used") or 0.0)
         month_stored = str(cfg.get("gcloud_stt_minutes_month") or "")
         cap = int(cfg.get("gcloud_stt_free_minutes_cap") or 60)
-        batch = bool(self._gcloud_batch_mode.get())
         text = _g.format_usage(
-            used, month_stored, _g.month_marker(), cap, batch
+            used, month_stored, _g.month_marker(), cap,
+            standard_minutes=cfg.get("gcloud_stt_standard_minutes", 0.0),
+            batch_minutes=cfg.get("gcloud_stt_batch_minutes", 0.0),
         )
         self._gcloud_usage_text.set(text)
 

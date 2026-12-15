@@ -40,6 +40,8 @@ def _fake_app(**extra: Any) -> types.SimpleNamespace:
     logs: list[str] = []
     fake = types.SimpleNamespace(
         fv=_Var(), log=logs.append, logs=logs, queue=[], pb={},
+        _run_input_check=lambda work, done: done(work()), _start_ran=True,
+        grab_current=lambda: None, _closing=False,
         nb=types.SimpleNamespace(select=lambda *_: None), t1="t1", t2="t2",
         _ensure_transcribe_ready=lambda: True, _apply_task_options=lambda t: None,
         _confirm_english_only_model=lambda: True, _warn_english_only=lambda *a: None,
@@ -184,6 +186,57 @@ def test_bulk_enqueue_says_so_when_nothing_is_media(tmp_path, no_probe: list[str
     fake = run_batch_checks_inline(_fake_app())
     App._bulk_enqueue(fake, [str(notes)])  # type: ignore[arg-type]
     assert fake.queue == [] and no_probe == ["Cannot transcribe these files"]
+
+
+@pytest.mark.parametrize("retain", [False, True])
+def test_batch_names_inaccessible_files_even_when_others_work(
+    tmp_path, media, no_probe, run_batch_checks_inline, retain,
+):
+    fake = run_batch_checks_inline(_fake_app())
+    paths = [str(tmp_path / "gone.wav")] + ([media] if retain else [])
+    App._bulk_enqueue(fake, paths)
+    assert [t.file_path for t in fake.queue] == ([media] if retain else [])
+    assert no_probe == ["Cannot transcribe these files"]
+    assert any("gone.wav" in line for line in fake.logs)
+
+
+def test_denied_listing_is_distinct_from_empty_folder(tmp_path, no_probe, monkeypatch):
+    fake = _fake_app()
+    App.open_paths(fake, [str(tmp_path)])
+    assert "has no media files" in fake.logs[-1]
+    fake.logs.clear()
+
+    def deny(path):
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(app_mod.os, "listdir", deny)
+    App.open_paths(fake, [str(tmp_path)])
+    assert no_probe == ["Cannot transcribe these files"]
+    assert not any("has no media files" in line for line in fake.logs)
+
+
+@pytest.mark.parametrize("closing", [False, True])
+def test_finder_defers_probes_and_delivers_after_modal(tmp_path, monkeypatch, closing):
+    checked, jobs, callbacks, batches = [], [], [], []
+    paths = [str(tmp_path / name) for name in ("second.caf", "first.caf")]
+    for name in paths:
+        app_mod.Path(name).touch()
+    monkeypatch.setattr(w, "is_transcribable", lambda path: checked.append(path) or True)
+    fake = _fake_app(_run_input_check=lambda work, done: jobs.append((work, done)),
+                     _bulk_enqueue=batches.append,
+                     after=lambda ms, work: callbacks.append(work))
+    App.open_paths(fake, paths, require_media=True)
+    assert not checked
+    work, done = jobs.pop()
+    result = work()
+    assert checked == paths and not batches
+    fake._hub_setup_open = True
+    done(result)
+    assert not batches
+    fake._closing = closing
+    fake._hub_setup_open = False
+    callbacks.pop()()
+    assert batches == ([] if closing else [paths])
 
 
 def test_the_queue_line_names_why_the_selected_job_failed() -> None:
@@ -382,6 +435,7 @@ def _watch_app(ready_callbacks: list[Callable[[], None]]) -> tuple[types.SimpleN
     timer = _After()
     fake = _fake_app(
         _closing=False, _watched_after_ids={}, _watched_pending=set(),
+        app_config={}, _selected_transcribe_language=lambda: None,
         after=timer.after, after_cancel=timer.after_cancel,
         _when_worker_ready=lambda on_ready, **_k: ready_callbacks.append(on_ready),
     )

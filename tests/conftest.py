@@ -26,12 +26,24 @@ from __future__ import annotations
 import gc
 import os
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 
 import platformdirs
 import pytest
 
 from tests import tk_init_retry as _tk_init_retry
+
+
+@pytest.fixture(autouse=True)
+def _isolate_sleep_requests(monkeypatch):
+    """Keep unrelated jobs from changing host power state or using a pip/media Popen fake.
+
+    The sleep tests override this fixture and exercise the platform code.
+    """
+    from core import keep_awake
+
+    monkeypatch.setattr(keep_awake, "_request", lambda platform: nullcontext(False))
 
 
 @pytest.fixture

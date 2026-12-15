@@ -55,6 +55,81 @@ def _make_viewer(segments):
     return v
 
 
+def test_edited_starts_drive_chapter_selection_and_playback_in_time_order():
+    from unittest.mock import Mock
+
+    viewer = _make_viewer([
+        {"start": 0, "end": 2, "text": "First"},
+        {"start": 3, "end": 4, "text": "Moved"},
+        {"start": 5, "end": 7, "text": "Third"},
+    ])
+    viewer.tree = Mock()
+    viewer._update_karaoke(3.5)
+    assert viewer._active_segment_idx == 1
+    viewer.segments = [viewer.segments[0], {**viewer.segments[1], "start": 10, "end": 12},
+                       viewer.segments[2]]
+    viewer._update_karaoke(6)
+    assert viewer._active_segment_idx == 2 and viewer._words_lbl.text == "Third"
+    viewer._select_segment_near(6)
+    viewer.tree.selection_set.assert_called_once_with("2")
+    viewer._update_karaoke(11)
+    assert viewer._active_segment_idx == 1
+
+
+def test_playback_returns_to_longer_speech_after_an_interjection():
+    viewer = _make_viewer([
+        {"start": 0, "end": 10, "text": "Speech"},
+        {"start": 2, "end": 3, "text": "Yes"},
+    ])
+    for seconds, expected in ((2.5, 1), (4, 0), (11, None)):
+        viewer._update_karaoke(seconds)
+        assert viewer._active_segment_idx == expected
+
+
+def test_karaoke_respects_a_spacing_correction_between_timed_words():
+    from app.dialogs.transcript_viewer import _set_segment_text
+
+    cue = {"start": 0, "end": 2, "text": "to day",
+           "words": [{"word": "to", "start": 0, "end": 1},
+                     {"word": " day", "start": 1, "end": 2}]}
+    _set_segment_text(cue, "today")
+    viewer = _make_viewer([cue])
+    viewer._update_karaoke(0.5)
+    assert viewer._words_lbl.text == "[to]day"
+    viewer._update_karaoke(1.5)
+    assert viewer._words_lbl.text == "to[day]"
+
+
+def test_retimed_rows_are_located_by_time_without_reordering():
+    from unittest.mock import Mock
+
+    viewer = _make_viewer([
+        {"start": 0, "end": 3, "text": "opening"},
+        {"start": 10, "end": 12, "text": "moved"},
+        {"start": 5, "end": 7, "text": "middle"},
+    ])
+    viewer.tree = Mock()
+    viewer._select_segment_near(11)
+    viewer.tree.selection_set.assert_called_once_with("1")
+    viewer._update_karaoke(6)
+    assert viewer._words_lbl.text == "middle"
+    viewer._update_karaoke(11)
+    assert viewer._words_lbl.text == "moved"
+    viewer._update_karaoke(9)
+    assert viewer._active_segment_idx is None
+
+
+def test_long_cue_resumes_after_short_overlap():
+    viewer = _make_viewer([
+        {"start": 0, "end": 12, "text": "long"},
+        {"start": 5, "end": 7, "text": "short"},
+    ])
+    viewer._update_karaoke(6)
+    assert viewer._words_lbl.text == "short"
+    viewer._update_karaoke(8)
+    assert viewer._words_lbl.text == "long"
+
+
 def test_update_karaoke_survives_non_numeric_start_end():
     """A segment whose start/end are non-numeric must not raise during a
     playhead tick; the offending timestamps coerce to 0.0 rather than

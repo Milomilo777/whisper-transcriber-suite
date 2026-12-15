@@ -92,13 +92,13 @@
 <a class="skip-link" href="#main">Skip to content</a>
 <header class="site-header plain-guide-header">
   <div class="wrap header-row">
-    <a class="brand" href="/?lang=en">Whisper Transcriber Suite</a>
-    <a class="btn btn-primary btn-sm" href="/?lang=en#download">Download</a>
+    <a class="brand" href="/">Whisper Transcriber Suite</a>
+    <a class="btn btn-primary btn-sm" href="/#download">Download</a>
   </div>
 </header>
 
 <main id="main" class="wrap plain-guide">
-  <nav class="crumbs" aria-label="Breadcrumb"><a href="/?lang=en">Home</a> &rsaquo; Offline transcription on Windows</nav>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; Offline transcription on Windows</nav>
   <article>
     <h1>Free offline Whisper transcription on Windows</h1>
     <p class="plain-lede">Whisper Transcriber Suite is a free, BSD-3-Clause desktop app that transcribes audio and video into text, SRT subtitles and DOCX documents on Windows 10 or 11 (64-bit). Its default local engine (faster-whisper) works offline once a speech model is downloaded.</p>
@@ -125,7 +125,7 @@
     <h2>2. First launch and model download</h2>
     <p>Because the Windows builds are unsigned, Windows Defender SmartScreen may show <em>Windows protected your PC</em> on first launch. If the file came from the project’s GitHub Releases page, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
     <p>The one-time <strong>Quick start</strong> window lets you choose your main language, <strong>Fast</strong> or <strong>Best quality</strong>, and a download folder for online videos. Click <strong>Finish</strong> to apply your choices, or <strong>Skip</strong> to keep the defaults.</p>
-    <p>Stay online for your first run. On the <strong>Transcribe</strong> tab, drop in a short file—or click <strong>Try it now (sample clip)</strong> to run the bundled 18-second clip—pick an <strong>Accuracy</strong> level and click <strong>Transcribe</strong>:</p>
+    <p>Stay online for your first run. On the <strong>Transcribe</strong> tab, pick an <strong>Accuracy</strong> level. Drop one file and click <strong>Transcribe</strong>. With an empty queue, you can instead click <strong>Try it now (sample clip)</strong>. The 18-second sample starts immediately once the model is ready.</p>
     <ul>
       <li><strong>Fast</strong> (Small, about 500 MB): quick drafts and older PCs.</li>
       <li><strong>Balanced</strong> (Large v3 Turbo, about 1.6 GB): used by default on suitable hardware. The app can choose a smaller model on low-memory PCs.</li>
@@ -143,8 +143,8 @@
     <p>By default, the app runs one job at a time on a CPU and two once a GPU is active. If CUDA fails to load, it falls back to CPU <code>int8</code> instead of crashing.</p>
 
     <h2>4. Batch queue and watched folder</h2>
-    <p>Drop multiple audio or video files—or an entire folder—onto the <strong>Transcribe</strong> tab, or select them with <strong>Browse files…</strong> (<code>Ctrl+O</code>). The app opens MP3, WAV, M4A, FLAC, OGG, MP4, MKV, MOV, WebM and most FFmpeg formats. You can also set a <strong>Watched folder</strong> in Advanced settings to transcribe new files automatically.</p>
-    <p>Track jobs in <strong>Transcription Queue</strong> (and on the Windows taskbar icon), where you can <strong>Pause</strong>, <strong>Resume</strong>, <strong>Cancel</strong>, <strong>Re-run</strong> or <strong>Remove</strong> rows. Interrupted faster-whisper jobs resume from their last checkpoint. Double-click a finished row to open the transcript viewer, or right-click to open the folder, export to oTranscribe or burn subtitles into the video.</p>
+    <p>For a batch, set the language, time range and output formats first. On <strong>Transcribe</strong>, drop the files or a folder, or select multiple files with <strong>Browse files…</strong> (<code>Ctrl+O</code>) and confirm. They queue automatically. The app opens MP3, WAV, M4A, FLAC, OGG, MP4, MKV, MOV, WebM and most FFmpeg formats. You can also set a <strong>Watched folder</strong> in Advanced settings to transcribe new files automatically.</p>
+    <p>Track jobs in <strong>Transcription Queue</strong> (and on the Windows taskbar icon), where you can <strong>Pause</strong>, <strong>Resume</strong>, <strong>Cancel</strong>, <strong>Re-run</strong> or <strong>Remove</strong> rows. Whole-file faster-whisper jobs can resume from a valid checkpoint. Time ranges restart from the beginning of the selected range. Double-click a finished row to open the transcript viewer, or right-click to open the folder, export to oTranscribe or burn subtitles into the video.</p>
 
     <h2>5. Exporting SRT, DOCX and other formats</h2>
     <p>Fresh installs write <code>.srt</code>, <code>.json</code> and <code>.txt</code> beside each source file by default (for example, <code>lecture.mp4</code> → <code>lecture.srt</code>). Open <strong>Advanced settings → Output formats</strong> to add any of the 14 formats, including <strong>DOCX</strong> (Word with timestamps, bold speaker names and right-to-left support for Arabic-script and Hebrew), <strong>PDF</strong>, <strong>VTT</strong>, <strong>ASS</strong>, <strong>Markdown</strong>, <strong>TSV</strong>, <strong>LRC</strong>, oTranscribe, ELAN, InqScribe and Express Scribe.</p>
@@ -201,7 +201,7 @@
 <footer class="site-footer">
   <div class="wrap footer-row">
     <nav class="footer-nav" aria-label="Footer">
-      <a href="/?lang=en">Home</a>
+      <a href="/">Home</a>
       <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE">License</a>
       <a href="/llms.txt">llms.txt</a>
     </nav>

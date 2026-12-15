@@ -33,6 +33,7 @@ from importlib import util
 from typing import Any, Callable
 
 from .paths import bin_dir, bundled_binary
+from .storage import temp_dir
 
 logger = logging.getLogger(__name__)
 
@@ -128,7 +129,7 @@ def _prepare_audio_16k_mono(audio_path: str) -> tuple[Any, int]:
         # communicate() accumulates pipe chunks then joins them, temporarily
         # holding two full decoded buffers. Spool to disk and allocate just
         # one owned float32 array; keep run()'s timeout and pipe draining.
-        with tempfile.TemporaryFile() as decoded:
+        with tempfile.TemporaryFile(dir=temp_dir()) as decoded:
             subprocess.run(cmd, stdout=decoded, check=True, timeout=600, **kwargs)
             decoded.seek(0)
             samples = np.fromfile(decoded, dtype=np.float32)

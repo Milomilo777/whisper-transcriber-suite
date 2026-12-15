@@ -26,7 +26,7 @@ def test_real_resume_keeps_checkpoint_and_uses_saved_value(monkeypatch, saved, e
     original = {'word_timestamps_profile_default': saved}
     current = dict(original, **({'word_timestamps': not saved} if explicit else {}))
     monkeypatch.setattr(tr, 'config', current)
-    monkeypatch.setattr(tr, '_apply_runtime_overrides', lambda task: {})
+    monkeypatch.setattr(tr, '_apply_runtime_overrides', lambda task, overrides: {})
     monkeypatch.setattr(cfg, 'load_project_overrides', lambda path: {})
     data = {'config_fingerprint': cp.config_fingerprint(original), 'word_timestamps': saved,
             'whisper_task': 'transcribe', 'segments': [{'start': 0, 'end': 1, 'text': 'saved'}]}
@@ -69,7 +69,7 @@ def test_counter_first_profile_still_shows_quick_start(profile):
 def test_api_default_does_not_observe_active_task(monkeypatch):
     monkeypatch.setattr(cfg, 'load_config', lambda **kw: {'word_timestamps': False})
     monkeypatch.setattr(tr, 'config', {'word_timestamps': False})
-    monkeypatch.setattr(tr, '_apply_runtime_overrides', lambda task: {})
+    monkeypatch.setattr(tr, '_apply_runtime_overrides', lambda task, overrides: {})
     monkeypatch.setattr(cfg, 'load_project_overrides', lambda path: {})
     task = SimpleNamespace(file_path='file.wav', task_settings={'word_timestamps': True})
     with tr._runtime_overrides_scope(task):

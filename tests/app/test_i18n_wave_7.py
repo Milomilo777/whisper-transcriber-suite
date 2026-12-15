@@ -21,6 +21,7 @@ import json
 import ntpath
 import os
 import re
+import sys
 import threading
 import tkinter
 import types
@@ -917,12 +918,34 @@ def _strip_path(text: str, folder: str) -> str:
     return text.replace(folder, "<tmp>")
 
 
+def _expected_tk_for_platform(expected: dict[str, list[str]]) -> dict[str, list[str]]:
+    """Adjust the Windows-captured Tk fixture for exact Finder wording on macOS."""
+    if sys.platform != "darwin":
+        return expected
+    adjusted = dict(expected)
+    replacements = {
+        "menu_2": ("Open log folder", "Open Log Folder in Finder"),
+        "queue_menu_finished": ("Open output folder", "Open Output Folder in Finder"),
+        "download_menu_finished": ("Open download folder", "Reveal in Finder"),
+        "download_menu_cancelled": ("Open download folder", "Open Download Folder in Finder"),
+        "last_result_two_files": ("Open folder", "Reveal in Finder"),
+        "last_result_one_file": ("Open folder", "Reveal in Finder"),
+        "last_result_silent_two_files": ("Open folder", "Reveal in Finder"),
+        "last_result_no_files": ("Open folder", "Open Folder in Finder"),
+    }
+    for state, (old, new) in replacements.items():
+        rows = expected[state]
+        assert rows.count(old) == 1, (state, old, rows)
+        adjusted[state] = [new if item == old else item for item in rows]
+    return adjusted
+
+
 def test_tk_english_texts_match_the_capture(
         english: None, tk_root: None, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     states = capture_tk(monkeypatch, tmp_path)
     if CAPTURE:
         _save_part("tk", states)
-    expected = _load_fixture()["tk"]
+    expected = _expected_tk_for_platform(_load_fixture()["tk"])
     assert sorted(states) == sorted(expected)
     # Every differing state at once, so one run shows all of them.
     differ = [name for name in expected if states[name] != expected[name]]

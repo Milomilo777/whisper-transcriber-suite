@@ -287,8 +287,17 @@ class ModelDownloadDialog(tk.Toplevel):
             self.cancel_btn.configure(state="normal")
         except tk.TclError:
             pass
+        from core import task_settings
         from core._threads import safe_thread
-        safe_thread(self._worker, name="model-download-dialog")
+        cfg = getattr(getattr(self, "master", None), "app_config", None)
+        self._selection = task_settings.model_selection(cfg) if isinstance(cfg, dict) else None
+        try:
+            safe_thread(self._worker, name="model-download-dialog")
+        except (RuntimeError, OSError) as exc:
+            # No background thread will deliver a terminal event to the modal.
+            self.error = redact_urls(str(exc) or repr(exc))
+            self.done = True
+            self.events.put(("done", None))
 
     def _worker(self) -> None:
         def status(msg: str) -> None:
@@ -298,7 +307,10 @@ class ModelDownloadDialog(tk.Toplevel):
             self.events.put(("progress", payload))
 
         try:
-            ensure_model(load_config(), status, progress, self.cancel_event)
+            from core import task_settings
+            cfg = load_config()
+            task_settings.require_model_selection(getattr(self, "_selection", None), cfg)
+            ensure_model(cfg, status, progress, self.cancel_event)
             self.success = True
         except DownloadCancelled:
             self.success = False
@@ -337,6 +349,12 @@ class ModelDownloadDialog(tk.Toplevel):
             elif kind == "progress":
                 self._apply_progress(payload)
             elif kind == "done":
+                if self.cancel_event.is_set():
+                    # The model may already be installed. Cancel still withdraws
+                    # the pending request to start transcription or retry setup.
+                    self.success = False
+                    self.destroy()
+                    return
                 if self.success:
                     self.destroy()
                     return

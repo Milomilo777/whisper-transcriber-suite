@@ -134,6 +134,13 @@ def set_offline(on: bool | None) -> None:
     _override = None if on is None else bool(on)
 
 
+def restrict_desktop_override() -> None:
+    """Apply a stricter saved switch to a desktop that was still online."""
+    global _override
+    if _override is False:
+        _override = True
+
+
 def _saved_flag() -> bool:
     global _last_saved, _cache_key, _cache_time
     import os

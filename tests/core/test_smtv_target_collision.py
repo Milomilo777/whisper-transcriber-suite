@@ -84,6 +84,95 @@ def fake_extract(monkeypatch):
     monkeypatch.setattr(DownloadService, "_extract_smtv_audio", extract)
 
 
+@pytest.mark.parametrize("switch_at", ["before lookup", "during lookup"])
+def test_direct_download_offline_before_next_request(tmp_path, monkeypatch, switch_at):
+    events = queue.Queue()
+    svc = DownloadService(types.SimpleNamespace(download_events=events))
+    task = _task(tmp_path)
+    task.format_info.pop("episode")
+    calls = []
+    monkeypatch.setattr(ds.offline, "_override", switch_at == "before lookup")
+
+    def lookup(*args, **kwargs):
+        calls.append("lookup")
+        ds.offline.set_offline(True)
+        return _episode()
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("a new transfer started while offline")
+
+    monkeypatch.setattr(smtv_mod, "fetch_episode", lookup)
+    monkeypatch.setattr(ds.urllib.request, "urlopen", unexpected)
+    svc._run_smtv_with_fallback(task, 1, object())
+    assert calls == ([] if switch_at == "before lookup" else ["lookup"])
+    terminal = [event for event in events.queue if event[0] in ("done", "error", "done_full")]
+    assert len(terminal) == 1 and terminal[0][0] == "error" and "offline" in str(terminal[0][2]).lower()
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("timeout", [False, True])
+def test_direct_download_preserves_another_jobs_partial(tmp_path, monkeypatch, timeout):
+    """Two different transfers have the same basename, both on their first run."""
+    import io
+    from pathlib import Path
+
+    first, second = _task(tmp_path), _task(tmp_path)
+    second.format_info["video"]["url"] = f"https://cdn.example/dl?file=another/{VIDEO}"
+    events, other_events = queue.Queue(), queue.Queue()
+    svc = DownloadService(types.SimpleNamespace(download_events=events))
+    other = DownloadService(types.SimpleNamespace(download_events=other_events))
+    stream = svc._stream_smtv_file
+
+    def open_response(request, **kwargs):
+        later = request.full_url == second.format_info["video"]["url"]
+        if later and timeout:
+            raise TimeoutError("no response headers")
+        payload = b"second video" if later else b"first video"
+        response = io.BytesIO(payload)
+        response.headers = {"Content-Length": str(len(payload))}
+        return response
+
+    def finish_other_before_publish(task, url, path, **kwargs):
+        stream(task, url, path, **kwargs)
+        assert Path(path).read_bytes() == b"first video"
+        if timeout:
+            with pytest.raises(RuntimeError, match="timeout"):
+                other._run_smtv_task(second, run_generation=1)
+        else:
+            other._run_smtv_task(second, run_generation=1)
+            assert Path(_saved(other_events)).read_bytes() == b"second video"
+        assert Path(path).exists(), "the first transfer's staged video disappeared"
+        assert Path(path).read_bytes() == b"first video"
+
+    monkeypatch.setattr(ds.urllib.request, "urlopen", open_response)
+    monkeypatch.setattr(svc, "_stream_smtv_file", finish_other_before_publish)
+    svc._run_smtv_task(first, run_generation=1)
+    assert Path(_saved(events)).read_bytes() == b"first video"
+
+
+def test_overlapping_audio_extractions_keep_both_parts(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    one, events = _service(b"first video")
+    two, other_events = _service(b"second video")
+
+    def extract(task, src, dest, *args):
+        Path(dest).write_bytes(Path(src).read_bytes() + b" audio")
+
+    def overlap(task, src, dest, *args):
+        extract(task, src, dest)
+        two._run_smtv_task(_task(tmp_path, audio=True), run_generation=1)
+        assert Path(src).read_bytes() == b"first video"
+        assert Path(dest).read_bytes() == b"first video audio"
+
+    monkeypatch.setattr(one, "_extract_smtv_audio", overlap)
+    monkeypatch.setattr(two, "_extract_smtv_audio", extract)
+    one._run_smtv_task(_task(tmp_path, audio=True), run_generation=1)
+    assert Path(_saved(events)).read_bytes() == b"first video audio"
+    assert Path(_saved(other_events)).read_bytes() == b"second video audio"
+    assert len(list(tmp_path.iterdir())) == 2
+
+
 def test_a_video_download_never_replaces_an_existing_file(tmp_path):
     older = tmp_path / VIDEO
     older.write_bytes(b"the older download")
@@ -190,7 +279,7 @@ def test_the_page_text_follows_the_name_the_media_was_saved_under(tmp_path):
 
 def test_a_refused_publication_cleans_up_and_reports(tmp_path, monkeypatch):
     """A name that cannot be written (here: every number is refused) leaves no .part behind."""
-    def refuse(staged, target):
+    def refuse(staged, target, *, ownership=None):
         raise PermissionError("synthetic permission failure")
 
     monkeypatch.setattr(convert, "_install_new_output", refuse)

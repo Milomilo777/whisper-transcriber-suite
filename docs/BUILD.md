@@ -86,6 +86,10 @@ pyinstaller --noconfirm --clean --distpath dist_onedir whisper_project_onedir.sp
   Windows-native bsdtar, not Git's tar — Git's tar tries to treat
   the `C:\` path as a remote host).
 
+When running `build.bat`, set `WTS_PROFILE_DIR` to a fresh, empty folder in the
+build shell first. Its Windows launch check inherits the shell environment and
+can otherwise open the builder's normal settings and history.
+
 ## Method A — Portable
 
 ```cmd
@@ -462,7 +466,7 @@ To bump the pin:
 python -m pytest tests\ --ignore=tests\smoke
 ```
 
-Expected: 162 passed.
+Require zero failures and review any platform-specific skips. Run `pyright app core` as well.
 
 For the compiled artefacts, run the smoke E2E against each:
 

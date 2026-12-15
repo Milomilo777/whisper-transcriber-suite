@@ -43,9 +43,11 @@ import threading
 import time
 import tkinter as tk
 import unicodedata
+from bisect import bisect_left, bisect_right
+from collections.abc import Iterator
 from tkinter import font as tkfont
 from tkinter import filedialog, messagebox, simpledialog, ttk
-from typing import TYPE_CHECKING, Any, Callable, Collection, Optional
+from typing import TYPE_CHECKING, Any, Callable, Collection, NamedTuple, Optional
 
 from app.dialogs import share_page, viewer_exports
 from app.dialogs.media_audio import play_transcript_audio
@@ -60,11 +62,11 @@ from app.widgets.platform import (
     is_darwin, open_async, open_file, open_folder, reveal_label,
 )
 from app.widgets.tooltip import help_icon
-from core import segment_ops, subtitle_edit, subtitle_qc
+from core import paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key
-from core.search import find_folded_span, folded_contains, replace_folded
-from core.writers.base import karaoke_tokens_with_breaks, words_match_text
+from core.search import find_folded_span, folded_contains
+from core.writers.base import MAX_SECONDS, coerce_seconds, karaoke_tokens_with_breaks, unwrapped_text, words_match_text
 
 if TYPE_CHECKING:
     from core.history import HistoryDB
@@ -109,7 +111,7 @@ _LANGUAGE_NAMES = {
 
 
 def _with_trim_note(runner: Any, result: str) -> str:
-    """Tell the user when a remote provider only saw a shortened transcript."""
+    """Tell the user when the model only saw a shortened transcript."""
     if result and getattr(runner, "last_trimmed", False) is True:
         return result + "\n\n" + _("(Shortened to fit the AI provider's size limit.)")
     return result
@@ -130,7 +132,7 @@ def _filler_words_for(language: str | None) -> tuple[str, ...]:
     return _FILLERS_BY_LANGUAGE.get(_language_code(language), ())
 
 
-def _seg_text(seg: dict[str, Any], key: str = "text") -> str:
+def _seg_text(seg: dict[str, Any], key: str = "text", *, subtitle: bool = False) -> str:
     """``seg[key]`` as a string for display and editing.
 
     Transcript JSON can be hand-edited: a number there becomes its digits, and
@@ -138,10 +140,15 @@ def _seg_text(seg: dict[str, Any], key: str = "text") -> str:
     """
     value = seg.get(key)
     if isinstance(value, str):
-        return value
+        return unwrapped_text(seg) if key == "text" and not subtitle else value
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return str(value)
     return ""
+
+
+def _cue_row_text(text: str) -> str:
+    """One displayed space per line break, including in pasted search text."""
+    return text.strip().replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
 
 
 def _seg_words(seg: dict[str, Any]) -> list[Any]:
@@ -150,12 +157,66 @@ def _seg_words(seg: dict[str, Any]) -> list[Any]:
     return words if isinstance(words, list) else []
 
 
-# One viewer per transcript file, keyed by _viewer_key(json_path): two
+# One viewer per transcript file, keyed by its resolved path: two
 # viewers on one JSON would each save their own copy, the last one winning.
 _OPEN_VIEWERS: dict[str, "TranscriptViewer"] = {}
 # Viewers whose export rebuild is (or was) running, kept even after the window is closed:
 # the app's exit waits for them (finish_exports_before_exit).
 _EXPORTING: list["TranscriptViewer"] = []
+
+
+class _SubtitleSave(NamedTuple):
+    ready: threading.Event
+    published: dict[str, viewer_exports.FileStamp]
+    transcript: str
+    stamp: viewer_exports.FileStamp | None
+
+
+# Retain revision information across window closure, without retaining widgets.
+_SUBTITLE_SAVES: dict[str, _SubtitleSave] = {}
+
+
+def _subtitle_state(path: str) -> str:
+    save = _SUBTITLE_SAVES.get(os.path.abspath(path))
+    if save is None:
+        return "untracked"
+    if not save.ready.is_set():
+        return "pending"
+    if (path in save.published and save.published[path] == _file_stamp(path)
+            and save.stamp == _file_stamp(save.transcript)):
+        return "current"
+    return "stale"
+
+
+def can_burn_subtitle(parent: tk.Misc, path: str) -> bool:
+    """Never send an older subtitle to the encoder without a decision."""
+    state = _subtitle_state(path)
+    if state == "pending":
+        notify(parent, _("Some files were not updated") + "\n" + path, "warning")
+        return False
+    if state == "stale":
+        return messagebox.askyesno(
+            _("Some files were not updated"), path + "\n" + _("Save burned-in video as...") + "?",
+            parent=parent, default="no",
+        )
+    return True
+
+
+def open_result_subtitle(parent: tk.Misc, config: dict[str, Any], outputs: list[str]) -> None:
+    """Resolve the task's latest successful subtitle when the button is pressed."""
+    candidates = [p for p in outputs if subtitle_edit.pick_subtitle_file([p]) and os.path.isfile(p)]
+    states = {p: _subtitle_state(p) for p in candidates}
+    if "pending" in states.values():
+        notify(parent, _("Some files were not updated"), "warning")
+        return
+    path = subtitle_edit.pick_subtitle_file(p for p in candidates if states[p] == "current")
+    path = path or subtitle_edit.pick_subtitle_file(candidates)
+    if path and states[path] == "stale" and not messagebox.askyesno(
+        _("Open in Subtitle Edit"), _("Some files were not updated") + "\n" + path
+        + "\n" + _("Open in Subtitle Edit") + "?", parent=parent, default="no",
+    ):
+        return
+    subtitle_edit_ui.open_in_subtitle_edit(parent, config, path)
 
 
 def _bilingual_lang_slug(lang: str) -> str:
@@ -169,15 +230,48 @@ def _bilingual_lang_slug(lang: str) -> str:
     return re.sub(r"[\W_]+", "-", lang).strip("-").lower() or "translated"
 
 
-def _viewer_key(json_path: str) -> str:
-    # One viewer per file: macOS volumes ignore case like Windows ones, which normcase alone misses.
+def _viewer_path(json_path: str) -> str:
+    """Register the actual spelling even if a later attribute read fails."""
     try:
-        return path_key(json_path)
+        return os.path.realpath(json_path)
     except (OSError, ValueError):
-        return os.path.normcase(os.path.abspath(json_path))
+        return os.path.abspath(json_path)
+
+
+def _viewer_key(json_path: str) -> str:
+    # A volume can distinguish names even if its platform normally folds case.
+    # Keep an exact slot, sharing only aliases verified against the live files.
+    exact = os.path.abspath(json_path)
+    resolved = _viewer_path(json_path)
+    if resolved in _OPEN_VIEWERS:
+        return resolved
+    if exact in _OPEN_VIEWERS:
+        return exact
+    if not _OPEN_VIEWERS and not os.path.isfile(resolved):
+        try:
+            return path_key(resolved)
+        except (OSError, ValueError):
+            return resolved
+    for registered in _OPEN_VIEWERS:
+        try:
+            if core_paths.same_existing_file(resolved, registered):
+                return registered
+        except OSError:
+            continue
+    return resolved
 
 
 _file_stamp = viewer_exports.file_stamp
+
+
+def _start_export_thread(work: Callable[[], None], name: str, *, daemon: bool = False) -> None:
+    try:
+        threading.Thread(target=work, name=name, daemon=daemon).start()
+    except (RuntimeError, OSError):
+        # The scan and update have already reserved their completion events.
+        # Finish this pass here so later saves never wait for a missing worker.
+        logger.warning("Running %s synchronously after thread start failed", name, exc_info=True)
+        work()
 
 
 def _render_sibling(fmt: str, segments: list[dict[str, Any]]) -> str:
@@ -187,12 +281,14 @@ def _render_sibling(fmt: str, segments: list[dict[str, Any]]) -> str:
 
 
 def _write_text_atomically(
-    path: str, text: str, expect_stamp: tuple[int, int] | None = None,
-    *, check_missing: bool = False,
-) -> tuple[int, int]:
+    path: str, text: str, expect_stamp: viewer_exports.FileStamp | None = None,
+    *, check_missing: bool = False, create_only: bool = False,
+    source: tuple[str, viewer_exports.FileStamp] | None = None,
+) -> viewer_exports.FileStamp:
     """Write ``text`` to a temp sibling of ``path``, then move it into place."""
     return viewer_exports.write_atomically(
         path, text.encode("utf-8"), expect_stamp=expect_stamp, check_missing=check_missing,
+        create_only=create_only, source=source,
     )
 
 
@@ -217,6 +313,7 @@ def _find_media_next_to(json_path: str) -> str | None:
     ``talk.mp4``. Extensions match case-insensitively (``clip.MP4``).
     Callers that know the real source pass it to the viewer instead.
     """
+    from core.paths import is_other_form
     from core.translate_task import TRANSLATED_SUFFIX
 
     folder = os.path.dirname(json_path) or "."
@@ -228,14 +325,39 @@ def _find_media_next_to(json_path: str) -> str | None:
     if stripped and stripped != stem:
         stems.append(stripped)
     try:
-        names = {n.casefold(): n for n in os.listdir(folder)}
+        names = os.listdir(folder)
     except OSError:
         return None
     for candidate_stem in stems:
-        for ext in _MEDIA_EXTENSIONS:
-            real = names.get((candidate_stem + ext).casefold())
-            if real is not None and os.path.isfile(os.path.join(folder, real)):
-                return os.path.join(folder, real)
+        # Compare stems literally. Unicode case folding can merge two
+        # different recordings even on a case-insensitive file system.
+        matches: dict[str, list[str]] = {}
+        aliases: dict[str, list[str]] = {}
+        uncertain = False
+        for name in names:
+            base, suffix = os.path.splitext(name)
+            ext = suffix.lower()
+            if ext not in _MEDIA_EXTENSIONS:
+                continue
+            path = os.path.join(folder, name)
+            if base == candidate_stem:
+                if os.path.isfile(path):
+                    matches.setdefault(ext, []).append(path)
+            elif (base.lower() == candidate_stem.lower()
+                  or is_other_form(base.lower(), candidate_stem.lower())):
+                # Let the volume confirm this spelling names the listed file.
+                probe = os.path.join(folder, candidate_stem + suffix)
+                if os.path.isfile(probe) and core_paths.same_existing_file(path, probe):
+                    aliases.setdefault(ext, []).append(path)
+                else:
+                    uncertain = True
+        for group in (matches, aliases):
+            for ext in _MEDIA_EXTENSIONS:
+                if paths := group.get(ext):
+                    return paths[0] if len(paths) == 1 else None
+        if uncertain:
+            # A possible numbered recording rules out a weaker bare-stem guess.
+            return None
     return None
 
 
@@ -359,11 +481,26 @@ def _seg_float(seg: dict[str, Any], key: str, default: float = 0.0) -> float:
     """
     try:
         value = float(seg.get(key, default))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return default
     if not math.isfinite(value):
         return default
     return value
+
+
+def _cue_timeline(viewer: TranscriptViewer) -> list[tuple[float, int, float]]:
+    """Start, row index and furthest end so far, in playback order."""
+    # Timestamp edits replace the list but keep its display order. Build the
+    # time index once for each revision without moving rows or word records.
+    if getattr(viewer, "_timeline_revision", None) is not viewer.segments:
+        timeline: list[tuple[float, int, float]] = []
+        furthest = -math.inf
+        for start, row in sorted((_seg_float(cue, "start"), i) for i, cue in enumerate(viewer.segments)):
+            furthest = max(furthest, _seg_float(viewer.segments[row], "end", start))
+            timeline.append((start, row, furthest))
+        viewer._timeline = timeline
+        viewer._timeline_revision = viewer.segments
+    return viewer._timeline
 
 
 def _cue_seek_seconds(seg: dict[str, Any]) -> float | None:
@@ -378,7 +515,7 @@ def _fmt_hms_ms(seconds: float) -> str:
     segment-list Time column uses) because the list only needs
     whole-second granularity, but hand-editing a segment's start/end
     needs sub-second precision to be useful."""
-    seconds = max(0.0, float(seconds))
+    seconds = max(0.0, coerce_seconds(seconds))
     total_ms = round(seconds * 1000)
     h, rem_ms = divmod(total_ms, 3_600_000)
     m, rem_ms = divmod(rem_ms, 60_000)
@@ -402,7 +539,7 @@ def _parse_hms_ms(text: str) -> float | None:
             value = float(text)
         except ValueError:
             return None
-        if not math.isfinite(value) or value < 0:
+        if not 0 <= value <= MAX_SECONDS:
             return None
         return value
     raw_parts = text.split(":")
@@ -420,33 +557,79 @@ def _parse_hms_ms(text: str) -> float | None:
     else:
         h, m, s = parts
     total = h * 3600 + m * 60 + s
-    if not math.isfinite(total):
+    if not 0 <= total <= MAX_SECONDS:
         return None
     return total
 
 
-def _segment_has_timing_issue(segments: list[dict[str, Any]], idx: int) -> bool:
-    """True when segment ``idx`` overlaps the previous segment's end,
-    or its own duration is under 1 second.
+_SUSPECT_REASONS = {
+    "repetition": N_("Repeated words"),
+    "repeated-line": N_("Repeated line"),
+    "bag-of-hallucinations": N_("Often misheard phrase"),
+    "vad-disagreement": N_("No speech detected here"),
+    "read again: Whisper had skipped this stretch": N_("Whisper skipped this part on the first pass"),
+}
 
-    Purely a visual cue (light-orange row background) so a manual
-    timestamp edit that produces something odd is easy to spot — it
-    never blocks saving. Mirrors the same two conditions the reference
-    app (faster-whisper-GUI) flags after an in-place timestamp edit.
-    """
-    if idx < 0 or idx >= len(segments):
-        return False
+
+class _CueFlags(NamedTuple):
+    """The same checks drive the row colours, navigation and explanation."""
+
+    suspect: str
+    overlaps: bool
+    short: bool
+    confidence: str
+
+    def tags(self) -> tuple[str, ...]:
+        tags = []
+        if self.suspect:
+            tags.append("suspect")
+        if self.overlaps or self.short:
+            tags.append("ts_warn")
+        if self.confidence:
+            tags.append(self.confidence)
+        return tuple(tags)
+
+    def explanation(self, line: int) -> str:
+        reasons = []
+        if self.suspect:
+            reasons.append(translate(self.suspect))
+        if self.overlaps:
+            reasons.append(_("Overlaps previous line"))
+        if self.short:
+            reasons.append(_("under 1 s"))
+        if self.confidence in ("conf_low", "conf_med"):
+            reasons.append(_("Word confidence below {percent}%",
+                             percent=60 if self.confidence == "conf_low" else 85))
+        return display(" · ".join([f"#{line}", *reasons])) if reasons else ""
+
+
+def _cue_flags(segments: list[dict[str, Any]], idx: int) -> _CueFlags:
     seg = segments[idx]
     start = _seg_float(seg, "start")
     end = _seg_float(seg, "end", start)
-    if end - start < 1.0:
-        return True
+    overlaps = False
     if idx > 0:
         prev = segments[idx - 1]
-        prev_end = _seg_float(prev, "end", _seg_float(prev, "start"))
-        if start < prev_end:
-            return True
-    return False
+        overlaps = start < _seg_float(prev, "end", _seg_float(prev, "start"))
+    score = _segment_min_probability(seg)
+    confidence = ""
+    if score is not None:
+        confidence = "conf_high" if score >= 0.85 else "conf_med" if score >= 0.6 else "conf_low"
+    suspect = ""
+    if seg.get("suspect"):
+        reason = seg.get("suspect_reason")
+        suspect = _SUSPECT_REASONS.get(reason if isinstance(reason, str) else "", N_("Suspect text"))
+    # Subtraction and addition can both round at the one-second boundary.
+    # Allow a nanosecond of noise, far below the timestamp resolution.
+    return _CueFlags(suspect, overlaps, end - start < 1.0 - 1e-9, confidence)
+
+
+def _segment_has_timing_issue(segments: list[dict[str, Any]], idx: int) -> bool:
+    """Visual warning only. Timing issues never block saving."""
+    if not 0 <= idx < len(segments):
+        return False
+    flags = _cue_flags(segments, idx)
+    return flags.overlaps or flags.short
 
 
 def _segment_min_probability(seg: dict[str, Any]) -> float | None:
@@ -468,12 +651,14 @@ def _segment_min_probability(seg: dict[str, Any]) -> float | None:
             continue
         # A word without a confidence value is unknown, not 0 %.
         raw = w.get("probability")
-        if raw is None:
+        if raw is None or isinstance(raw, bool):
             continue
         try:
-            probs.append(float(raw))
-        except (TypeError, ValueError):
+            probability = float(raw)
+        except (TypeError, ValueError, OverflowError):
             continue
+        if 0 <= probability <= 1:
+            probs.append(probability)
     if not probs:
         return None
     return min(probs)
@@ -668,7 +853,7 @@ def _try_load_vlc() -> tuple[Any, str]:
         return None, _vlc_start_failed_hint(sys.platform)
 
 
-def _set_segment_text(seg: dict[str, Any], text: str) -> None:
+def _set_segment_text(seg: dict[str, Any], text: str, *, keep_wrap: bool = False) -> None:
     """Replace a segment's text and drop a word list it no longer matches.
 
     The per-word list (karaoke timing, confidence colours) describes the
@@ -676,7 +861,15 @@ def _set_segment_text(seg: dict[str, Any], text: str) -> None:
     word-level exports would bring the corrected-away words back, so it is
     removed unless it still spells the new text.
     """
+    had_wrap = keep_wrap and _seg_text(seg, subtitle=True) != _seg_text(seg)
+    seg.pop("unspaced_break", None)
+    if not segment_ops.valid_hangul_continuation(seg.get("hangul_continuation"), text):
+        seg.pop("hangul_continuation", None)
     seg["text"] = text
+    if had_wrap and text.count("\n") == 1 and "\r" not in text:
+        left, right = text.split("\n")
+        if left.strip() and right.strip() and not left[-1].isspace() and not right[0].isspace():
+            seg["unspaced_break"] = {"offset": len(left.lstrip()), "edge": left[-1] + right[0]}
     if "words" in seg and not words_match_text(seg):
         del seg["words"]
 
@@ -705,6 +898,9 @@ def _strip_fillers(text: str, pattern: re.Pattern[str]) -> str:
         start = match.start()
         while start < match.end() and text[start].isspace():
             start += 1
+        if (match.start() and text[match.start() - 1].isdecimal()
+                and text[start:match.end()].lower() == "mm"):
+            return match.group()  # A measurement in millimetres.
         neighbours = [text[start - 1] if start else "",
                       text[match.end()] if match.end() < len(text) else ""]
         if any(char and (char == "\u00ad" or unicodedata.category(char).startswith("M")
@@ -747,12 +943,19 @@ class TranscriptViewer(tk.Toplevel):
     # Transient like a dialog, but usable beside the main window: the macOS file
     # queue and the About/Settings items do not treat it as a modal (app/mac_native.py).
     _non_modal = True
-    # (mtime_ns, size) of the JSON when it was loaded or last saved here.
-    _disk_stamp: tuple[int, int] | None = None
+    # The JSON revision loaded or last saved here.
+    _disk_stamp: viewer_exports.FileStamp | None = None
+    # None before the first Save, when a hand-edited subtitle can be opened directly.
+    _saved_exports: dict[str, viewer_exports.FileStamp] | None = None
+    _output_paths: tuple[str, ...] | None = None
+    _confirm_legacy_exports = False
     _registry_key: str | None = None
     # Defaults for a viewer built without __init__ (tests drive _load_segments that way).
     media_path: str | None = None
     _scan_generation: int = 0
+    _timeline_revision: list[dict[str, Any]] | None = None
+    _timeline: list[tuple[float, int, float]]
+    _ai_poll_id: str | None = None
 
     @property
     def _dirty(self) -> bool:
@@ -774,6 +977,10 @@ class TranscriptViewer(tk.Toplevel):
         language: str | None = None,
         *,
         playback_path: str | None = None,
+        allow_media_guess: bool = True,
+        initial_segment_index: int | None = None,
+        output_paths: list[str] | None = None,
+        confirm_legacy_exports: bool = False,
     ) -> None:
         super().__init__(master)
         self.title(_("Transcript — {name}", name=os.path.basename(json_path)))
@@ -796,11 +1003,13 @@ class TranscriptViewer(tk.Toplevel):
         self.protocol("WM_DELETE_WINDOW", self._on_close)
 
         self.json_path = json_path
+        self._output_paths = tuple(output_paths) if output_paths is not None else None
+        self._confirm_legacy_exports = confirm_legacy_exports
         # macOS: the transcript file as the window's proxy icon in the title bar.
         mac_native.set_title_path(self, json_path)
         # Export next to the JSON -> its stamp, for the ones that still
         # match the JSON (see _scan_siblings); Save rewrites only those.
-        self._synced_siblings: dict[str, tuple[int, int] | None] = {}
+        self._synced_siblings: dict[str, viewer_exports.FileStamp | None] = {}
         # The same files -> (writer key, audio_path) that rebuilds each one exactly.
         self._sibling_plan: dict[str, tuple[str, str]] = {}
         # Exports that could not be read or rebuilt for the comparison.
@@ -827,8 +1036,9 @@ class TranscriptViewer(tk.Toplevel):
         if playback_path:
             self.media_path = _managed_repair_path(playback_path)
         else:
-            self.media_path = (media_path if media_path and os.path.isfile(media_path)
-                               else _find_media_next_to(json_path))
+            self.media_path = media_path if media_path and os.path.isfile(media_path) else None
+            if not self.media_path and allow_media_guess:
+                self.media_path = _find_media_next_to(json_path)
         # Playback can use a neighboring copy. A rerun of a known source must
         # fail if that exact file is missing, even when another file matches.
         self._comparison_media_path = media_path or self.media_path
@@ -892,7 +1102,7 @@ class TranscriptViewer(tk.Toplevel):
             self._init_vlc_player()
         if initial_seek_seconds is not None:
             self._seek_to(initial_seek_seconds)
-            self._select_segment_near(initial_seek_seconds)
+            self._select_segment_near(initial_seek_seconds, initial_segment_index)
 
         # Find-and-replace shortcut.
         shortcuts.bind_shortcut(self, "f", self._open_find_replace)
@@ -911,7 +1121,7 @@ class TranscriptViewer(tk.Toplevel):
 
         # Registered last: a window that failed half-way is never the one
         # open_viewer brings forward.
-        self._registry_key = _viewer_key(json_path)
+        self._registry_key = _viewer_path(json_path)
         _OPEN_VIEWERS[self._registry_key] = self
 
     # -- widgets ---------------------------------------------------------
@@ -963,6 +1173,15 @@ class TranscriptViewer(tk.Toplevel):
             searchbar, text=pgettext("button", "Clear"), command=lambda: self.search_var.set(""),
         )
         self._search_clear.pack(side="left", padx=(4, 0))
+        self._flagged_indices: list[int] = []
+        self._next_flag_btn = ttk.Button(
+            searchbar, text=_("Next flagged line"), command=self._next_flag, takefocus=True,
+        )
+        self._next_flag_btn.pack(side="left", padx=(4, 0))
+        # A button press must not also trigger the window's Space-to-play binding.
+        self._next_flag_btn.bind("<space>", self._next_flag)
+        self._next_flag_btn.bind("<Return>", self._next_flag)
+        self.bind("<F8>", self._next_flag)
 
         # Pack the file name last so a long name yields space to the search controls.
         self._media_label = ttk.Label(searchbar, foreground=tokens.themed(tokens.TEXT_MUTED))
@@ -1029,12 +1248,21 @@ class TranscriptViewer(tk.Toplevel):
         # tags earlier in the applied tuple win ties in ttk.Treeview.
         self.tree.tag_configure("ts_warn", background=tokens.themed(tokens.ROW_WARN))
         vsb = ttk.Scrollbar(left, orient="vertical", command=self.tree.yview)
-        self.tree.configure(yscrollcommand=vsb.set)
         self.tree.grid(row=0, column=0, sticky="nsew")
         vsb.grid(row=0, column=1, sticky="ns")
         left.rowconfigure(0, weight=1)
         left.columnconfigure(0, weight=1)
+        self._hover_y: int | None = None
+        self._flag_item = ""
+        self._flag_reason = ttk.Label(left, width=1, wraplength=px(400))
+        self._flag_reason.grid(row=1, column=0, columnspan=2, sticky="ew")
+        self._flag_reason.bind("<Configure>", lambda event: self._flag_reason.configure(
+            wraplength=max(1, event.width - 6),
+        ))
         self._build_reading_controls(left, vsb)
+        self.tree.configure(yscrollcommand=self._on_tree_scroll)
+        self.tree.bind("<Motion>", self._on_flag_hover)
+        self.tree.bind("<Leave>", self._on_flag_leave)
         self.tree.bind("<<TreeviewSelect>>", self._on_segment_select)
         self.tree.bind("<Double-Button-1>", self._on_segment_double_click)
         # Right-click menu — currently only the speaker rename entry,
@@ -1078,13 +1306,17 @@ class TranscriptViewer(tk.Toplevel):
         self._reading_text.bind("<Return>", self._seek_reading_caret)
         script_fonts.use_text_font(self._reading_text)
         bar = ttk.Frame(parent)
-        bar.grid(row=1, column=0, columnspan=2, sticky="ew", pady=(6, 0))
+        bar.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(6, 0))
         ttk.Checkbutton(bar, text=_("Reading view"), variable=self._reading_enabled,
                         command=self._toggle_reading).pack(side="left")
         export = ttk.Menubutton(bar, text=_("Export paragraphs"))
-        menu = tk.Menu(export, tearoff=False)
+        menu = tk.Menu(export, tearoff=False, postcommand=lambda: menu.entryconfigure(
+            "end", label=self._copy_transcript_label(),
+        ))
         menu.add_command(label=_("Plain text (.txt)"), command=lambda: self._export_paragraphs("txt"))
         menu.add_command(label=_("Markdown (.md)"), command=lambda: self._export_paragraphs("md"))
+        menu.add_separator()
+        menu.add_command(label=_("Copy full transcript"), command=self._copy_full_transcript)
         export.configure(menu=menu)
         export.pack(side="left", padx=(8, 0))
         if callable(getattr(self.master, "queue_transcript_comparison", None)):
@@ -1099,13 +1331,16 @@ class TranscriptViewer(tk.Toplevel):
         reading = self._reading_enabled.get()
         for widget in (self._search_entry, self._search_clear):
             widget.state(["disabled" if reading else "!disabled"])
+        self._next_flag_btn.state(["disabled" if reading or not self._flagged_indices else "!disabled"])
         if reading:
+            self._flag_reason.grid_remove()
             self.tree.grid_remove()
             self._reading_text.grid(row=0, column=0, sticky="nsew")
             self._reading_scroll.configure(command=self._reading_text.yview)
             self._refresh_reading()
         else:
             self._reading_text.grid_remove()
+            self._flag_reason.grid()
             self.tree.grid()
             self._reading_scroll.configure(command=self.tree.yview)
             self._reading_scroll.set(*self.tree.yview())
@@ -1149,6 +1384,23 @@ class TranscriptViewer(tk.Toplevel):
                 break
         return "break"
 
+    def _copy_transcript_label(self) -> str:
+        # Count only on menu open. Reading view shows every paragraph even with a saved search.
+        if not self._reading_enabled.get() and len(self.filtered_indices) < len(self.segments):
+            return _("Copy all paragraphs ({count})", count=len(segment_ops.reading_paragraphs(self.segments)))
+        return _("Copy full transcript")
+
+    def _copy_full_transcript(self) -> None:
+        # Use the current edits in logical order, before any display-only RTL shaping.
+        paragraphs = segment_ops.reading_paragraphs(self.segments)
+        if not paragraphs:
+            notify(self, _("The transcript is empty."), "info")
+            return
+        if self._copy_to_clipboard(segment_ops.render_reading(paragraphs, "txt"), verify=True):
+            notify(self, _("Copied."), "success")
+        else:
+            notify(self, _("Could not copy the transcript."), "warning")
+
     def _export_paragraphs(self, format_key: str) -> None:
         paragraphs = segment_ops.reading_paragraphs(self.segments)
         if not paragraphs:
@@ -1172,6 +1424,35 @@ class TranscriptViewer(tk.Toplevel):
             show_error(self, _("Save failed"), _("Could not export paragraphs."), detail=str(exc))
         else:
             notify(self, _("Paragraphs exported."), "success")
+
+    def _use_search_source(self, source: str | None) -> None:
+        """Correct guessed playback without replacing the open edit session."""
+        if self._comparison_repair_path and self._comparison_media_path == source:
+            return
+        self._comparison_media_path = source
+        self._comparison_repair_path = None
+        target = source if source and os.path.isfile(source) else None
+        if self.segments and self.segments[0].get("audio_repaired") is True:
+            target = _managed_repair_path(source)
+        if target == self.media_path:
+            return
+        self.media_path = target
+        self._refresh_media_label()
+        if target is None:
+            self._disable_embedded_playback()
+        elif self.vlc_player is None:
+            if self.vlc_mod is not None:
+                self._init_vlc_player()
+        else:
+            try:
+                self.vlc_player.stop()
+                media = self.vlc_instance.media_new(target)
+                if getattr(self, "_playback_audio_track", None) is not None:
+                    media.add_option(":start-paused")
+                self.vlc_player.set_media(media)
+                self.play_btn.configure(text=_("▶ Play"))
+            except Exception:
+                self._disable_embedded_playback()
 
     def _refresh_media_label(self) -> None:
         self._media_label.configure(text=(
@@ -1316,7 +1597,8 @@ class TranscriptViewer(tk.Toplevel):
         language = profile or _language_code(self.language)
         # Match the editor's defensive text display, without changing the original data.
         cues = [{"start": seg.get("start"), "end": seg.get("end"),
-                 "text": _seg_text(seg), "words": seg.get("words")}
+                 "text": _seg_text(seg, subtitle=True), "words": seg.get("words"),
+                 "speaker": seg.get("speaker")}
                 for seg in self.segments]
         snapshot = (language, cues)
         if snapshot == self._qc_snapshot:
@@ -1589,16 +1871,9 @@ class TranscriptViewer(tk.Toplevel):
         if present. Missing/corrupt/empty is a normal state — not every
         job has 'Generate auto-chapter markers' on — the tab shows a
         hint instead of a list in that case."""
-        self.chapters: list[dict[str, Any]] = []
-        path = self._chapters_path()
-        if os.path.isfile(path):
-            try:
-                with open(path, "r", encoding="utf-8-sig") as f:
-                    data = json.load(f)
-                if isinstance(data, list):
-                    self.chapters = [c for c in data if isinstance(c, dict)]
-            except (OSError, json.JSONDecodeError, UnicodeDecodeError):
-                self.chapters = []
+        from app.dialogs.share_page import read_chapter_file
+
+        self.chapters = read_chapter_file(self._chapters_path())
         self._populate_chapters_list()
 
     def _build_chapters_panel(self, parent: ttk.Frame) -> None:
@@ -1663,20 +1938,27 @@ class TranscriptViewer(tk.Toplevel):
             play_transcript_audio(self)
             self.play_btn.configure(text=_("⏸ Pause"))
 
-    def _select_segment_near(self, seconds: float) -> None:
+    def _select_segment_near(self, seconds: float, segment_index: int | None = None) -> None:
         """Select + scroll the segment list to the segment whose start is
         closest to (without going past) ``seconds``. Used by chapter
         jumps, the initial-seek constructor arg, and (via open_viewer)
-        the search dialog's 'Open at result' action. A no-op if the
-        target segment is currently filtered out of the tree by an
-        active search query."""
+        the search dialog's 'Open at result' action. Only an explicit
+        search result overrides the viewer's filter or reading mode."""
         if not self.segments:
             return
-        from bisect import bisect_right
-        starts = [_seg_float(s, "start") for s in self.segments]
-        i = max(0, bisect_right(starts, seconds) - 1)
+        if (segment_index is not None and 0 <= segment_index < len(self.segments)
+                and _seg_float(self.segments[segment_index], "start") == seconds):
+            i = segment_index
+        else:
+            timeline = _cue_timeline(self)
+            pos = bisect_right(timeline, (seconds, len(self.segments), math.inf))
+            i = timeline[max(0, pos - 1)][1]
         item = str(i)
         try:
+            if segment_index is not None:
+                TranscriptViewer._show_cue_list(self)
+                if not self.tree.exists(item):
+                    self.search_var.set("")
             if self.tree.exists(item):
                 self.tree.selection_set(item)
                 self.tree.focus(item)
@@ -1728,7 +2010,9 @@ class TranscriptViewer(tk.Toplevel):
         rebuilds against the new settings instead of silently keeping
         the old provider for the rest of the viewer's lifetime.
         """
-        cfg = self._app_config()
+        cfg = getattr(self, "_ai_request_config", None)
+        if cfg is None:
+            cfg = self._app_config()
         cache_key = (
             bool(cfg.get("ai_enabled", False)),
             str(cfg.get("llm_provider") or "local").strip().lower(),
@@ -1736,6 +2020,7 @@ class TranscriptViewer(tk.Toplevel):
             str(cfg.get("llm_remote_base_url") or ""),
             str(cfg.get("llm_remote_api_key") or ""),
             str(cfg.get("llm_remote_model") or ""),
+            str(cfg.get("llm_remote_max_input_tokens") or ""),
         )
         if self._llm_runner is not None and self._llm_runner_cache_key == cache_key:
             return self._llm_runner, ""
@@ -1850,7 +2135,9 @@ class TranscriptViewer(tk.Toplevel):
         ai_vsb.pack(side="left", fill="y")
 
     def _refresh_ai_status(self) -> None:
-        cfg = self._app_config()
+        cfg = getattr(self, "_ai_request_config", None)
+        if cfg is None:
+            cfg = self._app_config()
         if not cfg.get("ai_enabled", False):
             self._ai_status_var.set(_(
                 "AI Layer is off. Turn it on in Advanced Settings to use "
@@ -1866,6 +2153,11 @@ class TranscriptViewer(tk.Toplevel):
 
     def _set_ai_buttons_busy(self, busy: bool) -> None:
         self._ai_busy = busy
+        # The provider shown at launch owns the whole action, even if the
+        # settings change before the worker starts or between bilingual cues.
+        self._ai_request_config = dict(self._app_config()) if busy else None
+        if getattr(self, "_ai_status_var", None) is not None and not self._closing:
+            self._refresh_ai_status()
         self._bilingual_busy_state = None
         if busy:
             self._bilingual_worker_state = None
@@ -1944,12 +2236,30 @@ class TranscriptViewer(tk.Toplevel):
         state = threading.Event()
         state.set()
         self._ai_worker_state = state
+        delivery: Callable[[], None] | None = None
 
         def post(result: Any, result_language: str | None = None) -> None:
+            nonlocal delivery
+
             def deliver() -> None:
-                if getattr(self, "_ai_worker_state", None) is state:
+                nonlocal delivery
+                if getattr(self, "_ai_worker_state", None) is state and delivery is deliver:
+                    delivery = None
                     self._finish_ai_task(result, result_language)
+
+            delivery = deliver
             self._post_to_main(deliver)
+
+        def check_delivery() -> None:
+            # A full main queue drops callbacks. The timer runs on the UI
+            # thread and shares the same one-shot delivery as the queue.
+            self._ai_poll_id = None
+            if self._closing or getattr(self, "_ai_worker_state", None) is not state:
+                return
+            if state.is_set():
+                self._ai_poll_id = self.after(250, check_delivery)
+            elif delivery is not None:
+                delivery()
 
         def _worker() -> None:
             try:
@@ -1981,6 +2291,15 @@ class TranscriptViewer(tk.Toplevel):
         except Exception as error:  # The thread never started; still on the UI thread.
             state.clear()
             self._finish_ai_task(translate(failed_text, error=error))
+            return
+        if callable(getattr(self, "after", None)) and (state.is_set() or delivery is not None):
+            previous = getattr(self, "_ai_poll_id", None)
+            if previous is not None and callable(getattr(self, "after_cancel", None)):
+                try:
+                    self.after_cancel(previous)
+                except Exception:  # noqa: BLE001
+                    pass
+            self._ai_poll_id = self.after(250, check_delivery)
 
     def _finish_ai_task(self, result: Any, language: str | None = None) -> None:
         if self._closing:
@@ -2055,12 +2374,21 @@ class TranscriptViewer(tk.Toplevel):
     def _run_translate_preview(self) -> None:
         lang = (self._ai_target_lang_var.get() or "English").strip() or "English"
         text = self._full_transcript_text()
+
+        def work(runner: Any) -> str:
+            from core.llm import TranslationCutoff
+
+            try:
+                return _with_trim_note(runner, runner.translate(text, target_language=lang))
+            except TranslationCutoff as error:
+                if not error.partial:
+                    raise
+                # Preserve a useful preview with its warning, never as a full subtitle.
+                return _("(Shortened to fit the AI provider's size limit.)") + "\n\n" + error.partial
+
         # The target is a free-text name ("Japanese"), not a code: the result's Han text picks
         # its font from kana alone, never from the transcript's language.
-        self._run_ai_task(
-            "Translate",
-            lambda runner: _with_trim_note(runner, runner.translate(text, target_language=lang)),
-        )
+        self._run_ai_task("Translate", work)
 
     def _launch_bilingual_worker(self, work: Callable[[threading.Event], None], name: str) -> None:
         from core._threads import safe_thread
@@ -2069,6 +2397,7 @@ class TranscriptViewer(tk.Toplevel):
         state.set()
         self._bilingual_worker_state = state
         self._bilingual_busy_state = state
+        self._bilingual_delivery: Callable[[], None] | None = None
 
         def run() -> None:
             try:
@@ -2083,14 +2412,29 @@ class TranscriptViewer(tk.Toplevel):
             self._set_ai_buttons_busy(False)
             raise
 
+        def check_delivery() -> None:
+            # A full shared UI queue can silently drop the completion.
+            # This timer starts on the UI thread and never touches a later job.
+            if self._closing or self._bilingual_worker_state is not state:
+                return
+            if state.is_set():
+                self.after(250, check_delivery)
+            elif self._bilingual_delivery is not None:
+                self._bilingual_delivery()
+
+        if callable(getattr(self, "after", None)) and (state.is_set() or self._bilingual_delivery):
+            self.after(250, check_delivery)
+
     def _post_bilingual_result(
         self, state: threading.Event, segments: list[dict[str, Any]],
         translations: list[str] | None, lang: str, error: str | None,
     ) -> None:
         def deliver() -> None:
-            if getattr(self, "_bilingual_worker_state", None) is state:
+            if getattr(self, "_bilingual_worker_state", None) is state and self._bilingual_delivery is deliver:
+                self._bilingual_delivery = None
                 self._finish_bilingual_translate(segments, translations, lang, error)
 
+        self._bilingual_delivery = deliver
         self._post_to_main(deliver)
 
     def _run_bilingual_translate(self) -> None:
@@ -2105,7 +2449,7 @@ class TranscriptViewer(tk.Toplevel):
 
             def _retry(state: threading.Event) -> None:
                 result = _bsrt.retry_save(pending)
-                self._pending_bilingual_save = result if result.saved_path is None else None
+                self._pending_bilingual_save = result
                 TranscriptViewer._post_bilingual_result(
                     self, state, result.segments, result, result.language, None,
                 )
@@ -2150,14 +2494,26 @@ class TranscriptViewer(tk.Toplevel):
         self._ai_cancel_btn.pack(side="left", padx=(6, 0))
         self._ai_progress_var.set(_("Loading AI model…"))
 
+        progress_queued = threading.Event()
+        latest_done = 0
+
         def _progress(done: int, total: int, state: threading.Event) -> None:
+            nonlocal latest_done
+            latest_done = done
+            if progress_queued.is_set():
+                return
+            progress_queued.set()
+
             def update() -> None:
-                if getattr(self, "_bilingual_worker_state", None) is state and not self._closing:
-                    self._ai_progress_var.set(_("Translating {done}/{total}…", done=done, total=total))
+                progress_queued.clear()
+                if (getattr(self, "_bilingual_worker_state", None) is state and not self._closing
+                        and self._bilingual_cancel is cancel_event and not cancel_event.is_set()):
+                    self._ai_progress_var.set(_("Translating {done}/{total}…", done=latest_done, total=total))
 
             try:
                 self._post_to_main(update)
             except Exception:  # noqa: BLE001 - UI progress must not discard generated text
+                progress_queued.clear()
                 logger.debug("Bilingual progress delivery failed", exc_info=True)
 
         def _worker(state: threading.Event) -> None:
@@ -2182,7 +2538,7 @@ class TranscriptViewer(tk.Toplevel):
                     )
                     # Plain Python state, not a Tk call: failed UI dispatch must
                     # not be the only owner of an unsaved completed result.
-                    self._pending_bilingual_save = translations if translations.saved_path is None else None
+                    self._pending_bilingual_save = translations
                 error = None
             except Exception as e:  # noqa: BLE001
                 translations = None
@@ -2222,6 +2578,9 @@ class TranscriptViewer(tk.Toplevel):
                 build_failure = str(build_error)
                 translations = None
         if isinstance(translations, _bsrt.SavedBilingual):
+            if translations.saved_path is not None and not _bsrt._valid_output(translations):
+                translations.saved_path = None
+                translations.error = "Bilingual output changed before delivery was verified"
             self._pending_bilingual_save = translations if translations.saved_path is None else None
         if self._closing:
             return
@@ -2274,18 +2633,24 @@ class TranscriptViewer(tk.Toplevel):
         # A long background job ends here and the user may be in another window, so
         # the result stays a dialog (a notice would be gone before it is seen).
         if missing:
-            # Two paragraphs: the summary above (its own sentence), then the gaps.
-            gaps = ngettext(
-                "{n} segment(s) could not be translated "
-                "(the AI provider kept refusing or timed out) and are left "
-                "empty in the file. Run it again to fill them.",
-                "{n} segment(s) could not be translated "
-                "(the AI provider kept refusing or timed out) and are left "
-                "empty in the file. Run it again to fill them.",
-                missing)
+            notices = [summary]
+            if translations.shortened_count:
+                notices.append(f"{translations.shortened_count} " + _("(Shortened to fit the AI provider's size limit.)"))
+            if translations.offline_count:
+                notices.append(f"{translations.offline_count} — " + _("Offline mode is on"))
+            other = missing - translations.shortened_count - translations.offline_count
+            if other > 0:
+                notices.append(ngettext(
+                    "{n} segment(s) could not be translated "
+                    "(the AI provider kept refusing or timed out) and are left "
+                    "empty in the file. Run it again to fill them.",
+                    "{n} segment(s) could not be translated "
+                    "(the AI provider kept refusing or timed out) and are left "
+                    "empty in the file. Run it again to fill them.",
+                    other))
             messagebox.showwarning(
                 _("Bilingual subtitle saved with gaps"),
-                f"{summary}\n\n{gaps}",
+                "\n\n".join(notices),
                 parent=self,
             )
             return
@@ -2297,11 +2662,18 @@ class TranscriptViewer(tk.Toplevel):
 
     def _load_segments(self) -> None:
         try:
-            self._disk_stamp = _file_stamp(self.json_path)
             # utf-8-sig: a transcript re-saved by an editor that adds a BOM
             # still loads.
-            with open(self.json_path, "r", encoding="utf-8-sig") as f:
-                opened_text = f.read()
+            with open(self.json_path, "rb") as f:
+                raw = f.read()
+                disk_stamp: viewer_exports.FileStamp | None
+                try:
+                    disk_stamp = viewer_exports.stamp_for_bytes(os.fstat(f.fileno()), raw)
+                except OSError:
+                    # Keep readable text available. A later readable stamp will
+                    # require confirmation and a missing stamp permits creation only.
+                    disk_stamp = None
+            opened_text = raw.decode("utf-8-sig")
             payload = json.loads(opened_text)
             if not isinstance(payload, list):
                 # A transcript JSON is always a list of segment dicts. A dict
@@ -2325,14 +2697,21 @@ class TranscriptViewer(tk.Toplevel):
                     "transcript segments — pick the .json next to your "
                     "audio/video."
                 ))
+            # Display only cues, but keep other array entries in their original
+            # slots so that saving a correction cannot silently delete them.
+            self._disk_stamp = disk_stamp
+            self._non_cues = {i: item for i, item in enumerate(payload) if not isinstance(item, dict)}
             self.segments = segments
+            self._saved_segments = self.segments
         except Exception as e:  # noqa: BLE001
             messagebox.showerror(
                 _("Failed to load transcript"),
                 _("Could not read {path}:\n{error}", path=self.json_path, error=e),
                 parent=self,
             )
+            self._disk_stamp = None
             self.segments = []
+            self._saved_segments = []
             return
         self._scan_siblings(opened_text)
 
@@ -2347,9 +2726,10 @@ class TranscriptViewer(tk.Toplevel):
         """
         self._scan_generation += 1
         generation = self._scan_generation
-        media_path = self.media_path
+        media_path = getattr(self, "_comparison_media_path", None) or self.media_path
         json_path = self.json_path
-        if not viewer_exports.exports_exist(json_path):
+        outputs = getattr(self, "_output_paths", None)
+        if outputs is None and not viewer_exports.exports_exist(json_path):
             # Nothing to check. (getattr: a bare viewer built without __init__, as some
             # tests do for _load_segments, has no events; a real one always has them.)
             for name in ("_scan_fast_done", "_scan_done"):
@@ -2361,10 +2741,13 @@ class TranscriptViewer(tk.Toplevel):
         self._scan_fast_done.clear()
         self._scan_done.clear()
 
+        # A more authoritative reopen may supersede this scan before it starts.
+        result = viewer_exports.ScanResult(
+            self._synced_siblings, self._sibling_plan, self._sibling_unchecked,
+            output_paths=outputs,
+        )
+
         def work() -> None:
-            result = viewer_exports.ScanResult(
-                self._synced_siblings, self._sibling_plan, self._sibling_unchecked
-            )
             try:
                 with viewer_exports.responsive_threads():
                     segments = viewer_exports.segments_from_json(opened_text)
@@ -2384,8 +2767,7 @@ class TranscriptViewer(tk.Toplevel):
 
         # Started once the window is built (a busy thread slows every Tk call the window
         # makes while it fills its list); anything that needs the result starts it at once.
-        self._scan_start = lambda: threading.Thread(
-            target=work, name="viewer-export-scan", daemon=True).start()
+        self._scan_start = lambda: _start_export_thread(work, "viewer-export-scan", daemon=True)
         try:
             self._scan_start_id = self.after(100, self._start_scan)
         except tk.TclError:
@@ -2401,20 +2783,28 @@ class TranscriptViewer(tk.Toplevel):
     def _populate_listbox(self) -> None:
         self.tree.delete(*self.tree.get_children())
         self.filtered_indices = []
-        query = (self.search_var.get() if hasattr(self, "search_var") else "").strip()
+        self._flagged_indices = []
+        self._hover_y = None
+        self._flag_item = ""
+        raw_query = self.search_var.get() if hasattr(self, "search_var") else ""
+        query = _cue_row_text(raw_query)
         active_idx = self._active_segment_idx
         for idx, seg in enumerate(self.segments):
-            text = _seg_text(seg).strip()
+            row_text = _cue_row_text(_seg_text(seg))
             speaker = _seg_text(seg, "speaker").strip()
             # Folded like the global search: a half-space, Arabic kaf/yeh,
             # vowel marks, digit styles and case do not hide a match.
-            if query and not (folded_contains(text, query) or folded_contains(speaker, query)):
+            if query and not (folded_contains(row_text, query) or folded_contains(speaker, query)
+                              or (("\r" in raw_query or "\n" in raw_query)
+                                  and folded_contains(_cue_row_text(_seg_text(seg, subtitle=True)), query))):
                 continue
             self.filtered_indices.append(idx)
             # Confidence colour, suspect / timing backgrounds and the script
             # font (see _tags_for). Re-layer the karaoke 'active' tag on top
             # when this row is the currently-playing segment.
             base_tags = self._tags_for(idx)
+            if any(tag in base_tags for tag in ("suspect", "ts_warn", "conf_low", "conf_med")):
+                self._flagged_indices.append(idx)
             if active_idx is not None and idx == active_idx:
                 tags = ("active",) + base_tags
             else:
@@ -2423,10 +2813,13 @@ class TranscriptViewer(tk.Toplevel):
                 "",
                 "end",
                 iid=str(idx),
-                values=(_fmt_hms(_seg_float(seg, "start")), speaker,
-                        text.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")),
+                values=(_fmt_hms(_seg_float(seg, "start")), speaker, row_text),
                 tags=tags,
             )
+        if "_flag_reason" in self.__dict__:
+            self._flag_reason.configure(text="")
+            enabled = bool(self._flagged_indices) and not self._reading_enabled.get()
+            self._next_flag_btn.state(["!disabled" if enabled else "disabled"])
         self._refresh_caption()
         self._refresh_quality()
         self._refresh_reading()
@@ -2450,14 +2843,61 @@ class TranscriptViewer(tk.Toplevel):
         # The edited words list may differ: let the next playhead tick rebuild the highlight.
         self._active_word_idx = None
         try:
-            label.configure(text="" if idx is None else _seg_text(self.segments[idx]).strip())
+            label.configure(text="" if idx is None else _seg_text(self.segments[idx], subtitle=True).strip())
         except tk.TclError:
             pass  # the window is closing
 
     # -- callbacks -------------------------------------------------------
 
+    def _show_flag_reason(self, item: str) -> None:
+        if self._flag_item == item:
+            return  # Mouse motion within one row need not rescan its words.
+        self._flag_item = item
+        text = ""
+        if item.isdecimal():
+            idx = int(item)
+            if 0 <= idx < len(self.segments):
+                text = _cue_flags(self.segments, idx).explanation(idx + 1)
+        self._flag_reason.configure(text=text)
+
+    def _on_flag_hover(self, event: tk.Event) -> None:
+        self._hover_y = event.y
+        self._show_flag_reason(self.tree.identify_row(event.y))
+
+    def _on_tree_scroll(self, first: float | str, last: float | str) -> None:
+        if self._reading_enabled.get():
+            return  # The hidden tree and the reading text share one scrollbar.
+        self._reading_scroll.set(float(first), float(last))
+        # Wheel or playback scrolling can move a different cue under a stationary pointer.
+        if self._hover_y is not None:
+            self._show_flag_reason(self.tree.identify_row(self._hover_y))
+
+    def _on_flag_leave(self, _event: tk.Event | None) -> None:
+        self._hover_y = None
+        self._show_flag_reason(self.tree.focus())
+
+    def _next_flag(self, _event: tk.Event | None = None) -> str:
+        if self._flagged_indices and not self._reading_enabled.get():
+            current = int(self.tree.focus() or -1)
+            pos = bisect_right(self._flagged_indices, current)
+            item = str(self._flagged_indices[pos % len(self._flagged_indices)])
+            self.tree.focus(item)
+            self.tree.selection_set(item)
+            self.tree.see(item)
+            self.tree.focus_set()
+            self._hover_y = None
+            self._show_flag_reason(item)
+        return "break"
+
     def _on_segment_select(self, _event: tk.Event) -> None:
         item = self.tree.focus()
+        selected = self.tree.selection()
+        if len(selected) == 1 and selected[0] != item:
+            # Right-click selects a row without updating the tree's keyboard focus.
+            item = selected[0]
+            self.tree.focus(item)
+        self._hover_y = None
+        self._show_flag_reason(item)
         if not item:
             return
         try:
@@ -2517,7 +2957,7 @@ class TranscriptViewer(tk.Toplevel):
         )
         menu.add_command(label=_("Split cue…"), command=lambda: self._open_split_cue(idx))
         menu.add_command(label=_("Join with next"), command=lambda: self._join_next(idx),
-                         state="normal" if idx + 1 < len(self.segments) else "disabled")
+                         state="normal" if self._can_join_next(idx) else "disabled")
         menu.add_command(
             label=_("Copy text"), command=lambda: self._copy_to_clipboard(
                 _seg_text(seg).strip()
@@ -2573,52 +3013,129 @@ class TranscriptViewer(tk.Toplevel):
                 self._save_changes()
                 if self._dirty:
                     return
-                # Subtitle Edit reads the subtitle file: let the quick rebuild finish
-                # (a long Word build is not waited for).
-                self._wait_for_subtitle_files()
-        subtitle_path = subtitle_edit.pick_subtitle_file(
-            p for p in subtitle_edit.sibling_subtitle_candidates(self.json_path)
-            if os.path.isfile(p)
-        )
+        self._open_saved_subtitles(time.monotonic() + 60)
+
+    def _open_saved_subtitles(self, deadline: float) -> None:
+        if self.__dict__.get("_closing"):
+            return
+        # A second Save may still be waiting for the first Word rebuild.
+        # Keep processing UI events while waiting for the newest subtitles.
+        published = self._saved_exports
+        possible = (subtitle_edit.sibling_subtitle_candidates(self.json_path)
+                    if self._output_paths is None else self._output_paths)
+        saves = [_SUBTITLE_SAVES[os.path.abspath(p)] for p in possible
+                 if os.path.abspath(p) in _SUBTITLE_SAVES]
+        if any(not save.ready.wait(0.05) for save in saves):
+            if time.monotonic() >= deadline:
+                notify(self, _("Some files were not updated"), "warning")
+                return
+            if self.after(100, self._open_saved_subtitles, deadline) is not None:
+                return
+        if published is not None and not self._wait_for_subtitle_files():
+            notify(self, _("Some files were not updated"), "warning")
+            return
+        candidates = [p for p in possible if subtitle_edit.pick_subtitle_file([p])
+                      if os.path.isfile(p)]
+        subtitle_path = subtitle_edit.pick_subtitle_file(candidates)
+        if ((subtitle_path is not None or self._dirty or published is not None)
+                and self._disk_stamp is not None and self._disk_stamp != _file_stamp(self.json_path)):
+            notify(self, _("Transcript changed on disk"), "warning")
+            return
         config = self._app_config()
+        if saves and published is None and subtitle_path:
+            open_result_subtitle(self, config, candidates)
+            return
         if subtitle_path is None and subtitle_edit.find_subtitle_edit(
             str(config.get(subtitle_edit.CONFIG_KEY) or "")
         ) is not None:
-            subtitle_path = self._export_srt_for_subtitle_edit()
+            subtitle_path = self._export_srt_for_subtitle_edit(
+                allow_latest_disk=not self._dirty and published is None,
+            )
+            if subtitle_path is None:
+                return
+            candidates = [subtitle_path]
+        if published is not None and subtitle_path:
+            current = next((p for p in candidates if p in published and _file_stamp(p) == published[p]), None)
+            if current is not None:
+                subtitle_path = current
+            elif not messagebox.askyesno(
+                _("Open in Subtitle Edit"),
+                _("Some files were not updated") + "\n\n" + os.path.basename(subtitle_path)
+                + "\n" + _("Open in Subtitle Edit") + "?",
+                parent=self, default="no",
+            ):
+                return
         subtitle_edit_ui.open_in_subtitle_edit(self, config, subtitle_path)
 
-    def _segments_on_disk(self) -> list[dict[str, Any]] | None:
-        """The segments as saved in the JSON (the viewer's may hold unsaved edits)."""
-        if not self._dirty:
-            return self.segments
+    def _segments_on_disk(self) -> tuple[list[dict[str, Any]], viewer_exports.FileStamp] | None:
+        """Read the latest saved JSON and its verified stamp from disk."""
         try:
-            with open(self.json_path, "r", encoding="utf-8-sig") as f:
-                payload = json.load(f)
-        except (OSError, ValueError):
+            with open(self.json_path, "rb") as f:
+                raw = f.read()
+                stamp = viewer_exports.stamp_for_bytes(os.fstat(f.fileno()), raw)
+            return viewer_exports.segments_from_json(raw.decode("utf-8-sig")), stamp
+        except (OSError, ValueError, RecursionError) as exc:
+            show_error(self, _("Export failed"), _("Could not write a subtitle file for Subtitle Edit."),
+                       detail=str(exc))
             return None
-        if not isinstance(payload, list):
-            return None
-        return [item for item in payload if isinstance(item, dict)]
 
-    def _export_srt_for_subtitle_edit(self) -> str | None:
+    def _export_srt_for_subtitle_edit(self, *, allow_latest_disk: bool = False) -> str | None:
         """Write ``<json name>.srt`` from the saved transcript; its path, or None."""
-        segments = self._segments_on_disk()
-        if segments is None:
+        loaded_from_disk = "_disk_stamp" in self.__dict__
+        source_stamp: viewer_exports.FileStamp | None = self._disk_stamp
+        if loaded_from_disk:
+            segments: list[dict[str, Any]] = list(getattr(self, "_saved_segments", ()))
+        else:
+            segments = self.segments
+        if (loaded_from_disk and source_stamp is not None and allow_latest_disk
+                and _file_stamp(self.json_path) != source_stamp):
+            latest = self._segments_on_disk()
+            if latest is None:
+                return None
+            segments, source_stamp = latest
+        if not segments:
+            show_error(self, _("Export failed"), _("This transcript has no segments to work with."))
+            return None
+        if loaded_from_disk and source_stamp is None:
+            show_error(
+                self, _("Export failed"),
+                _("Could not write a subtitle file for Subtitle Edit."),
+                detail=_("Transcript changed on disk"),
+            )
             return None
         path = os.path.splitext(self.json_path)[0] + ".srt"
         try:
-            _write_text_atomically(path, _render_sibling("srt", segments))
+            text = _render_sibling("srt", segments)
+            written_stamp = _write_text_atomically(
+                path, text, create_only=True,
+                source=(self.json_path, source_stamp) if source_stamp is not None else None,
+            )
+        except viewer_exports.ChangedWhileBuilding:
+            show_error(
+                self, _("Export failed"),
+                _("Could not write a subtitle file for Subtitle Edit."),
+                detail=_("Transcript changed on disk"),
+            )
+            return None
         except Exception as e:  # noqa: BLE001
             show_error(
                 self, _("Export failed"),
                 _("Could not write a subtitle file for Subtitle Edit."), detail=str(e),
             )
             return None
-        # It matches the saved JSON, so the next Save keeps it in step.
+        # Adopt into this viewer's synced siblings only when it still matches this viewer's revision.
         self._wait_for_subtitle_files()  # the open-time scan must not overwrite this entry
-        self._synced_siblings[path] = _file_stamp(path)
-        self._sibling_plan[path] = ("srt", "")
-        self._sibling_unchecked.discard(path)
+        matches_viewer = (not loaded_from_disk) or (
+            source_stamp == self._disk_stamp and _file_stamp(self.json_path) == self._disk_stamp
+        )
+        if matches_viewer:
+            self._synced_siblings[path] = written_stamp
+            if self._saved_exports is not None:
+                self._saved_exports[path] = written_stamp
+            self._sibling_plan[path] = ("srt", "")
+            if self._output_paths is not None and path not in self._output_paths:
+                self._output_paths += (path,)
+            self._sibling_unchecked.discard(path)
         notify(self, _("Wrote {name} for Subtitle Edit.", name=os.path.basename(path)), "info")
         return path
 
@@ -2647,17 +3164,25 @@ class TranscriptViewer(tk.Toplevel):
             )
             if not self._dirty:
                 self._saved_segments = self.segments
+        segment_ops.discard_stale_split_edges(segments)
         history.push(segments, label)
         self._show_edit_revision(segments)
 
     def _show_edit_revision(self, segments: list[dict[str, Any]]) -> None:
+        focused = ""
         if len(segments) != len(self.segments):
             self._active_segment_idx = None
             if self._find_dialog is not None:
                 self._find_dialog._forget_match()
+        elif "_flag_reason" in self.__dict__:
+            focused = self.tree.focus()
         self.segments = segments
         self._dirty = segments is not self.__dict__.get("_saved_segments")
         self._populate_listbox()
+        if focused and self.tree.exists(focused):
+            self.tree.focus(focused)
+            self.tree.selection_set(focused)
+            self._show_flag_reason(focused)
 
     def _refresh_history_menu(self) -> None:
         history = self.__dict__.get("_edit_history")
@@ -2696,15 +3221,15 @@ class TranscriptViewer(tk.Toplevel):
         self._restore_edit(redo=True)
 
     def _apply_cue_text(self, index: int, text: str, label: str) -> None:
-        if text == _seg_text(self.segments[index]):
+        if text == _seg_text(self.segments[index], subtitle=True):
             return
         segments = self.segments.copy()
         segments[index] = segments[index].copy()
-        _set_segment_text(segments[index], text)
+        _set_segment_text(segments[index], text, keep_wrap=True)
         self._apply_edit(segments, label)
 
     def _edit_cue_text(self, index: int) -> None:
-        dialog = EditCueDialog(self, _seg_text(self.segments[index]))
+        dialog = EditCueDialog(self, _seg_text(self.segments[index], subtitle=True))
         if dialog.result is not None:
             self._apply_cue_text(index, dialog.result, _("Edit cue text"))
 
@@ -2722,8 +3247,13 @@ class TranscriptViewer(tk.Toplevel):
         self._apply_edit([*self.segments[:index], *pieces, *self.segments[index + 1:]],
                          _("Split cue"))
 
+    def _can_join_next(self, index: int) -> bool:
+        visible = self.__dict__.get("filtered_indices")
+        return (0 <= index < len(self.segments) - 1
+                and (visible is None or (index in visible and index + 1 in visible)))
+
     def _join_next(self, index: int) -> None:
-        if not 0 <= index < len(self.segments) - 1:
+        if not TranscriptViewer._can_join_next(self, index):
             return
         try:
             joined = segment_ops.join_viewer_cues(self.segments[index], self.segments[index + 1])
@@ -2758,6 +3288,13 @@ class TranscriptViewer(tk.Toplevel):
         new_clean = new.strip()
         if not new_clean or new_clean == current:
             return
+        if any(_seg_text(seg, "speaker").strip() == new_clean for seg in self.segments):
+            if not messagebox.askyesno(
+                _("Rename speaker"), _("Rename every '{speaker}' to:", speaker=current)
+                + f" {new_clean}\n\n{current} + {new_clean} → {new_clean}?",
+                parent=self, default="no",
+            ):
+                return
         renamed = 0
         segments = self.segments.copy()
         for index, seg in enumerate(self.segments):
@@ -2798,9 +3335,14 @@ class TranscriptViewer(tk.Toplevel):
         ):
             return
         pattern = _filler_regex(words)
+        language = _language_code(self.language)
         changed = 0
         segments = self.segments.copy()
         for index, seg in enumerate(self.segments):
+            # The confirmation covers only this language's filler list.
+            cue_language = _language_code(seg.get("language"))
+            if cue_language and cue_language != language:
+                continue
             original = _seg_text(seg)
             cleaned = _strip_fillers(original, pattern)
             if cleaned != original.strip():
@@ -2820,8 +3362,21 @@ class TranscriptViewer(tk.Toplevel):
     def _save_changes(self) -> None:
         if not self._dirty:
             return
+        if self._confirm_legacy_exports and self._output_paths is None:
+            # Identical text or timing alone does not prove run membership.
+            # Freeze the approved candidate set before the JSON is written.
+            candidates = {path for path, _formats in viewer_exports.sibling_files(self.json_path)}
+            candidates.update(self._sibling_plan.copy())
+            candidates.update(self._sibling_unchecked.copy())
+            title = _("Save changes  ({shortcut})", shortcut=shortcuts.accel_text("s"))
+            if candidates and not messagebox.askyesno(
+                _("Save changes  ({shortcut})", shortcut=shortcuts.accel_text("s")),
+                title + "?\n\n" + "\n".join(sorted(candidates)), parent=self, default="no",
+            ):
+                candidates.clear()
+            self._output_paths = (self.json_path, *sorted(candidates))
         disk_stamp = _file_stamp(self.json_path)
-        if self._disk_stamp is not None and disk_stamp != self._disk_stamp:
+        if disk_stamp != self._disk_stamp:
             if not messagebox.askyesno(
                 _("Transcript changed on disk"),
                 _("{name} was changed or removed by "
@@ -2837,6 +3392,18 @@ class TranscriptViewer(tk.Toplevel):
             payload_s = json_writer.write(
                 self.segments, audio_path=self.media_path or "", preserve_metadata=True,
             )
+            non_cues = getattr(self, "_non_cues", None)
+            if non_cues:
+                cues = json.loads(payload_s)
+                restored = []
+                pos = 0
+                for slot, item in non_cues.items():
+                    count = max(0, slot - len(restored))
+                    restored.extend(cues[pos:pos + count])
+                    pos += count
+                    restored.append(item)
+                restored.extend(cues[pos:])
+                payload_s = json.dumps(restored, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
             written_stamp = _write_text_atomically(
                 self.json_path, payload_s, expect_stamp=disk_stamp, check_missing=True,
             )
@@ -2865,10 +3432,18 @@ class TranscriptViewer(tk.Toplevel):
         A newer Save replaces one still waiting (only the last text matters); the worker
         reports when it is done (``_poll_exports``) and the window shows a busy cursor.
         """
-        if not viewer_exports.exports_exist(self.json_path):
+        output_paths = getattr(self, "_output_paths", None)
+        if (not output_paths and not viewer_exports.exports_exist(self.json_path)
+                and not self.__dict__.get("_export_running")
+                and not self.__dict__.get("_sibling_plan") and not self.__dict__.get("_sibling_unchecked")
+                and ("_scan_done" not in self.__dict__ or self._scan_done.is_set())):
+            self._saved_exports = {}
             return
         self._start_scan()
-        names = [p for p, _f in viewer_exports.sibling_files(self.json_path)]
+        names = [p for p, _f in viewer_exports.export_files(self.json_path, output_paths)]
+        if output_paths is None:
+            names.extend(self._sibling_plan.copy())
+            names.extend(self._sibling_unchecked.copy())
         with self._export_lock:
             # Registered and listed before the thread exists: an exit that gives up early
             # can still name every file that was waiting.
@@ -2877,14 +3452,23 @@ class TranscriptViewer(tk.Toplevel):
             # The running pass holds its set's bound discard callback. Give
             # a newer revision its own set so old progress cannot consume it.
             self._export_remaining = set(names)
+            self._saved_exports = {}
             self._export_pending = saved_json_text
+            # Pin the revision here. A second Save can change _disk_stamp
+            # before the worker even starts processing the first payload.
+            self._export_pending_stamp = getattr(self, "_disk_stamp", None)
             self._export_fast_done.clear()
+            save = _SubtitleSave(self._export_fast_done, self._saved_exports, self.json_path,
+                                 getattr(self, "_disk_stamp", None))
+            for path in self._export_remaining:
+                if subtitle_edit.pick_subtitle_file([path]):
+                    _SUBTITLE_SAVES[os.path.abspath(path)] = save
             start = not self._export_running
             if start:
                 self._export_running = True
                 self._export_idle.clear()
         if start:
-            threading.Thread(target=self._export_worker, name="viewer-export-update").start()
+            _start_export_thread(self._export_worker, "viewer-export-update")
         self._set_busy(True)
         self._schedule_export_poll()
 
@@ -2910,6 +3494,7 @@ class TranscriptViewer(tk.Toplevel):
         while True:
             with self._export_lock:
                 text = self._export_pending
+                revision = getattr(self, "_export_pending_stamp", None)
                 self._export_pending = None
                 if text is None:
                     self._export_running = False
@@ -2920,11 +3505,15 @@ class TranscriptViewer(tk.Toplevel):
                         _EXPORTING.remove(self)  # nothing left to wait for at exit
                     return True
                 progress = self._export_remaining.discard
+                published = getattr(self, "_saved_exports", None)
             try:
                 self._scan_fast_done.wait()
                 segments = viewer_exports.segments_from_json(text)
                 scan = viewer_exports.ScanResult(
-                    self._synced_siblings, self._sibling_plan, self._sibling_unchecked
+                    self._synced_siblings, self._sibling_plan, self._sibling_unchecked, published,
+                    source=getattr(self, "_comparison_media_path", None),
+                    saved_json=(self.json_path, revision) if revision is not None else None,
+                    output_paths=getattr(self, "_output_paths", None),
                 )
                 with viewer_exports.responsive_threads():
                     report = viewer_exports.update_exports(
@@ -2934,10 +3523,18 @@ class TranscriptViewer(tk.Toplevel):
             except Exception:  # noqa: BLE001 - never leave a Save without a report
                 logger.exception("Updating the exports of %s failed", self.json_path)
                 report = viewer_exports.ExportReport(
-                    failed=[p for p, _f in viewer_exports.sibling_files(self.json_path)]
+                    failed=sorted(self._export_remaining)
                 )
             with self._export_lock:
+                if self._export_pending is not None:
+                    # Our own newer Save will retry these exports. Keep any
+                    # warnings about independent edits to the targets.
+                    report.source_changed.clear()
                 self._export_reports.append(report)
+            if report.source_changed:
+                # The viewer can close before the warning reaches the UI.
+                logger.warning("Exports left unchanged because the transcript changed: %s",
+                               ", ".join(os.path.basename(p) for p in report.source_changed))
 
     def _mark_export_fast_done(self) -> None:
         """The running job's quick files are written: say so unless a newer Save is waiting
@@ -2967,12 +3564,19 @@ class TranscriptViewer(tk.Toplevel):
         else:
             self._schedule_export_poll()
 
-    def _deliver_export_reports(self) -> None:
+    def _report_after_close(self, root: tk.Misc) -> None:
+        idle = self._export_idle.is_set()
+        self._deliver_export_reports(root)
+        if not idle:
+            root.after(150, self._report_after_close, root)
+
+    def _deliver_export_reports(self, recipient: tk.Misc | None = None) -> None:
         with self._export_lock:
             reports, self._export_reports = self._export_reports, []
         for report in reports:
             for text, kind in viewer_exports.report_notices(report, self.json_path):
-                notify(self, text, kind)  # type: ignore[arg-type]
+                if recipient is None or kind == "warning":
+                    notify(recipient if recipient is not None else self, text, kind)  # type: ignore[arg-type]
 
     def _set_busy(self, busy: bool) -> None:
         try:
@@ -2991,24 +3595,29 @@ class TranscriptViewer(tk.Toplevel):
     def _wait_for_scan(self) -> None:
         self._scan_done.wait()
 
-    def _wait_for_subtitle_files(self, timeout: float = 60.0) -> None:
+    def _wait_for_subtitle_files(self, timeout: float = 60.0) -> bool:
         """Wait until the quick exports (subtitles included) of the last Save are written."""
         self._start_scan()
-        self._scan_fast_done.wait(timeout)
-        self._export_fast_done.wait(timeout)
+        return self._scan_fast_done.wait(timeout) and self._export_fast_done.wait(timeout)
 
-    def _copy_to_clipboard(self, text: str) -> None:
+    def _copy_to_clipboard(self, text: str, *, verify: bool = False) -> bool:
         try:
             self.clipboard_clear()
             self.clipboard_append(text)
+            return not verify or self.clipboard_get().replace("\r\n", "\n") == text
         except Exception:  # noqa: BLE001
-            pass
+            return False
 
     # -- VLC + karaoke ---------------------------------------------------
 
     def _init_vlc_player(self) -> None:
         try:
-            self.vlc_instance = self.vlc_mod.Instance("--no-xlib", "--quiet")
+            options = ["--no-xlib", "--quiet"]
+            if sys.platform == "win32":
+                # Even paused audio keeps autodetected SRT/VTT files open on
+                # Windows, preventing Save from replacing them atomically.
+                options.append("--no-sub-autodetect-file")
+            self.vlc_instance = self.vlc_mod.Instance(*options)
             self.vlc_player = self.vlc_instance.media_player_new()
             media = self.vlc_instance.media_new(self.media_path)
             cue = self.segments[0] if self.segments else {}
@@ -3372,7 +3981,7 @@ class TranscriptViewer(tk.Toplevel):
         try:
             seg = self.segments[idx] if 0 <= idx < len(self.segments) else None
             if seg is not None:
-                self._words_lbl.configure(text=_seg_text(seg).strip())
+                self._words_lbl.configure(text=_seg_text(seg, subtitle=True).strip())
         except Exception:  # noqa: BLE001
             pass
 
@@ -3380,49 +3989,28 @@ class TranscriptViewer(tk.Toplevel):
         if idx < 0 or idx >= len(self.segments):
             return ()
         seg = self.segments[idx]
-        min_prob = _segment_min_probability(seg)
-        conf: tuple[str, ...] = ()
-        if min_prob is not None:
-            if min_prob >= 0.85:
-                conf = ("conf_high",)
-            elif min_prob >= 0.6:
-                conf = ("conf_med",)
-            else:
-                conf = ("conf_low",)
-        warn: tuple[str, ...] = (
-            ("ts_warn",) if _segment_has_timing_issue(self.segments, idx) else ()
-        )
         # A font that draws the segment's script in full (tall marks,
         # conjuncts); only the font, so it never competes with the colours.
         font = script_fonts.tree_row_tags(
             self.tree, _seg_text(seg), language=self.language,
         )
-        if seg.get("suspect"):
-            return ("suspect",) + warn + conf + font
-        return warn + conf + font
+        return _cue_flags(self.segments, idx).tags() + font
 
     def _update_karaoke(self, t_seconds: float) -> None:
-        """Refresh the active segment + word highlight from the playhead.
-
-        Uses ``bisect_left`` over the (sorted) segment-start list to
-        find the candidate segment in O(log N) per tick — without
-        this, the 250-ms tick costs O(N) which becomes noticeable on
-        transcripts with thousands of segments.
-        """
-        from bisect import bisect_right
-
+        """Highlight the most recently started cue still covering the playhead."""
         if not self.segments:
             return
-        starts = [_seg_float(s, "start") for s in self.segments]
-        # Candidate: largest start <= t_seconds.
-        i = bisect_right(starts, t_seconds) - 1
+        timeline = _cue_timeline(self)
+        pos = bisect_right(timeline, (t_seconds, len(self.segments), math.inf))
         active_idx: int | None = None
-        if 0 <= i < len(self.segments):
-            seg = self.segments[i]
-            start = _seg_float(seg, "start")
-            end = _seg_float(seg, "end", start)
-            if start <= t_seconds <= end:
+        while pos:
+            pos -= 1
+            start, i, furthest = timeline[pos]
+            if furthest < t_seconds:
+                break
+            if t_seconds <= _seg_float(self.segments[i], "end", start):
                 active_idx = i
+                break
         if active_idx is None:
             # Playhead in a gap between segments — clear any lingering
             # highlight rather than leaving the previous segment lit.
@@ -3433,12 +4021,10 @@ class TranscriptViewer(tk.Toplevel):
             self._set_active_segment(active_idx)
 
         seg = self.segments[active_idx]
-        text = _seg_text(seg)
+        text = _seg_text(seg, subtitle=True)
         words = _seg_words(seg)
-        multiline = "\n" in text or "\r" in text
-        aligned = karaoke_tokens_with_breaks(seg) if multiline else None
-        has_timing = aligned is not None if multiline else words_match_text(seg)
-        if not words or not has_timing:
+        aligned = karaoke_tokens_with_breaks(seg)
+        if aligned is None:
             self._words_lbl.configure(text=text.strip())
             return
         # Find the active word inside the segment. Non-dict entries are
@@ -3452,7 +4038,7 @@ class TranscriptViewer(tk.Toplevel):
             try:
                 ws = float(w.get("start", 0.0))
                 we = float(w.get("end", ws))
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 continue
             if ws <= t_seconds <= we:
                 active_w_idx = w_idx
@@ -3460,26 +4046,11 @@ class TranscriptViewer(tk.Toplevel):
         if active_w_idx == self._active_word_idx:
             return
         self._active_word_idx = active_w_idx
-        if aligned is not None:
-            active_word = words[active_w_idx] if active_w_idx is not None else None
-            self._words_lbl.configure(text="".join(
-                f"{sep}[{token}]" if word is active_word else sep + token
-                for word, token, sep in aligned
-            ))
-            return
-        # Build the karaoke string. Active word wrapped in […].
-        parts: list[str] = []
-        for w_idx, w in enumerate(words):
-            if not isinstance(w, dict):
-                continue
-            token = str(w.get("word", "") or "").strip()
-            if not token:
-                continue
-            if w_idx == active_w_idx:
-                parts.append(f"[{token}]")
-            else:
-                parts.append(token)
-        self._words_lbl.configure(text=" ".join(parts))
+        active_word = words[active_w_idx] if active_w_idx is not None else None
+        self._words_lbl.configure(text="".join(
+            f"{sep}[{token}]" if word is active_word else sep + token
+            for word, token, sep in aligned
+        ))
 
     # -- cleanup ---------------------------------------------------------
 
@@ -3546,6 +4117,8 @@ class TranscriptViewer(tk.Toplevel):
                 self.vlc_instance.release()
             except Exception:  # noqa: BLE001
                 pass
+        if self.__dict__.get("_export_idle") is not None:
+            self._report_after_close(self.master)
         self.destroy()
 
     def _bring_forward(self) -> None:
@@ -3639,7 +4212,7 @@ class TranscriptViewer(tk.Toplevel):
                 and str(menu.tk.call("grab", "current", str(menu))) == str(menu)):
             # Use Tk's dismissal path to restore the previous X11 focus and grab.
             menu.tk.call("::tk::MenuUnpost", str(menu))
-        for attr in ("_export_poll_id", "_scan_start_id", "_vlc_bind_id"):
+        for attr in ("_export_poll_id", "_scan_start_id", "_vlc_bind_id", "_ai_poll_id"):
             poll_id = getattr(self, attr, None)
             if poll_id is not None:
                 try:
@@ -3689,13 +4262,15 @@ def show_transcript_comparison(
     preferred: str | None = None,
 ) -> None:
     try:
-        blocks = segment_ops.compare_time_blocks(
-            _segments_for_comparison(original), _segments_for_comparison(result),
-        )
-    except (OSError, ValueError, RecursionError) as exc:
+        generation = history.comparison_generation(original, result)
+        on_disk = (share_page.load_transcript(original), share_page.load_transcript(result))
+        snapshots = (copy.deepcopy(_segments_for_comparison(original)),
+                     copy.deepcopy(_segments_for_comparison(result)))
+        blocks = segment_ops.compare_time_blocks(*snapshots)
+    except (OSError, ValueError, RecursionError, LookupError, sqlite3.Error) as exc:
         show_error(parent, _("Compare transcripts"), _("Could not read both transcripts."), detail=str(exc))
         return
-    TranscriptComparison(parent, (original, result), history, preferred, blocks)
+    TranscriptComparison(parent, (original, result), history, preferred, blocks, snapshots, generation, on_disk)
 
 
 class TranscriptComparison(tk.Toplevel):
@@ -3704,9 +4279,15 @@ class TranscriptComparison(tk.Toplevel):
     def __init__(
         self, parent: tk.Tk | tk.Toplevel, paths: tuple[str, str], history: HistoryDB,
         preferred: str | None, blocks: list[segment_ops.ComparisonBlock],
+        snapshots: tuple[list[dict[str, Any]], list[dict[str, Any]]],
+        generation: int,
+        on_disk: tuple[list[dict[str, Any]], list[dict[str, Any]]],
     ) -> None:
         super().__init__(parent)
         self.paths = paths
+        self.snapshots = snapshots
+        self.generation = generation
+        self.on_disk = on_disk
         self.history = history
         self.blocks = blocks
         self.title(_("Compare transcripts"))
@@ -3747,6 +4328,9 @@ class TranscriptComparison(tk.Toplevel):
         self.texts: list[tk.Text] = []
         for index, path in enumerate(paths):
             label = _("Original transcript") if index == 0 else _("New transcript")
+            live = _OPEN_VIEWERS.get(_viewer_key(path))
+            if live is not None and live._dirty:
+                label += " (" + _("Unsaved edits") + ")"
             ttk.Label(detail, text=f"{label} — {os.path.basename(path)}").grid(
                 row=0, column=index, sticky="w", padx=4,
             )
@@ -3792,8 +4376,15 @@ class TranscriptComparison(tk.Toplevel):
     def _save_preference(self) -> None:
         preferred = self.preference.get() or None
         try:
-            self.history.prefer_transcript(*self.paths, preferred)
-        except (sqlite3.Error, LookupError, ValueError) as exc:
+            for path, snapshot, saved in zip(self.paths, self.snapshots, self.on_disk):
+                if (snapshot != _segments_for_comparison(path)
+                        or saved != share_page.load_transcript(path)
+                        or (path == preferred and saved != snapshot)):
+                    self.preference.set(self.preferred or "")
+                    notify(self, _("Transcript changed on disk"), "warning")
+                    return
+            self.history.prefer_transcript(*self.paths, preferred, generation=self.generation)
+        except (sqlite3.Error, LookupError, ValueError, OSError, RecursionError) as exc:
             self.preference.set(self.preferred or "")
             show_error(self, _("Save failed"), _("Could not save the preferred transcript."), detail=str(exc))
         else:
@@ -3986,6 +4577,43 @@ class EditTimestampDialog(tk.Toplevel):
         self.destroy()
 
 
+def _cue_matches(
+    text: str, needle: str, start: int, exact: bool,
+    *, for_edit: bool = False,
+) -> Iterator[tuple[int, int]]:
+    """Match the displayed phrase but return offsets in the original cue."""
+    offsets = None
+    if not exact:
+        # Only CRLF changes the length. Each displayed space starts at the
+        # CR, and the next displayed character starts after the LF.
+        if "\r\n" in text:
+            offsets = [i for i, ch in enumerate(text) if not (ch == "\n" and i and text[i - 1] == "\r")]
+            offsets.append(len(text))
+            start = bisect_left(offsets, start)
+        text = text.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+        needle = needle.replace("\r\n", " ").replace("\r", " ").replace("\n", " ")
+    while (span := find_folded_span(text, needle, start, exact=exact, for_edit=for_edit)) is not None:
+        start = span[1]
+        yield span if offsets is None else (offsets[span[0]], offsets[span[1]])
+
+
+def _segment_matches(
+    seg: dict[str, Any], needle: str, start: int, exact: bool,
+    *, for_edit: bool = False,
+) -> Iterator[tuple[int, int]]:
+    """Map a folded match back to a cue with a generated zero-space wrap."""
+    raw = _seg_text(seg, subtitle=True)
+    flat = _seg_text(seg)
+    if exact or raw == flat or "\r" in needle or "\n" in needle:
+        yield from _cue_matches(raw, needle, start, exact, for_edit=for_edit)
+        return
+    split = raw.index("\n")
+    # A match starting at the break starts after the LF. One ending at
+    # that same offset ends before it. Only a crossing match consumes it.
+    for begin, end in _cue_matches(flat, needle, start - int(start > split), False, for_edit=for_edit):
+        yield begin + int(begin >= split), end + int(end > split)
+
+
 class FindReplaceDialog(tk.Toplevel):
     """Compact Ctrl+F dialog.
 
@@ -4078,7 +4706,7 @@ class FindReplaceDialog(tk.Toplevel):
         every fold off: a plain, exact substring search. Replace rewrites the
         returned span, so the text around it is never touched by the folding.
         """
-        return find_folded_span(haystack, needle, start, exact=self.case_var.get())
+        return next(_cue_matches(haystack, needle, start, self.case_var.get()), None)
 
     def find_next(self) -> bool:
         """Select the next match: later in the same segment first, then the
@@ -4091,9 +4719,8 @@ class FindReplaceDialog(tk.Toplevel):
         n = len(segments)
         start_idx = 0
         if 0 <= self.last_match_idx < n:
-            m = self._search(
-                _seg_text(segments[self.last_match_idx]), needle, self.last_match_pos + 1
-            )
+            m = next(_segment_matches(segments[self.last_match_idx], needle,
+                                      self.last_match_pos + 1, self.case_var.get()), None)
             if m is not None:
                 self.last_match_pos = m[0]
                 self._reveal(self.last_match_idx)
@@ -4101,7 +4728,7 @@ class FindReplaceDialog(tk.Toplevel):
             start_idx = self.last_match_idx + 1
         for offset in range(n):
             idx = (start_idx + offset) % n
-            m = self._search(_seg_text(segments[idx]), needle)
+            m = next(_segment_matches(segments[idx], needle, 0, self.case_var.get()), None)
             if m is not None:
                 self.last_match_idx = idx
                 self.last_match_pos = m[0]
@@ -4137,7 +4764,13 @@ class FindReplaceDialog(tk.Toplevel):
         as regex syntax (an earlier version read ``\\1`` as group 1 and
         either crashed or mangled the segment text).
         """
-        return replace_folded(text, needle, replacement, exact=case_sensitive)[0]
+        parts = []
+        last = 0
+        for begin, end in _cue_matches(text, needle, 0, case_sensitive, for_edit=True):
+            parts.extend((text[last:begin], replacement))
+            last = end
+        parts.append(text[last:])
+        return "".join(parts)
 
     def replace_current(self) -> None:
         """Replace the selected occurrence only, then select the next one."""
@@ -4149,9 +4782,9 @@ class FindReplaceDialog(tk.Toplevel):
             if not self.find_next():
                 return
         seg = segments[self.last_match_idx]
-        text = _seg_text(seg)
+        text = _seg_text(seg, subtitle=True)
         pos = max(0, self.last_match_pos)
-        m = self._search(text, needle, pos)
+        m = next(_segment_matches(seg, needle, pos, self.case_var.get(), for_edit=True), None)
         if m is None or m[0] != pos:
             # The text changed since the match was found: find it again.
             self.find_next()
@@ -4173,11 +4806,17 @@ class FindReplaceDialog(tk.Toplevel):
         count = 0
         segments = self.viewer.segments.copy()
         for index, seg in enumerate(self.viewer.segments):
-            text = _seg_text(seg)
-            new_text = self._safe_replace(text, needle, replacement, case_sensitive)
+            text = _seg_text(seg, subtitle=True)
+            parts = []
+            last = 0
+            for begin, end in _segment_matches(seg, needle, 0, case_sensitive, for_edit=True):
+                parts.extend((text[last:begin], replacement))
+                last = end
+            parts.append(text[last:])
+            new_text = "".join(parts)
             if new_text != text:
                 segments[index] = seg.copy()
-                _set_segment_text(segments[index], new_text)
+                _set_segment_text(segments[index], new_text, keep_wrap=True)
                 count += 1
         if count:
             self._forget_match()
@@ -4222,12 +4861,13 @@ def _ai_needs_discard(viewer: "TranscriptViewer", decisions: _ResultDiscardDecis
 
 def _bilingual_needs_discard(viewer: "TranscriptViewer", decisions: _ResultDiscardDecisions) -> bool:
     pending = getattr(viewer, "_pending_bilingual_save", None)
-    if pending is None or pending.saved_path is not None:
+    if pending is None:
         return False
     from core.writers import bilingual_srt as _bsrt
 
     return not (
         _result_discard_approved(decisions, viewer, "bilingual", pending, getattr(pending, "body", ""))
+        or _bsrt._valid_output(pending)
         or _bsrt._valid_recovery(pending)
     )
 
@@ -4336,6 +4976,16 @@ def _confirm_completed_results(
                    or _undecided_running_results(viewer, decisions)
                    for viewer in live()):
             return True
+
+
+def refresh_ai_status(master: object) -> None:
+    """Show the saved provider in every open AI panel before the next action."""
+    for viewer in list(_OPEN_VIEWERS.values()):
+        try:
+            if viewer.master is master and not viewer._closing and viewer.winfo_exists():
+                viewer._refresh_ai_status()
+        except tk.TclError:
+            continue  # A viewer closed while the settings dialog was open.
 
 
 def _dirty_viewers() -> list["TranscriptViewer"]:
@@ -4448,6 +5098,9 @@ def open_viewer(
     media_path: str | None = None,
     *,
     playback_path: str | None = None,
+    allow_media_guess: bool = True,
+    initial_segment_index: int | None = None,
+    output_paths: list[str] | None = None,
 ) -> "TranscriptViewer | None":
     """Open the viewer, or bring forward the one already showing this JSON.
 
@@ -4457,10 +5110,11 @@ def open_viewer(
     result" action. ``language`` is the transcript's language when the
     caller knows it (``TranscriptViewer.language``). ``media_path`` is the
     task's real source; when it is missing on disk the viewer looks for
-    media next to the JSON instead. The playback path can point to a
+    media next to the JSON if allowed. The playback path can point to a
     repaired copy of the source audio. Returns the viewer, or None when
     nothing was opened.
     """
+    manual_selection = json_path is None
     if json_path is None:
         chosen = filedialog.askopenfilename(
             title=_("Open transcript JSON"),
@@ -4477,6 +5131,26 @@ def open_viewer(
             parent=master,
         )
         return None
+    from core.history import HistoryDB
+
+    history = getattr(master, "history", None)
+    if isinstance(history, HistoryDB):
+        try:
+            recorded_path = os.path.normpath(json_path)
+            recorded = history.outputs_for_transcript(recorded_path)
+            if recorded is None and recorded_path != json_path:
+                recorded_path = json_path
+                recorded = history.outputs_for_transcript(recorded_path)
+            if recorded is not None:
+                output_paths = recorded
+                if not media_path:
+                    media_path = history.media_for_transcript(recorded_path)
+        except sqlite3.Error:
+            logger.warning("Could not look up transcript exports", exc_info=True)
+            if output_paths is None:
+                output_paths = []  # Never adopt unverified neighbors on a database error.
+    if output_paths is not None:
+        allow_media_guess = False
     key = _viewer_key(json_path)
     existing = _OPEN_VIEWERS.get(key)
     if existing is not None:
@@ -4485,7 +5159,14 @@ def open_viewer(
         except tk.TclError:
             alive = False
         if alive:
-            if media_path:
+            if manual_selection and output_paths is None:
+                existing._confirm_legacy_exports = True
+            previous_source = getattr(existing, "media_path", None)
+            if (not allow_media_guess and (media_path or previous_source)) or (
+                media_path and os.path.isfile(media_path)
+            ):
+                existing._use_search_source(media_path)
+            elif media_path:
                 existing._comparison_media_path = media_path
             if playback_path:
                 existing._comparison_repair_path = playback_path
@@ -4495,6 +5176,15 @@ def open_viewer(
                         existing._refresh_media_label()
                         if existing.vlc_mod is not None:
                             existing._init_vlc_player()
+            rescan = previous_source != getattr(existing, "media_path", None)
+            if output_paths is not None and tuple(output_paths) != existing._output_paths:
+                existing._output_paths = tuple(output_paths)
+                rescan = True
+            if rescan and not existing._export_running and existing._disk_stamp == _file_stamp(json_path):
+                existing._synced_siblings = {}
+                existing._sibling_plan = {}
+                existing._sibling_unchecked = set()
+                existing._scan_siblings(json.dumps(getattr(existing, "_saved_segments", existing.segments)))
             if language and not existing.language:
                 existing.language = language
                 existing._refresh_quality()
@@ -4503,10 +5193,14 @@ def open_viewer(
             existing.focus_force()
             if initial_seek_seconds is not None:
                 existing._seek_to(initial_seek_seconds)
-                existing._select_segment_near(initial_seek_seconds)
+                existing._select_segment_near(initial_seek_seconds, initial_segment_index)
             return existing
         _OPEN_VIEWERS.pop(key, None)
     return TranscriptViewer(
         master, json_path, media_path=media_path,
         initial_seek_seconds=initial_seek_seconds, language=language, playback_path=playback_path,
+        allow_media_guess=allow_media_guess,
+        initial_segment_index=initial_segment_index,
+        output_paths=output_paths,
+        confirm_legacy_exports=manual_selection and output_paths is None,
     )

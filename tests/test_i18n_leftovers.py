@@ -137,15 +137,16 @@ def _give_up(monkeypatch: pytest.MonkeyPatch, *, silent: bool, silence_s: float)
     w = vcs.VoiceCloneWorker("gui.py")
     w._process = _FakeProc()  # type: ignore[assignment]
     monkeypatch.setattr(w, "SILENCE_TIMEOUT_S", silence_s)
-    monkeypatch.setattr(w, "WAIT_POLL_S", 0.01)
+    monkeypatch.setattr(w, "WAIT_POLL_S", 0.001)
     monkeypatch.setattr(vcs.VoiceCloneWorker, "_kill_process_tree", staticmethod(lambda _p: None))
     logged: list[str] = []
     monkeypatch.setattr(vcs.logger, "info", lambda msg, *a: logged.append(msg % a))
-    # A clock that runs a minute per reading, so a 3-minute silence takes no real time.
+    # Simulate ordinary polls below the suspend threshold so even the
+    # three-minute silence reaches its translated timeout promptly.
     clock = [time.monotonic()]
 
     def fast() -> float:
-        clock[0] += 60.0
+        clock[0] += 3.0
         return clock[0]
 
     if silent:

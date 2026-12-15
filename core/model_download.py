@@ -23,7 +23,8 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from core import model_manager as mm
-from core import offline, verified_download as verified
+from core import language_models, offline, verified_download as verified
+from core.paths import publish_new_file as _publish_model_file
 
 logger = logging.getLogger(__name__)
 MANIFEST_PATH = Path(__file__).with_name("model_manifest.json")
@@ -118,6 +119,12 @@ def load_manifest(path: Path | None = None) -> dict[str, ManifestEntry]:
             result[repo] = parse_entry(value)
         except ValueError as exc:
             logger.warning("Invalid model manifest entry (%s); using the legacy downloader", exc)
+    if path is None:
+        # An explicit path lets the evaluation read all pins without enabling
+        # any candidate in the running app.
+        for row in language_models.CANDIDATES:
+            if row.model not in language_models.APPROVED_LANGUAGE_MODEL_SLUGS:
+                result.pop(row.hf_repo, None)
     return result
 
 
@@ -125,8 +132,27 @@ def model_complete(folder: Path, entry: ManifestEntry) -> bool:
     """Weights install last; older installs need not match today's file list."""
     if any((folder / (name + ".part")).exists() for name in entry.files):
         return False
-    return (mm.model_weights_present(folder)
-            or all((folder / name).is_file() for name in entry.files))
+    if "model.bin" in entry.files:
+        return mm.model_weights_present(folder)
+    return all((folder / name).is_file() for name in entry.files)
+
+
+def _installed_file(path: Path) -> bool:
+    return path.is_file() and (path.name != "model.bin" or path.stat().st_size > 0)
+
+
+def _retire_empty_weights(path: Path) -> None:
+    # Move the placeholder before downloading. A restore that wins the
+    # race to this name must survive both this step and final publication.
+    def move_empty(source: Path, saved: Path) -> None:
+        os.rename(source, saved)
+        info = saved.lstat()
+        if not stat.S_ISREG(info.st_mode) or info.st_size:
+            _publish_model_file(saved, source)
+            raise FileExistsError(source)
+
+    with verified.retire_part(path, verified.partial_fingerprint(path), rename=move_empty):
+        pass
 
 
 def downloaded_bytes(folder: Path, entry: ManifestEntry) -> int:
@@ -135,7 +161,7 @@ def downloaded_bytes(folder: Path, entry: ManifestEntry) -> int:
     for name, info in entry.files.items():
         final = folder / name
         try:
-            if final.is_file():
+            if _installed_file(final):
                 # Existing finals are reused even if they are an older revision.
                 total += info.size
                 continue
@@ -143,7 +169,7 @@ def downloaded_bytes(folder: Path, entry: ManifestEntry) -> int:
             partial = verified.part_stat(_FRESH_PARTS.get(part.absolute(), part))
             if partial is None:
                 # A concurrent promotion can move the part after the first check.
-                if final.is_file():
+                if _installed_file(final):
                     total += info.size
             elif partial.st_size <= info.size:
                 total += partial.st_size
@@ -500,7 +526,8 @@ class ModelDownloader:
         return offset, prepared
 
     def _fetch(self, url: str, part: Path, info: FileInfo,
-               cancel: threading.Event | None, *, fresh: bool = False) -> str | None:
+               cancel: threading.Event | None, *, fresh: bool = False,
+               restart: bool = False) -> str | None:
         if fresh:
             # Only attempts in our private directory use this path. A short
             # response is retried from byte zero without trusting file IDs.
@@ -513,7 +540,9 @@ class ModelDownloader:
         # Preparation checks its temporary prefix space separately. Recheck
         # after it finishes, including when an aliased original retained bytes.
         mm._require_free_space(part.parent, info.size - offset, "the model download")
-        headers = {"Range": f"bytes={offset}-"} if offset else {}
+        # After a rejected Range, request the full body but retain the
+        # offset so it gets the same private staging as an ignored Range.
+        headers = {"Range": f"bytes={offset}-"} if offset and not restart else {}
         target = part
         try:
             with self._open(url, headers, cancel) as response:
@@ -544,7 +573,7 @@ class ModelDownloader:
                 if target != part:
                     if digest != info.sha256:
                         raise _HostUnavailable("download does not match its pinned checksum", reject_bytes=True)
-                    self._replace(target, part, cancel)
+                    self._file_op(lambda: os.replace(target, part), cancel, rename=True)
                 return digest
         finally:
             # Close the socket before local cleanup. One best-effort unlink
@@ -637,6 +666,8 @@ class ModelDownloader:
             try:
                 if fresh:
                     return self._fetch(url, part, info, cancel, fresh=True)
+                if restarts:
+                    return self._fetch(url, part, info, cancel, restart=True)
                 return self._fetch(url, part, info, cancel)
             except _Stalled:
                 stalls += 1
@@ -646,7 +677,6 @@ class ModelDownloader:
             except urllib.error.HTTPError as exc:
                 exc.close()
                 if exc.code == 416 and restarts == 0:
-                    self._file_op(lambda: part.unlink(missing_ok=True), cancel)
                     restarts += 1
                     continue
                 if exc.code < 500 and exc.code not in (408, 429):
@@ -693,7 +723,7 @@ class ModelDownloader:
                 self._wait(min(0.1, remaining), cancel)
 
     def _replace(self, part: Path, final: Path, cancel: threading.Event | None) -> None:
-        self._file_op(lambda: os.replace(part, final), cancel, rename=True)
+        self._file_op(lambda: _publish_model_file(part, final), cancel, rename=True)
 
     def _remove_restart(self, part: Path, cancel: threading.Event | None = None) -> None:
         side = part.with_name("." + part.name + ".restart")
@@ -708,7 +738,8 @@ class ModelDownloader:
             if model_complete(folder, entry):
                 return True
             offline.require_online(f"downloading the model {repo}")
-            folder.mkdir(parents=True, exist_ok=True)
+            from .storage import ensure_directory
+            ensure_directory(folder)
             busy = ("This file is already being downloaded (another window of the app?); "
                     "wait for that download to finish.")
             with verified.exclusive_lock(folder / _DOWNLOAD_LOCK_NAME, busy, strict=True):
@@ -748,7 +779,19 @@ class ModelDownloader:
             if final.exists():
                 if not final.is_file():
                     raise mm.ModelDestinationNotWritable(folder)
-                continue
+                if _installed_file(final):
+                    # A restore can win publication after the transfer. Only
+                    # retire a complete pinned download, never an unknown prefix.
+                    saved = verified.partial_fingerprint(part)
+                    if (saved is not None and saved[2] == info.size
+                            and verified.is_verified(part, info.size, info.sha256,
+                                                     check_cancel=lambda: _check_cancel(cancel))
+                            and _installed_file(final)
+                            and verified.partial_fingerprint(part) == saved):
+                        with verified.retire_part(part, saved):
+                            pass
+                    continue
+                _retire_empty_weights(final)
             verified.sweep_fresh_parts(part, lock_name=_DOWNLOAD_LOCK_NAME)
             part_info = verified.part_stat(part, recover=True)
             have = part_info.st_size if part_info is not None else 0
@@ -796,14 +839,27 @@ class ModelDownloader:
                         fresh, checkpoint = True, 0
                         self._verified_transfer(url, part, info, cancel, fresh=True)
                     _check_cancel(cancel)
+
+                    def publish() -> None:
+                        try:
+                            self._replace(part, final, cancel)
+                        except FileExistsError:
+                            if not verified.is_verified(
+                                final, info.size, info.sha256,
+                                check_cancel=lambda: _check_cancel(cancel),
+                            ):
+                                raise
+                            if not fresh:
+                                self._file_op(part.unlink, cancel)
+
                     if fresh:
                         def rename(source: Path, target: Path) -> None:
                             self._file_op(lambda: os.rename(source, target), cancel, rename=True)
 
                         with verified.retire_part(shared_part, saved, rename=rename):
-                            self._replace(part, final, cancel)
+                            publish()
                     else:
-                        self._replace(part, final, cancel)
+                        publish()
                         self._remove_restart(part, cancel)
                     self.preferred = host
                     return

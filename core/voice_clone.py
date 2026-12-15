@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from . import optional_deps, synthetic_audio
+from .keep_awake import keep_awake
 from .transcriber import get_duration, require_audio_stream
 # The length limits shared by both engines; MAX_TEXT_CHARS is re-exported
 # under its old name. One generate() call is one pass (MAX_PASS_CHARS).
@@ -129,6 +130,7 @@ def sweep_old_session_dirs(max_age_days: float = SCRATCH_MAX_AGE_DAYS) -> None:
 
     from . import tts_job
     from .config import user_cache_dir
+    from .recording_recovery import MARKER
 
     root = user_cache_dir() / "voice_clone"
     try:
@@ -146,6 +148,16 @@ def sweep_old_session_dirs(max_age_days: float = SCRATCH_MAX_AGE_DAYS) -> None:
                 continue
             info = _scratch_dir_stat(entry)
             if info is None:
+                continue
+            # An interrupted reference belongs to the recovery list. Its
+            # audio may be the user's only copy, regardless of its age.
+            # Only a missing marker permits cleanup. lexists also returns
+            # False on access errors and transient storage failures.
+            try:
+                os.lstat(entry / MARKER)
+            except FileNotFoundError:
+                pass
+            else:
                 continue
             last = info.st_mtime
             limit = cutoff
@@ -198,6 +210,9 @@ def sweep_old_session_dirs(max_age_days: float = SCRATCH_MAX_AGE_DAYS) -> None:
                 safe = True
                 while pending and safe:
                     for child in pending.pop().iterdir():
+                        if child == entry / MARKER:
+                            safe = False
+                            break
                         child_info = child.lstat()
                         if (stat.S_ISLNK(child_info.st_mode) or
                                 getattr(child_info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT):
@@ -398,6 +413,7 @@ class PreparedReference:
     path: str
     text: str
     source_paths: tuple[str, ...]
+    source_hashes: tuple[str, ...] = ()
 
 
 def release_models() -> None:
@@ -457,6 +473,7 @@ def _local_reference_models(settings: dict[str, Any]) -> Iterator[str]:
             yield str(path.resolve())
 
 
+@keep_awake()
 def _transcribe_reference(path: str) -> str:
     """Consume local multilingual faster-whisper completely, then release it."""
     import gc
@@ -510,6 +527,7 @@ def _transcribe_reference(path: str) -> str:
 def prepare_reference(
     reference_paths: list[str], *, consent_accepted: bool,
     scratch_dir: str | None = None,
+    expected_hashes: tuple[str, ...] | None = None,
 ) -> Iterator[PreparedReference | None]:
     """Freeze ordered audio and obtain its text BEFORE loading OmniVoice.
 
@@ -538,7 +556,14 @@ def prepare_reference(
     lock.acquire()
     path = None
     try:
+        source_hashes = tuple(synthetic_audio.sha256_file(p) for p in sources)
+        # The same kept path is reopened for every piece, including after
+        # resume. Match the planned voice before decoding or caching its text.
+        if expected_hashes is not None and source_hashes != expected_hashes[:MAX_REFERENCE_SAMPLES]:
+            raise tts_job.ReferenceChanged("The reference recording changed.")
         path = _concat_references(sources, directory=str(folder))
+        if source_hashes != tuple(synthetic_audio.sha256_file(p) for p in sources):
+            raise tts_job.ReferenceChanged("The reference recording changed.")
         hasher = hashlib.sha256()
         with open(path, "rb") as audio:
             for chunk in iter(lambda: audio.read(1024 * 1024), b""):
@@ -553,7 +578,7 @@ def prepare_reference(
             if len(_reference_text_cache) >= _REFERENCE_TEXT_CACHE_SIZE:
                 del _reference_text_cache[next(iter(_reference_text_cache))]
             _reference_text_cache[digest] = text
-        yield PreparedReference(path, text, tuple(sources))
+        yield PreparedReference(path, text, tuple(sources), source_hashes)
     finally:
         try:
             if path is not None:
@@ -584,9 +609,10 @@ def load_model(device: str = "cpu") -> object:
     from omnivoice import OmniVoice  # type: ignore[import-not-found] # noqa: PLC0415
 
     imports_s = time.time() - t0
-    model = OmniVoice.from_pretrained(
-        "k2-fsa/OmniVoice", device_map=device, dtype=torch.float32,
-    )
+    with keep_awake():
+        model = OmniVoice.from_pretrained(
+            "k2-fsa/OmniVoice", device_map=device, dtype=torch.float32,
+        )
     _model_cache[device] = model
     logger.info(
         "voice_clone load_model: OmniVoice ready on %s in %.1fs (imports %.1fs)",
@@ -689,13 +715,14 @@ def generate(
             pass
         raise
     warning = ""
-    if reference_paths and consent_record:
+    if reference_paths and consent_record and prepared_reference is not None:
         try:
             # The clips actually fed to the model (_concat_references
             # takes at most MAX_REFERENCE_SAMPLES).
             synthetic_audio.append_consent_record(
                 output_path, reference_paths[:MAX_REFERENCE_SAMPLES],
                 consent_accepted=consent_accepted, engine="omnivoice",
+                reference_hashes=prepared_reference.source_hashes,
             )
         except OSError as e:
             # The clip is finished and tagged; failing the whole run

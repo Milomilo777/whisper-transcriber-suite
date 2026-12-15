@@ -88,6 +88,69 @@ def test_loads_first_page_and_pages_on(built):
     assert built.calls[-1][-1] == 2 and len(st._cards) == 4
 
 
+def test_load_more_uses_submitted_query(built):
+    built.pump()
+    st = built.smtv_state
+    st.query_var.set("draft")
+    st.load_more()
+    built.pump()
+    assert built.calls[-1] == ("en", "", "all", "", 2)
+    assert "45 videos" in st.stats_text()
+    st.new_search()
+    built.pump()
+    assert built.calls[-1] == ("en", "draft", "all", "", 1)
+
+
+def test_skips_queued_thumbnails_after_new_search(built, monkeypatch):
+    built.pump()
+    st = built.smtv_state
+    queued, fetched = [], []
+    monkeypatch.setattr(st._pool, "submit", queued.append)
+    monkeypatch.setattr(sb, "fetch_bytes", fetched.append)
+    st._load_thumb("old", st._cards[0]["thumb"])
+    st.new_search()
+    built.pump()
+    st._load_thumb("new", st._cards[0]["thumb"])
+    for work in queued:
+        work()
+    assert fetched == ["new"]
+
+
+def test_search_releases_old_thumbnails(built):
+    from PIL import Image
+
+    built.pump()
+    st = built.smtv_state
+    first, second = (card["thumb"] for card in st._cards)
+    image = Image.new("RGB", (8, 8))
+    st._show_thumb("same", image, first)
+    st._show_thumb("same", image, second)
+    assert str(first.cget("image")) == str(second.cget("image")) == str(st._images["same"])
+    st.new_search()
+    built.pump()
+    st._show_thumb("late", image, first)
+    assert not st._images
+
+
+def test_more_results_survive_lost_callback(built, monkeypatch):
+    built.pump()
+    st = built.smtv_state
+    late = []
+    monkeypatch.setattr(built, "post_to_main", late.append)
+    st.load_more()
+    built.pump()
+    assert late and st.page == 2 and not st.loading
+    late.pop()()
+    assert len(st._cards) == 4
+
+    def refuse(*args, **kwargs):
+        raise RuntimeError("no thread")
+
+    monkeypatch.setattr(smtv_tab, "safe_thread", refuse)
+    st.load_more()
+    assert not st.loading and not st._more_btn.instate(["disabled"])
+
+
 def test_program_shortcut_and_language_drive_the_query(built):
     built.pump()
     st = built.smtv_state

@@ -29,8 +29,9 @@ or MP3. The file must not change while it is being copied.
 `transcribe_file` takes an absolute `path` (required) and these optional
 arguments:
 
-- `language`: one ISO 639-1 code such as `en` or `fa`; omitted, the saved
-  `language` setting applies, and an empty value auto-detects. A language that
+- `language` accepts one ISO 639-1 code such as `en` or `fa`. For both
+  `transcribe_file` and `transcribe_url`, omit `language` to use the saved setting.
+  Send `null` or an empty string to auto-detect. A language that
   has a model trained for it (Persian, for example) runs on that model when it
   is already installed and the engine is faster-whisper, as for a link job and
   the web API; `job_status` then names it in `language_model`.

@@ -512,6 +512,35 @@ def test_unknown_duration_plan_follows_configured_chunk_seconds():
 # ---------------------------------------------------------------- word timestamps
 
 
+@pytest.mark.parametrize("during_read", [True, False])
+def test_replaced_source_preserves_only_the_completed_window(monkeypatch, tmp_path, during_read):
+    import numpy as np
+
+    source = tmp_path / "source.wav"
+    source.write_bytes(b"original")
+    calls = []
+
+    def decode(path, start, end):
+        if during_read and start:
+            source.write_bytes(b"replacement")
+        return np.ones(na.TARGET_SR, dtype=np.float32)
+
+    def pipe(*args, **kwargs):
+        calls.append("decoded")
+        if not during_read:
+            source.write_bytes(b"replacement")
+        return {"text": "original" if len(calls) == 1 else "replacement"}
+
+    monkeypatch.setattr(na, "_decode_window", decode)
+    monkeypatch.setattr(na, "plan_chunks", lambda *a, **k: [(0, 1), (1, 2)])
+    backend = na.NvidiaAsrBackend()
+    backend._ready, backend._pipe = True, pipe
+    with pytest.raises(na.PartialResultError, match="source file changed") as failure:
+        backend.transcribe_to_segments(str(source), duration=2.0)
+    assert [s["text"] for s in failure.value.segments] == ["original"]
+    assert len(calls) == 1
+
+
 def test_word_timestamps_survive_a_silent_first_window(monkeypatch):
     """A clean word-timestamp call with an EMPTY chunks list means "no speech
     in this window", not "the model cannot time words" (unsupported models

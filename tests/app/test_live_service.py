@@ -118,6 +118,16 @@ def test_wait_ready_returns_once_the_model_loads(wired):
     lt.wait_ready(timeout=3.0)   # must not raise
 
 
+def test_ready_worker_with_eof_is_not_running(wired):
+    lt, proc = wired
+    proc.stdout.push({"event": "ready"})
+    proc.stdout.close_stream()
+    assert lt._dead.wait(2) and lt._ready.is_set()
+    assert proc.poll() is None and not lt.is_running()
+    with pytest.raises(LiveWorkerError, match="exited"):
+        lt.wait_ready(timeout=0)
+
+
 def test_wait_ready_surfaces_a_startup_error(wired):
     lt, proc = wired
     proc.stdout.push({"event": "startup_error", "message": "model missing"})
@@ -215,6 +225,31 @@ def test_auto_detect_locks_after_first_confident_chunk(wired):
     req, _ = _answer_next(lt, proc, 3, text="khoobi", language="fa",
                           language_probability=0.9)
     assert req["language"] == "fa"  # later chunks skip detection
+
+
+@pytest.mark.parametrize("replace", [False, True])
+def test_only_verified_live_audio_can_lock_the_language(wired, tmp_path, replace):
+    from pathlib import Path
+    from core import live
+
+    worker, proc = wired
+    session = live.LiveSession(
+        lambda path: worker.transcribe_chunk(path, defer_language=True),
+        str(tmp_path / "run"), on_result=worker.accept_language,
+    )
+    caller = threading.Thread(target=session._consume_one,
+                              args=((1, b"\x00\x20" * 16000, 0.0, 16000),), daemon=True)
+    caller.start()
+    assert _wait(lambda: _sent(proc))
+    request = _sent(proc)[0]
+    if replace:
+        Path(request["file_path"]).write_bytes(b"replacement")
+    proc.stdout.push({"event": "live_result", "id": request["id"], "text": "words",
+                      "language": "en", "language_probability": 0.99})
+    caller.join(timeout=3)
+    assert not caller.is_alive()
+    assert worker.locked_language == ("" if replace else "en")
+    assert session._failed_chunks == int(replace)
 
 
 def test_explicit_language_is_never_overridden(monkeypatch):

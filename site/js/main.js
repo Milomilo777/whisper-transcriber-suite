@@ -127,6 +127,8 @@
       }
     }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
     srEls.forEach((el) => io.observe(el));
+    // Leave the content visible unless its reveal observer was actually installed.
+    root.dataset.scrollReveal = 'ready';
   }
 
   /* Feature visuals only animate while on screen. */
@@ -147,7 +149,10 @@
      The SVG ends on the same frame as the still, so "off" (or no JS) simply keeps the still. */
   const promos = $$('img[data-anim]');
   const playPromo = (img) => { if (motion() !== 'off' && !img.dataset.played) { img.dataset.played = '1'; img.src = img.dataset.anim; } };
-  promos.forEach((img) => img.addEventListener('error', () => { if (img.src !== img.dataset.still) img.src = img.dataset.still; }));
+  promos.forEach((img) => img.addEventListener('error', () => {
+    // Compare the original attributes. The src property resolves relative paths into absolute URLs.
+    if (img.getAttribute('src') === img.dataset.anim) img.src = img.dataset.still;
+  }));
   if (hasIO) {
     const promoIO = new IntersectionObserver((entries) => {
       for (const e of entries) {
@@ -249,8 +254,9 @@
 
   /* Hero background: flowing sound ribbons on a 2D canvas. */
   const canvas = $('[data-waves]');
-  if (canvas && canvas.getContext) {
-    const ctx = canvas.getContext('2d');
+  let ctx = null;
+  try { ctx = canvas?.getContext('2d'); } catch (e) { /* optional decoration */ }
+  if (ctx) {
     const ribbons = [
       { c: [12, 157, 149], a: 0.16, f: 1.6, s: 0.00035, amp: 0.12, y: 0.62, w: 2.2 },
       { c: [79, 124, 242], a: 0.13, f: 2.3, s: -0.00028, amp: 0.09, y: 0.66, w: 1.8 },
@@ -428,14 +434,28 @@
   const stats = $('[data-site-stats]');
   const heroDownloads = $('[data-auto="downloads"]');
   if ((stats || heroDownloads) && 'fetch' in window) {
-    const today = new Date().toISOString().slice(0, 10);
-    let counted = false;
-    try { counted = localStorage.getItem('wts-visit-day') === today; } catch (e) { counted = true; }
-    fetch('/api/stats', { method: counted ? 'GET' : 'POST' })
+    const key = 'wts-visit-day';
+    const claimVisit = () => {
+      const today = new Date().toISOString().slice(0, 10);
+      try {
+        if (localStorage.getItem(key) === today) return false;
+        // The server may have counted a POST even if its response never reaches this tab.
+        localStorage.setItem(key, today);
+        return true;
+      } catch (e) { return false; }
+    };
+    const loadStats = async () => {
+      let count = false;
+      try {
+        // Without a shared lock two tabs could both observe yesterday's marker.
+        if (navigator.locks) count = await navigator.locks.request(key, claimVisit);
+      } catch (e) { /* storage or locking denied: read only */ }
+      return fetch('/api/stats', { method: count ? 'POST' : 'GET' });
+    };
+    loadStats()
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!d) return;
-        if (!counted) { try { localStorage.setItem('wts-visit-day', today); } catch (e) { /* storage unavailable */ } }
         if (heroDownloads && typeof d.downloads === 'number') heroDownloads.textContent = d.downloads.toLocaleString('en-US');
         if (!stats) return;
         let shown = false;

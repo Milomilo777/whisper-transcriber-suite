@@ -97,7 +97,7 @@ def test_a_gpu_run_and_a_shorter_pieces_retry_are_not_a_cpu_fallback(monkeypatch
 
 
 def test_a_cpu_error_is_not_reported_as_a_fallback(monkeypatch):
-    backend = _gpu_backend(monkeypatch, ooms=(1,), rnnt=False, device="cpu")
+    backend = _gpu_backend(monkeypatch, ooms=(1, 2), rnnt=False, device="cpu")
     with pytest.raises(Exception):  # noqa: B017 - the CPU has nowhere to fall back to
         backend.transcribe_to_segments("fake.wav", duration=12)
     assert backend.downgraded is False and _warning_of(backend) is None

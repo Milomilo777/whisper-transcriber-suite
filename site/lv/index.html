@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212home">
+<link rel="stylesheet" href="/styles.css?v=20261212reveal">
 
 <script type="application/ld+json">
 {
@@ -242,7 +242,7 @@
       "name": "Vai Whisper Transcriber Suite ir bezmaksas?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Jā. Tā ir BSD-3-Clause licence, bez abonēšanas un bez maksas par minūti. Pats Whisper modelis tiek lejupielādēts vienreiz (aptuveni 1–3 GB) pirmajā palaišanas reizē; pēc tam transkribēšana darbojas bez interneta savienojuma."
+        "text": "Jā. Lietotne ir pieejama bez maksas ar BSD-3-Clause licenci. Pirmajā lietošanas reizē lejupielādējiet modeli un pēc tam transkribējiet bezsaistē."
       }
     },
     {
@@ -250,7 +250,7 @@
       "name": "Vai tā augšupielādē manu audio vai video kaut kur?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Nē, pēc noklusējuma ne. Visas noklusējuma aizmugures sistēmas — faster-whisper, whisper.cpp, NVIDIA Parakeet — darbojas lokāli jūsu datorā. Divas aizmugures sistēmas ir pieejamas tikai pēc izvēles (cloud_stt, izmantojot Gemini API, un google_cloud_stt), un abas paliek izslēgtas, līdz pats tās ieslēdzat sadaļā Papildu iestatījumi → Aizmugure. Lietojuma statistika (bez audio, bez failu nosaukumiem) pēc noklusējuma ir ieslēgta un to var izslēgt sadaļā Palīdzība > Lietojuma statistika. Lietotne reizi dienā pārbauda GitHub, vai nav pieejama jauna versija, un Fails > Strādāt bezsaistē aptur visu tīkla lietošanu."
+        "text": "Pēc noklusējuma faili netiek augšupielādēti. Veicot transkripciju mākonī, tiek nosūtīts audioieraksts. Fails → Strādāt bezsaistē bloķē tiešsaistes funkcijas un automātiskos pieprasījumus."
       }
     },
     {
@@ -346,7 +346,7 @@
       "name": "Vai es varu lietotni pilnībā atvienot no tīkla?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Jā. Fails > Strādāt bezsaistē aptur atjauninājumu pārbaudi, lietojuma statistiku, modeļu lejupielādes un attālos AI pakalpojumu sniedzējus. Kamēr tas ir ieslēgts, josla loga apakšā norāda, vai ir atvērts savienojums, un Pārbaudīt bezsaisti tūlīt parāda, ka testa savienojumi tiek noraidīti. Kad tas ir izslēgts, lietotne sazinās ar tīklu tikai, lai iegūtu savus tiešsaistes iestatījumus palaišanas laikā, veiktu ikdienas atjauninājumu pārbaudi, lietojuma statistiku (kuru var izslēgt sadaļā Palīdzība > Lietojuma statistika) un jūsu uzsāktās lejupielādes."
+        "text": "Izvēloties Fails → Strādāt bezsaistē, tiek bloķētas tiešsaistes funkcijas un automātiskās pārbaudes. Lai par to pārliecinātos, atlasiet Pārbaudīt bezsaisti tūlīt. Kopīgošana lokālajā tīklā var palikt ieslēgta. Tiešsaistē lietotne pēc noklusējuma arī pārbauda iestatījumus un atjauninājumus un sūta lietošanas statistiku (Palīdzība → Lietojuma statistika)."
       }
     },
     {
@@ -373,7 +373,7 @@
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
   "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
-  "inLanguage": "lv",
+  "inLanguage": "en",
   "isAccessibleForFree": true,
   "publisher": {
     "@id": "https://whisper-transcriber-suite.com/#org"
@@ -567,7 +567,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">Bez instalēšanas</p>
           <h2 id="try-strip-title">Izmēģiniet pārlūkā</h2>
-          <p>Ievelciet audio vai video failu līdz 10 minūtēm un saņemiet transkripciju. Bez maksas, bez augšupielādes, bez reģistrēšanās: Whisper darbojas jūsu pārlūka cilnē. Garākiem failiem izmantojiet <a href="#download">datora lietotni</a>.</p>
+          <p>Ievelciet šeit līdz 10 minūtēm ilgu failu (tālrunī līdz 5 minūtēm). Garākiem failiem izmantojiet <a href="#download">datora lietotni</a>.</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/lv/try/">Izmēģiniet tūlīt<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -763,7 +763,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · Visas platformas</p>
           <h3>Strādāt bezsaistē, padarīts redzams</h3>
-          <p>Viens slēdzis sadaļā Fails atvieno lietotni no tīkla. Loga apakšā esošā rinda norāda, vai ir atvērts savienojums, un <em>Pārbaudīt bezsaisti tūlīt</em> parāda, ka testa savienojumi tiek noraidīti. Lietojuma statistika pēc noklusējuma ir ieslēgta un to var izslēgt sadaļā Palīdzība.</p>
+          <p>Izvēloties Fails → Strādāt bezsaistē, tiek bloķētas tiešsaistes funkcijas un automātiskās pārbaudes. Lai par to pārliecinātos, atlasiet <em>Pārbaudīt bezsaisti tūlīt</em>. Kopīgošana lokālajā tīklā var palikt ieslēgta.</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · Visas platformas</p>
@@ -900,7 +900,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Kā tas darbojas</p>
         <h2 id="how-title">Darbojas jūsu datorā. <span class="h2-soft">Jūsu audio paliek tur.</span></h2>
-        <p class="section-lede">Transkribēšana notiek jūsu pašu datorā. Jūsu audio tiek augšupielādēts tikai tad, ja ieslēdzat vienu no diviem neobligātiem mākoņa dzinējiem, un transkripcijas teksts tiek nosūtīts tikai tad, ja pats pievienojat attālinātu AI modeli.</p>
+        <p class="section-lede">Pēc noklusējuma transkripcija notiek jūsu datorā. Mākoņpakalpojumi saņem audioierakstu. Attālināti MI pakalpojumi var saņemt tekstu. Ja ieslēdzat transkripcijas kopīgošanu, pēc uzdevuma pabeigšanas tekstu var saņemt arī webhook.</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Animācija: laika līnija pārtop ar vārdu laiku sinhronizētos subtitros, angļu subtitri, kas izveidoti bezsaistē ar faster-whisper, whisper.cpp vai Parakeet, un 14 transkripcijas formātos bez konta." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -909,12 +909,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Nometiet failu vai ielīmējiet saiti</h3>
-          <p>Audio vai video no diska vai jebkas, ko <code>yt-dlp</code> var ielādēt. Tk saskarne darbojas galvenajā procesā un uzreiz ierindo darbu.</p>
+          <p>Ja ir viens fails, noklikšķiniet uz “Transkribēt”. Ja ir vairāki faili, iestatiet opcijas pirms failu nomešanas logā. Saitēm izmantojiet <b>Lejupielādēt video</b>.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>Darba process satur modeli</h3>
-          <p>Katrs darbs darbojas savā pastāvīgajā darba apakšprocesā, kas satur Whisper atmiņā un atgriež progresu, izmantojot ar jaunu rindu atdalītu JSON — tāpēc logs nekad neuzkaras.</p>
+          <p>Fona process ielādē modeli un logā rāda darba gaitu.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -936,7 +936,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Lejupielādēt · <span data-auto="version">v2.5.0</span> · izlaists <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">Lejupielādēt. <span class="h2-soft">Transkribējiet jau šovakar.</span></h2>
-        <p class="section-lede">Viss nepieciešamais ir iekļauts — privāts Python izpildlaiks, ffmpeg, ffprobe un yt-dlp. Vēlāk tiek lejupielādēts tikai pats runas modelis (aptuveni 1–3 GB, vienreiz); pēc tam transkribēšana darbojas bez interneta savienojuma.</p>
+        <p class="section-lede">Darbvirsmas lietotnes pakotnēs ir iekļauti Python, ffmpeg, ffprobe un yt-dlp. Pirms darba bezsaistē lejupielādējiet runas atpazīšanas modeli.</p>
       </header>
 
       <div class="dl-grid">
@@ -990,7 +990,7 @@ python gui.py</code></pre>
         </div>
         <div class="code-box">
           <button class="copy-btn" type="button" data-copy="#mac-cmd">Kopēt</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; curl -fL -o /tmp/wts.dmg "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint /tmp/wts-dmg /tmp/wts.dmg &amp;&amp; cp -R "/tmp/wts-dmg/Whisper Transcriber Suite.app" /Applications/ &amp;&amp; hdiutil detach -quiet /tmp/wts-dmg &amp;&amp; rm /tmp/wts.dmg &amp;&amp; open "/Applications/Whisper Transcriber Suite.app"</code></pre>
+          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
         </div>
         <p class="mac-note">Vēlaties tradicionālo veidu? Atveriet <code>.dmg</code> un velciet lietotni uz Applications; pirmajai palaišanai būs nepieciešams labais klikšķis → <b>Atvērt</b> (macOS 14 un vecākas versijas) vai Sistēmas iestatījumi → Privātums un drošība → <b>Atvērt jebkurā gadījumā</b> (macOS 15+).</p>
       </div>
@@ -1049,8 +1049,8 @@ python gui.py</code></pre>
         <p class="section-lede">Kaut kas cits prātā? Jautājiet <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Vai Whisper Transcriber Suite ir bezmaksas?</h3><div class="faq-a"><p>Jā. Tā ir BSD-3-Clause licence, bez abonēšanas un bez maksas par minūti. Pats Whisper modelis tiek lejupielādēts vienreiz (aptuveni 1–3 GB) pirmajā palaišanas reizē; pēc tam transkribēšana darbojas bez interneta savienojuma.</p></div></article>
-        <article class="qa"><h3>Vai tā augšupielādē manu audio vai video kaut kur?</h3><div class="faq-a"><p>Nē, pēc noklusējuma ne. Katra noklusējuma aizmugure — faster-whisper, whisper.cpp, NVIDIA Parakeet — darbojas lokāli jūsu datorā. Divas aizmugures ir pieejamas tikai pēc izvēles (mākoņa Gemini-API aizmugure un Google Cloud Speech-to-Text), un abas paliek izslēgtas, līdz pats tās ieslēdzat sadaļā Advanced → Backend. Lietojuma statistika (bez audio, bez failu nosaukumiem) pēc noklusējuma ir ieslēgta un to var izslēgt sadaļā Palīdzība → Lietojuma statistika. Lietotne reizi dienā pārbauda GitHub, vai nav jauna versija, un <b>Fails → Strādāt bezsaistē</b> aptur visu tīkla izmantošanu.</p></div></article>
+        <article class="qa"><h3>Vai Whisper Transcriber Suite ir bezmaksas?</h3><div class="faq-a"><p>Jā. Lietotne ir pieejama bez maksas ar BSD-3-Clause licenci. Pirmajā lietošanas reizē lejupielādējiet modeli un pēc tam transkribējiet bezsaistē.</p></div></article>
+        <article class="qa"><h3>Vai tā augšupielādē manu audio vai video kaut kur?</h3><div class="faq-a"><p>Pēc noklusējuma faili netiek augšupielādēti. Veicot transkripciju mākonī, tiek nosūtīts audioieraksts. <b>Fails → Strādāt bezsaistē</b> bloķē tiešsaistes funkcijas un automātiskos pieprasījumus.</p></div></article>
         <article class="qa"><h3>Kādās platformās tā darbojas?</h3><div class="faq-a"><p>Windows, macOS un Linux. Publicētās lejupielādes ir Windows instalators, Windows portatīvais ZIP un macOS DMG; Linux darbojas no pirmkoda.</p></div></article>
         <article class="qa"><h3>Kādus transkripcijas formātus tā var izveidot?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, kā arī oTranscribe, ELAN, InqScribe un Express Scribe.</p></div></article>
         <article class="qa"><h3>Vai tā var atzīmēt, kurš runā?</h3><div class="faq-a"><p>Jā — neobligāta runātāju diarizācija ("Identificēt runātājus"), ar laika zīmogiem katram vārdam un laika diapazona sagriešanu.</p></div></article>
@@ -1062,7 +1062,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Vai vairāki cilvēki vienā tīklā to var izmantot, neinstalējot to katrā datorā?</h3><div class="faq-a"><p>Jā — Tīmekļa/LAN piekļuves režīms pārveido šo datoru par transkripcijas lapu, ko var izmantot citas ierīces tīklā.</p></div></article>
         <article class="qa"><h3>Kas jauns versijā 2.3?</h3><div class="faq-a"><p>Globusa poga virs cilnēm ļauj mainīt saskarnes valodu, un tagad macOS atbalsta arī persiešu, arābu un ebreju valodu. Mac datoros ar M sērijas mikroshēmām Whisper darbojas GPU, izmantojot Apple MLX. Pabeigtos transkriptus var saglabāt kā Obsidian piezīmes vai nosūtīt uz tīmekļa āķi, piemēram, n8n. Iebūvētais serveris aizsargā saišu lejupielādes un palēnina nepareizu paroļu ievadīšanas mēģinājumus. Lejupielāde nekad nepārraksta failu ar tādu pašu nosaukumu, Tiešraide subtitri saglabājas arī pēc avārijas, un Groq var ieslēgt ar vienu klikšķi sadaļā <em>Papildu → AI</em>. Izlabotas vairāk nekā 107 kļūdas. Versijā 2.2 tika ieviesti precizitātes režīmi Ātrs, Līdzsvarots un Vislabākais, vienai valodai apmācīti modeļi, piekļuve no tālruņa ar QR kodu, no labās uz kreiso pusi orientēts logs Windows vidē un <a href="/lv/try/">lapa īsu failu transkribēšanai pārlūkprogrammā</a>. Versijā 2.1 tika pievienota saskarne 42 valodās, uzticamas runātāju atzīmes un drošāka saglabāšana; versijā 2.0 — rindas apstrādes ātrums un atlikušais laiks, subtitrēta video izveide no saites, transkripti vienā bezsaistes tīmekļa lapā, pārbaudāms bezsaistes darba režīms un tulkošana angļu valodā. Skatiet <a href="#whats-new">Jaunumus versijā 2.3</a> un <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">izmaiņu žurnālu</a>.</p></div></article>
         <article class="qa"><h3>Vai tā var pārveidot video saiti par video ar subtitriem?</h3><div class="faq-a"><p>Jā. Cilnē Lejupielādēt video atzīmējiet <b>Izveidot video ar subtitriem</b>: lietotne lejupielādē video, transkribē to ar Whisper un iekļauj subtitrus, izmantojot ffmpeg, radot failu, kas nosaukts video vārdā ar <code>-subbed.mp4</code>. Lejupielāde un transkripcija tiek saglabāta, un esošais <code>-subbed.mp4</code> nekad netiek aizvietots.</p></div></article>
-        <article class="qa"><h3>Vai es varu lietotni pilnībā atvienot no tīkla?</h3><div class="faq-a"><p>Jā. <b>Fails → Strādāt bezsaistē</b> aptur atjauninājumu pārbaudi, lietojuma statistiku, modeļu lejupielādes un attālinātos AI pakalpojumu sniedzējus. Kamēr tas ir ieslēgts, loga apakšā esošā rinda norāda, vai ir atvērts savienojums, un <em>Pārbaudīt bezsaisti tūlīt</em> rāda, ka testa savienojumi tiek noraidīti. Kad tas ir izslēgts, lietotne sazinās ar tīklu tikai, lai iegūtu tiešsaistes iestatījumus palaišanas laikā, veiktu ikdienas atjauninājumu pārbaudi, lietojuma statistiku (ko var izslēgt sadaļā Palīdzība → Lietojuma statistika) un jūsu uzsāktās lejupielādes.</p></div></article>
+        <article class="qa"><h3>Vai es varu lietotni pilnībā atvienot no tīkla?</h3><div class="faq-a"><p>Izvēloties <b>Fails → Strādāt bezsaistē</b>, tiek bloķētas tiešsaistes funkcijas un automātiskās pārbaudes. Lai par to pārliecinātos, atlasiet <em>Pārbaudīt bezsaisti tūlīt</em>. Kopīgošana lokālajā tīklā var palikt ieslēgta. Tiešsaistē lietotne pēc noklusējuma arī pārbauda iestatījumus un atjauninājumus un sūta lietošanas statistiku (Palīdzība → Lietojuma statistika).</p></div></article>
         <article class="qa"><h3>Kā sazināties ar projektu?</h3><div class="faq-a"><p>Kļūdas un funkciju pieprasījumi tiek sūtīti uz <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, jautājumi uz <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, un viss pārējais pa e-pastu (adrese tiek parādīta pēc pieprasījuma sadaļā <a href="#contact">Kontakti</a>). Drošības ziņojumi tiek sūtīti, izmantojot GitHub privāto ievainojamības ziņošanu.</p></div></article>
       </div>
     </div>
@@ -1159,7 +1159,7 @@ python gui.py</code></pre>
   "Copied": "Nokopēts"
 }
 </script>
-<script src="/js/main.js?v=20261030a" defer></script>
+<script src="/js/main.js?v=20261212b" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>

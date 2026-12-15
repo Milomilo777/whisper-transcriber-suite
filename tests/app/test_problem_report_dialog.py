@@ -59,6 +59,25 @@ def test_send_is_disabled_until_there_is_text(root):
     win.destroy()
 
 
+def test_failed_report_launch_preserves_an_editable_draft(root, monkeypatch):
+    launch = mock.Mock(side_effect=RuntimeError("no threads"))
+    monkeypatch.setattr(dialog, "safe_thread", launch)
+    win = dialog.open_problem_report(root, {"stats_url": ""}, "https://example.invalid/issues/new")
+    try:
+        send = next(w for w in _walk(win) if w.winfo_class() == "TButton" and w.cget("text") == "Send")
+        text = next(w for w in _walk(win) if isinstance(w, tk.Text))
+        text.insert("1.0", "Draft")
+        assert _pump_until(root, lambda: send.instate(["!disabled"]))
+        send.invoke()
+        assert _pump_until(root, lambda: str(text.cget("state")) == "normal")
+        text.insert("end", " corrected")
+        send.invoke()
+        assert launch.call_count == 2
+        assert launch.call_args.kwargs["args"] == ("Draft corrected",)
+    finally:
+        win.destroy()
+
+
 def test_the_system_line_names_macos_not_darwin():
     with mock.patch.object(platform, "system", return_value="Darwin"), \
             mock.patch.object(platform, "mac_ver", return_value=("10.15.7", ("", "", ""), "x86_64")):

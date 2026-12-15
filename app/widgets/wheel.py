@@ -40,9 +40,19 @@ def bind_wheel_while_inside(
     ``<Enter>``/``<Leave>`` crossings must not drop the binding; the guard
     always tests the *canvas* subtree, which contains them.
     """
+    # Tkinter registers a fresh Python command on each bind_all and
+    # unbind_all only removes its script. Reuse one script per panel.
+    canvas.bind("<<PanelWheel>>", scroll)
+    script = canvas.bind("<<PanelWheel>>")
+
     def enter(_e: Any) -> None:
         for seq in _SEQUENCES:
-            canvas.bind_all(seq, scroll)
+            canvas.tk.call("bind", "all", seq, script)
+
+    def release(_e: Any) -> None:
+        for seq in _SEQUENCES:
+            if canvas.bind_all(seq) == script:
+                canvas.unbind_all(seq)
 
     def leave(_e: Any) -> None:
         # A Leave onto a child of the subtree (detail Inferior) or between
@@ -50,9 +60,9 @@ def bind_wheel_while_inside(
         # truly outside the canvas.
         if pointer_inside(canvas):
             return
-        for seq in _SEQUENCES:
-            canvas.unbind_all(seq)
+        release(_e)
 
+    canvas.bind("<Destroy>", release, add="+")
     for widget in (canvas, *anchors):
         widget.bind("<Enter>", enter)
         widget.bind("<Leave>", leave)

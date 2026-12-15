@@ -82,16 +82,28 @@ This is **normal** because the binary is not code-signed. To continue:
 2. The **Run anyway** button appears — click it
 
 #### Quick start (one time)
-On the first launch a **Quick start** window asks three things: the main
-language you will transcribe, **Fast** or **Best quality**, and the folder
-for downloaded videos and audio (transcripts are always saved next to the
-file they come from). Each choice shows the model it picks, its download
+On first launch, choose your main language, **Fast** or **Best quality**
+and a folder for downloaded videos and audio. You can also choose a drive
+for models and temporary media. Quick start shows the proposed model, its download
 size and a rough time per minute of audio on your computer. For Persian,
 **Best quality** picks a model trained for Persian (Nemotron ASR Persian).
 Click **Finish**, or **Skip** to keep the defaults (Large v3 Turbo,
-about 1.6 GB). Either way the window does not appear again; every choice can
-be changed later (the model on the Transcribe tab, the folder on the
-Download tab).
+about 1.6 GB). Both buttons complete setup. To decide later, press Escape
+or close the window. If the bundled clip is available, **Save & try English sample**
+saves your choices and transcribes that clip. The first-file guide helps you
+choose your own recording and open the result.
+
+#### Review or retry a transcription
+- If the source moved, right-click the failed task, choose **Locate file…** and
+  check the name and duration before starting a fresh run.
+- After a memory failure, **Retry with a smaller model** starts a separate
+  output when offered. Your earlier saved progress stays available.
+- In the viewer, hover over a flagged line to see why it needs attention.
+  F8 follows the current search results. Select a subtitle finding to preview
+  the suggested break. Choose **Apply line break** or **Apply all line breaks**,
+  then undo or **Save changes**. SRT, WebVTT and ASS preserve the breaks.
+- **Export paragraphs → Copy full transcript** includes speaker names, unsaved
+  edits and paragraphs outside the current search results.
 
 #### Model download (one time)
 The model downloads the first time you transcribe: a "Whisper model
@@ -104,13 +116,34 @@ If the CDN download fails, you can install the model manually (see Troubleshooti
 Once the download finishes, the app is ready to use.
 
 #### Where the models live
-Models are stored in a per-user cache that is always writable,
-`%LOCALAPPDATA%\WhisperTranscriberSuite\Cache\models`, never the Program
-Files install folder. **Finish** in the quick start window uses it; after
-**Skip** the app asks where to store the model files (an external drive or
-a network share works too). The choice is saved as `hub_folder` in
-`config.json`, and **Advanced settings → Model folder → Change...** moves it
-later. To start over, open a Command Prompt in the app's folder
+In Quick start, use **Browse…** beside **Models, optional components and temporary media**
+to pick a drive before the first download. Check the free space against the model size.
+**Finish** creates a private subfolder there. The other **Browse…** sets where downloaded
+videos and audio go. Without a storage choice the existing locations stay in use, including
+the default Windows model folder at `%LOCALAPPDATA%\WhisperTranscriberSuite\Cache\models`.
+After **Skip**, you can still choose a model folder.
+
+To move existing files, finish your jobs, stop the local server and close other app windows.
+In **Advanced settings**, choose **Move files…**, pick a folder on a drive you trust and
+confirm the destination. Leave both drives connected. The app copies the managed files,
+checks them and saves the new location before clearing verified originals. Restart the app
+when prompted. A move takes effect independently of the other settings in this window.
+
+You can cancel during copying. After cancellation or an interruption, check the storage
+path in Advanced settings. If the old folder is still selected, you can repeat the move.
+A separate partial copy can remain on the new drive. Shared model folders, packages in
+use and files that changed can keep their originals. New temporary media use the selected
+drive. Settings, history, recordings, saved results and existing temporary files stay
+where they are. Shared model caches, third-party caches and manually configured external
+files can still use their own locations.
+
+If the drive is unavailable, choose **Use default** beside **Move files…** and confirm.
+Restart the app. This leaves all files in place and stops using the selected folder.
+You may need to download models or install optional components again. Models configured
+separately outside that folder keep their own paths.
+**Model folder → Change...** points to an existing Whisper model collection without moving it.
+
+To start over, open a Command Prompt in the app's folder
 (the install folder, or the unzipped Portable folder) and launch it once
 with `--safe-mode`:
 
@@ -156,6 +189,17 @@ Keyboard: `Ctrl+O` browse · `Ctrl+Enter` transcribe · `Esc` cancel ·
 `Ctrl+Q` exit.
 In the transcript viewer, use `Ctrl+F` to find and replace, `Ctrl+S` to save, `Ctrl+Z` to undo a cue edit,
 and `Ctrl+Y` to redo it. On a Mac, use `Cmd` in place of `Ctrl`.
+
+In the viewer's list, hover over a line or select it with the arrow keys. The note below
+the list shows its number and all the reasons for a warning. A line may overlap the previous
+line, last less than one second, contain suspect text or have a word with low confidence.
+The original transcription can flag repeated words, a repeated line, a phrase that is
+often misheard, or text where the app detected no speech. It can also flag lines recovered
+from audio Whisper skipped on its first pass. These flags can remain after an edit.
+**Suspect text** means the transcript has a flag without a known reason.
+The confidence warning uses the lowest available word score (below 60% or below 85%).
+Missing scores add no warning. Use **Next flagged line** or `F8` to cycle through the
+visible warnings, including when you have filtered the list with a search.
 
 ### Download Videos (from YouTube and other sites)
 
@@ -209,14 +253,20 @@ PyInstaller-built binaries are sometimes flagged as tampered by antivirus engine
 
 ### "Model folder missing" or "Existing model failed to load"
 
-Re-trigger the model-download dialog from the app. If it still fails, install the model manually:
+Retry the model download in the app. If it still fails, install the selected model manually.
+For a fresh Windows installation with Quick start skipped, use **Large v3 Turbo** (about 1.6 GB).
+PowerShell fills in your local application data folder. If you chose a different model hub, put the
+final `models--` folder directly inside that hub.
 
 ```powershell
-pip install huggingface_hub
-python -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-large-v3', local_dir=r'C:\Users\YOUR_USER\AppData\Local\WhisperTranscriberSuite\Cache\models\models--Systran--faster-whisper-large-v3')"
+python -m pip install huggingface_hub
+python -c "from huggingface_hub import snapshot_download; snapshot_download('mobiuslabsgmbh/faster-whisper-large-v3-turbo', local_dir=r'$env:LOCALAPPDATA\WhisperTranscriberSuite\Cache\models\models--Systran--faster-whisper-large-v3-turbo')"
 ```
 
-(Replace `YOUR_USER` with your Windows username.)
+The Turbo folder name uses `Systran` even though the download comes from `mobiuslabsgmbh`.
+For a different model, change both the repository and the folder name. For **Large v3**
+(without Turbo, about 3 GB), use `Systran/faster-whisper-large-v3` and
+`models--Systran--faster-whisper-large-v3`.
 
 This needs **Python**, installable from https://python.org (tick "Add to PATH" during install).
 
@@ -238,19 +288,19 @@ This needs **Python**, installable from https://python.org (tick "Add to PATH" d
 
 ### Use an existing Whisper model from elsewhere
 
-If you've already downloaded the model on another machine or want to
-keep it on a network share / portable drive, edit the **`model_path`**
-key in:
+In Advanced, select the matching model and set the model folder to the parent of
+`models--Systran--faster-whisper-large-v3-turbo` for Turbo or
+`models--Systran--faster-whisper-large-v3` for Large v3. If your weights use a
+different folder layout, close the app and edit **`model_path`** in
 
 ```
 %LOCALAPPDATA%\WhisperTranscriberSuite\config.json
 ```
 
-Set it to the absolute path of the
-`models--Systran--faster-whisper-large-v3` folder (the folder that
-contains `model.bin`, `config.json`, `tokenizer.json`, …). Restart the
-app. If the path is missing or its drive isn't mounted at launch, the
-app silently falls back to the cache and re-downloads on demand.
+Set it to the absolute path of the folder containing the selected model's
+`model.bin`, `config.json` and `tokenizer.json`. Restart the app.
+If the folder or network share is unavailable, reconnect it or correct the path.
+An explicit path can take precedence over a working copy in the cache.
 
 ### Where the configuration file lives
 
@@ -282,7 +332,9 @@ corrupted (non-UTF8 bytes, malformed JSON), the app moves it aside as
 
 Log path: `%LOCALAPPDATA%\WhisperTranscriberSuite\Logs\app.log`
 
-Paste that file into a GitHub issue along with a short description of what you were doing.
+GitHub issues are public. Describe what you were doing when the app crashed.
+Paste only the relevant error lines after you remove private file names, paths,
+links and other identifying details. Keep the full log on your computer.
 
 ---
 

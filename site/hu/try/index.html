@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ingyenes online hangátírás, feltöltés nélkül (Whisper)</title>
-<meta name="description" content="Húzzon ide egy MP3, WAV, M4A vagy MP4 fájlt (legfeljebb 10 perc) szöveggé és SRT/VTT felirattá alakításhoz. A Whisper a böngészőjében fut, így a hang soha nem hagyja el az eszközét. Ingyenes, regisztráció nélkül.">
+<meta name="description" content="Készítsen átiratot hang- vagy videófájlból a böngészőben, feltöltés és regisztráció nélkül. Az átirat szövegként, SRT és VTT formátumban érhető el. Számítógépen legfeljebb 10 perc, telefonon 5 perc.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Ingyenes online hangátírás, feltöltés nélkül (Whisper)">
-<meta property="og:description" content="Húzzon ide egy MP3, WAV, M4A vagy MP4 fájlt (legfeljebb 10 perc) szöveggé és SRT/VTT felirattá alakításhoz. A Whisper a böngészőjében fut, így a hang soha nem hagyja el az eszközét. Ingyenes, regisztráció nélkül.">
+<meta property="og:description" content="Készítsen átiratot hang- vagy videófájlból a böngészőben, feltöltés és regisztráció nélkül. Az átirat szövegként, SRT és VTT formátumban érhető el. Számítógépen legfeljebb 10 perc, telefonon 5 perc.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/hu/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="hu_HU">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Ingyenes online hangátírás, feltöltés nélkül (Whisper)">
-<meta name="twitter:description" content="Húzzon ide egy MP3, WAV, M4A vagy MP4 fájlt (legfeljebb 10 perc) szöveggé és SRT/VTT felirattá alakításhoz. A Whisper a böngészőjében fut, így a hang soha nem hagyja el az eszközét. Ingyenes, regisztráció nélkül.">
+<meta name="twitter:description" content="Készítsen átiratot hang- vagy videófájlból a böngészőben, feltöltés és regisztráció nélkül. Az átirat szövegként, SRT és VTT formátumban érhető el. Számítógépen legfeljebb 10 perc, telefonon 5 perc.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,7 +151,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Ingyenes online hangátírás feltöltés nélkül: a Whisper a böngészőjében fut, és egy legfeljebb 10 perces MP3, WAV, M4A vagy videofájlt szöveggé, SRT-vé és VTT-vé alakít. Nincs regisztráció. A hang soha nem hagyja el az eszközét.",
+      "description": "Készítsen átiratot hang- vagy videófájlból a böngészőben, feltöltés és regisztráció nélkül. Az átirat szövegként, SRT és VTT formátumban érhető el. Számítógépen legfeljebb 10 perc, telefonon 5 perc.",
       "featureList": [
         "Egy legfeljebb 10 perces (telefonon 5 perces) MP3, WAV, M4A, OGG vagy MP4 fájl átírása",
         "A Whisper Small (250 MB) vagy Large v3 Turbo (730 MB, WebGPU) a böngészőlapon fut",
@@ -204,15 +204,15 @@
           "name": "Feltöltik a hangfájlomat?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nem. A fájlt ez az oldal olvassa be, és az átírás a böngészőjében történik. Az egyetlen letöltés maga a beszédmodell a Hugging Face-ről, az első használatkor."
+            "text": "Nem. A hang a böngészőben marad. A böngésző a Hugging Face oldaláról tölti le a modellt, a jsDelivr szolgáltatásból pedig a futtatókörnyezetet."
           }
         },
         {
           "@type": "Question",
-          "name": "Miért lassabb, mint az asztali alkalmazás?",
+          "name": "Mikor érdemes az asztali alkalmazást használnom?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Egy böngészőlap korlátozottan fér hozzá a processzorhoz és a videokártyához. Az asztali alkalmazás a teljes Whisper modelleket maximális sebességgel futtatja, bármilyen hosszú fájlokon."
+            "text": "Hosszabb felvételekhez, kötegelt feldolgozáshoz vagy a beszélők címkézéséhez használja az asztali alkalmazást. A sebesség a modelltől és a hardvertől függ."
           }
         },
         {
@@ -220,7 +220,7 @@
           "name": "Milyen fájlok működnek?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "A legtöbb hangfájl (MP3, WAV, M4A, OGG) és hangot tartalmazó MP4 vagy WebM videó, legfeljebb 10 percig. Az, hogy egy böngésző mit tud megnyitni, változó; az asztali alkalmazás szinte bármilyen formátumot megnyit."
+            "text": "Próbálja ki az MP3, WAV, M4A, OGG, MP4 vagy WebM formátumot. A támogatás böngészőnként eltér. Számítógépen legfeljebb 10 perc, telefonon 5 perc."
           }
         },
         {
@@ -228,7 +228,7 @@
           "name": "A modellt megtartja a rendszer, és törölhetem?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ebben a böngészőben marad, így a következő fájlhoz nem kell letölteni. A Letöltött modellek eltávolítása a 2. lépés alatt törli; a webhely adatainak törlése a böngészőből szintén ezt teszi."
+            "text": "A böngésző a gyorsítótárba mentheti a modellt. A 2. lépésben válassza a Letöltött modellek eltávolítása lehetőséget, vagy törölje a webhely adatait."
           }
         },
         {
@@ -236,7 +236,7 @@
           "name": "Milyen böngészők?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Az aktuális Chrome, Edge, Firefox és Safari futtatja a Small modellt. A Large modellhez WebGPU szükséges: aktuális Chrome vagy Edge egy számítógépen. Telefonon használja a Small modellt és egy rövid fájlt."
+            "text": "A kis modell WebAssembly-t használ. A nagy modellhez WebGPU szükséges."
           }
         }
       ]
@@ -323,9 +323,9 @@
     <nav class="crumbs" aria-label="Morzsamenü"><a href="/hu/">Kezdőlap</a> › Kipróbálás a böngészőben</nav>
     <article>
       <h1>Hang átírása szöveggé online, ingyen, feltöltés nélkül</h1>
-      <p class="guide-lede">Egy ingyenes online módja az MP3 szöveggé alakításának, regisztráció és telepítés nélkül. Húzzon be egy hang- vagy videofájlt, és a Whisper itt, ebben a böngészőlapon alakítja a beszédet szöveggé. Privát: a beszédmodellt egyszer tölti le, és az eszközén fut, így a hang soha nem hagyja el azt.</p>
+      <p class="guide-lede">Készítsen átiratot hang- vagy videófájlból a böngészőben, feltöltés és regisztráció nélkül. Az átirat szövegként, SRT és VTT formátumban érhető el.</p>
       <p class="guide-sub">MP3 szöveggé, WAV szöveggé, hang vagy videó SRT és VTT felirattá: egyetlen oldal, minden a saját eszközén.</p>
-      <p class="guide-sub">Fájlonként legfeljebb 10 perc (telefonon 5 perc). Hosszabb fájlokhoz, sok fájlhoz egyszerre, beszélők címkézéséhez és sokkal gyorsabb eredményekhez használja az <a href="/hu/#download">ingyenes asztali alkalmazást</a>.</p>
+      <p class="guide-sub">Húzzon ide egy legfeljebb 10 perces fájlt (telefonon 5 perceset). Hosszabb fájlokhoz használja az <a href="/hu/#download">asztali alkalmazást</a>.</p>
 
       <noscript><p class="try-err">Ennek az oldalnak JavaScriptre van szüksége a beszédmodell böngészőben történő futtatásához.</p></noscript>
 
@@ -342,10 +342,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Válassza ki a beszédmodellt és a nyelvet</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: jó, mindenhol működik (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: legjobb minőség (730 MB, WebGPU-t igényel)</label>
+            <label><input type="radio" name="model" value="small" checked> Kicsi · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Nagy · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>A Large modellhez WebGPU szükséges, amit ez a böngésző nem kínál. A számítógépen futó aktuális Chrome és Edge rendelkezik vele.</p>
+          <p class="try-note" data-large-note hidden>Ez a böngésző nem rendelkezik WebGPU-val, amire a Large modellnek szüksége van. Válassza a Small modellt.</p>
           <div class="try-row">
             <label>A fájlban beszélt nyelv
               <select data-language>
@@ -369,7 +369,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>A modellt egyszer letölti a Hugging Face-ről, majd megőrzi ebben a böngészőben.</p>
+          <p class="try-note" data-model-info>A böngésző letölti a modellt a Hugging Face oldaláról, és ha van elég hely, a gyorsítótárba menti.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Letöltött modellek eltávolítása</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Úgy tűnik, mobiladatot vagy adatforgalom-csökkentő módot használ. A modell letöltése nagy; a Wi-Fi jobb.</p>
         </section>
@@ -401,17 +401,17 @@
 
       <div class="guide-cta-box">
         <h2>Hosszabb fájlok és jobb pontosság</h2>
-        <p>Az ingyenes asztali alkalmazás futtatja a nagy Whisper modelleket a számítógépén: bármilyen hosszú fájlok, várólista, beszélők címkézése, Word és PDF exportálás, YouTube linkek és élő feliratok. Ott sincs fiók és nincs feltöltés sem.</p>
+        <p>Ingyenes asztali átíróprogram feladatsorral, a beszélők jelölésével, Word- és PDF-exporttal, YouTube-linkek támogatásával és élő feliratozással. Alapértelmezés szerint nem tölt fel fájlokat.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Töltsd le az ingyenes alkalmazást</a>
       </div>
 
       <h2>Kérdések</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Feltöltik a hangfájlomat?</h3><div class="faq-a"><p>Nem. A fájlt ez az oldal olvassa be, és az átírás a böngészőjében történik. Az egyetlen letöltés maga a beszédmodell a Hugging Face-ről, az első használatkor.</p></div></article>
-        <article class="qa"><h3>Miért lassabb, mint az asztali alkalmazás?</h3><div class="faq-a"><p>Egy böngészőlap korlátozottan fér hozzá a processzorhoz és a videokártyához. Az asztali alkalmazás a teljes Whisper modelleket maximális sebességgel futtatja, bármilyen hosszú fájlokon.</p></div></article>
-        <article class="qa"><h3>Milyen fájlok működnek?</h3><div class="faq-a"><p>A legtöbb hangfájl (MP3, WAV, M4A, OGG) és hangot tartalmazó MP4 vagy WebM videó, legfeljebb 10 percig. Az, hogy egy böngésző mit tud megnyitni, változó; az asztali alkalmazás szinte bármilyen formátumot megnyit.</p></div></article>
-        <article class="qa"><h3>A modellt megtartja a rendszer, és törölhetem?</h3><div class="faq-a"><p>Ebben a böngészőben marad, így a következő fájlhoz nem kell letölteni. A 2. lépés alatti <strong>Letöltött modellek eltávolítása</strong> törli; a webhely adatainak törlése a böngészőből szintén ezt teszi.</p></div></article>
-        <article class="qa"><h3>Milyen böngészők?</h3><div class="faq-a"><p>Az aktuális Chrome, Edge, Firefox és Safari futtatja a Small modellt. A Large modellhez WebGPU szükséges: aktuális Chrome vagy Edge egy számítógépen. Telefonon használja a Small modellt és egy rövid fájlt.</p></div></article>
+        <article class="qa"><h3>Feltöltik a hangfájlomat?</h3><div class="faq-a"><p>Nem. A hang a böngészőben marad. A böngésző a Hugging Face oldaláról tölti le a modellt, a jsDelivr szolgáltatásból pedig a futtatókörnyezetet.</p></div></article>
+        <article class="qa"><h3>Mikor érdemes az asztali alkalmazást használnom?</h3><div class="faq-a"><p>Hosszabb felvételekhez, kötegelt feldolgozáshoz vagy a beszélők címkézéséhez használja az asztali alkalmazást. A sebesség a modelltől és a hardvertől függ.</p></div></article>
+        <article class="qa"><h3>Milyen fájlok működnek?</h3><div class="faq-a"><p>Próbálja ki az MP3, WAV, M4A, OGG, MP4 vagy WebM formátumot. A támogatás böngészőnként eltér. Számítógépen legfeljebb 10 perc, telefonon 5 perc.</p></div></article>
+        <article class="qa"><h3>A modellt megtartja a rendszer, és törölhetem?</h3><div class="faq-a"><p>A böngésző a gyorsítótárba mentheti a modellt. A 2. lépésben válassza a <strong>Letöltött modellek eltávolítása</strong> lehetőséget, vagy törölje a webhely adatait.</p></div></article>
+        <article class="qa"><h3>Milyen böngészők?</h3><div class="faq-a"><p>A kis modell WebAssembly-t használ. A nagy modellhez WebGPU szükséges.</p></div></article>
       </div>
     </article>
   </div>
@@ -436,10 +436,9 @@
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Ez az oldal a háttérben volt {time} ideig. Egy telefon szüneteltethet egy oldalt a háttérben; az átírás most folytatódik. Tartsa nyitva ezt az oldalt, amíg be nem fejeződik.",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "A Small modell sok hibát vét a következő nyelvben: {language}. Válassza a Large modellt egy sokkal jobb eredményért, vagy használja az ingyenes asztali alkalmazást.",
   "Model files removed from this browser: {n}.": "Modellfájlok eltávolítva ebből a böngészőből: {n}.",
+  "Could not remove all model files. Try again.": "Nem sikerült eltávolítani az összes modellfájlt. Próbálja újra.",
   "No downloaded model was found in this browser.": "Nem található letöltött modell ebben a böngészőben.",
   "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Ez a fájl {length} hosszú. A böngészős verzió megáll {max} percnél; az ingyenes asztali alkalmazás bármilyen hosszú fájlt átír.",
-  "Loading the speech model from this browser: {done} of {total} MB": "Beszédmodell betöltése ebből a böngészőből: {done} / {total} MB",
-  "Downloading the speech model: {done} of {total} MB": "Beszédmodell letöltése: {done} / {total} MB",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Átírás ebben a böngészőben… eddig {time} (körülbelül annyi ideig tarthat, mint maga a hang, vagy telefonon tovább).",
   "No speech was found in this file.": "Nem található beszéd ebben a fájlban.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Ez a böngésző nem rendelkezik WebGPU-val, amire a Large modellnek szüksége van. Válassza a Small modellt.",
@@ -450,12 +449,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Ez a böngésző nem tudja olvasni ennek a fájlnak a hangját. Próbáljon meg egy MP3, WAV vagy M4A fájlt, vagy az asztali alkalmazást.",
   "the worker stopped": "a folyamat leállt",
   "Preparing the speech model…": "Beszédmodell előkészítése…",
-  "This model is already in this browser: no download needed.": "Ez a modell már ebben a böngészőben van: nincs szükség letöltésre.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "A modellt ({size}) egyszer letölti a Hugging Face-ről, amikor megnyomja az Átírás gombot, majd megőrzi ebben a böngészőben.",
+  "This browser may have cached the model.": "Lehet, hogy ez a böngésző már a gyorsítótárba mentette a modellt.",
+  "Download size for this model from Hugging Face: {size}.": "A Hugging Face oldaláról letöltendő modell mérete: {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Ez a böngésző nem tudja futtatni a beszédmodellt. Próbáljon meg egy aktuális Chrome, Edge, Firefox vagy Safari böngészőt, vagy az ingyenes asztali alkalmazást."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

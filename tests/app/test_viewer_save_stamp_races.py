@@ -22,11 +22,31 @@ def saved_viewer(tmp_path, monkeypatch):
     viewer = SimpleNamespace(
         json_path=str(path), media_path="", segments=segments("edit A"),
         _disk_stamp=ve.file_stamp(str(path)), _dirty=True, _queue_exports=queued.append,
+        _confirm_legacy_exports=False, _output_paths=None,
     )
     monkeypatch.setattr(tv, "notify", lambda *a, **k: notices.append(a))
     monkeypatch.setattr(tv, "show_error", lambda *a, **k: errors.append(a))
     monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **k: prompts.append(a) or False)
     return viewer, path, prompts, errors, queued
+
+
+def test_save_keeps_the_file_when_link_metadata_is_unavailable(tmp_path, monkeypatch):
+    path = tmp_path / "talk.json"
+    path.write_bytes(b"original")
+    stamp = ve.file_stamp(str(path))
+    assert stamp is not None
+    lstat = os.lstat
+
+    def fail_link_check(name, *args, **kwargs):
+        if os.fspath(name) == str(path):
+            raise OSError("cannot check link count")
+        return lstat(name, *args, **kwargs)
+
+    monkeypatch.setattr(ve.os, "lstat", fail_link_check)
+    with pytest.raises(OSError, match="cannot check link count"):
+        ve.write_atomically(str(path), b"edited", expect_stamp=stamp, check_missing=True)
+    assert path.read_bytes() == b"original"
+    assert not list(tmp_path.glob(".viewer-*.part"))
 
 
 def test_external_sibling_edit_after_replace_is_never_adopted(tmp_path, monkeypatch):
@@ -49,6 +69,27 @@ def test_external_sibling_edit_after_replace_is_never_adopted(tmp_path, monkeypa
     report = ve.update_exports(json_path, segments("edit B"), scan)
     assert Path(sibling).read_bytes() == sentinel
     assert report.stale == [sibling] and report.updated == []
+
+
+def test_lost_link_count_does_not_authorize_replacing_json(saved_viewer, monkeypatch):
+    viewer, path, _prompts, errors, queued = saved_viewer
+    alias = path.with_name("copy.json")
+    try:
+        os.link(path, alias)
+    except (OSError, NotImplementedError):
+        pytest.skip("Hard links unavailable")
+    lstat = os.lstat
+
+    def unavailable(name, *args, **kwargs):
+        if os.fspath(name) == str(path):
+            raise OSError("Temporary attribute failure")
+        return lstat(name, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(ve.os, "lstat", unavailable)
+        tv.TranscriptViewer._save_changes(viewer)
+    assert viewer._dirty and errors and not queued
+    assert os.path.samefile(path, alias) and b"original" in path.read_bytes()
 
 
 def test_external_json_edit_during_render_keeps_dirty_revision(saved_viewer, monkeypatch):
@@ -127,3 +168,61 @@ def test_atomic_publication_returns_its_own_stamp_not_later_path_contents(tmp_pa
     stamp = ve.write_atomically(str(path), b"ours")
     assert stamp is not None and stamp != ve.file_stamp(str(path))
     assert stamp[1] == 4
+
+
+def test_subtitle_creation_holds_json_lock_through_publish(tmp_path, monkeypatch):
+    from core import _checkpoint, config
+
+    monkeypatch.setattr(config, "user_data_dir", lambda: tmp_path)
+    monkeypatch.setattr(_checkpoint, "_REPLACE_RETRY_SECONDS", 0)
+    source = str(tmp_path / "talk.json")
+    target = str(tmp_path / "talk.srt")
+    Path(source).write_bytes(b"original")
+    stamp = ve.file_stamp(source)
+    assert stamp is not None
+    publish_name = "rename" if os.name == "nt" else "link"
+    publish = getattr(os, publish_name)
+    blocked = []
+
+    def competing_save(part, dest):
+        try:
+            ve.write_atomically(source, b"newer", expect_stamp=stamp)
+        except OSError as error:
+            blocked.append(error)
+        return publish(part, dest)
+
+    monkeypatch.setattr(os, publish_name, competing_save)
+    ve.write_atomically(target, b"subtitle", create_only=True, source=(source, stamp))
+    assert blocked and Path(source).read_bytes() == b"original"
+    assert Path(target).read_bytes() == b"subtitle"
+    ve.write_atomically(source, b"newer", expect_stamp=stamp)
+    assert not list(tmp_path.glob(".viewer-*.part"))
+
+
+@pytest.mark.parametrize("shared", [True, False])
+def test_export_takes_each_lock_bucket_once_in_order(tmp_path, monkeypatch, shared):
+    import hashlib
+    from core import _checkpoint, config, paths
+
+    monkeypatch.setattr(config, "user_data_dir", lambda: tmp_path)
+    real_lock = _checkpoint._checkpoint_lock
+    acquired = []
+
+    def record(key):
+        acquired.append(key.name[0])
+        return real_lock(key)
+
+    monkeypatch.setattr(_checkpoint, "_checkpoint_lock", record)
+    source = str(tmp_path / "talk.json")
+    target = str(tmp_path / "talk.srt")
+    # Use real hashes and choose two path keys in descending bucket order.
+    keys = {hashlib.sha256(str(i).encode()).hexdigest()[0]: str(i) for i in range(32)}
+    first, last = min(keys), max(keys)
+    monkeypatch.setattr(paths, "path_key", lambda p: keys[first if shared or p == source else last])
+    Path(source).write_bytes(b"saved")
+    Path(target).write_bytes(b"previous")
+    stamp = ve.file_stamp(source)
+    assert stamp is not None
+    ve.write_atomically(target, b"next", ve.file_stamp(target), source=(source, stamp))
+    assert acquired == ([first] if shared else [first, last])
+    assert Path(target).read_bytes() == b"next"

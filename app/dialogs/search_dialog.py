@@ -16,6 +16,9 @@ from __future__ import annotations
 import logging
 import os
 import tkinter as tk
+from collections.abc import Callable
+from functools import partial
+from queue import Empty, SimpleQueue
 from tkinter import ttk
 from typing import Any
 
@@ -73,6 +76,7 @@ class SearchDialog(tk.Toplevel):
     # -- widgets ---------------------------------------------------------
 
     def _build_widgets(self) -> None:
+        self._worker_timers: set[str] = set()
         outer = ttk.Frame(self, padding=8)
         outer.pack(fill="both", expand=True)
 
@@ -125,15 +129,52 @@ class SearchDialog(tk.Toplevel):
 
     # -- thread-safe UI updates -------------------------------------------
 
-    def _post_to_main(self, fn) -> None:
+    def _run_worker(
+        self, name: str, work: Callable[[], Callable[[], None]],
+        failed: Callable[[Exception], None],
+    ) -> None:
+        from core._threads import safe_thread
+
+        # Deliver promptly through the app when possible. The timer also
+        # drains this private queue if the shared callback queue is full.
         poster = getattr(self.master, "post_to_main", None)
-        if callable(poster):
-            poster(fn)
-            return
+        result: SimpleQueue[Callable[[], None]] = SimpleQueue()
+        delivered = False
+
+        def worker() -> None:
+            try:
+                result.put(work())
+            except Exception as error:
+                result.put(partial(failed, error))
+            if callable(poster):
+                poster(poll)
+
+        def schedule() -> None:
+            def tick() -> None:
+                self._worker_timers.discard(timer)
+                poll()
+
+            timer = self.after(50, tick)
+            self._worker_timers.add(timer)
+
+        def poll() -> None:
+            nonlocal delivered
+            if delivered or not self._can_update():
+                return
+            try:
+                finish = result.get_nowait()
+            except Empty:
+                schedule()
+                return
+            delivered = True
+            finish()
+
         try:
-            self.after(0, fn)
-        except Exception:  # noqa: BLE001
-            pass
+            safe_thread(worker, name=name)
+        except (RuntimeError, OSError) as error:
+            failed(error)
+            return
+        schedule()
 
     def _can_update(self) -> bool:
         if self._closing:
@@ -153,27 +194,31 @@ class SearchDialog(tk.Toplevel):
         self._reindex_btn.state(["disabled"])
         self.status_var.set(_("Indexing…"))
 
-        def _worker() -> None:
+        def _worker() -> Callable[[], None]:
             from core import search as _search
-            try:
-                count = _search.reindex_all_history()
-                # Both forms keep the English "segment(s)"; other languages get real plurals.
-                message = ngettext("Indexed — {n} segment(s) up to date",
-                                   "Indexed — {n} segment(s) up to date", count)
-            except Exception as e:  # noqa: BLE001
-                logger.warning("Transcript reindex failed: %s", e)
-                message = _("Indexing failed: {error}", error=e)
-            self._post_to_main(lambda: self._finish_reindex(message))
+            count = _search.reindex_all_history()
+            message = ngettext("Indexed — {n} segment(s) up to date",
+                               "Indexed — {n} segment(s) up to date", count)
+            return lambda: self._finish_reindex(message)
 
-        from core._threads import safe_thread
-        safe_thread(_worker, name="search-reindex")
+        def failed(error: Exception) -> None:
+            logger.warning("Transcript reindex failed: %s", error)
+            self._finish_reindex(_("Indexing failed: {error}", error=error), failed=True)
 
-    def _finish_reindex(self, message: str) -> None:
+        self._run_worker("search-reindex", _worker, failed)
+
+    def _finish_reindex(self, message: str, *, failed: bool = False) -> None:
         if not self._can_update():
             return
         self._reindexing = False
         self._reindex_btn.state(["!disabled"])
         self.status_var.set(message)
+        if failed:
+            # A pending search can still finish against the previous index.
+            self._search_seq += 1
+            self.tree.delete(*self.tree.get_children())
+            self._hits = []
+            return
         # Re-run whatever query is already typed so a reindex (the
         # "Reindex now" button, a fresh transcription that just finished,
         # or — since this dialog's own reindex is asynchronous — a query
@@ -196,18 +241,12 @@ class SearchDialog(tk.Toplevel):
             return
         self.status_var.set(_("Searching…"))
 
-        def _worker() -> None:
+        def _worker() -> Callable[[], None]:
             from core import search as _search
-            try:
-                hits = _search.search(query, limit=100)
-                error = None
-            except Exception as e:  # noqa: BLE001
-                hits = []
-                error = str(e)
-            self._post_to_main(lambda: self._finish_search(hits, error, seq))
+            hits = _search.search(query, limit=100)
+            return lambda: self._finish_search(hits, None, seq)
 
-        from core._threads import safe_thread
-        safe_thread(_worker, name="search-query")
+        self._run_worker("search-query", _worker, lambda e: self._finish_search([], str(e), seq))
 
     def _finish_search(self, hits: list[Any], error: str | None, seq: int) -> None:
         if not self._can_update():
@@ -253,14 +292,28 @@ class SearchDialog(tk.Toplevel):
             )
             return
         from app.dialogs.transcript_viewer import open_viewer
+        history = getattr(self._master_window, "history", None)
+        source = None
+        if history is not None:
+            try:
+                source = history.media_for_transcript(hit.json_path)
+            except Exception:
+                logger.warning("Could not look up the recording for a Search result", exc_info=True)
         open_viewer(
             self._master_window, hit.json_path,
             initial_seek_seconds=hit.start_seconds,
+            initial_segment_index=hit.segment_index,
+            media_path=source, allow_media_guess=False,
         )
 
     def _on_close(self) -> None:
         self._closing = True
         self.destroy()
+
+    def destroy(self) -> None:
+        for timer in getattr(self, "_worker_timers", ()):
+            self.after_cancel(timer)
+        super().destroy()
 
 
 def open_search_dialog(master: "tk.Tk | tk.Toplevel") -> None:

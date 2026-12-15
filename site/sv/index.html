@@ -84,7 +84,7 @@
 <link rel="preload" href="/assets/fonts/geist-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212home">
+<link rel="stylesheet" href="/styles.css?v=20261212reveal">
 
 <script type="application/ld+json">
 {
@@ -242,7 +242,7 @@
       "name": "Är Whisper Transcriber Suite gratis?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ja. Den är licensierad under BSD-3-Clause, utan prenumeration och utan minutkostnad. Själva Whisper-modellen laddas ned en gång (cirka 1–3 GB) vid första starten. Därefter fungerar transkriberingen utan internetanslutning."
+        "text": "Ja. Appen är gratis och distribueras under licensen BSD-3-Clause. Ladda ned modellen vid första användningen och transkribera sedan offline."
       }
     },
     {
@@ -250,7 +250,7 @@
       "name": "Laddar den upp mitt ljud eller min video någonstans?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Nej, inte som standard. Varje standard-backend — faster-whisper, whisper.cpp, NVIDIA Parakeet — körs lokalt på din dator. Två backend-motorer kräver aktivt val (cloud_stt via Gemini API och google_cloud_stt), och båda förblir avstängda tills du själv slår på dem i Avancerade inställningar → Backend. Användningsstatistik (inget ljud, inga filnamn) är på som standard och kan stängas av under Hjälp > Användningsstatistik, appen söker på GitHub en gång om dagen efter en ny version, och Arkiv > Arbeta offline stoppar all nätverksanvändning."
+        "text": "Som standard laddas inga filer upp. Vid transkribering i molnet skickas ljudet till tjänsten. Arkiv → Arbeta offline blockerar onlinefunktioner och automatiska förfrågningar."
       }
     },
     {
@@ -346,7 +346,7 @@
       "name": "Kan jag hålla appen helt bortkopplad från nätverket?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Ja. Arkiv > Arbeta offline stoppar uppdateringskontrollen, användningsstatistik, modellnedladdningar och externa AI-leverantörer. Medan det är på visar en rad längst ned i fönstret om en anslutning är öppen, och Verifiera offline nu visar att testanslutningar avvisas. När det är avstängt kontaktar appen nätverket endast för sina onlineinställningar vid start, den dagliga uppdateringskontrollen, användningsstatistik (som kan stängas av under Hjälp > Användningsstatistik) och nedladdningar du startar."
+        "text": "Arkiv → Arbeta offline blockerar onlinefunktioner och automatiska kontroller. Välj Verifiera offline nu för att bekräfta det. Delning i det lokala nätverket kan vara aktiverad även då. När du är online kontrollerar appen som standard även inställningar och uppdateringar och skickar användningsstatistik (Hjälp → Användningsstatistik)."
       }
     },
     {
@@ -373,7 +373,7 @@
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
   "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
-  "inLanguage": "sv",
+  "inLanguage": "en",
   "isAccessibleForFree": true,
   "publisher": {
     "@id": "https://whisper-transcriber-suite.com/#org"
@@ -567,7 +567,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">Ingen installation</p>
           <h2 id="try-strip-title">Testa i webbläsaren</h2>
-          <p>Släpp en ljud- eller videofil på upp till 10 minuter och få en transkription. Gratis, ingen uppladdning, ingen registrering: Whisper körs direkt i din webbläsarflik. För längre filer, använd <a href="#download">skrivbordsappen</a>.</p>
+          <p>Släpp en fil på upp till 10 minuter här (5 på mobilen). Använd <a href="#download">skrivbordsappen</a> för längre filer.</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/sv/try/">Testa nu<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -763,7 +763,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · Alla plattformar</p>
           <h3>Arbeta offline, synliggjort</h3>
-          <p>Ett reglage under Arkiv håller appen borta från nätverket. En rad längst ned i fönstret visar om en anslutning är öppen, och <em>Verifiera offline nu</em> visar att testanslutningar nekas. Användningsstatistik är på som standard och kan stängas av under Hjälp.</p>
+          <p>Arkiv → Arbeta offline blockerar onlinefunktioner och automatiska kontroller. Välj <em>Verifiera offline nu</em> för att bekräfta det. Delning i det lokala nätverket kan vara aktiverad även då.</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · Alla plattformar</p>
@@ -900,7 +900,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Så fungerar det</p>
         <h2 id="how-title">Körs på din dator. <span class="h2-soft">Ditt ljud stannar där.</span></h2>
-        <p class="section-lede">Transkriberingen körs på din egen dator. Ditt ljud laddas bara upp om du aktiverar en av de två valfria molnmotorerna, och transkriberad text lämnar endast datorn om du själv ansluter en extern AI-modell.</p>
+        <p class="section-lede">Som standard sker transkriberingen på din dator. Molntjänster tar emot ljudet. Externa AI-tjänster kan ta emot text. Om du aktiverar delning av transkriptionen kan även en webhook ta emot texten när uppgiften är klar.</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="Animation: en tidslinje blir till undertexter med tidsstämplar per ord, engelska undertexter skapade offline med faster-whisper, whisper.cpp eller Parakeet och 14 transkriptionsformat helt utan konto." width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -909,12 +909,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>Släpp en fil eller klistra in en länk</h3>
-          <p>Ljud eller video från hårddisken, eller allt som <code>yt-dlp</code> kan hämta. Tk-gränssnittet körs i huvudprocessen och lägger jobbet i kö direkt.</p>
+          <p>Klicka på ”Transkribera” för en fil. Om du har flera filer väljer du inställningar innan du släpper filerna i fönstret. Använd <b>Ladda ned videor</b> för länkar.</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>En arbetsprocess håller modellen</h3>
-          <p>Varje jobb körs i en egen långlivad underprocess som håller Whisper i minnet och strömmar förloppet tillbaka via radavgränsad JSON — så att fönstret aldrig låser sig.</p>
+          <p>En bakgrundsprocess läser in modellen och visar förloppet i fönstret.</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -936,7 +936,7 @@
       <header class="section-head sr">
         <p class="eyebrow">Ladda ned · <span data-auto="version">v2.5.0</span> · släpptes <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">Ladda ned. <span class="h2-soft">Transkribera ikväll.</span></h2>
-        <p class="section-lede">Allt som behövs ingår — en privat Python-körmiljö, ffmpeg, ffprobe och yt-dlp. Endast själva talmodellen laddas ned senare (cirka 1–3 GB, en gång); därefter fungerar transkriberingen utan internetanslutning.</p>
+        <p class="section-lede">Datorpaketen innehåller Python, ffmpeg, ffprobe och yt-dlp. Ladda ned taligenkänningsmodellen innan du arbetar offline.</p>
       </header>
 
       <div class="dl-grid">
@@ -990,7 +990,7 @@ python gui.py</code></pre>
         </div>
         <div class="code-box">
           <button class="copy-btn" type="button" data-copy="#mac-cmd">Kopiera</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; curl -fL -o /tmp/wts.dmg "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint /tmp/wts-dmg /tmp/wts.dmg &amp;&amp; cp -R "/tmp/wts-dmg/Whisper Transcriber Suite.app" /Applications/ &amp;&amp; hdiutil detach -quiet /tmp/wts-dmg &amp;&amp; rm /tmp/wts.dmg &amp;&amp; open "/Applications/Whisper Transcriber Suite.app"</code></pre>
+          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
         </div>
         <p class="mac-note">Föredrar du det vanliga sättet? Öppna <code>.dmg</code> och dra appen till Program; vid första starten krävs sedan högerklick → <b>Öppna</b> (macOS 14 och äldre) eller Systeminställningar → Integritet och säkerhet → <b>Öppna ändå</b> (macOS 15+).</p>
       </div>
@@ -1049,8 +1049,8 @@ python gui.py</code></pre>
         <p class="section-lede">Funderar du på något annat? Fråga i <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Är Whisper Transcriber Suite gratis?</h3><div class="faq-a"><p>Ja. Den är licensierad under BSD-3-Clause, utan prenumeration och utan minutkostnad. Själva Whisper-modellen laddas ned en gång (cirka 1–3 GB) vid första starten. Därefter fungerar transkriberingen utan internetanslutning.</p></div></article>
-        <article class="qa"><h3>Laddar den upp mitt ljud eller min video någonstans?</h3><div class="faq-a"><p>Nej, inte som standard. Varje standardbackend — faster-whisper, whisper.cpp, NVIDIA Parakeet — körs lokalt på din dator. Två backends är helt valfria (en molnbaserad Gemini-API-backend och Google Cloud Speech-to-Text), och båda förblir avstängda tills du själv aktiverar dem under Avancerat → Backend. Användningsstatistik (inget ljud, inga filnamn) är aktiverad som standard och kan stängas av under Hjälp → Användningsstatistik, appen söker efter en ny version på GitHub en gång om dagen, och <b>Arkiv → Arbeta offline</b> stoppar all nätverksanvändning.</p></div></article>
+        <article class="qa"><h3>Är Whisper Transcriber Suite gratis?</h3><div class="faq-a"><p>Ja. Appen är gratis och distribueras under licensen BSD-3-Clause. Ladda ned modellen vid första användningen och transkribera sedan offline.</p></div></article>
+        <article class="qa"><h3>Laddar den upp mitt ljud eller min video någonstans?</h3><div class="faq-a"><p>Som standard laddas inga filer upp. Vid transkribering i molnet skickas ljudet till tjänsten. <b>Arkiv → Arbeta offline</b> blockerar onlinefunktioner och automatiska förfrågningar.</p></div></article>
         <article class="qa"><h3>Vilka plattformar fungerar den på?</h3><div class="faq-a"><p>Windows, macOS och Linux. De tillgängliga nedladdningarna är ett Windows-installationsprogram, en portabel Windows-ZIP och en macOS-DMG; Linux körs från källkod.</p></div></article>
         <article class="qa"><h3>Vilka transkriptionsformat kan den skapa?</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>, plus oTranscribe, ELAN, InqScribe och Express Scribe.</p></div></article>
         <article class="qa"><h3>Kan den märka ut vem som talar?</h3><div class="faq-a"><p>Ja — valfri talardiarisering ("Identifiera talare"), med tidsstämplar per ord och klippning av tidsintervall.</p></div></article>
@@ -1062,7 +1062,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>Kan flera personer i samma nätverk använda den utan att installera den på varje dator?</h3><div class="faq-a"><p>Ja — läget för webb-/LAN-åtkomst gör den här datorn till en transkriberingssida som andra enheter i nätverket kan använda.</p></div></article>
         <article class="qa"><h3>Vad är nytt i version 2.3?</h3><div class="faq-a"><p>En jordglobsknapp ovanför flikarna byter gränssnittets språk, och persiska, arabiska och hebreiska fungerar nu även på macOS. På Mac-datorer med M-seriechips körs Whisper på GPU:n via Apples MLX. Färdiga transkriptioner kan sparas som anteckningar i Obsidian eller skickas till en webhook som n8n. Den inbyggda servern skyddar nedladdningar från länkar och bromsar upp upprepade försök med fel lösenord. Nedladdningar skriver aldrig över filer med samma namn, Live-undertexter finns kvar efter en krasch och Groq är bara ett klick bort under <em>Avancerade → AI</em>. Fler än 107 fel har åtgärdats. Version 2.2 gav noggrannhetsnivåerna Fast, Balanced och Best, modeller tränade för ett enda språk, telefonåtkomst via QR-kod, ett höger-till-vänster-fönster i Windows och en <a href="/sv/try/">sida som transkriberar en kort fil direkt i webbläsaren</a>. Version 2.1 lade till gränssnitt på 42 språk, tillförlitliga talaretiketter och säkrare sparning. Version 2.0 lade till köhastighet och återstående tid, undertextade videor från länkar, transkriptioner som en enda webbsida som fungerar offline, ett kontrollerbart offline-läge och översättning till engelska. Se <a href="#whats-new">nyheterna i 2.3</a> och <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">ändringsloggen</a>.</p></div></article>
         <article class="qa"><h3>Kan den göra om en videolänk till en video med undertexter?</h3><div class="faq-a"><p>Ja. På fliken Ladda ned videor kryssar du i <b>Skapa textad video</b>: appen laddar ned videon, transkriberar den med Whisper och bränner in undertexterna med ffmpeg, vilket skapar en fil döpt efter videon med <code>-subbed.mp4</code>. Nedladdningen och transkriptionen behålls, och en befintlig <code>-subbed.mp4</code> ersätts aldrig.</p></div></article>
-        <article class="qa"><h3>Kan jag hålla appen helt bortkopplad från nätverket?</h3><div class="faq-a"><p>Ja. <b>Arkiv → Arbeta offline</b> stoppar uppdateringskontrollen, användningsstatistik, modellnedladdningar och externa AI-leverantörer. När det är på visar en rad längst ned i fönstret om en anslutning är öppen, och <em>Verifiera offline nu</em> visar att testanslutningar nekas. När det är avstängt kontaktar appen nätverket endast för sina onlineinställningar vid uppstart, den dagliga uppdateringskontrollen, användningsstatistik (som kan stängas av under Hjälp → Användningsstatistik) och nedladdningar som du själv startar.</p></div></article>
+        <article class="qa"><h3>Kan jag hålla appen helt bortkopplad från nätverket?</h3><div class="faq-a"><p><b>Arkiv → Arbeta offline</b> blockerar onlinefunktioner och automatiska kontroller. Välj <em>Verifiera offline nu</em> för att bekräfta det. Delning i det lokala nätverket kan vara aktiverad även då. När du är online kontrollerar appen som standard även inställningar och uppdateringar och skickar användningsstatistik (Hjälp → Användningsstatistik).</p></div></article>
         <article class="qa"><h3>Hur kontaktar jag projektet?</h3><div class="faq-a"><p>Buggar och funktionsförfrågningar skickas till <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, frågor till <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> och allt annat via e-post (adressen visas på begäran i <a href="#contact">kontaktavsnittet</a>). Säkerhetsrapporter skickas via GitHubs privata sårbarhetsrapportering.</p></div></article>
       </div>
     </div>
@@ -1159,7 +1159,7 @@ python gui.py</code></pre>
   "Copied": "Kopierat"
 }
 </script>
-<script src="/js/main.js?v=20261030a" defer></script>
+<script src="/js/main.js?v=20261212b" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>

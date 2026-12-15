@@ -62,14 +62,18 @@ def capture_settings(config: Mapping[str, Any]) -> dict[str, Any]:
             continue
         if key == "denoise_level" and value not in {"auto", "off", "light", "medium", "strong"}:
             continue
-        if isinstance(value, str) and len(value) > 10_000:
-            continue
+        # The store enforces its byte limit on the whole bundle. Dropping
+        # long prompts or hotwords here would silently lose text on Replace.
         result[key] = copy.deepcopy(value)
     # Language is a session choice, never restored automatically on app launch.
     language = config.get("language")
     if isinstance(language, str) and len(language) <= 80 and not any(ord(c) < 32 for c in language):
         result["language"] = language
     return result
+
+
+class PresetChangedError(ValueError):
+    """The saved entry no longer matches the preview."""
 
 
 class PresetStore:
@@ -79,11 +83,16 @@ class PresetStore:
     def load(self) -> dict[str, dict[str, Any]]:
         try:
             with self.path.open("rb") as stream:
-                raw = stream.read(MAX_BYTES + 1)
+                # Older Windows saves counted LF but wrote CRLF. Even if
+                # every byte were LF, translation could at most double it.
+                raw = stream.read(2 * MAX_BYTES + 1)
         except FileNotFoundError:
             return {}
         if len(raw) > MAX_BYTES:
-            raise ValueError("The preset file is too large.")
+            # The writer uses UTF-8. In UTF-16/32 the same bytes can be
+            # part of a character, and JSON punctuation contains NULs.
+            if b"\x00" in raw or len(raw) - raw.count(b"\r\n") > MAX_BYTES:
+                raise ValueError("The preset file is too large.")
         try:
             data = json.loads(raw)
             if not isinstance(data, dict) or data.get("version") != 1 or not isinstance(data.get("presets"), dict):
@@ -101,22 +110,30 @@ class PresetStore:
         body = json.dumps({"version": 1, "presets": presets}, ensure_ascii=False, indent=2)
         if len(body.encode("utf-8")) > MAX_BYTES:
             raise ValueError("The preset file is full; delete an unused preset first.")
-        _write_text_atomic(self.path, body)
+        # Keep the exact line endings counted above, including on Windows.
+        _write_text_atomic(self.path, body, "\n")
 
-    def save(self, name: str, settings: Mapping[str, Any], *, replace: bool = False) -> None:
+    def save(
+        self, name: str, settings: Mapping[str, Any], *, replace: bool = False,
+        expected: Mapping[str, Any] | None = None,
+    ) -> None:
         name = valid_name(name)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         # Reuse the config writer's thread/process lock and atomic replacement discipline.
         with _SAVE_LOCK, _config_file_lock(str(self.path)):
             presets = self.load()
+            if expected is not None and presets.get(name) != expected:
+                raise PresetChangedError("Preset changed before replacement")
             if name in presets and not replace:
                 raise ValueError("A preset with this name already exists.")
             presets[name] = capture_settings(settings)
             self._write(presets)
 
-    def delete(self, name: str) -> None:
+    def delete(self, name: str, *, expected: Mapping[str, Any] | None = None) -> None:
         with _SAVE_LOCK, _config_file_lock(str(self.path)):
             presets = self.load()
+            if expected is not None and presets.get(name) != expected:
+                raise PresetChangedError("Preset changed before deletion")
             if name not in presets:
                 raise ValueError("This preset no longer exists.")
             del presets[name]

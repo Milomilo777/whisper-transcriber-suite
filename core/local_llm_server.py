@@ -280,6 +280,31 @@ def _same_path(a: str, b: str) -> bool:
     return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
 
 
+def _framework_python_app(exe: str) -> str | None:
+    """macOS framework Python's ``bin/python*`` stub re-execs ``Resources/Python.app/Contents/MacOS/Python``."""
+    if sys.platform != "darwin":
+        return None
+    try:
+        resolved = Path(os.path.realpath(exe))
+        if resolved.parent.name != "bin" or not resolved.name.lower().startswith("python"):
+            return None
+        app_exe = resolved.parent.parent / "Resources" / "Python.app" / "Contents" / "MacOS" / "Python"
+        return os.path.realpath(app_exe) if app_exe.is_file() else None
+    except OSError:
+        return None
+
+
+def _same_exe(a: str, b: str) -> bool:
+    """True when ``a`` and ``b`` name the same executable (including macOS framework Python re-exec)."""
+    if _same_path(a, b):
+        return True
+    for left, right in ((a, b), (b, a)):
+        app_exe = _framework_python_app(left)
+        if app_exe is not None and _same_path(app_exe, right):
+            return True
+    return False
+
+
 def _is_managed_exe(exe: str) -> bool:
     """True for a ``llama-server`` inside the app's runtime folder.
 
@@ -409,7 +434,7 @@ def reap_stale_servers(folder: Path | None = None) -> list[int]:
         ident = _settled_lookup(pid)
         if ident == _DENIED:
             continue  # alive but unreadable: keep the record, never guess
-        if (not isinstance(ident, tuple) or ident[0] != created or not _same_path(ident[1], exe)
+        if (not isinstance(ident, tuple) or ident[0] != created or not _same_exe(ident[1], exe)
                 or not _is_managed_exe(ident[1])):
             _remove(path)  # already gone, or the pid now belongs to another program
             continue
@@ -475,8 +500,11 @@ def _open_log(path: Path) -> tuple[Any, Path]:
     Owner-only on Linux/macOS: error lines can quote parts of a prompt.
     """
     path.parent.mkdir(parents=True, exist_ok=True)
-    # Side logs of earlier runs whose main log was still open (see below).
+    # Only the PID and epoch-second names generated below are side logs.
+    side_log = re.compile(re.escape(path.stem) + r"-[1-9][0-9]*-[1-9][0-9]*" + re.escape(path.suffix))
     for old in path.parent.glob(f"{path.stem}-*{path.suffix}"):
+        if not side_log.fullmatch(old.name):
+            continue
         try:
             old.unlink()
         except OSError:
@@ -658,10 +686,11 @@ class LocalLLMServer:
         if ident is None or owner is None:
             logger.warning("Could not record the offline AI server (pid %d) for a later clean-up", pid)
             return
+        exe = _framework_python_app(ident[1]) or ident[1]
         path = run_dir() / f"llama-server-{pid}.json"
         try:
             _write_record(path, {
-                "pid": pid, "created": ident[0], "exe": ident[1],
+                "pid": pid, "created": ident[0], "exe": exe,
                 "owner_pid": os.getpid(), "owner_created": owner[0],
             })
         except OSError as e:

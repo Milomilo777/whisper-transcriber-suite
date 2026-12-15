@@ -15,6 +15,7 @@ def editor(path, label):
     queued = []
     state = SimpleNamespace(
         _dirty=True, _disk_stamp=viewer._file_stamp(str(path)),
+        _confirm_legacy_exports=False, _output_paths=None,
         json_path=str(path), segments=[{"start": 0, "end": 1, "text": label}],
         media_path="", _queue_exports=queued.append,
     )

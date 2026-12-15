@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from core import _checkpoint
+from core import _checkpoint, convert
 from core import transcriber as tr
 
 
@@ -30,15 +30,15 @@ def test_task_exports_to_recovery_folder_when_destination_fails(tmp_path, monkey
     destination.mkdir()
     source = str(destination / "音声.wav")
     base = str(destination / "音声")
-    replace = tr.os.replace
+    install = convert._install_new_output
     code = {FileNotFoundError: errno.ENOENT, PermissionError: errno.EACCES, OSError: errno.ENOSPC}[failure]
 
-    def refuse(src, dst):
+    def refuse(src, dst, **kwargs):
         if Path(dst).parent == destination:
             raise failure(code, "synthetic output refusal")
-        return replace(src, dst)
+        return install(src, dst, **kwargs)
 
-    monkeypatch.setattr(tr.os, "replace", refuse)
+    monkeypatch.setattr(convert, "_install_new_output", refuse)
     task = TranscriptionTask(source)
     caplog.set_level("INFO", logger=tr.__name__)
     saved = tr._write_task_outputs(task, base, SEGMENTS, source, ["srt", "json"])
@@ -71,14 +71,14 @@ def test_task_retries_the_failed_format_without_moving_successful_outputs(tmp_pa
 
     source = str(tmp_path / "audio.wav")
     base = str(tmp_path / "audio")
-    replace = tr.os.replace
+    install = convert._install_new_output
 
-    def refuse(src, dst):
+    def refuse(src, dst, **kwargs):
         if Path(dst) == tmp_path / "audio.json":
             raise PermissionError(errno.EACCES, "synthetic publication refusal")
-        return replace(src, dst)
+        return install(src, dst, **kwargs)
 
-    monkeypatch.setattr(tr.os, "replace", refuse)
+    monkeypatch.setattr(convert, "_install_new_output", refuse)
     task = TranscriptionTask(source)
     saved = tr._write_task_outputs(task, base, SEGMENTS, source, ["srt", "json"])
     assert saved == task.output_paths
@@ -101,12 +101,12 @@ def test_failed_outputs_keep_full_transcript_separate_from_success(tmp_path, mon
     base = str(destination / "clip")
     formats = ["srt", "json"]
     if phase == "publish":
-        replace = tr.os.replace
-        def refuse(src, dst):
+        install = convert._install_new_output
+        def refuse(src, dst, **kwargs):
             if Path(dst).parent == destination:
                 raise PermissionError(errno.EACCES, "synthetic output refusal")
-            return replace(src, dst)
-        monkeypatch.setattr(tr.os, "replace", refuse)
+            return install(src, dst, **kwargs)
+        monkeypatch.setattr(convert, "_install_new_output", refuse)
     elif phase == "writer":
         def fail(*args):
             raise OSError(errno.ENOSPC, "synthetic writer storage failure")

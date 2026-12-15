@@ -60,13 +60,15 @@ connection to `203.0.113.1`, a lookup of `work-offline-check.invalid` and a UDP 
 
 ## Test it yourself
 
-1. Select a local engine such as Faster-Whisper. While connected, transcribe the bundled sample
-   once using **Transcribe → Try it now (sample clip)** to finish downloading the model.
+1. Select a local engine such as Faster-Whisper. While connected, start with an empty queue
+   and click **Transcribe → Try it now (sample clip)**. If you already have other jobs in the
+   queue, use a short local file instead. Wait for the model download and transcription to finish.
 2. Turn Wi-Fi off and unplug any Ethernet cable. Turn on **File → Work offline** to collect the
    app's log while testing.
-3. Transcribe the sample again with the same engine and model. Read the transcript, then open
-   **Help → Check privacy…** and choose **Verify offline now**. The probe results and the log's
-   limits are shown in the same window.
+3. Keep the same engine and model. In **Transcription Queue**, select the finished row and
+   click **Re-run**. When the new row finishes, double-click it if the transcript has not
+   opened automatically. Open **Help → Check privacy…** and choose **Verify offline now**.
+   The probe results and the log's limits are shown in the same window.
 4. Reconnect Wi-Fi or Ethernet. Restore **File → Work offline** to its previous setting.
 
 The browser page ([/try/](https://whisper-transcriber-suite.com/try/)) can be checked the same way: open the

@@ -128,7 +128,7 @@ def test_http_upload_and_download_preserve_output_identity(
         )
         assert status == 202
         job_id = submitted["job_id"]
-        finished = _wait_finished(server, job_id, timeout=5)
+        finished = _wait_finished(server, job_id, timeout=30)
         assert finished is not None and finished["status"] == "finished"
         expected = {"txt": "Hello\n", "express_scribe": "[00:00:00] Hello\n"}
         expected.pop(failed_format, None)

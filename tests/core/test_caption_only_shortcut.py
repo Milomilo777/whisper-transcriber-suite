@@ -25,6 +25,7 @@ from queue import Queue
 
 import pytest
 
+from tests.core._fake_ytdlp import stage_captions
 from app.domain.tasks import VideoDownloadTask
 from app.services.download_service import DownloadService
 
@@ -61,7 +62,7 @@ def _popen_factory(monkeypatch, lines: list[str], returncode: int = 0):
 
     def _popen(command, **_):  # noqa: ANN001, ANN003
         calls.append(command)
-        return _FakeProcess(lines, returncode)
+        return _FakeProcess(list(stage_captions(command, lines)), returncode)
 
     monkeypatch.setattr("app.services.download_service.subprocess.Popen", _popen)
     return calls
@@ -228,18 +229,19 @@ def test_cancelled_removes_partial_file_and_posts_done_cancelled(monkeypatch, tm
         task.cancelled = True
 
     class _CancelledMidway(_FakeProcess):
-        def __init__(self) -> None:
+        def __init__(self, command, **kwargs) -> None:
             super().__init__([])
-            self.stdout = _output()
+            self.stdout = stage_captions(command, _output())
 
     monkeypatch.setattr(
-        "app.services.download_service.subprocess.Popen", lambda *_a, **_k: _CancelledMidway()
+        "app.services.download_service.subprocess.Popen", _CancelledMidway
     )
     app = _app()
 
     _svc(app)._run_caption_only_task(task)
 
     assert not caption_path.exists()
+    assert not list(tmp_path.iterdir())
     events = _drain(app)
     assert ("done", task, "cancelled") in events
     assert not any(e[0] == "done_full" for e in events)

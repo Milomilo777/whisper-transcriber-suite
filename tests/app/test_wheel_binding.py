@@ -63,6 +63,21 @@ def test_leave_into_a_child_keeps_the_wheel(root, monkeypatch):
     assert canvas.bind_all("<Button-4>")
 
 
+def test_wheel_crossings_do_not_accumulate_commands(root, monkeypatch):
+    canvas, inner, _ = _wired(root, monkeypatch, under=None)
+    try:
+        original = canvas.bind_all("<MouseWheel>")
+        for _ in range(3):
+            inner.event_generate("<Enter>")
+            canvas.event_generate("<Leave>")
+            assert not canvas.bind_all("<MouseWheel>")
+            canvas.event_generate("<Enter>")
+            assert canvas.bind_all("<MouseWheel>") == original
+    finally:
+        canvas.destroy()
+    assert not root.bind_all("<MouseWheel>")
+
+
 def test_leaving_the_panel_releases_the_wheel(root, monkeypatch):
     canvas, inner, lbl = _wired(root, monkeypatch, under=None)
     # Pointer over something outside the canvas subtree.

@@ -32,7 +32,11 @@ set "ROOT=%~dp0"
 set "BUILD=%ROOT%embed_build"
 
 if exist "%BUILD%" rmdir /S /Q "%BUILD%"
-mkdir "%BUILD%"
+if exist "%BUILD%" (
+  echo [embed] previous build still exists. Close any open files and retry.
+  exit /b 1
+)
+mkdir "%BUILD%" || exit /b 1
 
 echo [embed] downloading the pinned python-build-standalone tarball (SHA-256 checked)
 python "%ROOT%tools\fetch_windows_build_deps.py" --only python-build-standalone --out "%BUILD%\python.tar.gz"
@@ -83,7 +87,10 @@ REM torch + its deps (sympy/networkx/mpmath) and numba/llvmlite are pulled in
 REM ONLY by the optional stable-ts alignment / openai-whisper backend. They are
 REM ~750 MB and are installed on first use via core.optional_deps. Removing them
 REM here keeps the shipped bundle ~800 MB instead of ~1.5 GB.
-pushd "%BUILD%\Lib\site-packages"
+pushd "%BUILD%\Lib\site-packages" || (
+  echo [embed] cannot enter the package directory for pruning
+  exit /b 4
+)
 for %%P in (torch torchaudio whisper stable_whisper numba llvmlite sympy networkx mpmath functorch torchgen) do if exist "%%P\" rmdir /s /q "%%P"
 REM Native-lib sibling dirs left orphaned once their package is gone
 REM (llvmlite.libs alone is ~30-40 MB). The if-exist guard skips any
@@ -223,7 +230,7 @@ REM docx writer, and the updates helper.
 echo [embed] sanity import check (core modules)
 REM Run with the bundle root as cwd so the bundled core/ package is on
 REM sys.path (site-packages alone does not contain it).
-pushd "%BUILD%"
+pushd "%BUILD%" || exit /b 5
 "%BUILD%\python\python.exe" -c "import core.convert, core.stats, core.server, core.backends.google_cloud_stt, core.writers.smtv_docx_writer, core.updates; print('embed_core_import_ok')"
 set _CORE_RC=%errorlevel%
 popd

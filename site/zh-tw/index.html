@@ -82,7 +82,7 @@
 
 <link rel="preload" href="/assets/shots/transcribe.webp" as="image" type="image/webp" imagesrcset="/assets/shots/transcribe-640.webp 640w, /assets/shots/transcribe.webp 1180w" imagesizes="(max-width: 1080px) 72vw, 480px">
 <script src="/js/motion-init.js?v=20260927b"></script>
-<link rel="stylesheet" href="/styles.css?v=20261212home">
+<link rel="stylesheet" href="/styles.css?v=20261212reveal">
 
 <script type="application/ld+json">
 {
@@ -240,7 +240,7 @@
       "name": "Whisper Transcriber Suite 是免費的嗎？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "是的。本軟體採用 BSD-3-Clause 授權，無需訂閱，也沒有按分鐘計費的費用。Whisper 模型本身僅在初次啟動時下載一次（約 1-3 GB）；之後無須網路連線即可進行轉錄。"
+        "text": "是的。本應用程式採用 BSD-3-Clause 授權條款，可免費使用。首次使用時下載模型，之後即可離線轉錄。"
       }
     },
     {
@@ -248,7 +248,7 @@
       "name": "它會將我的音訊或影片上傳到任何地方嗎？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "不會，預設情況下不會。所有預設後端 — faster-whisper、whisper.cpp、NVIDIA Parakeet — 都在您的本機電腦上執行。只有兩個後端需主動選擇啟用（透過 Gemini API 的 cloud_stt 與 google_cloud_stt），在您親自於「進階設定 → 後端」開啟前，兩者皆維持關閉狀態。使用統計資料（不含音訊、不含檔案名稱）預設為開啟，可於「說明 > 使用統計資料」中關閉；應用程式每天會向 GitHub 檢查一次是否有新版本，而「檔案 > 離線工作」則會停止一切網路活動。"
+        "text": "預設不會上傳檔案。使用雲端轉錄時會傳送音訊。選擇檔案 → 離線工作可停用連線功能並封鎖自動請求。"
       }
     },
     {
@@ -344,7 +344,7 @@
       "name": "我可以讓這款應用程式完全不連網嗎？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "可以。「檔案 > 離線工作」會停止檢查更新、使用狀況統計、模型下載以及遠端 AI 提供者。開啟此模式時，視窗底部會有一行文字說明連線是否開啟，且「立即驗證離線狀態」會顯示測試連線已被拒絕。關閉此模式時，應用程式僅會在啟動時讀取線上設定、進行每日更新檢查、傳送使用狀況統計（可在「說明 > 使用狀況統計」中關閉），以及執行您主動發起的下載。"
+        "text": "選取檔案 → 離線工作會封鎖線上功能和自動檢查。選取立即驗證離線即可確認。區域網路共用功能可以保持開啟。連線時，應用程式預設也會檢查設定和更新，並傳送使用統計資料(說明 → 使用統計)。"
       }
     },
     {
@@ -371,7 +371,7 @@
   "duration": "PT13M16S",
   "embedUrl": "https://www.youtube-nocookie.com/embed/pfnjrinmayA",
   "contentUrl": "https://www.youtube.com/watch?v=pfnjrinmayA",
-  "inLanguage": "zh-TW",
+  "inLanguage": "en",
   "isAccessibleForFree": true,
   "publisher": {
     "@id": "https://whisper-transcriber-suite.com/#org"
@@ -565,7 +565,7 @@
         <div class="try-strip-copy">
           <p class="eyebrow">免安裝</p>
           <h2 id="try-strip-title">在瀏覽器中試用</h2>
-          <p>放入最長 10 分鐘的音訊或影片檔，就能取得逐字稿。免費、不上傳、免註冊：Whisper 就在你的瀏覽器分頁裡執行。較長的檔案請使用<a href="#download">桌面應用程式</a>。</p>
+          <p>將長度不超過 10 分鐘的檔案拖放到這裡（手機上限為 5 分鐘）。處理更長的檔案時，請使用<a href="#download">桌面版應用程式</a>。</p>
         </div>
         <a class="btn btn-primary btn-lg" href="/zh-tw/try/">立即試用<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       </div>
@@ -761,7 +761,7 @@
         <article class="new-card sr">
           <p class="new-tag">2.0 · 所有平台</p>
           <h3>離線運作，清晰可見</h3>
-          <p>「檔案」選單下的一個開關即可讓應用程式完全離線。視窗底部的提示行會顯示連線是否開啟，而<em>立即驗證離線狀態</em>可顯示測試連線皆被拒絕。使用統計資料預設為開啟，可於「說明」選單下關閉。</p>
+          <p>選取檔案 → 離線工作會封鎖線上功能和自動檢查。選取<em>立即驗證離線</em>即可確認。區域網路共用功能可以保持開啟。</p>
         </article>
         <article class="new-card sr">
           <p class="new-tag">2.0 · 所有平台</p>
@@ -898,7 +898,7 @@
       <header class="section-head sr">
         <p class="eyebrow">運作方式</p>
         <h2 id="how-title">完全在您的電腦上運作。<span class="h2-soft">您的音訊始終留在本機。</span></h2>
-        <p class="section-lede">轉錄作業完全在您自己的電腦上執行。只有在您開啟兩種選用的雲端引擎之一時，音訊才會上傳；而逐字稿文字也只有在您自行連接遠端 AI 模型時才會離開本機。</p>
+        <p class="section-lede">預設會在你的電腦上將語音轉成文字。雲端引擎會收到音訊。遠端 AI 服務可能會收到文字。如果你啟用逐字稿分享功能，工作完成時 Webhook 也可能會收到文字。</p>
       </header>
 
       <figure class="promo sr"><img src="/assets/promo/loom-still.webp" data-still="/assets/promo/loom-still.webp" data-anim="/assets/promo/loom.svg" alt="動畫：一條時間軸轉化為帶有逐字時間標記的字幕、透過 faster-whisper、whisper.cpp 或 Parakeet 離線產生的英文字幕，以及無需帳號即可取得的 14 種逐字稿格式。" width="1280" height="640" loading="lazy" decoding="async"></figure>
@@ -907,12 +907,12 @@
         <li class="step sr">
           <span class="step-num">01</span>
           <h3>拖放檔案，或貼上連結</h3>
-          <p>本機磁碟中的音訊或影片，或是任何 <code>yt-dlp</code> 能抓取的內容。Tk 介面在主行程中執行，能立即將工作排入佇列。</p>
+          <p>只有一個檔案時，按一下「轉錄」。有多個檔案時，請先設定選項，再將檔案拖放到視窗中。處理連結時，請使用<b>下載影片</b>。</p>
         </li>
         <li class="step sr">
           <span class="step-num">02</span>
           <h3>由工作程序常駐模型</h3>
-          <p>每項工作都在專屬的長效 worker 子行程中執行，將 Whisper 常駐於記憶體中，並透過以換行字元分隔的 JSON 串流即時回傳進度 —— 確保視窗永遠不會停止回應。</p>
+          <p>背景程序會載入模型，並在視窗中顯示處理進度。</p>
         </li>
         <li class="step sr">
           <span class="step-num">03</span>
@@ -934,7 +934,7 @@
       <header class="section-head sr">
         <p class="eyebrow">下載 · <span data-auto="version">v2.5.0</span> · 發布於 <span data-auto="released">2026-11-26</span></p>
         <h2 id="download-title">立即下載。<span class="h2-soft">今晚就開始轉錄。</span></h2>
-        <p class="section-lede">所需的一切皆已打包內建 —— 包含專屬的 Python 執行環境、ffmpeg、ffprobe 與 yt-dlp。只有語音模型本身需要在稍後下載（約 1–3 GB，僅需下載一次）；完成後，無需網際網路連線即可離線轉錄。</p>
+        <p class="section-lede">桌面版安裝套件包含 Python、ffmpeg、ffprobe 和 yt-dlp。請在離線工作前下載語音辨識模型。</p>
       </header>
 
       <div class="dl-grid">
@@ -988,7 +988,7 @@ python gui.py</code></pre>
         </div>
         <div class="code-box">
           <button class="copy-btn" type="button" data-copy="#mac-cmd">複製</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; curl -fL -o /tmp/wts.dmg "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint /tmp/wts-dmg /tmp/wts.dmg &amp;&amp; cp -R "/tmp/wts-dmg/Whisper Transcriber Suite.app" /Applications/ &amp;&amp; hdiutil detach -quiet /tmp/wts-dmg &amp;&amp; rm /tmp/wts.dmg &amp;&amp; open "/Applications/Whisper Transcriber Suite.app"</code></pre>
+          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
         </div>
         <p class="mac-note">偏好一般的安裝方式？開啟 <code>.dmg</code> 並將應用程式拖移至「應用程式」夾；首次啟動時需按右鍵 → <b>打開</b>（macOS 14 及更舊版本），或是前往「系統設定」→「隱私權與安全性」→ <b>仍要打開</b>（macOS 15+）。</p>
       </div>
@@ -1047,8 +1047,8 @@ python gui.py</code></pre>
         <p class="section-lede">還有其他疑問？歡迎在 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a> 發問。</p>
       </header>
       <div class="faq-list sr">
-        <article class="qa"><h3>Whisper Transcriber Suite 是免費的嗎？</h3><div class="faq-a"><p>是的。本軟體採用 BSD-3-Clause 授權，無需訂閱，也沒有按分鐘計費的費用。Whisper 模型本身僅在初次啟動時下載一次（約 1-3 GB）；之後無須網路連線即可進行轉錄。</p></div></article>
-        <article class="qa"><h3>它會將我的音訊或影片上傳到任何地方嗎？</h3><div class="faq-a"><p>不會，預設不會。所有預設後端——faster-whisper、whisper.cpp、NVIDIA Parakeet——均在您的本機電腦上執行。僅有兩個後端為自選啟用（雲端 Gemini-API 後端與 Google Cloud Speech-to-Text），且在您親自於「進階」→「後端」啟用前，兩者均維持關閉。使用狀況統計（不包含音訊與檔案名稱）預設為開啟，可於「說明」→「使用狀況統計」中關閉；軟體每天會至 GitHub 檢查一次新版本，而 <b>檔案 → 離線工作</b> 則會停止所有網路連線。</p></div></article>
+        <article class="qa"><h3>Whisper Transcriber Suite 是免費的嗎？</h3><div class="faq-a"><p>是的。本應用程式採用 BSD-3-Clause 授權條款，可免費使用。首次使用時下載模型，之後即可離線轉錄。</p></div></article>
+        <article class="qa"><h3>它會將我的音訊或影片上傳到任何地方嗎？</h3><div class="faq-a"><p>預設不會上傳檔案。使用雲端轉錄時會傳送音訊。選擇<b>檔案 → 離線工作</b>可停用連線功能並封鎖自動請求。</p></div></article>
         <article class="qa"><h3>它可以在哪些平台上執行？</h3><div class="faq-a"><p>Windows、macOS 與 Linux。官方發布的下載項目包含 Windows 安裝程式、Windows 可攜式 ZIP 檔以及 macOS DMG；Linux 則透過原始碼執行。</p></div></article>
         <article class="qa"><h3>它可以產生哪些逐字稿格式？</h3><div class="faq-a"><p><code>srt</code> <code>vtt</code> <code>ass</code> <code>tsv</code> <code>txt</code> <code>json</code> <code>lrc</code> <code>md</code> <code>docx</code> <code>pdf</code>，以及 oTranscribe、ELAN、InqScribe 與 Express Scribe。</p></div></article>
         <article class="qa"><h3>它可以標記說話者是誰嗎？</h3><div class="faq-a"><p>支援——提供選用的說話者辨識（「辨識說話者」），並具備逐字時間戳記與時間範圍剪輯。</p></div></article>
@@ -1060,7 +1060,7 @@ python gui.py</code></pre>
         <article class="qa"><h3>同一個網路上的多人可以在不必每台電腦都安裝的情況下使用它嗎？</h3><div class="faq-a"><p>可以——Web/LAN 存取模式可將這台電腦轉變為轉錄網頁，供同網路上的其他裝置使用。</p></div></article>
         <article class="qa"><h3>2.3 版本有哪些新功能？</h3><div class="faq-a"><p>分頁上方新增地球圖示按鈕，可切換介面語言。波斯語、阿拉伯語和希伯來語現在也能在 macOS 上使用。在搭載 M 系列晶片的 Mac 上，Whisper 可透過 Apple 的 MLX 使用 GPU 運作。完成的逐字稿可以儲存為 Obsidian 筆記，或傳送到 n8n 等 webhook。內建伺服器會檢查下載連結的安全性，並在密碼輸入錯誤時延緩重試。下載不會覆寫同名檔案，即時字幕在程式當機後仍可保留，也能在<em>進階 → AI</em>中一鍵使用 Groq。修正了超過 107 個錯誤。2.2 版本帶來快速、平衡或最佳準確度選項、針對單一語言訓練的模型、透過 QR 碼使用手機存取、Windows 上由右至左顯示的視窗，以及<a href="/zh-tw/try/">可直接在瀏覽器中轉錄短檔案的網頁</a>。2.1 版本新增 42 種介面語言、可靠的說話者標記和更安全的儲存方式；2.0 版本新增佇列處理速度與剩餘時間顯示、透過連結製作附字幕影片、將逐字稿儲存為單一離線網頁、可檢查是否生效的離線工作模式，以及翻譯成英文的功能。請參閱<a href="#whats-new">2.3 版本新功能</a>和<a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">更新紀錄</a>。</p></div></article>
         <article class="qa"><h3>它可以將影片連結轉換為帶有字幕的影片嗎？</h3><div class="faq-a"><p>可以。在「下載影片」分頁中，勾選 <b>製作字幕影片</b>：軟體會下載影片、使用 Whisper 進行轉錄，並以 ffmpeg 將字幕燒錄進影片中，產生一個以該影片命名並帶有 <code>-subbed.mp4</code> 的檔案。下載的原始檔案與逐字稿均會保留，且絕不會覆寫現有的 <code>-subbed.mp4</code>。</p></div></article>
-        <article class="qa"><h3>我可以讓這款應用程式完全不連網嗎？</h3><div class="faq-a"><p>可以。<b>檔案 → 離線工作</b> 會停止檢查更新、使用狀況統計、模型下載以及遠端 AI 提供者。開啟此模式時，視窗底部會有一行字顯示是否有連線開啟，且 <em>立即驗證離線狀態</em> 會顯示測試連線已被拒絕。關閉此模式時，軟體僅在啟動時讀取其線上設定、執行每日更新檢查、傳送使用狀況統計（可於「說明」→「使用狀況統計」關閉），以及進行您手動發起的下載。</p></div></article>
+        <article class="qa"><h3>我可以讓這款應用程式完全不連網嗎？</h3><div class="faq-a"><p>選取<b>檔案 → 離線工作</b>會封鎖線上功能和自動檢查。選取<em>立即驗證離線</em>即可確認。區域網路共用功能可以保持開啟。連線時，應用程式預設也會檢查設定和更新，並傳送使用統計資料(說明 → 使用統計)。</p></div></article>
         <article class="qa"><h3>我該如何聯絡專案團隊？</h3><div class="faq-a"><p>錯誤回報與功能建議請至 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>，提問請至 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>，其他事項請透過電子郵件聯絡（地址可在 <a href="#contact">聯絡資訊區塊</a> 點選顯示）。安全性回報請透過 GitHub 的私人漏洞回報機制。</p></div></article>
       </div>
     </div>
@@ -1157,7 +1157,7 @@ python gui.py</code></pre>
   "Copied": "已複製"
 }
 </script>
-<script src="/js/main.js?v=20261030a" defer></script>
+<script src="/js/main.js?v=20261212b" defer></script>
 <script src="/js/lang.js?v=20261212home" defer></script>
 <script src="/js/tour.js?v=20261031a" defer></script>
 </body>

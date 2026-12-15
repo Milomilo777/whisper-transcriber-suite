@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Phiên âm âm thanh trực tuyến miễn phí, không cần tải lên (Whisper)</title>
-<meta name="description" content="Kéo thả tệp MP3, WAV, M4A hoặc MP4 (tối đa 10 phút) để nhận bản phiên âm và SRT/VTT. Whisper chạy ngay trên trình duyệt của bạn, vì vậy âm thanh sẽ không bao giờ rời khỏi thiết bị. Miễn phí, không cần đăng ký.">
+<meta name="description" content="Chuyển âm thanh hoặc video thành văn bản ngay trong trình duyệt mà không cần tải tệp lên hay đăng ký. Nhận văn bản và tệp SRT, VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Phiên âm âm thanh trực tuyến miễn phí, không cần tải lên (Whisper)">
-<meta property="og:description" content="Kéo thả tệp MP3, WAV, M4A hoặc MP4 (tối đa 10 phút) để nhận bản phiên âm và SRT/VTT. Whisper chạy ngay trên trình duyệt của bạn, vì vậy âm thanh sẽ không bao giờ rời khỏi thiết bị. Miễn phí, không cần đăng ký.">
+<meta property="og:description" content="Chuyển âm thanh hoặc video thành văn bản ngay trong trình duyệt mà không cần tải tệp lên hay đăng ký. Nhận văn bản và tệp SRT, VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/vi/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="vi_VN">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Phiên âm âm thanh trực tuyến miễn phí, không cần tải lên (Whisper)">
-<meta name="twitter:description" content="Kéo thả tệp MP3, WAV, M4A hoặc MP4 (tối đa 10 phút) để nhận bản phiên âm và SRT/VTT. Whisper chạy ngay trên trình duyệt của bạn, vì vậy âm thanh sẽ không bao giờ rời khỏi thiết bị. Miễn phí, không cần đăng ký.">
+<meta name="twitter:description" content="Chuyển âm thanh hoặc video thành văn bản ngay trong trình duyệt mà không cần tải tệp lên hay đăng ký. Nhận văn bản và tệp SRT, VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -151,7 +151,7 @@
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Phiên âm âm thanh trực tuyến miễn phí không cần tải lên: Whisper chạy ngay trên trình duyệt của bạn và chuyển đổi tệp MP3, WAV, M4A hoặc video dài tối đa 10 phút thành văn bản, SRT và VTT. Không cần đăng ký. Âm thanh không bao giờ rời khỏi thiết bị của bạn.",
+      "description": "Chuyển âm thanh hoặc video thành văn bản ngay trong trình duyệt mà không cần tải tệp lên hay đăng ký. Nhận văn bản và tệp SRT, VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.",
       "featureList": [
         "Phiên âm tệp MP3, WAV, M4A, OGG hoặc MP4 dài tối đa 10 phút (5 phút trên điện thoại)",
         "Whisper Small (250 MB) hoặc Large v3 Turbo (730 MB, WebGPU) chạy ngay trong thẻ trình duyệt",
@@ -204,15 +204,15 @@
           "name": "Âm thanh của tôi có bị tải lên không?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Không. Tệp được trang này đọc và phiên âm ngay bên trong trình duyệt của bạn. Lần tải xuống duy nhất là chính mô hình giọng nói, từ Hugging Face, ở lần đầu tiên bạn sử dụng."
+            "text": "Không. Âm thanh vẫn ở trong trình duyệt của bạn. Trình duyệt tải mô hình từ Hugging Face và môi trường thực thi từ jsDelivr."
           }
         },
         {
           "@type": "Question",
-          "name": "Tại sao tốc độ lại chậm hơn so với ứng dụng dành cho máy tính?",
+          "name": "Khi nào tôi nên dùng ứng dụng cho máy tính?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Thẻ trình duyệt có quyền truy cập hạn chế vào bộ xử lý và card đồ họa của bạn. Ứng dụng dành cho máy tính có thể chạy các mô hình Whisper đầy đủ ở tốc độ tối đa, trên các tệp có độ dài bất kỳ."
+            "text": "Dùng ứng dụng cho máy tính khi xử lý bản ghi dài, xử lý hàng loạt hoặc gắn nhãn người nói. Tốc độ phụ thuộc vào mô hình và phần cứng."
           }
         },
         {
@@ -220,7 +220,7 @@
           "name": "Những loại tệp nào được hỗ trợ?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Hầu hết các tệp âm thanh (MP3, WAV, M4A, OGG) và video MP4 hoặc WebM có âm thanh, dài tối đa 10 phút. Những tệp mà trình duyệt có thể mở sẽ khác nhau; ứng dụng dành cho máy tính có thể mở gần như mọi định dạng."
+            "text": "Hãy thử MP3, WAV, M4A, OGG, MP4 hoặc WebM. Định dạng được hỗ trợ tùy thuộc vào trình duyệt. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại."
           }
         },
         {
@@ -228,7 +228,7 @@
           "name": "Mô hình có được giữ lại không và tôi có thể xóa không?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Mô hình vẫn được lưu trong trình duyệt này, vì vậy ở tệp tiếp theo, bạn không cần phải tải xuống. Để xóa mô hình, hãy chọn Xóa các mô hình đã tải xuống, ở dưới bước 2; xóa dữ liệu của trang web này trong trình duyệt cũng giúp xóa mô hình."
+            "text": "Trình duyệt có thể lưu mô hình vào bộ nhớ đệm. Chọn Xóa các mô hình đã tải xuống ở bước 2 hoặc xóa dữ liệu trang web."
           }
         },
         {
@@ -236,7 +236,7 @@
           "name": "Hỗ trợ trình duyệt nào?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Phiên bản Chrome, Edge, Firefox và Safari hiện tại chạy bản Small. Bản Large cần WebGPU: bản Chrome hoặc Edge hiện hành trên máy tính. Đối với điện thoại, hãy sử dụng bản Small và tệp có độ dài ngắn."
+            "text": "Mô hình nhỏ dùng WebAssembly. Mô hình lớn cần WebGPU."
           }
         }
       ]
@@ -323,9 +323,9 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/vi/">Trang chủ</a> › Dùng thử trên trình duyệt</nav>
     <article>
       <h1>Phiên âm âm thanh thành văn bản trực tuyến, miễn phí, không cần tải lên</h1>
-      <p class="guide-lede">Cách trực tuyến và miễn phí để chuyển đổi MP3 thành văn bản, không cần đăng ký và không phải cài đặt bất kỳ thứ gì. Kéo thả một tệp âm thanh hoặc video và Whisper sẽ chuyển đổi giọng nói thành văn bản ngay trên thẻ trình duyệt này. Tính riêng tư cao: mô hình giọng nói chỉ được tải xuống một lần và chạy trên thiết bị của bạn, vì vậy âm thanh không bao giờ rời khỏi thiết bị.</p>
+      <p class="guide-lede">Chuyển âm thanh hoặc video thành văn bản ngay trong trình duyệt mà không cần tải tệp lên hay đăng ký. Nhận văn bản và tệp SRT, VTT.</p>
       <p class="guide-sub">MP3 sang văn bản, WAV sang văn bản, âm thanh hoặc video sang phụ đề SRT và VTT: một trang duy nhất, xử lý hoàn toàn trên thiết bị của bạn.</p>
-      <p class="guide-sub">Tối đa 10 phút mỗi tệp (5 phút trên điện thoại). Đối với các tệp dài hơn, nhiều tệp cùng lúc, thêm nhãn người nói và cho ra kết quả nhanh hơn nhiều, hãy sử dụng <a href="/vi/#download">ứng dụng miễn phí dành cho máy tính</a>.</p>
+      <p class="guide-sub">Thả tệp dài tối đa 10 phút vào đây (5 phút trên điện thoại). Với tệp dài hơn, hãy dùng <a href="/vi/#download">ứng dụng máy tính</a>.</p>
 
       <noscript><p class="try-err">Trang này cần JavaScript để chạy mô hình giọng nói trên trình duyệt của bạn.</p></noscript>
 
@@ -342,10 +342,10 @@
         <section class="try-step" aria-labelledby="try-model-title">
           <h2 id="try-model-title">2. Chọn mô hình giọng nói và ngôn ngữ</h2>
           <div class="try-row">
-            <label><input type="radio" name="model" value="small" checked> Small: chất lượng tốt, hoạt động ở mọi nơi (250 MB)</label>
-            <label><input type="radio" name="model" value="large"> Large: chất lượng tốt nhất (730 MB, yêu cầu có WebGPU)</label>
+            <label><input type="radio" name="model" value="small" checked> Nhỏ · WebAssembly · 250 MB</label>
+            <label><input type="radio" name="model" value="large"> Lớn · WebGPU · 730 MB</label>
           </div>
-          <p class="try-note" data-large-note hidden>Large cần có WebGPU, một tính năng mà trình duyệt này không cung cấp. Chrome và Edge phiên bản hiện tại trên máy tính sẽ có WebGPU.</p>
+          <p class="try-note" data-large-note hidden>Trình duyệt này không có WebGPU, một tính năng cần thiết để chạy bản Large. Vui lòng chọn bản Small.</p>
           <div class="try-row">
             <label>Ngôn ngữ được nói trong tệp
               <select data-language>
@@ -369,7 +369,7 @@
             </label>
           </div>
           <p class="try-warn" data-lang-note hidden></p>
-          <p class="try-note" data-model-info>Mô hình được tải xuống một lần từ Hugging Face và sau đó lưu trong trình duyệt này.</p>
+          <p class="try-note" data-model-info>Trình duyệt tải mô hình từ Hugging Face và lưu vào bộ nhớ đệm nếu còn đủ chỗ.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Xóa các mô hình đã tải xuống</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Có vẻ như bạn đang dùng mạng dữ liệu di động hoặc đang ở chế độ tiết kiệm dữ liệu. Bản tải xuống mô hình có kích thước lớn; sẽ tốt hơn nếu dùng Wi-Fi.</p>
         </section>
@@ -401,17 +401,17 @@
 
       <div class="guide-cta-box">
         <h2>Tệp có độ dài lớn hơn và độ chính xác cao hơn</h2>
-        <p>Ứng dụng miễn phí dành cho máy tính chạy các mô hình Whisper kích thước lớn trên máy tính của bạn: tệp có độ dài bất kỳ, hàng đợi, nhãn người nói, xuất sang Word và PDF, liên kết YouTube và phụ đề trực tiếp. Ở đó cũng không có tài khoản và không cần tải lên.</p>
+        <p>Ứng dụng chuyển giọng nói thành văn bản miễn phí trên máy tính có hàng đợi, nhãn người nói, tính năng xuất sang Word và PDF, hỗ trợ liên kết YouTube và phụ đề trực tiếp. Theo mặc định, ứng dụng không tải tệp lên.</p>
         <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Tải xuống ứng dụng miễn phí</a>
       </div>
 
       <h2>Câu hỏi</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Âm thanh của tôi có bị tải lên không?</h3><div class="faq-a"><p>Không. Tệp được trang này đọc và phiên âm ngay bên trong trình duyệt của bạn. Lần tải xuống duy nhất là chính mô hình giọng nói, từ Hugging Face, ở lần đầu tiên bạn sử dụng.</p></div></article>
-        <article class="qa"><h3>Tại sao tốc độ lại chậm hơn so với ứng dụng dành cho máy tính?</h3><div class="faq-a"><p>Thẻ trình duyệt có quyền truy cập hạn chế vào bộ xử lý và card đồ họa của bạn. Ứng dụng dành cho máy tính có thể chạy các mô hình Whisper đầy đủ ở tốc độ tối đa, trên các tệp có độ dài bất kỳ.</p></div></article>
-        <article class="qa"><h3>Những loại tệp nào được hỗ trợ?</h3><div class="faq-a"><p>Hầu hết các tệp âm thanh (MP3, WAV, M4A, OGG) và video MP4 hoặc WebM có âm thanh, dài tối đa 10 phút. Những tệp mà trình duyệt có thể mở sẽ khác nhau; ứng dụng dành cho máy tính có thể mở gần như mọi định dạng.</p></div></article>
-        <article class="qa"><h3>Mô hình có được giữ lại không và tôi có thể xóa không?</h3><div class="faq-a"><p>Mô hình vẫn được lưu trong trình duyệt này, vì vậy ở tệp tiếp theo, bạn không cần tải xuống nữa. <strong>Xóa các mô hình đã tải xuống</strong>, ở dưới bước 2, sẽ xóa mô hình này; thao tác xóa dữ liệu của trang web này trong trình duyệt cũng tương tự.</p></div></article>
-        <article class="qa"><h3>Hỗ trợ trình duyệt nào?</h3><div class="faq-a"><p>Phiên bản Chrome, Edge, Firefox và Safari hiện tại chạy bản Small. Bản Large cần WebGPU: bản Chrome hoặc Edge hiện hành trên máy tính. Đối với điện thoại, hãy sử dụng bản Small và tệp có độ dài ngắn.</p></div></article>
+        <article class="qa"><h3>Âm thanh của tôi có bị tải lên không?</h3><div class="faq-a"><p>Không. Âm thanh vẫn ở trong trình duyệt của bạn. Trình duyệt tải mô hình từ Hugging Face và môi trường thực thi từ jsDelivr.</p></div></article>
+        <article class="qa"><h3>Khi nào tôi nên dùng ứng dụng cho máy tính?</h3><div class="faq-a"><p>Dùng ứng dụng cho máy tính khi xử lý bản ghi dài, xử lý hàng loạt hoặc gắn nhãn người nói. Tốc độ phụ thuộc vào mô hình và phần cứng.</p></div></article>
+        <article class="qa"><h3>Những loại tệp nào được hỗ trợ?</h3><div class="faq-a"><p>Hãy thử MP3, WAV, M4A, OGG, MP4 hoặc WebM. Định dạng được hỗ trợ tùy thuộc vào trình duyệt. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.</p></div></article>
+        <article class="qa"><h3>Mô hình có được giữ lại không và tôi có thể xóa không?</h3><div class="faq-a"><p>Trình duyệt có thể lưu mô hình vào bộ nhớ đệm. Chọn <strong>Xóa các mô hình đã tải xuống</strong> ở bước 2 hoặc xóa dữ liệu trang web.</p></div></article>
+        <article class="qa"><h3>Hỗ trợ trình duyệt nào?</h3><div class="faq-a"><p>Mô hình nhỏ dùng WebAssembly. Mô hình lớn cần WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -436,10 +436,9 @@
   "This page was in the background for {time}. A phone may pause a page in the background; the transcription goes on now. Keep this page open until it finishes.": "Trang này đã chạy trong nền được {time}. Điện thoại có thể sẽ tạm dừng tải một trang chạy trong nền; quá trình phiên âm hiện vẫn tiếp diễn. Vui lòng giữ trang này luôn mở cho đến khi hoàn tất.",
   "Small makes many mistakes in {language}. Pick Large for a much better result, or use the free desktop app.": "Bản Small thường mắc nhiều lỗi đối với {language}. Hãy chọn bản Large để có kết quả tốt hơn nhiều hoặc sử dụng ứng dụng dành cho máy tính hoàn toàn miễn phí.",
   "Model files removed from this browser: {n}.": "Đã xóa các tệp mô hình khỏi trình duyệt này: {n}.",
+  "Could not remove all model files. Try again.": "Không thể xóa tất cả các tệp mô hình. Hãy thử lại.",
   "No downloaded model was found in this browser.": "Không tìm thấy mô hình đã tải xuống nào trong trình duyệt này.",
   "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Tệp này dài {length}. Phiên bản trên trình duyệt sẽ ngừng ở phút thứ {max}; ứng dụng miễn phí dành cho máy tính có thể phiên âm tệp có độ dài bất kỳ.",
-  "Loading the speech model from this browser: {done} of {total} MB": "Đang tải mô hình giọng nói từ trình duyệt này: {done} trên {total} MB",
-  "Downloading the speech model: {done} of {total} MB": "Đang tải xuống mô hình giọng nói: {done} trên {total} MB",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Đang phiên âm trong trình duyệt này… cho đến hiện tại là {time} (có thể sẽ mất khoảng thời gian bằng độ dài của tệp âm thanh hoặc lâu hơn một chút nếu phiên âm trên điện thoại).",
   "No speech was found in this file.": "Không tìm thấy giọng nói nào trong tệp này.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Trình duyệt này không có WebGPU, một tính năng cần thiết để chạy bản Large. Vui lòng chọn bản Small.",
@@ -450,12 +449,12 @@
   "This browser cannot read the sound of this file. Try an MP3, WAV or M4A, or the desktop app.": "Trình duyệt này không thể đọc được âm thanh của tệp này. Hãy thử sử dụng tệp MP3, WAV hay M4A, hoặc thử dùng ứng dụng dành cho máy tính.",
   "the worker stopped": "tiến trình nền đã dừng",
   "Preparing the speech model…": "Đang chuẩn bị mô hình giọng nói…",
-  "This model is already in this browser: no download needed.": "Mô hình này hiện đã có trong trình duyệt này: không cần phải tải xuống.",
-  "The model ({size}) is downloaded once from Hugging Face when you press Transcribe, then kept in this browser.": "Mô hình ({size}) được tải xuống một lần từ Hugging Face khi bạn nhấn nút Phiên âm, sau đó sẽ được giữ lại trong trình duyệt này.",
+  "This browser may have cached the model.": "Trình duyệt này có thể đã lưu mô hình vào bộ nhớ đệm.",
+  "Download size for this model from Hugging Face: {size}.": "Dung lượng tải xuống của mô hình này từ Hugging Face là {size}.",
   "This browser cannot run the speech model. Try a current Chrome, Edge, Firefox or Safari, or the free desktop app.": "Trình duyệt này không thể chạy mô hình giọng nói. Vui lòng dùng thử phiên bản Chrome, Edge, Firefox hoặc Safari hiện tại hoặc tải ứng dụng miễn phí dành cho máy tính."
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261026c"></script>
+<script type="module" src="/try/try.js?v=20261212b"></script>
 </body>
 </html>

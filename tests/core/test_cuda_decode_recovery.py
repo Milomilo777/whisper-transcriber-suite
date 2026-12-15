@@ -84,6 +84,48 @@ def decode(monkeypatch, tmp_path, rescue_vad_import):
     return str(audio), written, slices
 
 
+def test_eager_retry_rechecks_the_input_after_cooling(tmp_path):
+    from core.backends.faster_whisper_be import WhisperDecode
+
+    source = tmp_path / "input.wav"
+    source.write_bytes(b"original")
+    engine = Engine([RuntimeError(OOM), [segment(0, 2, "replacement")]])
+
+    def before_step():
+        if engine.calls:
+            source.write_bytes(b"replacement")
+
+    control = SimpleNamespace(before_step=before_step, pace=lambda segments: segments)
+    runner = WhisperDecode(lambda options: engine, lambda: True, lambda *a: None, None,
+                           temperature=lambda model: control)
+    with pytest.raises(OSError, match="source file changed"):
+        runner.transcribe(str(source))
+    assert len(engine.calls) == 1
+
+
+def test_batched_retry_keeps_checkpoint_when_the_source_is_replaced(decode, monkeypatch):
+    from pathlib import Path
+    from core import _checkpoint as cp
+
+    audio, written, slices = decode
+    monkeypatch.setitem(tr.config, "vad_enabled", True)
+    engine = Engine([[segment(0, 5, "first"), RuntimeError(OOM)], [segment(0, 2, "replacement")]])
+    monkeypatch.setattr(tr, "MODEL", engine)
+    monkeypatch.setattr(tr, "PIPELINE", engine)
+    slice_audio = tr._slice_audio_from
+
+    def replace(*args, **kwargs):
+        Path(audio).write_bytes(b"another recording")
+        return slice_audio(*args, **kwargs)
+
+    monkeypatch.setattr(tr, "_slice_audio_from", replace)
+    with pytest.raises(OSError, match="source file changed"):
+        tr.transcribe(TranscriptionTask(audio))
+    assert [s["text"] for s in cp.load_checkpoint(audio)["segments"]] == ["first"]
+    assert not written and len(engine.calls) == 1
+    assert slices and all(not path.exists() for _, _, path in slices)
+
+
 def test_batched_oom_retries_only_tail_and_remembers_batch(decode, monkeypatch):
     audio, written, slices = decode
     engine = Engine([

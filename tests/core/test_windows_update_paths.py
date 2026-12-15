@@ -20,6 +20,7 @@ def test_source_updater_uses_the_project_interpreter_in_special_paths(tmp_path,n
     script.parent.mkdir(parents=True)
     shutil.copyfile(ROOT/'platform/windows/update.bat',script)
     (source/'gui.py').write_text('',encoding='utf-8')
+    (source/'app.py').write_text('class App: pass\n',encoding='utf-8')
     (source/'requirements.txt').write_text('',encoding='utf-8')
     (source/'core').mkdir()
     (source/'core/__init__.py').write_text("__version__='fixture'",encoding='utf-8')

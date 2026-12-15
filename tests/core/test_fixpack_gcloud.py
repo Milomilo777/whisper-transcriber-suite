@@ -211,16 +211,11 @@ def test_usage_counts_only_transcribed_seconds_on_partial(monkeypatch, tmp_path)
     _wire_standard(monkeypatch, backend, tmp_path)
 
     # Allow chunk 0 to be sent, then cancel before chunk 1.
-    state = {"checks": 0}
-
-    def cancelled():
-        state["checks"] += 1
-        # The idx-0 top-of-loop check and the post-pause check pass; the
-        # idx-1 top-of-loop check trips the cancel.
-        return state["checks"] > 2
+    progress = []
 
     segs, _info = backend.transcribe_to_segments(
-        "/x.wav", language="en", duration=600.0, cancelled=cancelled,
+        "/x.wav", language="en", duration=600.0, cancelled=lambda: bool(progress),
+        progress_cb=progress.append,
     )
     # One chunk's worth of audio was transcribed before the user cancelled.
     assert backend._last_billable_seconds == pytest.approx(55.0)
