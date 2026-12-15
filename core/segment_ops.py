@@ -130,17 +130,17 @@ def _remember_split(right: dict, text: str, left_part: str, right_part: str,
 def discard_stale_split_edges(segments: list[dict]) -> None:
     """Remove obsolete text copied into the next cue of a new edit revision."""
     for index, cue in enumerate(segments):
-        if "split_boundary" not in cue and "hangul_continuation" not in cue:
-            continue
-        left = unwrapped_text(segments[index - 1]).rstrip() if index else ""
-        right = unwrapped_text(cue).lstrip()
-        marker = cue.get("split_boundary", cue.get("hangul_continuation"))
-        edge = marker.get("edge") if isinstance(marker, dict) else marker
-        if not left or not right or edge != left[-1] + right[0]:
-            updated = cue.copy()
-            updated.pop("split_boundary", None)
-            updated.pop("hangul_continuation", None)
-            segments[index] = updated
+        for key, legacy, field in (("split_boundary", "hangul_continuation", "text"),
+                                   ("translation_boundary", "translation_continuation", "translation")):
+            if key not in cue and legacy not in cue:
+                continue
+            left = str(segments[index - 1].get(field) or "").rstrip() if index else ""
+            right = str(cue.get(field) or "").lstrip()
+            for name in (key, legacy):
+                if name in cue and not _has_matching_boundary(cue[name], left, right):
+                    if segments[index] is cue:
+                        segments[index] = cue.copy()
+                    segments[index].pop(name)
 
 
 def _has_matching_boundary(boundary: object, left: str, right: str) -> bool:

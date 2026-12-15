@@ -179,6 +179,17 @@ def _cue_bounds(start: object, end: object) -> tuple[float, float]:
     return start_s, max(start_s, coerce_seconds(end, start_s))
 
 
+def _copy_split_boundary(source: dict, cues: list[dict], index: int) -> None:
+    """Carry only the separator and matching edge, never arbitrary metadata."""
+    from .segment_ops import _has_matching_boundary
+
+    marker = source.get("split_boundary")
+    if index and isinstance(marker, dict) and _has_matching_boundary(
+        marker, cues[index - 1]["text"], cues[index]["text"]
+    ):
+        cues[index]["split_boundary"] = {"edge": marker["edge"], "separator": marker["separator"]}
+
+
 def _parse_json(text: str, path: str) -> list[dict]:
     """Parse this app's JSON output — a list of segment dicts.
 
@@ -220,6 +231,9 @@ def _parse_json(text: str, path: str) -> list[dict]:
                 seg["hangul_continuation"] = marker
         if isinstance(entry.get("unspaced_break"), dict):
             seg["unspaced_break"] = entry["unspaced_break"]
+        for key in ("space_before", "space_after"):
+            if entry.get(key) is True:
+                seg[key] = True
         for key in ("language", "suspect_reason"):
             if isinstance(entry.get(key), str) and entry[key]:
                 seg[key] = entry[key]
@@ -243,6 +257,8 @@ def _parse_json(text: str, path: str) -> list[dict]:
             if valid_words:
                 seg["words"] = valid_words
         segments.append(seg)
+        if "split_boundary" in entry:
+            _copy_split_boundary(entry, segments, len(segments) - 1)
     return segments
 
 
@@ -998,6 +1014,15 @@ def convert_file(
     else:
         # No media file is known here: do not invent a media link or title.
         body = _writers.get_writer(fmt)(segments, "")
+        if fmt == "json" and any(isinstance(seg, dict) and "split_boundary" in seg for seg in segments):
+            # The general writer's preserve_metadata option would also pass
+            # through private fields and unvalidated word data. Keep its
+            # normal sanitization and check edges against the emitted text.
+            cues = json.loads(body)
+            for index, seg in enumerate(s for s in segments if isinstance(s, dict)):
+                if "split_boundary" in seg:
+                    _copy_split_boundary(seg, cues, index)
+            body = json.dumps(cues, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
         # Preserve the writers' UTF-8 bytes and LF line endings on every OS.
         payload = body.encode("utf-8")
     if overwrite is False or (overwrite is None and automatic):
