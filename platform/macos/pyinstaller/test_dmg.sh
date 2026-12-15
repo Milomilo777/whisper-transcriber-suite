@@ -70,6 +70,9 @@ trap 'cleanup || exit 1' EXIT
 MNT="$(mktemp -d "${TMP_ROOT%/}/wts-dmg.XXXXXX")" || exit 1
 DEST="$(mktemp -d "${TMP_ROOT%/}/wts-apps.XXXXXX")" || exit 1
 
+# Keep the CLI, bundle checks and LaunchServices copy on one disposable profile.
+export WTS_PROFILE_DIR="$DEST/profile"
+
 CONTRACT="$SCRIPT_DIR/bundle_contract.py"
 if [ -z "$MANIFEST" ]; then
   REFERENCE="$(dirname "$DMG")/$NAME.app"
@@ -127,10 +130,10 @@ echo "     spctl: $(spctl --assess --type exec -vv "$APP" 2>&1 | tr '\n' ' ')"
 
 if [ "$GUI" = 1 ]; then
   echo "== 3. GUI launch from the copy (LaunchServices)"
-  LOG_DIR="$HOME/Library/Logs/WhisperTranscriberSuite"
+  LOG_DIR="$WTS_PROFILE_DIR/logs"
   before="$(grep -c 'App startup' "$LOG_DIR/app.log" 2>/dev/null || true)"
   GUI_STARTED="$("$VERIFY_PYTHON" -c 'import time; print(time.time())')" || exit 1
-  open "$APP" || exit 1
+  open -n --env "WTS_PROFILE_DIR=$WTS_PROFILE_DIR" "$APP" || exit 1
   ok=0
   for _ in $(seq 1 90); do
     now="$(grep -c 'App startup' "$LOG_DIR/app.log" 2>/dev/null || true)"
