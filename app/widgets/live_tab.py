@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 import os
 import queue
+import stat
 import sys
 import threading
 import time
@@ -32,6 +33,7 @@ from tkinter import filedialog, ttk
 from typing import Any, Callable
 
 from app import mac_permissions
+from app.dialogs import viewer_exports
 from app.dialogs.mac_permission import show_mic_notice
 from app.dpi import scaled
 from app.i18n import N_, _, ngettext, pgettext, translate
@@ -2045,7 +2047,22 @@ def has_unsaved_transcript(app: Any) -> bool:
     )
 
 
-def _save_text_atomically(path: str, text: str, *, autosave: bool = False) -> str:
+def _save_revision(path: str) -> tuple[int, int, viewer_exports.FileStamp] | None:
+    """Identify the selected destination, including edits that preserve timestamps."""
+    try:
+        before = os.lstat(path)
+    except FileNotFoundError:
+        return None
+    stamp = viewer_exports.file_stamp(path) if stat.S_ISREG(before.st_mode) else None
+    if stamp is None or not os.path.samestat(before, os.lstat(path)):
+        raise OSError(_("The selected file changed. Choose it again."))
+    return before.st_dev, before.st_ino, stamp
+
+
+def _save_text_atomically(
+    path: str, text: str, *, autosave: bool = False,
+    previous: tuple[int, int, viewer_exports.FileStamp] | None = None,
+) -> str:
     """Publish synced text. Only a manual Save may replace the chosen name."""
     staged = os.path.join(
         os.path.dirname(os.path.abspath(path)), f".live-{uuid.uuid4().hex}.part",
@@ -2058,7 +2075,7 @@ def _save_text_atomically(path: str, text: str, *, autosave: bool = False) -> st
             created = True
             fp.write(text)
             _strict_sync(fp)
-        if autosave:
+        if autosave or previous is None:
             from core.paths import publish_new_file
 
             # Keep incomplete writes private. A competing window can win
@@ -2071,13 +2088,19 @@ def _save_text_atomically(path: str, text: str, *, autosave: bool = False) -> st
                     publish_new_file(Path(staged), Path(path))
                     created = False
                 except FileExistsError:
+                    if not autosave:
+                        raise
                     continue
                 break
             else:
                 raise FileExistsError("No free Live transcript file name")
         else:
-            os.replace(staged, path)
-            created = False
+            # Only the file selected in the dialog may be overwritten.
+            with viewer_exports.transcript_locks(path):
+                if _save_revision(path) != previous:
+                    raise FileExistsError(_("The selected file changed. Choose it again."))
+                os.replace(staged, path)
+                created = False
         # Releasing the held sessions removes the journal and often the
         # WAV. Persist the final name as well as the staged bytes first.
         recording_recovery.sync_directory(Path(path).parent)
@@ -2158,9 +2181,11 @@ def _save(app: Any) -> bool:
     )
     if not path:
         return False
-    reservations = _reserve_save_target(app, path)
-    aliases = _session_aliases(app, path)
+    reservations: list[tuple[Any, str]] = []
     try:
+        previous = _save_revision(path)
+        reservations = _reserve_save_target(app, path)
+        aliases = _session_aliases(app, path)
         target = Path(path)
         if recording_recovery.has_marker(target.parent):
             owners = [getattr(app, "live_session", None)]
@@ -2185,7 +2210,7 @@ def _save(app: Any) -> bool:
             separate = getattr(session, "separate_journal", None)
             if callable(separate):
                 separate(path)
-        _save_text_atomically(path, body + "\n")
+        _save_text_atomically(path, body + "\n", previous=previous)
     except OSError as e:
         for session, reserved_path in reservations:
             session.unprotect_path(reserved_path)

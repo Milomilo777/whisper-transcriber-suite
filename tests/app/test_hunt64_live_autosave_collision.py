@@ -5,6 +5,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import pytest
+
 from app.widgets import live_tab
 
 
@@ -97,3 +99,62 @@ def test_failed_exclusive_open_does_not_delete_peer_autosave(tmp_path, monkeypat
     assert not live_tab.has_unsaved_transcript(second)
     saved = Path(peer_saves[0])
     assert saved.is_file() and saved.read_text(encoding="utf-8") == "second window\n"
+
+
+@pytest.mark.parametrize("existing", [False, True, "same stamp"])
+def test_manual_save_preserves_peer_file_during_sync(tmp_path, monkeypatch, existing):
+    from core import _checkpoint
+
+    app = SimpleNamespace(live_lines=["local"], log=Mock(), _live_held=[])
+    target = tmp_path / "two windows.txt"
+    if existing:
+        target.write_bytes(b"earlier")
+    sync = _checkpoint._strict_sync
+    errors = []
+
+    def concurrent_save(stream):
+        sync(stream)
+        if existing == "same stamp":
+            before = target.stat()
+            target.write_bytes(b"changed")
+            os.utime(target, ns=(before.st_atime_ns, before.st_mtime_ns))
+        else:
+            target.write_bytes(b"peer transcript")
+
+    monkeypatch.setattr(live_tab.filedialog, "asksaveasfilename", lambda **kw: str(target))
+    monkeypatch.setattr(live_tab, "show_error", lambda *a, **kw: errors.append(kw))
+    monkeypatch.setattr(_checkpoint, "_strict_sync", concurrent_save)
+    assert not live_tab._save(app)
+    assert target.read_bytes() == (b"changed" if existing == "same stamp" else b"peer transcript")
+    assert errors and live_tab.has_unsaved_transcript(app)
+    assert list(tmp_path.iterdir()) == [target]
+    monkeypatch.setattr(_checkpoint, "_strict_sync", sync)
+    assert live_tab._save(app)
+    assert target.read_text(encoding="utf-8") == "local\n"
+
+
+def test_live_replacement_excludes_a_second_writer_until_publish(tmp_path, monkeypatch):
+    from core import _checkpoint, config
+
+    monkeypatch.setattr(config, "user_data_dir", lambda: tmp_path)
+    monkeypatch.setattr(_checkpoint, "_REPLACE_RETRY_SECONDS", 0)
+    target = tmp_path / "existing.txt"
+    target.write_bytes(b"original")
+    previous = live_tab._save_revision(str(target))
+    replace = os.replace
+    blocked = []
+
+    def competing_save(part, destination):
+        with monkeypatch.context() as peer:
+            peer.setattr(os, "replace", replace)
+            try:
+                live_tab._save_text_atomically(str(target), "peer", previous=previous)
+            except OSError as error:
+                blocked.append(error)
+        return replace(part, destination)
+
+    monkeypatch.setattr(os, "replace", competing_save)
+    live_tab._save_text_atomically(str(target), "local", previous=previous)
+    assert blocked and blocked[0].errno in (errno.EAGAIN, errno.EACCES, errno.EDEADLK)
+    assert target.read_bytes() == b"local"
+    assert not list(tmp_path.glob(".live-*.part"))

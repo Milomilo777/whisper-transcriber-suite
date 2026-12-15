@@ -297,6 +297,24 @@ class _SourceChanged(ChangedWhileBuilding):
     """The saved transcript revision no longer matches the export."""
 
 
+@contextmanager
+def transcript_locks(*paths: str) -> Iterator[None]:
+    """Serialize final checks and publication across viewer and Live windows."""
+    from core import _checkpoint
+    from core.config import user_data_dir
+    from core.paths import path_key
+
+    folder = user_data_dir() / "viewer-locks"
+    folder.mkdir(parents=True, exist_ok=True)
+    # Checkpoint locks use only the first hex digit. Acquire each
+    # bucket once, in a stable order even for overlapping pairs.
+    buckets = {hashlib.sha256(os.fsencode(path_key(p))).hexdigest()[0] for p in paths}
+    with ExitStack() as locks:
+        for bucket in sorted(buckets):
+            locks.enter_context(_checkpoint._checkpoint_lock(folder / bucket))
+        yield
+
+
 def write_atomically(
     path: str, data: bytes, expect_stamp: FileStamp | None = None,
     *, check_missing: bool = False, create_only: bool = False,
@@ -330,22 +348,11 @@ def write_atomically(
             _checkpoint._flush_to_disk(f)
         stamp = stamp_for_bytes(os.stat(part), data)
         if expect_stamp is not None or source is not None:
-            # All viewer processes in the profile take the same lock from
-            # final comparison through replacement, after any server lock.
-            # Keep the small lock pool out of users' output directories.
-            from core.config import user_data_dir
-            from core.paths import path_key
-
-            folder = user_data_dir() / "viewer-locks"
-            folder.mkdir(parents=True, exist_ok=True)
+            # Acquire after any server lock, and hold through publication.
             protected = [path] if expect_stamp is not None else []
             if source is not None:
                 protected.append(source[0])
-            # Checkpoint locks use only the first hex digit. Acquire each
-            # bucket once, in a stable order even for overlapping pairs.
-            buckets = {hashlib.sha256(os.fsencode(path_key(p))).hexdigest()[0] for p in protected}
-            for bucket in sorted(buckets):
-                locks.enter_context(_checkpoint._checkpoint_lock(folder / bucket))
+            locks.enter_context(transcript_locks(*protected))
         if source is not None and file_stamp(source[0]) != source[1]:
             raise _SourceChanged(source[0])
         if (expect_stamp is not None or check_missing) and (
