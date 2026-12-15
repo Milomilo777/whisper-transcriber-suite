@@ -3034,6 +3034,7 @@ def _run_post_pipeline(
     """
     speaker_count = 0
     task.speaker_labels_failed = False
+    task.has_speaker_labels = False
     task.speaker_labels_missing = False
     check_input = getattr(task, "_check_post_audio", None) or audio_input_guard(_audio_input(task))
     if config.get("diarization_enabled", False) and not task.cancelled:
@@ -3076,13 +3077,12 @@ def _run_post_pipeline(
                 log(f"Diarisation: {len(speakers)} speaker(s) — {', '.join(speakers)}",
                     log_cb)
             else:
-                # The result card describes the saved transcript. A backend
-                # may already have supplied labels independently of this pass.
-                task.speaker_labels_failed = not any(s.get("speaker") for s in segments_data)
+                task.speaker_labels_failed = True
                 log(f"Diarisation skipped: {_diar.availability_reason()}", log_cb)
         except Exception as e:  # noqa: BLE001
-            task.speaker_labels_failed = not any(s.get("speaker") for s in segments_data)
-            detail = "; the transcript is saved without speaker labels" if task.speaker_labels_failed else ""
+            task.speaker_labels_failed = True
+            labelled = any(s.get("speaker") for s in segments_data)
+            detail = "" if labelled else "; the transcript is saved without speaker labels"
             log(f"Speaker detection failed: {e}{detail}", log_cb)
 
     # Word-level alignment refinement via stable-ts (opt-in). Skipped for a
@@ -3214,6 +3214,7 @@ def _run_post_pipeline(
         except Exception as e:  # noqa: BLE001
             log(f"Auto-chapter detection failed (continuing): {e}", log_cb)
 
+    task.has_speaker_labels = any(s.get("speaker") for s in segments_data)
     return speaker_count
 
 

@@ -245,7 +245,8 @@ def _emit_done(task: "TranscriptionTask", file_path: str, task_id: str) -> None:
         no_speech=bool(getattr(task, "no_speech", False)),
         cancelled=bool(getattr(task, "cancelled", False)),
         audio_track=getattr(task, "audio_track", None),
-        speaker_labels_failed=bool(getattr(task, "speaker_labels_failed", False)),
+        speaker_labels_failed=bool(getattr(task, "speaker_labels_failed", False)
+                                   and not getattr(task, "has_speaker_labels", False)),
         speaker_labels_missing=bool(getattr(task, "speaker_labels_missing", False)),
         **recovery,
         **_speed_fields(task),

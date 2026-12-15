@@ -155,9 +155,9 @@ class TranscriptionTask:
         # True when a finished run recognised no speech at all; outputs
         # contain no speech, and the result card and history say so.
         self.no_speech: bool = False
-        # True when diarisation was enabled but failed, so the transcript was
-        # saved without speaker labels. Carried on the worker's "done" event
-        # and shown as one short notice on the result card (like no_speech).
+        # Local detection can fail while backend labels survive. The server
+        # reports the failure and the desktop reports absent labels.
+        self.has_speaker_labels: bool = False
         self.speaker_labels_failed: bool = False
         self.speaker_labels_missing: bool = False
         # Why this attempt ended the way it did (a salvaged crash, a hung

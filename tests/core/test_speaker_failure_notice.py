@@ -127,7 +127,16 @@ def test_existing_speakers_survive_local_detection_failure(transcriber, monkeypa
     messages = []
     transcriber._run_post_pipeline(task, rows, "en", messages.append)
     assert rows[0]["speaker"] == "A"
-    assert not task.speaker_labels_failed and not task.speaker_labels_missing
+    # The server reports a local failure independently of the saved labels.
+    assert task.speaker_labels_failed and not task.speaker_labels_missing
+    from core import worker
+
+    events = []
+    monkeypatch.setattr(worker, "emit", lambda event, **fields: events.append(fields))
+    monkeypatch.setattr(worker, "_report_gpu_fallback", lambda: None)
+    monkeypatch.setattr(worker, "record", lambda: None)
+    worker._emit_done(task, task.file_path, "test")
+    assert not events[0]["speaker_labels_failed"] and not events[0]["speaker_labels_missing"]
     assert any("missing model" in m or "local model error" in m for m in messages)
     assert not any("without speaker labels" in m for m in messages)
 
