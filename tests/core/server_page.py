@@ -36,7 +36,7 @@ function el(id) {
 const document = {getElementById: el, createElement: element, createTextNode: text => ({textContent:text}),
                   querySelectorAll: () => [], addEventListener() {}};
 const location = {search:"", hash:"#result"};
-const window = {isSecureContext: true, addEventListener() {}};
+const window = Object.assign(element(), {isSecureContext: true});
 const navigator = {clipboard:{async writeText(text) { copied = text; }}};
 const setInterval = (fn, ms) => {timers.set(++serial, {fn, ms}); return serial;};
 const clearInterval = id => timers.delete(id);

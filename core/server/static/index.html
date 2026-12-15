@@ -229,6 +229,7 @@
       <tbody id="jobsBody"></tbody>
     </table>
     <p class="note" id="jobsEmpty"></p>
+    <p class="err" id="jobActionStatus" role="status"></p>
   </section>
 
   <!-- ============ Result view ============ -->
@@ -632,6 +633,14 @@
       });
   }
 
+  function jobFailure(status) {
+    if (status === 401) { return "Check the Auth token box."; }
+    if (status === 403) { return "The server refused access from this browser."; }
+    if (status === 429) { return "Too many attempts. Check the Auth token and wait."; }
+    if (status === 404) { return "No such active job."; }
+    return "Could not reach the server or read its reply.";
+  }
+
   function pollSubmit(jobId) {
     if (submitPollTimer) { clearInterval(submitPollTimer); }
     var pending = false;
@@ -643,12 +652,18 @@
           if (r.status === 404) {
             return {status: "error", error: "Job not found. It may have been removed or the server restarted."};
           }
-          return r.ok ? r.json() : null;
+          if (!r.ok) { throw r; }
+          return r.json();
         })
         .then(function (j) {
           if (j && timer === submitPollTimer) { renderSubmit(jobId, j); }
         })
-        .catch(function () { /* transient */ })
+        .catch(function (err) {
+          if (timer === submitPollTimer) {
+            setSubmitStatus(jobRef(jobId, true) + '<p class="err">Status unavailable. ' +
+              jobFailure(err.status) + ' Retrying...</p>');
+          }
+        })
         .then(function () { pending = false; });
     }, 1500);
     submitPollTimer = timer;
@@ -766,11 +781,32 @@
   var jobsBody = document.getElementById("jobsBody");
   var jobsEmpty = document.getElementById("jobsEmpty");
 
-  function refreshJobs() {
+  var listVersion = 0, displayedVersion = 0;
+  function refreshList(render, notice) {
+    var version = ++listVersion;
     fetch("/api/jobs", { headers: authHeaders() })
-      .then(function (r) { return r.json(); })
-      .then(function (d) { renderJobs(d.jobs || []); })
-      .catch(function () { jobsEmpty.textContent = "Could not reach the server."; });
+      .then(function (r) {
+        if (!r.ok) { throw r; }
+        return r.json();
+      })
+      .then(function (d) {
+        if (!Array.isArray(d.jobs)) { throw new Error(); }
+        // A slow reply is useful until a newer one has actually arrived.
+        if (version > displayedVersion) {
+          displayedVersion = version;
+          render(d.jobs);
+        }
+      })
+      .catch(function (err) {
+        if (version < displayedVersion) { return; }
+        displayedVersion = version;
+        render([]);
+        notice.textContent = "Jobs unavailable. " + jobFailure(err.status);
+      });
+  }
+
+  function refreshJobs() {
+    refreshList(renderJobs, jobsEmpty);
   }
 
   function ctrlBtn(label, jobId, action, cls) {
@@ -802,8 +838,16 @@
     jobsBody.querySelectorAll("button[data-act]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-id"), act = b.getAttribute("data-act");
+        var notice = document.getElementById("jobActionStatus");
+        notice.textContent = "";
         fetch("/api/jobs/" + id + "/" + act, { method: "POST", headers: authHeaders() })
-          .then(refreshJobs).catch(function () {});
+          .then(function (r) {
+            if (!r.ok) { throw r; }
+            if (jobsTimer) { refreshJobs(); }
+          })
+          .catch(function (err) {
+            notice.textContent = "Could not confirm " + act + " for " + id + ". " + jobFailure(err.status);
+          });
       });
     });
     jobsBody.querySelectorAll(".openjob").forEach(function (a) {
@@ -820,10 +864,7 @@
   var recentEmpty = document.getElementById("recentEmpty");
 
   function refreshRecent() {
-    fetch("/api/jobs", { headers: authHeaders() })
-      .then(function (r) { return r.json(); })
-      .then(function (d) { renderRecent((d.jobs || []).slice(0, 3)); })
-      .catch(function () { /* transient; leave the last good render in place */ });
+    refreshList(function (jobs) { renderRecent(jobs.slice(0, 3)); }, recentEmpty);
   }
 
   function renderRecent(jobs) {
