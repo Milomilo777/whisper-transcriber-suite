@@ -2047,8 +2047,14 @@ class _OutputRecoveryError(RuntimeError):
 def _is_output_destination_error(error: BaseException | None) -> bool:
     return isinstance(error, OSError) and (
         error.errno in {errno.ENOENT, errno.ENOTDIR, errno.EEXIST, errno.EACCES, errno.EPERM,
-                        errno.EROFS, errno.ENOSPC, errno.EDQUOT, errno.ENAMETOOLONG}
-        or getattr(error, "winerror", None) in {2, 3, 5, 19, 39, 112, 183, 206}
+                        errno.EROFS, errno.ENOSPC, errno.EDQUOT, errno.ENAMETOOLONG,
+                        errno.ENETDOWN, errno.ENETUNREACH, errno.EHOSTUNREACH, errno.EHOSTDOWN,
+                        errno.ESTALE, errno.ENOTCONN, errno.ECONNRESET, errno.ECONNABORTED,
+                        errno.ETIMEDOUT}
+        # A disconnected Windows share can surface as a generic EINVAL.
+        or getattr(error, "winerror", None) in {
+            2, 3, 5, 19, 39, 53, 59, 64, 67, 112, 121, 183, 206, 1201, 1231, 1232, 1236, 2250,
+        }
     )
 
 
