@@ -3461,6 +3461,9 @@ class TranscriptViewer(tk.Toplevel):
             self._export_remaining = set(names)
             self._saved_exports = {}
             self._export_pending = saved_json_text
+            # Pin the revision here. A second Save can change _disk_stamp
+            # before the worker even starts processing the first payload.
+            self._export_pending_stamp = getattr(self, "_disk_stamp", None)
             self._export_fast_done.clear()
             save = _SubtitleSave(self._export_fast_done, self._saved_exports, self.json_path,
                                  getattr(self, "_disk_stamp", None))
@@ -3498,6 +3501,7 @@ class TranscriptViewer(tk.Toplevel):
         while True:
             with self._export_lock:
                 text = self._export_pending
+                revision = getattr(self, "_export_pending_stamp", None)
                 self._export_pending = None
                 if text is None:
                     self._export_running = False
@@ -3515,6 +3519,7 @@ class TranscriptViewer(tk.Toplevel):
                 scan = viewer_exports.ScanResult(
                     self._synced_siblings, self._sibling_plan, self._sibling_unchecked, published,
                     source=getattr(self, "_comparison_media_path", None),
+                    saved_json=(self.json_path, revision) if revision is not None else None,
                     output_paths=getattr(self, "_output_paths", None),
                 )
                 with viewer_exports.responsive_threads():
@@ -3528,6 +3533,10 @@ class TranscriptViewer(tk.Toplevel):
                     failed=sorted(self._export_remaining)
                 )
             with self._export_lock:
+                if self._export_pending is not None:
+                    # Our own newer Save will retry these exports. Keep any
+                    # warnings about independent edits to the targets.
+                    report.source_changed.clear()
                 self._export_reports.append(report)
 
     def _mark_export_fast_done(self) -> None:

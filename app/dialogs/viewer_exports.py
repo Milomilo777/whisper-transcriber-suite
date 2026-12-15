@@ -293,6 +293,10 @@ class ChangedWhileBuilding(Exception):
     """The target changed (or became a link) between the check and the replace."""
 
 
+class _SourceChanged(ChangedWhileBuilding):
+    """The saved transcript revision no longer matches the export."""
+
+
 def write_atomically(
     path: str, data: bytes, expect_stamp: FileStamp | None = None,
     *, check_missing: bool = False, create_only: bool = False,
@@ -325,7 +329,7 @@ def write_atomically(
             f.write(data)
             _checkpoint._flush_to_disk(f)
         stamp = stamp_for_bytes(os.stat(part), data)
-        if expect_stamp is not None:
+        if expect_stamp is not None or source is not None:
             # All viewer processes in the profile take the same lock from
             # final comparison through replacement, after any server lock.
             # Keep the small lock pool out of users' output directories.
@@ -334,10 +338,16 @@ def write_atomically(
 
             folder = user_data_dir() / "viewer-locks"
             folder.mkdir(parents=True, exist_ok=True)
-            key = hashlib.sha256(os.fsencode(path_key(path))).hexdigest()
-            locks.enter_context(_checkpoint._checkpoint_lock(folder / key))
+            protected = [path] if expect_stamp is not None else []
+            if source is not None:
+                protected.append(source[0])
+            # Checkpoint locks use only the first hex digit. Acquire each
+            # bucket once, in a stable order even for overlapping pairs.
+            buckets = {hashlib.sha256(os.fsencode(path_key(p))).hexdigest()[0] for p in protected}
+            for bucket in sorted(buckets):
+                locks.enter_context(_checkpoint._checkpoint_lock(folder / bucket))
         if source is not None and file_stamp(source[0]) != source[1]:
-            raise ChangedWhileBuilding(source[0])
+            raise _SourceChanged(source[0])
         if (expect_stamp is not None or check_missing) and (
             file_stamp(path) != expect_stamp or (expect_stamp is not None and link_reason(path) is not None)
         ):
@@ -417,6 +427,7 @@ class ScanResult:
     published: dict[str, FileStamp] | None = None
     source: str | None = None
     output_paths: tuple[str, ...] | None = None
+    saved_json: tuple[str, FileStamp] | None = None
 
 
 def _is_slow(formats: list[str]) -> bool:
@@ -473,11 +484,12 @@ class ExportReport:
     failed: list[str] = field(default_factory=list)  # the writer or the disk failed
     unrebuildable: list[str] = field(default_factory=list)  # PDF, SMTV document
     other: list[str] = field(default_factory=list)  # bilingual subtitles, chapters
+    source_changed: list[str] = field(default_factory=list)
 
     def old_text_files(self) -> list[str]:
         """Every export that still holds the old text."""
         return (self.stale + self.unchecked + self.linked + self.raced + self.failed
-                + self.unrebuildable)
+                + self.unrebuildable + self.source_changed)
 
 
 def update_exports(
@@ -564,7 +576,12 @@ def _update_one(
         report.stale.append(path)
         return
     try:
-        written_stamp = write_atomically(path, render_bytes(fmt, segments, audio_path), expect_stamp=stamp)
+        written_stamp = write_atomically(
+            path, render_bytes(fmt, segments, audio_path), expect_stamp=stamp, source=scan.saved_json,
+        )
+    except _SourceChanged:
+        report.source_changed.append(path)
+        return
     except ChangedWhileBuilding:
         report.raced.append(path)
         return
@@ -605,6 +622,8 @@ def report_notices(report: ExportReport, json_path: str) -> list[tuple[str, str]
     if report.failed:
         warn.append(_("Could not update {names}; it still holds the OLD text "
                       "(the details are in app.log).", names=_names(report.failed)))
+    if report.source_changed:
+        warn.append(_("Transcript changed on disk") + " (" + _names(report.source_changed) + ")")
     if report.raced:
         warn.append(_("Not updated: {names} changed while Save was rebuilding "
                       "it, so it was left as it is and still holds the old text; save again to retry.",
