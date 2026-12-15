@@ -143,6 +143,16 @@ def discard_stale_split_edges(segments: list[dict]) -> None:
             segments[index] = updated
 
 
+def _has_matching_boundary(boundary: object, left: str, right: str) -> bool:
+    """Return True when a recorded split boundary matches the joined edge."""
+    if not left or not right:
+        return False
+    edge = left[-1] + right[0]
+    if isinstance(boundary, dict):
+        return boundary.get("edge") == edge and boundary.get("separator") in ("", " ")
+    return boundary == edge and _hangul(left[-1]) and _hangul(right[0])
+
+
 def merge_with_next(segments: list[dict], index: int) -> list[dict]:
     """Merges a segment with the next one. Returns a new list of deep-copied segments."""
     if index < 0 or index >= len(segments) - 1:
@@ -174,8 +184,10 @@ def merge_with_next(segments: list[dict], index: int) -> list[dict]:
     l_join = l_text.rstrip()
     r_join = r_text.lstrip()
 
-    sep = cue_separator(l_join, r_join, continuation=right.get("split_boundary", right.get("hangul_continuation")))
-    if left.get("space_after") is True or right.get("space_before") is True:
+    boundary = right.get("split_boundary", right.get("hangul_continuation"))
+    sep = cue_separator(l_join, r_join, continuation=boundary)
+    if ((left.get("space_after") is True or right.get("space_before") is True)
+            and not _has_matching_boundary(boundary, l_join, r_join)):
         sep = " "
     if right.get("space_after") is not True:
         new_seg.pop("space_after", None)
@@ -319,6 +331,8 @@ def split_at(segments: list[dict], index: int, char_offset: int) -> list[dict]:
     right_seg = copy.deepcopy(seg)
     left_seg.pop("unspaced_break", None)
     right_seg.pop("unspaced_break", None)
+    left_seg.pop("space_after", None)
+    right_seg.pop("space_before", None)
 
     left_seg["text"] = left_text_raw.rstrip()
     right_seg["text"] = right_text_raw.lstrip()
@@ -437,6 +451,8 @@ def split_viewer_cue(cue: dict, offset: int, translation_offset: int | None = No
     left, right = {**cue, "text": left_text}, {**cue, "text": right_text}
     left.pop("unspaced_break", None)
     right.pop("unspaced_break", None)
+    left.pop("space_after", None)
+    right.pop("space_before", None)
     _remember_split(right, text, left_text, right_text)
     words = cue.get("words")
     if words:
@@ -594,9 +610,10 @@ def reading_paragraphs(segments: list[dict]) -> list[ReadingParagraph]:
         cue_end = max(cue_start, coerce_seconds(cue.get("end"), cue_start))
         cue_speaker = normalize_text(cue.get("speaker"))
         for index, chunk in enumerate(_reading_chunks(normalize_text(unwrapped_text(cue)))):
-            boundary = cue.get("split_boundary", cue.get("hangul_continuation"))
-            sep = cue_separator(text, chunk, continuation=boundary if index == 0 else None)
-            if index == 0 and (space_after or cue.get("space_before") is True):
+            boundary = cue.get("split_boundary", cue.get("hangul_continuation")) if index == 0 else None
+            sep = cue_separator(text, chunk, continuation=boundary)
+            if (index == 0 and (space_after or cue.get("space_before") is True)
+                    and not _has_matching_boundary(boundary, text, chunk)):
                 sep = " "
             space_after = cue.get("space_after") is True
             combined = text + sep + chunk
