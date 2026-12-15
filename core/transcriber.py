@@ -2047,8 +2047,14 @@ class _OutputRecoveryError(RuntimeError):
 def _is_output_destination_error(error: BaseException | None) -> bool:
     return isinstance(error, OSError) and (
         error.errno in {errno.ENOENT, errno.ENOTDIR, errno.EEXIST, errno.EACCES, errno.EPERM,
-                        errno.EROFS, errno.ENOSPC, errno.EDQUOT, errno.ENAMETOOLONG}
-        or getattr(error, "winerror", None) in {2, 3, 5, 19, 39, 112, 183, 206}
+                        errno.EROFS, errno.ENOSPC, errno.EDQUOT, errno.ENAMETOOLONG,
+                        errno.ENETDOWN, errno.ENETUNREACH, errno.EHOSTUNREACH, errno.EHOSTDOWN,
+                        errno.ESTALE, errno.ENOTCONN, errno.ECONNRESET, errno.ECONNABORTED,
+                        errno.ETIMEDOUT}
+        # A disconnected Windows share can surface as a generic EINVAL.
+        or getattr(error, "winerror", None) in {
+            2, 3, 5, 19, 39, 53, 59, 64, 67, 112, 121, 183, 206, 1201, 1231, 1232, 1236, 2250,
+        }
     )
 
 
@@ -2479,6 +2485,21 @@ def _write_outputs_impl(
             except OSError:
                 return False
 
+        def replaceable_document(path: str) -> tuple[os.stat_result, bytes] | None:
+            """Only the window holding the claim may update a pre-existing document."""
+            import stat
+
+            if _claim(path) or path not in claimed:
+                return None
+            try:
+                before = os.lstat(path)
+                if stat.S_ISREG(before.st_mode):
+                    with open(path, "rb") as stream:
+                        return before, hashlib.file_digest(stream, "sha256").digest()
+            except OSError:
+                pass  # Leave an unreadable original alone.
+            return None
+
         for fmt_name, rendered in planned:
             path = (
                 rendered if fmt_name == "smtv_docx" and not smtv_moved
@@ -2487,6 +2508,7 @@ def _write_outputs_impl(
             # A stale staging name can alias another transcript. Allocate
             # exclusively, and only clean up a file this call created.
             part_path: str | None = None
+            previous = None
             try:
                 try:
                     format_segments = _segments_for_writer(segments_data, audio_end, fmt_name, source=audio_path)
@@ -2507,6 +2529,8 @@ def _write_outputs_impl(
                     # adapter raises). work_title = source stem; language =
                     # the ISO code threaded in via ``lang``.
                     from .writers import smtv_docx_writer
+                    if not smtv_moved and not preserve_existing:
+                        previous = replaceable_document(path)
                     payload = smtv_docx_writer.write_bytes(
                         format_segments,
                         audio_path,
@@ -2538,7 +2562,11 @@ def _write_outputs_impl(
                         if preserve_existing:
                             root, extension = os.path.splitext(path)
                             path = _publish_staged_output(part_path, f"{root}.resumed{extension}", ownership=owned)
-                        elif smtv_docx_writer.same_source(path, audio_path, payload):
+                        elif (previous is not None
+                              and smtv_docx_writer.same_source(path, audio_path, payload)
+                              and _copied_output_matches(path, *previous)):
+                            # The claim coordinates app windows. An external editor
+                            # can still win the final check-to-replace interval.
                             owned[path] = os.stat(part_path, follow_symlinks=False)
                             os.replace(part_path, path)
                         else:
