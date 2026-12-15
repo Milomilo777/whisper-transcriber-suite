@@ -41,3 +41,14 @@ def test_broken_gui_import_fails_verification(tmp_path):
     assert b"Tk is missing" in result.stderr
     assert result.returncode == 1, result.stdout
     assert b"update complete" not in result.stdout
+
+
+def test_missing_git_cannot_report_a_source_update(tmp_path):
+    source, _, _, env = _layout(tmp_path, "no git")
+    (source / ".git").write_text("gitdir: ../worktree", encoding="utf-8")
+    result = _run(source, update_command(source, sys_platform="win32"), env)
+    assert b"git is not on PATH" in result.stdout
+    assert len((source / "pip-calls.jsonl").read_text().splitlines()) == 2
+    assert (source / "sanity-call.json").is_file()
+    assert result.returncode == 1, result.stdout
+    assert b"update complete" not in result.stdout
