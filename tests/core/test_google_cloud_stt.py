@@ -1341,3 +1341,20 @@ def test_successful_upload_is_kept_for_the_batch_request(monkeypatch):
     assert uri == f"gs://bkt/{name}"
     assert store["objects"] == {name}
     assert store["delete_calls"] == []
+
+
+def test_formatted_google_text_preserves_word_clocks_and_speakers():
+    words = [_word("hello", 1, 2, speaker="A"), _word("world", 3, 4, speaker="B")]
+    rows = g.parse_recognize_results(
+        [_result("Hello, world!", words, result_end=5)], want_words=True, want_speaker=True)
+    assert [(s["text"], s.get("speaker"), s["start"], s["end"]) for s in rows] == [
+        ("Hello,", "A", 1, 2), ("world!", "B", 3, 4)]
+    assert [s["words"][0]["word"] for s in rows] == ["Hello,", "world!"]
+
+
+def test_google_separate_punctuation_keeps_speaker_changes():
+    words = [_word("hello", 1, 2, speaker="A"), _word(",", 2, 2.1),
+             _word("world", 3, 4, speaker="B"), _word("!", 4, 4.1)]
+    rows = g.parse_recognize_results(
+        [_result("Hello, world!", words, result_end=5)], want_words=True, want_speaker=True)
+    assert [(s["text"], s.get("speaker")) for s in rows] == [("Hello,", "A"), ("world!", "B")]
