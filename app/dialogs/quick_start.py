@@ -385,6 +385,7 @@ class QuickStartDialog(tk.Toplevel):
             ).pack(anchor="w", pady=(4, 0))
             ttk.Label(
                 body, textvariable=self.mode_detail_vars[mode], foreground=tokens.themed(tokens.TEXT_MUTED),
+                wraplength=px(500), justify="left",
             ).pack(anchor="w", padx=(24, 0))
         ttk.Label(
             body, textvariable=self.language_model_note_var, foreground=tokens.themed(tokens.TEXT_MUTED),

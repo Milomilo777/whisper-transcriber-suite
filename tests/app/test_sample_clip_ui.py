@@ -13,6 +13,7 @@ from app import i18n
 from app.dialogs import quick_start as qs
 from core import hardware as hw
 from core.task import TranscriptionTask
+from tests.app.tk_pump import pump
 
 _CPU = hw.CudaStatus(usable=False, gpu_present=False)
 
@@ -40,7 +41,7 @@ def _open(root, tmp_path, **kwargs):
     deadline = time.monotonic() + 60
     while dialog._hardware is None:
         assert time.monotonic() < deadline
-        root.update()
+        pump(root)
         time.sleep(0.02)
     return dialog, results
 

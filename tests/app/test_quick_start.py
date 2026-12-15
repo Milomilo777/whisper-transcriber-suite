@@ -21,6 +21,7 @@ from core import config as cfg
 from core import hardware as hw
 from core import hub
 from core.model_manager import DEFAULT_MODEL_SLUG, MODEL_REGISTRY
+from tests.app.tk_pump import pump
 
 _CPU = hw.CudaStatus(usable=False, gpu_present=False)
 _GPU = hw.CudaStatus(usable=True, gpu_present=True, gpu_name="NVIDIA Test GPU", memory_mb=8192)
@@ -336,7 +337,7 @@ def _pump(root, until, timeout=60.0):
     deadline = time.monotonic() + timeout
     while not until():
         assert time.monotonic() < deadline, "timed out waiting for the window"
-        root.update()
+        pump(root)
         time.sleep(0.02)
 
 
@@ -355,7 +356,7 @@ def test_window_shows_sizes_and_times_and_follows_the_language(tk_root, tmp_path
     assert "4-core processor" in dialog.hardware_var.get()
     dialog.language_var.set("Spanish")
     dialog.language_combo.event_generate("<<ComboboxSelected>>")
-    tk_root.update()
+    pump(tk_root)
     assert dialog.mode_detail_vars["best"].get().startswith("Large v3 Turbo · about 1.6 GB")
     shown = [str(w.cget("text")) for w in _all_widgets(dialog) if "text" in w.keys()]
     shown += [dialog.hardware_var.get()] + [v.get() for v in dialog.mode_detail_vars.values()]
@@ -627,7 +628,7 @@ def test_a_failing_window_leaves_nothing_behind(tk_root, monkeypatch):
     monkeypatch.setattr(qs, "language_options", broken)
     with pytest.raises(RuntimeError):
         qs.QuickStartDialog(tk_root, {}, on_done=lambda c: None, probe=lambda: (_CPU, 4))
-    tk_root.update()
+    pump(tk_root)
     assert tk_root.winfo_children() == []
 
 
@@ -671,7 +672,7 @@ def test_no_network_call_while_the_window_is_open(tk_root, tmp_path, monkeypatch
     for label in ("Persian", "English", qs.AUTO_LANGUAGE_LABEL, "Japanese"):
         dialog.language_var.set(label)
         dialog.language_combo.event_generate("<<ComboboxSelected>>")
-        tk_root.update()
+        pump(tk_root)
     dialog.mode_var.set("best")
     dialog.finish()
     _pump(tk_root, lambda: bool(results))
@@ -891,6 +892,43 @@ def test_best_quality_is_sized_for_a_4_gb_computer(tk_root, tmp_path):
     assert _results[0].model_slug == "small"
 
 
+def test_mode_detail_labels_wrap_within_the_window_width(tk_root, tmp_path, monkeypatch):
+    """Long post-probe detail lines (time + memory cap) wrap inside the sized window."""
+    geometries: list[str] = []
+    real_geometry = qs.QuickStartDialog.geometry
+
+    def record_geometry(self, *args, **kwargs):
+        if args:
+            geometries.append(str(args[0]))
+        return real_geometry(self, *args, **kwargs)
+
+    monkeypatch.setattr(qs.QuickStartDialog, "geometry", record_geometry)
+    dialog, _results = _open(tk_root, {"download_folder": str(tmp_path)})
+    try:
+        assert geometries
+        window_width = int(geometries[-1].split("x", 1)[0])
+        dialog._ram_gb = 6.0
+        dialog._refresh_details()
+        dialog.update_idletasks()
+        assert any("sized for" in var.get() for var in dialog.mode_detail_vars.values())
+
+        detail_labels = [
+            (mode, widget)
+            for mode, var in dialog.mode_detail_vars.items()
+            for widget in _all_widgets(dialog)
+            if isinstance(widget, ttk.Label) and str(widget.cget("textvariable")) == str(var)
+        ]
+        assert len(detail_labels) == len(dialog.mode_detail_vars)
+        for mode, label in detail_labels:
+            raw_wrap = str(label.cget("wraplength") or "").strip()
+            assert raw_wrap, f"mode {mode!r} detail label has no wraplength"
+            wraplength = label.winfo_fpixels(raw_wrap)
+            assert 0 < wraplength <= window_width
+            assert label.winfo_reqwidth() <= window_width
+    finally:
+        dialog.skip()
+
+
 def test_the_window_names_the_persian_model_and_turns_off_the_english_sample(tk_root, tmp_path):
     results: list = []
     dialog = qs.QuickStartDialog(tk_root, {"download_folder": str(tmp_path)}, on_done=results.append,
@@ -900,7 +938,7 @@ def test_the_window_names_the_persian_model_and_turns_off_the_english_sample(tk_
     assert button is not None and not button.instate(["disabled"])
     dialog.language_var.set("Persian")
     dialog.language_combo.event_generate("<<ComboboxSelected>>")
-    tk_root.update()
+    pump(tk_root)
     assert dialog.mode_detail_vars["best"].get() == "Nemotron ASR Persian · about 3.5 GB download"
     assert dialog.mode_detail_vars["fast"].get().startswith("Small ·")
     assert not button.instate(["disabled"])  # still "Fast"
@@ -913,7 +951,7 @@ def test_the_window_names_the_persian_model_and_turns_off_the_english_sample(tk_
     for label, disabled in (("English", False), ("Persian", True)):
         dialog.language_var.set(label)
         dialog.language_combo.event_generate("<<ComboboxSelected>>")
-        tk_root.update()
+        pump(tk_root)
         assert button.instate(["disabled"]) is disabled
     dialog.skip()
 
@@ -925,7 +963,7 @@ def test_persian_best_below_8_gb_keeps_whisper_and_the_sample(tk_root, tmp_path)
     dialog.language_var.set("Persian")
     dialog.language_combo.event_generate("<<ComboboxSelected>>")
     dialog.mode_var.set("best")
-    tk_root.update()
+    pump(tk_root)
     assert dialog.mode_detail_vars["best"].get().startswith("Large v3 ·")
     assert dialog._try_button is not None and not dialog._try_button.instate(["disabled"])
     assert dialog.choice().language_model is None
