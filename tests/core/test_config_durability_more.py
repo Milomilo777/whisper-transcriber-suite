@@ -135,6 +135,55 @@ def test_a_missing_file_next_to_a_newer_corrupt_restores_the_backup_closed(cfg_d
     assert disk["theme"] == "dark" and _switches(disk) == _CLOSED
 
 
+@pytest.mark.parametrize("platform", ["linux", "darwin"])
+@pytest.mark.parametrize("concurrent_save", [False, True])
+def test_restore_without_hard_links_preserves_concurrent_settings(
+    cfg_dir, monkeypatch, concurrent_save, platform
+):
+    import ctypes
+    import errno
+    from types import SimpleNamespace
+    from core import paths
+
+    target = cfg_dir / "config.json"
+    data = {"theme": "dark", "work_offline": True}
+
+    def unsupported(*args, **kwargs):
+        raise OSError(errno.EOPNOTSUPP, "no hard links")
+
+    def exclusive(src, dst):
+        if os.path.exists(os.fsdecode(dst)):
+            ctypes.set_errno(errno.EEXIST)
+            return -1
+        os.rename(os.fsdecode(src), os.fsdecode(dst))
+        return 0
+
+    def linux(old_dir, src, new_dir, dst, flags):
+        assert (old_dir, new_dir, flags) == (-100, -100, 1)
+        return exclusive(src, dst)
+
+    def mac(src, dst, flags):
+        assert flags == 4
+        return exclusive(src, dst)
+
+    libc = SimpleNamespace(renameat2=linux, renamex_np=mac)
+    monkeypatch.setattr(ctypes, "CDLL", lambda *a, **kw: libc)
+    monkeypatch.setattr(paths, "os", SimpleNamespace(
+        name="posix", fsencode=os.fsencode, link=unsupported, strerror=os.strerror,
+    ))
+    monkeypatch.setattr(sys, "platform", platform)
+    monkeypatch.setattr(os, "link", unsupported)
+    if concurrent_save:
+        target.write_text('{"theme":"light"}', encoding="utf-8")
+        with pytest.raises(FileExistsError):
+            cfgmod._write_disk_dict(str(target), data, create_only=True)
+        assert _disk(cfg_dir) == {"theme": "light"}
+    else:
+        cfgmod._write_disk_dict(str(target), data, create_only=True)
+        assert _disk(cfg_dir) == data
+    assert not list(cfg_dir.glob(".config-*.tmp"))
+
+
 def test_a_file_deleted_after_later_saves_is_a_fresh_start_with_closed_switches(cfg_dir):
     corrupt = cfg_dir / "config.json.corrupt"
     corrupt.write_text("{", encoding="utf-8")

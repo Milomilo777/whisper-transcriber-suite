@@ -30,6 +30,7 @@ from core.paths import APP_AUTHOR as APP_AUTHOR
 from core.paths import APP_NAME as APP_NAME
 from core.paths import PROFILE_ENV as PROFILE_ENV
 from core.paths import profile_root as _profile_root
+from core.paths import publish_new_file
 from core.paths import user_cache_dir as user_cache_dir
 from core.verified_download import urlopen_https_only
 
@@ -1830,11 +1831,9 @@ def _write_disk_dict(
             os.fsync(f.fileno())
         if not create_only:
             _replace_with_retry(tmp_path, path, expected=expected)
-        elif sys.platform == "win32":
-            os.rename(tmp_path, path)  # Fails if an editor recreated it.
         else:
-            os.link(tmp_path, path)
-            os.unlink(tmp_path)
+            # Restore only if an editor has not recreated the primary file.
+            publish_new_file(Path(tmp_path), Path(path))
     except BaseException:
         try:
             os.unlink(tmp_path)

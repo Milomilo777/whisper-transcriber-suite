@@ -105,7 +105,40 @@ def test_clip_counts_only_speakers_in_the_transcript(transcriber, monkeypatch, o
     rows = [{"start": start, "end": start + 4, "text": "Hello"}]
     assert transcriber._run_post_pipeline(task, rows, "en", None) == int(overlap)
     assert rows[0].get("speaker") == ("B" if overlap else None)
-    assert task.speaker_labels_failed == (not overlap)
+    assert task.speaker_labels_missing is (not overlap)
+    assert task.speaker_labels_failed is False
+
+
+@pytest.mark.parametrize("available", [False, True])
+def test_existing_speakers_survive_local_detection_failure(transcriber, monkeypatch, available):
+    from core import diarization as diar
+
+    _stub_config(monkeypatch, transcriber)
+    monkeypatch.setattr(transcriber, "_release_asr_for_diarization", lambda: None)
+    monkeypatch.setattr(diar, "is_available", lambda: available)
+    monkeypatch.setattr(diar, "availability_reason", lambda: "missing model")
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("local model error")
+
+    monkeypatch.setattr(diar, "diarize", fail)
+    task = transcriber.TranscriptionTask("talk.wav")
+    rows = [{"start": 0, "end": 2, "text": "Hello", "speaker": "A"}]
+    messages = []
+    transcriber._run_post_pipeline(task, rows, "en", messages.append)
+    assert rows[0]["speaker"] == "A"
+    # The server reports a local failure independently of the saved labels.
+    assert task.speaker_labels_failed and not task.speaker_labels_missing
+    from core import worker
+
+    events = []
+    monkeypatch.setattr(worker, "emit", lambda event, **fields: events.append(fields))
+    monkeypatch.setattr(worker, "_report_gpu_fallback", lambda: None)
+    monkeypatch.setattr(worker, "record", lambda: None)
+    worker._emit_done(task, task.file_path, "test")
+    assert not events[0]["speaker_labels_failed"] and not events[0]["speaker_labels_missing"]
+    assert any("missing model" in m or "local model error" in m for m in messages)
+    assert not any("without speaker labels" in m for m in messages)
 
 
 @pytest.mark.parametrize("during", [False, True])

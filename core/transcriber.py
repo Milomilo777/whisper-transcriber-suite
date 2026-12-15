@@ -3034,6 +3034,7 @@ def _run_post_pipeline(
     """
     speaker_count = 0
     task.speaker_labels_failed = False
+    task.has_speaker_labels = False
     task.speaker_labels_missing = False
     check_input = getattr(task, "_check_post_audio", None) or audio_input_guard(_audio_input(task))
     if config.get("diarization_enabled", False) and not task.cancelled:
@@ -3064,15 +3065,13 @@ def _run_post_pipeline(
                 check_input()
                 _diar.assign_speakers_to_segments(segments_data, diar_segments)
                 has_speech = any(str(s.get("text") or "").strip() for s in segments_data)
+                task.speaker_labels_missing = (
+                    has_speech and not any(s.get("speaker") for s in segments_data)
+                )
                 if _clip_timestamps_arg(task) is not None:
                     # Diarisation reads the entire recording, even for a clip.
                     speakers = sorted({str(s["speaker"]) for s in segments_data if s.get("speaker")})
-                    if not speakers and has_speech:
-                        task.speaker_labels_failed = True
                 else:
-                    task.speaker_labels_missing = (
-                        has_speech and not any(s.get("speaker") for s in segments_data)
-                    )
                     speakers = sorted({s.speaker for s in diar_segments})
                 speaker_count = len(speakers)
                 log(f"Diarisation: {len(speakers)} speaker(s) — {', '.join(speakers)}",
@@ -3081,10 +3080,10 @@ def _run_post_pipeline(
                 task.speaker_labels_failed = True
                 log(f"Diarisation skipped: {_diar.availability_reason()}", log_cb)
         except Exception as e:  # noqa: BLE001
-            # Marked on the task so the UI can show one short notice (the
-            # console log alone left the job looking cleanly "done").
             task.speaker_labels_failed = True
-            log(f"Speaker detection failed: {e}; the transcript is saved without speaker labels", log_cb)
+            labelled = any(s.get("speaker") for s in segments_data)
+            detail = "" if labelled else "; the transcript is saved without speaker labels"
+            log(f"Speaker detection failed: {e}{detail}", log_cb)
 
     # Word-level alignment refinement via stable-ts (opt-in). Skipped for a
     # translate run: the English text does not match the spoken language, so
@@ -3215,6 +3214,7 @@ def _run_post_pipeline(
         except Exception as e:  # noqa: BLE001
             log(f"Auto-chapter detection failed (continuing): {e}", log_cb)
 
+    task.has_speaker_labels = any(s.get("speaker") for s in segments_data)
     return speaker_count
 
 

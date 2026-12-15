@@ -130,3 +130,52 @@ def test_distinct_numeric_sign_is_not_a_missing_word():
         {"text": "5", "timestamp": (.5, .9)},
     ]}
     assert nvidia_asr._word_segments(result, 1.)[0]["text"] == "minus -5"
+
+
+@pytest.mark.parametrize("plain", ["Good bye", "GOODBYE!", "Goodbye, friend."])
+def test_summary_formatting_does_not_drop_timed_speech(plain):
+    result = {"text": plain, "chunks": [
+        {"text": "goodbye", "timestamp": (0, .4)},
+        {"text": "friend", "timestamp": (.4, .9)},
+    ]}
+    piece = nvidia_asr._word_segments(result, 1.)
+    assert [w["word"] for w in piece[0]["words"]] == ["goodbye", "friend"]
+
+
+def test_short_word_outweighs_missing_sentence_punctuation_on_bad_clock():
+    result = {"text": "Go!", "chunks": [
+        {"text": "Go", "timestamp": (0, .4)},
+        {"text": "I", "timestamp": (.4, None)},
+    ]}
+    assert nvidia_asr._word_segments(result, 1.) == [
+        {"start": 0., "end": 1., "text": "Go I", "words": []}]
+
+
+def test_decimal_point_cannot_be_treated_as_a_sentence_ending():
+    result = {"text": "1.5", "chunks": [
+        {"text": "1.", "timestamp": (0, .4)},
+        {"text": "5", "timestamp": (.4, .9)},
+    ]}
+    assert len(nvidia_asr._word_segments(result, 1.)[0]["words"]) == 2
+
+
+@pytest.mark.parametrize("end", [.9, None])
+def test_punctuation_before_a_number_does_not_erase_timed_speech(end):
+    result = {"text": "Version, 2", "chunks": [
+        {"text": "version", "timestamp": (0, .3)},
+        {"text": "2", "timestamp": (.3, .6)},
+        {"text": "released", "timestamp": (.6, end)},
+    ]}
+    assert nvidia_asr._word_segments(result, 1.)[0]["text"] == "version 2 released"
+
+
+@pytest.mark.parametrize(("summary", "words"), [
+    ("Don\u2019t", ["don't", "go"]),
+    ("1.5", ["1", ".", "5"]),
+])
+def test_apostrophe_and_decimal_chunk_boundaries_keep_the_words(summary, words):
+    result = {"text": summary, "chunks": [
+        {"text": word, "timestamp": (i, i + 1)} for i, word in enumerate(words)
+    ]}
+    piece = nvidia_asr._word_segments(result, len(words))
+    assert [w["word"] for w in piece[0]["words"]] == words
