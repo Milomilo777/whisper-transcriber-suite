@@ -54,7 +54,7 @@ from .._liveness_tick import liveness_tick
 from ..config import load_config
 from ..keep_awake import keep_awake
 from ..paths import audio_input_guard
-from .base import Backend, LanguageInfo, PartialResultError
+from .base import Backend, LanguageInfo, PartialResultError, timed_words_omit_text
 from .cloud_stt import offset_segments, plan_chunks
 
 logger = logging.getLogger(__name__)
@@ -184,33 +184,48 @@ def _word_times(chunk: dict[str, Any]) -> tuple[float, float] | None:
     return (start, end) if 0 <= start < end and math.isfinite(end) else None
 
 
-def _covers_text(words: str, text: str) -> bool:
-    """Match whole words in order, allowing an omitted word, split token, or sentence ending."""
-    if not text or words == text:
+def _speech_tokens(value: str) -> list[str]:
+    """Ignore sentence punctuation but keep a decimal split between chunks."""
+    parts = value.casefold().replace("’", "'").split()
+    tokens = []
+    for i, part in enumerate(parts):
+        following = parts[i + 1] if i + 1 < len(parts) else ""
+        before = part[:-1] or (parts[i - 1] if i else "")
+        decimal = part.endswith((".", ",")) and before[-1:].isdecimal() and following[:1].isdecimal()
+        if not decimal:
+            part = part.rstrip(".!?,。！？，؟،")
+        if part:
+            tokens.append(part)
+    return tokens
+
+
+def _covers_text(tokens: list[str], expected: list[str]) -> bool:
+    """Allow split tokens on either side and extra timed words."""
+    if tokens == expected:
         return True
-    endings = ".!?,。！？，؟،"
-    tokens = words.rstrip(endings).split()
-    expected = text.rstrip(endings).split()
-    if not expected:
+    if timed_words_omit_text(" ".join(expected), tokens):
         return False
-    pos = 0
+
+    # A character subsequence alone could turn a signed number into an
+    # unsigned one or match "no" inside "now". Require complete timed tokens.
+    target = "".join(expected)
+    if not target:
+        return False
+    boundaries = {0}
+    offset = 0
     for word in expected:
-        matched = False
-        for start in range(pos, len(tokens)):
-            joined = ""
-            for end in range(start, len(tokens)):
-                joined += tokens[end]
-                if joined == word:
-                    pos = end + 1
-                    matched = True
-                    break
-                if not word.startswith(joined):
-                    break
-            if matched:
-                break
-        if not matched:
-            return False
-    return True
+        offset += len(word)
+        boundaries.add(offset)
+    # A summary can omit whole words. Split tokens on either side can
+    # still match, but never skip speech inside a summary word.
+    positions = {0}
+    for token in tokens:
+        positions = (positions & boundaries) | {
+            pos + len(token) for pos in positions if target.startswith(token, pos)
+        }
+        if len(target) in positions:
+            return True
+    return False
 
 
 def _word_segments(result: dict[str, Any], duration: float) -> list[dict[str, Any]]:
@@ -218,8 +233,9 @@ def _word_segments(result: dict[str, Any], duration: float) -> list[dict[str, An
     chunks = [c for c in result["chunks"] if isinstance(c, dict) and _clean_word(c.get("text"))]
     text = " ".join(_clean_word(result.get("text")).split())
     words = " ".join(word for c in chunks for word in _clean_word(c["text"]).split())
-    if chunks and _covers_text(words, text):
-        if len(words.replace(" ", "")) > len(text.replace(" ", "")):
+    tokens, expected = _speech_tokens(words), _speech_tokens(text)
+    if chunks and (not text or _covers_text(tokens, expected)):
+        if not text or timed_words_omit_text(" ".join(tokens), expected):
             text = words
         last_start = last_end = 0.0
         for chunk in chunks:
