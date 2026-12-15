@@ -534,6 +534,24 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Extract audio on sites that offer sound only as part of a video.
 - Reject sign-in pages returned as successful direct or local network video downloads.
 - Keep a video restored during subtitle burning and save the finished encode under a free name.
+- Retry the downloader version check at the next start after it timed out, so a newer yt-dlp is not left unused.
+- Clear a finished model download left beside restored weights, so a retry no longer shows the model as incomplete.
+- Keep Google Cloud word times and speaker labels when the transcript differs from the timed words only in capitals or punctuation.
+- Stop the local server from copying unchanged transcripts again when no reader still needs the original.
+- Show the speaker warning only for clips with no matching speaker turns, and not for transcripts that already carry speaker labels.
+- Restore missing settings on drives that support exclusive renames but not hard links.
+- Keep Parakeet words and timestamps when the summary text and the timed words differ in spacing, punctuation or capitals.
+- Stop a delayed Search refresh from bringing back redacted text after an edit that kept the file size and time.
+- Keep split words, numbers and phrase spaces when converted JSON cues are joined again; editing a translation clears old split marks.
+- Let **Switch back** follow a changed model folder after an upgrade from 2.5.1, keeping custom model locations.
+- Check that the saved transcript still matches before creating subtitles or running a queued export; skipped files are reported and logged.
+- Keep a Live transcript available for another try when a different window creates or changes the chosen file during **Save**.
+- Stop Search from showing redacted words after a transcript indexed by an older version is restored with the same size and time.
+- Retry only the missing formats in the recovery folder when a network drive disconnects during an export, keeping the formats already saved.
+- Keep separate copies when two windows export the same site-specific Word document at once or it changes while it renders.
+- Keep separate timestamps in oTranscribe queue exports when edited subtitles have no blank lines between cues.
+- Explain on the local server's web page when job lists, status checks or queue controls fail, and keep checking a submitted job.
+- Export site-specific Word templates longer than 31 rows with python-docx 1.1.0.
 
 ## [2.5.1] - 2026-12-07
 
