@@ -334,7 +334,18 @@ def test_console_copy_all_copies_plain_text(fa_windows: None) -> None:
 def test_network_log_copy_is_plain_text(fa_windows: None) -> None:
     from app.widgets.offline_status import NetworkLogWindow
 
+    def noop(*_a: Any, **_kw: Any) -> None:
+        return None
+
     win = _Clip()
+    win.winfo_exists = lambda: True  # type: ignore[attr-defined]
+    win.text = SimpleNamespace(configure=noop, delete=noop, insert=noop)  # type: ignore[attr-defined]
+    win.verify_button = SimpleNamespace(configure=noop)  # type: ignore[attr-defined]
+    win._verifying = False  # type: ignore[attr-defined]
     win.content = lambda: i18n._("Save") + "\n  12:00  " + i18n._("Interface language:")  # type: ignore[attr-defined]
+    NetworkLogWindow.refresh(win)  # type: ignore[arg-type]
+    NetworkLogWindow.copy_all(win)  # type: ignore[arg-type]
+    assert win.clip == ["ذخیره\n  12:00  زبان رابط:"]
+    win.content = lambda: i18n._("Saved {name}", name="later.txt")  # type: ignore[attr-defined]
     NetworkLogWindow.copy_all(win)  # type: ignore[arg-type]
     assert win.clip == ["ذخیره\n  12:00  زبان رابط:"]

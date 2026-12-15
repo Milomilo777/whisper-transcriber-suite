@@ -289,6 +289,7 @@ class NetworkLogWindow(tk.Toplevel):
         self._probes_since: float | None = None
         self._verifying = False
         self._verify_after: str | None = None
+        self._copy_text = ""
         body = ttk.Frame(self, padding=10)
         body.pack(fill="both", expand=True)
         buttons = ttk.Frame(body)
@@ -342,8 +343,7 @@ class NetworkLogWindow(tk.Toplevel):
 
     def copy_all(self) -> None:
         self.clipboard_clear()
-        text: str | None = getattr(self, "_copy_text", None)
-        self.clipboard_append(plain(self.content()) if text is None else text)
+        self.clipboard_append(self._copy_text)
 
     def verify(self) -> None:
         """Run :func:`core.offline.self_test` off the Tk thread, then show the result."""
