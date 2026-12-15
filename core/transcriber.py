@@ -3064,27 +3064,26 @@ def _run_post_pipeline(
                 check_input()
                 _diar.assign_speakers_to_segments(segments_data, diar_segments)
                 has_speech = any(str(s.get("text") or "").strip() for s in segments_data)
+                task.speaker_labels_missing = (
+                    has_speech and not any(s.get("speaker") for s in segments_data)
+                )
                 if _clip_timestamps_arg(task) is not None:
                     # Diarisation reads the entire recording, even for a clip.
                     speakers = sorted({str(s["speaker"]) for s in segments_data if s.get("speaker")})
-                    if not speakers and has_speech:
-                        task.speaker_labels_failed = True
                 else:
-                    task.speaker_labels_missing = (
-                        has_speech and not any(s.get("speaker") for s in segments_data)
-                    )
                     speakers = sorted({s.speaker for s in diar_segments})
                 speaker_count = len(speakers)
                 log(f"Diarisation: {len(speakers)} speaker(s) — {', '.join(speakers)}",
                     log_cb)
             else:
-                task.speaker_labels_failed = True
+                # The result card describes the saved transcript. A backend
+                # may already have supplied labels independently of this pass.
+                task.speaker_labels_failed = not any(s.get("speaker") for s in segments_data)
                 log(f"Diarisation skipped: {_diar.availability_reason()}", log_cb)
         except Exception as e:  # noqa: BLE001
-            # Marked on the task so the UI can show one short notice (the
-            # console log alone left the job looking cleanly "done").
-            task.speaker_labels_failed = True
-            log(f"Speaker detection failed: {e}; the transcript is saved without speaker labels", log_cb)
+            task.speaker_labels_failed = not any(s.get("speaker") for s in segments_data)
+            detail = "; the transcript is saved without speaker labels" if task.speaker_labels_failed else ""
+            log(f"Speaker detection failed: {e}{detail}", log_cb)
 
     # Word-level alignment refinement via stable-ts (opt-in). Skipped for a
     # translate run: the English text does not match the spoken language, so
