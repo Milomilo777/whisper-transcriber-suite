@@ -552,6 +552,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Keep separate timestamps in oTranscribe queue exports when edited subtitles have no blank lines between cues.
 - Explain on the local server's web page when job lists, status checks or queue controls fail, and keep checking a submitted job.
 - Export site-specific Word templates longer than 31 rows with python-docx 1.1.0.
+- Save a Live transcript even when the chosen file is one the session is still creating, while still refusing edits made by another window.
 
 ## [2.5.1] - 2026-12-07
 
