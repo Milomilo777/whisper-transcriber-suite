@@ -84,6 +84,19 @@ What's new, migration notes, known issues, and `## 🐞 N bugs fixed` with a
 positive count from the changelog's Fixed bullets. Use `More than N` when a
 bullet bundles several fixes. Thank reporters and invite further reports.
 
+Before publishing 2.6.0, recount the 2.6.0 **Fixed** bullets after merging the final
+changes. Update the heading in [the release notes](releases/2.6.0.md) and replace
+the provisional changelog date. Replace `## Download (draft)` with `## Download`,
+insert `Released YYYY-MM-DD.` above it and add a **Size** column using the four
+final artifacts. Before any upload, run the following in PowerShell. This checks
+the metadata, update excerpt, download links and Mac upgrade command. The
+general public release check below does not check for a missing size column.
+
+```powershell
+$env:WTS_REQUIRE_FINAL_NOTES = '1'
+python -m pytest tests/test_release_page_260.py
+```
+
 ### Download badges
 
 Use `https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/`

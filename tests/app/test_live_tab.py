@@ -14,23 +14,10 @@ import types
 import pytest
 
 tk = pytest.importorskip("tkinter")
+from tests.app.tk_pump import pump as _update
 from tkinter import ttk  # noqa: E402
 
 from app.widgets import live_tab  # noqa: E402
-
-
-def _update(root: tk.Tk, *, max_steps: int = 64) -> None:
-    """Pump Tk timer and idle events without entering Cocoa's blocking window loop on macOS."""
-    if sys.platform != "darwin":
-        root.update()
-        return
-    import _tkinter
-
-    flags = _tkinter.TIMER_EVENTS | _tkinter.IDLE_EVENTS | _tkinter.DONT_WAIT
-    for _ in range(max_steps):
-        if not root.tk.dooneevent(flags):
-            break
-    root.update_idletasks()
 
 
 @pytest.fixture
@@ -665,8 +652,12 @@ def test_keys_and_paste_cannot_change_the_transcript(built, root):
     before = text.get("1.0", "end")
     root.clipboard_clear()
     root.clipboard_append("PASTED")
+    # A withdrawn window can silently drop every synthetic keystroke.
+    root.deiconify()
+    root.update_idletasks()
     text.focus_force()
-    _update(root)
+    root.update()
+    assert root.focus_get() is text
     for seq in ("<Tab>", "<Control-v>", "<Control-x>", "<Control-h>",
                 "<Control-d>", "<Control-k>", "<Control-o>", "<Control-t>",
                 "<BackSpace>", "<Delete>", "<Return>", "<Key-z>"):

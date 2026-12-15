@@ -82,16 +82,28 @@ This is **normal** because the binary is not code-signed. To continue:
 2. The **Run anyway** button appears — click it
 
 #### Quick start (one time)
-On the first launch a **Quick start** window asks three things: the main
-language you will transcribe, **Fast** or **Best quality**, and the folder
-for downloaded videos and audio (transcripts are always saved next to the
-file they come from). Each choice shows the model it picks, its download
+On first launch, choose your main language, **Fast** or **Best quality**
+and a folder for downloaded videos and audio. You can also choose a drive
+for models and temporary media. Quick start shows the proposed model, its download
 size and a rough time per minute of audio on your computer. For Persian,
 **Best quality** picks a model trained for Persian (Nemotron ASR Persian).
 Click **Finish**, or **Skip** to keep the defaults (Large v3 Turbo,
-about 1.6 GB). Either way the window does not appear again; every choice can
-be changed later (the model on the Transcribe tab, the folder on the
-Download tab).
+about 1.6 GB). Both buttons complete setup. To decide later, press Escape
+or close the window. If the bundled clip is available, **Save & try English sample**
+saves your choices and transcribes that clip. The first-file guide helps you
+choose your own recording and open the result.
+
+#### Review or retry a transcription
+- If the source moved, right-click the failed task, choose **Locate file…** and
+  check the name and duration before starting a fresh run.
+- After a memory failure, **Retry with a smaller model** starts a separate
+  output when offered. Your earlier saved progress stays available.
+- In the viewer, hover over a flagged line to see why it needs attention.
+  F8 follows the current search results. Select a subtitle finding to preview
+  the suggested break. Choose **Apply line break** or **Apply all line breaks**,
+  then undo or **Save changes**. SRT, WebVTT and ASS preserve the breaks.
+- **Export paragraphs → Copy full transcript** includes speaker names, unsaved
+  edits and paragraphs outside the current search results.
 
 #### Model download (one time)
 The model downloads the first time you transcribe: a "Whisper model

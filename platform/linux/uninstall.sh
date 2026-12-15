@@ -25,10 +25,14 @@ remove_owned() {
     fi
   done
 }
-printf -v owner 'REPO_ROOT=%q' "$REPO_ROOT"
+# New launchers have byte-wise quoting. Also accept the old locale-dependent
+# form for existing installations, without evaluating launcher contents.
+LC_ALL=C printf -v owner 'REPO_ROOT=%q' "$REPO_ROOT"
+printf -v local_owner 'REPO_ROOT=%q' "$REPO_ROOT"
+utf8_owner="$(LC_ALL=C.UTF-8 printf 'REPO_ROOT=%q' "$REPO_ROOT")"
 legacy="exec \"$REPO_ROOT/.venv/bin/python\" \"$REPO_ROOT/gui.py\""
-remove_owned "$HOME/.local/bin/whisper-transcriber-suite" "$owner" "$legacy \"\$@\""
-remove_owned "$HOME/.local/bin/whisper-transcribe" "$owner" "$legacy transcribe \"\$@\""
+remove_owned "$HOME/.local/bin/whisper-transcriber-suite" "$owner" "$local_owner" "$utf8_owner" "$legacy \"\$@\""
+remove_owned "$HOME/.local/bin/whisper-transcribe" "$owner" "$local_owner" "$utf8_owner" "$legacy transcribe \"\$@\""
 remove_owned "$HOME/.local/share/applications/whisper-transcriber-suite.desktop" \
   "Icon=$REPO_ROOT/assets/whisper.png"
 rm -rf "$REPO_ROOT/.venv"

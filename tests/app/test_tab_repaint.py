@@ -20,20 +20,7 @@ from typing import Any
 import pytest
 
 from app.widgets import tabs
-
-
-def _update(root: tk.Tk, *, max_steps: int = 64) -> None:
-    """Pump Tk timer and idle events without entering Cocoa's blocking window loop on macOS."""
-    if sys.platform != "darwin":
-        root.update()
-        return
-    import _tkinter
-
-    flags = _tkinter.TIMER_EVENTS | _tkinter.IDLE_EVENTS | _tkinter.DONT_WAIT
-    for _ in range(max_steps):
-        if not root.tk.dooneevent(flags):
-            break
-    root.update_idletasks()
+from tests.app.tk_pump import pump as _update
 
 
 @pytest.fixture

@@ -20,7 +20,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Open the Network log from **Help → Check privacy…** or Quick start. See which settings may use the network
   and follow the sample transcription steps in `docs/WORK_OFFLINE.md` to try the offline check.
 - Let the assistant tool `transcribe_file` take a language pair (`languages`) and a clip window (`clip_start`,
-  `clip_end`). A local file has no size cap any more; it is refused only when the disk has no room to stage a copy.
+  `clip_end`). Local files in allowed folders have no fixed size cap. Staging a copy still requires enough free space.
 - Say it when a GPU job falls back to the CPU: the worker sends a `warning` event (`gpu_fallback_cpu`) and server jobs
   and the MCP `job_status` tool list it under `warnings`. The device badge also turns amber when a running worker moves to the CPU.
 - In the viewer, **Export paragraphs → Copy full transcript** copies all paragraphs with speaker names and unsaved edits, including lines hidden by search.
@@ -291,7 +291,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Prevent a failed build download from discarding another terminal’s completed transfer.
 - Keep existing Windows shortcuts if an upgrade stops before the new ones are installed.
 - Report missing desktop dependencies during a Windows source update before the next launch.
-- Stop reporting a successful Windows source update when the source download failed.
+- A Windows source checkout now reports a failed update when Git is missing or the pull fails, even if the dependencies refresh successfully.
 - Avoid offering an older installer, portable archive or Mac image under a newer release notice.
 - Keep a Mac downloader update when a second window finishes checking an earlier copy.
 - Use the newest installed Mac downloader once its version check succeeds again.
@@ -302,7 +302,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Respect a switch to offline mode while checking the installed downloader version.
 - Preserve a Mac disk image restored while another image is being packaged.
 - Let both Mac package launchers find the downloader supplied with the installation.
-- Preserve the newer Linux installation’s launchers and desktop entry when uninstalling an older checkout, even when its name spans lines.
+- Linux uninstall removes its own launchers across locale changes and preserves a newer checkout’s launchers and desktop entry, even when the older path spans lines.
 - Keep Mac source launchers usable when the Python command points into the environment being replaced.
 - Keep dollar signs and other shell characters in source folder names when launching on Linux and macOS.
 - Put transcripts and chapters in the configured subfolder when a filename template starts with a folder name.

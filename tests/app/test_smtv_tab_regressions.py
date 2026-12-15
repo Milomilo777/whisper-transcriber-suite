@@ -1,25 +1,12 @@
-import sys
 import pytest
 import types
 from app.widgets import smtv_tab
 from core.integrations import smtv_browse as sb
 
 tk = pytest.importorskip("tkinter")
+from tests.app.tk_pump import pump as _update
 from tkinter import ttk
 
-
-def _update(root, *, max_steps=64):
-    """Pump Tk timer and idle events without entering Cocoa's blocking window loop on macOS."""
-    if sys.platform != "darwin":
-        root.update()
-        return
-    import _tkinter
-
-    flags = _tkinter.TIMER_EVENTS | _tkinter.IDLE_EVENTS | _tkinter.DONT_WAIT
-    for _ in range(max_steps):
-        if not root.tk.dooneevent(flags):
-            break
-    root.update_idletasks()
 
 @pytest.fixture(scope="module")
 def root():

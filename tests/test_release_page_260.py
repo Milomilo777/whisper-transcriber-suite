@@ -1,0 +1,53 @@
+"""Check the 2.6 update excerpt and the files linked from the release body."""
+from datetime import date
+import os
+import re
+
+from core.updates import release_headline, release_highlights
+from tools.check_public_release import check_release_notes
+from tools.check_release_page import ROOT, RELEASE, check_release_artifacts
+
+
+NOTES = (ROOT / "docs/releases/2.6.0.md").read_text(encoding="utf-8")
+
+
+def test_notes_fit_the_update_bar():
+    assert len(NOTES) <= 5300
+    assert release_headline(NOTES) == NOTES.splitlines()[0].replace("**", "")
+    section = NOTES.split("## What's new in 2.6.0\n")[1].split("\n## ")[0]
+    bullets = [line[2:].replace("**", "") for line in section.splitlines() if line.startswith("- ")]
+    assert len(bullets) >= 5
+    assert release_highlights(NOTES) == tuple(bullets[:3])
+    assert release_highlights(NOTES, count=5, max_chars=1000) == tuple(bullets[:5])
+
+
+def test_notes_link_the_four_release_builds():
+    check_release_notes(NOTES)
+    rows = [line for line in NOTES.splitlines() if line.startswith("| [")]
+    files = ("Installer-Windows-v2.6.0.exe", "Portable-Windows-v2.6.0.zip",
+             "v2.6.0-macOS-arm64.dmg", "v2.6.0-macOS-x64.dmg")
+    assert len(rows) == len(files)
+    for row, name in zip(rows, files):
+        assert f"]({RELEASE}download/v2.6.0/WhisperTranscriberSuite-{name})" in row
+    # Add build sizes and the publication date together when they are known.
+    if "## Download (draft)" in NOTES:
+        assert os.environ.get("WTS_REQUIRE_FINAL_NOTES") != "1", "Final metadata is missing"
+        assert "Released " not in NOTES
+        assert all(row.count("|") == 3 for row in rows)
+    else:
+        released = re.search(r"^Released (\d{4}-\d{2}-\d{2})\.$", NOTES, re.M)
+        assert released
+        date.fromisoformat(released[1])
+        changelog = (ROOT / "docs/CHANGELOG.md").read_text(encoding="utf-8")
+        section = changelog.split("## [2.6.0] - ", 1)[1].split("\n## [", 1)[0]
+        assert section.splitlines()[0] == released[1]
+        fixed = section.split("### Fixed\n", 1)[1].split("\n### ", 1)[0]
+        count = len(re.findall(r"^- ", fixed, re.M))
+        assert f"## 🐞 {count} bugs fixed\n" in NOTES
+        check_release_artifacts(NOTES)
+
+
+def test_mac_install_command_keeps_the_verified_upgrade_steps():
+    previous = (ROOT / "docs/releases/2.5.1.md").read_text(encoding="utf-8")
+    command = previous.split("```bash\n")[1].split("```")[0]
+    assert NOTES.split("```bash\n")[1].split("```")[0] == command.replace("v2.5.1", "v2.6.0")

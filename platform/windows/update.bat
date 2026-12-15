@@ -43,7 +43,8 @@ set "PULL_FAILED="
 if exist "%REPO_ROOT%\.git" (
     where git >nul 2>&1
     if errorlevel 1 (
-        echo [whisper] git is not on PATH - skipping the source update.
+        set "PULL_FAILED=1"
+        echo [whisper] git is not on PATH - install Git and retry the source update.
     ) else (
         echo [whisper] updating source ^(git pull --ff-only^)...
         git -C "%REPO_ROOT%" pull --ff-only

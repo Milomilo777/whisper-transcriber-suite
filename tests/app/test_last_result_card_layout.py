@@ -7,32 +7,18 @@ scrolls as a whole when the window is shorter than it.
 from __future__ import annotations
 
 import inspect
-import sys
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
 
 tk = pytest.importorskip("tkinter")
+from tests.app.tk_pump import pump as _update
 from tkinter import ttk  # noqa: E402
 
 from app import app as appmod  # noqa: E402
 from app.widgets import tabs  # noqa: E402
 from core.task import TranscriptionTask  # noqa: E402
-
-
-def _update(root: tk.Tk, *, max_steps: int = 64) -> None:
-    """Pump Tk timer and idle events without entering Cocoa's blocking window loop on macOS."""
-    if sys.platform != "darwin":
-        root.update()
-        return
-    import _tkinter
-
-    flags = _tkinter.TIMER_EVENTS | _tkinter.IDLE_EVENTS | _tkinter.DONT_WAIT
-    for _ in range(max_steps):
-        if not root.tk.dooneevent(flags):
-            break
-    root.update_idletasks()
 
 
 @pytest.fixture
