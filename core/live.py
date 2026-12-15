@@ -33,6 +33,8 @@ skips audio is worse than one that admits it.
 from __future__ import annotations
 
 import array
+import hashlib
+import io
 import logging
 import os
 import queue
@@ -414,6 +416,26 @@ class LiveEvent:
 
 
 @dataclass
+class _PendingChunk:
+    pcm: bytes
+    rate: int
+    path: str = ""
+    completed: os.stat_result | None = None
+
+    def targets(self, path: str) -> bool:
+        return bool(self.path) and _same_file(path, self.path)
+
+    def matches(self, device: int, inode: int, stamp: tuple[int, int, bytes]) -> bool:
+        """Only accept the exact WAV this writer finished, even after an in-place edit."""
+        st = self.completed
+        if not st or not inode or (device, inode) != (st.st_dev, st.st_ino):
+            return False
+        expected = io.BytesIO()
+        _write_pcm_wav(expected, self.pcm, self.rate)
+        return stamp == (st.st_mtime_ns, st.st_size, hashlib.sha256(expected.getbuffer()).digest())
+
+
+@dataclass
 class LiveSession:
     """One live transcription run: capture -> chunk -> transcribe -> events.
 
@@ -508,6 +530,7 @@ class LiveSession:
     #: (or resolves to) one of them is never deleted by the cleanup.
     _protected: list = field(default_factory=list, repr=False)
     _artifact_lock: Any = field(default_factory=threading.RLock, repr=False)
+    _pending_chunk: _PendingChunk | None = field(default=None, init=False, repr=False)
     # Keep the last known version across Stop and the eventual Save.
     _owned: dict[str, os.stat_result | None] = field(default_factory=dict, repr=False)
     _recording_identity: os.stat_result | None = field(default=None, init=False, repr=False)
@@ -1019,18 +1042,26 @@ class LiveSession:
         try:
             with self._artifact_lock:
                 Path(self.work_dir).mkdir(parents=True, exist_ok=True)
-                fd, path = tempfile.mkstemp(
-                    prefix=f"chunk-{seq:06d}-", suffix=".wav", dir=self.work_dir,
-                )
-                with os.fdopen(fd, "wb") as output:
-                    _write_pcm_wav(output, pcm, rate)
-                    output.flush()
-                    identity = os.fstat(output.fileno())
-                stamp = os.stat(path)
-                if (not os.path.samestat(identity, stamp) or stamp.st_size != identity.st_size
-                        or not _matches_pcm(path, pcm, rate)):
-                    raise OSError("Live chunk was replaced before transcription")
-                self._owned[path] = stamp
+                # mkstemp exposes the name before it returns to us.
+                pending = _PendingChunk(pcm, rate)
+                self._pending_chunk = pending
+                try:
+                    fd, path = tempfile.mkstemp(
+                        prefix=f"chunk-{seq:06d}-", suffix=".wav", dir=self.work_dir,
+                    )
+                    pending.path = path
+                    with os.fdopen(fd, "wb") as output:
+                        _write_pcm_wav(output, pcm, rate)
+                        output.flush()
+                        identity = os.fstat(output.fileno())
+                    stamp = os.stat(path)
+                    if (not os.path.samestat(identity, stamp) or stamp.st_size != identity.st_size
+                            or not _matches_pcm(path, pcm, rate)):
+                        raise OSError("Live chunk was replaced before transcription")
+                    self._owned[path] = stamp
+                    pending.completed = stamp
+                finally:
+                    self._pending_chunk = None
         except OSError as e:
             if path:
                 self.protect_path(path)
@@ -1084,6 +1115,11 @@ class LiveSession:
             end=start_s + (len(pcm) / float(self.config.bytes_per_second())),
             language=language,
         ))
+
+    @property
+    def pending_chunk(self) -> _PendingChunk | None:
+        """Snapshot before protect_path waits for the single chunk writer."""
+        return self._pending_chunk
 
     def protect_path(self, path: str) -> bool:
         """Never delete ``path`` (or the same file under another name).

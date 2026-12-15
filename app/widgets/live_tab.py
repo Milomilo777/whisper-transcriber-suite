@@ -2183,13 +2183,37 @@ def _save(app: Any) -> bool:
         return False
     reservations: list[tuple[Any, str]] = []
     try:
-        previous = _save_revision(path)
+        # A chunk still being initialized has no stable revision yet. Bind
+        # only that name to its writer before reservation waits for it.
+        from core.live import LiveSession
+
+        owners = [getattr(app, "live_session", None)]
+        owners.extend(s for s, _ in getattr(app, "_live_held", []) or [])
+        writers = [chunk for owner in owners if isinstance(owner, LiveSession)
+                   and (chunk := owner.pending_chunk) is not None]
+        unstable_chunk = False
+        try:
+            previous = _save_revision(path)
+        except OSError:
+            if not any(chunk.targets(path) for chunk in writers):
+                raise
+            unstable_chunk = True
+            previous = None
         reservations = _reserve_save_target(app, path)
+        pending = next((chunk for chunk in writers if chunk.targets(path)), None)
+        if pending and (previous is not None or unstable_chunk):
+            completed = _save_revision(path)
+            # Cleanup may already have retired it. In that case publish
+            # exclusively, just as for any new name.
+            if completed is not None and (
+                (previous is not None and previous[:2] != completed[:2])
+                or not pending.matches(*completed)
+            ):
+                raise FileExistsError(_("The selected file changed. Choose it again."))
+            previous = completed
         aliases = _session_aliases(app, path)
         target = Path(path)
         if recording_recovery.has_marker(target.parent):
-            owners = [getattr(app, "live_session", None)]
-            owners.extend(s for s, _ in getattr(app, "_live_held", []) or [])
             if (target.name.casefold() == recording_recovery.MARKER
                     or target.suffix.casefold() == ".wav"
                     or not any(s is not None and s.owns_recording_folder(target.parent) for s in owners)):
