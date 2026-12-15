@@ -135,6 +135,31 @@ def test_a_missing_file_next_to_a_newer_corrupt_restores_the_backup_closed(cfg_d
     assert disk["theme"] == "dark" and _switches(disk) == _CLOSED
 
 
+@pytest.mark.parametrize("concurrent_save", [False, True])
+def test_restore_without_hard_links_preserves_concurrent_settings(cfg_dir, monkeypatch, concurrent_save):
+    import errno
+
+    target = cfg_dir / "config.json"
+    data = {"theme": "dark", "work_offline": True}
+
+    def unsupported(*args, **kwargs):
+        raise OSError(errno.EOPNOTSUPP, "no hard links")
+
+    if os.name == "nt":
+        # Exercise the old POSIX branch even on a Windows test host.
+        monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setattr(os, "link", unsupported)
+    if concurrent_save:
+        target.write_text('{"theme":"light"}', encoding="utf-8")
+        with pytest.raises(FileExistsError):
+            cfgmod._write_disk_dict(str(target), data, create_only=True)
+        assert _disk(cfg_dir) == {"theme": "light"}
+    else:
+        cfgmod._write_disk_dict(str(target), data, create_only=True)
+        assert _disk(cfg_dir) == data
+    assert not list(cfg_dir.glob(".config-*.tmp"))
+
+
 def test_a_file_deleted_after_later_saves_is_a_fresh_start_with_closed_switches(cfg_dir):
     corrupt = cfg_dir / "config.json.corrupt"
     corrupt.write_text("{", encoding="utf-8")
