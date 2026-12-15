@@ -745,3 +745,15 @@ def test_an_online_old_switch_does_not_turn_on_automatic_updates(config_dir, mon
         lambda _url: {"auto_update_yt_dlp": True, "yt_dlp_update_mode": "auto"},
     )
     assert cfg.load_config()["yt_dlp_update_mode"] == "ask"
+
+
+def test_startup_retries_a_timed_out_cached_version(env):
+    _update()
+    cached = ytu.cached_path()
+    _write_binary(env.bundled, "2026.09.01")
+    _bump_mtime(env.bundled)
+    assert ytu.refresh_state_if_stale(version_of=lambda p: () if p == str(cached) else _version_of(p))
+    assert ytu.resolve_yt_dlp_path() == str(env.bundled)
+    assert ytu.refresh_state_if_stale(version_of=_version_of)
+    assert ytu.resolve_yt_dlp_path() == str(cached)
+    assert not ytu.refresh_state_if_stale(version_of=_version_of)
