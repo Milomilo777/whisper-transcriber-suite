@@ -355,17 +355,17 @@ def _set_direction(paragraph: Any, run: Any, rtl: bool) -> None:
     run.font.rtl = None
 
 
-def _clone_last_row(table: Any) -> Any:
-    """Append a deep copy of the last table row and return it.
+def _extend_table(table: Any, extra: int) -> None:
+    """Clone the last blank row before python-docx 1.1 caches the cell grid.
 
     Cloning the existing row's XML preserves the team's row height, cell
     widths, borders, and fonts. The clone's cell text is cleared by the
     caller before filling.
     """
-    last_tr = table.rows[-1]._tr
-    new_tr = copy.deepcopy(last_tr)
-    last_tr.addnext(new_tr)
-    return table.rows[-1]
+    if extra > 0:
+        last_tr = table.rows[-1]._tr
+        for _ in range(extra):
+            last_tr.addnext(copy.deepcopy(last_tr))
 
 
 def _source_id(audio_path: str) -> str:
@@ -432,6 +432,12 @@ def write_bytes(
     if not document.tables:
         raise RuntimeError("SMTV template is malformed: no table found.")
     table = document.tables[0]
+    # Ignore malformed entries in hand-edited transcripts when sizing the table.
+    nonempty = [
+        s for s in segments if isinstance(s, dict) and normalize_text(s.get("text"))
+    ]
+    template_rows = len(table.rows)
+    _extend_table(table, _FIRST_DATA_ROW + len(nonempty) - template_rows)
 
     # --- Row 1: title cell placeholders -------------------------------
     title_cell = table.rows[0].cells[0]
@@ -460,21 +466,13 @@ def write_bytes(
             _replace_in_paragraph(para, _HEADER_FOREIGN_LABEL, lang_label)
 
     # --- Transcription rows -------------------------------------------
-    # A hand-edited transcript JSON can carry a null / bare string among the
-    # segments; skip it like the other writers do instead of aborting the
-    # whole .docx on s.get().
-    nonempty = [
-        s for s in segments if isinstance(s, dict) and normalize_text(s.get("text"))
-    ]
-
     for idx, seg in enumerate(nonempty):
         row_index = _FIRST_DATA_ROW + idx
-        if row_index >= len(table.rows):
-            new_row = _clone_last_row(table)
-            for c in new_row.cells:
-                _clear_cell_text(c)
         row = table.rows[row_index]
         cells = row.cells
+        if row_index >= template_rows:
+            for c in cells:
+                _clear_cell_text(c)
 
         row_number = str(idx + 1)
         time_code = _fmt_smtv_time(coerce_seconds(seg.get("start")))
