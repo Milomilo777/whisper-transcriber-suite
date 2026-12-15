@@ -107,6 +107,8 @@ def has_transcript_comparison(path: Path, outputs: Iterable[str]) -> bool:
 
 
 def _remote_drive(root: str) -> bool:
+    if sys.platform != "win32":
+        return False
     import ctypes
 
     drive_type = ctypes.WinDLL("kernel32").GetDriveTypeW
