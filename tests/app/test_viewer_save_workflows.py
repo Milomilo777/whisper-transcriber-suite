@@ -454,6 +454,8 @@ def test_subtitle_creation_rejects_an_obsolete_json(viewer, monkeypatch, when):
     path = Path(viewer.json_path)
     path.with_suffix(".srt").unlink()
     path.with_suffix(".vtt").unlink()
+    errors = []
+    monkeypatch.setattr(tv, "show_error", lambda *a, **kw: errors.append(a))
     render = tv._render_sibling
 
     def replace(*args):
@@ -465,4 +467,5 @@ def test_subtitle_creation_rejects_an_obsolete_json(viewer, monkeypatch, when):
     else:
         monkeypatch.setattr(tv, "_render_sibling", replace)
     assert viewer._export_srt_for_subtitle_edit() is None
+    assert errors
     assert not path.with_suffix(".srt").exists()

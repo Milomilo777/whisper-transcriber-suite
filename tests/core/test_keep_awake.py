@@ -387,7 +387,8 @@ def test_gap_follows_the_affected_voice_sample():
 
 
 def test_missing_gap_widget_cannot_strand_a_new_recording(monkeypatch, tmp_path):
-    from app.widgets import voice_clone_tab as tab
+    from app import mac_permissions
+    from app.widgets import live_tab, voice_clone_tab as tab
     from core import recorder, voice_clone
 
     def gone():
@@ -396,11 +397,16 @@ def test_missing_gap_widget_cannot_strand_a_new_recording(monkeypatch, tmp_path)
     events = []
     monkeypatch.setattr(recorder, "mic_available", lambda: True)
     monkeypatch.setattr(voice_clone, "session_work_dir", lambda: str(tmp_path))
+    monkeypatch.setattr(mac_permissions, "microphone_status", lambda: mac_permissions.AUTHORIZED)
     monkeypatch.setattr(recorder, "Recorder", lambda **kw: SimpleNamespace(
         start=lambda: events.append("started")))
     monkeypatch.setattr(tab, "_tick_recording", lambda app, seconds: events.append("countdown"))
-    app = SimpleNamespace(vc_samples=[], vc_gap_label=SimpleNamespace(grid_remove=gone),
-                          vc_record_btn=SimpleNamespace(configure=lambda **kw: None))
+    app = SimpleNamespace(
+        app_config={live_tab._MAC_NOTICE_KEY: True},
+        vc_samples=[], vc_recorder=None, vc_busy=False, vc_confirm_open=False,
+        vc_gap_label=SimpleNamespace(grid_remove=gone),
+        vc_record_btn=SimpleNamespace(configure=lambda **kw: None),
+    )
     tab._record_sample(app)
     assert events == ["started", "countdown"]
 

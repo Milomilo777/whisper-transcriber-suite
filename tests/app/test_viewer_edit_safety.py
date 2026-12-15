@@ -67,8 +67,7 @@ def _close(viewer: tv.TranscriptViewer) -> None:
 
 
 def _edit_first_segment(viewer: tv.TranscriptViewer, text: str) -> None:
-    tv._set_segment_text(viewer.segments[0], text)
-    viewer._dirty = True
+    viewer._apply_cue_text(0, text, "Edit cue")
 
 
 def _read(path: str) -> str:
