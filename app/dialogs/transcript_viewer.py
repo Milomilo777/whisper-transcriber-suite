@@ -3612,7 +3612,12 @@ class TranscriptViewer(tk.Toplevel):
 
     def _init_vlc_player(self) -> None:
         try:
-            self.vlc_instance = self.vlc_mod.Instance("--no-xlib", "--quiet")
+            options = ["--no-xlib", "--quiet"]
+            if sys.platform == "win32":
+                # Even paused audio keeps autodetected SRT/VTT files open on
+                # Windows, preventing Save from replacing them atomically.
+                options.append("--no-sub-autodetect-file")
+            self.vlc_instance = self.vlc_mod.Instance(*options)
             self.vlc_player = self.vlc_instance.media_player_new()
             media = self.vlc_instance.media_new(self.media_path)
             cue = self.segments[0] if self.segments else {}
