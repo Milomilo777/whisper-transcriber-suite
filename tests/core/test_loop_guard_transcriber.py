@@ -7,10 +7,12 @@ prompt, language pinned, the right slice) and what ends up in the output.
 """
 from __future__ import annotations
 
+import json
 import sys
 import time
 import types
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -138,9 +140,13 @@ def test_restart_never_splices_a_replacement_file(t, monkeypatch, tmp_path, duri
     monkeypatch.setattr(target, name, replace)
     task = TranscriptionTask(str(audio))
     task.language = "en"
-    t.transcribe(task)
+    with pytest.raises(t._OutputRecoveryError) as error:
+        t.transcribe(task)
+    recovered = json.loads(Path(error.value.recovery_path).read_text(encoding="utf-8"))["segments"]
     assert len(engine.calls) == 1 and len(slices) == int(during_slice)
-    assert written["segs"][-1]["text"] == "original"
+    assert not written
+    assert recovered[-1]["text"] == "original"
+    assert not any(seg["text"] == "replacement" for seg in recovered)
     assert not (tmp_path / "slice0.wav").exists()
 
 

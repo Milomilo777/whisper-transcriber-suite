@@ -599,11 +599,11 @@ class _InterruptedRecordings:
         self.app = app
         self.items: list[recording_recovery.Recording] = []
         self.busy = False
-        self.frame = ttk.LabelFrame(parent)
+        self.frame = ttk.LabelFrame(parent, text=_("Interrupted recordings"))
         self.frame.columnconfigure(0, weight=1)
         self.picker = ttk.Combobox(self.frame, state="readonly", width=32)
         self.picker.bind("<<ComboboxSelected>>", lambda _event: self._buttons())
-        self.open_btn = ttk.Button(self.frame, command=self._open)
+        self.open_btn = ttk.Button(self.frame, text=_("Open folder"), command=self._open)
         self.copy_btn = ttk.Button(self.frame, command=self._copy)
         self.warning = ttk.Label(self.frame)
         # The tab is built at app startup but may not be opened for hours.

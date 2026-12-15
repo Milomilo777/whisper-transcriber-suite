@@ -185,13 +185,32 @@ def _word_times(chunk: dict[str, Any]) -> tuple[float, float] | None:
 
 
 def _covers_text(words: str, text: str) -> bool:
-    """Match whole words in order, allowing an omitted word or sentence ending."""
+    """Match whole words in order, allowing an omitted word, split token, or sentence ending."""
     if not text or words == text:
         return True
     endings = ".!?,。！？，؟،"
-    remaining = iter(words.rstrip(endings).split())
+    tokens = words.rstrip(endings).split()
     expected = text.rstrip(endings).split()
-    return bool(expected) and all(word in remaining for word in expected)
+    if not expected:
+        return False
+    pos = 0
+    for word in expected:
+        matched = False
+        for start in range(pos, len(tokens)):
+            joined = ""
+            for end in range(start, len(tokens)):
+                joined += tokens[end]
+                if joined == word:
+                    pos = end + 1
+                    matched = True
+                    break
+                if not word.startswith(joined):
+                    break
+            if matched:
+                break
+        if not matched:
+            return False
+    return True
 
 
 def _word_segments(result: dict[str, Any], duration: float) -> list[dict[str, Any]]:
@@ -200,7 +219,7 @@ def _word_segments(result: dict[str, Any], duration: float) -> list[dict[str, An
     text = " ".join(_clean_word(result.get("text")).split())
     words = " ".join(word for c in chunks for word in _clean_word(c["text"]).split())
     if chunks and _covers_text(words, text):
-        if len(words.split()) > len(text.split()):
+        if len(words.replace(" ", "")) > len(text.replace(" ", "")):
             text = words
         last_start = last_end = 0.0
         for chunk in chunks:

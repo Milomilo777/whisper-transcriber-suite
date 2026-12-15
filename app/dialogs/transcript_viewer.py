@@ -2673,12 +2673,13 @@ class TranscriptViewer(tk.Toplevel):
             # still loads.
             with open(self.json_path, "rb") as f:
                 raw = f.read()
+                disk_stamp: viewer_exports.FileStamp | None
                 try:
-                    self._disk_stamp = viewer_exports.stamp_for_bytes(os.fstat(f.fileno()), raw)
+                    disk_stamp = viewer_exports.stamp_for_bytes(os.fstat(f.fileno()), raw)
                 except OSError:
                     # Keep readable text available. A later readable stamp will
                     # require confirmation and a missing stamp permits creation only.
-                    self._disk_stamp = None
+                    disk_stamp = None
             opened_text = raw.decode("utf-8-sig")
             payload = json.loads(opened_text)
             if not isinstance(payload, list):
@@ -2705,6 +2706,7 @@ class TranscriptViewer(tk.Toplevel):
                 ))
             # Display only cues, but keep other array entries in their original
             # slots so that saving a correction cannot silently delete them.
+            self._disk_stamp = disk_stamp
             self._non_cues = {i: item for i, item in enumerate(payload) if not isinstance(item, dict)}
             self.segments = segments
             self._saved_segments = self.segments
@@ -2714,7 +2716,9 @@ class TranscriptViewer(tk.Toplevel):
                 _("Could not read {path}:\n{error}", path=self.json_path, error=e),
                 parent=self,
             )
+            self._disk_stamp = None
             self.segments = []
+            self._saved_segments = []
             return
         self._scan_siblings(opened_text)
 
@@ -3037,12 +3041,13 @@ class TranscriptViewer(tk.Toplevel):
         if published is not None and not self._wait_for_subtitle_files():
             notify(self, _("Some files were not updated"), "warning")
             return
-        if self._disk_stamp is not None and self._disk_stamp != _file_stamp(self.json_path):
-            notify(self, _("Transcript changed on disk"), "warning")
-            return
         candidates = [p for p in possible if subtitle_edit.pick_subtitle_file([p])
                       if os.path.isfile(p)]
         subtitle_path = subtitle_edit.pick_subtitle_file(candidates)
+        if ((subtitle_path is not None or self._dirty or published is not None)
+                and self._disk_stamp is not None and self._disk_stamp != _file_stamp(self.json_path)):
+            notify(self, _("Transcript changed on disk"), "warning")
+            return
         config = self._app_config()
         if saves and published is None and subtitle_path:
             open_result_subtitle(self, config, candidates)
@@ -3050,7 +3055,9 @@ class TranscriptViewer(tk.Toplevel):
         if subtitle_path is None and subtitle_edit.find_subtitle_edit(
             str(config.get(subtitle_edit.CONFIG_KEY) or "")
         ) is not None:
-            subtitle_path = self._export_srt_for_subtitle_edit()
+            subtitle_path = self._export_srt_for_subtitle_edit(
+                allow_latest_disk=not self._dirty and published is None,
+            )
             if subtitle_path is None:
                 return
             candidates = [subtitle_path]
@@ -3067,46 +3074,55 @@ class TranscriptViewer(tk.Toplevel):
                 return
         subtitle_edit_ui.open_in_subtitle_edit(self, config, subtitle_path)
 
-    def _segments_on_disk(self) -> list[dict[str, Any]] | None:
-        """The segments as saved in the JSON (the viewer's may hold unsaved edits)."""
-        # A clean window can still be older than the file.
+    def _segments_on_disk(self) -> tuple[list[dict[str, Any]], viewer_exports.FileStamp] | None:
+        """Read the latest saved JSON and its verified stamp from disk."""
         try:
             with open(self.json_path, "rb") as f:
                 raw = f.read()
-                if (self._disk_stamp is not None
-                        and viewer_exports.stamp_for_bytes(os.fstat(f.fileno()), raw) != self._disk_stamp):
-                    return None
-            return viewer_exports.segments_from_json(raw.decode("utf-8-sig"))
+                stamp = viewer_exports.stamp_for_bytes(os.fstat(f.fileno()), raw)
+            return viewer_exports.segments_from_json(raw.decode("utf-8-sig")), stamp
         except (OSError, ValueError, RecursionError) as exc:
-            if (isinstance(exc, FileNotFoundError) and not self._dirty
-                    and self.segments and "_disk_stamp" not in self.__dict__):
-                return self.segments  # Standalone cues with no backing JSON.
-            if self._disk_stamp is None:
-                show_error(self, _("Export failed"), _("Could not write a subtitle file for Subtitle Edit."),
-                           detail=str(exc))
+            show_error(self, _("Export failed"), _("Could not write a subtitle file for Subtitle Edit."),
+                       detail=str(exc))
             return None
 
-    def _export_srt_for_subtitle_edit(self) -> str | None:
+    def _export_srt_for_subtitle_edit(self, *, allow_latest_disk: bool = False) -> str | None:
         """Write ``<json name>.srt`` from the saved transcript; its path, or None."""
-        segments = self._segments_on_disk()
-        if segments is None:
-            notify(self, _("Transcript changed on disk"), "warning")
-            return None
+        loaded_from_disk = "_disk_stamp" in self.__dict__
+        source_stamp: viewer_exports.FileStamp | None = self._disk_stamp
+        if loaded_from_disk:
+            segments: list[dict[str, Any]] = list(getattr(self, "_saved_segments", ()))
+        else:
+            segments = self.segments
+        if (loaded_from_disk and source_stamp is not None and allow_latest_disk
+                and _file_stamp(self.json_path) != source_stamp):
+            latest = self._segments_on_disk()
+            if latest is None:
+                return None
+            segments, source_stamp = latest
         if not segments:
             show_error(self, _("Export failed"), _("This transcript has no segments to work with."))
+            return None
+        if loaded_from_disk and source_stamp is None:
+            show_error(
+                self, _("Export failed"),
+                _("Could not write a subtitle file for Subtitle Edit."),
+                detail=_("Transcript changed on disk"),
+            )
             return None
         path = os.path.splitext(self.json_path)[0] + ".srt"
         try:
             text = _render_sibling("srt", segments)
-            if self._disk_stamp is not None and _file_stamp(self.json_path) != self._disk_stamp:
-                notify(self, _("Transcript changed on disk"), "warning")
-                return None
             written_stamp = _write_text_atomically(
                 path, text, create_only=True,
-                source=(self.json_path, self._disk_stamp) if self._disk_stamp is not None else None,
+                source=(self.json_path, source_stamp) if source_stamp is not None else None,
             )
         except viewer_exports.ChangedWhileBuilding:
-            notify(self, _("Transcript changed on disk"), "warning")
+            show_error(
+                self, _("Export failed"),
+                _("Could not write a subtitle file for Subtitle Edit."),
+                detail=_("Transcript changed on disk"),
+            )
             return None
         except Exception as e:  # noqa: BLE001
             show_error(
@@ -3114,18 +3130,19 @@ class TranscriptViewer(tk.Toplevel):
                 _("Could not write a subtitle file for Subtitle Edit."), detail=str(e),
             )
             return None
-        # It matches the saved JSON, so the next Save keeps it in step.
+        # Adopt into this viewer's synced siblings only when it still matches this viewer's revision.
         self._wait_for_subtitle_files()  # the open-time scan must not overwrite this entry
-        if self._disk_stamp is not None and _file_stamp(self.json_path) != self._disk_stamp:
-            notify(self, _("Transcript changed on disk"), "warning")
-            return None
-        self._synced_siblings[path] = written_stamp
-        if self._saved_exports is not None:
-            self._saved_exports[path] = written_stamp
-        self._sibling_plan[path] = ("srt", "")
-        if self._output_paths is not None and path not in self._output_paths:
-            self._output_paths += (path,)
-        self._sibling_unchecked.discard(path)
+        matches_viewer = (not loaded_from_disk) or (
+            source_stamp == self._disk_stamp and _file_stamp(self.json_path) == self._disk_stamp
+        )
+        if matches_viewer:
+            self._synced_siblings[path] = written_stamp
+            if self._saved_exports is not None:
+                self._saved_exports[path] = written_stamp
+            self._sibling_plan[path] = ("srt", "")
+            if self._output_paths is not None and path not in self._output_paths:
+                self._output_paths += (path,)
+            self._sibling_unchecked.discard(path)
         notify(self, _("Wrote {name} for Subtitle Edit.", name=os.path.basename(path)), "info")
         return path
 

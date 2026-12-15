@@ -116,19 +116,21 @@ def test_sample_folder_failure_reports_error_before_capture(flow, monkeypatch, e
     assert flow.app.vc_recorder is None and not flow.state.captures
 
 
-def test_trim_folder_failure_keeps_the_original_warning_and_clip(flow, monkeypatch):
+def test_trim_folder_failure_keeps_the_original_warning_and_clip(flow, tmp_path, monkeypatch):
     def unavailable():
         raise OSError("disk full")
 
     import logging
+    clip = tmp_path / "long.wav"
+    clip.write_bytes(b"long reference audio")
     voice = sys.modules["core.voice_clone"]
     issue = SimpleNamespace(too_long=True, blocking=False, message="too long")
     monkeypatch.setattr(voice, "validate_reference_sample", lambda path: issue)
     monkeypatch.setattr(voice, "session_work_dir", unavailable)
     monkeypatch.setattr(voice, "trim_reference_sample", lambda *a: pytest.fail("no folder"), raising=False)
     flow.namespace["logger"] = logging.getLogger(__name__)
-    flow.namespace["_validate_and_add_sample"](flow.app, "long.wav")
-    assert flow.app.vc_samples == ["long.wav"]
+    flow.namespace["_validate_and_add_sample"](flow.app, str(clip))
+    assert flow.app.vc_samples == [str(clip)]
     assert flow.state.errors[0][0][2] == "too long"
 
 
