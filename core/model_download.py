@@ -780,6 +780,16 @@ class ModelDownloader:
                 if not final.is_file():
                     raise mm.ModelDestinationNotWritable(folder)
                 if _installed_file(final):
+                    # A restore can win publication after the transfer. Only
+                    # retire a complete pinned download, never an unknown prefix.
+                    saved = verified.partial_fingerprint(part)
+                    if (saved is not None and saved[2] == info.size
+                            and verified.is_verified(part, info.size, info.sha256,
+                                                     check_cancel=lambda: _check_cancel(cancel))
+                            and _installed_file(final)
+                            and verified.partial_fingerprint(part) == saved):
+                        with verified.retire_part(part, saved):
+                            pass
                     continue
                 _retire_empty_weights(final)
             verified.sweep_fresh_parts(part, lock_name=_DOWNLOAD_LOCK_NAME)

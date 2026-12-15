@@ -43,3 +43,41 @@ def test_model_publication_without_hard_links(tmp_path, monkeypatch):
         md._publish_model_file(part, final)
     assert final.read_bytes() == b"verified"
     assert part.read_bytes() == b"replacement"
+
+
+def test_retry_reclaims_only_verified_download_beside_restored_weights(tmp_path):
+    from tests.core.test_model_download import PAYLOAD
+
+    final = tmp_path / "model.bin"
+    final.write_bytes(b"restored weights")
+    part = md.verified.part_path(final)
+    local = downloader("https://example.invalid")
+    part.write_bytes(b"x" * len(PAYLOAD))
+    assert local.download(REPO, tmp_path, entry())
+    assert part.read_bytes() == b"x" * len(PAYLOAD)
+    part.write_bytes(PAYLOAD)
+    assert local.download(REPO, tmp_path, entry())
+    assert final.read_bytes() == b"restored weights"
+    assert md.model_complete(tmp_path, entry())
+    assert not part.exists()
+
+
+def test_retry_keeps_partial_replaced_during_verification(tmp_path, monkeypatch):
+    from tests.core.test_model_download import PAYLOAD
+
+    final = tmp_path / "model.bin"
+    final.write_bytes(b"restored weights")
+    part = md.verified.part_path(final)
+    part.write_bytes(PAYLOAD)
+    verify = md.verified.is_verified
+
+    def replace_after_hash(*args, **kwargs):
+        result = verify(*args, **kwargs)
+        replacement = tmp_path / "replacement"
+        replacement.write_bytes(b"new download")
+        replacement.replace(part)
+        return result
+
+    monkeypatch.setattr(md.verified, "is_verified", replace_after_hash)
+    assert downloader("https://example.invalid").download(REPO, tmp_path, entry())
+    assert part.read_bytes() == b"new download"
