@@ -111,24 +111,50 @@ def _fraction_ms(digits: str | None) -> int:
     return int(((digits or "") + "000")[:3])
 
 
+def _cue_lines(block: str):
+    """Split compact cues without mistaking an arrow in dialogue for a clock."""
+    lines: list[str] = []
+    index = None
+    width = 0
+    consecutive = False
+    for line in block.split("\n"):
+        stripped = line.strip()
+        if not stripped:
+            continue
+        if not lines:
+            if stripped.isascii() and stripped.isdigit() and len(stripped) <= 18:
+                index = int(stripped)
+                width = len(stripped) if stripped.startswith("0") else 0
+            if "-->" not in line:
+                continue
+        elif _SRT_TS.match(stripped.lstrip("\ufeff\u200b\u200e\u200f")):
+            # Treat a consecutive ASCII index as numbering after speech.
+            # Keep a sole numeric payload until the sequence is established.
+            if index is not None:
+                index += 1
+                expected = str(index).zfill(width)
+                if (len(lines) > 2 or consecutive or expected.startswith("0")) and lines[-1].strip() == expected:
+                    lines.pop()
+                    consecutive = True
+                else:
+                    index = None
+            yield lines
+            lines = []
+        lines.append(line)
+    if lines:
+        yield lines
+
+
 def _parse_srt(text: str):
     """Yield (start_seconds, end_seconds, body) tuples from SRT text."""
     text = text.replace("\r\n", "\n").replace("\r", "\n").strip()
     if not text:
         return
     blocks = re.split(r"\n\s*\n+", text)
-    for block in blocks:
-        lines = [ln for ln in block.split("\n") if ln.strip() != ""]
+    for lines in (cue for block in blocks for cue in _cue_lines(block)):
         if len(lines) < 2:
             continue
-        ts_idx = None
-        for i, ln in enumerate(lines):
-            if "-->" in ln:
-                ts_idx = i
-                break
-        if ts_idx is None:
-            continue
-        m = _SRT_TS.search(lines[ts_idx])
+        m = _SRT_TS.search(lines[0])
         if not m:
             continue
         try:
@@ -148,7 +174,7 @@ def _parse_srt(text: str):
             # digit strings past Python's int limit (or too big for a float):
             # not a usable timecode, skip this cue and keep the rest
             continue
-        body_lines = lines[ts_idx + 1 :]
+        body_lines = lines[1:]
         body = " ".join(ln.strip() for ln in body_lines).strip()
         if body:
             yield (start, end, body)
