@@ -261,3 +261,23 @@ def test_get_result_uses_archive_if_live_copy_is_locked(tmp_path, monkeypatch):
         assert failed["isError"] and "live copy in use" in failed["content"][0]["text"]
     finally:
         manager.stop()
+
+
+def test_unheld_job_reuses_unchanged_history_archive(tmp_path, monkeypatch):
+    from core import history
+
+    monkeypatch.setattr(history, "default_db_path", lambda: tmp_path / "history.db")
+    archive = tmp_path / "outputs"
+    manager = JobManager(_write_transcript, jobs_root=str(tmp_path / "jobs"),
+                         outputs_root=str(archive), max_jobs=1)
+    try:
+        first = manager.submit_upload("talk.wav", b"audio", ["txt"])
+        manager._run_one(manager.get(first))
+        with history.HistoryDB() as db:
+            saved, = db.list_transcriptions()[0]["output_paths"]
+        manager.submit_upload("next.wav", b"audio", ["txt"])
+        assert manager.get(first) is None
+        assert list(archive.rglob("*.txt")) == [Path(saved)]
+        assert Path(saved).read_text(encoding="utf-8") == "complete transcript"
+    finally:
+        manager.stop()
