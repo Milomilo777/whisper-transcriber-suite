@@ -131,13 +131,17 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Työpöytäsovellus, joka ajaa OpenAI:n Whisper-mallia paikallisesti faster-whisper-, whisper.cpp- tai NVIDIA Parakeet -moottorilla. Litteroi ääntä ja videota muotoihin SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX ja PDF. Äänesi pysyy omalla tietokoneellasi, eikä tiliä tarvita.",
-      "softwareVersion": "2.5.0",
+      "softwareVersion": "2.6.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-11-26",
+      "dateModified": "2026-12-16",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Valitse asema malleille ja väliaikaistiedostoille.",
+        "Katso, miksi rivi on merkitty.",
+        "Esikatsele ja ota käyttöön SRT-, WebVTT- ja ASS-tekstitysten rivinvaihdot ajoitusta muuttamatta.",
+        "MCP:n avulla voit valita paikallisesta tiedostosta katkelman tai määrittää tiedostolle kaksi kieltä.",
         "Offline-puheentunnistus faster-whisper-, whisper.cpp- tai NVIDIA Parakeet -moottorilla",
         "14 litterointimuotoa, mukaan lukien SRT, VTT, DOCX ja PDF",
         "Mikrofonin ja järjestelmä-äänen reaaliaikainen litterointi",
@@ -170,7 +174,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 9497
+        "userInteractionCount": 25616
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -237,6 +241,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Miten löydän tallenteen kaatumisen jälkeen?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Avaa välilehti ”Reaaliaikainen”. Sieltä löydät tallennetun tekstin tai voit tehdä äänestä kopion litterointia varten."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Mitä teen, jos tietokoneen muisti loppuu?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Jos sovellus ehdottaa pienempää mallia, yritä sillä uudelleen. Tallennettu teksti säilyy."
+      }
+    },
     {
       "@type": "Question",
       "name": "Onko Whisper Transcriber Suite ilmainen?",
@@ -489,18 +509,18 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Ilmainen &amp; avoin lähdekoodi · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Ilmainen &amp; avoin lähdekoodi · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <p class="eyebrow reveal">Ääni sisään. Teksti ulos.</p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="rise" style="--d:1">Litteroi Whisperillä</span></span> <span class="line"><span class="rise" style="--d:2">ilmaiseksi ilman nettiä</span></span> <span class="line"><span class="rise grad-text" style="--d:3">omalla tietokoneellasi</span></span>
         </h1>
         <p class="hero-lede reveal" style="--d:4">Muunna ääni tai video tekstiksi ja tekstityksiksi omalla tietokoneellasi. Paikallinen litterointi ei vaadi tiliä. Puhemalli ladataan vain kerran, kun litteroit ensimmäistä kertaa.</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Lataa Windowsille</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Tutustu esittelyyn<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Katso 13 minuutin esittelyvideo</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Lataa Windowsille</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Tutustu esittelyyn<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Katso 13 minuutin esittelyvideo</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="Yhdellä silmäyksellä">
           <li><strong data-count="14">14</strong><span>litterointimuotoa</span></li>
-          <li><strong data-auto="downloads">9,400+</strong><span>latausta tähän mennessä</span></li>
+          <li><strong data-auto="downloads">25,600+</strong><span>latausta tähän mennessä</span></li>
           <li><strong>0</strong><span>äänitiedostojen lähetystä oletuksena</span></li>
           <li><strong>$0</strong><span>ikuisesti</span></li>
         </ul>
@@ -633,12 +653,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>Valitse litteroitava ääniraita.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>Palauta luettavissa oleva ääni vioittuneista tiedostoista.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>Kumoa transkription muutokset tai tee ne uudelleen.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Keskeytyneet äänitykset</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>Valitse asema malleille ja väliaikaistiedostoille.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>Katso, miksi rivi on merkitty.</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -857,7 +877,7 @@
           <div class="cell-copy">
             <p class="chip-label">Tauko · jatka · aja uudelleen</p>
             <h3>Eräjono</h3>
-            <p>Reaaliaikainen tila jokaiselle odottavalle ja käynnissä olevalle työlle, ja kunkin rivin täysi hallinta on aina vain yhden napsautuksen päässä.</p>
+            <p>Sovellus tarkistaa tuloskansiot ennen eräajoa ja tallennetun edistymisen ennen työn jatkamista.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">valmis</span></div>
@@ -890,6 +910,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">Sovellus pyytää tietokonetta pysymään hereillä tallennuksen, litteroinnin ja latausten aikana.</p>
+      <p class="feature-more sr">MCP:n avulla voit valita paikallisesta tiedostosta katkelman tai määrittää tiedostolle kaksi kieltä.</p>
       <p class="feature-more sr">Lisäksi tekoälytyökalut (tiivistelmät, toimenpiteet, kaksikielinen SRT-käsittely), valinnainen offline-äänenkloonausvälilehti sekä lähiverkkotila — lue lisää <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>-tiedostosta.</p>
     </div>
   </section>
@@ -926,6 +948,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Lue koko arkkitehtuurikuvaus<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Vaiheittaiset oppaat: <a href="/fi/youtube-to-text/">YouTube-video tekstiksi</a> · <a href="/fi/video-to-srt/">video SRT-tekstityksiksi</a> · <a href="/fi/speaker-labels/">litteroinnit puhujatunnisteilla</a></p>
+      <p class="muted guide-links">Pikaopas → Tallenna ja kokeile englanninkielistä esimerkkileikettä</p>
+      <p class="muted guide-links">Lisäasetukset → Siirrä tiedostot…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Litterointi offline-tilassa Windowsissa (englanniksi)</a></p>
     </div>
   </section>
@@ -934,7 +958,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">Lataa · <span data-auto="version">v2.5.0</span> · julkaistu <span data-auto="released">2026-11-26</span></p>
+        <p class="eyebrow">Lataa · <span data-auto="version">v2.6.0</span> · julkaistu <span data-auto="released">2026-12-16</span></p>
         <h2 id="download-title">Lataa. <span class="h2-soft">Litteroi jo tänä iltana.</span></h2>
         <p class="section-lede">Työpöytäversion paketit sisältävät Pythonin sekä ffmpeg-, ffprobe- ja yt-dlp-työkalut. Lataa puheentunnistusmalli ennen offline-työskentelyä.</p>
       </header>
@@ -943,24 +967,24 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Suositeltu sinulle</span></p>
           <h3>Asennusohjelma <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">241 MB</p>
+          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
           <p class="dl-desc">Useimmille käyttäjille — tavallinen asennusohjelma, Käynnistä-valikon pikakuvake, päivitykset suoraan aiemman päälle. Sovellusta ei ole koodiallekirjoitettu, joten Windows SmartScreen saattaa varoittaa kerran: <b>Lisätietoja → Suorita silti</b>.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Lataa asennusohjelma</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Lataa asennusohjelma</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portable</p>
           <h3>Portable <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">360 MB</p>
+          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
           <p class="dl-desc">Pura ja suorita. Ei asennusta, ei järjestelmänvalvojan oikeuksia, toimii mainiosti USB-tikulta.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Portable-Windows-v2.5.0.zip" rel="noopener">Lataa ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">Lataa ZIP</a>
         </article>
         <article class="dl-card sr" data-os="mac" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>Suositeltu sinulle</span></p>
           <h3>Levykuva <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">279 MB</span> · <span data-auto="size-mac-x64" dir="ltr">305 MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">Käytä Päätettä tai lataa levykuva. Intel-Mac vaatii macOS 12:n tai uudemman ja Apple Silicon ‑Mac macOS 14:n tai uudemman.</p>
           <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Yhden rivin asennus</a>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; lähdekoodi <span class="dl-badge" data-rec-badge hidden>Suositeltu sinulle</span></p>
@@ -990,7 +1014,7 @@ python gui.py</code></pre>
         </div>
         <div class="code-box">
           <button class="copy-btn" type="button" data-copy="#mac-cmd">Kopioi</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
+          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
         </div>
         <p class="mac-note">Suositko perinteistä tapaa? Avaa <code>.dmg</code> ja vedä sovellus Ohjelmat-kansioon; ensimmäisellä käynnistyksellä tarvitaan oikeaklikkaus → <b>Avaa</b> (macOS 14 ja vanhemmat) tai Järjestelmäasetukset → Tietosuoja ja suojaus → <b>Avaa silti</b> (macOS 15+).</p>
       </div>
@@ -1049,6 +1073,8 @@ python gui.py</code></pre>
         <p class="section-lede">Mielessä jotain muuta? Kysy osiossa <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>Miten löydän tallenteen kaatumisen jälkeen?</h3><div class="faq-a"><p>Avaa välilehti ”Reaaliaikainen”. Sieltä löydät tallennetun tekstin tai voit tehdä äänestä kopion litterointia varten.</p></div></article>
+        <article class="qa"><h3>Mitä teen, jos tietokoneen muisti loppuu?</h3><div class="faq-a"><p>Jos sovellus ehdottaa pienempää mallia, yritä sillä uudelleen. Tallennettu teksti säilyy.</p></div></article>
         <article class="qa"><h3>Onko Whisper Transcriber Suite ilmainen?</h3><div class="faq-a"><p>Kyllä. Sovellus on maksuton ja julkaistu BSD-3-Clause-lisenssillä. Lataa malli ensimmäisellä käyttökerralla ja litteroi sen jälkeen ilman verkkoyhteyttä.</p></div></article>
         <article class="qa"><h3>Lähettääkö se ääntäni tai videotani minnekään?</h3><div class="faq-a"><p>Oletuksena ääni- tai videotiedostoja ei lähetetä palvelimelle. Pilvilitteroinnissa ääni lähetetään palveluun. <b>Tiedosto → Työskentele offline</b> estää verkkotoiminnot ja automaattiset pyynnöt.</p></div></article>
         <article class="qa"><h3>Millä alustoilla se toimii?</h3><div class="faq-a"><p>Windows, macOS ja Linux. Julkaistut lataukset ovat Windows-asennusohjelma, siirrettävä Windows ZIP -paketti ja macOS DMG; Linux toimii lähdekoodista.</p></div></article>
@@ -1060,9 +1086,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>Voiko se kloonata äänen ja saada sen puhumaan uutta tekstiä?</h3><div class="faq-a"><p>Kyllä, valinnaiselta Kloonaa ääni -välilehdeltä OmniVoicen (Apache-2.0) avulla täysin omalla koneellasi. Oletuksena pois päältä; valittavissa asennuksen yhteydessä, ja sinun on vahvistettava, että sinulla on lupa referenssiäänen kloonaamiseen.</p></div></article>
         <article class="qa"><h3>Miten tämä eroaa suorasta Whisper API -kutsusta?</h3><div class="faq-a"><p>Se suorittaa mallia oletuksena paikallisesti faster-whisperin avulla, joten minuuttikohtaisia API-maksuja ei ole eikä ääni poistu koneeltasi — ellet nimenomaisesti ota käyttöön jompaakumpaa kahdesta pilvitaustajärjestelmästä.</p></div></article>
         <article class="qa"><h3>Voivatko useat samassa verkossa olevat käyttää sitä asentamatta sitä jokaiseen koneeseen?</h3><div class="faq-a"><p>Kyllä — Verkko- / LAN-käyttötila muuttaa tämän koneen litterointisivuksi, jota muut verkon laitteet voivat käyttää.</p></div></article>
-        <article class="qa"><h3>Mitä uutta versiossa 2.3 on?</h3><div class="faq-a"><p>Välilehtien yläpuolella olevalla maapallopainikkeella voi vaihtaa käyttöliittymän kieltä. Myös persia, arabia ja heprea toimivat nyt macOS-järjestelmässä. M-sarjan siruilla varustetuissa Mac-tietokoneissa Whisper käyttää GPU:ta Applen MLX:n kautta. Valmiit litteroinnit voi tallentaa Obsidian-muistiinpanoiksi tai lähettää webhook-osoitteeseen, kuten n8n:ään. Sisäänrakennettu palvelin suojaa latauslinkeiltä, jotka osoittavat turvattomiin kohteisiin, ja hidastaa toistuvia vääriä salasanayrityksiä. Lataukset eivät koskaan korvaa samannimisiä tiedostoja, reaaliaikaiset tekstitykset säilyvät kaatumisen jälkeen, ja Groq on vain yhden napsautuksen päässä kohdassa <em>Lisäasetukset → AI</em>. Yli 107 virhettä on korjattu. Versio 2.2 toi Nopea-, Tasapainoinen- ja Paras-tarkkuustasot, yhdelle kielelle koulutetut mallit, puhelinkäytön QR-koodilla, oikealta vasemmalle toimivan ikkunan Windows-järjestelmään ja <a href="/fi/try/">sivun, jolla voi litteroida lyhyen tiedoston selaimessa</a>. Versio 2.1 toi käyttöliittymän 42 kielellä, luotettavat puhujatunnisteet ja turvallisemman tallennuksen. Versio 2.0 toi jonon nopeuden ja jäljellä olevan ajan näytön, tekstitetyt videot linkistä, litteroinnit yhtenä ilman verkkoyhteyttä toimivana verkkosivuna, tarkistettavan Offline-tilan ja käännöksen englanniksi. Katso <a href="#whats-new">Mitä uutta versiossa 2.3 on?</a> ja <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">muutosloki</a>.</p></div></article>
+        <article class="qa"><h3>Mitä uutta versiossa 2.3 on?</h3><div class="faq-a"><p>Välilehtien yläpuolella olevalla maapallopainikkeella voi vaihtaa käyttöliittymän kieltä. Myös persia, arabia ja heprea toimivat nyt macOS-järjestelmässä. M-sarjan siruilla varustetuissa Mac-tietokoneissa Whisper käyttää GPU:ta Applen MLX:n kautta. Valmiit litteroinnit voi tallentaa Obsidian-muistiinpanoiksi tai lähettää webhook-osoitteeseen, kuten n8n:ään. Sisäänrakennettu palvelin suojaa latauslinkeiltä, jotka osoittavat turvattomiin kohteisiin, ja hidastaa toistuvia vääriä salasanayrityksiä. Lataukset eivät koskaan korvaa samannimisiä tiedostoja, reaaliaikaiset tekstitykset säilyvät kaatumisen jälkeen, ja Groq on vain yhden napsautuksen päässä kohdassa <em>Lisäasetukset → AI</em>. Yli 107 virhettä on korjattu. Versio 2.2 toi Nopea-, Tasapainoinen- ja Paras-tarkkuustasot, yhdelle kielelle koulutetut mallit, puhelinkäytön QR-koodilla, oikealta vasemmalle toimivan ikkunan Windows-järjestelmään ja <a href="/fi/try/">sivun, jolla voi litteroida lyhyen tiedoston selaimessa</a>. Versio 2.1 toi käyttöliittymän 42 kielellä, luotettavat puhujatunnisteet ja turvallisemman tallennuksen. Versio 2.0 toi jonon nopeuden ja jäljellä olevan ajan näytön, tekstitetyt videot linkistä, litteroinnit yhtenä ilman verkkoyhteyttä toimivana verkkosivuna, tarkistettavan Offline-tilan ja käännöksen englanniksi. Katso <a href="#release-history-title">Mitä uutta versiossa 2.3 on?</a> ja <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">muutosloki</a>.</p></div></article>
         <article class="qa"><h3>Voiko se muuttaa videolinkin tekstitetyksi videoksi?</h3><div class="faq-a"><p>Kyllä. Valitse Lataa videoita -välilehdellä <b>Tee tekstitetty video</b>: sovellus lataa videon, litteroi sen Whisperillä ja polttaa tekstityksen kuvaan ffmpeg-työkalulla, jolloin syntyy videon mukaan nimetty tiedosto, jossa on <code>-subbed.mp4</code>. Ladattu tiedosto ja litterointi säilytetään, eikä olemassa olevaa tiedostoa <code>-subbed.mp4</code> koskaan korvata.</p></div></article>
-        <article class="qa"><h3>Voinko pitää sovelluksen kokonaan erossa verkosta?</h3><div class="faq-a"><p><b>Tiedosto → Työskentele offline</b> estää verkkotoiminnot ja automaattiset tarkistukset. Varmista asia valitsemalla <em>Varmista offline-tila nyt</em>. Jakaminen lähiverkossa voi jäädä käyttöön. Kun verkkoyhteys on käytössä, sovellus tarkistaa oletuksena myös asetukset ja päivitykset ja lähettää käyttötilastoja (Ohje → Käyttötilastot).</p></div></article>
+        <article class="qa"><h3>Voinko pitää sovelluksen kokonaan erossa verkosta?</h3><div class="faq-a"><p><b>Tiedosto → Työskentele offline</b> estää verkkotoiminnot ja automaattiset tarkistukset. Varmista asia valitsemalla <em>Varmista offline-tila nyt</em>. Jakaminen lähiverkossa voi jäädä käyttöön. Kun verkkoyhteys on käytössä, sovellus tarkistaa oletuksena myös asetukset ja päivitykset ja lähettää käyttötilastoja (Ohje → Käyttötilastot).</p><p>Ohje → Tarkista tietosuoja… (Verkkoloki)</p></div></article>
         <article class="qa"><h3>Miten voin ottaa yhteyttä projektiin?</h3><div class="faq-a"><p>Virheilmoitukset ja ominaisuuspyynnöt kuuluvat osioon <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, kysymykset osioon <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> ja kaikki muu sähköpostiin (osoite näytetään pyydettäessä <a href="#contact">Yhteystiedot-osiossa</a>). Tietoturvaraportit toimitetaan GitHubin yksityisen haavoittuvuusraportoinnin kautta.</p></div></article>
       </div>
     </div>

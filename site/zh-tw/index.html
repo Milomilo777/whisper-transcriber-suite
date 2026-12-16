@@ -129,13 +129,17 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "這款桌面應用程式可透過 faster-whisper、whisper.cpp 或 NVIDIA Parakeet 在本機執行 OpenAI 的 Whisper 模型。能將音訊與影片轉錄為 SRT、VTT、ASS、TSV、TXT、JSON、LRC、Markdown、DOCX 與 PDF。您的音訊只會保留在電腦中，且完全不需要帳號。",
-      "softwareVersion": "2.5.0",
+      "softwareVersion": "2.6.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-11-26",
+      "dateModified": "2026-12-16",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "選擇儲存模型和暫存檔的磁碟機。",
+        "查看某一行被標記的原因。",
+        "預覽並套用 SRT、WebVTT 和 ASS 字幕的換行設定，時間軸維持不變。",
+        "透過 MCP，你可以選取本機檔案中的片段，或為該檔案指定兩種語言。",
         "透過 faster-whisper、whisper.cpp 或 NVIDIA Parakeet 進行離線語音轉文字",
         "支援 14 種逐字稿格式，包含 SRT、VTT、DOCX 與 PDF",
         "麥克風與系統音訊即時轉錄",
@@ -168,7 +172,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 9497
+        "userInteractionCount": 25616
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -235,6 +239,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "當機後，如何找回錄音？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "開啟「即時」分頁，尋找已儲存的文字，或製作音訊副本供轉錄使用。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "電腦記憶體不足怎麼辦？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "如果應用程式建議改用較小的模型，請用該模型再試一次。已儲存的文字會保留。"
+      }
+    },
     {
       "@type": "Question",
       "name": "Whisper Transcriber Suite 是免費的嗎？",
@@ -487,18 +507,18 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>免費且開源 · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>免費且開源 · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <p class="eyebrow reveal">輸入音訊，輸出文字。</p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="rise" style="--d:1">在自己的電腦上</span></span> <span class="line"><span class="rise" style="--d:2">用 Whisper 免費</span></span> <span class="line"><span class="rise grad-text" style="--d:3">離線轉錄音訊</span></span>
         </h1>
         <p class="hero-lede reveal" style="--d:4">在電腦上將音訊或影片轉成文字和字幕。本機轉錄不需要帳號。語音辨識模型只會在第一次啟動時下載一次。第一次轉錄時，應用程式會下載一次語音辨識模型。</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>下載 Windows 版</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">快速導覽<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">觀看 13 分鐘的影片導覽</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>下載 Windows 版</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">快速導覽<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">觀看 13 分鐘的影片導覽</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="重點一覽">
           <li><strong data-count="14">14</strong><span> 種逐字稿格式</span></li>
-          <li><strong data-auto="downloads">9,400+</strong><span> 次累積下載</span></li>
+          <li><strong data-auto="downloads">25,600+</strong><span> 次累積下載</span></li>
           <li><strong>0</strong><span>預設音訊上傳次數</span></li>
           <li><strong>$0</strong><span>永久免費</span></li>
         </ul>
@@ -631,12 +651,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>選擇要轉錄的音軌。</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>從損毀的檔案救回仍可讀取的音訊。</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>復原或重做逐字稿的編輯。</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>中斷的錄音</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>選擇儲存模型和暫存檔的磁碟機。</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>查看某一行被標記的原因。</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -855,7 +875,7 @@
           <div class="cell-copy">
             <p class="chip-label">暫停 · 繼續 · 重新執行</p>
             <h3>批次佇列</h3>
-            <p>即時掌握所有待處理與執行中工作的狀態，隨時一鍵完整掌控每一項任務。</p>
+            <p>應用程式會在批次處理前檢查輸出資料夾，並在繼續工作前核對已儲存的進度。</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">已完成</span></div>
@@ -888,6 +908,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">錄音、轉錄和下載期間，應用程式會要求電腦保持喚醒。</p>
+      <p class="feature-more sr">透過 MCP，你可以選取本機檔案中的片段，或為該檔案指定兩種語言。</p>
       <p class="feature-more sr">此外還提供 AI 工具（摘要、待辦事項、雙語 SRT 字幕處理）、選用的離線聲音複製分頁，以及區域網路模式 —— 更多資訊請參閱 <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>。</p>
     </div>
   </section>
@@ -924,6 +946,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">參閱完整架構設計<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">步驟指南：<a href="/zh-tw/youtube-to-text/">YouTube 影片轉文字</a> · <a href="/zh-tw/video-to-srt/">影片轉 SRT 字幕</a> · <a href="/zh-tw/speaker-labels/">標註說話者的逐字稿</a></p>
+      <p class="muted guide-links">快速入門 → 儲存並試用英語範例片段</p>
+      <p class="muted guide-links">進階設定 → 移動檔案…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Windows 離線轉錄（英文）</a></p>
     </div>
   </section>
@@ -932,7 +956,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">下載 · <span data-auto="version">v2.5.0</span> · 發布於 <span data-auto="released">2026-11-26</span></p>
+        <p class="eyebrow">下載 · <span data-auto="version">v2.6.0</span> · 發布於 <span data-auto="released">2026-12-16</span></p>
         <h2 id="download-title">立即下載。<span class="h2-soft">今晚就開始轉錄。</span></h2>
         <p class="section-lede">桌面版安裝套件包含 Python、ffmpeg、ffprobe 和 yt-dlp。請在離線工作前下載語音辨識模型。</p>
       </header>
@@ -941,24 +965,24 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>為您推薦</span></p>
           <h3>安裝程式 <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">241 MB</p>
+          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
           <p class="dl-desc">適合多數人 —— 標準安裝程式、開始功能表捷徑、原處直接升級。因應用程式未進行數位簽章，Windows SmartScreen 可能會跳出一次提示：<b>其他資訊 → 仍要執行</b>。</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>取得安裝程式</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>取得安裝程式</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows 免安裝版</p>
           <h3>免安裝版 <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">360 MB</p>
+          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
           <p class="dl-desc">解壓縮即可直接執行。無需安裝、不需要管理員權限，直接放在 USB 隨身碟上運作也毫無問題。</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Portable-Windows-v2.5.0.zip" rel="noopener">取得 ZIP 檔</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">取得 ZIP 檔</a>
         </article>
         <article class="dl-card sr" data-os="mac" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>為您推薦</span></p>
           <h3>磁碟映像檔 <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">279 MB</span> · <span data-auto="size-mac-x64" dir="ltr">305 MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">使用終端機或下載磁碟映像檔。Intel Mac 需要 macOS 12 或更新版本，Apple 晶片 Mac 需要 macOS 14 或更新版本。</p>
           <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>一行指令安裝</a>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux 與原始碼 <span class="dl-badge" data-rec-badge hidden>為您推薦</span></p>
@@ -988,7 +1012,7 @@ python gui.py</code></pre>
         </div>
         <div class="code-box">
           <button class="copy-btn" type="button" data-copy="#mac-cmd">複製</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
+          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
         </div>
         <p class="mac-note">偏好一般的安裝方式？開啟 <code>.dmg</code> 並將應用程式拖移至「應用程式」夾；首次啟動時需按右鍵 → <b>打開</b>（macOS 14 及更舊版本），或是前往「系統設定」→「隱私權與安全性」→ <b>仍要打開</b>（macOS 15+）。</p>
       </div>
@@ -1047,6 +1071,8 @@ python gui.py</code></pre>
         <p class="section-lede">還有其他疑問？歡迎在 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a> 發問。</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>當機後，如何找回錄音？</h3><div class="faq-a"><p>開啟「即時」分頁，尋找已儲存的文字，或製作音訊副本供轉錄使用。</p></div></article>
+        <article class="qa"><h3>電腦記憶體不足怎麼辦？</h3><div class="faq-a"><p>如果應用程式建議改用較小的模型，請用該模型再試一次。已儲存的文字會保留。</p></div></article>
         <article class="qa"><h3>Whisper Transcriber Suite 是免費的嗎？</h3><div class="faq-a"><p>是的。本應用程式採用 BSD-3-Clause 授權條款，可免費使用。首次使用時下載模型，之後即可離線轉錄。</p></div></article>
         <article class="qa"><h3>它會將我的音訊或影片上傳到任何地方嗎？</h3><div class="faq-a"><p>預設不會上傳檔案。使用雲端轉錄時會傳送音訊。選擇<b>檔案 → 離線工作</b>可停用連線功能並封鎖自動請求。</p></div></article>
         <article class="qa"><h3>它可以在哪些平台上執行？</h3><div class="faq-a"><p>Windows、macOS 與 Linux。官方發布的下載項目包含 Windows 安裝程式、Windows 可攜式 ZIP 檔以及 macOS DMG；Linux 則透過原始碼執行。</p></div></article>
@@ -1058,9 +1084,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>它可以複製聲音並讓它唸出新的文字嗎？</h3><div class="faq-a"><p>可以，透過選用的「複製您的聲音」分頁，完全在您的本機電腦上使用 OmniVoice (Apache-2.0) 執行。預設為關閉；可在安裝時選擇啟用，且您必須確認已取得複製參考聲音的授權許可。</p></div></article>
         <article class="qa"><h3>這與直接呼叫 Whisper API 有何不同？</h3><div class="faq-a"><p>預設透過 faster-whisper 在本機執行模型，因此沒有按分鐘計費的 API 費用，也沒有任何音訊會離開您的電腦——除非您明確選擇使用兩種雲端後端之一。</p></div></article>
         <article class="qa"><h3>同一個網路上的多人可以在不必每台電腦都安裝的情況下使用它嗎？</h3><div class="faq-a"><p>可以——Web/LAN 存取模式可將這台電腦轉變為轉錄網頁，供同網路上的其他裝置使用。</p></div></article>
-        <article class="qa"><h3>2.3 版本有哪些新功能？</h3><div class="faq-a"><p>分頁上方新增地球圖示按鈕，可切換介面語言。波斯語、阿拉伯語和希伯來語現在也能在 macOS 上使用。在搭載 M 系列晶片的 Mac 上，Whisper 可透過 Apple 的 MLX 使用 GPU 運作。完成的逐字稿可以儲存為 Obsidian 筆記，或傳送到 n8n 等 webhook。內建伺服器會檢查下載連結的安全性，並在密碼輸入錯誤時延緩重試。下載不會覆寫同名檔案，即時字幕在程式當機後仍可保留，也能在<em>進階 → AI</em>中一鍵使用 Groq。修正了超過 107 個錯誤。2.2 版本帶來快速、平衡或最佳準確度選項、針對單一語言訓練的模型、透過 QR 碼使用手機存取、Windows 上由右至左顯示的視窗，以及<a href="/zh-tw/try/">可直接在瀏覽器中轉錄短檔案的網頁</a>。2.1 版本新增 42 種介面語言、可靠的說話者標記和更安全的儲存方式；2.0 版本新增佇列處理速度與剩餘時間顯示、透過連結製作附字幕影片、將逐字稿儲存為單一離線網頁、可檢查是否生效的離線工作模式，以及翻譯成英文的功能。請參閱<a href="#whats-new">2.3 版本新功能</a>和<a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">更新紀錄</a>。</p></div></article>
+        <article class="qa"><h3>2.3 版本有哪些新功能？</h3><div class="faq-a"><p>分頁上方新增地球圖示按鈕，可切換介面語言。波斯語、阿拉伯語和希伯來語現在也能在 macOS 上使用。在搭載 M 系列晶片的 Mac 上，Whisper 可透過 Apple 的 MLX 使用 GPU 運作。完成的逐字稿可以儲存為 Obsidian 筆記，或傳送到 n8n 等 webhook。內建伺服器會檢查下載連結的安全性，並在密碼輸入錯誤時延緩重試。下載不會覆寫同名檔案，即時字幕在程式當機後仍可保留，也能在<em>進階 → AI</em>中一鍵使用 Groq。修正了超過 107 個錯誤。2.2 版本帶來快速、平衡或最佳準確度選項、針對單一語言訓練的模型、透過 QR 碼使用手機存取、Windows 上由右至左顯示的視窗，以及<a href="/zh-tw/try/">可直接在瀏覽器中轉錄短檔案的網頁</a>。2.1 版本新增 42 種介面語言、可靠的說話者標記和更安全的儲存方式；2.0 版本新增佇列處理速度與剩餘時間顯示、透過連結製作附字幕影片、將逐字稿儲存為單一離線網頁、可檢查是否生效的離線工作模式，以及翻譯成英文的功能。請參閱<a href="#release-history-title">2.3 版本新功能</a>和<a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">更新紀錄</a>。</p></div></article>
         <article class="qa"><h3>它可以將影片連結轉換為帶有字幕的影片嗎？</h3><div class="faq-a"><p>可以。在「下載影片」分頁中，勾選 <b>製作字幕影片</b>：軟體會下載影片、使用 Whisper 進行轉錄，並以 ffmpeg 將字幕燒錄進影片中，產生一個以該影片命名並帶有 <code>-subbed.mp4</code> 的檔案。下載的原始檔案與逐字稿均會保留，且絕不會覆寫現有的 <code>-subbed.mp4</code>。</p></div></article>
-        <article class="qa"><h3>我可以讓這款應用程式完全不連網嗎？</h3><div class="faq-a"><p>選取<b>檔案 → 離線工作</b>會封鎖線上功能和自動檢查。選取<em>立即驗證離線</em>即可確認。區域網路共用功能可以保持開啟。連線時，應用程式預設也會檢查設定和更新，並傳送使用統計資料(說明 → 使用統計)。</p></div></article>
+        <article class="qa"><h3>我可以讓這款應用程式完全不連網嗎？</h3><div class="faq-a"><p>選取<b>檔案 → 離線工作</b>會封鎖線上功能和自動檢查。選取<em>立即驗證離線</em>即可確認。區域網路共用功能可以保持開啟。連線時，應用程式預設也會檢查設定和更新，並傳送使用統計資料(說明 → 使用統計)。</p><p>說明 → 檢查隱私權…（網路記錄）</p></div></article>
         <article class="qa"><h3>我該如何聯絡專案團隊？</h3><div class="faq-a"><p>錯誤回報與功能建議請至 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>，提問請至 <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>，其他事項請透過電子郵件聯絡（地址可在 <a href="#contact">聯絡資訊區塊</a> 點選顯示）。安全性回報請透過 GitHub 的私人漏洞回報機制。</p></div></article>
       </div>
     </div>

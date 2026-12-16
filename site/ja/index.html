@@ -129,13 +129,17 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "faster-whisper、whisper.cpp、または NVIDIA Parakeet を介して、OpenAI の Whisper モデルをローカルで実行するデスクトップアプリ。音声や動画を SRT、VTT、ASS、TSV、TXT、JSON、LRC、Markdown、DOCX、PDF に文字起こしします。音声データはお使いのコンピューター内にとどまり、アカウントも不要です。",
-      "softwareVersion": "2.5.0",
+      "softwareVersion": "2.6.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-11-26",
+      "dateModified": "2026-12-16",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "モデルと一時ファイルの保存先ドライブを選べます。",
+        "行に印が付いた理由を確認できます。",
+        "SRT、WebVTT、ASS 字幕の改行をプレビューし、表示タイミングを変えずに適用できます。",
+        "MCP では、ローカルファイルの一部を選択したり、2つの言語を指定したりできます。",
         "faster-whisper、whisper.cpp、または NVIDIA Parakeet によるオフライン音声文字起こし",
         "SRT、VTT、DOCX、PDF など 14 種類の文字起こし形式に対応",
         "マイクおよびシステム音声のリアルタイム文字起こし",
@@ -168,7 +172,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 9497
+        "userInteractionCount": 25616
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -235,6 +239,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "アプリが異常終了した後、録音はどこにありますか？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "「ライブ」タブを開いて保存済みのテキストを探したり、文字起こし用に音声のコピーを作成したりできます。"
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "パソコンのメモリが足りない場合は？",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "小さいモデルを提案されたら、そのモデルで再試行できます。保存済みのテキストは残ります。"
+      }
+    },
     {
       "@type": "Question",
       "name": "Whisper Transcriber Suite は無料ですか？",
@@ -487,18 +507,18 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>無料・オープンソース · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>無料・オープンソース · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <p class="eyebrow reveal">音声を入れると、文字になる。</p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="rise" style="--d:1">お使いのパソコンで</span></span> <span class="line"><span class="rise" style="--d:2">Whisperによる</span></span> <span class="line"><span class="rise grad-text" style="--d:3">無料のオフライン文字起こし</span></span>
         </h1>
         <p class="hero-lede reveal" style="--d:4">パソコン上で音声や動画からテキストと字幕を作成できます。ローカルでの文字起こしにアカウントは不要です。初回起動時に一度だけ音声認識モデルをダウンロードします。初めて文字起こしをするときに、音声認識モデルを一度だけダウンロードします。</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows版をダウンロード</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">使い方を見る<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">13分の紹介動画を見る</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Windows版をダウンロード</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">使い方を見る<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">13分の紹介動画を見る</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="主な特長">
           <li><strong data-count="14">14</strong><span>種類の文字起こし形式</span></li>
-          <li><strong data-auto="downloads">9,400+</strong><span>件の累計ダウンロード</span></li>
+          <li><strong data-auto="downloads">25,600+</strong><span>件の累計ダウンロード</span></li>
           <li><strong>0</strong><span>デフォルトでの音声アップロード</span></li>
           <li><strong>$0</strong><span>ずっと無料</span></li>
         </ul>
@@ -631,12 +651,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>文字起こしする音声トラックを選択できます。</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>破損したファイルから読み取れる音声を復元できます。</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>文字起こし結果の編集を取り消したり、やり直したりできます。</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>中断された録音</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>モデルと一時ファイルの保存先ドライブを選べます。</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>行に印が付いた理由を確認できます。</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -855,7 +875,7 @@
           <div class="cell-copy">
             <p class="chip-label">一時停止 · 再開 · 再実行</p>
             <h3>バッチキュー</h3>
-            <p>待機中および実行中のすべてのジョブのステータスをリアルタイム表示。各行の操作も1クリックで自由自在です。</p>
+            <p>一括処理の前に出力フォルダーを確認し、再開前に保存済みの進行状況を確認します。</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">完了</span></div>
@@ -888,6 +908,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">録音、文字起こし、ダウンロード中は、アプリがパソコンにスリープしないよう要求します。</p>
+      <p class="feature-more sr">MCP では、ローカルファイルの一部を選択したり、2つの言語を指定したりできます。</p>
       <p class="feature-more sr">さらに、AIツール（要約、アクションアイテム、2言語対応SRT作成）、オフライン音声クローン（オプション）、ローカルネットワークモードなども搭載。詳しくは<a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>をご覧ください。</p>
     </div>
   </section>
@@ -924,6 +946,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">アーキテクチャの詳細を見る<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">ステップ別ガイド：<a href="/ja/youtube-to-text/">YouTube動画をテキスト化</a> · <a href="/ja/video-to-srt/">動画からSRT字幕を作成</a> · <a href="/ja/speaker-labels/">話者ラベル付きの文字起こし</a></p>
+      <p class="muted guide-links">クイック スタート → 保存して英語のサンプルで試す</p>
+      <p class="muted guide-links">詳細設定 → ファイルを移動…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Windows でオフライン文字起こし（英語）</a></p>
     </div>
   </section>
@@ -932,7 +956,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">ダウンロード · <span data-auto="version">v2.5.0</span> · <span data-auto="released">2026-11-26</span> リリース</p>
+        <p class="eyebrow">ダウンロード · <span data-auto="version">v2.6.0</span> · <span data-auto="released">2026-12-16</span> リリース</p>
         <h2 id="download-title">ダウンロード。<span class="h2-soft">今夜すぐ文字起こし。</span></h2>
         <p class="section-lede">デスクトップ版には Python、ffmpeg、ffprobe、yt-dlp が含まれています。オフラインで作業する前に音声認識モデルをダウンロードしてください。</p>
       </header>
@@ -941,24 +965,24 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>あなたにおすすめ</span></p>
           <h3>インストーラー <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">241 MB</p>
+          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
           <p class="dl-desc">一般的な利用向け — 通常のインストーラー、スタートメニューへのショートカット作成、上書きアップグレードに対応。アプリはコード署名されていないため、Windows SmartScreenにより初回のみ警告が表示される場合があります：<b>詳細情報 → 実行</b>。</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>インストーラーを入手</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>インストーラーを入手</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows ポータブル版</p>
           <h3>ポータブル版 <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">360 MB</p>
+          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
           <p class="dl-desc">解凍して実行するだけ。インストール不要、管理者権限も不要で、USBメモリ上でも快適に動作します。</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Portable-Windows-v2.5.0.zip" rel="noopener">ZIPを入手</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">ZIPを入手</a>
         </article>
         <article class="dl-card sr" data-os="mac" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>あなたにおすすめ</span></p>
           <h3>ディスクイメージ <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">279 MB</span> · <span data-auto="size-mac-x64" dir="ltr">305 MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">ターミナルを使うか、ディスクイメージをダウンロードしてください。Intel Mac は macOS 12 以降、Apple Silicon 搭載 Mac は macOS 14 以降が必要です。</p>
           <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>1行でインストール</a>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; ソース <span class="dl-badge" data-rec-badge hidden>あなたにおすすめ</span></p>
@@ -988,7 +1012,7 @@ python gui.py</code></pre>
         </div>
         <div class="code-box">
           <button class="copy-btn" type="button" data-copy="#mac-cmd">コピー</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
+          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
         </div>
         <p class="mac-note">従来の方法をご希望ですか？<code>.dmg</code> を開いてアプリを「アプリケーション」にドラッグしてください。初回起動時のみ、右クリック → <b>開く</b>（macOS 14 以前）、または「システム設定」→「プライバシーとセキュリティ」→ <b>このまま開く</b>（macOS 15+）の操作が必要です。</p>
       </div>
@@ -1047,6 +1071,8 @@ python gui.py</code></pre>
         <p class="section-lede">他にご不明な点がありますか？<a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a> でご質問ください。</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>アプリが異常終了した後、録音はどこにありますか？</h3><div class="faq-a"><p>「ライブ」タブを開いて保存済みのテキストを探したり、文字起こし用に音声のコピーを作成したりできます。</p></div></article>
+        <article class="qa"><h3>パソコンのメモリが足りない場合は？</h3><div class="faq-a"><p>小さいモデルを提案されたら、そのモデルで再試行できます。保存済みのテキストは残ります。</p></div></article>
         <article class="qa"><h3>Whisper Transcriber Suite は無料ですか？</h3><div class="faq-a"><p>はい。アプリは BSD-3-Clause ライセンスで無料で利用できます。初回にモデルをダウンロードすれば、その後はオフラインで文字起こしができます。</p></div></article>
         <article class="qa"><h3>音声や動画がどこかにアップロードされることはありますか？</h3><div class="faq-a"><p>初期設定ではファイルをアップロードしません。クラウドで文字起こしを行う場合は音声を送信します。<b>ファイル → オフラインで作業</b>を選ぶと、オンライン機能と自動リクエストがブロックされます。</p></div></article>
         <article class="qa"><h3>どのプラットフォームで動作しますか？</h3><div class="faq-a"><p>Windows、macOS、Linux です。公開されているダウンロードファイルには、Windows インストーラー、Windows ポータブル ZIP、macOS DMG があります。Linux ではソースから実行します。</p></div></article>
@@ -1058,9 +1084,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>声をクローンして新しいテキストを話させることはできますか？</h3><div class="faq-a"><p>はい、オプションの「声のクローン」タブから利用でき、完全にお使いのコンピューター上で動作する OmniVoice (Apache-2.0) を使用します。デフォルトではオフになっており、インストール時にオプトインできます。なお、参照音声をクローンする権限があることを確認する必要があります。</p></div></article>
         <article class="qa"><h3>Whisper API を直接呼び出すのとどう違いますか？</h3><div class="faq-a"><p>デフォルトでは faster-whisper を使ってモデルをローカルで実行するため、分単位の API 費用は発生せず、音声が端末の外に出ることもありません — 2つのクラウドバックエンドのいずれかを明示的に有効にした場合を除きます。</p></div></article>
         <article class="qa"><h3>すべてのコンピューターにインストールすることなく、同一ネットワーク上の複数人で利用できますか？</h3><div class="faq-a"><p>はい — Web/LAN アクセスモードにより、このコンピューターをネットワーク上の他のデバイスから利用できる文字起こしページにすることができます。</p></div></article>
-        <article class="qa"><h3>バージョン 2.3 の新機能は？</h3><div class="faq-a"><p>タブの上にある地球儀ボタンで画面の言語を切り替えられます。ペルシャ語、アラビア語、ヘブライ語は macOS でも使えるようになりました。M シリーズチップ搭載の Mac では、Apple の MLX を通じて Whisper が GPU で動作します。文字起こし結果を Obsidian のノートとして保存したり、n8n などの webhook に送信したりできます。内蔵サーバーはダウンロードするリンクを安全にチェックし、パスワードの入力を間違えた場合は再試行を遅らせます。ダウンロード時に同名のファイルを上書きすることはなく、ライブ字幕はクラッシュ後も残ります。<em>詳細 → AI</em>からワンクリックで Groq を利用できます。107 件を超える不具合を修正しました。バージョン 2.2 では、高速・バランス・最高精度の選択肢、単一言語専用モデル、QR コードによるスマートフォンからのアクセス、Windows での右から左に表示するウィンドウ、<a href="/ja/try/">ブラウザーで短いファイルを文字起こしできるページ</a>が追加されました。2.1 では 42 言語の画面表示、信頼性の高い話者ラベル、より安全な保存機能が追加されました。2.0 では、キューの処理速度と残り時間の表示、リンクからの字幕付き動画作成、文字起こし結果を単一のオフライン Web ページとして保存する機能、動作を確認できるオフライン作業モード、英語への翻訳が追加されました。<a href="#whats-new">2.3 の新機能</a>と<a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">変更履歴</a>をご覧ください。</p></div></article>
+        <article class="qa"><h3>バージョン 2.3 の新機能は？</h3><div class="faq-a"><p>タブの上にある地球儀ボタンで画面の言語を切り替えられます。ペルシャ語、アラビア語、ヘブライ語は macOS でも使えるようになりました。M シリーズチップ搭載の Mac では、Apple の MLX を通じて Whisper が GPU で動作します。文字起こし結果を Obsidian のノートとして保存したり、n8n などの webhook に送信したりできます。内蔵サーバーはダウンロードするリンクを安全にチェックし、パスワードの入力を間違えた場合は再試行を遅らせます。ダウンロード時に同名のファイルを上書きすることはなく、ライブ字幕はクラッシュ後も残ります。<em>詳細 → AI</em>からワンクリックで Groq を利用できます。107 件を超える不具合を修正しました。バージョン 2.2 では、高速・バランス・最高精度の選択肢、単一言語専用モデル、QR コードによるスマートフォンからのアクセス、Windows での右から左に表示するウィンドウ、<a href="/ja/try/">ブラウザーで短いファイルを文字起こしできるページ</a>が追加されました。2.1 では 42 言語の画面表示、信頼性の高い話者ラベル、より安全な保存機能が追加されました。2.0 では、キューの処理速度と残り時間の表示、リンクからの字幕付き動画作成、文字起こし結果を単一のオフライン Web ページとして保存する機能、動作を確認できるオフライン作業モード、英語への翻訳が追加されました。<a href="#release-history-title">2.3 の新機能</a>と<a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">変更履歴</a>をご覧ください。</p></div></article>
         <article class="qa"><h3>動画リンクから字幕付き動画を作成できますか？</h3><div class="faq-a"><p>はい。「動画のダウンロード」タブで <b>字幕付き動画を作成</b> にチェックを入れると、アプリが動画をダウンロードし、Whisper で文字起こしを行い、ffmpeg で字幕を焼き付けて、動画名に <code>-subbed.mp4</code> を付けたファイルを生成します。ダウンロードした動画と文字起こしデータは保持され、既存の <code>-subbed.mp4</code> が上書きされることはありません。</p></div></article>
-        <article class="qa"><h3>アプリをネットワークから完全に切り離した状態に保つことはできますか？</h3><div class="faq-a"><p><b>ファイル → オフラインで作業</b>を選ぶと、オンライン機能と自動チェックが無効になります。<em>今すぐオフラインを確認</em>で状態を確認できます。ローカルネットワークでの共有は有効なままにできます。オンライン時は、既定でアプリが設定と更新の有無も確認し、利用統計を送信します(ヘルプ → 使用統計)。</p></div></article>
+        <article class="qa"><h3>アプリをネットワークから完全に切り離した状態に保つことはできますか？</h3><div class="faq-a"><p><b>ファイル → オフラインで作業</b>を選ぶと、オンライン機能と自動チェックが無効になります。<em>今すぐオフラインを確認</em>で状態を確認できます。ローカルネットワークでの共有は有効なままにできます。オンライン時は、既定でアプリが設定と更新の有無も確認し、利用統計を送信します(ヘルプ → 使用統計)。</p><p>ヘルプ → プライバシーを確認…（ネットワーク ログ）</p></div></article>
         <article class="qa"><h3>プロジェクトへはどのように問い合わせればよいですか？</h3><div class="faq-a"><p>バグ報告や機能リクエストは <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a> へ、質問は <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> へ、その他の要件はメールでお送りください（アドレスは <a href="#contact">お問い合わせセクション</a> でリクエストに応じて表示されます）。セキュリティに関する報告は、GitHub の非公開の脆弱性報告機能をご利用ください。</p></div></article>
       </div>
     </div>

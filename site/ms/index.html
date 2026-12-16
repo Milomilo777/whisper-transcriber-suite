@@ -131,13 +131,17 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Aplikasi desktop yang menjalankan Model Whisper OpenAI secara setempat melalui faster-whisper, whisper.cpp atau NVIDIA Parakeet. Transkripsi audio dan video kepada SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX dan PDF. Audio anda kekal pada komputer anda dan tiada akaun diperlukan.",
-      "softwareVersion": "2.5.0",
+      "softwareVersion": "2.6.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-11-26",
+      "dateModified": "2026-12-16",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Pilih pemacu untuk model dan fail sementara.",
+        "Lihat mengapa sesuatu baris ditandakan.",
+        "Pratonton dan terapkan pemisah baris dalam SRT, WebVTT dan ASS tanpa mengubah pemasaan.",
+        "Dengan MCP, anda boleh memilih klip atau menyatakan dua bahasa untuk fail setempat.",
         "Pertuturan-kepada-teks luar talian dengan faster-whisper, whisper.cpp atau NVIDIA Parakeet",
         "14 format transkripsi termasuk SRT, VTT, DOCX dan PDF",
         "Transkripsi langsung mikrofon dan audio sistem",
@@ -170,7 +174,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 9497
+        "userInteractionCount": 25616
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -237,6 +241,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Bagaimanakah saya mencari rakaman selepas aplikasi ranap?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Buka Langsung untuk mencari teks yang disimpan atau membuat salinan audio untuk transkripsi."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Bagaimana jika komputer saya kehabisan memori?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Jika ditawarkan, cuba semula dengan model yang lebih kecil. Teks anda yang disimpan dikekalkan."
+      }
+    },
     {
       "@type": "Question",
       "name": "Adakah Whisper Transcriber Suite percuma?",
@@ -489,18 +509,18 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Percuma &amp; sumber terbuka · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Percuma &amp; sumber terbuka · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <p class="eyebrow reveal">Masukkan audio. Dapatkan teks.</p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="rise" style="--d:1">Transkripsi dengan Whisper</span></span> <span class="line"><span class="rise" style="--d:2">secara percuma dan luar talian</span></span> <span class="line"><span class="rise grad-text" style="--d:3">pada komputer anda</span></span>
         </h1>
         <p class="hero-lede reveal" style="--d:4">Tukar audio atau video kepada teks dan sari kata pada komputer anda. Transkripsi pada komputer sendiri tidak memerlukan akaun. Model pengecaman pertuturan dimuat turun sekali sahaja semasa anda membuat transkripsi pertama.</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Muat turun untuk Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Lihat cara penggunaan<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Tonton video panduan 13 minit</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Muat turun untuk Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Lihat cara penggunaan<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Tonton video panduan 13 minit</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="Sepintas lalu">
           <li><strong data-count="14">14</strong><span>format transkrip</span></li>
-          <li><strong data-auto="downloads">9,400+</strong><span>muat turun setakat ini</span></li>
+          <li><strong data-auto="downloads">25,600+</strong><span>muat turun setakat ini</span></li>
           <li><strong>0</strong><span>muat naik audio secara lalai</span></li>
           <li><strong>$0</strong><span>selamanya</span></li>
         </ul>
@@ -633,12 +653,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>Pilih trek audio yang ingin ditranskripsikan.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>Pulihkan audio yang masih boleh dibaca daripada fail rosak.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>Buat asal atau buat semula suntingan pada transkrip.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Rakaman yang terganggu</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>Pilih pemacu untuk model dan fail sementara.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>Lihat mengapa sesuatu baris ditandakan.</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -857,7 +877,7 @@
           <div class="cell-copy">
             <p class="chip-label">Jeda · sambung semula · jalankan semula</p>
             <h3>Baris gilir kelompok</h3>
-            <p>Status langsung untuk setiap tugas tertunggu dan berjalan, dengan kawalan penuh ke atas setiap baris sentiasa satu klik sahaja.</p>
+            <p>Aplikasi menyemak folder output sebelum pemprosesan kelompok dan menyemak kemajuan yang disimpan sebelum menyambung semula.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">selesai</span></div>
@@ -890,6 +910,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">Aplikasi meminta komputer anda kekal aktif semasa rakaman, transkripsi dan muat turun.</p>
+      <p class="feature-more sr">Dengan MCP, anda boleh memilih klip atau menyatakan dua bahasa untuk fail setempat.</p>
       <p class="feature-more sr">Tambah alat AI (ringkasan, item tindakan, laluan SRT dwibahasa), tab pengklonan suara luar talian pilihan, dan mod rangkaian tempatan — lagi banyak dalam <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
     </div>
   </section>
@@ -926,6 +948,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Baca senibina penuh<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Panduan langkah demi langkah: <a href="/ms/youtube-to-text/">Video YouTube ke teks</a> · <a href="/ms/video-to-srt/">video ke sari kata SRT</a> · <a href="/ms/speaker-labels/">transkripsi dengan label penutur</a></p>
+      <p class="muted guide-links">Mula pantas → Simpan dan cuba klip sampel bahasa Inggeris</p>
+      <p class="muted guide-links">Tetapan lanjutan → Alihkan fail…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Transkripsi luar talian pada Windows (bahasa Inggeris)</a></p>
     </div>
   </section>
@@ -934,7 +958,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">Muat turun · <span data-auto="version">v2.5.0</span> · dikeluarkan <span data-auto="released">2026-11-26</span></p>
+        <p class="eyebrow">Muat turun · <span data-auto="version">v2.6.0</span> · dikeluarkan <span data-auto="released">2026-12-16</span></p>
         <h2 id="download-title">Muat turun. <span class="h2-soft">Transkripsi malam ini.</span></h2>
         <p class="section-lede">Pakej desktop merangkumi Python, ffmpeg, ffprobe dan yt-dlp. Muat turun model pengecaman pertuturan sebelum bekerja di luar talian.</p>
       </header>
@@ -943,24 +967,24 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Disyorkan untuk anda</span></p>
           <h3>Pemasang <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">241 MB</p>
+          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
           <p class="dl-desc">Kebanyakan orang — pemasang biasa, pintasan Menu Mula, naik taraf di tempat. Aplikasi tidak ditandatangani kod, jadi Windows SmartScreen mungkin memberi amaran sekali: <b>Maklumat lanjut → Jalankan juga</b>.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Dapatkan pemasang</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Dapatkan pemasang</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows mudah alih</p>
           <h3>Mudah alih <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">360 MB</p>
+          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
           <p class="dl-desc">Nyahzip dan jalankan. Tiada pemasangan, tiada hak pentadbir, sesuai pada pemacu USB.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Portable-Windows-v2.5.0.zip" rel="noopener">Dapatkan ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">Dapatkan ZIP</a>
         </article>
         <article class="dl-card sr" data-os="mac" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>Disyorkan untuk anda</span></p>
           <h3>Imej cakera <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">279 MB</span> · <span data-auto="size-mac-x64" dir="ltr">305 MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">Gunakan Terminal atau muat turun imej cakera. Intel memerlukan macOS 12 atau lebih baharu, manakala Apple Silicon memerlukan macOS 14 atau lebih baharu.</p>
           <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Pemasangan satu baris</a>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; sumber <span class="dl-badge" data-rec-badge hidden>Disyorkan untuk anda</span></p>
@@ -990,7 +1014,7 @@ python gui.py</code></pre>
         </div>
         <div class="code-box">
           <button class="copy-btn" type="button" data-copy="#mac-cmd">Salin</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
+          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
         </div>
         <p class="mac-note">Lebih suka cara biasa? Buka <code>.dmg</code> dan seret aplikasi ke dalam Applications; pelancaran pertama kemudian memerlukan klik kanan → <b>Open</b> (macOS 14 dan lebih lama) atau System Settings → Privasi &amp; Keselamatan → <b>Open Anyway</b> (macOS 15+).</p>
       </div>
@@ -1049,6 +1073,8 @@ python gui.py</code></pre>
         <p class="section-lede">Ada perkara lain dalam fikiran anda? Tanya di <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>Bagaimanakah saya mencari rakaman selepas aplikasi ranap?</h3><div class="faq-a"><p>Buka Langsung untuk mencari teks yang disimpan atau membuat salinan audio untuk transkripsi.</p></div></article>
+        <article class="qa"><h3>Bagaimana jika komputer saya kehabisan memori?</h3><div class="faq-a"><p>Jika ditawarkan, cuba semula dengan model yang lebih kecil. Teks anda yang disimpan dikekalkan.</p></div></article>
         <article class="qa"><h3>Adakah Whisper Transcriber Suite percuma?</h3><div class="faq-a"><p>Ya. Aplikasi ini percuma di bawah lesen BSD-3-Clause. Muat turun model semasa penggunaan pertama, kemudian lakukan transkripsi di luar talian.</p></div></article>
         <article class="qa"><h3>Adakah ia memuat naik audio atau video saya ke mana-mana?</h3><div class="faq-a"><p>Secara lalai, fail tidak dimuat naik. Transkripsi awan menghantar audio. <b>Fail → Kerja luar talian</b> menyekat ciri dalam talian dan permintaan automatik.</p></div></article>
         <article class="qa"><h3>Di platform mana ia boleh dijalankan?</h3><div class="faq-a"><p>Windows, macOS dan Linux. Muat turun yang diterbitkan ialah pemasang Windows, ZIP mudah alih Windows, dan DMG macOS; Linux dijalankan dari sumber.</p></div></article>
@@ -1060,9 +1086,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>Bolehkah ia mengklon suara dan menjadikannya menyebut teks baharu?</h3><div class="faq-a"><p>Ya, melalui tab Klon Suara Anda pilihan, menggunakan OmniVoice (Apache-2.0) sepenuhnya pada mesin anda. Dimatikan secara lalai; pilih semasa pemasangan, dan anda mesti mengesahkan bahawa anda mempunyai kebenaran untuk mengklon suara rujukan.</p></div></article>
         <article class="qa"><h3>Bagaimana ini berbeza daripada memanggil API Whisper secara terus?</h3><div class="faq-a"><p>Ia menjalankan model secara tempatan melalui faster-whisper secara lalai, jadi tiada kos API seminit dan tiada audio keluar dari mesin anda — melainkan anda memilih secara eksplisit salah satu daripada dua bahagian belakang awan.</p></div></article>
         <article class="qa"><h3>Bolehkah beberapa orang dalam rangkaian yang sama menggunakannya tanpa memasangnya pada setiap mesin?</h3><div class="faq-a"><p>Ya — mod akses Web/LAN mengubah mesin ini menjadi halaman transkripsi yang boleh digunakan oleh peranti lain dalam rangkaian.</p></div></article>
-        <article class="qa"><h3>Apa yang baharu dalam versi 2.3?</h3><div class="faq-a"><p>Butang glob di atas tab membolehkan anda menukar bahasa antara muka. Bahasa Parsi, Arab dan Ibrani kini turut berfungsi pada macOS. Pada Mac dengan cip M-series, Whisper berjalan pada GPU melalui MLX Apple. Transkrip yang siap boleh disimpan sebagai nota Obsidian atau dihantar ke webhook seperti n8n. Pelayan terbina dalam melindungi pautan yang dimuat turunnya dan memperlahankan percubaan kata laluan yang salah. Muat turun tidak akan menulis ganti fail dengan nama yang sama, sari kata Langsung kekal tersimpan walaupun aplikasi ranap, dan Groq boleh diakses dengan satu klik di <em>Tetapan lanjutan → AI</em>. Lebih daripada 107 pepijat telah dibetulkan. Versi 2.2 memperkenalkan pilihan ketepatan Fast, Balanced atau Best, model yang dilatih untuk satu bahasa, akses melalui telefon menggunakan kod QR, tetingkap kanan ke kiri pada Windows dan <a href="/ms/try/">halaman untuk mentranskripsikan fail pendek dalam pelayar anda</a>. Versi 2.1 menambah antara muka dalam 42 bahasa, label penutur yang boleh dipercayai dan penyimpanan yang lebih selamat. Versi 2.0 pula menambah kelajuan dan baki masa giliran, video bersari kata daripada pautan, transkrip sebagai satu halaman web luar talian, mod Work offline yang boleh disemak dan terjemahan ke bahasa Inggeris. Lihat <a href="#whats-new">Apa yang baharu dalam 2.3</a> dan <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">log perubahan</a>.</p></div></article>
+        <article class="qa"><h3>Apa yang baharu dalam versi 2.3?</h3><div class="faq-a"><p>Butang glob di atas tab membolehkan anda menukar bahasa antara muka. Bahasa Parsi, Arab dan Ibrani kini turut berfungsi pada macOS. Pada Mac dengan cip M-series, Whisper berjalan pada GPU melalui MLX Apple. Transkrip yang siap boleh disimpan sebagai nota Obsidian atau dihantar ke webhook seperti n8n. Pelayan terbina dalam melindungi pautan yang dimuat turunnya dan memperlahankan percubaan kata laluan yang salah. Muat turun tidak akan menulis ganti fail dengan nama yang sama, sari kata Langsung kekal tersimpan walaupun aplikasi ranap, dan Groq boleh diakses dengan satu klik di <em>Tetapan lanjutan → AI</em>. Lebih daripada 107 pepijat telah dibetulkan. Versi 2.2 memperkenalkan pilihan ketepatan Fast, Balanced atau Best, model yang dilatih untuk satu bahasa, akses melalui telefon menggunakan kod QR, tetingkap kanan ke kiri pada Windows dan <a href="/ms/try/">halaman untuk mentranskripsikan fail pendek dalam pelayar anda</a>. Versi 2.1 menambah antara muka dalam 42 bahasa, label penutur yang boleh dipercayai dan penyimpanan yang lebih selamat. Versi 2.0 pula menambah kelajuan dan baki masa giliran, video bersari kata daripada pautan, transkrip sebagai satu halaman web luar talian, mod Work offline yang boleh disemak dan terjemahan ke bahasa Inggeris. Lihat <a href="#release-history-title">Apa yang baharu dalam 2.3</a> dan <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">log perubahan</a>.</p></div></article>
         <article class="qa"><h3>Bolehkah ia menukar pautan video kepada video dengan sari kata?</h3><div class="faq-a"><p>Ya. Pada tab Muat Turun Video, tanda <b>Buat video bersari kata</b>: aplikasi memuat turun video, mentranskripsikannya dengan Whisper dan membakar sari kata dengan ffmpeg, menghasilkan fail yang dinamakan sempena video dengan <code>-subbed.mp4</code>. Muat turun dan transkrip disimpan, dan <code>-subbed.mp4</code> sedia ada tidak akan diganti.</p></div></article>
-        <article class="qa"><h3>Bolehkah saya mengasingkan aplikasi ini dari rangkaian sepenuhnya?</h3><div class="faq-a"><p><b>Fail → Kerja luar talian</b> menyekat ciri dalam talian dan semakan automatik. Pilih <em>Sahkan luar talian sekarang</em> untuk memastikannya. Perkongsian melalui rangkaian setempat boleh kekal aktif. Apabila dalam talian, aplikasi secara lalai turut menyemak tetapan dan kemas kini serta menghantar statistik penggunaan (Bantuan → Statistik penggunaan).</p></div></article>
+        <article class="qa"><h3>Bolehkah saya mengasingkan aplikasi ini dari rangkaian sepenuhnya?</h3><div class="faq-a"><p><b>Fail → Kerja luar talian</b> menyekat ciri dalam talian dan semakan automatik. Pilih <em>Sahkan luar talian sekarang</em> untuk memastikannya. Perkongsian melalui rangkaian setempat boleh kekal aktif. Apabila dalam talian, aplikasi secara lalai turut menyemak tetapan dan kemas kini serta menghantar statistik penggunaan (Bantuan → Statistik penggunaan).</p><p>Bantuan → Semak privasi… (Log rangkaian)</p></div></article>
         <article class="qa"><h3>Bagaimana saya menghubungi projek ini?</h3><div class="faq-a"><p>Pepijat dan permintaan ciri pergi ke <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, soalan ke <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, dan apa-apa lagi melalui e-mel (alamat ditunjukkan atas permintaan di <a href="#contact">Bahagian hubungan</a>). Laporan keselamatan melalui pelaporan kerentanan peribadi GitHub.</p></div></article>
       </div>
     </div>

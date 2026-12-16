@@ -131,13 +131,17 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Ứng dụng Màn hình nền chạy Mô hình Whisper của OpenAI cục bộ thông qua faster-whisper, whisper.cpp hoặc NVIDIA Parakeet. Chép lời âm thanh và video sang SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX và PDF. Âm thanh của bạn nằm trên máy tính và không cần tài khoản.",
-      "softwareVersion": "2.5.0",
+      "softwareVersion": "2.6.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-11-26",
+      "dateModified": "2026-12-16",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Chọn ổ đĩa để lưu mô hình và tệp tạm.",
+        "Xem lý do một dòng được đánh dấu.",
+        "Xem trước và áp dụng cách ngắt dòng cho phụ đề SRT, WebVTT và ASS mà không thay đổi thời gian hiển thị.",
+        "Với MCP, bạn có thể chọn một đoạn trong tệp cục bộ hoặc chỉ định hai ngôn ngữ cho tệp đó.",
         "Chuyển giọng nói thành văn bản ngoại tuyến với faster-whisper, whisper.cpp hoặc NVIDIA Parakeet",
         "14 định dạng bản chép lời bao gồm SRT, VTT, DOCX và PDF",
         "Chép lời trực tiếp từ micrô và âm thanh hệ thống",
@@ -170,7 +174,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 9497
+        "userInteractionCount": 25616
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -237,6 +241,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Làm sao để tìm lại bản ghi âm sau khi ứng dụng gặp sự cố?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Mở tab “Trực tiếp” để tìm văn bản đã lưu hoặc tạo bản sao phần âm thanh để chép lời."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Nếu máy tính hết bộ nhớ thì sao?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Nếu ứng dụng đề xuất mô hình nhỏ hơn, hãy thử lại với mô hình đó. Văn bản đã lưu vẫn được giữ lại."
+      }
+    },
     {
       "@type": "Question",
       "name": "Whisper Transcriber Suite có miễn phí không?",
@@ -489,18 +509,18 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Miễn phí &amp; mã nguồn mở · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Miễn phí &amp; mã nguồn mở · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <p class="eyebrow reveal">Đưa âm thanh vào. Nhận văn bản.</p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="rise" style="--d:1">Chép lời bằng Whisper</span></span> <span class="line"><span class="rise" style="--d:2">miễn phí và ngoại tuyến</span></span> <span class="line"><span class="rise grad-text" style="--d:3">ngay trên máy tính của bạn</span></span>
         </h1>
         <p class="hero-lede reveal" style="--d:4">Chuyển âm thanh hoặc video thành văn bản và phụ đề ngay trên máy tính. Bạn không cần tài khoản để chép lời trên máy. Mô hình nhận dạng giọng nói chỉ được tải xuống một lần khi bạn chép lời lần đầu.</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Tải xuống cho Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Xem cách sử dụng<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Xem video hướng dẫn 13 phút</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Tải xuống cho Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Xem cách sử dụng<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Xem video hướng dẫn 13 phút</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="Tổng quan nhanh">
           <li><strong data-count="14">14</strong><span>định dạng bản chép lời</span></li>
-          <li><strong data-auto="downloads">9,400+</strong><span>lượt tải xuống</span></li>
+          <li><strong data-auto="downloads">25,600+</strong><span>lượt tải xuống</span></li>
           <li><strong>0</strong><span>tệp âm thanh tải lên mặc định</span></li>
           <li><strong>$0</strong><span>mãi mãi</span></li>
         </ul>
@@ -633,12 +653,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>Chọn rãnh âm thanh để chép lời.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>Khôi phục phần âm thanh còn đọc được từ tệp bị hỏng.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>Hoàn tác hoặc làm lại các chỉnh sửa trong bản phiên âm.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Bản ghi âm bị gián đoạn</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>Chọn ổ đĩa để lưu mô hình và tệp tạm.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>Xem lý do một dòng được đánh dấu.</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -857,7 +877,7 @@
           <div class="cell-copy">
             <p class="chip-label">Tạm dừng · tiếp tục · chạy lại</p>
             <h3>Hàng đợi theo lô</h3>
-            <p>Trạng thái trực tiếp cho mọi tác vụ đang chờ và đang chạy, với quyền kiểm soát hoàn toàn từng dòng luôn chỉ cách một cú nhấp.</p>
+            <p>Ứng dụng kiểm tra các thư mục đầu ra trước khi xử lý hàng loạt và kiểm tra tiến trình đã lưu trước khi tiếp tục.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">hoàn tất</span></div>
@@ -890,6 +910,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">Ứng dụng yêu cầu máy tính không chuyển sang chế độ ngủ khi ghi âm, chép lời và tải xuống.</p>
+      <p class="feature-more sr">Với MCP, bạn có thể chọn một đoạn trong tệp cục bộ hoặc chỉ định hai ngôn ngữ cho tệp đó.</p>
       <p class="feature-more sr">Cộng thêm các công cụ AI (tóm tắt, mục hành động, quy trình SRT song ngữ), một tab nhân bản giọng nói ngoại tuyến tùy chọn, và chế độ mạng cục bộ — xem thêm trong <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
     </div>
   </section>
@@ -926,6 +948,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Đọc kiến trúc đầy đủ<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Hướng dẫn từng bước: <a href="/vi/youtube-to-text/">Chuyển video YouTube thành văn bản</a> · <a href="/vi/video-to-srt/">chuyển video thành phụ đề SRT</a> · <a href="/vi/speaker-labels/">chép lời kèm nhãn người nói</a></p>
+      <p class="muted guide-links">Bắt đầu nhanh → Lưu và thử đoạn mẫu tiếng Anh</p>
+      <p class="muted guide-links">Cài đặt nâng cao → Di chuyển tệp…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Chép lời ngoại tuyến trên Windows (tiếng Anh)</a></p>
     </div>
   </section>
@@ -934,7 +958,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">Tải xuống · <span data-auto="version">v2.5.0</span> · phát hành <span data-auto="released">2026-11-26</span></p>
+        <p class="eyebrow">Tải xuống · <span data-auto="version">v2.6.0</span> · phát hành <span data-auto="released">2026-12-16</span></p>
         <h2 id="download-title">Tải xuống. <span class="h2-soft">Chép lời ngay tối nay.</span></h2>
         <p class="section-lede">Các gói cài đặt cho máy tính có sẵn Python, ffmpeg, ffprobe và yt-dlp. Hãy tải mô hình nhận dạng giọng nói xuống trước khi làm việc ngoại tuyến.</p>
       </header>
@@ -943,24 +967,24 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Khuyên dùng cho bạn</span></p>
           <h3>Trình cài đặt <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">241 MB</p>
+          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
           <p class="dl-desc">Dành cho hầu hết mọi người — trình cài đặt thông thường, lối tắt menu Bắt đầu, nâng cấp tại chỗ. Ứng dụng không được ký mã, vì vậy Windows SmartScreen có thể cảnh báo một lần: <b>Thông tin thêm → Chạy bằng mọi giá</b>.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Tải trình cài đặt</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Tải trình cài đặt</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows bản portable</p>
           <h3>Bản portable <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">360 MB</p>
+          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
           <p class="dl-desc">Giải nén và chạy. Không cần cài đặt, không cần quyền quản trị, hoạt động tốt trên USB.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Portable-Windows-v2.5.0.zip" rel="noopener">Tải tệp ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">Tải tệp ZIP</a>
         </article>
         <article class="dl-card sr" data-os="mac" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>Khuyên dùng cho bạn</span></p>
           <h3>Ảnh đĩa <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">279 MB</span> · <span data-auto="size-mac-x64" dir="ltr">305 MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">Dùng Terminal hoặc tải ảnh đĩa. Máy Intel cần macOS 12 trở lên, còn máy Apple Silicon cần macOS 14 trở lên.</p>
           <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Cài đặt một dòng</a>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; mã nguồn <span class="dl-badge" data-rec-badge hidden>Khuyên dùng cho bạn</span></p>
@@ -990,7 +1014,7 @@ python gui.py</code></pre>
         </div>
         <div class="code-box">
           <button class="copy-btn" type="button" data-copy="#mac-cmd">Sao chép</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
+          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
         </div>
         <p class="mac-note">Thích cách thông thường? Mở <code>.dmg</code> và kéo ứng dụng vào Applications; lần mở đầu tiên cần nhấp chuột phải → <b>Open</b> (macOS 14 trở xuống) hoặc System Settings → Quyền riêng tư &amp; Security → <b>Open Anyway</b> (macOS 15+).</p>
       </div>
@@ -1049,6 +1073,8 @@ python gui.py</code></pre>
         <p class="section-lede">Còn thắc mắc khác? Hỏi trong <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>Làm sao để tìm lại bản ghi âm sau khi ứng dụng gặp sự cố?</h3><div class="faq-a"><p>Mở tab “Trực tiếp” để tìm văn bản đã lưu hoặc tạo bản sao phần âm thanh để chép lời.</p></div></article>
+        <article class="qa"><h3>Nếu máy tính hết bộ nhớ thì sao?</h3><div class="faq-a"><p>Nếu ứng dụng đề xuất mô hình nhỏ hơn, hãy thử lại với mô hình đó. Văn bản đã lưu vẫn được giữ lại.</p></div></article>
         <article class="qa"><h3>Whisper Transcriber Suite có miễn phí không?</h3><div class="faq-a"><p>Có. Ứng dụng miễn phí theo giấy phép BSD-3-Clause. Hãy tải mô hình về trong lần sử dụng đầu tiên, sau đó bạn có thể chép lời ngoại tuyến.</p></div></article>
         <article class="qa"><h3>Nó có tải âm thanh hoặc video của tôi lên đâu đó không?</h3><div class="faq-a"><p>Theo mặc định, ứng dụng không tải tệp lên. Khi chép lời trên đám mây, ứng dụng sẽ gửi âm thanh. <b>Tệp → Làm việc ngoại tuyến</b> chặn các tính năng trực tuyến và yêu cầu tự động.</p></div></article>
         <article class="qa"><h3>Nó chạy trên những nền tảng nào?</h3><div class="faq-a"><p>Windows, macOS và Linux. Các bản tải xuống được phát hành là bộ cài đặt Windows, tệp ZIP di động Windows và tệp DMG cho macOS; Linux chạy từ mã nguồn.</p></div></article>
@@ -1060,9 +1086,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>Nó có thể nhân bản giọng nói và khiến giọng đó đọc văn bản mới không?</h3><div class="faq-a"><p>Có, qua tab Clone Your Giọng nói tùy chọn, dùng OmniVoice (Apache-2.0) hoàn toàn trên máy của bạn. Mặc định tắt; bật khi cài đặt, và bạn phải xác nhận có quyền nhân bản Giọng nói tham chiếu.</p></div></article>
         <article class="qa"><h3>Điều này khác gì so với việc gọi trực tiếp Whisper API?</h3><div class="faq-a"><p>Nó chạy mô hình cục bộ qua faster-whisper theo mặc định, nên không có chi phí API tính theo phút và âm thanh không rời máy của bạn — trừ khi bạn chủ động bật một trong hai backend đám mây.</p></div></article>
         <article class="qa"><h3>Nhiều người trên cùng một mạng có thể sử dụng nó mà không cần cài đặt trên mọi máy không?</h3><div class="faq-a"><p>Có — chế độ truy cập Web/LAN biến máy này thành trang phiên âm để các thiết bị khác trên mạng dùng.</p></div></article>
-        <article class="qa"><h3>Có gì mới trong phiên bản 2.3?</h3><div class="faq-a"><p>Nút hình quả địa cầu phía trên các thẻ giúp đổi ngôn ngữ giao diện. Tiếng Ba Tư, tiếng Ả Rập và tiếng Do Thái giờ cũng hoạt động trên macOS. Trên máy Mac dùng chip dòng M, Whisper chạy trên GPU thông qua MLX của Apple. Bản chép lời hoàn tất có thể được lưu thành ghi chú Obsidian hoặc gửi đến webhook như n8n. Máy chủ tích hợp kiểm tra an toàn các liên kết tải xuống và làm chậm các lần thử sai mật khẩu. Tải xuống không bao giờ ghi đè tệp trùng tên, phụ đề Trực tiếp vẫn được giữ lại nếu ứng dụng gặp sự cố, và bạn có thể dùng Groq chỉ với một cú nhấp trong <em>Nâng cao → AI</em>. Đã sửa hơn 107 lỗi. Phiên bản 2.2 bổ sung các lựa chọn độ chính xác Nhanh, Cân bằng hoặc Tốt nhất, các mô hình được huấn luyện cho một ngôn ngữ, truy cập bằng điện thoại qua mã QR, cửa sổ hiển thị từ phải sang trái trên Windows và <a href="/vi/try/">trang cho phép chép lời một tệp ngắn ngay trong trình duyệt</a>. Phiên bản 2.1 bổ sung giao diện bằng 42 ngôn ngữ, nhãn người nói đáng tin cậy và cách lưu an toàn hơn. Phiên bản 2.0 bổ sung tốc độ xử lý và thời gian còn lại của hàng đợi, tạo video có phụ đề từ liên kết, lưu bản chép lời thành một trang web dùng ngoại tuyến, chế độ Làm việc ngoại tuyến có thể kiểm tra và dịch sang tiếng Anh. Xem <a href="#whats-new">Điểm mới trong 2.3</a> và <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">nhật ký thay đổi</a>.</p></div></article>
+        <article class="qa"><h3>Có gì mới trong phiên bản 2.3?</h3><div class="faq-a"><p>Nút hình quả địa cầu phía trên các thẻ giúp đổi ngôn ngữ giao diện. Tiếng Ba Tư, tiếng Ả Rập và tiếng Do Thái giờ cũng hoạt động trên macOS. Trên máy Mac dùng chip dòng M, Whisper chạy trên GPU thông qua MLX của Apple. Bản chép lời hoàn tất có thể được lưu thành ghi chú Obsidian hoặc gửi đến webhook như n8n. Máy chủ tích hợp kiểm tra an toàn các liên kết tải xuống và làm chậm các lần thử sai mật khẩu. Tải xuống không bao giờ ghi đè tệp trùng tên, phụ đề Trực tiếp vẫn được giữ lại nếu ứng dụng gặp sự cố, và bạn có thể dùng Groq chỉ với một cú nhấp trong <em>Nâng cao → AI</em>. Đã sửa hơn 107 lỗi. Phiên bản 2.2 bổ sung các lựa chọn độ chính xác Nhanh, Cân bằng hoặc Tốt nhất, các mô hình được huấn luyện cho một ngôn ngữ, truy cập bằng điện thoại qua mã QR, cửa sổ hiển thị từ phải sang trái trên Windows và <a href="/vi/try/">trang cho phép chép lời một tệp ngắn ngay trong trình duyệt</a>. Phiên bản 2.1 bổ sung giao diện bằng 42 ngôn ngữ, nhãn người nói đáng tin cậy và cách lưu an toàn hơn. Phiên bản 2.0 bổ sung tốc độ xử lý và thời gian còn lại của hàng đợi, tạo video có phụ đề từ liên kết, lưu bản chép lời thành một trang web dùng ngoại tuyến, chế độ Làm việc ngoại tuyến có thể kiểm tra và dịch sang tiếng Anh. Xem <a href="#release-history-title">Điểm mới trong 2.3</a> và <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">nhật ký thay đổi</a>.</p></div></article>
         <article class="qa"><h3>Nó có thể biến một liên kết video thành video có phụ đề không?</h3><div class="faq-a"><p>Có. Trong tab Tải video, đánh dấu <b>Tạo video có phụ đề</b>: ứng dụng Tải xuống video, phiên âm bằng Whisper và ghi phụ đề vào bằng ffmpeg, tạo tệp đặt theo tên video với <code>-subbed.mp4</code>. Bản Tải xuống và bản ghi được giữ lại, và <code>-subbed.mp4</code> sẵn có không bao giờ bị thay.</p></div></article>
-        <article class="qa"><h3>Tôi có thể giữ ứng dụng hoàn toàn ngoại tuyến không?</h3><div class="faq-a"><p><b>Tệp → Làm việc ngoại tuyến</b> chặn các tính năng trực tuyến và hoạt động kiểm tra tự động. Để xác nhận, chọn <em>Kiểm tra ngoại tuyến ngay</em>. Bạn vẫn có thể bật tính năng chia sẻ qua mạng cục bộ. Khi có kết nối mạng, theo mặc định ứng dụng cũng kiểm tra cài đặt và bản cập nhật, đồng thời gửi số liệu thống kê sử dụng (Trợ giúp → Thống kê sử dụng).</p></div></article>
+        <article class="qa"><h3>Tôi có thể giữ ứng dụng hoàn toàn ngoại tuyến không?</h3><div class="faq-a"><p><b>Tệp → Làm việc ngoại tuyến</b> chặn các tính năng trực tuyến và hoạt động kiểm tra tự động. Để xác nhận, chọn <em>Kiểm tra ngoại tuyến ngay</em>. Bạn vẫn có thể bật tính năng chia sẻ qua mạng cục bộ. Khi có kết nối mạng, theo mặc định ứng dụng cũng kiểm tra cài đặt và bản cập nhật, đồng thời gửi số liệu thống kê sử dụng (Trợ giúp → Thống kê sử dụng).</p><p>Trợ giúp → Kiểm tra quyền riêng tư… (Nhật ký mạng)</p></div></article>
         <article class="qa"><h3>Tôi có thể liên hệ với dự án như thế nào?</h3><div class="faq-a"><p>Lỗi và yêu cầu tính năng gửi đến <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, câu hỏi đến <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, và còn lại qua email (địa chỉ hiện khi yêu cầu trong <a href="#contact">phần Liên hệ</a>). Báo cáo bảo mật gửi qua tính năng báo lỗ hổng riêng tư của GitHub.</p></div></article>
       </div>
     </div>

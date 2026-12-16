@@ -1,24 +1,24 @@
 {
   "name": "Whisper Transcriber Suite",
   "summary": "Free, offline desktop app that transcribes audio and video locally with OpenAI Whisper models.",
-  "version": "v2.5.0",
+  "version": "v2.6.0",
   "complete_interface_catalogs": 42,
-  "released": "2026-11-26",
+  "released": "2026-12-16",
   "release_status": "published",
-  "release_features": ["audio-track", "media-recovery", "transcript-edits"],
+  "release_features": ["recording-recovery", "storage-drive", "flagged-lines"],
   "artifact_verification": "verified shipping bytes",
   "files": {
     "installer": {
-      "bytes": 252662454
+      "bytes": 253165743
     },
     "portable": {
-      "bytes": 377051612
+      "bytes": 377873436
     },
     "mac-arm64": {
-      "bytes": 292523185
+      "bytes": 293392966
     },
     "mac-x64": {
-      "bytes": 319624173
+      "bytes": 320428212
     }
   },
   "license": "BSD-3-Clause",

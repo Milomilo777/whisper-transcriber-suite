@@ -19,14 +19,14 @@ from core.updates import release_headline, release_highlights
 from tools.check_public_release import check_release_notes, release_placeholders
 
 LANGUAGES = "en ar bg bn ca cs da de el es fa fi fil fr he hi hr hu id it ja ko lt lv ms nb nl pl pt pt-br ro ru sk sl sr sv th tr uk vi zh-cn zh-tw".split()
-SITE_VERSION = "2.5.0"
-SITE_RELEASED = "2026-11-26"
-FEATURES = ["audio-track", "media-recovery", "transcript-edits"]
+SITE_VERSION = "2.6.0"
+SITE_RELEASED = "2026-12-16"
+FEATURES = ["recording-recovery", "storage-drive", "flagged-lines"]
 SITE_SIZES = {
     "size-installer": "241 MB",
     "size-portable": "360 MB",
-    "size-mac-arm64": "279 MB",
-    "size-mac-x64": "305 MB",
+    "size-mac-arm64": "280 MB",
+    "size-mac-x64": "306 MB",
 }
 RELEASE = "https://github.com/Milomilo777/whisper-transcriber-suite/releases/"
 BADGES = "https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/"

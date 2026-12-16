@@ -129,13 +129,17 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Εφαρμογή για υπολογιστή που εκτελεί το μοντέλο Whisper της OpenAI τοπικά μέσω faster-whisper, whisper.cpp ή NVIDIA Parakeet. Μεταγράφει ήχο και βίντεο σε SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX και PDF. Ο ήχος σας παραμένει στον υπολογιστή σας και δεν απαιτείται λογαριασμός.",
-      "softwareVersion": "2.5.0",
+      "softwareVersion": "2.6.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-11-26",
+      "dateModified": "2026-12-16",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Επιλέξτε δίσκο για τα μοντέλα και τα προσωρινά αρχεία.",
+        "Δείτε γιατί επισημάνθηκε μια γραμμή.",
+        "Δείτε σε προεπισκόπηση και εφαρμόστε αλλαγές γραμμής σε υπότιτλους SRT, WebVTT και ASS χωρίς να αλλάξετε τον χρονισμό.",
+        "Με το MCP μπορείτε να επιλέξετε απόσπασμα ενός τοπικού αρχείου ή να ορίσετε δύο γλώσσες.",
         "Μετατροπή ομιλίας σε κείμενο εκτός σύνδεσης με faster-whisper, whisper.cpp ή NVIDIA Parakeet",
         "14 μορφές μεταγραφής συμπεριλαμβανομένων των SRT, VTT, DOCX και PDF",
         "Ζωντανή μεταγραφή μικροφώνου και ήχου συστήματος",
@@ -168,7 +172,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 9497
+        "userInteractionCount": 25616
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -235,6 +239,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Πώς βρίσκω μια ηχογράφηση μετά από κατάρρευση της εφαρμογής;",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Ανοίξτε την καρτέλα «Ζωντανά» για να βρείτε το αποθηκευμένο κείμενο ή να δημιουργήσετε αντίγραφο της ηχογράφησης για μεταγραφή."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Τι κάνω αν δεν επαρκεί η μνήμη του υπολογιστή μου;",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Αν σας το προτείνει η εφαρμογή, δοκιμάστε ξανά με μικρότερο μοντέλο. Το αποθηκευμένο κείμενο διατηρείται."
+      }
+    },
     {
       "@type": "Question",
       "name": "Είναι το Whisper Transcriber Suite δωρεάν;",
@@ -487,18 +507,18 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Δωρεάν &amp; ανοιχτού κώδικα · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Δωρεάν &amp; ανοιχτού κώδικα · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <p class="eyebrow reveal">Από τον ήχο στο κείμενο.</p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="rise" style="--d:1">Δωρεάν μεταγραφή</span></span> <span class="line"><span class="rise" style="--d:2">με Whisper εκτός σύνδεσης</span></span> <span class="line"><span class="rise grad-text" style="--d:3">στον υπολογιστή σας</span></span>
         </h1>
         <p class="hero-lede reveal" style="--d:4">Μετατρέψτε ήχο ή βίντεο σε κείμενο και υπότιτλους στον υπολογιστή σας. Για τοπική μεταγραφή δεν χρειάζεστε λογαριασμό. Το μοντέλο αναγνώρισης ομιλίας κατεβαίνει μόνο μία φορά, κατά την πρώτη μεταγραφή.</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Λήψη για Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Δείτε την εφαρμογή<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Δείτε το βίντεο 13 λεπτών</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Λήψη για Windows</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Δείτε την εφαρμογή<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Δείτε το βίντεο 13 λεπτών</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="Με μια ματιά">
           <li><strong data-count="14">14</strong><span>μορφές μεταγραφής</span></li>
-          <li><strong data-auto="downloads">9,400+</strong><span>λήψεις μέχρι στιγμής</span></li>
+          <li><strong data-auto="downloads">25,600+</strong><span>λήψεις μέχρι στιγμής</span></li>
           <li><strong>0</strong><span>μεταφορτώσεις ήχου από προεπιλογή</span></li>
           <li><strong>$0</strong><span>για πάντα</span></li>
         </ul>
@@ -631,12 +651,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>Επιλέξτε ποιο κομμάτι ήχου θέλετε να μεταγράψετε.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>Ανακτήστε τον ήχο που μπορεί να διαβαστεί από κατεστραμμένα αρχεία.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>Αναιρέστε ή επαναλάβετε αλλαγές στη μεταγραφή.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Ηχογραφήσεις που διακόπηκαν</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>Επιλέξτε δίσκο για τα μοντέλα και τα προσωρινά αρχεία.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>Δείτε γιατί επισημάνθηκε μια γραμμή.</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -855,7 +875,7 @@
           <div class="cell-copy">
             <p class="chip-label">Παύση · συνέχιση · επανεκτέλεση</p>
             <h3>Ουρά μαζικής επεξεργασίας</h3>
-            <p>Ζωντανή κατάσταση για κάθε εργασία σε εκκρεμότητα και σε εξέλιξη, με πλήρη έλεγχο σε κάθε γραμμή πάντα με ένα κλικ.</p>
+            <p>Η εφαρμογή ελέγχει τους φακέλους εξόδου πριν από τη μαζική επεξεργασία και την αποθηκευμένη πρόοδο πριν από τη συνέχιση.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">ολοκληρώθηκε</span></div>
@@ -888,6 +908,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">Η εφαρμογή ζητά από τον υπολογιστή να μην τεθεί σε αναστολή λειτουργίας κατά την ηχογράφηση, τη μεταγραφή και τις λήψεις.</p>
+      <p class="feature-more sr">Με το MCP μπορείτε να επιλέξετε απόσπασμα ενός τοπικού αρχείου ή να ορίσετε δύο γλώσσες.</p>
       <p class="feature-more sr">Επιπλέον εργαλεία τεχνητής νοημοσύνης (περιλήψεις, σημεία ενεργειών, δίγλωσσο πέρασμα SRT), προαιρετική καρτέλα κλωνοποίησης φωνής εκτός σύνδεσης και λειτουργία τοπικού δικτύου — περισσότερα στο <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
     </div>
   </section>
@@ -924,6 +946,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Διαβάστε την πλήρη αρχιτεκτονική<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Οδηγοί βήμα προς βήμα: <a href="/el/youtube-to-text/">Βίντεο YouTube σε κείμενο</a> · <a href="/el/video-to-srt/">Βίντεο σε υπότιτλους SRT</a> · <a href="/el/speaker-labels/">Μεταγραφές με ετικέτες ομιλητών</a></p>
+      <p class="muted guide-links">Γρήγορη εκκίνηση → Αποθήκευση και δοκιμή με αγγλικό δείγμα</p>
+      <p class="muted guide-links">Ρυθμίσεις για προχωρημένους → Μετακίνηση αρχείων…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Μεταγραφή εκτός σύνδεσης στα Windows (στα αγγλικά)</a></p>
     </div>
   </section>
@@ -932,7 +956,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">Λήψη · <span data-auto="version">v2.5.0</span> · κυκλοφόρησε <span data-auto="released">2026-11-26</span></p>
+        <p class="eyebrow">Λήψη · <span data-auto="version">v2.6.0</span> · κυκλοφόρησε <span data-auto="released">2026-12-16</span></p>
         <h2 id="download-title">Λήψη. <span class="h2-soft">Κάντε μεταγραφή απόψε.</span></h2>
         <p class="section-lede">Τα πακέτα για υπολογιστές περιλαμβάνουν Python, ffmpeg, ffprobe και yt-dlp. Κατεβάστε το μοντέλο αναγνώρισης ομιλίας πριν εργαστείτε εκτός σύνδεσης.</p>
       </header>
@@ -941,24 +965,24 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Συνιστάται για εσάς</span></p>
           <h3>Πρόγραμμα εγκατάστασης <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">241 MB</p>
+          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
           <p class="dl-desc">Για τους περισσότερους — κανονικό πρόγραμμα εγκατάστασης, συντόμευση στο μενού Έναρξη, επιτόπιες αναβαθμίσεις. Η εφαρμογή δεν διαθέτει ψηφιακή υπογραφή κώδικα, οπότε το Windows SmartScreen μπορεί να εμφανίσει μία προειδοποίηση: <b>Περισσότερες πληροφορίες → Εκτέλεση ούτως ή άλλως</b>.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Λήψη του προγράμματος εγκατάστασης</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Λήψη του προγράμματος εγκατάστασης</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Φορητή έκδοση Windows</p>
           <h3>Φορητή έκδοση <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">360 MB</p>
+          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
           <p class="dl-desc">Αποσυμπιέστε και εκτελέστε. Χωρίς εγκατάσταση, χωρίς δικαιώματα διαχειριστή, λειτουργεί άψογα σε USB stick.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Portable-Windows-v2.5.0.zip" rel="noopener">Λήψη του ZIP</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">Λήψη του ZIP</a>
         </article>
         <article class="dl-card sr" data-os="mac" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>Συνιστάται για εσάς</span></p>
           <h3>Είδωλο δίσκου <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">279 MB</span> · <span data-auto="size-mac-x64" dir="ltr">305 MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">Χρησιμοποιήστε το Τερματικό ή κατεβάστε ένα είδωλο δίσκου. Για Intel απαιτείται macOS 12 ή νεότερο και για Apple Silicon macOS 14 ή νεότερο.</p>
           <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Εγκατάσταση με μία γραμμή</a>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; πηγαίος κώδικας <span class="dl-badge" data-rec-badge hidden>Συνιστάται για εσάς</span></p>
@@ -988,7 +1012,7 @@ python gui.py</code></pre>
         </div>
         <div class="code-box">
           <button class="copy-btn" type="button" data-copy="#mac-cmd">Αντιγραφή</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
+          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
         </div>
         <p class="mac-note">Προτιμάτε τον συνηθισμένο τρόπο; Ανοίξτε το <code>.dmg</code> και σύρετε την εφαρμογή στον φάκελο Applications· η πρώτη εκκίνηση απαιτεί δεξί κλικ → <b>Άνοιγμα</b> (macOS 14 και παλαιότερες εκδόσεις) ή Ρυθμίσεις συστήματος → Απόρρητο και ασφάλεια → <b>Άνοιγμα οπωσδήποτε</b> (macOS 15+).</p>
       </div>
@@ -1047,6 +1071,8 @@ python gui.py</code></pre>
         <p class="section-lede">Έχετε κάποια άλλη απορία; Ρωτήστε στο <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>Πώς βρίσκω μια ηχογράφηση μετά από κατάρρευση της εφαρμογής;</h3><div class="faq-a"><p>Ανοίξτε την καρτέλα «Ζωντανά» για να βρείτε το αποθηκευμένο κείμενο ή να δημιουργήσετε αντίγραφο της ηχογράφησης για μεταγραφή.</p></div></article>
+        <article class="qa"><h3>Τι κάνω αν δεν επαρκεί η μνήμη του υπολογιστή μου;</h3><div class="faq-a"><p>Αν σας το προτείνει η εφαρμογή, δοκιμάστε ξανά με μικρότερο μοντέλο. Το αποθηκευμένο κείμενο διατηρείται.</p></div></article>
         <article class="qa"><h3>Είναι το Whisper Transcriber Suite δωρεάν;</h3><div class="faq-a"><p>Ναι. Η εφαρμογή διατίθεται δωρεάν με άδεια BSD-3-Clause. Κατεβάστε το μοντέλο την πρώτη φορά και στη συνέχεια κάντε μεταγραφές χωρίς σύνδεση.</p></div></article>
         <article class="qa"><h3>Μεταφορτώνει τον ήχο ή το βίντεό μου κάπου;</h3><div class="faq-a"><p>Από προεπιλογή δεν μεταφορτώνονται αρχεία. Η μεταγραφή στο cloud στέλνει τον ήχο. <b>Αρχείο → Εργασία εκτός σύνδεσης</b> αποκλείει τις διαδικτυακές λειτουργίες και τα αυτόματα αιτήματα.</p></div></article>
         <article class="qa"><h3>Σε ποιες πλατφόρμες εκτελείται;</h3><div class="faq-a"><p>Windows, macOS και Linux. Οι διαθέσιμες λήψεις είναι ένα πρόγραμμα εγκατάστασης για Windows, ένα φορητό ZIP για Windows και ένα DMG για macOS· το Linux εκτελείται από τον πηγαίο κώδικα.</p></div></article>
@@ -1058,9 +1084,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>Μπορεί να κλωνοποιήσει μια φωνή και να την κάνει να εκφωνήσει νέο κείμενο;</h3><div class="faq-a"><p>Ναι, μέσω της προαιρετικής καρτέλας Κλωνοποίηση φωνής, χρησιμοποιώντας το OmniVoice (Apache-2.0) εξ ολοκλήρου στον υπολογιστή σας. Είναι απενεργοποιημένο από προεπιλογή· ενεργοποιείται προαιρετικά κατά την εγκατάσταση, και πρέπει να επιβεβαιώσετε ότι έχετε άδεια για την κλωνοποίηση της φωνής αναφοράς.</p></div></article>
         <article class="qa"><h3>Σε τι διαφέρει αυτό από την απευθείας κλήση του Whisper API;</h3><div class="faq-a"><p>Εκτελεί το μοντέλο τοπικά μέσω του faster-whisper από προεπιλογή, επομένως δεν υπάρχει κόστος API ανά λεπτό και κανένας ήχος δεν φεύγει από τον υπολογιστή σας — εκτός αν επιλέξετε ρητά ένα από τα δύο cloud backend.</p></div></article>
         <article class="qa"><h3>Μπορούν πολλά άτομα στο ίδιο δίκτυο να το χρησιμοποιήσουν χωρίς να το εγκαταστήσουν σε κάθε υπολογιστή;</h3><div class="faq-a"><p>Ναι — η λειτουργία Πρόσβαση Web / LAN μετατρέπει αυτόν τον υπολογιστή σε μια σελίδα μεταγραφής την οποία μπορούν να χρησιμοποιούν οι άλλες συσκευές στο δίκτυο.</p></div></article>
-        <article class="qa"><h3>Τι νέο υπάρχει στην έκδοση 2.3;</h3><div class="faq-a"><p>Ένα κουμπί με υδρόγειο πάνω από τις καρτέλες αλλάζει τη γλώσσα της εφαρμογής, ενώ τα περσικά, τα αραβικά και τα εβραϊκά λειτουργούν πλέον και σε macOS. Σε Mac με τσιπ της σειράς M, το Whisper χρησιμοποιεί την GPU μέσω του MLX της Apple. Οι ολοκληρωμένες απομαγνητοφωνήσεις μπορούν να αποθηκευτούν ως σημειώσεις στο Obsidian ή να σταλούν σε ένα webhook, όπως το n8n. Ο ενσωματωμένος διακομιστής προστατεύει τις λήψεις από συνδέσμους και καθυστερεί τις επαναλαμβανόμενες προσπάθειες με λάθος κωδικούς. Οι λήψεις δεν αντικαθιστούν ποτέ αρχεία με το ίδιο όνομα, οι ζωντανοί υπότιτλοι διατηρούνται ακόμη και μετά από κατάρρευση της εφαρμογής και το Groq είναι διαθέσιμο με ένα κλικ στις <em>Για προχωρημένους → AI</em>. Διορθώθηκαν περισσότερα από 107 σφάλματα. Η έκδοση 2.2 πρόσθεσε τα επίπεδα ακρίβειας Fast, Balanced και Best, μοντέλα εκπαιδευμένα για μία γλώσσα, πρόσβαση από τηλέφωνο μέσω κωδικού QR, παράθυρο με διάταξη από δεξιά προς τα αριστερά στα Windows και μια <a href="/el/try/">σελίδα που απομαγνητοφωνεί ένα σύντομο αρχείο απευθείας στο πρόγραμμα περιήγησης</a>. Η έκδοση 2.1 πρόσθεσε περιβάλλον σε 42 γλώσσες, αξιόπιστες ετικέτες ομιλητών και ασφαλέστερη αποθήκευση. Η έκδοση 2.0 πρόσθεσε την ταχύτητα και τον χρόνο που απομένει στην ουρά, βίντεο με υπότιτλους από σύνδεσμο, απομαγνητοφωνήσεις ως μία ιστοσελίδα χωρίς σύνδεση, λειτουργία εκτός σύνδεσης με δυνατότητα ελέγχου και μετάφραση στα αγγλικά. Δείτε <a href="#whats-new">τι νέο υπάρχει στην 2.3</a> και το <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">ιστορικό αλλαγών</a>.</p></div></article>
+        <article class="qa"><h3>Τι νέο υπάρχει στην έκδοση 2.3;</h3><div class="faq-a"><p>Ένα κουμπί με υδρόγειο πάνω από τις καρτέλες αλλάζει τη γλώσσα της εφαρμογής, ενώ τα περσικά, τα αραβικά και τα εβραϊκά λειτουργούν πλέον και σε macOS. Σε Mac με τσιπ της σειράς M, το Whisper χρησιμοποιεί την GPU μέσω του MLX της Apple. Οι ολοκληρωμένες απομαγνητοφωνήσεις μπορούν να αποθηκευτούν ως σημειώσεις στο Obsidian ή να σταλούν σε ένα webhook, όπως το n8n. Ο ενσωματωμένος διακομιστής προστατεύει τις λήψεις από συνδέσμους και καθυστερεί τις επαναλαμβανόμενες προσπάθειες με λάθος κωδικούς. Οι λήψεις δεν αντικαθιστούν ποτέ αρχεία με το ίδιο όνομα, οι ζωντανοί υπότιτλοι διατηρούνται ακόμη και μετά από κατάρρευση της εφαρμογής και το Groq είναι διαθέσιμο με ένα κλικ στις <em>Για προχωρημένους → AI</em>. Διορθώθηκαν περισσότερα από 107 σφάλματα. Η έκδοση 2.2 πρόσθεσε τα επίπεδα ακρίβειας Fast, Balanced και Best, μοντέλα εκπαιδευμένα για μία γλώσσα, πρόσβαση από τηλέφωνο μέσω κωδικού QR, παράθυρο με διάταξη από δεξιά προς τα αριστερά στα Windows και μια <a href="/el/try/">σελίδα που απομαγνητοφωνεί ένα σύντομο αρχείο απευθείας στο πρόγραμμα περιήγησης</a>. Η έκδοση 2.1 πρόσθεσε περιβάλλον σε 42 γλώσσες, αξιόπιστες ετικέτες ομιλητών και ασφαλέστερη αποθήκευση. Η έκδοση 2.0 πρόσθεσε την ταχύτητα και τον χρόνο που απομένει στην ουρά, βίντεο με υπότιτλους από σύνδεσμο, απομαγνητοφωνήσεις ως μία ιστοσελίδα χωρίς σύνδεση, λειτουργία εκτός σύνδεσης με δυνατότητα ελέγχου και μετάφραση στα αγγλικά. Δείτε <a href="#release-history-title">τι νέο υπάρχει στην 2.3</a> και το <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">ιστορικό αλλαγών</a>.</p></div></article>
         <article class="qa"><h3>Μπορεί να μετατρέψει έναν σύνδεσμο βίντεο σε βίντεο με υπότιτλους;</h3><div class="faq-a"><p>Ναι. Στην καρτέλα Λήψη βίντεο, επιλέξτε <b>Δημιουργία βίντεο με υπότιτλους</b>: η εφαρμογή πραγματοποιεί λήψη του βίντεο, το μεταγράφει με το Whisper και ενσωματώνει τους υπότιτλους με το ffmpeg, δημιουργώντας ένα αρχείο που παίρνει το όνομα του βίντεο με <code>-subbed.mp4</code>. Η λήψη και η μεταγραφή διατηρούνται, και ένα υπάρχον <code>-subbed.mp4</code> δεν αντικαθίσταται ποτέ.</p></div></article>
-        <article class="qa"><h3>Μπορώ να κρατήσω την εφαρμογή εντελώς εκτός δικτύου;</h3><div class="faq-a"><p>Η επιλογή <b>Αρχείο → Εργασία εκτός σύνδεσης</b> αποκλείει τις διαδικτυακές λειτουργίες και τους αυτόματους ελέγχους. Για επιβεβαίωση, επιλέξτε <em>Επαλήθευση εκτός σύνδεσης τώρα</em>. Η κοινή χρήση στο τοπικό δίκτυο μπορεί να παραμείνει ενεργή. Όταν υπάρχει σύνδεση στο διαδίκτυο, η εφαρμογή από προεπιλογή ελέγχει επίσης τις ρυθμίσεις και τις ενημερώσεις και στέλνει στατιστικά χρήσης (Βοήθεια → Στατιστικά χρήσης).</p></div></article>
+        <article class="qa"><h3>Μπορώ να κρατήσω την εφαρμογή εντελώς εκτός δικτύου;</h3><div class="faq-a"><p>Η επιλογή <b>Αρχείο → Εργασία εκτός σύνδεσης</b> αποκλείει τις διαδικτυακές λειτουργίες και τους αυτόματους ελέγχους. Για επιβεβαίωση, επιλέξτε <em>Επαλήθευση εκτός σύνδεσης τώρα</em>. Η κοινή χρήση στο τοπικό δίκτυο μπορεί να παραμείνει ενεργή. Όταν υπάρχει σύνδεση στο διαδίκτυο, η εφαρμογή από προεπιλογή ελέγχει επίσης τις ρυθμίσεις και τις ενημερώσεις και στέλνει στατιστικά χρήσης (Βοήθεια → Στατιστικά χρήσης).</p><p>Βοήθεια → Έλεγχος απορρήτου… (Αρχείο καταγραφής δικτύου)</p></div></article>
         <article class="qa"><h3>Πώς μπορώ να επικοινωνήσω με το έργο;</h3><div class="faq-a"><p>Οι αναφορές σφαλμάτων και τα αιτήματα λειτουργιών υποβάλλονται στο <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, οι ερωτήσεις στο <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a>, και οτιδήποτε άλλο μέσω email (η διεύθυνση εμφανίζεται κατόπιν αιτήματος στην <a href="#contact">ενότητα Επικοινωνία</a>). Οι αναφορές ασφαλείας υποβάλλονται μέσω της ιδιωτικής αναφοράς ευπαθειών του GitHub.</p></div></article>
       </div>
     </div>

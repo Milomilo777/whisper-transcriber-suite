@@ -151,13 +151,13 @@ curl -H "X-Auth-Token: mysecret" -o meeting.srt \
           </tr>
           <tr>
             <th scope="row"><code>transcribe_file</code></th>
-            <td>Absolute <code>path</code> (required), <code>language</code>, <code>formats</code></td>
+            <td>Absolute <code>path</code> (required), <code>language</code> or <code>languages</code> (two distinct codes for mixed speech), <code>formats</code>, <code>clip_start</code> and <code>clip_end</code> in seconds</td>
             <td>Job ID. Requires stdio or a loopback HTTP connection and a folder listed in <code>mcp_allowed_folders</code>.</td>
           </tr>
           <tr>
             <th scope="row"><code>job_status</code></th>
             <td><code>job_id</code></td>
-            <td>Status, progress, error and outputs.</td>
+            <td>Status, progress, error and outputs. If a job switches from GPU to CPU, both the JSON API and this tool report it under <code>warnings</code>.</td>
           </tr>
           <tr>
             <th scope="row"><code>get_result</code></th>
@@ -203,7 +203,7 @@ curl -H "X-Auth-Token: mysecret" -o meeting.srt \
     <ul>
       <li><strong>Trusted networks only:</strong> there are no user accounts, and plain HTTP is the default (optional <code>--https</code> generates a self-signed certificate). Do not expose the server to the open internet.</li>
       <li><strong>Sequential worker:</strong> jobs run one at a time in a single background worker so the loaded model stays safe in memory. The queue returns HTTP 503 with <code>Retry-After: 30</code> when full, and the server also limits concurrent connections and synchronous requests.</li>
-      <li><strong>Upload and URL caps:</strong> HTTP uploads stream to disk, require <code>Content-Length</code>, and default to a 512 MB limit. URL jobs have a 4 GB and two-hour limit and refuse live streams. By default, URL jobs use site-specific <code>yt-dlp</code> extractors on public hosts. Local file jobs also need space to stage a copy. Check the server reference for limits in your version.</li>
+      <li><strong>Upload and URL caps:</strong> HTTP uploads stream to disk, require <code>Content-Length</code>, and default to a 512 MB limit. URL jobs have a 4 GB and two-hour limit and refuse live streams. By default, URL jobs use site-specific <code>yt-dlp</code> extractors on public hosts. Local files passed to <code>transcribe_file</code> have no fixed size limit. The server needs free disk space to stage a copy. Check the server reference for limits in your version.</li>
       <li><strong>Model weights and restarts:</strong> download model weights in the desktop app first (no MCP model-download tool is provided). Restart an already-running HTTP server after changing model, device or compute type.</li>
       <li><strong>Browser protections:</strong> the server slows repeated wrong passwords and rejects cross-site requests to <code>POST /mcp</code>.</li>
       <li><strong>Work offline mode:</strong> while <strong>File → Work offline</strong> is on, the server still answers local and LAN clients, but outbound URL link jobs and webhooks are refused.</li>

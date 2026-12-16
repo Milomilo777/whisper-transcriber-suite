@@ -131,13 +131,17 @@
         "https://whisper-transcriber-suite.com/assets/shots/web.webp"
       ],
       "description": "Desktop-App, die das Whisper-Modell von OpenAI lokal über faster-whisper, whisper.cpp oder NVIDIA Parakeet ausführt. Transkribiert Audio und Video in SRT, VTT, ASS, TSV, TXT, JSON, LRC, Markdown, DOCX und PDF. Ihre Audiodaten bleiben auf Ihrem Computer und es ist kein Konto erforderlich.",
-      "softwareVersion": "2.5.0",
+      "softwareVersion": "2.6.0",
       "datePublished": "2026-05-11",
-      "dateModified": "2026-11-26",
+      "dateModified": "2026-12-16",
       "operatingSystem": "Windows, macOS, Linux",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Speech-to-text transcription",
       "featureList": [
+        "Wählen Sie ein Laufwerk für Modelle und temporäre Dateien.",
+        "Sehen Sie, warum eine Zeile markiert ist.",
+        "Sehen Sie sich Zeilenumbrüche für SRT, WebVTT und ASS in der Vorschau an und übernehmen Sie sie, ohne die Zeitangaben zu ändern.",
+        "Mit MCP können Sie für eine lokale Datei einen Ausschnitt auswählen oder zwei Sprachen angeben.",
         "Offline-Sprache-zu-Text mit faster-whisper, whisper.cpp oder NVIDIA Parakeet",
         "14 Transkriptformate, darunter SRT, VTT, DOCX und PDF",
         "Live-Transkription von Mikrofon und System-Audio",
@@ -170,7 +174,7 @@
       "interactionStatistic": {
         "@type": "InteractionCounter",
         "interactionType": "https://schema.org/DownloadAction",
-        "userInteractionCount": 9497
+        "userInteractionCount": 25616
       },
       "license": "https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE",
       "downloadUrl": "https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest",
@@ -237,6 +241,22 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Wie finde ich eine Aufnahme nach einem Absturz wieder?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Öffnen Sie den Tab „Live“, um gespeicherten Text zu finden oder eine Kopie der Aufnahme für die Transkription zu erstellen."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Was mache ich, wenn der Arbeitsspeicher nicht ausreicht?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Falls angeboten, versuchen Sie es mit einem kleineren Modell erneut. Gespeicherter Text bleibt erhalten."
+      }
+    },
     {
       "@type": "Question",
       "name": "Ist Whisper Transcriber Suite kostenlos?",
@@ -489,18 +509,18 @@
 
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Kostenlos &amp; Open Source · BSD-3-Clause · <span data-auto="version">v2.5.0</span></p>
+        <p class="kicker reveal" style="--d:0"><span class="kicker-dot" aria-hidden="true"></span>Kostenlos &amp; Open Source · BSD-3-Clause · <span data-auto="version">v2.6.0</span></p>
         <p class="eyebrow reveal">Ton rein. Text raus.</p>
         <h1 class="hero-title" id="hero-title">
           <span class="line"><span class="rise" style="--d:1">Auf Ihrem Computer</span></span> <span class="line"><span class="rise" style="--d:2">kostenlos und offline</span></span> <span class="line"><span class="rise grad-text" style="--d:3">mit Whisper transkribieren</span></span>
         </h1>
         <p class="hero-lede reveal" style="--d:4">Wandeln Sie Audio oder Video auf Ihrem Computer in Text und Untertitel um. Für die lokale Transkription brauchen Sie kein Konto. Das Sprachmodell wird einmalig bei der ersten Transkription heruntergeladen.</p>
         <div class="hero-actions reveal" style="--d:5">
-          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Für Windows herunterladen</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Tour ansehen<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Videotour (13 Min.) ansehen</a>
+          <a class="btn btn-primary btn-lg" data-os-cta data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"> <svg class="i" aria-hidden="true"><use href="#i-download"/></svg><span data-os-label>Für Windows herunterladen</span> </a> <a class="btn btn-ghost btn-lg" href="#showreel">Tour ansehen<svg class="i i-trail" aria-hidden="true"><use href="#i-arrow"/></svg></a> <a class="btn btn-ghost btn-lg" href="/tour/">Videotour (13 Min.) ansehen</a>
         </div>
         <ul class="proof reveal" style="--d:6" aria-label="Auf einen Blick">
           <li><strong data-count="14">14</strong><span>Transkriptformate</span></li>
-          <li><strong data-auto="downloads">9,400+</strong><span>Downloads bisher</span></li>
+          <li><strong data-auto="downloads">25,600+</strong><span>Downloads bisher</span></li>
           <li><strong>0</strong><span>Audio-Uploads standardmäßig</span></li>
           <li><strong>$0</strong><span>für immer</span></li>
         </ul>
@@ -633,12 +653,12 @@
   <!-- ============ WHAT'S NEW IN 2.5 (AND 2.3, 2.2, 2.1, 2.0) ============ -->
   <section class="section whatsnew" id="whats-new" aria-labelledby="new-title">
     <div class="wrap">
-      <div data-release="2.5.0">
-<header class="section-head"><h2 id="new-title">2.5.0</h2></header>
+      <div data-release="2.6.0">
+<header class="section-head"><h2 id="new-title">2.6.0</h2></header>
 <div class="new-grid">
-<article class="new-card" data-release-feature="audio-track"><h3>Wählen Sie die Audiospur zum Transkribieren aus.</h3></article>
-<article class="new-card" data-release-feature="media-recovery"><h3>Retten Sie lesbare Audiodaten aus beschädigten Dateien.</h3></article>
-<article class="new-card" data-release-feature="transcript-edits"><h3>Machen Sie Änderungen am Transkript rückgängig oder stellen Sie sie wieder her.</h3></article>
+<article class="new-card" data-release-feature="recording-recovery"><h3>Unterbrochene Aufnahmen</h3></article>
+<article class="new-card" data-release-feature="storage-drive"><h3>Wählen Sie ein Laufwerk für Modelle und temporäre Dateien.</h3></article>
+<article class="new-card" data-release-feature="flagged-lines"><h3>Sehen Sie, warum eine Zeile markiert ist.</h3></article>
 </div>
 </div>
       <header class="section-head sr">
@@ -857,7 +877,7 @@
           <div class="cell-copy">
             <p class="chip-label">Pausieren · Fortsetzen · Wiederholen</p>
             <h3>Stapel-Warteschlange</h3>
-            <p>Live-Status für jeden ausstehenden und laufenden Auftrag, mit voller Kontrolle über jede Zeile mit nur einem Klick.</p>
+            <p>Die App prüft vor der Stapelverarbeitung die Ausgabeordner und vor dem Fortsetzen den gespeicherten Fortschritt.</p>
           </div>
           <div class="viz viz-queue" aria-hidden="true">
             <div class="job"><span class="job-name">interview-03.mp4</span><span class="bar"><i style="--p:100%"></i></span><span class="job-state done">fertig</span></div>
@@ -890,6 +910,8 @@
         </article>
       </div>
 
+      <p class="feature-more sr">Die App fordert den Computer auf, bei Aufnahmen, Transkriptionen und Downloads wach zu bleiben.</p>
+      <p class="feature-more sr">Mit MCP können Sie für eine lokale Datei einen Ausschnitt auswählen oder zwei Sprachen angeben.</p>
       <p class="feature-more sr">Plus KI-Werkzeuge (Zusammenfassungen, Handlungspunkte, ein zweisprachiger SRT-Durchgang), ein optionaler Offline-Reiter zum Stimmenklonen und ein lokaler Netzwerkmodus — mehr dazu in der <a href="https://github.com/Milomilo777/whisper-transcriber-suite#features" rel="noopener">README</a>.</p>
     </div>
   </section>
@@ -926,6 +948,8 @@
       <div class="rail sr" aria-hidden="true"><span class="rail-pulse"></span></div>
       <a class="text-link sr" href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/ARCHITECTURE.md" rel="noopener">Vollständige Architektur lesen<svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></a>
       <p class="muted guide-links">Schritt-für-Schritt-Anleitungen: <a href="/de/youtube-to-text/">YouTube-Video zu Text</a> · <a href="/de/video-to-srt/">Video zu SRT-Untertiteln</a> · <a href="/de/speaker-labels/">Transkripte mit Sprecherbezeichnungen</a></p>
+      <p class="muted guide-links">Schnellstart → Speichern und englischen Beispielclip ausprobieren</p>
+      <p class="muted guide-links">Erweiterte Einstellungen → Dateien verschieben…</p>
       <p class="muted guide-links"><a href="/windows-offline-transcription/" hreflang="en">Offline-Transkription unter Windows (Englisch)</a></p>
     </div>
   </section>
@@ -934,7 +958,7 @@
   <section class="section download" id="download" aria-labelledby="download-title">
     <div class="wrap">
       <header class="section-head sr">
-        <p class="eyebrow">Download · <span data-auto="version">v2.5.0</span> · veröffentlicht <span data-auto="released">2026-11-26</span></p>
+        <p class="eyebrow">Download · <span data-auto="version">v2.6.0</span> · veröffentlicht <span data-auto="released">2026-12-16</span></p>
         <h2 id="download-title">Herunterladen. <span class="h2-soft">Heute noch transkribieren.</span></h2>
         <p class="section-lede">Die Desktop-Pakete enthalten Python, ffmpeg, ffprobe und yt-dlp. Laden Sie das Spracherkennungsmodell herunter, bevor Sie offline arbeiten.</p>
       </header>
@@ -943,24 +967,24 @@
         <article class="dl-card sr" data-os="windows" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows <span class="dl-badge" data-rec-badge hidden>Für Sie empfohlen</span></p>
           <h3>Installer <code>.exe</code></h3>
-          <p class="dl-size" data-auto="size-installer">241 MB</p>
+          <p class="dl-size" data-auto="size-installer">~241&nbsp;MB</p>
           <p class="dl-desc">Für die meisten Nutzer — normaler Installer, Startmenü-Verknüpfung, nahtlose Upgrades. Die App ist nicht code-signiert, daher warnt Windows SmartScreen möglicherweise einmalig: <b>Weitere Informationen → Trotzdem ausführen</b>.</p>
-          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Installer-Windows-v2.5.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Installer herunterladen</a>
+          <a class="btn btn-primary" data-auto-href="installer" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Installer-Windows-v2.6.0.exe" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Installer herunterladen</a>
         </article>
         <article class="dl-card sr" data-os="windows-portable" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-windows"/></svg>Windows portabel</p>
           <h3>Portabel <code>.zip</code></h3>
-          <p class="dl-size" data-auto="size-portable">360 MB</p>
+          <p class="dl-size" data-auto="size-portable">~360&nbsp;MB</p>
           <p class="dl-desc">Entpacken und starten. Keine Installation, keine Administratorrechte, ideal für USB-Sticks.</p>
-          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-Portable-Windows-v2.5.0.zip" rel="noopener">ZIP herunterladen</a>
+          <a class="btn btn-ghost" data-auto-href="portable" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-Portable-Windows-v2.6.0.zip" rel="noopener">ZIP herunterladen</a>
         </article>
         <article class="dl-card sr" data-os="mac" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-apple"/></svg>macOS <span class="dl-badge" data-rec-badge hidden>Für Sie empfohlen</span></p>
           <h3>Disk-Image <code>.dmg</code></h3>
-          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">279 MB</span> · <span data-auto="size-mac-x64" dir="ltr">305 MB</span></p>
+          <p class="dl-size"><span data-auto="size-mac-arm64" dir="ltr">~280&nbsp;MB</span> · <span data-auto="size-mac-x64" dir="ltr">~306&nbsp;MB</span></p>
           <p class="dl-desc">Nutzen Sie das Terminal oder laden Sie ein Disk-Image herunter. Intel-Macs benötigen macOS 12 oder neuer, Macs mit Apple Silicon macOS 14 oder neuer.</p>
           <a class="btn btn-primary" href="#mac-install"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Einzeilige Installation</a>
-          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
+          <div class="dl-pair"><a class="btn btn-ghost" data-auto-href="mac-arm64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-arm64.dmg" rel="noopener">Apple Silicon</a><a class="btn btn-ghost" data-auto-href="mac-x64" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-x64.dmg" rel="noopener">Intel</a></div>
         </article>
         <article class="dl-card dl-card-source sr" data-os="linux" data-tilt-card>
           <p class="dl-os"><svg class="i" aria-hidden="true"><use href="#i-terminal"/></svg>Linux &amp; Quellcode <span class="dl-badge" data-rec-badge hidden>Für Sie empfohlen</span></p>
@@ -990,7 +1014,7 @@ python gui.py</code></pre>
         </div>
         <div class="code-box">
           <button class="copy-btn" type="button" data-copy="#mac-cmd">Kopieren</button>
-          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.5.0/WhisperTranscriberSuite-v2.5.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
+          <pre><code id="mac-cmd" data-auto="mac-oneliner">(D="/Applications/Whisper Transcriber Suite.app"; B=""; L="/Applications/.wts-install-lock"; owned=""; running() { pgrep -x "Whisper Transcriber Suite" &gt;/dev/null || pgrep -f "^$D/Contents/MacOS/" &gt;/dev/null; }; if running; then echo "Quit Whisper Transcriber Suite before updating."; else A=x64; [ "$(uname -m)" = arm64 ] &amp;&amp; [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 14 ] &amp;&amp; A=arm64; S="$(mktemp -d /Applications/.wts-update.XXXXXX)" || exit 1; cleanup() { trap "" HUP INT TERM; if [ -n "$B" ] &amp;&amp; [ -d "$B/Whisper Transcriber Suite.app" ] &amp;&amp; [ ! -e "$D" ] &amp;&amp; [ ! -L "$D" ]; then mv "$B/Whisper Transcriber Suite.app" "$D" || echo "Restore the previous app from $B"; fi; if [ -n "$owned" ]; then rmdir "$L"; fi; hdiutil detach -quiet "$S/disk" 2&gt;/dev/null; rm -f "$S/wts.dmg"; rm -rf "$S/Whisper Transcriber Suite.app"; rmdir "$S"; }; trap cleanup EXIT; trap 'exit 1' HUP INT TERM; curl -fL -o "$S/wts.dmg" "https://github.com/Milomilo777/whisper-transcriber-suite/releases/download/v2.6.0/WhisperTranscriberSuite-v2.6.0-macOS-$A.dmg" &amp;&amp; hdiutil attach -nobrowse -quiet -mountpoint "$S/disk" "$S/wts.dmg" &amp;&amp; cp -R "$S/disk/Whisper Transcriber Suite.app" "$S/" &amp;&amp; hdiutil detach -quiet "$S/disk" &amp;&amp; { mkdir "$L" || { echo "Update locked. Check for another installer before retrying."; exit 1; }; owned=1; } &amp;&amp; { if running; then echo "Quit Whisper Transcriber Suite before updating."; exit 1; fi; } &amp;&amp; { [ ! -e "$D" ] || { B="$(mktemp -d "$HOME/.Trash/wts-replaced.XXXXXX")" &amp;&amp; mv "$D" "$B/"; }; } &amp;&amp; if mv "$S/Whisper Transcriber Suite.app" "$D"; then open "$D"; else exit 1; fi; fi)</code></pre>
         </div>
         <p class="mac-note">Lieber der gewohnte Weg? Öffnen Sie das <code>.dmg</code> und ziehen Sie die App in „Programme“; beim ersten Start ist dann ein Rechtsklick → <b>Öffnen</b> (macOS 14 und älter) oder Systemeinstellungen → Datenschutz &amp; Sicherheit → <b>Trotzdem öffnen</b> (macOS 15+) erforderlich.</p>
       </div>
@@ -1049,6 +1073,8 @@ python gui.py</code></pre>
         <p class="section-lede">Haben Sie weitere Fragen? Fragen Sie in den <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">GitHub Discussions</a>.</p>
       </header>
       <div class="faq-list sr">
+        <article class="qa"><h3>Wie finde ich eine Aufnahme nach einem Absturz wieder?</h3><div class="faq-a"><p>Öffnen Sie den Tab „Live“, um gespeicherten Text zu finden oder eine Kopie der Aufnahme für die Transkription zu erstellen.</p></div></article>
+        <article class="qa"><h3>Was mache ich, wenn der Arbeitsspeicher nicht ausreicht?</h3><div class="faq-a"><p>Falls angeboten, versuchen Sie es mit einem kleineren Modell erneut. Gespeicherter Text bleibt erhalten.</p></div></article>
         <article class="qa"><h3>Ist Whisper Transcriber Suite kostenlos?</h3><div class="faq-a"><p>Ja. Die App ist kostenlos und steht unter der Lizenz BSD-3-Clause. Laden Sie das Modell bei der ersten Nutzung herunter. Danach können Sie offline transkribieren.</p></div></article>
         <article class="qa"><h3>Werden meine Audio- oder Videodaten irgendwohin hochgeladen?</h3><div class="faq-a"><p>Standardmäßig werden keine Dateien hochgeladen. Bei der Transkription in der Cloud werden Audiodaten übertragen. <b>Datei → Offline arbeiten</b> sperrt Onlinefunktionen und automatische Anfragen.</p></div></article>
         <article class="qa"><h3>Auf welchen Plattformen läuft es?</h3><div class="faq-a"><p>Windows, macOS und Linux. Veröffentlichte Downloads sind ein Windows-Installer, eine portable Windows-ZIP-Datei und ein macOS-DMG; Linux läuft aus dem Quellcode.</p></div></article>
@@ -1060,9 +1086,9 @@ python gui.py</code></pre>
         <article class="qa"><h3>Kann es eine Stimme klonen und sie neuen Text sprechen lassen?</h3><div class="faq-a"><p>Ja, über den optionalen Reiter „Stimme klonen“ mithilfe von OmniVoice (Apache-2.0), vollständig auf Ihrem Rechner. Standardmäßig deaktiviert; bei der Installation auswählbar, und Sie müssen bestätigen, dass Sie die Erlaubnis haben, die Referenzstimme zu klonen.</p></div></article>
         <article class="qa"><h3>Wie unterscheidet sich das vom direkten Aufruf der Whisper-API?</h3><div class="faq-a"><p>Das Modell wird standardmäßig lokal über faster-whisper ausgeführt, sodass keine minütlichen API-Kosten anfallen und keine Audiodaten Ihren Rechner verlassen — es sei denn, Sie entscheiden sich ausdrücklich für eines der beiden Cloud-Backends.</p></div></article>
         <article class="qa"><h3>Können mehrere Personen im selben Netzwerk es nutzen, ohne es auf jedem Rechner zu installieren?</h3><div class="faq-a"><p>Ja — der Web-/LAN-Zugriffsmodus verwandelt diesen Rechner in eine Transkriptionsseite, die andere Geräte im Netzwerk nutzen können.</p></div></article>
-        <article class="qa"><h3>Was ist neu in Version 2.3?</h3><div class="faq-a"><p>Über den Tabs gibt es jetzt eine Globus-Schaltfläche zum Wechseln der Oberflächensprache. Persisch, Arabisch und Hebräisch funktionieren nun auch unter macOS. Auf Macs mit M-Chips nutzt Whisper die GPU über Apples MLX. Fertige Transkripte lassen sich als Notizen in Obsidian speichern oder an einen Webhook wie n8n senden. Der integrierte Server schützt vor unsicheren Download-Links und bremst falsche Passworteingaben. Downloads überschreiben keine gleichnamigen Dateien mehr, Live-Untertitel bleiben nach einem Absturz erhalten und Groq ist unter <em>Erweiterte Einstellungen → AI</em> mit einem Klick erreichbar. Mehr als 107 Fehler wurden behoben. Version 2.2 brachte die Genauigkeitsstufen Schnell, Ausgewogen und Beste Qualität, Modelle für einzelne Sprachen, den Smartphone-Zugriff per QR-Code, eine von rechts nach links ausgerichtete Oberfläche unter Windows und eine <a href="/de/try/">Webseite, die kurze Dateien direkt im Browser transkribiert</a>. Version 2.1 ergänzte die Oberfläche in 42 Sprachen, zuverlässige Sprecherkennzeichnungen und sichereres Speichern. Version 2.0 brachte die Anzeige von Geschwindigkeit und Restzeit in der Warteschlange, untertitelte Videos aus Links, Transkripte als einzelne Offline-Webseite, einen überprüfbaren Offline-Modus und die Übersetzung ins Englische. Mehr dazu unter <a href="#whats-new">Neu in 2.3</a> und im <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">Änderungsprotokoll</a>.</p></div></article>
+        <article class="qa"><h3>Was ist neu in Version 2.3?</h3><div class="faq-a"><p>Über den Tabs gibt es jetzt eine Globus-Schaltfläche zum Wechseln der Oberflächensprache. Persisch, Arabisch und Hebräisch funktionieren nun auch unter macOS. Auf Macs mit M-Chips nutzt Whisper die GPU über Apples MLX. Fertige Transkripte lassen sich als Notizen in Obsidian speichern oder an einen Webhook wie n8n senden. Der integrierte Server schützt vor unsicheren Download-Links und bremst falsche Passworteingaben. Downloads überschreiben keine gleichnamigen Dateien mehr, Live-Untertitel bleiben nach einem Absturz erhalten und Groq ist unter <em>Erweiterte Einstellungen → AI</em> mit einem Klick erreichbar. Mehr als 107 Fehler wurden behoben. Version 2.2 brachte die Genauigkeitsstufen Schnell, Ausgewogen und Beste Qualität, Modelle für einzelne Sprachen, den Smartphone-Zugriff per QR-Code, eine von rechts nach links ausgerichtete Oberfläche unter Windows und eine <a href="/de/try/">Webseite, die kurze Dateien direkt im Browser transkribiert</a>. Version 2.1 ergänzte die Oberfläche in 42 Sprachen, zuverlässige Sprecherkennzeichnungen und sichereres Speichern. Version 2.0 brachte die Anzeige von Geschwindigkeit und Restzeit in der Warteschlange, untertitelte Videos aus Links, Transkripte als einzelne Offline-Webseite, einen überprüfbaren Offline-Modus und die Übersetzung ins Englische. Mehr dazu unter <a href="#release-history-title">Neu in 2.3</a> und im <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CHANGELOG.md" rel="noopener">Änderungsprotokoll</a>.</p></div></article>
         <article class="qa"><h3>Kann es einen Video-Link in ein Video mit Untertiteln verwandeln?</h3><div class="faq-a"><p>Ja. Setzen Sie auf dem Reiter „Videos herunterladen“ ein Häkchen bei <b>Untertiteltes Video erstellen</b>: Die App lädt das Video herunter, transkribiert es mit Whisper und brennt die Untertitel mit ffmpeg ein, wodurch eine nach dem Video benannte Datei mit <code>-subbed.mp4</code> entsteht. Der Download und das Transkript bleiben erhalten, und ein bestehendes <code>-subbed.mp4</code> wird niemals überschrieben.</p></div></article>
-        <article class="qa"><h3>Kann ich die App vollständig vom Netzwerk fernhalten?</h3><div class="faq-a"><p><b>Datei → Offline arbeiten</b> blockiert Onlinefunktionen und automatische Prüfungen. Wählen Sie zur Kontrolle <em>Offline jetzt prüfen</em>. Die Freigabe im lokalen Netzwerk kann aktiv bleiben. Im Onlinebetrieb prüft die App standardmäßig auch Einstellungen und Updates und sendet Nutzungsstatistiken (Hilfe → Nutzungsstatistiken).</p></div></article>
+        <article class="qa"><h3>Kann ich die App vollständig vom Netzwerk fernhalten?</h3><div class="faq-a"><p><b>Datei → Offline arbeiten</b> blockiert Onlinefunktionen und automatische Prüfungen. Wählen Sie zur Kontrolle <em>Offline jetzt prüfen</em>. Die Freigabe im lokalen Netzwerk kann aktiv bleiben. Im Onlinebetrieb prüft die App standardmäßig auch Einstellungen und Updates und sendet Nutzungsstatistiken (Hilfe → Nutzungsstatistiken).</p><p>Hilfe → Datenschutz prüfen… (Netzwerkprotokoll)</p></div></article>
         <article class="qa"><h3>Wie kann ich das Projekt kontaktieren?</h3><div class="faq-a"><p>Fehlerberichte und Funktionsanfragen gehören in <a href="https://github.com/Milomilo777/whisper-transcriber-suite/issues" rel="noopener">GitHub Issues</a>, Fragen in <a href="https://github.com/Milomilo777/whisper-transcriber-suite/discussions" rel="noopener">Discussions</a> und alles andere per E-Mail (die Adresse wird auf Anfrage im <a href="#contact">Abschnitt „Kontakt“</a> angezeigt). Sicherheitsberichte erfolgen über GitHubs private Schwachstellenmeldung.</p></div></article>
       </div>
     </div>
