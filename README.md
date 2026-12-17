@@ -12,6 +12,8 @@
 [![v2.6.0 highlights](https://img.shields.io/badge/what%27s_new-v2.6.0-207a80)](#whats-new-in-26)
 [![License: BSD-3-Clause](https://img.shields.io/badge/license-BSD--3--Clause-green.svg)](LICENSE)
 
+<a href="https://sourceforge.net/projects/whisper-transcriber-suite/"><img src="https://b.sf-syn.com/badge_img/4152501/oss-users-love-us-white?variant_id=sf&r=https://github.com/Milomilo777/whisper-transcriber-suite" alt="SourceForge award: Open Source users love Whisper Transcriber Suite" width="110"></a>
+
 <a name="download-for-windows"></a>
 
 **Download** · [Windows installer](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest) · [Portable ZIP](#download) · [Mac](#download) · [Linux](#linux) · [Try in browser](https://whisper-transcriber-suite.com/try/)
