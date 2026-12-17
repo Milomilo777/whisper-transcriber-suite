@@ -11,23 +11,27 @@ from tools import check_release_page as release_checks
 from tools.check_release_page import LANGUAGES, ROOT, animation_timing, check_page, check_svg
 
 BASELINE = json.loads((ROOT / "tests/fixtures/promo-release-timing-2.3.1.json").read_text())
+# Current loop length of docs/img/promo-release.svg: the same play timeline as the 36-second
+# version, with the end hold lengthened to 45 seconds so the README banners do not all stop
+# at the same moment.
+CYCLE = 59.5714
 
 
 def test_promo_timing_and_resources():
     svg = (ROOT / "docs/img/promo-release.svg").read_text(encoding="utf-8")
     check_svg(svg, BASELINE)
-    assert animation_timing(svg)["cycle"] == 36
+    assert animation_timing(svg)["cycle"] == CYCLE
     assert "Subtitle line breaks · 2.6" in svg and "Keeps computer awake" in svg
 
 
 def test_shortened_real_hold_is_rejected():
     svg = (ROOT / "docs/img/promo-release.svg").read_text(encoding="utf-8")
-    # The first visibility hold is 0..10.2381% of 33.6 seconds in the old asset.
-    # Shorten that hold alone to 0..1% while keeping the 36-second cycle intact.
-    pattern = r"(@keyframes bar1Vis \{.*?)(10\.2381%)(.*?\})"
+    # The first visibility hold is 0..6.1871% of the cycle (3.69 seconds).
+    # Shorten that hold alone to 0..1% while keeping the cycle intact.
+    pattern = r"(@keyframes bar1Vis \{.*?)(6\.1871%)(.*?\})"
     damaged, count = re.subn(pattern, r"\g<1>1%\g<3>", svg, count=1)
     assert count == 1
-    assert animation_timing(damaged)["cycle"] == 36
+    assert animation_timing(damaged)["cycle"] == CYCLE
     with pytest.raises(AssertionError, match="shortened hold: bar1Vis/opacity"):
         check_svg(damaged, BASELINE)
 
@@ -82,8 +86,8 @@ def test_missing_one_feature_is_rejected():
 
 def test_second_animation_shortening_is_rejected():
     svg = (ROOT / "docs/img/promo-release.svg").read_text(encoding="utf-8")
-    damaged = svg.replace("quoteScale 36s", "quoteScale 0.1s", 1)
-    assert damaged != svg and "quoteVis 36s" in damaged
+    damaged = svg.replace(f"quoteScale {CYCLE}s", "quoteScale 0.1s", 1)
+    assert damaged != svg and f"quoteVis {CYCLE}s" in damaged
     with pytest.raises(AssertionError, match="inconsistent animation cycles"):
         check_svg(damaged, BASELINE)
 
@@ -171,7 +175,7 @@ def test_readiness_document_is_explicitly_a_draft():
 
 def test_cli_accepts_original_svg_baseline(tmp_path):
     original = tmp_path / "old.svg"
-    original.write_text((ROOT / "docs/img/promo-release.svg").read_text(encoding="utf-8").replace("36s", "33.6s"), encoding="utf-8")
+    original.write_text((ROOT / "docs/img/promo-release.svg").read_text(encoding="utf-8").replace(f"{CYCLE}s", "33.6s"), encoding="utf-8")
     result = subprocess.run([sys.executable, str(ROOT / "tools/check_release_page.py"),
                              "--root", str(ROOT), "--baseline-svg", str(original)],
                             capture_output=True, text=True, timeout=30)
