@@ -48,7 +48,6 @@ ALLOWED_KINDS = {
     "model labels": "the Whisper model pickers show the core model catalog's labels; Quick start "
                     "lists a model's short name before its translated details",
     "voices": "the Text to Voice voice picker shows core.tts_kokoro's voice labels (core/)",
-    "update bar": "core.updates.bar_text builds the new-version line (core/)",
     "cloud usage": "core.backends.google_cloud_stt.format_usage builds the usage line (core/)",
     "language names": "the interface-language picker shows each language by its own name",
     "browser ids": "the cookies pickers list browser ids (chrome, edge, ...)",
@@ -66,12 +65,11 @@ CONTAINERS = {"mp4", "mkv", "webm", "mp3", "m4a", "opus", "wav", "flac", "ogg", 
 
 
 def _dynamic_allowed() -> set[str]:
-    from app.app import _APP_VERSION
     from app.dialogs import advanced as adv
     from app.dialogs import ui_language
     from app.domain.cookies import cookie_browser_choices
     from app.theme import bidi_display
-    from core import tts_kokoro, updates
+    from core import tts_kokoro
     from core.backends.availability import ENGINE_CHOICES, UNAVAILABLE_MARK
     from core.model_manager import catalog_models
     from core.writers import supported_formats
@@ -80,7 +78,6 @@ def _dynamic_allowed() -> set[str]:
     texts |= {label + UNAVAILABLE_MARK for label, _value in ENGINE_CHOICES}
     texts |= {label for _slug, label in catalog_models({})}
     texts |= {voice.label for voice in tts_kokoro.VOICES}
-    texts.add(updates.bar_text(UPDATE_INFO.latest_tag, _APP_VERSION, UPDATE_INFO.headline))
     texts.add(CORE_USAGE)
     texts |= {lang.endonym for lang in i18n.SUPPORTED_LANGUAGES}
     # Linux with arabic-reshaper and python-bidi: the same names, display-shaped (ltr_base).

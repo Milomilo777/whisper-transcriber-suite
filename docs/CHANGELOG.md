@@ -2,6 +2,12 @@
 
 All notable changes to this project. Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The update bar shows both versions in your language and gives installation tips for your download. If the browser fails to open, you can try again from the bar.
+
 ## [2.6.0] - 2026-12-16
 
 ### Added

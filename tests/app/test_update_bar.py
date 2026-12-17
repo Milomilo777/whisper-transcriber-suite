@@ -30,7 +30,7 @@ _ASSETS = (
     "WhisperTranscriberSuite-v1.9.4-macOS-arm64.dmg",
     "WhisperTranscriberSuite-v1.9.4-macOS-x64.dmg",
 )
-_PAGE = "https://github.com/o/r/releases/tag/v1.9.4"
+_PAGE = "https://github.com/Milomilo777/whisper-transcriber-suite/releases/tag/v1.9.4"
 
 _BORROWED = (
     "_on_update_result", "_save_update_prefs", "_show_update_bar", "_hide_update_bar",
@@ -50,7 +50,7 @@ for _name in _BORROWED:
 
 def _info(tag: str = "v1.9.4", *, newer: bool = True, assets: tuple[str, ...] = _ASSETS) -> u.UpdateInfo:
     return u.UpdateInfo(
-        latest_tag=tag, html_url=_PAGE, is_newer=newer,
+        latest_tag=tag, html_url="https://example.org/other", is_newer=newer,
         headline="Faster model loading and a calmer update notice.",
         highlights=("Models load in half the time.", "A quiet bar instead of a dialog."),
         assets=assets,
@@ -133,7 +133,7 @@ def _labels(host) -> tuple[str, str]:
 def test_a_new_version_shows_the_bar_above_the_tabs(host, boxes):
     host._on_update_result(_info(), manual=False)
     assert _bar_visible(host)
-    assert host._update_bar.text_var.get().startswith("Version 1.9.4 is available (you have 1.9.3).")
+    assert host._update_bar.text_var.get().startswith("Version 1.9.4 available · You have 1.9.3")
     slaves = host.pack_slaves()
     assert slaves.index(host._update_bar) < slaves.index(host.nb)
     assert [b.cget("text") for b in host._update_bar.buttons.values()] == [
@@ -168,7 +168,7 @@ def test_a_bar_left_open_follows_a_newer_release(host, opened):
     host._on_update_result(_info("v1.9.5", assets=tuple(a.replace("1.9.4", "1.9.5") for a in _ASSETS)),
                            manual=False)  # a day later, the bar still unanswered
     assert _bar_visible(host)
-    assert host._update_bar.text_var.get().startswith("Version 1.9.5 is available")
+    assert host._update_bar.text_var.get().startswith("Version 1.9.5 available · You have 1.9.3")
     host._update_bar.buttons["download"].invoke()
     assert opened == [u.asset_download_url("v1.9.5", _ASSETS[0].replace("1.9.4", "1.9.5"))]
 
@@ -263,7 +263,7 @@ _MAJOR_HIGHLIGHTS = ("One.", "Two.", "Three.", "Four.", "Five.")
 
 def _major_info() -> u.UpdateInfo:
     return u.UpdateInfo(
-        latest_tag="v3.0.0", html_url=_PAGE, is_newer=True,
+        latest_tag="v3.0.0", html_url="https://example.org/other", is_newer=True,
         headline="A new look and a faster engine.", highlights=_MAJOR_HIGHLIGHTS,
         assets=tuple(a.replace("1.9.4", "3.0.0") for a in _ASSETS),
     )
@@ -271,18 +271,17 @@ def _major_info() -> u.UpdateInfo:
 
 def test_a_major_release_is_announced_as_such(host):
     host._on_update_result(_major_info(), manual=False)
-    assert host._update_bar.text_var.get() == (
-        "Version 3.0 is here: a major new release (you have 1.9.3).  A new look and a faster engine."
-    )
+    assert host._update_bar.text_var.get().startswith("Major update 3.0 · You have 1.9.3")
     host._update_bar.buttons["whats_new"].invoke()
     window = host._whats_new_window
     texts = [w.cget("text") for w in _descendants(window) if isinstance(w, ttk.Label)]
+    assert _major_info().headline in texts
     assert [t for t in texts if t.startswith("• ")] == [f"• {h}" for h in _MAJOR_HIGHLIGHTS]
 
 
 def test_a_minor_release_keeps_the_plain_text(host):
     host._on_update_result(_info(), manual=False)
-    assert host._update_bar.text_var.get().startswith("Version 1.9.4 is available (you have 1.9.3).")
+    assert host._update_bar.text_var.get().startswith("Version 1.9.4 available · You have 1.9.3")
 
 
 # ------------------------------------------------------------ never while a job runs
@@ -352,7 +351,7 @@ def test_a_bar_already_on_screen_is_refreshed_while_a_job_runs(host):
     _busy(host)
     host._on_update_result(_info("v1.9.5", assets=tuple(a.replace("1.9.4", "1.9.5") for a in _ASSETS)),
                            manual=False)
-    assert host._update_bar.text_var.get().startswith("Version 1.9.5 is available")
+    assert host._update_bar.text_var.get().startswith("Version 1.9.5 available · You have 1.9.3")
 
 
 def test_skip_hides_the_bar_and_the_signs(host):
@@ -412,6 +411,33 @@ def test_whats_new_opens_a_window_that_does_not_block_the_app(host, opened):
     full.invoke()
     assert opened == [_PAGE]
     assert _bar_visible(host)  # reading the notes is not an answer
+
+
+def test_headline_only_when_there_is_room_for_the_actions(host):
+    host._on_update_result(_info(), manual=False)
+    bar = host._update_bar
+    actions = sum(button.winfo_reqwidth() for button in bar.buttons.values())
+    full = f"Version 1.9.4 available · You have 1.9.3 · {_info().headline}"
+    label = ttk.Label(host, text=full)
+    bar._rewrap(SimpleNamespace(width=actions + label.winfo_reqwidth() + 300))
+    assert bar.text_var.get() == full
+    bar._rewrap(SimpleNamespace(width=actions + 100))
+    assert bar.text_var.get() == "Version 1.9.4 available · You have 1.9.3"
+    assert bar.label.pack_info()["side"] == "top"
+
+
+def test_download_failure_keeps_the_button_usable(host, monkeypatch):
+    browser = MagicMock(side_effect=[False, True])
+    monkeypatch.setattr("webbrowser.open", browser)
+    host._on_update_result(_info(), manual=False)
+    host._update_bar.buttons["download"].invoke()
+    assert _bar_visible(host)
+    notices = host_for(host)
+    assert notices.current == ("Couldn't open the browser. Try again.", "warning")
+    notices.dismiss()
+    host._update_bar.buttons["download"].invoke()
+    assert not _bar_visible(host)
+    assert notices.current == ("Once downloaded, close the app and run the installer.", "info")
 
 
 def test_whats_new_twice_keeps_one_window(host):

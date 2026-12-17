@@ -23,6 +23,7 @@ from typing import Callable
 from app.dpi import place_over, px
 from app import rtl_layout
 from app.i18n import N_, _, translate
+from app.widgets.wrap_row import WrapRow
 
 _WRAP_MIN = 220
 _WINDOW_WRAP = 460
@@ -64,7 +65,7 @@ class _QuietBar(ttk.Frame):
 
 
 class UpdateBar(_QuietBar):
-    """A one-line notice with four buttons, gridded in and out by pack."""
+    """A version notice with four actions that can move below the label."""
 
     #: (key, English label); the label is translated where the button is made.
     BUTTONS = (
@@ -90,11 +91,46 @@ class UpdateBar(_QuietBar):
             "later": on_later,
             "skip": on_skip,
         }
+        self._summary = ""
+        self._headline = ""
         self.buttons: dict[str, ttk.Button] = {}
+        actions = WrapRow(self._button_row, gap=6)
+        actions.grid(row=0, column=0, sticky="ew")
         for key, text in self.BUTTONS:
-            button = ttk.Button(self._button_row, text=translate(text), command=commands[key])
-            button.pack(side="left", padx=(6, 0))
+            button = ttk.Button(actions, text=translate(text), command=commands[key])
+            actions.add(button)
             self.buttons[key] = button
+
+    def show(self, text: str, *, before: tk.Misc, headline: str = "") -> None:
+        self._summary = text
+        self._headline = headline
+        super().show(text, before=before)
+        # A visible bar can refresh without another Configure event.
+        if self.winfo_width() > 1:
+            self._fit_notice(self.winfo_width())
+
+    def _rewrap(self, event: "tk.Event[tk.Misc]") -> None:
+        self._fit_notice(int(event.width))
+
+    def _fit_notice(self, width: int) -> None:
+        # Reserve the full action row first. On narrow windows let it wrap
+        # independently below the text, keeping the same keyboard order.
+        available = max(1, width - 40)
+        buttons = sum(b.winfo_reqwidth() for b in self.buttons.values()) + 6 * (len(self.buttons) - 1)
+        self._button_row.columnconfigure(0, minsize=min(buttons, available))
+        stacked = available - buttons < _WRAP_MIN
+        side = "top" if stacked else "left"
+        self.label.pack_configure(**rtl_layout.pack_kw(self.label, side=side))
+        room = available if stacked else available - buttons
+        self.label.configure(wraplength=room)
+        text = self._summary
+        if self._headline and not stacked:
+            full = f"{text} · {self._headline}"
+            font = self.label.cget("font") or ttk.Style(self).lookup("TLabel", "font") or "TkDefaultFont"
+            if int(self.tk.call("font", "measure", font, full)) <= room:
+                text = full
+        if self.text_var.get() != text:
+            self.text_var.set(text)
 
 
 class DownloaderUpdateBar(_QuietBar):

@@ -910,6 +910,19 @@ def new_issue_url() -> str:
     return NEW_ISSUE_URL + "?" + urllib.parse.urlencode({"body": body})
 
 
+def _open_update_url(parent: tk.Misc, url: str) -> bool:
+    """A browser accepting the URL says nothing about download completion."""
+    import webbrowser
+
+    try:
+        if webbrowser.open(url):
+            return True
+    except Exception:  # noqa: BLE001 - browser errors may contain local paths
+        pass
+    notify(parent, _("Couldn't open the browser. Try again."), "warning")
+    return False
+
+
 def _open_new_issue() -> None:
     import webbrowser
 
@@ -8666,7 +8679,9 @@ class App(tk.Tk):
 
     def _show_update_bar(self, info: Any) -> None:
         """Show (or refresh) the quiet bar above the tabs. Never moves the focus."""
+        from app.i18n import current_language
         from core import updates as _updates
+
         bar = self._update_bar
         if bar is None:
             from app.widgets.update_bar import UpdateBar
@@ -8679,10 +8694,14 @@ class App(tk.Tk):
             )
             rtl_layout.mirror_tree(bar)
             self._update_bar = bar
-        bar.show(
-            _updates.bar_text(info.latest_tag, _APP_VERSION, info.headline),
-            before=self.nb,
-        )
+        current = _updates.version_label(_APP_VERSION)
+        if _updates.is_major_jump(info.latest_tag, _APP_VERSION):
+            text = _("Major update {new} · You have {current}",
+                     new=_updates.short_version_label(info.latest_tag), current=current)
+        else:
+            text = _("Version {new} available · You have {current}",
+                     new=_updates.version_label(info.latest_tag), current=current)
+        bar.show(text, before=self.nb, headline=info.headline if current_language() == "en" else "")
         self._update_bar_shown_this_launch = True
 
     def _hide_update_bar(self) -> None:
@@ -9045,16 +9064,15 @@ class App(tk.Tk):
         window = _inst_attr(self, "_whats_new_window")
         if window is not None and window.winfo_exists():
             window.destroy()  # one window, showing the latest release
-        import webbrowser
-
         from app.widgets.update_bar import show_whats_new
         from core import updates as _updates
+        page = _updates.release_page_url(info.latest_tag)
         self._whats_new_window = show_whats_new(
             self,
             version=_updates.version_label(info.latest_tag),
             headline=info.headline,
             highlights=info.highlights,
-            on_full_notes=lambda: webbrowser.open(info.html_url or _updates.RELEASES_PAGE_URL),
+            on_full_notes=lambda: _open_update_url(self._whats_new_window, page),
         )
 
     def _update_download(self) -> None:
@@ -9067,8 +9085,6 @@ class App(tk.Tk):
         info = self._latest_update
         if info is None:
             return
-        import webbrowser
-
         from core import updates as _updates
         version = _updates.version_label(info.latest_tag)
         kind = self._install_kind()
@@ -9079,15 +9095,22 @@ class App(tk.Tk):
                 self, version=version, command=_updates.update_command(resolve_app_dir()),
             )
             return
+        page = _updates.release_page_url(info.latest_tag)
         name = _updates.pick_asset(kind, info.assets)
-        if name:
-            url = _updates.asset_download_url(info.latest_tag, name)
-            self.log(f"Downloading {name} in your browser. Close this app before you run it.")
-        else:
-            url = info.html_url or _updates.RELEASES_PAGE_URL
-            self.log(f"Opening the page of version {version} in your browser.")
-        webbrowser.open(url)
+        if not name or page == _updates.RELEASES_PAGE_URL:
+            if _open_update_url(self, page):
+                self._hide_update_bar()
+            return
+        if not _open_update_url(self, _updates.asset_download_url(info.latest_tag, name)):
+            return
         self._hide_update_bar()
+        if kind == _updates.INSTALL_WINDOWS_INSTALLER:
+            guidance = _("Once downloaded, close the app and run the installer.")
+        elif kind == _updates.INSTALL_WINDOWS_PORTABLE:
+            guidance = _("Once downloaded, close the app and unzip to a new folder.")
+        else:
+            guidance = _("Once downloaded, quit the app and drag it from the DMG to Applications.")
+        notify(self, guidance, "info")
 
     def _update_later(self) -> None:
         """"Later": hide the bar for 3, 7, then 14 days, then 30 days each time."""

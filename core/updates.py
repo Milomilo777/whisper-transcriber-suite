@@ -78,9 +78,8 @@ class UpdateInfo(NamedTuple):
     """The outcome of a successful release lookup.
 
     ``is_newer`` is the only field the caller needs to decide whether to
-    show a notice; ``latest_tag`` / ``html_url`` feed the message + the
-    "Full release notes" link. ``html_url`` falls back to
-    :data:`RELEASES_PAGE_URL` when the API response omits it.
+    show a notice. The UI builds links from the tag and the pinned repo.
+    The API page URL is retained for compatibility with other callers.
     ``headline`` / ``highlights`` come from the release body (see
     :func:`release_headline` / :func:`release_highlights`) and ``assets``
     lists the names of the release's fully uploaded files.
@@ -545,6 +544,15 @@ def pick_asset(kind: str, asset_names: tuple[str, ...], *, machine: str | None =
     return None
 
 
+def release_page_url(tag: str | None) -> str:
+    """Only version tags from this project make a specific browser target."""
+    if not tag or len(tag) > 128 or not re.fullmatch(
+        r"[vV]?[0-9]+(?:\.[0-9]+)*(?:[-+][A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)?", tag,
+    ):
+        return RELEASES_PAGE_URL
+    return f"{REPO_URL}/releases/tag/{urllib.parse.quote(tag, safe='')}"
+
+
 def asset_download_url(tag: str, name: str) -> str:
     """Direct download link of one release file, built from the pinned repo.
 
@@ -742,7 +750,7 @@ def passive_sign_version(
     return version_label(latest)
 
 
-def _short_label(tag: str) -> str:
+def short_version_label(tag: str) -> str:
     """``v3.0.0`` -> ``3.0``, ``v3.1.0`` -> ``3.1``, ``v3`` -> ``3.0``; ``3.0.2``
     and odd tags stay whole."""
     label = version_label(tag)
@@ -757,10 +765,10 @@ def _short_label(tag: str) -> str:
 
 
 def bar_text(tag: str, local_version: str, headline: str) -> str:
-    """The one line the update bar shows; a major release says so."""
+    """English summary for callers outside the localized UI."""
     you_have = f"(you have {version_label(local_version)})."
     if is_major_jump(tag, local_version):
-        text = f"Version {_short_label(tag)} is here: a major new release {you_have}"
+        text = f"Version {short_version_label(tag)} is here: a major new release {you_have}"
     else:
         text = f"Version {version_label(tag)} is available {you_have}"
     return f"{text}  {headline}" if headline else text

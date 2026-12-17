@@ -244,6 +244,13 @@ are ordinary files: edit the translation directly.
   (and its file), then run `python tools/make_i18n_readmes.py`. `tests/test_i18n_readmes.py`
   fails when a block is stale, a link is broken or an interface language has no README.
 
+## Update notices
+
+The update bar uses separate templates for major and ordinary releases. Keep both
+`{new}` and `{current}` intact. The app supplies the version labels. The publisher's
+headline and highlights in **What's new** stay in their original language. Only the
+English bar repeats the headline when there is room alongside the buttons.
+
 ## Not translated yet
 
 These texts reach the screen in English in every language; changing that needs work outside
@@ -251,8 +258,8 @@ These texts reach the screen in English in every language; changing that needs w
 
 - Texts built in `core/`: engine and model labels and the "⚠ unavailable" marker of the engine
   pickers (`core.backends.availability`), the Text to Voice voice labels (`core.tts_kokoro`),
-  the new-version line of the update bar (`core.updates.bar_text`), the Google Cloud usage
-  line, engine and worker error messages, and what yt-dlp says about a failed download.
+  the Google Cloud usage line, engine and worker error messages, and what yt-dlp says
+  about a failed download.
 - Texts that are also written to the log or the job history: the error a failed download shows
   in its queue row (with its hint about log-in cookies, a full disk or an old downloader), the
   notes of a subtitled-video download, and the technical voice-engine and live-capture worker
