@@ -198,7 +198,7 @@ function refuseLength(seconds) {
   file = null;
   fileInfo.textContent = '';
   setError(t('This file is {length} long. The limit here is {max} minutes.',
-    { length: minutes(seconds), max: MAX_SECONDS / 60 }));
+    { length: minutes(Math.ceil(seconds)), max: MAX_SECONDS / 60 }));
   showDownload('length');
 }
 
