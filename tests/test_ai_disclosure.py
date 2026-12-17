@@ -68,7 +68,8 @@ def test_ci_claim_matches_the_workflow() -> None:
     assert choices == [["ubuntu-latest"], ["windows-latest", "ubuntu-latest"]]
     assert "macos-" not in ci
     assert "python -m pyright app core" in ci
-    assert "pytest tests/ --ignore=tests/smoke" in ci
+    assert "python tools/ci_shards.py --shard ${{ matrix.shard }}" in ci
+    assert 'parts[0] != "smoke"' in _read("tools/ci_shards.py")
 
 
 def test_release_checklist_has_a_manual_install_test() -> None:

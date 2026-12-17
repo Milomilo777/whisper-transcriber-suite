@@ -47,7 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     files = split_suite(ROOT)[args.shard - 1]
     if not files:
         parser.error(f"shard {args.shard} is empty")
-    print(f"Windows test shard {args.shard}/{SHARD_COUNT}: {len(files)} files", flush=True)
+    print(f"Test shard {args.shard}/{SHARD_COUNT}: {len(files)} files", flush=True)
     if args.list:
         print("\n".join(files))
         return 0

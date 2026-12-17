@@ -37,23 +37,14 @@ jobs:
   unit-tests:
     name: ${{ matrix.os }} - Python ${{ matrix.python-version }} - shard ${{ matrix.shard }}
     runs-on: ${{ matrix.os }}
-    # Windows shards target 15-20 minutes each; retain a bounded backstop
-    # for installation/collection hangs outside the per-test timeout.
-    # Linux still runs its complete suite and keeps its existing limit.
-    timeout-minutes: ${{ matrix.os == 'windows-latest' && 30 || 60 }}
+    # Allow for setup and runner variability beyond the per-test timeout.
+    timeout-minutes: ${{ matrix.os == 'windows-latest' && 30 || 40 }}
     strategy:
       fail-fast: false
       matrix:
-        # Windows is the primary ship target. Ubuntu is a portable-
-        # core sanity check (no tkinter UI, the smoke tests skip).
         os: ${{ fromJSON(github.event_name == 'push' && (startsWith(github.ref, 'refs/heads/release/') || github.ref == 'refs/heads/codex/integration-2.4.x') && '["ubuntu-latest"]' || '["windows-latest","ubuntu-latest"]') }}
         python-version: ["3.11", "3.12"]
         shard: [1, 2, 3]
-        exclude:
-          - os: ubuntu-latest
-            shard: 2
-          - os: ubuntu-latest
-            shard: 3
         include: ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/codex/integration-2.4.x' && '[{"os":"windows-latest","python-version":"3.11","shard":1},{"os":"windows-latest","python-version":"3.11","shard":2},{"os":"windows-latest","python-version":"3.11","shard":3}]' || '[]') }}
     steps:
       - name: Check out repository
@@ -101,42 +92,69 @@ jobs:
           WHISPER_OFFLINE_TESTS: "1"
         run: python tools/ci_shards.py --shard ${{ matrix.shard }}
 
-      - name: Upload Windows shard timings
-        if: always() && runner.os == 'Windows'
+      - name: Pytest via xvfb - Linux shard ${{ matrix.shard }}/3
+        if: runner.os == 'Linux'
+        env:
+          WHISPER_OFFLINE_TESTS: "1"
+          PYTEST_ADDOPTS: ${{ matrix.python-version == '3.12' && '--cov=app --cov=core --cov-report=' || '' }}
+        run: xvfb-run -a python tools/ci_shards.py --shard ${{ matrix.shard }}
+
+      - name: Upload shard timings
+        if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: windows-python-${{ matrix.python-version }}-shard-${{ matrix.shard }}
+          name: ${{ runner.os == 'Windows' && 'windows' || 'linux' }}-python-${{ matrix.python-version }}-shard-${{ matrix.shard }}
           path: ci-shard-${{ matrix.shard }}.xml
           if-no-files-found: ignore
 
-      # Ubuntu 3.12 runs the suite once, with coverage (the step below):
-      # running it twice there took 28-31 minutes and hit timeout-minutes.
-      - name: Pytest (unit suite, no smoke) â€” Linux via xvfb
-        if: runner.os == 'Linux' && matrix.python-version != '3.12'
-        env:
-          WHISPER_OFFLINE_TESTS: "1"
-        run: xvfb-run -a python -m pytest tests/ --ignore=tests/smoke -v
+      - name: Stage Linux coverage data
+        if: runner.os == 'Linux' && matrix.python-version == '3.12'
+        run: mv .coverage coverage.shard-${{ matrix.shard }}
 
-      - name: Pytest with coverage report â€” Linux 3.12
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
-        env:
-          WHISPER_OFFLINE_TESTS: "1"
+      - name: Upload Linux coverage data
+        if: runner.os == 'Linux' && matrix.python-version == '3.12'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-coverage-${{ matrix.shard }}
+          path: coverage.shard-${{ matrix.shard }}
+          if-no-files-found: error
+          overwrite: true
+
+  coverage:
+    needs: unit-tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: linux-coverage-*
+          merge-multiple: true
+          path: reports
+      - name: Combine all three shards before reporting coverage
         run: |
-          xvfb-run -a python -m pytest tests/ --ignore=tests/smoke -v --cov=app --cov=core --cov-report=term --cov-report=xml
+          python -m pip install coverage
+          for shard in 1 2 3; do test -s "reports/coverage.shard-$shard"; done
+          python -m coverage combine reports/coverage.shard-{1,2,3}
+          python -m coverage report
+          python -m coverage xml
+
       - name: Upload coverage artifact
-        if: always() && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-xml
           path: coverage.xml
-          if-no-files-found: ignore
+          if-no-files-found: error
+          overwrite: true
 
       # Repo is activated on codecov.io (owner signed in 2026-07-04) and
       # CODECOV_TOKEN is set as a repo secret -- token-based upload is more
       # reliable than the tokenless flow (no rate-limiting). continue-on-error
       # so a codecov-side hiccup never fails CI itself.
       - name: Upload coverage to Codecov
-        if: always() && matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12'
         continue-on-error: true
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:

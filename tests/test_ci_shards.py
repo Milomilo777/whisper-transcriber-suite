@@ -36,7 +36,12 @@ def test_workflow_retains_release_and_integration_coverage():
         "'[\"ubuntu-latest\"]' || '[\"windows-latest\",\"ubuntu-latest\"]') }}"
     )
     assert "python-version: [\"3.11\", \"3.12\"]" in text
-    assert "exclude:\n          - os: ubuntu-latest\n            shard: 2\n          - os: ubuntu-latest\n            shard: 3" in text
+    matrix = text.split("      matrix:", 1)[1].split("    steps:", 1)[0]
+    assert "exclude:" not in matrix
+    assert "shard: [1, 2, 3]" in matrix
+    assert "xvfb-run -a python tools/ci_shards.py --shard ${{ matrix.shard }}" in text
+    assert "PYTEST_ADDOPTS:" in text and "--cov=app --cov=core" in text
+    assert "coverage combine" in text and "coverage xml" in text
     include = next(line.strip() for line in text.splitlines() if line.strip().startswith("include:"))
     assert include.startswith("include: ${{ fromJSON(github.event_name == 'push' && github.ref == 'refs/heads/codex/integration-2.4.x' && ")
     choices = re.findall(r"'(\[.*?\])'", include)
