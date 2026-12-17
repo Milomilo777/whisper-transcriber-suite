@@ -426,7 +426,8 @@ def test_headline_only_when_there_is_room_for_the_actions(host):
     assert bar.label.pack_info()["side"] == "top"
 
 
-def test_download_failure_keeps_the_button_usable(host, monkeypatch):
+@pytest.mark.parametrize("dismiss_first", [False, True])
+def test_download_failure_keeps_the_button_usable(host, monkeypatch, dismiss_first):
     browser = MagicMock(side_effect=[False, True])
     monkeypatch.setattr("webbrowser.open", browser)
     host._on_update_result(_info(), manual=False)
@@ -434,10 +435,12 @@ def test_download_failure_keeps_the_button_usable(host, monkeypatch):
     assert _bar_visible(host)
     notices = host_for(host)
     assert notices.current == ("Couldn't open the browser. Try again.", "warning")
-    notices.dismiss()
+    if dismiss_first:
+        notices.dismiss()
     host._update_bar.buttons["download"].invoke()
     assert not _bar_visible(host)
     assert notices.current == ("Once downloaded, close the app and run the installer.", "info")
+    assert not notices.pending
 
 
 def test_whats_new_twice_keeps_one_window(host):

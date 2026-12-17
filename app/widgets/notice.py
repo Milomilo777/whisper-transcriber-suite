@@ -118,6 +118,14 @@ class NoticeHost:
             self.pending.popleft()
         self.pending.append((text, kind))
 
+    def discard(self, text: str, kind: Kind) -> None:
+        """Withdraw one message using the same identity as post's duplicate check."""
+        item: tuple[str, Kind] = (" ".join(text.split()), kind)
+        if item in self.pending:
+            self.pending.remove(item)
+        if self.current == item:
+            self.dismiss()
+
     def dismiss(self) -> None:
         """Close the notice on screen and show the next waiting one, if any."""
         self._cancel_timer()
@@ -236,6 +244,16 @@ def host_for(widget: tk.Misc) -> NoticeHost:
         host = NoticeHost(window)
         setattr(window, _HOST_ATTR, host)
     return host
+
+
+def discard_notice(widget: tk.Misc, text: str, kind: Kind) -> None:
+    """Withdraw a notice in this window without creating a host on first success."""
+    try:
+        host = getattr(widget.winfo_toplevel(), _HOST_ATTR, None)
+        if host is not None:
+            host.discard(text, kind)
+    except tk.TclError:
+        logger.debug("notice window already closing", exc_info=True)
 
 
 def notify(widget: tk.Misc, text: str, kind: Kind = "info") -> None:

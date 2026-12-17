@@ -1,6 +1,7 @@
 """Exercise the update UI on a plain host with a stub transport and browser."""
 import io
 import json
+from collections import deque
 from datetime import date
 from types import SimpleNamespace
 from unittest.mock import Mock, call
@@ -8,7 +9,7 @@ from unittest.mock import Mock, call
 import pytest
 
 from app import app as gui, i18n
-from app.widgets import update_bar
+from app.widgets import notice, update_bar
 from core import distribution, offline, updates as u
 
 PAGE = "https://github.com/Milomilo777/whisper-transcriber-suite/releases/tag/"
@@ -41,6 +42,7 @@ def host(monkeypatch):
         browser=Mock(return_value=True), notice=Mock(), _closing=False,
     )
     monkeypatch.setattr("webbrowser.open", view.browser)
+    view.winfo_toplevel = lambda: view
     monkeypatch.setattr(gui, "notify", view.notice)
     try:
         yield view
@@ -130,6 +132,57 @@ def test_browser_failure_keeps_action_and_retries(host, monkeypatch, failure, ac
     assert host.browser.call_args_list == [call(url), call(url)]
     assert host._hide_update_bar.call_count == int(action != "notes")
     assert host.notice.call_count == (2 if action == "package" else 1)
+
+
+def _notice_queue(window):
+    """Exercise the real queue with stubbed widgets and timer callbacks."""
+    window.winfo_toplevel = lambda: window
+    window.after = Mock(return_value="timer")
+    window.after_cancel = Mock()
+    window.tk = Mock()
+    queue = object.__new__(notice.NoticeHost)
+    queue.__dict__.update(window=window, current=None, pending=deque(), _hovered=False,
+                          _after_id=None, _repaint_id=None, _expired_while_hovered=False,
+                          _text=Mock(), frame=Mock(), _accent=Mock(), close_button=Mock())
+    setattr(window, notice._HOST_ATTR, queue)
+    return queue
+
+
+@pytest.mark.parametrize("action", ["package", "page", "notes"])
+@pytest.mark.parametrize("ahead", [0, 1, 2])
+def test_retry_clears_only_its_own_warning(host, monkeypatch, action, ahead):
+    monkeypatch.setattr(gui, "notify", notice.notify)
+    host.browser.side_effect = [False, True]
+    main = _notice_queue(host)
+    if action == "notes":
+        main.post(ERROR, "warning")
+        dialog = Mock(return_value=SimpleNamespace())
+        monkeypatch.setattr(update_bar, "show_whats_new", dialog)
+        gui.App._update_whats_new(host)
+        queue = _notice_queue(dialog.return_value)
+        click = dialog.call_args.kwargs["on_full_notes"]
+    else:
+        queue = main
+        if action == "page":
+            host._install_kind = lambda: u.INSTALL_UNKNOWN
+
+        def click():
+            gui.App._update_download(host)
+
+    expected = [("Saved.", "success"), ("Low disk space.", "warning")][:ahead]
+    for item in expected:
+        queue.post(*item)
+    click()
+    assert (ERROR, "warning") in [queue.current, *queue.pending]
+    click()
+    if action == "package":
+        expected.append((INSTALLER, "info"))
+    if action == "notes":
+        assert main.current == (ERROR, "warning")
+    for item in expected:
+        assert queue.current == item
+        queue.dismiss()
+    assert queue.queued == 0
 
 
 def test_manual_missing_package_uses_pinned_page_even_if_automatic_checks_are_off(host, monkeypatch):

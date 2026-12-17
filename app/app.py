@@ -66,7 +66,7 @@ from app.widgets.console import apply_console_theme, build_console, insert_log_l
 from app.widgets.disclosure import Disclosure
 from app.widgets.error_dialog import show_error
 from app.widgets.wrap_row import WrapRow
-from app.widgets.notice import notify
+from app.widgets.notice import discard_notice, notify
 from app.widgets import subtitle_edit as subtitle_edit_ui
 from app.widgets.platform import open_file as _open_file_helper
 from app.widgets.platform import open_folder as _open_folder_helper
@@ -914,13 +914,16 @@ def _open_update_url(parent: tk.Misc, url: str) -> bool:
     """A browser accepting the URL says nothing about download completion."""
     import webbrowser
 
+    warning = _("Couldn't open the browser. Try again.")
     try:
-        if webbrowser.open(url):
-            return True
+        accepted = webbrowser.open(url)
     except Exception:  # noqa: BLE001 - browser errors may contain local paths
-        pass
-    notify(parent, _("Couldn't open the browser. Try again."), "warning")
-    return False
+        accepted = False
+    if not accepted:
+        notify(parent, warning, "warning")
+        return False
+    discard_notice(parent, warning, "warning")
+    return True
 
 
 def _open_new_issue() -> None:
