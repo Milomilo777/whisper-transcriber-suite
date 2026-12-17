@@ -191,7 +191,7 @@
       transform-origin: 640px 496px;
     }
 
-    @media (prefers-reduced-motion: no-preference) {
+    @media all {
       #ribbons {
         animation: ribbons-transform 16s infinite both;
       }
@@ -267,7 +267,7 @@
       }
     }
 
-    @media (prefers-reduced-motion: reduce) {
+    @media not all {
       * {
         animation: none !important;
       }

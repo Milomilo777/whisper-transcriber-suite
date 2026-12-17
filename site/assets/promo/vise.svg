@@ -67,7 +67,7 @@
     #ext-pdf-mover { transform: translate(1033px, 504px) scale(0.5, 0.5); }
 
     /* MOTION (16s loop) */
-    @media (prefers-reduced-motion: no-preference) {
+    @media all {
       #bar1-echoes, #bar2-dialogue, #bar3-formats, #bar4-engines, #bar5-hero, #docked-extensions { visibility: visible; }
 
       #jaw-left-pos { animation: jawLeftMove 16s infinite both; }
@@ -454,7 +454,7 @@
     }
 
     /* MANDATORY REDUCED-MOTION OVERRIDE */
-    @media (prefers-reduced-motion: reduce) {
+    @media not all {
       * { animation: none !important; transition: none !important; }
       #bar1-echoes, #bar2-dialogue, #bar3-formats, #bar4-engines { opacity: 0 !important; visibility: hidden !important; }
       #bar5-hero, #vise-rig, #docked-extensions { opacity: 1 !important; visibility: visible !important; }

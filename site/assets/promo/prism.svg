@@ -103,7 +103,7 @@
     }
 
     /* Full 16s Seamless Choreography for Viewers with Motion Enabled */
-    @media (prefers-reduced-motion: no-preference) {
+    @media all {
       #bar1-sound,
       #bar2-valleys,
       #bar3-engines,
@@ -229,7 +229,7 @@
     }
 
     /* Explicit Reduced-Motion Override Rule */
-    @media (prefers-reduced-motion: reduce) {
+    @media not all {
       * {
         animation: none !important;
         transition: none !important;

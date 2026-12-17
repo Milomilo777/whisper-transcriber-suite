@@ -126,7 +126,7 @@
     }
 
     /* Full 15s Keyframe Architecture when motion is allowed */
-    @media (prefers-reduced-motion: no-preference) {
+    @media all {
       /* 1. Persistent Brand Vessel (#207a80 Monolith Square <-> Pill <-> Card Spine) */
       #brand-vessel {
         animation: vessel-morph 15s infinite both;
@@ -800,7 +800,7 @@
     }
 
     /* Explicit Reduced-Motion Compliance Rule */
-    @media (prefers-reduced-motion: reduce) {
+    @media not all {
       * {
         animation: none !important;
       }
