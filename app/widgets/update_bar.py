@@ -23,7 +23,7 @@ from typing import Callable
 from app.dpi import place_over, px
 from app import rtl_layout
 from app.i18n import N_, _, translate
-from app.widgets.wrap_row import WrapRow
+from app.widgets.wrap_row import WrapRow, flow_rows
 
 _WRAP_MIN = 220
 _WINDOW_WRAP = 460
@@ -64,6 +64,25 @@ class _QuietBar(ttk.Frame):
             self.pack_forget()
 
 
+class _UpdateActions(WrapRow):
+    """Keep the four update actions within the shared grid's width."""
+
+    def reflow(self, available: int | None = None) -> None:
+        if available is None:
+            available = self.winfo_width()
+        widths = [cell.winfo_reqwidth() for cell in self._cells]
+        lines = flow_rows(widths, self._gap, available)
+        # Only two pairs can inflate each other's columns. A single action
+        # spans the whole grid, so splitting the second pair removes the conflict.
+        if lines == [[0, 1], [2, 3]]:
+            a, b, c, d = widths
+            if max(a, c) + self._gap + max(b, d) > available:
+                lines = [[0, 1], [2], [3]]
+        if lines != self._lines:
+            self._lines = lines
+            self._apply()
+
+
 class UpdateBar(_QuietBar):
     """A version notice with four actions that can move below the label."""
 
@@ -94,7 +113,7 @@ class UpdateBar(_QuietBar):
         self._summary = ""
         self._headline = ""
         self.buttons: dict[str, ttk.Button] = {}
-        actions = WrapRow(self._button_row, gap=6)
+        actions = _UpdateActions(self._button_row, gap=6)
         actions.grid(row=0, column=0, sticky="ew")
         for key, text in self.BUTTONS:
             button = ttk.Button(actions, text=translate(text), command=commands[key])

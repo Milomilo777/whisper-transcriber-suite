@@ -185,6 +185,49 @@ def test_retry_clears_only_its_own_warning(host, monkeypatch, action, ahead):
     assert queue.queued == 0
 
 
+@pytest.mark.parametrize("rtl", [False, True])
+def test_wrapped_update_actions_fit_shared_columns(monkeypatch, rtl):
+    widths = [146, 106, 86, 178]
+    cells = [Mock(winfo_reqwidth=Mock(return_value=w), winfo_reqheight=Mock(return_value=30))
+             for w in widths]
+
+    def init_row(row, parent, *, gap):
+        row.__dict__.update(_cells=[], _gap=gap, _line_gap=4, _lines=[], grid=Mock(),
+                            configure=Mock(), grid_anchor=Mock(), after_idle=Mock())
+
+    # Construct the real action row selected by UpdateBar without a Tk interpreter.
+    monkeypatch.setattr(update_bar.rtl_layout, "active", lambda: rtl)
+    monkeypatch.setattr(update_bar._QuietBar, "__init__",
+                        lambda bar, _: setattr(bar, "_button_row", Mock()))
+    monkeypatch.setattr(update_bar.WrapRow, "__init__", init_row)
+    make_button = Mock(side_effect=cells)
+    monkeypatch.setattr(update_bar.ttk, "Button", make_button)
+    bar = update_bar.UpdateBar(None, on_whats_new=Mock(), on_download=Mock(),
+                               on_later=Mock(), on_skip=Mock())
+    row = make_button.call_args.args[0]
+    bar.label = bar.text_var = Mock()
+    # Both pairs fit in 280, but their shared columns need 146 + 6 + 178.
+    for available, counts in [(280, [2, 1, 1]), (330, [2, 2]), (534, [4]), (329, [2, 1, 1])]:
+        bar._fit_notice(available + 40)
+        assert bar._button_row.columnconfigure.call_args.kwargs["minsize"] == available
+        row.reflow(available)
+        slots = [cell.grid.call_args.kwargs for cell in cells]
+        ncols = max(counts)
+        columns = [0] * ncols
+        for width, slot in zip(widths, slots):
+            if slot["columnspan"] > 1:
+                assert width + sum(slot["padx"]) <= available
+            else:
+                col = slot["column"]
+                columns[col] = max(columns[col], width + sum(slot["padx"]))
+        assert sum(columns) <= available
+        assert [slot["row"] for slot in slots] == [i for i, n in enumerate(counts) for _ in range(n)]
+        assert [slot["columnspan"] for slot in slots] == [
+            ncols if n == 1 else 1 for n in counts for _ in range(n)]
+        assert [slot["column"] for slot in slots] == [
+            n - 1 - j if rtl else j for n in counts for j in range(n)]
+
+
 def test_manual_missing_package_uses_pinned_page_even_if_automatic_checks_are_off(host, monkeypatch):
     import core
     monkeypatch.setattr(core, "__version__", "2.6.0")

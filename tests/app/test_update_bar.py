@@ -426,6 +426,36 @@ def test_headline_only_when_there_is_room_for_the_actions(host):
     assert bar.label.pack_info()["side"] == "top"
 
 
+@pytest.mark.parametrize("rtl", [False, True])
+def test_mapped_actions_fit_when_shrinking_and_growing(host, monkeypatch, rtl):
+    monkeypatch.setattr(bar_mod.rtl_layout, "active", lambda: rtl)
+    host._on_update_result(_info(), manual=False)
+    buttons = list(host._update_bar.buttons.values())
+    row = buttons[0].master
+    for button, width in zip(buttons, (14, 10, 8, 17)):
+        button.configure(width=width)
+    host.update_idletasks()
+    a, b, c, d = (button.winfo_reqwidth() for button in buttons)
+    narrow = max(a + b, c + d) + 6
+    wide = a + b + c + d + 18
+    assert narrow < a + d + 6
+    host.deiconify()
+    for width, lines in [(wide, 1), (narrow, 3), (wide, 1)]:
+        host.geometry(f"{width + 40}x500")
+        host.update()
+        assert row.line_count == lines
+        assert row.winfo_width() == width
+        for button in buttons:
+            assert button.winfo_ismapped()
+            assert button.winfo_width() == button.winfo_reqwidth()
+            assert 0 <= button.winfo_x() <= row.winfo_width() - button.winfo_width()
+            assert 0 <= button.winfo_y() <= row.winfo_height() - button.winfo_height()
+        for first, second in zip(buttons, buttons[1:]):
+            assert first.tk_focusNext() is second
+            if first.winfo_y() == second.winfo_y():
+                assert (first.winfo_x() > second.winfo_x()) == rtl
+
+
 @pytest.mark.parametrize("dismiss_first", [False, True])
 def test_download_failure_keeps_the_button_usable(host, monkeypatch, dismiss_first):
     browser = MagicMock(side_effect=[False, True])
