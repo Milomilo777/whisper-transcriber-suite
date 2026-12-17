@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Transcrição de áudio online grátis, sem upload (Whisper)</title>
-<meta name="description" content="Transcreva áudio ou vídeo no navegador sem enviar arquivos nem se cadastrar. Obtenha texto e arquivos SRT e VTT. Até 10 minutos no computador ou 5 no celular.">
+<title>Whisper online grátis – Transcreva áudio sem upload</title>
+<meta name="description" content="Transcreva áudio ou vídeo com o Whisper no navegador, sem upload nem cadastro. Baixe TXT, SRT ou VTT. Até 10 minutos no computador ou 5 no celular.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Transcrição de áudio online grátis, sem upload (Whisper)">
-<meta property="og:description" content="Transcreva áudio ou vídeo no navegador sem enviar arquivos nem se cadastrar. Obtenha texto e arquivos SRT e VTT. Até 10 minutos no computador ou 5 no celular.">
+<meta property="og:title" content="Whisper online grátis – Transcreva áudio sem upload">
+<meta property="og:description" content="Transcreva áudio ou vídeo com o Whisper no navegador, sem upload nem cadastro. Baixe TXT, SRT ou VTT. Até 10 minutos no computador ou 5 no celular.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/pt-br/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Transcrição de áudio online grátis, sem upload (Whisper)">
-<meta name="twitter:description" content="Transcreva áudio ou vídeo no navegador sem enviar arquivos nem se cadastrar. Obtenha texto e arquivos SRT e VTT. Até 10 minutos no computador ou 5 no celular.">
+<meta name="twitter:title" content="Whisper online grátis – Transcreva áudio sem upload">
+<meta name="twitter:description" content="Transcreva áudio ou vídeo com o Whisper no navegador, sem upload nem cadastro. Baixe TXT, SRT ou VTT. Até 10 minutos no computador ou 5 no celular.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -117,12 +117,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -131,7 +132,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -146,12 +149,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/pt-br/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/pt-br/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Transcreva áudio ou vídeo no navegador sem enviar arquivos nem se cadastrar. Obtenha texto e arquivos SRT e VTT. Até 10 minutos no computador ou 5 no celular.",
+      "description": "Transcreva áudio ou vídeo com o Whisper no navegador, sem upload nem cadastro. Baixe TXT, SRT ou VTT. Até 10 minutos no computador ou 5 no celular.",
       "featureList": [
         "Transcreva um arquivo MP3, WAV, M4A, OGG ou MP4 de até 10 minutos (5 em um celular)",
         "Whisper Small (250 MB) ou Large v3 Turbo (730 MB, WebGPU) roda na aba do navegador",
@@ -160,7 +163,7 @@
         "Sem cadastro e sem custo"
       ],
       "inLanguage": "pt-BR",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -201,18 +204,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Meu áudio é enviado?",
+          "name": "Posso usar o Whisper online sem cadastro?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Não. O áudio fica no seu navegador, que baixa o modelo do Hugging Face e o ambiente de execução do jsDelivr."
+            "text": "Sim. Nesta versão grátis, o modelo Whisper da OpenAI roda no seu dispositivo. Escolha um dos 16 idiomas de áudio."
           }
         },
         {
           "@type": "Question",
-          "name": "Quando devo usar o aplicativo para computador?",
+          "name": "Meu áudio é enviado a um servidor?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Use o aplicativo para computador em gravações mais longas, no processamento em lote ou para rotular os falantes. A velocidade depende do modelo e do hardware."
+            "text": "Não. O navegador baixa o modelo do Hugging Face e o ambiente de execução do jsDelivr. O áudio fica no seu dispositivo."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Como salvo o resultado?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Copie o texto ou baixe TXT, SRT ou VTT. Para identificar falantes ou processar vários arquivos, use o aplicativo para computador."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Qual modelo devo escolher?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Comece com o Small (cerca de 250 MB, WebAssembly). O Large v3 Turbo (cerca de 730 MB) exige WebGPU."
           }
         },
         {
@@ -229,14 +248,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "O navegador pode armazenar o modelo em cache. Selecione Remover modelos baixados na etapa 2 ou limpe os dados do site."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Quais navegadores?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "O modelo pequeno usa WebAssembly. O grande precisa de WebGPU."
           }
         }
       ]
@@ -322,10 +333,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Caminho de navegação"><a href="/pt-br/">Início</a> › Testar no navegador</nav>
     <article>
-      <h1>Transcrever áudio para texto online, grátis, sem upload</h1>
-      <p class="guide-lede">Transcreva áudio ou vídeo no navegador sem enviar arquivos nem se cadastrar. Obtenha texto e arquivos SRT e VTT.</p>
-      <p class="guide-sub">MP3 para texto, WAV para texto, áudio ou vídeo para legendas SRT e VTT: uma página, tudo no seu dispositivo.</p>
-      <p class="guide-sub">Solte aqui um arquivo de até 10 minutos (5 no celular). Para arquivos mais longos, use o <a href="/pt-br/#download">aplicativo para computador</a>.</p>
+      <h1>Transcreva áudio com o Whisper online grátis</h1>
+      <p class="guide-lede">Escolha o arquivo e o idioma da gravação. O áudio fica nesta aba. Salve o texto ou as legendas sem fazer cadastro.</p>
+      <p class="guide-sub">Um arquivo por vez. Até 10 minutos no computador ou 5 no celular. <a href="/pt-br/#download">Arquivo mais longo?</a></p>
 
       <noscript><p class="try-err">Esta página precisa de JavaScript para rodar o modelo de fala no seu navegador.</p></noscript>
 
@@ -336,6 +346,7 @@
             <span>Solte um arquivo de áudio ou vídeo aqui, ou</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -370,6 +381,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>Seu navegador baixa o modelo do Hugging Face e o armazena em cache se houver espaço suficiente.</p>
+          <p class="try-note">Ambiente de execução do navegador fornecido pelo jsDelivr.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Remover modelos baixados</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Você parece estar usando dados móveis ou no modo de economia de dados. O download do modelo é grande; Wi-Fi é melhor.</p>
         </section>
@@ -385,6 +397,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/pt-br/#download">Baixar o aplicativo grátis para computador</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -396,22 +409,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">Baixar VTT</button>
             <button class="btn btn-ghost" type="button" data-copy>Copiar texto</button>
           </div>
+          <div data-result-download hidden>
+            <p>Gravações mais longas ou identificação de falantes? Salve a transcrição antes de sair da página.</p>
+            <a class="btn btn-primary" href="/pt-br/#download">Baixar o aplicativo grátis para computador</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>Arquivos mais longos e melhor precisão</h2>
-        <p>Transcrição gratuita no computador com fila de tarefas, identificação de falantes por rótulos, exportação para Word e PDF, links do YouTube e legendas ao vivo. Por padrão, nenhum arquivo é enviado.</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Baixar o aplicativo gratuito</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>Gravações longas e identificação de falantes</h2>
+        <p>O aplicativo para computador também processa arquivos em lote e exporta para Word e PDF.</p>
+        <a class="btn btn-primary btn-lg" href="/pt-br/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Baixar o aplicativo grátis para computador</a>
       </div>
 
       <h2>Perguntas</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Meu áudio é enviado?</h3><div class="faq-a"><p>Não. O áudio fica no seu navegador, que baixa o modelo do Hugging Face e o ambiente de execução do jsDelivr.</p></div></article>
-        <article class="qa"><h3>Quando devo usar o aplicativo para computador?</h3><div class="faq-a"><p>Use o aplicativo para computador em gravações mais longas, no processamento em lote ou para rotular os falantes. A velocidade depende do modelo e do hardware.</p></div></article>
+        <article class="qa"><h3>Posso usar o Whisper online sem cadastro?</h3><div class="faq-a"><p>Sim. Nesta versão grátis, o modelo Whisper da OpenAI roda no seu dispositivo. Escolha um dos 16 idiomas de áudio.</p></div></article>
+        <article class="qa"><h3>Meu áudio é enviado a um servidor?</h3><div class="faq-a"><p>Não. O navegador baixa o modelo do Hugging Face e o ambiente de execução do jsDelivr. O áudio fica no seu dispositivo.</p></div></article>
+        <article class="qa"><h3>Como salvo o resultado?</h3><div class="faq-a"><p>Copie o texto ou baixe TXT, SRT ou VTT. Para identificar falantes ou processar vários arquivos, use o aplicativo para computador.</p></div></article>
+        <article class="qa"><h3>Qual modelo devo escolher?</h3><div class="faq-a"><p>Comece com o Small (cerca de 250 MB, WebAssembly). O Large v3 Turbo (cerca de 730 MB) exige WebGPU.</p></div></article>
         <article class="qa"><h3>Quais arquivos funcionam?</h3><div class="faq-a"><p>Experimente MP3, WAV, M4A, OGG, MP4 ou WebM. O suporte varia conforme o navegador. Até 10 minutos no computador ou 5 no celular.</p></div></article>
         <article class="qa"><h3>O modelo é mantido, e posso excluí-lo?</h3><div class="faq-a"><p>O navegador pode armazenar o modelo em cache. Selecione <strong>Remover modelos baixados</strong> na etapa 2 ou limpe os dados do site.</p></div></article>
-        <article class="qa"><h3>Quais navegadores?</h3><div class="faq-a"><p>O modelo pequeno usa WebAssembly. O grande precisa de WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -438,7 +456,8 @@
   "Model files removed from this browser: {n}.": "Arquivos de modelo removidos deste navegador: {n}.",
   "Could not remove all model files. Try again.": "Não foi possível remover todos os arquivos do modelo. Tente novamente.",
   "No downloaded model was found in this browser.": "Nenhum modelo baixado foi encontrado neste navegador.",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Este arquivo tem {length} de duração. A versão do navegador para em {max} minutos; o aplicativo de desktop grátis transcreve arquivos de qualquer tamanho.",
+  "This file is {length} long. The limit here is {max} minutes.": "O arquivo tem {length} de duração. O limite aqui é de {max} minutos.",
+  "Limit of {max} min per file.": "Limite de {max} min por arquivo.",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Transcrevendo neste navegador… {time} até agora (pode demorar quase o mesmo tempo que o áudio, ou mais em um celular).",
   "No speech was found in this file.": "Nenhuma fala foi encontrada neste arquivo.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Este navegador não tem WebGPU, que o modelo Large precisa. Escolha o Small.",
@@ -455,6 +474,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

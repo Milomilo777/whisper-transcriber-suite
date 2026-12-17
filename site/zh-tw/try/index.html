@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>免費線上音訊轉錄，無需上傳 (Whisper)</title>
-<meta name="description" content="直接在瀏覽器中將音訊或影片轉成文字，無須上傳或註冊。可取得文字及 SRT 和 VTT 檔案。電腦上最長 10 分鐘，手機上最長 5 分鐘。">
+<title>Whisper 線上轉錄 – 免費，免上傳檔案</title>
+<meta name="description" content="用 Whisper 在瀏覽器中將音訊或影片轉成文字，免上傳、免註冊。可儲存為 TXT、SRT 或 VTT。電腦上最長10分鐘，手機上最長5分鐘。">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="免費線上音訊轉錄，無需上傳 (Whisper)">
-<meta property="og:description" content="直接在瀏覽器中將音訊或影片轉成文字，無須上傳或註冊。可取得文字及 SRT 和 VTT 檔案。電腦上最長 10 分鐘，手機上最長 5 分鐘。">
+<meta property="og:title" content="Whisper 線上轉錄 – 免費，免上傳檔案">
+<meta property="og:description" content="用 Whisper 在瀏覽器中將音訊或影片轉成文字，免上傳、免註冊。可儲存為 TXT、SRT 或 VTT。電腦上最長10分鐘，手機上最長5分鐘。">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/zh-tw/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="zh_TW">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="免費線上音訊轉錄，無需上傳 (Whisper)">
-<meta name="twitter:description" content="直接在瀏覽器中將音訊或影片轉成文字，無須上傳或註冊。可取得文字及 SRT 和 VTT 檔案。電腦上最長 10 分鐘，手機上最長 5 分鐘。">
+<meta name="twitter:title" content="Whisper 線上轉錄 – 免費，免上傳檔案">
+<meta name="twitter:description" content="用 Whisper 在瀏覽器中將音訊或影片轉成文字，免上傳、免註冊。可儲存為 TXT、SRT 或 VTT。電腦上最長10分鐘，手機上最長5分鐘。">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -115,12 +115,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -129,7 +130,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -144,12 +147,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/zh-tw/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/zh-tw/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "直接在瀏覽器中將音訊或影片轉成文字，無須上傳或註冊。可取得文字及 SRT 和 VTT 檔案。電腦上最長 10 分鐘，手機上最長 5 分鐘。",
+      "description": "用 Whisper 在瀏覽器中將音訊或影片轉成文字，免上傳、免註冊。可儲存為 TXT、SRT 或 VTT。電腦上最長10分鐘，手機上最長5分鐘。",
       "featureList": [
         "轉錄長達 10 分鐘的 MP3、WAV、M4A、OGG 或 MP4 檔案（手機上為 5 分鐘）",
         "Whisper Small (250 MB) 或 Large v3 Turbo (730 MB，WebGPU) 在瀏覽器分頁中執行",
@@ -158,7 +161,7 @@
         "無需註冊且免費"
       ],
       "inLanguage": "zh-TW",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -199,18 +202,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "我的音訊會被上傳嗎？",
+          "name": "沒有帳號也能線上使用 Whisper 嗎？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "不會。音訊會留在瀏覽器中。瀏覽器會從 Hugging Face 下載模型，並從 jsDelivr 下載執行環境。"
+            "text": "可以。這個免費示範版會在你的裝置上執行 OpenAI 的 Whisper 模型。錄音語言有 16 種可選。"
           }
         },
         {
           "@type": "Question",
-          "name": "什麼時候適合使用桌面應用程式？",
+          "name": "我的音訊會被上傳嗎？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "處理較長的錄音、批次處理檔案或標示說話者時，請使用桌面應用程式。處理速度取決於模型和硬體。"
+            "text": "不會。瀏覽器會從 Hugging Face 下載模型，從 jsDelivr 下載執行環境。音訊會留在你的裝置上。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "可以儲存哪些內容？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "複製文字或下載 TXT、SRT 或 VTT 檔案。若要標示說話者或批次處理，請使用桌面版應用程式。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "該選哪個模型？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "先試試 Small（約 250 MB，使用 WebAssembly）。Large v3 Turbo（約 730 MB）需要 WebGPU。"
           }
         },
         {
@@ -227,14 +246,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "瀏覽器可能會將模型存入快取。請在步驟 2 選擇移除已下載的模型，或清除網站資料。"
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "支援哪些瀏覽器？",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "小型模型使用 WebAssembly。大型模型需要 WebGPU。"
           }
         }
       ]
@@ -320,10 +331,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="階層導覽"><a href="/zh-tw/">首頁</a> › 在瀏覽器中嘗試</nav>
     <article>
-      <h1>線上將音訊轉錄為文字，免費，無需上傳</h1>
-      <p class="guide-lede">直接在瀏覽器中將音訊或影片轉成文字，無須上傳或註冊。可取得文字及 SRT 和 VTT 檔案。</p>
-      <p class="guide-sub">MP3 轉文字、WAV 轉文字、音訊或影片轉 SRT 和 VTT 字幕：一個網頁，全在您的裝置上完成。</p>
-      <p class="guide-sub">將長度不超過 10 分鐘的檔案拖放到這裡（手機上限為 5 分鐘）。處理更長的檔案時，請使用<a href="/zh-tw/#download">桌面版應用程式</a>。</p>
+      <h1>用 Whisper 免費在線上將音訊轉成文字</h1>
+      <p class="guide-lede">選擇檔案和錄音使用的語言。音訊會留在這個分頁。免註冊即可儲存文字或字幕。</p>
+      <p class="guide-sub">一次處理一個檔案。電腦上最長10分鐘，手機上最長5分鐘。<a href="/zh-tw/#download">檔案更長嗎？</a></p>
 
       <noscript><p class="try-err">此頁面需要 JavaScript 才能在您的瀏覽器中執行語音模型。</p></noscript>
 
@@ -334,6 +344,7 @@
             <span>將音訊或影片檔案拖放到此處，或</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -368,6 +379,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>瀏覽器會從 Hugging Face 下載模型，並在空間足夠時將模型存入快取。</p>
+          <p class="try-note">瀏覽器執行環境來自 jsDelivr。</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>移除已下載的模型</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>您似乎正在使用行動數據或處於數據節省模式。模型下載檔案很大；建議使用 Wi-Fi。</p>
         </section>
@@ -383,6 +395,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/zh-tw/#download">取得免費桌面版應用程式</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -394,22 +407,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">下載 VTT</button>
             <button class="btn btn-ghost" type="button" data-copy>複製文字</button>
           </div>
+          <div data-result-download hidden>
+            <p>錄音更長，或需要標示說話者嗎？離開本頁前請儲存轉錄結果。</p>
+            <a class="btn btn-primary" href="/zh-tw/#download">取得免費桌面版應用程式</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>更長的檔案和更好的準確度</h2>
-        <p>免費的桌面轉錄應用程式，支援工作佇列、講者標籤、匯出 Word 和 PDF、YouTube 連結及即時字幕。預設不會上傳檔案。</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>下載免費軟體</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>長錄音與說話者標示</h2>
+        <p>桌面版應用程式也支援批次處理和匯出 Word 及 PDF 檔案。</p>
+        <a class="btn btn-primary btn-lg" href="/zh-tw/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>取得免費桌面版應用程式</a>
       </div>
 
       <h2>常見問題</h2>
       <div class="faq-list">
-        <article class="qa"><h3>我的音訊會被上傳嗎？</h3><div class="faq-a"><p>不會。音訊會留在瀏覽器中。瀏覽器會從 Hugging Face 下載模型，並從 jsDelivr 下載執行環境。</p></div></article>
-        <article class="qa"><h3>什麼時候適合使用桌面應用程式？</h3><div class="faq-a"><p>處理較長的錄音、批次處理檔案或標示說話者時，請使用桌面應用程式。處理速度取決於模型和硬體。</p></div></article>
+        <article class="qa"><h3>沒有帳號也能線上使用 Whisper 嗎？</h3><div class="faq-a"><p>可以。這個免費示範版會在你的裝置上執行 OpenAI 的 Whisper 模型。錄音語言有 16 種可選。</p></div></article>
+        <article class="qa"><h3>我的音訊會被上傳嗎？</h3><div class="faq-a"><p>不會。瀏覽器會從 Hugging Face 下載模型，從 jsDelivr 下載執行環境。音訊會留在你的裝置上。</p></div></article>
+        <article class="qa"><h3>可以儲存哪些內容？</h3><div class="faq-a"><p>複製文字或下載 TXT、SRT 或 VTT 檔案。若要標示說話者或批次處理，請使用桌面版應用程式。</p></div></article>
+        <article class="qa"><h3>該選哪個模型？</h3><div class="faq-a"><p>先試試 Small（約 250 MB，使用 WebAssembly）。Large v3 Turbo（約 730 MB）需要 WebGPU。</p></div></article>
         <article class="qa"><h3>支援哪些檔案？</h3><div class="faq-a"><p>請試用 MP3、WAV、M4A、OGG、MP4 或 WebM。支援的格式依瀏覽器而異。電腦上最長 10 分鐘，手機上最長 5 分鐘。</p></div></article>
         <article class="qa"><h3>模型會保留嗎？我可以刪除它嗎？</h3><div class="faq-a"><p>瀏覽器可能會將模型存入快取。請在步驟 2 選擇<strong>移除已下載的模型</strong>，或清除網站資料。</p></div></article>
-        <article class="qa"><h3>支援哪些瀏覽器？</h3><div class="faq-a"><p>小型模型使用 WebAssembly。大型模型需要 WebGPU。</p></div></article>
       </div>
     </article>
   </div>
@@ -436,7 +454,8 @@
   "Model files removed from this browser: {n}.": "已從此瀏覽器移除模型檔案：{n}。",
   "Could not remove all model files. Try again.": "無法移除所有模型檔案。請再試一次。",
   "No downloaded model was found in this browser.": "在此瀏覽器中找不到已下載的模型。",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "此檔案長度為 {length}。瀏覽器版本最多只支援 {max} 分鐘；免費桌面應用程式則可轉錄任何長度的檔案。",
+  "This file is {length} long. The limit here is {max} minutes.": "檔案長度為 {length}，這裡的上限是 {max} 分鐘。",
+  "Limit of {max} min per file.": "每個檔案最長 {max} 分鐘。",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "正在此瀏覽器中轉錄... 目前已耗時 {time}（可能需要與音訊一樣長的時間，在手機上可能更長）。",
   "No speech was found in this file.": "在此檔案中找不到語音。",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "此瀏覽器沒有 Large 模型所需的 WebGPU。請選擇 Small。",
@@ -453,6 +472,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

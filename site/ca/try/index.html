@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Transcripció d'àudio en línia gratuïta, sense pujada (Whisper)</title>
-<meta name="description" content="Transcriu àudio o vídeo al navegador sense pujar fitxers ni registrar-te. Obtén text, SRT i VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.">
+<title>Whisper en línia – Transcripció gratuïta sense pujar fitxers</title>
+<meta name="description" content="Transcriu àudio o vídeo amb Whisper al navegador sense pujar fitxers ni registrar-te. Desa el resultat en TXT, SRT o VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Transcripció d&#39;àudio en línia gratuïta, sense pujada (Whisper)">
-<meta property="og:description" content="Transcriu àudio o vídeo al navegador sense pujar fitxers ni registrar-te. Obtén text, SRT i VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.">
+<meta property="og:title" content="Whisper en línia – Transcripció gratuïta sense pujar fitxers">
+<meta property="og:description" content="Transcriu àudio o vídeo amb Whisper al navegador sense pujar fitxers ni registrar-te. Desa el resultat en TXT, SRT o VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ca/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="ca_ES">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Transcripció d&#39;àudio en línia gratuïta, sense pujada (Whisper)">
-<meta name="twitter:description" content="Transcriu àudio o vídeo al navegador sense pujar fitxers ni registrar-te. Obtén text, SRT i VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.">
+<meta name="twitter:title" content="Whisper en línia – Transcripció gratuïta sense pujar fitxers">
+<meta name="twitter:description" content="Transcriu àudio o vídeo amb Whisper al navegador sense pujar fitxers ni registrar-te. Desa el resultat en TXT, SRT o VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -117,12 +117,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -131,7 +132,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -146,12 +149,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/ca/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/ca/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Transcriu àudio o vídeo al navegador sense pujar fitxers ni registrar-te. Obtén text, SRT i VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.",
+      "description": "Transcriu àudio o vídeo amb Whisper al navegador sense pujar fitxers ni registrar-te. Desa el resultat en TXT, SRT o VTT. Fins a 10 minuts a l’ordinador o 5 al mòbil.",
       "featureList": [
         "Transcriu un arxiu MP3, WAV, M4A, OGG o MP4 de fins a 10 minuts (5 en un telèfon)",
         "Whisper Small (250 MB) o Large v3 Turbo (730 MB, WebGPU) s'executa a la pestanya del navegador",
@@ -160,7 +163,7 @@
         "Sense registre i sense cost"
       ],
       "inLanguage": "ca",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -201,18 +204,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Es puja el meu àudio?",
+          "name": "Puc fer servir Whisper en línia sense compte?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. L’àudio es queda al navegador, que baixa el model de Hugging Face i l’entorn d’execució de jsDelivr."
+            "text": "Sí. Aquesta demostració gratuïta executa el model Whisper d’OpenAI al teu dispositiu. Tria un dels 16 idiomes de l’àudio."
           }
         },
         {
           "@type": "Question",
-          "name": "Quan em convé utilitzar l'aplicació d'escriptori?",
+          "name": "Es puja el meu àudio?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Utilitza l'aplicació d'escriptori per a enregistraments més llargs, per processar fitxers per lots o per etiquetar els parlants. La velocitat depèn del model i del maquinari."
+            "text": "No. El navegador baixa el model de Hugging Face i l’entorn d’execució de jsDelivr. L’àudio es queda al teu dispositiu."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Què puc desar?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Copia el text o baixa un fitxer TXT, SRT o VTT. Per identificar els parlants o processar fitxers per lots, fes servir l’aplicació d’escriptori."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Quin model trio?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Comença amb Small (uns 250 MB, WebAssembly). Large v3 Turbo (uns 730 MB) requereix WebGPU."
           }
         },
         {
@@ -229,14 +248,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "El navegador pot desar el model a la memòria cau. Tria Suprimeix els models baixats al pas 2 o esborra les dades del lloc web."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Quins navegadors?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "El model petit fa servir WebAssembly. El gran necessita WebGPU."
           }
         }
       ]
@@ -322,10 +333,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Fils d&#39;Ariadna"><a href="/ca/">Inici</a> › Prova-ho al navegador</nav>
     <article>
-      <h1>Transcriu àudio a text en línia, de franc, sense pujada</h1>
-      <p class="guide-lede">Transcriu àudio o vídeo al navegador sense pujar fitxers ni registrar-te. Obtén text, SRT i VTT.</p>
-      <p class="guide-sub">MP3 a text, WAV a text, àudio o vídeo a subtítols SRT i VTT: en una sola pàgina, tot al teu dispositiu.</p>
-      <p class="guide-sub">Deixa anar aquí un fitxer de fins a 10 minuts (5 al mòbil). Per a fitxers més llargs, fes servir l’<a href="/ca/#download">aplicació d’escriptori</a>.</p>
+      <h1>Transcriu àudio gratis en línia amb Whisper</h1>
+      <p class="guide-lede">Tria un fitxer i l’idioma de la gravació. L’àudio es queda en aquesta pestanya. Desa el text o els subtítols sense registrar-te.</p>
+      <p class="guide-sub">Un fitxer cada vegada. Fins a 10 minuts a l’ordinador o 5 al mòbil. <a href="/ca/#download">Un fitxer més llarg?</a></p>
 
       <noscript><p class="try-err">Aquesta pàgina necessita JavaScript per executar el model de veu al teu navegador.</p></noscript>
 
@@ -336,6 +346,7 @@
             <span>Arrossega un arxiu d'àudio o vídeo aquí, o</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -370,6 +381,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>El navegador baixa el model de Hugging Face i el desa a la memòria cau si hi ha prou espai.</p>
+          <p class="try-note">Entorn d’execució del navegador de jsDelivr.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Suprimeix els models baixats</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Sembla que utilitzes dades mòbils o un mode d'estalvi de dades. La descàrrega del model és gran; amb Wi-Fi és millor.</p>
         </section>
@@ -385,6 +397,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/ca/#download">Baixa l’aplicació d’escriptori gratuïta</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -396,22 +409,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">Baixa VTT</button>
             <button class="btn btn-ghost" type="button" data-copy>Copia el text</button>
           </div>
+          <div data-result-download hidden>
+            <p>Gravacions més llargues o identificació de parlants? Desa la transcripció abans de sortir de la pàgina.</p>
+            <a class="btn btn-primary" href="/ca/#download">Baixa l’aplicació d’escriptori gratuïta</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>Arxius més llargs i millor precisió</h2>
-        <p>Transcripció gratuïta per a ordinador amb cua de tasques, etiquetes de parlants, exportació a Word i PDF, enllaços de YouTube i subtítols en directe. Per defecte, no es puja cap fitxer.</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Baixa l'aplicació gratuïta</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>Gravacions llargues i identificació de parlants</h2>
+        <p>L’aplicació d’escriptori també processa fitxers per lots i exporta a Word i PDF.</p>
+        <a class="btn btn-primary btn-lg" href="/ca/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Baixa l’aplicació d’escriptori gratuïta</a>
       </div>
 
       <h2>Preguntes</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Es puja el meu àudio?</h3><div class="faq-a"><p>No. L’àudio es queda al navegador, que baixa el model de Hugging Face i l’entorn d’execució de jsDelivr.</p></div></article>
-        <article class="qa"><h3>Quan em convé utilitzar l'aplicació d'escriptori?</h3><div class="faq-a"><p>Utilitza l'aplicació d'escriptori per a enregistraments més llargs, per processar fitxers per lots o per etiquetar els parlants. La velocitat depèn del model i del maquinari.</p></div></article>
+        <article class="qa"><h3>Puc fer servir Whisper en línia sense compte?</h3><div class="faq-a"><p>Sí. Aquesta demostració gratuïta executa el model Whisper d’OpenAI al teu dispositiu. Tria un dels 16 idiomes de l’àudio.</p></div></article>
+        <article class="qa"><h3>Es puja el meu àudio?</h3><div class="faq-a"><p>No. El navegador baixa el model de Hugging Face i l’entorn d’execució de jsDelivr. L’àudio es queda al teu dispositiu.</p></div></article>
+        <article class="qa"><h3>Què puc desar?</h3><div class="faq-a"><p>Copia el text o baixa un fitxer TXT, SRT o VTT. Per identificar els parlants o processar fitxers per lots, fes servir l’aplicació d’escriptori.</p></div></article>
+        <article class="qa"><h3>Quin model trio?</h3><div class="faq-a"><p>Comença amb Small (uns 250 MB, WebAssembly). Large v3 Turbo (uns 730 MB) requereix WebGPU.</p></div></article>
         <article class="qa"><h3>Quins arxius funcionen?</h3><div class="faq-a"><p>Prova amb MP3, WAV, M4A, OGG, MP4 o WebM. La compatibilitat depèn del navegador. Fins a 10 minuts a l’ordinador o 5 al mòbil.</p></div></article>
         <article class="qa"><h3>Es manté el model, i puc esborrar-lo?</h3><div class="faq-a"><p>El navegador pot desar el model a la memòria cau. Tria <strong>Suprimeix els models baixats</strong> al pas 2 o esborra les dades del lloc web.</p></div></article>
-        <article class="qa"><h3>Quins navegadors?</h3><div class="faq-a"><p>El model petit fa servir WebAssembly. El gran necessita WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -438,7 +456,8 @@
   "Model files removed from this browser: {n}.": "Arxius del model suprimits d'aquest navegador: {n}.",
   "Could not remove all model files. Try again.": "No s'han pogut eliminar tots els fitxers del model. Torna-ho a provar.",
   "No downloaded model was found in this browser.": "No s'ha trobat cap model descarregat en aquest navegador.",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Aquest arxiu dura {length}. La versió del navegador s'atura als {max} minuts; l'aplicació d'escriptori gratuïta transcriu arxius de qualsevol durada.",
+  "This file is {length} long. The limit here is {max} minutes.": "El fitxer dura {length}. Aquí el límit és de {max} minuts.",
+  "Limit of {max} min per file.": "Límit de {max} min per fitxer.",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "S'està transcrivint en aquest navegador… {time} de moment (pot trigar gairebé tant com l'àudio, o més en un telèfon).",
   "No speech was found in this file.": "No s'ha trobat cap veu en aquest arxiu.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Aquest navegador no té WebGPU, que necessita el model Large. Tria Small.",
@@ -455,6 +474,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

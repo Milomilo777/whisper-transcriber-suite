@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>無料オンライン音声文字起こし、アップロード不要 (Whisper)</title>
-<meta name="description" content="ブラウザで音声や動画を文字起こし。アップロードも登録も不要です。テキスト、SRT、VTT で出力できます。パソコンでは最長 10 分、スマートフォンでは最長 5 分です。">
+<title>Whisperオンライン – アップロード不要の無料文字起こし</title>
+<meta name="description" content="Whisperで音声や動画をブラウザ上で文字起こし。アップロードも登録も不要。TXT、SRT、VTT形式で保存できます。パソコンでは最大10分、スマートフォンでは最大5分です。">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="無料オンライン音声文字起こし、アップロード不要 (Whisper)">
-<meta property="og:description" content="ブラウザで音声や動画を文字起こし。アップロードも登録も不要です。テキスト、SRT、VTT で出力できます。パソコンでは最長 10 分、スマートフォンでは最長 5 分です。">
+<meta property="og:title" content="Whisperオンライン – アップロード不要の無料文字起こし">
+<meta property="og:description" content="Whisperで音声や動画をブラウザ上で文字起こし。アップロードも登録も不要。TXT、SRT、VTT形式で保存できます。パソコンでは最大10分、スマートフォンでは最大5分です。">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ja/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="無料オンライン音声文字起こし、アップロード不要 (Whisper)">
-<meta name="twitter:description" content="ブラウザで音声や動画を文字起こし。アップロードも登録も不要です。テキスト、SRT、VTT で出力できます。パソコンでは最長 10 分、スマートフォンでは最長 5 分です。">
+<meta name="twitter:title" content="Whisperオンライン – アップロード不要の無料文字起こし">
+<meta name="twitter:description" content="Whisperで音声や動画をブラウザ上で文字起こし。アップロードも登録も不要。TXT、SRT、VTT形式で保存できます。パソコンでは最大10分、スマートフォンでは最大5分です。">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -115,12 +115,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -129,7 +130,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -144,12 +147,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/ja/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/ja/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "ブラウザで音声や動画を文字起こし。アップロードも登録も不要です。テキスト、SRT、VTT で出力できます。パソコンでは最長 10 分、スマートフォンでは最長 5 分です。",
+      "description": "Whisperで音声や動画をブラウザ上で文字起こし。アップロードも登録も不要。TXT、SRT、VTT形式で保存できます。パソコンでは最大10分、スマートフォンでは最大5分です。",
       "featureList": [
         "最大10分（スマートフォンでは5分）のMP3、WAV、M4A、OGG、またはMP4ファイルの文字起こし",
         "Whisper Small（250 MB）またはLarge v3 Turbo（730 MB、WebGPU）がブラウザのタブ内で実行されます",
@@ -158,7 +161,7 @@
         "登録不要、完全無料"
       ],
       "inLanguage": "ja",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -199,18 +202,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "音声はアップロードされますか？",
+          "name": "アカウントなしでWhisperをオンラインで使えますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "いいえ。音声はブラウザ内に留まります。ブラウザは Hugging Face からモデルを、jsDelivr から実行環境をダウンロードします。"
+            "text": "はい。この無料デモではOpenAIのWhisperモデルがお使いの端末で動作します。音声の言語は16言語から選べます。"
           }
         },
         {
           "@type": "Question",
-          "name": "デスクトップ版はどんなときに使うとよいですか？",
+          "name": "音声はアップロードされますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "長時間の録音、複数ファイルの一括処理、話者ラベルの追加にはデスクトップ版をお使いください。処理速度はモデルとハードウェアによって異なります。"
+            "text": "いいえ。ブラウザがHugging Faceからモデルを、jsDelivrから実行環境をダウンロードします。音声は端末内に留まります。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "何を保存できますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "テキストのコピーやTXT、SRT、VTTのダウンロードができます。話者の区別や一括処理にはデスクトップアプリをご利用ください。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "どのモデルを選べばよいですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "まずはSmall（約250 MB、WebAssembly）をお試しください。Large v3 Turbo（約730 MB）にはWebGPUが必要です。"
           }
         },
         {
@@ -227,14 +246,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "ブラウザがモデルをキャッシュすることがあります。手順 2 でダウンロードしたモデルを削除を選ぶか、サイトデータを消去してください。"
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "どのブラウザが対応していますか？",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "小型モデルは WebAssembly を使用します。大型モデルには WebGPU が必要です。"
           }
         }
       ]
@@ -320,10 +331,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="パンくずリスト"><a href="/ja/">ホーム</a> › ブラウザで試す</nav>
     <article>
-      <h1>無料のオンライン音声文字起こし、アップロード不要</h1>
-      <p class="guide-lede">ブラウザで音声や動画を文字起こし。アップロードも登録も不要です。テキスト、SRT、VTT で出力できます。</p>
-      <p class="guide-sub">MP3からテキストへ、WAVからテキストへ、音声または動画をSRTやVTT字幕へ：このページだけで、すべてお使いのデバイス上で完了します。</p>
-      <p class="guide-sub">10分以内（スマートフォンでは5分以内）のファイルをここにドロップしてください。それより長いファイルには<a href="/ja/#download">デスクトップアプリ</a>をお使いください。</p>
+      <h1>Whisperで音声をオンラインで無料文字起こし</h1>
+      <p class="guide-lede">ファイルと録音の言語を選びます。音声はこのタブ内に留まります。登録せずにテキストや字幕を保存できます。</p>
+      <p class="guide-sub">ファイルは一度にひとつずつ選べます。パソコンでは最大10分、スマートフォンでは最大5分です。<a href="/ja/#download">もっと長いファイルですか？</a></p>
 
       <noscript><p class="try-err">ブラウザで音声モデルを実行するには、このページでJavaScriptを有効にする必要があります。</p></noscript>
 
@@ -334,6 +344,7 @@
             <span>音声または動画ファイルをここにドロップするか、</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -368,6 +379,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>ブラウザは Hugging Face からモデルをダウンロードし、空き容量があればキャッシュに保存します。</p>
+          <p class="try-note">ブラウザの実行環境はjsDelivrから取得します。</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>ダウンロードしたモデルを削除</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>モバイルデータ通信またはデータセーバーモードを使用しているようです。モデルのダウンロードには大きなデータ通信が必要なため、Wi-Fi環境をおすすめします。</p>
         </section>
@@ -383,6 +395,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/ja/#download">無料デスクトップアプリを入手</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -394,22 +407,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">VTTをダウンロード</button>
             <button class="btn btn-ghost" type="button" data-copy>テキストをコピー</button>
           </div>
+          <div data-result-download hidden>
+            <p>もっと長い録音の文字起こしや話者の区別が必要ですか？このページを離れる前に文字起こし結果を保存してください。</p>
+            <a class="btn btn-primary" href="/ja/#download">無料デスクトップアプリを入手</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>より長いファイルと高い精度</h2>
-        <p>パソコンで使える無料の文字起こしアプリ。処理キュー、話者ラベル、Word と PDF への出力、YouTube リンク、リアルタイム字幕に対応。初期設定ではファイルをアップロードしません。</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>無料アプリをダウンロード</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>長い録音と話者の区別</h2>
+        <p>デスクトップアプリは一括処理やWordとPDFへの書き出しにも対応しています。</p>
+        <a class="btn btn-primary btn-lg" href="/ja/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>無料デスクトップアプリを入手</a>
       </div>
 
       <h2>よくある質問</h2>
       <div class="faq-list">
-        <article class="qa"><h3>音声はアップロードされますか？</h3><div class="faq-a"><p>いいえ。音声はブラウザ内に留まります。ブラウザは Hugging Face からモデルを、jsDelivr から実行環境をダウンロードします。</p></div></article>
-        <article class="qa"><h3>デスクトップ版はどんなときに使うとよいですか？</h3><div class="faq-a"><p>長時間の録音、複数ファイルの一括処理、話者ラベルの追加にはデスクトップ版をお使いください。処理速度はモデルとハードウェアによって異なります。</p></div></article>
+        <article class="qa"><h3>アカウントなしでWhisperをオンラインで使えますか？</h3><div class="faq-a"><p>はい。この無料デモではOpenAIのWhisperモデルがお使いの端末で動作します。音声の言語は16言語から選べます。</p></div></article>
+        <article class="qa"><h3>音声はアップロードされますか？</h3><div class="faq-a"><p>いいえ。ブラウザがHugging Faceからモデルを、jsDelivrから実行環境をダウンロードします。音声は端末内に留まります。</p></div></article>
+        <article class="qa"><h3>何を保存できますか？</h3><div class="faq-a"><p>テキストのコピーやTXT、SRT、VTTのダウンロードができます。話者の区別や一括処理にはデスクトップアプリをご利用ください。</p></div></article>
+        <article class="qa"><h3>どのモデルを選べばよいですか？</h3><div class="faq-a"><p>まずはSmall（約250 MB、WebAssembly）をお試しください。Large v3 Turbo（約730 MB）にはWebGPUが必要です。</p></div></article>
         <article class="qa"><h3>どのファイルが使えますか？</h3><div class="faq-a"><p>MP3、WAV、M4A、OGG、MP4、WebM をお試しください。対応形式はブラウザによって異なります。パソコンでは最長 10 分、スマートフォンでは最長 5 分です。</p></div></article>
         <article class="qa"><h3>モデルは保存されますか？削除はできますか？</h3><div class="faq-a"><p>ブラウザがモデルをキャッシュすることがあります。手順 2 で<strong>ダウンロードしたモデルを削除</strong>を選ぶか、サイトデータを消去してください。</p></div></article>
-        <article class="qa"><h3>どのブラウザが対応していますか？</h3><div class="faq-a"><p>小型モデルは WebAssembly を使用します。大型モデルには WebGPU が必要です。</p></div></article>
       </div>
     </article>
   </div>
@@ -436,7 +454,8 @@
   "Model files removed from this browser: {n}.": "このブラウザから削除されたモデルファイル：{n} 個。",
   "Could not remove all model files. Try again.": "一部のモデルファイルを削除できませんでした。もう一度お試しください。",
   "No downloaded model was found in this browser.": "このブラウザにはダウンロードされたモデルが見つかりませんでした。",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "このファイルは {length} の長さです。ブラウザ版は {max} 分で停止します。無料のデスクトップアプリなら、あらゆる長さのファイルを文字起こしできます。",
+  "This file is {length} long. The limit here is {max} minutes.": "このファイルの長さは{length}です。ここでの上限は{max}分です。",
+  "Limit of {max} min per file.": "ファイルごとに最大{max}分です。",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "このブラウザで文字起こし中… 現在 {time} 経過（音声と同じくらい、スマートフォンの場合はそれ以上の時間がかかることがあります）。",
   "No speech was found in this file.": "このファイルには音声が見つかりませんでした。",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "このブラウザはLargeモデルに必要なWebGPUに対応していません。Smallを選択してください。",
@@ -453,6 +472,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

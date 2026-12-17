@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ücretsiz Çevrimiçi Ses Transkripsiyonu, Yükleme Yok (Whisper)</title>
-<meta name="description" content="Ses veya videoyu tarayıcınızda metne dönüştürün. Dosya yüklemeniz veya kaydolmanız gerekmez. Metin, SRT ve VTT çıktıları alın. Bilgisayarda en fazla 10 dakika, telefonda 5 dakika.">
+<title>Whisper çevrimiçi – Dosya yüklemeden ücretsiz deşifre</title>
+<meta name="description" content="Whisper ile sesi veya videoyu tarayıcıda yazıya dökün. Dosya yüklemeniz veya üye olmanız gerekmez. TXT, SRT veya VTT olarak kaydedin. Bilgisayarda en fazla 10, telefonda 5 dakika.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Ücretsiz Çevrimiçi Ses Transkripsiyonu, Yükleme Yok (Whisper)">
-<meta property="og:description" content="Ses veya videoyu tarayıcınızda metne dönüştürün. Dosya yüklemeniz veya kaydolmanız gerekmez. Metin, SRT ve VTT çıktıları alın. Bilgisayarda en fazla 10 dakika, telefonda 5 dakika.">
+<meta property="og:title" content="Whisper çevrimiçi – Dosya yüklemeden ücretsiz deşifre">
+<meta property="og:description" content="Whisper ile sesi veya videoyu tarayıcıda yazıya dökün. Dosya yüklemeniz veya üye olmanız gerekmez. TXT, SRT veya VTT olarak kaydedin. Bilgisayarda en fazla 10, telefonda 5 dakika.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/tr/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="tr_TR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Ücretsiz Çevrimiçi Ses Transkripsiyonu, Yükleme Yok (Whisper)">
-<meta name="twitter:description" content="Ses veya videoyu tarayıcınızda metne dönüştürün. Dosya yüklemeniz veya kaydolmanız gerekmez. Metin, SRT ve VTT çıktıları alın. Bilgisayarda en fazla 10 dakika, telefonda 5 dakika.">
+<meta name="twitter:title" content="Whisper çevrimiçi – Dosya yüklemeden ücretsiz deşifre">
+<meta name="twitter:description" content="Whisper ile sesi veya videoyu tarayıcıda yazıya dökün. Dosya yüklemeniz veya üye olmanız gerekmez. TXT, SRT veya VTT olarak kaydedin. Bilgisayarda en fazla 10, telefonda 5 dakika.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -117,12 +117,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -131,7 +132,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -146,12 +149,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/tr/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/tr/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Ses veya videoyu tarayıcınızda metne dönüştürün. Dosya yüklemeniz veya kaydolmanız gerekmez. Metin, SRT ve VTT çıktıları alın. Bilgisayarda en fazla 10 dakika, telefonda 5 dakika.",
+      "description": "Whisper ile sesi veya videoyu tarayıcıda yazıya dökün. Dosya yüklemeniz veya üye olmanız gerekmez. TXT, SRT veya VTT olarak kaydedin. Bilgisayarda en fazla 10, telefonda 5 dakika.",
       "featureList": [
         "10 dakikaya (telefonda 5) kadar olan bir MP3, WAV, M4A, OGG veya MP4 dosyasını transkribe edin",
         "Whisper Small (250 MB) veya Large v3 Turbo (730 MB, WebGPU) tarayıcı sekmesinde çalışır",
@@ -160,7 +163,7 @@
         "Kayıt yok ve ücretsiz"
       ],
       "inLanguage": "tr",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -201,18 +204,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Sesim yükleniyor mu?",
+          "name": "Whisper’ı çevrimiçi olarak hesapsız kullanabilir miyim?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Hayır. Ses tarayıcınızda kalır. Tarayıcı modeli Hugging Face’ten, çalışma ortamını ise jsDelivr’dan indirir."
+            "text": "Evet. Bu ücretsiz demo, OpenAI’ın Whisper modelini cihazınızda çalıştırır. 16 konuşma dilinden birini seçin."
           }
         },
         {
           "@type": "Question",
-          "name": "Masaüstü uygulamasını ne zaman kullanmalıyım?",
+          "name": "Sesim yükleniyor mu?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Uzun kayıtlar, toplu işleme veya konuşmacıları etiketlemek için masaüstü uygulamasını kullanın. Hız, modele ve donanıma bağlıdır."
+            "text": "Hayır. Tarayıcı modeli Hugging Face’ten, çalışma ortamını jsDelivr’dan indirir. Ses cihazınızda kalır."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Neleri kaydedebilirim?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Metni kopyalayın veya TXT, SRT ya da VTT indirin. Konuşmacı etiketleri veya toplu işlem için masaüstü uygulamasını kullanın."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Hangi modeli seçmeliyim?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Small ile başlayın (yaklaşık 250 MB, WebAssembly). Large v3 Turbo (yaklaşık 730 MB) için WebGPU gerekir."
           }
         },
         {
@@ -229,14 +248,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Tarayıcı modeli önbelleğe alabilir. 2. adımda İndirilen modelleri kaldır seçeneğini kullanın veya site verilerini temizleyin."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Hangi tarayıcılar?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Küçük model WebAssembly kullanır. Büyük model için WebGPU gerekir."
           }
         }
       ]
@@ -322,10 +333,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="İçerik haritası"><a href="/tr/">Ana Sayfa</a> › Tarayıcıda deneyin</nav>
     <article>
-      <h1>Sesi çevrimiçi, ücretsiz, yükleme yapmadan metne transkribe edin</h1>
-      <p class="guide-lede">Ses veya videoyu tarayıcınızda metne dönüştürün. Dosya yüklemeniz veya kaydolmanız gerekmez. Metin, SRT ve VTT çıktıları alın.</p>
-      <p class="guide-sub">MP3'ten metne, WAV'dan metne, sesten veya videodan SRT ve VTT altyazılarına: tek bir sayfa, hepsi cihazınızda.</p>
-      <p class="guide-sub">En fazla 10 dakikalık bir dosyayı buraya bırakın (telefonda 5 dakika). Daha uzun dosyalar için <a href="/tr/#download">masaüstü uygulamasını</a> kullanın.</p>
+      <h1>Whisper ile sesi çevrimiçi ve ücretsiz yazıya dökün</h1>
+      <p class="guide-lede">Dosyayı ve konuşulan dili seçin. Ses bu sekmede kalır. Üye olmadan metni veya altyazıyı kaydedin.</p>
+      <p class="guide-sub">Her seferinde tek dosya. Bilgisayarda en fazla 10, telefonda 5 dakika. <a href="/tr/#download">Daha uzun bir dosya mı?</a></p>
 
       <noscript><p class="try-err">Bu sayfanın konuşma modelini tarayıcınızda çalıştırması için JavaScript'e ihtiyacı var.</p></noscript>
 
@@ -336,6 +346,7 @@
             <span>Buraya bir ses veya video dosyası bırakın veya</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -370,6 +381,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>Tarayıcınız modeli Hugging Face’ten indirir ve yeterli alan varsa önbelleğe alır.</p>
+          <p class="try-note">Tarayıcı çalışma ortamı jsDelivr’dan gelir.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>İndirilen modelleri kaldır</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Mobil veride veya veri tasarrufu modunda görünüyorsunuz. Model indirmesi büyüktür; Wi-Fi daha iyidir.</p>
         </section>
@@ -385,6 +397,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/tr/#download">Ücretsiz masaüstü uygulamasını indir</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -396,22 +409,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">VTT indir</button>
             <button class="btn btn-ghost" type="button" data-copy>Metni kopyala</button>
           </div>
+          <div data-result-download hidden>
+            <p>Daha uzun kayıtlar veya konuşmacı etiketleri mi gerekiyor? Sayfadan ayrılmadan önce metninizi kaydedin.</p>
+            <a class="btn btn-primary" href="/tr/#download">Ücretsiz masaüstü uygulamasını indir</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>Daha uzun dosyalar ve daha iyi doğruluk</h2>
-        <p>Ücretsiz masaüstü uygulamasıyla sesi metne dönüştürün. İş kuyruğu, konuşmacı etiketleri, Word ve PDF’ye aktarma, YouTube bağlantıları ve canlı altyazı desteği sunar. Varsayılan olarak dosya yüklenmez.</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Ücretsiz uygulamayı indirin</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>Uzun kayıtlar ve konuşmacı etiketleri</h2>
+        <p>Masaüstü uygulaması toplu işlem yapar ve Word ile PDF dosyaları da oluşturur.</p>
+        <a class="btn btn-primary btn-lg" href="/tr/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Ücretsiz masaüstü uygulamasını indir</a>
       </div>
 
       <h2>Sorular</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Sesim yükleniyor mu?</h3><div class="faq-a"><p>Hayır. Ses tarayıcınızda kalır. Tarayıcı modeli Hugging Face’ten, çalışma ortamını ise jsDelivr’dan indirir.</p></div></article>
-        <article class="qa"><h3>Masaüstü uygulamasını ne zaman kullanmalıyım?</h3><div class="faq-a"><p>Uzun kayıtlar, toplu işleme veya konuşmacıları etiketlemek için masaüstü uygulamasını kullanın. Hız, modele ve donanıma bağlıdır.</p></div></article>
+        <article class="qa"><h3>Whisper’ı çevrimiçi olarak hesapsız kullanabilir miyim?</h3><div class="faq-a"><p>Evet. Bu ücretsiz demo, OpenAI’ın Whisper modelini cihazınızda çalıştırır. 16 konuşma dilinden birini seçin.</p></div></article>
+        <article class="qa"><h3>Sesim yükleniyor mu?</h3><div class="faq-a"><p>Hayır. Tarayıcı modeli Hugging Face’ten, çalışma ortamını jsDelivr’dan indirir. Ses cihazınızda kalır.</p></div></article>
+        <article class="qa"><h3>Neleri kaydedebilirim?</h3><div class="faq-a"><p>Metni kopyalayın veya TXT, SRT ya da VTT indirin. Konuşmacı etiketleri veya toplu işlem için masaüstü uygulamasını kullanın.</p></div></article>
+        <article class="qa"><h3>Hangi modeli seçmeliyim?</h3><div class="faq-a"><p>Small ile başlayın (yaklaşık 250 MB, WebAssembly). Large v3 Turbo (yaklaşık 730 MB) için WebGPU gerekir.</p></div></article>
         <article class="qa"><h3>Hangi dosyalar çalışır?</h3><div class="faq-a"><p>MP3, WAV, M4A, OGG, MP4 veya WebM deneyin. Desteklenen biçimler tarayıcıya göre değişir. Bilgisayarda en fazla 10 dakika, telefonda 5 dakika.</p></div></article>
         <article class="qa"><h3>Model saklanıyor mu ve silebilir miyim?</h3><div class="faq-a"><p>Tarayıcı modeli önbelleğe alabilir. 2. adımda <strong>İndirilen modelleri kaldır</strong> seçeneğini kullanın veya site verilerini temizleyin.</p></div></article>
-        <article class="qa"><h3>Hangi tarayıcılar?</h3><div class="faq-a"><p>Küçük model WebAssembly kullanır. Büyük model için WebGPU gerekir.</p></div></article>
       </div>
     </article>
   </div>
@@ -438,7 +456,8 @@
   "Model files removed from this browser: {n}.": "Bu tarayıcıdan kaldırılan model dosyaları: {n}.",
   "Could not remove all model files. Try again.": "Tüm model dosyaları kaldırılamadı. Tekrar deneyin.",
   "No downloaded model was found in this browser.": "Bu tarayıcıda indirilmiş model bulunamadı.",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Bu dosya {length} uzunluğunda. Tarayıcı sürümü {max} dakikada durur; ücretsiz masaüstü uygulaması her uzunluktaki dosyayı transkribe eder.",
+  "This file is {length} long. The limit here is {max} minutes.": "Dosya süresi {length}. Buradaki sınır {max} dakika.",
+  "Limit of {max} min per file.": "Dosya başına en fazla {max} dakika.",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Bu tarayıcıda transkribe ediliyor… şimdiye kadar {time} (ses kadar, veya telefonda daha uzun sürebilir).",
   "No speech was found in this file.": "Bu dosyada konuşma bulunamadı.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Bu tarayıcıda Large modelinin ihtiyaç duyduğu WebGPU yok. Small'u seçin.",
@@ -455,6 +474,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

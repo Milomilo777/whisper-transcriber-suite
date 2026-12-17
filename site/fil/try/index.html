@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Libreng Online Audio Transcription, Walang Upload (Whisper)</title>
-<meta name="description" content="I-transcribe ang audio o video sa browser mo. Hindi kailangang mag-upload o magrehistro. Makakakuha ka ng teksto, SRT at VTT. Hanggang 10 minuto sa computer o 5 sa telepono.">
+<title>Whisper online – Libreng transkripsiyon nang walang upload</title>
+<meta name="description" content="I-transcribe ang audio o video gamit ang Whisper sa browser. Walang upload o pagpaparehistro. I-save bilang TXT, SRT o VTT. Hanggang 10 minuto sa computer o 5 sa telepono.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Libreng Online Audio Transcription, Walang Upload (Whisper)">
-<meta property="og:description" content="I-transcribe ang audio o video sa browser mo. Hindi kailangang mag-upload o magrehistro. Makakakuha ka ng teksto, SRT at VTT. Hanggang 10 minuto sa computer o 5 sa telepono.">
+<meta property="og:title" content="Whisper online – Libreng transkripsiyon nang walang upload">
+<meta property="og:description" content="I-transcribe ang audio o video gamit ang Whisper sa browser. Walang upload o pagpaparehistro. I-save bilang TXT, SRT o VTT. Hanggang 10 minuto sa computer o 5 sa telepono.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/fil/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="fil_PH">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Libreng Online Audio Transcription, Walang Upload (Whisper)">
-<meta name="twitter:description" content="I-transcribe ang audio o video sa browser mo. Hindi kailangang mag-upload o magrehistro. Makakakuha ka ng teksto, SRT at VTT. Hanggang 10 minuto sa computer o 5 sa telepono.">
+<meta name="twitter:title" content="Whisper online – Libreng transkripsiyon nang walang upload">
+<meta name="twitter:description" content="I-transcribe ang audio o video gamit ang Whisper sa browser. Walang upload o pagpaparehistro. I-save bilang TXT, SRT o VTT. Hanggang 10 minuto sa computer o 5 sa telepono.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -117,12 +117,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -131,7 +132,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -146,12 +149,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/fil/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/fil/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "I-transcribe ang audio o video sa browser mo. Hindi kailangang mag-upload o magrehistro. Makakakuha ka ng teksto, SRT at VTT. Hanggang 10 minuto sa computer o 5 sa telepono.",
+      "description": "I-transcribe ang audio o video gamit ang Whisper sa browser. Walang upload o pagpaparehistro. I-save bilang TXT, SRT o VTT. Hanggang 10 minuto sa computer o 5 sa telepono.",
       "featureList": [
         "I-transcribe ang isang MP3, WAV, M4A, OGG o MP4 file na hanggang 10 minuto (5 sa isang telepono)",
         "Gumagana ang Whisper Small (250 MB) o Large v3 Turbo (730 MB, WebGPU) sa tab ng browser",
@@ -160,7 +163,7 @@
         "Walang pag-sign up at walang bayad"
       ],
       "inLanguage": "fil",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -201,18 +204,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Ina-upload ba ang aking audio?",
+          "name": "Magagamit ko ba ang Whisper online nang walang account?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Hindi. Nananatili ang audio sa browser mo. Dina-download nito ang modelo mula sa Hugging Face at ang runtime mula sa jsDelivr."
+            "text": "Oo. Sa libreng demo na ito, tumatakbo ang modelong Whisper ng OpenAI sa device mo. Pumili sa 16 na wikang sinasalita."
           }
         },
         {
           "@type": "Question",
-          "name": "Kailan ko dapat gamitin ang desktop app?",
+          "name": "Ina-upload ba ang aking audio?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Gamitin ang desktop app para sa mas mahahabang recording, sabay-sabay na pagproseso ng mga file o paglalagay ng label sa mga nagsasalita. Depende sa modelo at hardware ang bilis."
+            "text": "Hindi. Dina-download ng browser ang modelo mula sa Hugging Face at ang runtime mula sa jsDelivr. Mananatili ang audio sa device mo."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Ano ang puwede kong i-save?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Kopyahin ang teksto o mag-download ng TXT, SRT o VTT. Gamitin ang desktop app para markahan ang mga nagsasalita o magproseso ng maraming file nang sabay-sabay."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Aling modelo ang pipiliin ko?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Magsimula sa Small (mga 250 MB, WebAssembly). Kailangan ng Large v3 Turbo (mga 730 MB) ang WebGPU."
           }
         },
         {
@@ -229,14 +248,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Puwedeng i-cache ng browser ang modelo. Piliin ang Alisin ang mga na-download na model sa hakbang 2 o burahin ang data ng site."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Aling mga browser?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Gumagamit ng WebAssembly ang maliit na modelo. Kailangan ng malaking modelo ang WebGPU."
           }
         }
       ]
@@ -322,10 +333,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/fil/">Home</a> › Subukan sa browser</nav>
     <article>
-      <h1>I-transcribe ang audio sa text online, libre, nang walang upload</h1>
-      <p class="guide-lede">I-transcribe ang audio o video sa browser mo. Hindi kailangang mag-upload o magrehistro. Makakakuha ka ng teksto, SRT at VTT.</p>
-      <p class="guide-sub">MP3 sa text, WAV sa text, audio o video sa mga SRT at VTT na subtitle: isang page, lahat ay nasa iyong device.</p>
-      <p class="guide-sub">Mag-drop dito ng file na hanggang 10 minuto ang haba (5 sa telepono). Para sa mas mahahabang file, gamitin ang <a href="/fil/#download">desktop app</a>.</p>
+      <h1>Gawing teksto ang audio nang libre online gamit ang Whisper</h1>
+      <p class="guide-lede">Pumili ng file at wikang ginagamit sa recording. Mananatili sa tab na ito ang audio. I-save ang teksto o subtitle nang hindi nagrerehistro.</p>
+      <p class="guide-sub">Isang file lang sa bawat pagkakataon. Hanggang 10 minuto sa computer o 5 sa telepono. <a href="/fil/#download">Mas mahabang file?</a></p>
 
       <noscript><p class="try-err">Kailangan ng page na ito ng JavaScript upang patakbuhin ang speech model sa iyong browser.</p></noscript>
 
@@ -336,6 +346,7 @@
             <span>Mag-drop ng audio o video file dito, o</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -370,6 +381,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>Dina-download ng browser mo ang modelo mula sa Hugging Face at inilalagay ito sa cache kung may sapat na espasyo.</p>
+          <p class="try-note">Runtime ng browser mula sa jsDelivr.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Alisin ang mga na-download na model</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Mukhang nasa mobile data o nasa data-saver mode ka. Malaki ang download ng model; mas mahusay ang Wi-Fi.</p>
         </section>
@@ -385,6 +397,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/fil/#download">Kunin ang libreng desktop app</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -396,22 +409,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">I-download ang VTT</button>
             <button class="btn btn-ghost" type="button" data-copy>Kopyahin ang text</button>
           </div>
+          <div data-result-download hidden>
+            <p>Mas mahabang recording o mga label ng nagsasalita? I-save ang transkripsiyon bago umalis sa pahinang ito.</p>
+            <a class="btn btn-primary" href="/fil/#download">Kunin ang libreng desktop app</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>Mas mahahabang file at mas mahusay na accuracy</h2>
-        <p>Libreng transkripsyon sa computer na may pila ng mga gawain, mga label para sa nagsasalita, pag-export sa Word at PDF, mga link sa YouTube at live na caption. Walang ina-upload bilang default.</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>I-download ang libreng app</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>Mahahabang recording at mga label ng nagsasalita</h2>
+        <p>Nagpoproseso rin ang desktop app ng maraming file nang sabay-sabay at nag-e-export sa Word at PDF.</p>
+        <a class="btn btn-primary btn-lg" href="/fil/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Kunin ang libreng desktop app</a>
       </div>
 
       <h2>Mga tanong</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Ina-upload ba ang aking audio?</h3><div class="faq-a"><p>Hindi. Nananatili ang audio sa browser mo. Dina-download nito ang modelo mula sa Hugging Face at ang runtime mula sa jsDelivr.</p></div></article>
-        <article class="qa"><h3>Kailan ko dapat gamitin ang desktop app?</h3><div class="faq-a"><p>Gamitin ang desktop app para sa mas mahahabang recording, sabay-sabay na pagproseso ng mga file o paglalagay ng label sa mga nagsasalita. Depende sa modelo at hardware ang bilis.</p></div></article>
+        <article class="qa"><h3>Magagamit ko ba ang Whisper online nang walang account?</h3><div class="faq-a"><p>Oo. Sa libreng demo na ito, tumatakbo ang modelong Whisper ng OpenAI sa device mo. Pumili sa 16 na wikang sinasalita.</p></div></article>
+        <article class="qa"><h3>Ina-upload ba ang aking audio?</h3><div class="faq-a"><p>Hindi. Dina-download ng browser ang modelo mula sa Hugging Face at ang runtime mula sa jsDelivr. Mananatili ang audio sa device mo.</p></div></article>
+        <article class="qa"><h3>Ano ang puwede kong i-save?</h3><div class="faq-a"><p>Kopyahin ang teksto o mag-download ng TXT, SRT o VTT. Gamitin ang desktop app para markahan ang mga nagsasalita o magproseso ng maraming file nang sabay-sabay.</p></div></article>
+        <article class="qa"><h3>Aling modelo ang pipiliin ko?</h3><div class="faq-a"><p>Magsimula sa Small (mga 250 MB, WebAssembly). Kailangan ng Large v3 Turbo (mga 730 MB) ang WebGPU.</p></div></article>
         <article class="qa"><h3>Aling mga file ang gumagana?</h3><div class="faq-a"><p>Subukan ang MP3, WAV, M4A, OGG, MP4 o WebM. Depende sa browser ang mga format na puwede. Hanggang 10 minuto sa computer o 5 sa telepono.</p></div></article>
         <article class="qa"><h3>Pinapanatili ba ang model, at maaari ko ba itong tanggalin?</h3><div class="faq-a"><p>Puwedeng i-cache ng browser ang modelo. Piliin ang <strong>Alisin ang mga na-download na model</strong> sa hakbang 2 o burahin ang data ng site.</p></div></article>
-        <article class="qa"><h3>Aling mga browser?</h3><div class="faq-a"><p>Gumagamit ng WebAssembly ang maliit na modelo. Kailangan ng malaking modelo ang WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -438,7 +456,8 @@
   "Model files removed from this browser: {n}.": "Inalis ang mga model file sa browser na ito: {n}.",
   "Could not remove all model files. Try again.": "Hindi naalis ang lahat ng file ng model. Subukang muli.",
   "No downloaded model was found in this browser.": "Walang nakitang na-download na model sa browser na ito.",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Ang file na ito ay may habang {length}. Humihinto ang bersyon ng browser sa {max} minuto; tina-transcribe ng libreng desktop app ang mga file na may anumang haba.",
+  "This file is {length} long. The limit here is {max} minutes.": "Ang haba ng file ay {length}. Ang limitasyon dito ay {max} minuto.",
+  "Limit of {max} min per file.": "Hanggang {max} minuto bawat file.",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Tina-transcribe sa browser na ito… {time} hanggang ngayon (maaari itong tumagal nang halos kasintagal ng audio, o mas matagal sa isang telepono).",
   "No speech was found in this file.": "Walang nakitang pananalita sa file na ito.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Ang browser na ito ay walang WebGPU, na kailangan ng model na Large. Piliin ang Small.",
@@ -455,6 +474,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bezplatný online prepis zvuku, bez nahrávania (Whisper)</title>
-<meta name="description" content="Prepisujte zvuk alebo video v prehliadači bez odosielania súborov a registrácie. Získate text a súbory SRT a VTT. Až 10 minút na počítači alebo 5 na telefóne.">
+<title>Whisper online – Prepis zdarma bez odosielania súborov</title>
+<meta name="description" content="Prepíšte zvuk alebo video cez Whisper v prehliadači bez odosielania súborov a registrácie. Uložte výsledok ako TXT, SRT alebo VTT. Najviac 10 minút na počítači alebo 5 na telefóne.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Bezplatný online prepis zvuku, bez nahrávania (Whisper)">
-<meta property="og:description" content="Prepisujte zvuk alebo video v prehliadači bez odosielania súborov a registrácie. Získate text a súbory SRT a VTT. Až 10 minút na počítači alebo 5 na telefóne.">
+<meta property="og:title" content="Whisper online – Prepis zdarma bez odosielania súborov">
+<meta property="og:description" content="Prepíšte zvuk alebo video cez Whisper v prehliadači bez odosielania súborov a registrácie. Uložte výsledok ako TXT, SRT alebo VTT. Najviac 10 minút na počítači alebo 5 na telefóne.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/sk/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="sk_SK">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Bezplatný online prepis zvuku, bez nahrávania (Whisper)">
-<meta name="twitter:description" content="Prepisujte zvuk alebo video v prehliadači bez odosielania súborov a registrácie. Získate text a súbory SRT a VTT. Až 10 minút na počítači alebo 5 na telefóne.">
+<meta name="twitter:title" content="Whisper online – Prepis zdarma bez odosielania súborov">
+<meta name="twitter:description" content="Prepíšte zvuk alebo video cez Whisper v prehliadači bez odosielania súborov a registrácie. Uložte výsledok ako TXT, SRT alebo VTT. Najviac 10 minút na počítači alebo 5 na telefóne.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -117,12 +117,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -131,7 +132,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -146,12 +149,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/sk/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/sk/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Prepisujte zvuk alebo video v prehliadači bez odosielania súborov a registrácie. Získate text a súbory SRT a VTT. Až 10 minút na počítači alebo 5 na telefóne.",
+      "description": "Prepíšte zvuk alebo video cez Whisper v prehliadači bez odosielania súborov a registrácie. Uložte výsledok ako TXT, SRT alebo VTT. Najviac 10 minút na počítači alebo 5 na telefóne.",
       "featureList": [
         "Prepíšte súbor MP3, WAV, M4A, OGG alebo MP4 s dĺžkou do 10 minút (5 na telefóne)",
         "Whisper Small (250 MB) alebo Large v3 Turbo (730 MB, WebGPU) beží na karte prehliadača",
@@ -160,7 +163,7 @@
         "Bez registrácie a zadarmo"
       ],
       "inLanguage": "sk",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -201,18 +204,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Nahráva sa môj zvuk na server?",
+          "name": "Môžem používať Whisper online bez účtu?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nie. Zvuk zostáva v prehliadači. Prehliadač stiahne model z Hugging Face a prostredie na jeho spustenie z jsDelivr."
+            "text": "Áno. Táto bezplatná ukážka spúšťa model Whisper od OpenAI na vašom zariadení. Vyberte jeden zo 16 jazykov nahrávky."
           }
         },
         {
           "@type": "Question",
-          "name": "Kedy mám použiť počítačovú aplikáciu?",
+          "name": "Nahráva sa môj zvuk na server?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Počítačovú aplikáciu použite na dlhšie nahrávky, dávkové spracovanie alebo označenie rečníkov. Rýchlosť závisí od modelu a hardvéru."
+            "text": "Nie. Prehliadač stiahne model z Hugging Face a prostredie na spustenie z jsDelivr. Zvuk zostane vo vašom zariadení."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Čo si môžem uložiť?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Skopírujte text alebo stiahnite TXT, SRT či VTT. Na označenie rečníkov alebo dávkové spracovanie použite aplikáciu pre počítač."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Ktorý model si vybrať?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Začnite modelom Small (asi 250 MB, WebAssembly). Large v3 Turbo (asi 730 MB) vyžaduje WebGPU."
           }
         },
         {
@@ -229,14 +248,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Prehliadač môže uložiť model do vyrovnávacej pamäte. V kroku 2 vyberte Odstrániť stiahnuté modely alebo vymažte údaje webu."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Aké prehliadače?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Malý model používa WebAssembly. Veľký vyžaduje WebGPU."
           }
         }
       ]
@@ -322,10 +333,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Navigačná cesta"><a href="/sk/">Domov</a> › Vyskúšať v prehliadači</nav>
     <article>
-      <h1>Prepis zvuku na text online, zadarmo a bez nahrávania na server</h1>
-      <p class="guide-lede">Prepisujte zvuk alebo video v prehliadači bez odosielania súborov a registrácie. Získate text a súbory SRT a VTT.</p>
-      <p class="guide-sub">Z MP3 na text, WAV na text, zvuk alebo video do titulkov SRT a VTT: jedna stránka, všetko na vašom zariadení.</p>
-      <p class="guide-sub">Presuňte sem súbor s dĺžkou do 10 minút (5 na telefóne). Na dlhšie súbory použite <a href="/sk/#download">počítačovú aplikáciu</a>.</p>
+      <h1>Prepíšte zvuk online zadarmo pomocou Whisperu</h1>
+      <p class="guide-lede">Vyberte súbor a jazyk nahrávky. Zvuk zostane na tejto karte. Text či titulky uložte bez registrácie.</p>
+      <p class="guide-sub">Vždy jeden súbor. Najviac 10 minút na počítači alebo 5 na telefóne. <a href="/sk/#download">Dlhší súbor?</a></p>
 
       <noscript><p class="try-err">Táto stránka potrebuje JavaScript na spustenie rečového modelu vo vašom prehliadači.</p></noscript>
 
@@ -336,6 +346,7 @@
             <span>Presuňte sem zvukový alebo video súbor, alebo</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -370,6 +381,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>Prehliadač stiahne model z Hugging Face a ak má dosť miesta, uloží ho do vyrovnávacej pamäte.</p>
+          <p class="try-note">Prostredie na spustenie v prehliadači z jsDelivr.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Odstrániť stiahnuté modely</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Zdá sa, že používate mobilné dáta alebo šetrič dát. Sťahovanie modelu je veľké; lepšie je použiť Wi-Fi.</p>
         </section>
@@ -385,6 +397,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/sk/#download">Stiahnuť bezplatnú aplikáciu pre počítač</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -396,22 +409,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">Stiahnuť VTT</button>
             <button class="btn btn-ghost" type="button" data-copy>Kopírovať text</button>
           </div>
+          <div data-result-download hidden>
+            <p>Dlhšie nahrávky alebo označenie rečníkov? Pred odchodom zo stránky si prepis uložte.</p>
+            <a class="btn btn-primary" href="/sk/#download">Stiahnuť bezplatnú aplikáciu pre počítač</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>Dlhšie súbory a lepšia presnosť</h2>
-        <p>Bezplatný prepis na počítači s radom úloh, označením hovoriacich, exportom do Wordu a PDF, podporou odkazov na YouTube a živými titulkami. V predvolenom nastavení sa súbory nikam neodosielajú.</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Stiahnuť bezplatnú aplikáciu</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>Dlhé nahrávky a označenie rečníkov</h2>
+        <p>Aplikácia pre počítač zvláda aj dávkové spracovanie a export do Wordu a PDF.</p>
+        <a class="btn btn-primary btn-lg" href="/sk/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Stiahnuť bezplatnú aplikáciu pre počítač</a>
       </div>
 
       <h2>Otázky</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Nahráva sa môj zvuk na server?</h3><div class="faq-a"><p>Nie. Zvuk zostáva v prehliadači. Prehliadač stiahne model z Hugging Face a prostredie na jeho spustenie z jsDelivr.</p></div></article>
-        <article class="qa"><h3>Kedy mám použiť počítačovú aplikáciu?</h3><div class="faq-a"><p>Počítačovú aplikáciu použite na dlhšie nahrávky, dávkové spracovanie alebo označenie rečníkov. Rýchlosť závisí od modelu a hardvéru.</p></div></article>
+        <article class="qa"><h3>Môžem používať Whisper online bez účtu?</h3><div class="faq-a"><p>Áno. Táto bezplatná ukážka spúšťa model Whisper od OpenAI na vašom zariadení. Vyberte jeden zo 16 jazykov nahrávky.</p></div></article>
+        <article class="qa"><h3>Nahráva sa môj zvuk na server?</h3><div class="faq-a"><p>Nie. Prehliadač stiahne model z Hugging Face a prostredie na spustenie z jsDelivr. Zvuk zostane vo vašom zariadení.</p></div></article>
+        <article class="qa"><h3>Čo si môžem uložiť?</h3><div class="faq-a"><p>Skopírujte text alebo stiahnite TXT, SRT či VTT. Na označenie rečníkov alebo dávkové spracovanie použite aplikáciu pre počítač.</p></div></article>
+        <article class="qa"><h3>Ktorý model si vybrať?</h3><div class="faq-a"><p>Začnite modelom Small (asi 250 MB, WebAssembly). Large v3 Turbo (asi 730 MB) vyžaduje WebGPU.</p></div></article>
         <article class="qa"><h3>Ktoré súbory fungujú?</h3><div class="faq-a"><p>Vyskúšajte MP3, WAV, M4A, OGG, MP4 alebo WebM. Podpora závisí od prehliadača. Až 10 minút na počítači alebo 5 na telefóne.</p></div></article>
         <article class="qa"><h3>Uchováva sa model a môžem ho odstrániť?</h3><div class="faq-a"><p>Prehliadač môže uložiť model do vyrovnávacej pamäte. V kroku 2 vyberte <strong>Odstrániť stiahnuté modely</strong> alebo vymažte údaje webu.</p></div></article>
-        <article class="qa"><h3>Aké prehliadače?</h3><div class="faq-a"><p>Malý model používa WebAssembly. Veľký vyžaduje WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -438,7 +456,8 @@
   "Model files removed from this browser: {n}.": "Súbory modelu odstránené z tohto prehliadača: {n}.",
   "Could not remove all model files. Try again.": "Nepodarilo sa odstrániť všetky súbory modelu. Skúste to znova.",
   "No downloaded model was found in this browser.": "V tomto prehliadači nebol nájdený žiadny stiahnutý model.",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Tento súbor má dĺžku {length}. Verzia pre prehliadač sa zastaví na {max} minútach; bezplatná desktopová aplikácia prepisuje súbory akejkoľvek dĺžky.",
+  "This file is {length} long. The limit here is {max} minutes.": "Súbor trvá {length}. Tu je limit {max} minút.",
+  "Limit of {max} min per file.": "Limit {max} min na súbor.",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Prebieha prepis v tomto prehliadači… zatiaľ {time} (môže to trvať približne tak dlho ako samotný zvuk, na telefóne aj dlhšie).",
   "No speech was found in this file.": "V tomto súbore nebola nájdená žiadna reč.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Tento prehliadač nemá WebGPU, ktoré potrebuje model Large. Zvoľte model Small.",
@@ -455,6 +474,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

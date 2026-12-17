@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Nemokama internetinė garso transkripcija, be įkėlimo (Whisper)</title>
-<meta name="description" content="Transkribuokite garso ar vaizdo įrašus naršyklėje be failų įkėlimo ar registracijos. Gausite tekstą bei SRT ir VTT failus. Iki 10 minučių kompiuteryje arba 5 minučių telefone.">
+<title>„Whisper“ internete – nemokama transkripcija be įkėlimo</title>
+<meta name="description" content="Paverskite garsą ar vaizdo įrašą tekstu naršyklėje su „Whisper“ neįkeldami failo ir nesiregistruodami. Išsaugokite TXT, SRT arba VTT formatu. Iki 10 minučių kompiuteryje arba 5 telefone.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Nemokama internetinė garso transkripcija, be įkėlimo (Whisper)">
-<meta property="og:description" content="Transkribuokite garso ar vaizdo įrašus naršyklėje be failų įkėlimo ar registracijos. Gausite tekstą bei SRT ir VTT failus. Iki 10 minučių kompiuteryje arba 5 minučių telefone.">
+<meta property="og:title" content="„Whisper“ internete – nemokama transkripcija be įkėlimo">
+<meta property="og:description" content="Paverskite garsą ar vaizdo įrašą tekstu naršyklėje su „Whisper“ neįkeldami failo ir nesiregistruodami. Išsaugokite TXT, SRT arba VTT formatu. Iki 10 minučių kompiuteryje arba 5 telefone.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/lt/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="lt_LT">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Nemokama internetinė garso transkripcija, be įkėlimo (Whisper)">
-<meta name="twitter:description" content="Transkribuokite garso ar vaizdo įrašus naršyklėje be failų įkėlimo ar registracijos. Gausite tekstą bei SRT ir VTT failus. Iki 10 minučių kompiuteryje arba 5 minučių telefone.">
+<meta name="twitter:title" content="„Whisper“ internete – nemokama transkripcija be įkėlimo">
+<meta name="twitter:description" content="Paverskite garsą ar vaizdo įrašą tekstu naršyklėje su „Whisper“ neįkeldami failo ir nesiregistruodami. Išsaugokite TXT, SRT arba VTT formatu. Iki 10 minučių kompiuteryje arba 5 telefone.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -117,12 +117,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -131,7 +132,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -146,12 +149,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/lt/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/lt/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Transkribuokite garso ar vaizdo įrašus naršyklėje be failų įkėlimo ar registracijos. Gausite tekstą bei SRT ir VTT failus. Iki 10 minučių kompiuteryje arba 5 minučių telefone.",
+      "description": "Paverskite garsą ar vaizdo įrašą tekstu naršyklėje su „Whisper“ neįkeldami failo ir nesiregistruodami. Išsaugokite TXT, SRT arba VTT formatu. Iki 10 minučių kompiuteryje arba 5 telefone.",
       "featureList": [
         "Transkribuokite MP3, WAV, M4A, OGG arba MP4 failą iki 10 minučių (5 telefone)",
         "Whisper Small (250 MB) arba Large v3 Turbo (730 MB, WebGPU) veikia naršyklės skirtuke",
@@ -160,7 +163,7 @@
         "Be registracijos ir nemokamai"
       ],
       "inLanguage": "lt",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -201,18 +204,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Ar mano garsas įkeliamas?",
+          "name": "Ar galiu naudoti „Whisper“ internete be paskyros?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ne. Garsas lieka naršyklėje. Ji atsisiunčia modelį iš „Hugging Face“, o vykdymo aplinką iš „jsDelivr“."
+            "text": "Taip. Ši nemokama demonstracinė versija paleidžia „OpenAI“ modelį „Whisper“ jūsų įrenginyje. Pasirinkite vieną iš 16 įrašo kalbų."
           }
         },
         {
           "@type": "Question",
-          "name": "Kada verta naudoti kompiuteriams skirtą programą?",
+          "name": "Ar mano garsas įkeliamas?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Kompiuteriams skirtą programą naudokite ilgesniems įrašams, keliems failams iš karto apdoroti arba kalbėtojams pažymėti. Greitis priklauso nuo modelio ir aparatinės įrangos."
+            "text": "Ne. Naršyklė atsisiunčia modelį iš „Hugging Face“, o vykdymo aplinką iš „jsDelivr“. Garsas lieka jūsų įrenginyje."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Ką galiu išsaugoti?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Kopijuokite tekstą arba atsisiųskite TXT, SRT ar VTT failą. Kalbėtojams žymėti ar failams apdoroti grupėmis naudokite kompiuterio programą."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Kurį modelį rinktis?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Pradėkite nuo „Small“ (apie 250 MB, „WebAssembly“). Modeliui „Large v3 Turbo“ (apie 730 MB) reikia „WebGPU“."
           }
         },
         {
@@ -229,14 +248,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Naršyklė gali išsaugoti modelį podėlyje. Atlikdami 2 veiksmą pasirinkite Pašalinti atsisiųstus modelius arba išvalykite svetainės duomenis."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Kokios naršyklės tinka?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Mažasis modelis naudoja „WebAssembly“. Didžiajam reikia „WebGPU“."
           }
         }
       ]
@@ -322,10 +333,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Navigacijos kelias"><a href="/lt/">Pradžia</a> › Išbandyti naršyklėje</nav>
     <article>
-      <h1>Transkribuoti garsą į tekstą internete, nemokamai, be įkėlimo</h1>
-      <p class="guide-lede">Transkribuokite garso ar vaizdo įrašus naršyklėje be failų įkėlimo ar registracijos. Gausite tekstą bei SRT ir VTT failus.</p>
-      <p class="guide-sub">MP3 į tekstą, WAV į tekstą, garsas ar vaizdas į SRT ir VTT subtitrus: vienas puslapis, viskas jūsų įrenginyje.</p>
-      <p class="guide-sub">Nuvilkite čia iki 10 minučių trukmės failą (telefone iki 5 minučių). Ilgesniems failams naudokite <a href="/lt/#download">kompiuteriui skirtą programą</a>.</p>
+      <h1>Su „Whisper“ nemokamai paverskite garsą tekstu internete</h1>
+      <p class="guide-lede">Pasirinkite failą ir kalbą, kuria kalbama. Garsas lieka šiame skirtuke. Išsaugokite tekstą arba subtitrus be registracijos.</p>
+      <p class="guide-sub">Po vieną failą. Iki 10 minučių kompiuteryje arba 5 telefone. <a href="/lt/#download">Ilgesnis įrašas?</a></p>
 
       <noscript><p class="try-err">Šiam puslapiui reikia JavaScript, kad kalbos modelis veiktų jūsų naršyklėje.</p></noscript>
 
@@ -336,6 +346,7 @@
             <span>Nutempkite garso ar vaizdo failą čia, arba</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -370,6 +381,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>Naršyklė atsisiunčia modelį iš „Hugging Face“ ir, jei pakanka vietos, išsaugo jį podėlyje.</p>
+          <p class="try-note">Naršyklės vykdymo aplinka iš „jsDelivr“.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Pašalinti atsisiųstus modelius</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Atrodo, kad naudojate mobiliuosius duomenis arba duomenų taupymo režimą. Modelio atsisiuntimas yra didelis; Wi-Fi yra geriau.</p>
         </section>
@@ -385,6 +397,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/lt/#download">Atsisiųsti nemokamą kompiuterio programą</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -396,22 +409,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">Atsisiųsti VTT</button>
             <button class="btn btn-ghost" type="button" data-copy>Kopijuoti tekstą</button>
           </div>
+          <div data-result-download hidden>
+            <p>Ilgesni įrašai ar kalbėtojų žymos? Prieš išeidami iš šio puslapio išsaugokite tekstą.</p>
+            <a class="btn btn-primary" href="/lt/#download">Atsisiųsti nemokamą kompiuterio programą</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>Ilgesni failai ir didesnis tikslumas</h2>
-        <p>Nemokama transkribavimo programa kompiuteriui su užduočių eile, kalbėtojų žymomis, eksportu į „Word“ ir PDF, „YouTube“ nuorodomis ir subtitrais realiuoju laiku. Pagal numatytąsias nuostatas failai neįkeliami.</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Atsisiųsti nemokamą programą</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>Ilgi įrašai ir kalbėtojų žymos</h2>
+        <p>Kompiuterio programa taip pat apdoroja failus grupėmis ir eksportuoja į „Word“ bei PDF.</p>
+        <a class="btn btn-primary btn-lg" href="/lt/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Atsisiųsti nemokamą kompiuterio programą</a>
       </div>
 
       <h2>Klausimai</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Ar mano garsas įkeliamas?</h3><div class="faq-a"><p>Ne. Garsas lieka naršyklėje. Ji atsisiunčia modelį iš „Hugging Face“, o vykdymo aplinką iš „jsDelivr“.</p></div></article>
-        <article class="qa"><h3>Kada verta naudoti kompiuteriams skirtą programą?</h3><div class="faq-a"><p>Kompiuteriams skirtą programą naudokite ilgesniems įrašams, keliems failams iš karto apdoroti arba kalbėtojams pažymėti. Greitis priklauso nuo modelio ir aparatinės įrangos.</p></div></article>
+        <article class="qa"><h3>Ar galiu naudoti „Whisper“ internete be paskyros?</h3><div class="faq-a"><p>Taip. Ši nemokama demonstracinė versija paleidžia „OpenAI“ modelį „Whisper“ jūsų įrenginyje. Pasirinkite vieną iš 16 įrašo kalbų.</p></div></article>
+        <article class="qa"><h3>Ar mano garsas įkeliamas?</h3><div class="faq-a"><p>Ne. Naršyklė atsisiunčia modelį iš „Hugging Face“, o vykdymo aplinką iš „jsDelivr“. Garsas lieka jūsų įrenginyje.</p></div></article>
+        <article class="qa"><h3>Ką galiu išsaugoti?</h3><div class="faq-a"><p>Kopijuokite tekstą arba atsisiųskite TXT, SRT ar VTT failą. Kalbėtojams žymėti ar failams apdoroti grupėmis naudokite kompiuterio programą.</p></div></article>
+        <article class="qa"><h3>Kurį modelį rinktis?</h3><div class="faq-a"><p>Pradėkite nuo „Small“ (apie 250 MB, „WebAssembly“). Modeliui „Large v3 Turbo“ (apie 730 MB) reikia „WebGPU“.</p></div></article>
         <article class="qa"><h3>Kokie failai tinka?</h3><div class="faq-a"><p>Išbandykite MP3, WAV, M4A, OGG, MP4 arba WebM. Palaikomi formatai priklauso nuo naršyklės. Iki 10 minučių kompiuteryje arba 5 minučių telefone.</p></div></article>
         <article class="qa"><h3>Ar modelis išsaugomas, ir ar galiu jį ištrinti?</h3><div class="faq-a"><p>Naršyklė gali išsaugoti modelį podėlyje. Atlikdami 2 veiksmą pasirinkite <strong>Pašalinti atsisiųstus modelius</strong> arba išvalykite svetainės duomenis.</p></div></article>
-        <article class="qa"><h3>Kokios naršyklės tinka?</h3><div class="faq-a"><p>Mažasis modelis naudoja „WebAssembly“. Didžiajam reikia „WebGPU“.</p></div></article>
       </div>
     </article>
   </div>
@@ -438,7 +456,8 @@
   "Model files removed from this browser: {n}.": "Iš šios naršyklės pašalinti modelio failai: {n}.",
   "Could not remove all model files. Try again.": "Nepavyko pašalinti visų modelio failų. Bandykite dar kartą.",
   "No downloaded model was found in this browser.": "Šioje naršyklėje nerasta jokio atsisiųsto modelio.",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Šio failo ilgis yra {length}. Naršyklės versija sustoja ties {max} minučių; nemokama darbalaukio programa transkribuoja bet kokio ilgio failus.",
+  "This file is {length} long. The limit here is {max} minutes.": "Failo trukmė – {length}. Čia galima apdoroti iki {max} min. trukmės failą.",
+  "Limit of {max} min per file.": "Iki {max} min. vienam failui.",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Transkribuojama šioje naršyklėje… iki šiol {time} (tai gali užtrukti maždaug tiek pat, kiek ir garsas, arba ilgiau telefone).",
   "No speech was found in this file.": "Šiame faile nerasta kalbos.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Ši naršyklė neturi WebGPU, kurio reikia Large modeliui. Pasirinkite Small.",
@@ -455,6 +474,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>ถอดเสียงออนไลน์ฟรี ไม่ต้องอัปโหลด (Whisper)</title>
-<meta name="description" content="ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์โดยไม่ต้องอัปโหลดหรือสมัครสมาชิก รับข้อความและไฟล์ SRT และ VTT ความยาวสูงสุด 10 นาทีบนคอมพิวเตอร์ หรือ 5 นาทีบนโทรศัพท์">
+<title>Whisper ออนไลน์ – ถอดเสียงฟรีโดยไม่ต้องอัปโหลด</title>
+<meta name="description" content="ใช้ Whisper ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์ ไม่ต้องอัปโหลดหรือสมัครสมาชิก บันทึกเป็น TXT, SRT หรือ VTT สูงสุด 10 นาทีบนคอมพิวเตอร์หรือ 5 นาทีบนโทรศัพท์">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="ถอดเสียงออนไลน์ฟรี ไม่ต้องอัปโหลด (Whisper)">
-<meta property="og:description" content="ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์โดยไม่ต้องอัปโหลดหรือสมัครสมาชิก รับข้อความและไฟล์ SRT และ VTT ความยาวสูงสุด 10 นาทีบนคอมพิวเตอร์ หรือ 5 นาทีบนโทรศัพท์">
+<meta property="og:title" content="Whisper ออนไลน์ – ถอดเสียงฟรีโดยไม่ต้องอัปโหลด">
+<meta property="og:description" content="ใช้ Whisper ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์ ไม่ต้องอัปโหลดหรือสมัครสมาชิก บันทึกเป็น TXT, SRT หรือ VTT สูงสุด 10 นาทีบนคอมพิวเตอร์หรือ 5 นาทีบนโทรศัพท์">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/th/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="th_TH">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="ถอดเสียงออนไลน์ฟรี ไม่ต้องอัปโหลด (Whisper)">
-<meta name="twitter:description" content="ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์โดยไม่ต้องอัปโหลดหรือสมัครสมาชิก รับข้อความและไฟล์ SRT และ VTT ความยาวสูงสุด 10 นาทีบนคอมพิวเตอร์ หรือ 5 นาทีบนโทรศัพท์">
+<meta name="twitter:title" content="Whisper ออนไลน์ – ถอดเสียงฟรีโดยไม่ต้องอัปโหลด">
+<meta name="twitter:description" content="ใช้ Whisper ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์ ไม่ต้องอัปโหลดหรือสมัครสมาชิก บันทึกเป็น TXT, SRT หรือ VTT สูงสุด 10 นาทีบนคอมพิวเตอร์หรือ 5 นาทีบนโทรศัพท์">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -115,12 +115,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -129,7 +130,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -144,12 +147,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/th/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/th/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์โดยไม่ต้องอัปโหลดหรือสมัครสมาชิก รับข้อความและไฟล์ SRT และ VTT ความยาวสูงสุด 10 นาทีบนคอมพิวเตอร์ หรือ 5 นาทีบนโทรศัพท์",
+      "description": "ใช้ Whisper ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์ ไม่ต้องอัปโหลดหรือสมัครสมาชิก บันทึกเป็น TXT, SRT หรือ VTT สูงสุด 10 นาทีบนคอมพิวเตอร์หรือ 5 นาทีบนโทรศัพท์",
       "featureList": [
         "ถอดเสียงไฟล์ MP3, WAV, M4A, OGG หรือ MP4 ความยาวสูงสุด 10 นาที (5 นาทีบนโทรศัพท์)",
         "Whisper Small (250 MB) หรือ Large v3 Turbo (730 MB, WebGPU) จะทำงานในแท็บเบราว์เซอร์",
@@ -158,7 +161,7 @@
         "ไม่ต้องสมัครสมาชิกและไม่มีค่าใช้จ่าย"
       ],
       "inLanguage": "th",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -199,18 +202,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "เสียงของฉันถูกอัปโหลดหรือไม่?",
+          "name": "ใช้ Whisper ออนไลน์โดยไม่มีบัญชีได้ไหม",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "ไม่ ไฟล์เสียงจะอยู่ในเบราว์เซอร์ของคุณ เบราว์เซอร์จะดาวน์โหลดโมเดลจาก Hugging Face และรันไทม์จาก jsDelivr"
+            "text": "ได้ รุ่นสาธิตฟรีนี้ใช้โมเดล Whisper ของ OpenAI บนอุปกรณ์ของคุณ เลือกภาษาที่พูดได้จาก 16 ภาษา"
           }
         },
         {
           "@type": "Question",
-          "name": "ควรใช้แอปเดสก์ท็อปเมื่อใด",
+          "name": "เสียงของฉันถูกอัปโหลดหรือไม่?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "ใช้แอปเดสก์ท็อปสำหรับไฟล์บันทึกเสียงที่ยาวขึ้น การประมวลผลหลายไฟล์เป็นชุด หรือการติดป้ายกำกับผู้พูด ความเร็วขึ้นอยู่กับโมเดลและฮาร์ดแวร์"
+            "text": "ไม่ เบราว์เซอร์ดาวน์โหลดโมเดลจาก Hugging Face และรันไทม์จาก jsDelivr เสียงยังอยู่ในอุปกรณ์ของคุณ"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "บันทึกอะไรได้บ้าง",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "คัดลอกข้อความหรือดาวน์โหลด TXT, SRT หรือ VTT หากต้องการระบุผู้พูดหรือประมวลผลหลายไฟล์เป็นชุด ให้ใช้แอปเดสก์ท็อป"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "ควรเลือกโมเดลใด",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "เริ่มด้วย Small (ประมาณ 250 MB, WebAssembly) ส่วน Large v3 Turbo (ประมาณ 730 MB) ต้องใช้ WebGPU"
           }
         },
         {
@@ -227,14 +246,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "เบราว์เซอร์อาจเก็บโมเดลไว้ในแคช เลือก นำโมเดลที่ดาวน์โหลดออก ในขั้นตอนที่ 2 หรือล้างข้อมูลเว็บไซต์"
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "เบราว์เซอร์ใดที่รองรับ?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "โมเดลขนาดเล็กใช้ WebAssembly ส่วนโมเดลขนาดใหญ่ต้องใช้ WebGPU"
           }
         }
       ]
@@ -320,10 +331,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="เบรดครัมบ์"><a href="/th/">หน้าแรก</a> › ทดลองใช้ในเบราว์เซอร์</nav>
     <article>
-      <h1>ถอดเสียงเป็นข้อความออนไลน์ ฟรีและไม่ต้องอัปโหลด</h1>
-      <p class="guide-lede">ถอดเสียงจากไฟล์เสียงหรือวิดีโอในเบราว์เซอร์โดยไม่ต้องอัปโหลดหรือสมัครสมาชิก รับข้อความและไฟล์ SRT และ VTT</p>
-      <p class="guide-sub">แปลง MP3 เป็นข้อความ, WAV เป็นข้อความ, เสียงหรือวิดีโอเป็นคำบรรยาย SRT และ VTT: ทั้งหมดในหน้าเดียวและบนอุปกรณ์ของคุณ</p>
-      <p class="guide-sub">ลากไฟล์ที่ยาวไม่เกิน 10 นาทีมาวางที่นี่ (5 นาทีบนโทรศัพท์) หากไฟล์ยาวกว่านี้ ให้ใช้<a href="/th/#download">แอปเดสก์ท็อป</a></p>
+      <h1>ถอดเสียงออนไลน์ฟรีด้วย Whisper</h1>
+      <p class="guide-lede">เลือกไฟล์และภาษาที่พูด เสียงจะอยู่ในแท็บนี้ บันทึกข้อความหรือคำบรรยายได้โดยไม่ต้องสมัครสมาชิก</p>
+      <p class="guide-sub">ครั้งละหนึ่งไฟล์ สูงสุด 10 นาทีบนคอมพิวเตอร์หรือ 5 นาทีบนโทรศัพท์ <a href="/th/#download">ไฟล์ยาวกว่านี้ไหม</a></p>
 
       <noscript><p class="try-err">หน้านี้ต้องใช้ JavaScript เพื่อเรียกใช้โมเดลเสียงในเบราว์เซอร์ของคุณ</p></noscript>
 
@@ -334,6 +344,7 @@
             <span>ลากไฟล์เสียงหรือวิดีโอมาที่นี่ หรือ</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -368,6 +379,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>เบราว์เซอร์จะดาวน์โหลดโมเดลจาก Hugging Face และเก็บไว้ในแคชหากมีพื้นที่เพียงพอ</p>
+          <p class="try-note">รันไทม์ของเบราว์เซอร์มาจาก jsDelivr</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>นำโมเดลที่ดาวน์โหลดออก</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>คุณดูเหมือนจะใช้ข้อมูลมือถือหรือโหมดประหยัดข้อมูล ไฟล์โมเดลมีขนาดใหญ่; ควรใช้ Wi-Fi</p>
         </section>
@@ -383,6 +395,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/th/#download">ดาวน์โหลดแอปเดสก์ท็อปฟรี</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -394,22 +407,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">ดาวน์โหลด VTT</button>
             <button class="btn btn-ghost" type="button" data-copy>คัดลอกข้อความ</button>
           </div>
+          <div data-result-download hidden>
+            <p>มีไฟล์บันทึกที่ยาวขึ้นหรือต้องการระบุผู้พูดไหม บันทึกข้อความที่ถอดเสียงก่อนออกจากหน้านี้</p>
+            <a class="btn btn-primary" href="/th/#download">ดาวน์โหลดแอปเดสก์ท็อปฟรี</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>ไฟล์ยาวขึ้นและแม่นยำยิ่งขึ้น</h2>
-        <p>แอปถอดเสียงฟรีบนคอมพิวเตอร์ มีคิวงาน ป้ายกำกับผู้พูด การส่งออกเป็น Word และ PDF รองรับลิงก์ YouTube และคำบรรยายสด โดยค่าเริ่มต้นจะไม่มีการอัปโหลดไฟล์</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>ดาวน์โหลดแอปฟรี</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>ไฟล์บันทึกยาวและการระบุผู้พูด</h2>
+        <p>แอปเดสก์ท็อปยังรองรับการประมวลผลเป็นชุดและส่งออกไฟล์ Word และ PDF</p>
+        <a class="btn btn-primary btn-lg" href="/th/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>ดาวน์โหลดแอปเดสก์ท็อปฟรี</a>
       </div>
 
       <h2>คำถาม</h2>
       <div class="faq-list">
-        <article class="qa"><h3>เสียงของฉันถูกอัปโหลดหรือไม่?</h3><div class="faq-a"><p>ไม่ ไฟล์เสียงจะอยู่ในเบราว์เซอร์ของคุณ เบราว์เซอร์จะดาวน์โหลดโมเดลจาก Hugging Face และรันไทม์จาก jsDelivr</p></div></article>
-        <article class="qa"><h3>ควรใช้แอปเดสก์ท็อปเมื่อใด</h3><div class="faq-a"><p>ใช้แอปเดสก์ท็อปสำหรับไฟล์บันทึกเสียงที่ยาวขึ้น การประมวลผลหลายไฟล์เป็นชุด หรือการติดป้ายกำกับผู้พูด ความเร็วขึ้นอยู่กับโมเดลและฮาร์ดแวร์</p></div></article>
+        <article class="qa"><h3>ใช้ Whisper ออนไลน์โดยไม่มีบัญชีได้ไหม</h3><div class="faq-a"><p>ได้ รุ่นสาธิตฟรีนี้ใช้โมเดล Whisper ของ OpenAI บนอุปกรณ์ของคุณ เลือกภาษาที่พูดได้จาก 16 ภาษา</p></div></article>
+        <article class="qa"><h3>เสียงของฉันถูกอัปโหลดหรือไม่?</h3><div class="faq-a"><p>ไม่ เบราว์เซอร์ดาวน์โหลดโมเดลจาก Hugging Face และรันไทม์จาก jsDelivr เสียงยังอยู่ในอุปกรณ์ของคุณ</p></div></article>
+        <article class="qa"><h3>บันทึกอะไรได้บ้าง</h3><div class="faq-a"><p>คัดลอกข้อความหรือดาวน์โหลด TXT, SRT หรือ VTT หากต้องการระบุผู้พูดหรือประมวลผลหลายไฟล์เป็นชุด ให้ใช้แอปเดสก์ท็อป</p></div></article>
+        <article class="qa"><h3>ควรเลือกโมเดลใด</h3><div class="faq-a"><p>เริ่มด้วย Small (ประมาณ 250 MB, WebAssembly) ส่วน Large v3 Turbo (ประมาณ 730 MB) ต้องใช้ WebGPU</p></div></article>
         <article class="qa"><h3>ไฟล์ประเภทใดที่ใช้งานได้?</h3><div class="faq-a"><p>ลองใช้ MP3, WAV, M4A, OGG, MP4 หรือ WebM รูปแบบที่รองรับขึ้นอยู่กับเบราว์เซอร์ ความยาวสูงสุด 10 นาทีบนคอมพิวเตอร์ หรือ 5 นาทีบนโทรศัพท์</p></div></article>
         <article class="qa"><h3>โมเดลจะถูกเก็บไว้หรือไม่ และฉันสามารถลบมันได้ไหม?</h3><div class="faq-a"><p>เบราว์เซอร์อาจเก็บโมเดลไว้ในแคช เลือก <strong>นำโมเดลที่ดาวน์โหลดออก</strong> ในขั้นตอนที่ 2 หรือล้างข้อมูลเว็บไซต์</p></div></article>
-        <article class="qa"><h3>เบราว์เซอร์ใดที่รองรับ?</h3><div class="faq-a"><p>โมเดลขนาดเล็กใช้ WebAssembly ส่วนโมเดลขนาดใหญ่ต้องใช้ WebGPU</p></div></article>
       </div>
     </article>
   </div>
@@ -436,7 +454,8 @@
   "Model files removed from this browser: {n}.": "ลบไฟล์โมเดลออกจากเบราว์เซอร์นี้แล้ว: {n} ไฟล์",
   "Could not remove all model files. Try again.": "ลบไฟล์โมเดลได้ไม่ครบ โปรดลองอีกครั้ง",
   "No downloaded model was found in this browser.": "ไม่พบโมเดลที่ดาวน์โหลดไว้ในเบราว์เซอร์นี้",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "ไฟล์นี้มีความยาว {length} เวอร์ชันเบราว์เซอร์จะหยุดที่ {max} นาที; แอปเดสก์ท็อปฟรีสามารถถอดเสียงไฟล์ได้ทุกความยาว",
+  "This file is {length} long. The limit here is {max} minutes.": "ไฟล์นี้ยาว {length} ที่นี่จำกัดไว้ที่ {max} นาที",
+  "Limit of {max} min per file.": "สูงสุด {max} นาทีต่อไฟล์",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "กำลังถอดเสียงในเบราว์เซอร์นี้… ผ่านไปแล้ว {time} (อาจใช้เวลาประมาณเท่ากับความยาวของเสียง หรือนานกว่าบนโทรศัพท์)",
   "No speech was found in this file.": "ไม่พบเสียงพูดในไฟล์นี้",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "เบราว์เซอร์นี้ไม่มี WebGPU ซึ่งจำเป็นสำหรับโมเดล Large โปรดเลือก Small",
@@ -453,6 +472,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

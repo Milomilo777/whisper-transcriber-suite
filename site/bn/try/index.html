@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>বিনামূল্যের অনলাইন অডিও ট্রান্সক্রিপশন, আপলোড করার দরকার নেই (Whisper)</title>
-<meta name="description" content="ব্রাউজারেই অডিও বা ভিডিও থেকে লেখা তৈরি করুন। আপলোড বা নিবন্ধনের প্রয়োজন নেই। টেক্সট, SRT ও VTT পান। কম্পিউটারে সর্বোচ্চ ১০ মিনিট বা ফোনে ৫ মিনিট।">
+<title>Whisper অনলাইনে – আপলোড ছাড়াই বিনামূল্যে প্রতিলিপি</title>
+<meta name="description" content="Whisper দিয়ে ব্রাউজারে অডিও বা ভিডিওর কথা লেখায় রূপান্তর করুন। আপলোড বা নিবন্ধনের প্রয়োজন নেই। TXT, SRT বা VTT হিসেবে সংরক্ষণ করুন। কম্পিউটারে সর্বোচ্চ 10 মিনিট বা ফোনে 5 মিনিট।">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="বিনামূল্যের অনলাইন অডিও ট্রান্সক্রিপশন, আপলোড করার দরকার নেই (Whisper)">
-<meta property="og:description" content="ব্রাউজারেই অডিও বা ভিডিও থেকে লেখা তৈরি করুন। আপলোড বা নিবন্ধনের প্রয়োজন নেই। টেক্সট, SRT ও VTT পান। কম্পিউটারে সর্বোচ্চ ১০ মিনিট বা ফোনে ৫ মিনিট।">
+<meta property="og:title" content="Whisper অনলাইনে – আপলোড ছাড়াই বিনামূল্যে প্রতিলিপি">
+<meta property="og:description" content="Whisper দিয়ে ব্রাউজারে অডিও বা ভিডিওর কথা লেখায় রূপান্তর করুন। আপলোড বা নিবন্ধনের প্রয়োজন নেই। TXT, SRT বা VTT হিসেবে সংরক্ষণ করুন। কম্পিউটারে সর্বোচ্চ 10 মিনিট বা ফোনে 5 মিনিট।">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/bn/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="bn_BD">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="বিনামূল্যের অনলাইন অডিও ট্রান্সক্রিপশন, আপলোড করার দরকার নেই (Whisper)">
-<meta name="twitter:description" content="ব্রাউজারেই অডিও বা ভিডিও থেকে লেখা তৈরি করুন। আপলোড বা নিবন্ধনের প্রয়োজন নেই। টেক্সট, SRT ও VTT পান। কম্পিউটারে সর্বোচ্চ ১০ মিনিট বা ফোনে ৫ মিনিট।">
+<meta name="twitter:title" content="Whisper অনলাইনে – আপলোড ছাড়াই বিনামূল্যে প্রতিলিপি">
+<meta name="twitter:description" content="Whisper দিয়ে ব্রাউজারে অডিও বা ভিডিওর কথা লেখায় রূপান্তর করুন। আপলোড বা নিবন্ধনের প্রয়োজন নেই। TXT, SRT বা VTT হিসেবে সংরক্ষণ করুন। কম্পিউটারে সর্বোচ্চ 10 মিনিট বা ফোনে 5 মিনিট।">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -115,12 +115,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -129,7 +130,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -144,12 +147,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/bn/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/bn/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "ব্রাউজারেই অডিও বা ভিডিও থেকে লেখা তৈরি করুন। আপলোড বা নিবন্ধনের প্রয়োজন নেই। টেক্সট, SRT ও VTT পান। কম্পিউটারে সর্বোচ্চ ১০ মিনিট বা ফোনে ৫ মিনিট।",
+      "description": "Whisper দিয়ে ব্রাউজারে অডিও বা ভিডিওর কথা লেখায় রূপান্তর করুন। আপলোড বা নিবন্ধনের প্রয়োজন নেই। TXT, SRT বা VTT হিসেবে সংরক্ষণ করুন। কম্পিউটারে সর্বোচ্চ 10 মিনিট বা ফোনে 5 মিনিট।",
       "featureList": [
         "১০ মিনিট পর্যন্ত (ফোনে ৫ মিনিট) একটি MP3, WAV, M4A, OGG বা MP4 ফাইল ট্রান্সক্রাইব করুন",
         "ব্রাউজার ট্যাবেই Whisper Small (250 MB) বা Large v3 Turbo (730 MB, WebGPU) চলে",
@@ -158,7 +161,7 @@
         "কোনো সাইন-আপ এবং খরচের প্রয়োজন নেই"
       ],
       "inLanguage": "bn",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -199,18 +202,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "আমার অডিও কি আপলোড করা হয়েছে?",
+          "name": "অ্যাকাউন্ট ছাড়া কি অনলাইনে Whisper ব্যবহার করা যায়?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "না। অডিও আপনার ব্রাউজারেই থাকে। ব্রাউজার Hugging Face থেকে মডেল এবং jsDelivr থেকে রানটাইম ডাউনলোড করে।"
+            "text": "হ্যাঁ। এই বিনামূল্যের ডেমো আপনার ডিভাইসে OpenAI-এর Whisper মডেল চালায়। 16টি ভাষা থেকে কথার ভাষা বেছে নিন।"
           }
         },
         {
           "@type": "Question",
-          "name": "কখন ডেস্কটপ অ্যাপ ব্যবহার করব?",
+          "name": "আমার অডিও কি সার্ভারে আপলোড হয়?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "দীর্ঘ রেকর্ডিং, একসঙ্গে একাধিক ফাইল প্রক্রিয়াকরণ বা বক্তাদের আলাদা করে চিহ্নিত করতে ডেস্কটপ অ্যাপ ব্যবহার করুন। গতি মডেল ও হার্ডওয়্যারের ওপর নির্ভর করে।"
+            "text": "না। ব্রাউজার Hugging Face থেকে মডেল আর jsDelivr থেকে রানটাইম ডাউনলোড করে। অডিও আপনার ডিভাইসেই থাকে।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "কী সংরক্ষণ করতে পারি?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "লেখা কপি করুন বা TXT, SRT বা VTT ডাউনলোড করুন। বক্তাদের চিহ্নিত করতে বা একসঙ্গে একাধিক ফাইল প্রক্রিয়া করতে ডেস্কটপ অ্যাপ ব্যবহার করুন।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "কোন মডেল বেছে নেব?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Small (প্রায় 250 MB, WebAssembly) দিয়ে শুরু করুন। Large v3 Turbo (প্রায় 730 MB) চালাতে WebGPU দরকার।"
           }
         },
         {
@@ -227,14 +246,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "ব্রাউজার মডেলটি ক্যাশে রাখতে পারে। ধাপ ২-এ ডাউনলোড করা মডেলগুলি সরান বেছে নিন অথবা সাইটের ডেটা মুছুন।"
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "কোন ব্রাউজারগুলি?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "ছোট মডেলটি WebAssembly ব্যবহার করে। বড় মডেলের জন্য WebGPU প্রয়োজন।"
           }
         }
       ]
@@ -320,10 +331,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="ব্রেডক্রাম্ব"><a href="/bn/">হোম</a> › ব্রাউজারে চেষ্টা করুন</nav>
     <article>
-      <h1>অনলাইনে অডিও থেকে টেক্সটে ট্রান্সক্রাইব করুন, বিনামূল্যে, আপলোড ছাড়াই</h1>
-      <p class="guide-lede">ব্রাউজারেই অডিও বা ভিডিও থেকে লেখা তৈরি করুন। আপলোড বা নিবন্ধনের প্রয়োজন নেই। টেক্সট, SRT ও VTT পান।</p>
-      <p class="guide-sub">MP3 থেকে টেক্সট, WAV থেকে টেক্সট, অডিও বা ভিডিও থেকে SRT এবং VTT সাবটাইটেল: একটি পেজ, সবকিছু আপনার ডিভাইসেই।</p>
-      <p class="guide-sub">সর্বোচ্চ ১০ মিনিটের ফাইল এখানে টেনে ছাড়ুন (ফোনে ৫ মিনিট)। আরও দীর্ঘ ফাইলের জন্য <a href="/bn/#download">ডেস্কটপ অ্যাপ</a> ব্যবহার করুন।</p>
+      <h1>Whisper দিয়ে অনলাইনে বিনামূল্যে অডিও থেকে লেখা তৈরি করুন</h1>
+      <p class="guide-lede">ফাইল ও কথার ভাষা বেছে নিন। অডিও এই ট্যাবেই থাকে। নিবন্ধন ছাড়াই লেখা বা সাবটাইটেল সংরক্ষণ করুন।</p>
+      <p class="guide-sub">একবারে একটি ফাইল। কম্পিউটারে সর্বোচ্চ 10 মিনিট বা ফোনে 5 মিনিট। <a href="/bn/#download">ফাইল আরও দীর্ঘ?</a></p>
 
       <noscript><p class="try-err">আপনার ব্রাউজারে স্পিচ মডেলটি চালানোর জন্য এই পেজটিতে JavaScript দরকার।</p></noscript>
 
@@ -334,6 +344,7 @@
             <span>এখানে একটি অডিও বা ভিডিও ফাইল ড্রপ করুন, অথবা</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -368,6 +379,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>আপনার ব্রাউজার Hugging Face থেকে মডেলটি ডাউনলোড করে এবং জায়গা থাকলে ক্যাশে রাখে।</p>
+          <p class="try-note">ব্রাউজারের রানটাইম আসে jsDelivr থেকে।</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>ডাউনলোড করা মডেলগুলি সরান</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>মনে হচ্ছে আপনি মোবাইল ডেটা বা ডেটা-সেভার মোডে আছেন। মডেল ডাউনলোড বড়; Wi-Fi ভালো।</p>
         </section>
@@ -383,6 +395,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/bn/#download">বিনামূল্যের ডেস্কটপ অ্যাপ নিন</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -394,22 +407,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">VTT ডাউনলোড করুন</button>
             <button class="btn btn-ghost" type="button" data-copy>লেখা কপি করুন</button>
           </div>
+          <div data-result-download hidden>
+            <p>দীর্ঘ রেকর্ডিং বা বক্তার লেবেল দরকার? পেজ ছাড়ার আগে প্রতিলিপি সংরক্ষণ করুন।</p>
+            <a class="btn btn-primary" href="/bn/#download">বিনামূল্যের ডেস্কটপ অ্যাপ নিন</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>বড় ফাইল এবং আরও ভালো নির্ভুলতা</h2>
-        <p>কম্পিউটারে বিনামূল্যে অডিও থেকে লেখা তৈরি করুন। আছে কাজের সারি, বক্তাদের আলাদা লেবেল, Word ও PDF এক্সপোর্ট, YouTube লিংক এবং লাইভ ক্যাপশন। ডিফল্টভাবে ফাইল আপলোড হয় না।</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>ফ্রি অ্যাপটি ডাউনলোড করুন</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>দীর্ঘ রেকর্ডিং ও বক্তার লেবেল</h2>
+        <p>ডেস্কটপ অ্যাপ একসঙ্গে একাধিক ফাইল প্রক্রিয়া করে এবং Word ও PDF ফাইলও রপ্তানি করে।</p>
+        <a class="btn btn-primary btn-lg" href="/bn/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>বিনামূল্যের ডেস্কটপ অ্যাপ নিন</a>
       </div>
 
       <h2>প্রশ্ন</h2>
       <div class="faq-list">
-        <article class="qa"><h3>আমার অডিও কি আপলোড করা হয়েছে?</h3><div class="faq-a"><p>না। অডিও আপনার ব্রাউজারেই থাকে। ব্রাউজার Hugging Face থেকে মডেল এবং jsDelivr থেকে রানটাইম ডাউনলোড করে।</p></div></article>
-        <article class="qa"><h3>কখন ডেস্কটপ অ্যাপ ব্যবহার করব?</h3><div class="faq-a"><p>দীর্ঘ রেকর্ডিং, একসঙ্গে একাধিক ফাইল প্রক্রিয়াকরণ বা বক্তাদের আলাদা করে চিহ্নিত করতে ডেস্কটপ অ্যাপ ব্যবহার করুন। গতি মডেল ও হার্ডওয়্যারের ওপর নির্ভর করে।</p></div></article>
+        <article class="qa"><h3>অ্যাকাউন্ট ছাড়া কি অনলাইনে Whisper ব্যবহার করা যায়?</h3><div class="faq-a"><p>হ্যাঁ। এই বিনামূল্যের ডেমো আপনার ডিভাইসে OpenAI-এর Whisper মডেল চালায়। 16টি ভাষা থেকে কথার ভাষা বেছে নিন।</p></div></article>
+        <article class="qa"><h3>আমার অডিও কি সার্ভারে আপলোড হয়?</h3><div class="faq-a"><p>না। ব্রাউজার Hugging Face থেকে মডেল আর jsDelivr থেকে রানটাইম ডাউনলোড করে। অডিও আপনার ডিভাইসেই থাকে।</p></div></article>
+        <article class="qa"><h3>কী সংরক্ষণ করতে পারি?</h3><div class="faq-a"><p>লেখা কপি করুন বা TXT, SRT বা VTT ডাউনলোড করুন। বক্তাদের চিহ্নিত করতে বা একসঙ্গে একাধিক ফাইল প্রক্রিয়া করতে ডেস্কটপ অ্যাপ ব্যবহার করুন।</p></div></article>
+        <article class="qa"><h3>কোন মডেল বেছে নেব?</h3><div class="faq-a"><p>Small (প্রায় 250 MB, WebAssembly) দিয়ে শুরু করুন। Large v3 Turbo (প্রায় 730 MB) চালাতে WebGPU দরকার।</p></div></article>
         <article class="qa"><h3>কোন ফাইলগুলি কাজ করে?</h3><div class="faq-a"><p>MP3, WAV, M4A, OGG, MP4 বা WebM ব্যবহার করে দেখুন। কোন ফরম্যাট চলবে তা ব্রাউজারের ওপর নির্ভর করে। কম্পিউটারে সর্বোচ্চ ১০ মিনিট বা ফোনে ৫ মিনিট।</p></div></article>
         <article class="qa"><h3>মডেলটি কি রাখা হয়, এবং আমি কি এটি মুছতে পারি?</h3><div class="faq-a"><p>ব্রাউজার মডেলটি ক্যাশে রাখতে পারে। ধাপ ২-এ <strong>ডাউনলোড করা মডেলগুলি সরান</strong> বেছে নিন অথবা সাইটের ডেটা মুছুন।</p></div></article>
-        <article class="qa"><h3>কোন ব্রাউজারগুলি?</h3><div class="faq-a"><p>ছোট মডেলটি WebAssembly ব্যবহার করে। বড় মডেলের জন্য WebGPU প্রয়োজন।</p></div></article>
       </div>
     </article>
   </div>
@@ -436,7 +454,8 @@
   "Model files removed from this browser: {n}.": "এই ব্রাউজার থেকে মুছে ফেলা মডেল ফাইলগুলি: {n}।",
   "Could not remove all model files. Try again.": "মডেলের সব ফাইল সরানো যায়নি। আবার চেষ্টা করুন।",
   "No downloaded model was found in this browser.": "এই ব্রাউজারে কোনো ডাউনলোড করা মডেল পাওয়া যায়নি।",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "এই ফাইলটি {length} লম্বা। ব্রাউজার সংস্করণ {max} মিনিটে থেমে যায়; বিনামূল্যের ডেস্কটপ অ্যাপ যেকোনো দৈর্ঘ্যের ফাইল ট্রান্সক্রাইব করে।",
+  "This file is {length} long. The limit here is {max} minutes.": "ফাইলটির দৈর্ঘ্য {length}। এখানে সীমা {max} মিনিট।",
+  "Limit of {max} min per file.": "প্রতি ফাইলে সর্বোচ্চ {max} মিনিট।",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "এই ব্রাউজারে ট্রান্সক্রাইব করা হচ্ছে… এ পর্যন্ত {time} (এটি অডিওটির মতো একই সময় নিতে পারে, অথবা ফোনে আরও বেশি সময় নিতে পারে)।",
   "No speech was found in this file.": "এই ফাইলে কোনো স্পিচ পাওয়া যায়নি।",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "এই ব্রাউজারটিতে কোনো WebGPU নেই, যা Large মডেলের দরকার। Small বেছে নিন।",
@@ -453,6 +472,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

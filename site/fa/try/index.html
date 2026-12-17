@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>رونویسی صوتی آنلاین رایگان، بدون آپلود (Whisper)</title>
-<meta name="description" content="در مرورگرتان صدا یا ویدیو را به متن تبدیل کنید. نیازی به بارگذاری فایل یا ثبت‌نام نیست. متن و فایل‌های SRT و VTT را دریافت کنید. حداکثر ۱۰ دقیقه در رایانه یا ۵ دقیقه در گوشی.">
+<title>Whisper آنلاین – تبدیل رایگان صدا به متن بدون آپلود</title>
+<meta name="description" content="با Whisper صدا یا ویدیو را در مرورگر به متن تبدیل کنید. بدون آپلود و ثبت‌نام، خروجی را به صورت TXT، SRT یا VTT ذخیره کنید. حداکثر 10 دقیقه در رایانه یا 5 دقیقه در گوشی.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="رونویسی صوتی آنلاین رایگان، بدون آپلود (Whisper)">
-<meta property="og:description" content="در مرورگرتان صدا یا ویدیو را به متن تبدیل کنید. نیازی به بارگذاری فایل یا ثبت‌نام نیست. متن و فایل‌های SRT و VTT را دریافت کنید. حداکثر ۱۰ دقیقه در رایانه یا ۵ دقیقه در گوشی.">
+<meta property="og:title" content="Whisper آنلاین – تبدیل رایگان صدا به متن بدون آپلود">
+<meta property="og:description" content="با Whisper صدا یا ویدیو را در مرورگر به متن تبدیل کنید. بدون آپلود و ثبت‌نام، خروجی را به صورت TXT، SRT یا VTT ذخیره کنید. حداکثر 10 دقیقه در رایانه یا 5 دقیقه در گوشی.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/fa/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="fa_IR">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="رونویسی صوتی آنلاین رایگان، بدون آپلود (Whisper)">
-<meta name="twitter:description" content="در مرورگرتان صدا یا ویدیو را به متن تبدیل کنید. نیازی به بارگذاری فایل یا ثبت‌نام نیست. متن و فایل‌های SRT و VTT را دریافت کنید. حداکثر ۱۰ دقیقه در رایانه یا ۵ دقیقه در گوشی.">
+<meta name="twitter:title" content="Whisper آنلاین – تبدیل رایگان صدا به متن بدون آپلود">
+<meta name="twitter:description" content="با Whisper صدا یا ویدیو را در مرورگر به متن تبدیل کنید. بدون آپلود و ثبت‌نام، خروجی را به صورت TXT، SRT یا VTT ذخیره کنید. حداکثر 10 دقیقه در رایانه یا 5 دقیقه در گوشی.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -115,12 +115,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -129,7 +130,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -144,12 +147,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/fa/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/fa/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "در مرورگرتان صدا یا ویدیو را به متن تبدیل کنید. نیازی به بارگذاری فایل یا ثبت‌نام نیست. متن و فایل‌های SRT و VTT را دریافت کنید. حداکثر ۱۰ دقیقه در رایانه یا ۵ دقیقه در گوشی.",
+      "description": "با Whisper صدا یا ویدیو را در مرورگر به متن تبدیل کنید. بدون آپلود و ثبت‌نام، خروجی را به صورت TXT، SRT یا VTT ذخیره کنید. حداکثر 10 دقیقه در رایانه یا 5 دقیقه در گوشی.",
       "featureList": [
         "رونویسی یک فایل MP3، WAV، M4A، OGG یا MP4 تا ۱۰ دقیقه (۵ دقیقه در تلفن همراه)",
         "مدل Whisper Small (250 MB) یا Large v3 Turbo (730 MB، WebGPU) در برگه مرورگر اجرا می‌شود",
@@ -158,7 +161,7 @@
         "بدون ثبت‌نام و کاملاً رایگان"
       ],
       "inLanguage": "fa",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -199,18 +202,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "آیا صدای من آپلود می‌شود؟",
+          "name": "می‌توانم بدون حساب کاربری از Whisper آنلاین استفاده کنم؟",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "خیر. صدا در مرورگرتان می‌ماند. مرورگر مدل را از Hugging Face و محیط اجرا را از jsDelivr دانلود می‌کند."
+            "text": "بله. این نسخهٔ آزمایشی رایگان مدل Whisper شرکت OpenAI را روی دستگاه شما اجرا می‌کند. زبان گفتار را از میان 16 زبان انتخاب کنید."
           }
         },
         {
           "@type": "Question",
-          "name": "چه زمانی از برنامهٔ دسکتاپ استفاده کنم؟",
+          "name": "آیا صدای من آپلود می‌شود؟",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "برای ضبط‌های طولانی‌تر، پردازش گروهی فایل‌ها یا مشخص کردن گوینده‌ها از برنامهٔ دسکتاپ استفاده کنید. سرعت به مدل و سخت‌افزار بستگی دارد."
+            "text": "خیر. مرورگر مدل را از Hugging Face و محیط اجرا را از jsDelivr دانلود می‌کند. صدا روی دستگاه شما می‌ماند."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "چه چیزی را می‌توانم ذخیره کنم؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "متن را کپی کنید یا فایل TXT، SRT یا VTT بگیرید. برای مشخص کردن گوینده‌ها یا پردازش دسته‌ای از برنامهٔ رایانه استفاده کنید."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "کدام مدل را انتخاب کنم؟",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "با Small (حدود 250 مگابایت، WebAssembly) شروع کنید. مدل Large v3 Turbo (حدود 730 مگابایت) به WebGPU نیاز دارد."
           }
         },
         {
@@ -227,14 +246,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "ممکن است مرورگر مدل را در حافظهٔ پنهان ذخیره کند. در مرحلهٔ ۲ گزینهٔ حذف مدل‌های دانلود شده را انتخاب کنید یا داده‌های سایت را پاک کنید."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "چه مرورگرهایی پشتیبانی می‌شوند؟",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "مدل کوچک از WebAssembly استفاده می‌کند. مدل بزرگ به WebGPU نیاز دارد."
           }
         }
       ]
@@ -320,10 +331,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="مسیر راهنما (Breadcrumb)"><a href="/fa/">خانه</a> › امتحان در مرورگر</nav>
     <article>
-      <h1>رونویسی آنلاین صدا به متن، رایگان، بدون آپلود</h1>
-      <p class="guide-lede">در مرورگرتان صدا یا ویدیو را به متن تبدیل کنید. نیازی به بارگذاری فایل یا ثبت‌نام نیست. متن و فایل‌های SRT و VTT را دریافت کنید.</p>
-      <p class="guide-sub">تبدیل MP3 به متن، WAV به متن، تبدیل فایل صوتی یا ویدیویی به زیرنویس‌های SRT و VTT: یک صفحه، همه چیز روی دستگاه شما.</p>
-      <p class="guide-sub">فایلی با مدت حداکثر ۱۰ دقیقه (روی گوشی ۵ دقیقه) را اینجا بکشید و رها کنید. برای فایل‌های طولانی‌تر از <a href="/fa/#download">برنامهٔ دسکتاپ</a> استفاده کنید.</p>
+      <h1>تبدیل رایگان و آنلاین صدا به متن با Whisper</h1>
+      <p class="guide-lede">فایل و زبان گفتار را انتخاب کنید. صدا در همین زبانه می‌ماند. متن یا زیرنویس را بدون ثبت‌نام ذخیره کنید.</p>
+      <p class="guide-sub">هر بار یک فایل. حداکثر 10 دقیقه در رایانه یا 5 دقیقه در گوشی. <a href="/fa/#download">فایل طولانی‌تر است؟</a></p>
 
       <noscript><p class="try-err">این صفحه برای اجرای مدل گفتار در مرورگر شما به JavaScript نیاز دارد.</p></noscript>
 
@@ -334,6 +344,7 @@
             <span>یک فایل صوتی یا ویدیویی را در اینجا رها کنید، یا</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -368,6 +379,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>مرورگرتان مدل را از Hugging Face دانلود می‌کند و اگر فضای کافی باشد، آن را در حافظهٔ پنهان ذخیره می‌کند.</p>
+          <p class="try-note">محیط اجرای مرورگر از jsDelivr دریافت می‌شود.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>حذف مدل‌های دانلود شده</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>به نظر می‌رسد از داده تلفن همراه استفاده می‌کنید یا در حالت صرفه‌جویی در داده هستید. حجم دانلود مدل بالاست؛ استفاده از Wi-Fi بهتر است.</p>
         </section>
@@ -383,6 +395,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/fa/#download">دانلود رایگان برنامه برای رایانه</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -394,22 +407,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">دانلود VTT</button>
             <button class="btn btn-ghost" type="button" data-copy>کپی متن</button>
           </div>
+          <div data-result-download hidden>
+            <p>ضبط طولانی‌تری دارید یا می‌خواهید گوینده‌ها مشخص شوند؟ پیش از خروج از این صفحه متن را ذخیره کنید.</p>
+            <a class="btn btn-primary" href="/fa/#download">دانلود رایگان برنامه برای رایانه</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>فایل‌های طولانی‌تر و دقت بهتر</h2>
-        <p>تبدیل رایگان گفتار به متن در رایانه با صف پردازش، برچسب گویندگان، خروجی Word و PDF، پشتیبانی از لینک‌های YouTube و زیرنویس زنده. در حالت پیش‌فرض فایلی بارگذاری نمی‌شود.</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>دانلود برنامه رایگان</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>ضبط‌های طولانی و مشخص کردن گوینده‌ها</h2>
+        <p>برنامهٔ رایانه از پردازش دسته‌ای و خروجی Word و PDF هم پشتیبانی می‌کند.</p>
+        <a class="btn btn-primary btn-lg" href="/fa/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>دانلود رایگان برنامه برای رایانه</a>
       </div>
 
       <h2>پرسش‌ها</h2>
       <div class="faq-list">
-        <article class="qa"><h3>آیا صدای من آپلود می‌شود؟</h3><div class="faq-a"><p>خیر. صدا در مرورگرتان می‌ماند. مرورگر مدل را از Hugging Face و محیط اجرا را از jsDelivr دانلود می‌کند.</p></div></article>
-        <article class="qa"><h3>چه زمانی از برنامهٔ دسکتاپ استفاده کنم؟</h3><div class="faq-a"><p>برای ضبط‌های طولانی‌تر، پردازش گروهی فایل‌ها یا مشخص کردن گوینده‌ها از برنامهٔ دسکتاپ استفاده کنید. سرعت به مدل و سخت‌افزار بستگی دارد.</p></div></article>
+        <article class="qa"><h3>می‌توانم بدون حساب کاربری از Whisper آنلاین استفاده کنم؟</h3><div class="faq-a"><p>بله. این نسخهٔ آزمایشی رایگان مدل Whisper شرکت OpenAI را روی دستگاه شما اجرا می‌کند. زبان گفتار را از میان 16 زبان انتخاب کنید.</p></div></article>
+        <article class="qa"><h3>آیا صدای من آپلود می‌شود؟</h3><div class="faq-a"><p>خیر. مرورگر مدل را از Hugging Face و محیط اجرا را از jsDelivr دانلود می‌کند. صدا روی دستگاه شما می‌ماند.</p></div></article>
+        <article class="qa"><h3>چه چیزی را می‌توانم ذخیره کنم؟</h3><div class="faq-a"><p>متن را کپی کنید یا فایل TXT، SRT یا VTT بگیرید. برای مشخص کردن گوینده‌ها یا پردازش دسته‌ای از برنامهٔ رایانه استفاده کنید.</p></div></article>
+        <article class="qa"><h3>کدام مدل را انتخاب کنم؟</h3><div class="faq-a"><p>با Small (حدود 250 مگابایت، WebAssembly) شروع کنید. مدل Large v3 Turbo (حدود 730 مگابایت) به WebGPU نیاز دارد.</p></div></article>
         <article class="qa"><h3>چه فایل‌هایی پشتیبانی می‌شوند؟</h3><div class="faq-a"><p>MP3، WAV، M4A، OGG، MP4 یا WebM را امتحان کنید. پشتیبانی از این قالب‌ها به مرورگر بستگی دارد. حداکثر ۱۰ دقیقه در رایانه یا ۵ دقیقه در گوشی.</p></div></article>
         <article class="qa"><h3>آیا مدل ذخیره می‌شود و می‌توانم آن را حذف کنم؟</h3><div class="faq-a"><p>ممکن است مرورگر مدل را در حافظهٔ پنهان ذخیره کند. در مرحلهٔ ۲ گزینهٔ <strong>حذف مدل‌های دانلود شده</strong> را انتخاب کنید یا داده‌های سایت را پاک کنید.</p></div></article>
-        <article class="qa"><h3>چه مرورگرهایی پشتیبانی می‌شوند؟</h3><div class="faq-a"><p>مدل کوچک از WebAssembly استفاده می‌کند. مدل بزرگ به WebGPU نیاز دارد.</p></div></article>
       </div>
     </article>
   </div>
@@ -436,7 +454,8 @@
   "Model files removed from this browser: {n}.": "فایل‌های مدل از این مرورگر حذف شدند: {n}.",
   "Could not remove all model files. Try again.": "حذف همهٔ فایل‌های مدل ممکن نبود. دوباره تلاش کنید.",
   "No downloaded model was found in this browser.": "هیچ مدل دانلود شده‌ای در این مرورگر یافت نشد.",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "طول این فایل {length} است. نسخه مرورگر در {max} دقیقه متوقف می‌شود؛ برنامه رایگان دسکتاپ فایل‌هایی با هر طولی را رونویسی می‌کند.",
+  "This file is {length} long. The limit here is {max} minutes.": "مدت فایل {length} است. در مرورگر حداکثر {max} دقیقه مجاز است.",
+  "Limit of {max} min per file.": "حداکثر {max} دقیقه برای هر فایل.",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "در حال رونویسی در این مرورگر… {time} تاکنون (ممکن است تقریباً به‌اندازه زمان فایل صوتی، یا در تلفن همراه بیشتر طول بکشد).",
   "No speech was found in this file.": "هیچ گفتاری در این فایل یافت نشد.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "این مرورگر فاقد WebGPU است که مدل Large به آن نیاز دارد. مدل Small را انتخاب کنید.",
@@ -453,6 +472,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

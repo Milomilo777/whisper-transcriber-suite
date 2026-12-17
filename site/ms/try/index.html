@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Transkripsi Audio Dalam Talian Percuma, Tiada Muat Naik (Whisper)</title>
-<meta name="description" content="Transkripsikan audio atau video dalam pelayar anda tanpa memuat naik fail atau mendaftar. Dapatkan teks, SRT dan VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.">
+<title>Whisper dalam talian – Transkripsi percuma tanpa muat naik</title>
+<meta name="description" content="Transkripsikan audio atau video dengan Whisper dalam pelayar tanpa memuat naik fail atau mendaftar. Simpan sebagai TXT, SRT atau VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Transkripsi Audio Dalam Talian Percuma, Tiada Muat Naik (Whisper)">
-<meta property="og:description" content="Transkripsikan audio atau video dalam pelayar anda tanpa memuat naik fail atau mendaftar. Dapatkan teks, SRT dan VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.">
+<meta property="og:title" content="Whisper dalam talian – Transkripsi percuma tanpa muat naik">
+<meta property="og:description" content="Transkripsikan audio atau video dengan Whisper dalam pelayar tanpa memuat naik fail atau mendaftar. Simpan sebagai TXT, SRT atau VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ms/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="ms_MY">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Transkripsi Audio Dalam Talian Percuma, Tiada Muat Naik (Whisper)">
-<meta name="twitter:description" content="Transkripsikan audio atau video dalam pelayar anda tanpa memuat naik fail atau mendaftar. Dapatkan teks, SRT dan VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.">
+<meta name="twitter:title" content="Whisper dalam talian – Transkripsi percuma tanpa muat naik">
+<meta name="twitter:description" content="Transkripsikan audio atau video dengan Whisper dalam pelayar tanpa memuat naik fail atau mendaftar. Simpan sebagai TXT, SRT atau VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -117,12 +117,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -131,7 +132,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -146,12 +149,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/ms/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/ms/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Transkripsikan audio atau video dalam pelayar anda tanpa memuat naik fail atau mendaftar. Dapatkan teks, SRT dan VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.",
+      "description": "Transkripsikan audio atau video dengan Whisper dalam pelayar tanpa memuat naik fail atau mendaftar. Simpan sebagai TXT, SRT atau VTT. Sehingga 10 minit pada komputer atau 5 minit pada telefon.",
       "featureList": [
         "Transkripsikan fail MP3, WAV, M4A, OGG atau MP4 sehingga 10 minit (5 pada telefon)",
         "Whisper Small (250 MB) atau Large v3 Turbo (730 MB, WebGPU) berjalan di tab penyemak imbas",
@@ -160,7 +163,7 @@
         "Tiada pendaftaran dan tiada kos"
       ],
       "inLanguage": "ms",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -201,18 +204,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Adakah audio saya dimuat naik?",
+          "name": "Bolehkah saya menggunakan Whisper dalam talian tanpa akaun?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Tidak. Audio kekal dalam pelayar anda. Pelayar memuat turun model daripada Hugging Face dan persekitaran masa jalan daripada jsDelivr."
+            "text": "Ya. Demo percuma ini menjalankan model Whisper daripada OpenAI pada peranti anda. Pilih satu daripada 16 bahasa pertuturan."
           }
         },
         {
           "@type": "Question",
-          "name": "Bilakah saya patut menggunakan aplikasi desktop?",
+          "name": "Adakah audio saya dimuat naik?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Gunakan aplikasi desktop untuk rakaman yang lebih panjang, pemprosesan secara kelompok atau pelabelan penutur. Kelajuan bergantung pada model dan perkakasan."
+            "text": "Tidak. Pelayar memuat turun model daripada Hugging Face dan persekitaran masa jalan daripada jsDelivr. Audio kekal pada peranti anda."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Apakah yang boleh saya simpan?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Salin teks atau muat turun TXT, SRT atau VTT. Untuk label penutur atau pemprosesan kelompok, gunakan aplikasi desktop."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Model manakah yang patut saya pilih?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Mulakan dengan Small (kira-kira 250 MB, WebAssembly). Large v3 Turbo (kira-kira 730 MB) memerlukan WebGPU."
           }
         },
         {
@@ -229,14 +248,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Pelayar mungkin menyimpan model dalam cache. Pilih Alih keluar model yang dimuat turun pada langkah 2 atau kosongkan data laman."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Penyemak imbas manakah?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Model kecil menggunakan WebAssembly. Model besar memerlukan WebGPU."
           }
         }
       ]
@@ -322,10 +333,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Jejak navigasi"><a href="/ms/">Halaman Utama</a> › Cuba di penyemak imbas</nav>
     <article>
-      <h1>Transkripsi audio kepada teks dalam talian, percuma, tanpa muat naik</h1>
-      <p class="guide-lede">Transkripsikan audio atau video dalam pelayar anda tanpa memuat naik fail atau mendaftar. Dapatkan teks, SRT dan VTT.</p>
-      <p class="guide-sub">MP3 kepada teks, WAV kepada teks, audio atau video kepada sari kata SRT dan VTT: satu halaman, semua pada peranti anda.</p>
-      <p class="guide-sub">Lepaskan fail berdurasi sehingga 10 minit di sini (5 minit pada telefon). Untuk fail yang lebih panjang, gunakan <a href="/ms/#download">aplikasi desktop</a>.</p>
+      <h1>Transkripsikan audio dalam talian secara percuma dengan Whisper</h1>
+      <p class="guide-lede">Pilih fail dan bahasa pertuturan. Audio kekal dalam tab ini. Simpan teks atau sari kata tanpa mendaftar.</p>
+      <p class="guide-sub">Satu fail pada satu masa. Sehingga 10 minit pada komputer atau 5 minit pada telefon. <a href="/ms/#download">Fail lebih panjang?</a></p>
 
       <noscript><p class="try-err">Halaman ini memerlukan JavaScript untuk menjalankan model pertuturan di penyemak imbas anda.</p></noscript>
 
@@ -336,6 +346,7 @@
             <span>Letakkan fail audio atau video di sini, atau</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -370,6 +381,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>Pelayar anda memuat turun model daripada Hugging Face dan menyimpannya dalam cache jika ruang mencukupi.</p>
+          <p class="try-note">Persekitaran masa jalan pelayar daripada jsDelivr.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Alih keluar model yang dimuat turun</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Anda nampaknya menggunakan data mudah alih atau dalam mod penjimat data. Muat turun model adalah besar; Wi-Fi adalah lebih baik.</p>
         </section>
@@ -385,6 +397,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/ms/#download">Muat turun aplikasi desktop percuma</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -396,22 +409,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">Muat turun VTT</button>
             <button class="btn btn-ghost" type="button" data-copy>Salin teks</button>
           </div>
+          <div data-result-download hidden>
+            <p>Rakaman lebih panjang atau perlukan label penutur? Simpan transkrip sebelum meninggalkan halaman ini.</p>
+            <a class="btn btn-primary" href="/ms/#download">Muat turun aplikasi desktop percuma</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>Fail yang lebih panjang dan ketepatan yang lebih baik</h2>
-        <p>Transkripsi percuma pada komputer dengan baris gilir tugas, label penutur, eksport ke Word dan PDF, pautan YouTube dan sari kata langsung. Secara lalai, fail tidak dimuat naik.</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Muat turun aplikasi percuma</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>Rakaman panjang dan label penutur</h2>
+        <p>Aplikasi desktop turut memproses fail secara berkelompok dan mengeksport fail Word dan PDF.</p>
+        <a class="btn btn-primary btn-lg" href="/ms/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Muat turun aplikasi desktop percuma</a>
       </div>
 
       <h2>Soalan</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Adakah audio saya dimuat naik?</h3><div class="faq-a"><p>Tidak. Audio kekal dalam pelayar anda. Pelayar memuat turun model daripada Hugging Face dan persekitaran masa jalan daripada jsDelivr.</p></div></article>
-        <article class="qa"><h3>Bilakah saya patut menggunakan aplikasi desktop?</h3><div class="faq-a"><p>Gunakan aplikasi desktop untuk rakaman yang lebih panjang, pemprosesan secara kelompok atau pelabelan penutur. Kelajuan bergantung pada model dan perkakasan.</p></div></article>
+        <article class="qa"><h3>Bolehkah saya menggunakan Whisper dalam talian tanpa akaun?</h3><div class="faq-a"><p>Ya. Demo percuma ini menjalankan model Whisper daripada OpenAI pada peranti anda. Pilih satu daripada 16 bahasa pertuturan.</p></div></article>
+        <article class="qa"><h3>Adakah audio saya dimuat naik?</h3><div class="faq-a"><p>Tidak. Pelayar memuat turun model daripada Hugging Face dan persekitaran masa jalan daripada jsDelivr. Audio kekal pada peranti anda.</p></div></article>
+        <article class="qa"><h3>Apakah yang boleh saya simpan?</h3><div class="faq-a"><p>Salin teks atau muat turun TXT, SRT atau VTT. Untuk label penutur atau pemprosesan kelompok, gunakan aplikasi desktop.</p></div></article>
+        <article class="qa"><h3>Model manakah yang patut saya pilih?</h3><div class="faq-a"><p>Mulakan dengan Small (kira-kira 250 MB, WebAssembly). Large v3 Turbo (kira-kira 730 MB) memerlukan WebGPU.</p></div></article>
         <article class="qa"><h3>Fail manakah yang berfungsi?</h3><div class="faq-a"><p>Cuba MP3, WAV, M4A, OGG, MP4 atau WebM. Sokongan format bergantung pada pelayar. Sehingga 10 minit pada komputer atau 5 minit pada telefon.</p></div></article>
         <article class="qa"><h3>Adakah model disimpan, dan bolehkah saya memadamkannya?</h3><div class="faq-a"><p>Pelayar mungkin menyimpan model dalam cache. Pilih <strong>Alih keluar model yang dimuat turun</strong> pada langkah 2 atau kosongkan data laman.</p></div></article>
-        <article class="qa"><h3>Penyemak imbas manakah?</h3><div class="faq-a"><p>Model kecil menggunakan WebAssembly. Model besar memerlukan WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -438,7 +456,8 @@
   "Model files removed from this browser: {n}.": "Fail model dialih keluar dari penyemak imbas ini: {n}.",
   "Could not remove all model files. Try again.": "Tidak semua fail model dapat dialih keluar. Cuba lagi.",
   "No downloaded model was found in this browser.": "Tiada model yang dimuat turun ditemui dalam penyemak imbas ini.",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Fail ini {length} panjang. Versi penyemak imbas berhenti pada {max} minit; apl desktop percuma menyalin fail sebarang panjang.",
+  "This file is {length} long. The limit here is {max} minutes.": "Tempoh fail ini ialah {length}. Had di sini ialah {max} minit.",
+  "Limit of {max} min per file.": "Had {max} minit bagi setiap fail.",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Mentranskripsi dalam penyemak imbas ini... setakat ini {time} (ia boleh mengambil masa yang sama dengan audio, atau lebih lama pada telefon).",
   "No speech was found in this file.": "Tiada pertuturan ditemui dalam fail ini.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Penyemak imbas ini tidak mempunyai WebGPU, yang mana model Large perlukan. Pilih Small.",
@@ -455,6 +474,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

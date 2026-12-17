@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Бесплатная транскрибация аудио онлайн, без загрузки (Whisper)</title>
-<meta name="description" content="Расшифровывайте аудио и видео в браузере без отправки файлов на сервер и регистрации. Получайте текст и файлы SRT и VTT. До 10 минут на компьютере или 5 на телефоне.">
+<meta name="description" content="Расшифруйте аудио или видео с Whisper в браузере. Без отправки файла и регистрации. TXT, SRT или VTT. До 10 минут на компьютере и 5 на телефоне.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -58,7 +58,7 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" content="Бесплатная транскрибация аудио онлайн, без загрузки (Whisper)">
-<meta property="og:description" content="Расшифровывайте аудио и видео в браузере без отправки файлов на сервер и регистрации. Получайте текст и файлы SRT и VTT. До 10 минут на компьютере или 5 на телефоне.">
+<meta property="og:description" content="Расшифруйте аудио или видео с Whisper в браузере. Без отправки файла и регистрации. TXT, SRT или VTT. До 10 минут на компьютере и 5 на телефоне.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/ru/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -68,7 +68,7 @@
 <meta property="og:locale" content="ru_RU">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Бесплатная транскрибация аудио онлайн, без загрузки (Whisper)">
-<meta name="twitter:description" content="Расшифровывайте аудио и видео в браузере без отправки файлов на сервер и регистрации. Получайте текст и файлы SRT и VTT. До 10 минут на компьютере или 5 на телефоне.">
+<meta name="twitter:description" content="Расшифруйте аудио или видео с Whisper в браузере. Без отправки файла и регистрации. TXT, SRT или VTT. До 10 минут на компьютере и 5 на телефоне.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -115,12 +115,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -129,7 +130,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -144,12 +147,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/ru/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/ru/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Расшифровывайте аудио и видео в браузере без отправки файлов на сервер и регистрации. Получайте текст и файлы SRT и VTT. До 10 минут на компьютере или 5 на телефоне.",
+      "description": "Расшифруйте аудио или видео с Whisper в браузере. Без отправки файла и регистрации. TXT, SRT или VTT. До 10 минут на компьютере и 5 на телефоне.",
       "featureList": [
         "Транскрибируйте файл MP3, WAV, M4A, OGG или MP4 до 10 минут (5 на телефоне)",
         "Whisper Small (250 МБ) или Large v3 Turbo (730 МБ, WebGPU) работает во вкладке браузера",
@@ -158,7 +161,7 @@
         "Без регистрации и бесплатно"
       ],
       "inLanguage": "ru",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -199,18 +202,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Мое аудио загружается на сервер?",
+          "name": "Можно ли пользоваться Whisper онлайн без регистрации?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Нет. Аудио остаётся в браузере. Браузер загружает модель с Hugging Face, а среду выполнения — с jsDelivr."
+            "text": "Да. В этой бесплатной версии модель Whisper от OpenAI работает на вашем устройстве. Выберите один из 16 языков записи."
           }
         },
         {
           "@type": "Question",
-          "name": "Когда стоит использовать приложение для компьютера?",
+          "name": "Аудио отправляется на сервер?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Используйте приложение для компьютера для длинных записей, пакетной обработки или разметки по говорящим. Скорость зависит от модели и оборудования."
+            "text": "Нет. Браузер скачивает модель с Hugging Face и среду выполнения с jsDelivr. Аудио остаётся на вашем устройстве."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Как сохранить результат?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Скопируйте текст или скачайте TXT, SRT или VTT. Для разметки по говорящим и пакетной обработки используйте приложение для компьютера."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Какую модель выбрать?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Начните со Small (около 250 МБ, WebAssembly). Для Large v3 Turbo (около 730 МБ) нужен WebGPU."
           }
         },
         {
@@ -227,14 +246,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Браузер может сохранить модель в кеше. На шаге 2 выберите Удалить скачанные модели или очистите данные сайта."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "В каких браузерах работает?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Малая модель использует WebAssembly. Для большой нужен WebGPU."
           }
         }
       ]
@@ -321,9 +332,8 @@
     <nav class="crumbs" aria-label="Хлебные крошки"><a href="/ru/">Главная</a> › Попробовать в браузере</nav>
     <article>
       <h1>Транскрибация аудио в текст онлайн, бесплатно, без загрузки</h1>
-      <p class="guide-lede">Расшифровывайте аудио и видео в браузере без отправки файлов на сервер и регистрации. Получайте текст и файлы SRT и VTT.</p>
-      <p class="guide-sub">MP3 в текст, WAV в текст, аудио или видео в субтитры SRT и VTT: одна страница, все на вашем устройстве.</p>
-      <p class="guide-sub">Перетащите сюда файл длительностью до 10 минут (на телефоне — до 5). Для более длинных файлов используйте <a href="/ru/#download">приложение для компьютера</a>.</p>
+      <p class="guide-lede">Выберите файл и язык записи. Аудио остаётся в этой вкладке. Сохраните текст или субтитры без регистрации.</p>
+      <p class="guide-sub">По одному файлу. До 10 минут на компьютере или 5 на телефоне. <a href="/ru/#download">Запись длиннее?</a></p>
 
       <noscript><p class="try-err">Этой странице нужен JavaScript для запуска речевой модели в вашем браузере.</p></noscript>
 
@@ -334,6 +344,7 @@
             <span>Перетащите аудио- или видеофайл сюда, или</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -368,6 +379,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>Браузер скачивает модель с Hugging Face и сохраняет её в кеше, если достаточно места.</p>
+          <p class="try-note">Среда выполнения для браузера загружается с jsDelivr.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Удалить скачанные модели</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Похоже, вы используете мобильные данные или режим экономии трафика. Загрузка модели большая; лучше использовать Wi-Fi.</p>
         </section>
@@ -383,6 +395,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/ru/#download">Скачать бесплатное приложение для компьютера</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -394,22 +407,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">Скачать VTT</button>
             <button class="btn btn-ghost" type="button" data-copy>Копировать текст</button>
           </div>
+          <div data-result-download hidden>
+            <p>Хотите расшифровать длинную запись или разделить реплики? Сохраните расшифровку перед уходом со страницы.</p>
+            <a class="btn btn-primary" href="/ru/#download">Скачать бесплатное приложение для компьютера</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>Более длинные файлы и лучшая точность</h2>
-        <p>Бесплатная расшифровка на компьютере с очередью задач, метками говорящих, экспортом в Word и PDF, поддержкой ссылок на YouTube и субтитрами в реальном времени. По умолчанию файлы никуда не отправляются.</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Скачать бесплатное приложение</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>Длинные записи и разметка по говорящим</h2>
+        <p>Приложение для компьютера также поддерживает пакетную обработку и экспорт в Word и PDF.</p>
+        <a class="btn btn-primary btn-lg" href="/ru/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Скачать бесплатное приложение для компьютера</a>
       </div>
 
       <h2>Вопросы</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Мое аудио загружается на сервер?</h3><div class="faq-a"><p>Нет. Аудио остаётся в браузере. Браузер загружает модель с Hugging Face, а среду выполнения — с jsDelivr.</p></div></article>
-        <article class="qa"><h3>Когда стоит использовать приложение для компьютера?</h3><div class="faq-a"><p>Используйте приложение для компьютера для длинных записей, пакетной обработки или разметки по говорящим. Скорость зависит от модели и оборудования.</p></div></article>
+        <article class="qa"><h3>Можно ли пользоваться Whisper онлайн без регистрации?</h3><div class="faq-a"><p>Да. В этой бесплатной версии модель Whisper от OpenAI работает на вашем устройстве. Выберите один из 16 языков записи.</p></div></article>
+        <article class="qa"><h3>Аудио отправляется на сервер?</h3><div class="faq-a"><p>Нет. Браузер скачивает модель с Hugging Face и среду выполнения с jsDelivr. Аудио остаётся на вашем устройстве.</p></div></article>
+        <article class="qa"><h3>Как сохранить результат?</h3><div class="faq-a"><p>Скопируйте текст или скачайте TXT, SRT или VTT. Для разметки по говорящим и пакетной обработки используйте приложение для компьютера.</p></div></article>
+        <article class="qa"><h3>Какую модель выбрать?</h3><div class="faq-a"><p>Начните со Small (около 250 МБ, WebAssembly). Для Large v3 Turbo (около 730 МБ) нужен WebGPU.</p></div></article>
         <article class="qa"><h3>Какие файлы подходят?</h3><div class="faq-a"><p>Попробуйте MP3, WAV, M4A, OGG, MP4 или WebM. Поддержка форматов зависит от браузера. До 10 минут на компьютере или 5 на телефоне.</p></div></article>
         <article class="qa"><h3>Сохраняется ли модель и могу ли я ее удалить?</h3><div class="faq-a"><p>Браузер может сохранить модель в кеше. На шаге 2 выберите <strong>Удалить скачанные модели</strong> или очистите данные сайта.</p></div></article>
-        <article class="qa"><h3>В каких браузерах работает?</h3><div class="faq-a"><p>Малая модель использует WebAssembly. Для большой нужен WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -436,7 +454,8 @@
   "Model files removed from this browser: {n}.": "Удалено файлов модели из этого браузера: {n}.",
   "Could not remove all model files. Try again.": "Не удалось удалить все файлы модели. Повторите попытку.",
   "No downloaded model was found in this browser.": "В этом браузере не найдено скачанных моделей.",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Длина этого файла составляет {length}. Версия для браузера останавливается на {max} минутах; бесплатное настольное приложение транскрибирует файлы любой длины.",
+  "This file is {length} long. The limit here is {max} minutes.": "Длительность записи — {length}. Лимит в браузере — {max} мин.",
+  "Limit of {max} min per file.": "Лимит на файл — {max} мин.",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Транскрибация в этом браузере… {time} до сих пор (это может занять примерно столько же времени, сколько идет аудио, или дольше на телефоне).",
   "No speech was found in this file.": "В этом файле не найдено речи.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "В этом браузере нет WebGPU, который нужен модели Large. Выберите Small.",
@@ -453,6 +472,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

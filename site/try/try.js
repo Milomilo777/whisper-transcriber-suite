@@ -13,6 +13,10 @@ const bar = document.querySelector('[data-bar]');
 const statusLine = document.querySelector('[data-status]');
 const errorBox = document.querySelector('[data-error]');
 const resultBox = document.querySelector('[data-result]');
+const activeLimit = document.querySelector('[data-active-limit]');
+const defaultDownload = document.querySelector('[data-default-download]');
+const resultDownload = document.querySelector('[data-result-download]');
+const lengthDownload = document.querySelector('[data-length-download]');
 const textOut = document.querySelector('[data-text]');
 const netWarn = document.querySelector('[data-net-warn]');
 const modelInfo = document.querySelector('[data-model-info]');
@@ -59,7 +63,20 @@ let wakeRequest = 0;
 let hiddenAt = 0;
 
 function show(el, on) { el.hidden = !on; }
-function setError(text) { errorBox.textContent = text; show(errorBox, Boolean(text)); }
+function showDownload(state) {
+  // Cached pages can still have the old desktop panel without these hooks.
+  if (defaultDownload) show(defaultDownload, state === 'default');
+  if (resultDownload) show(resultDownload, state === 'result');
+  if (lengthDownload) show(lengthDownload, state === 'length');
+  show(resultBox, state === 'result');
+}
+
+function setError(text) {
+  showDownload('default');
+  errorBox.textContent = text;
+  show(errorBox, Boolean(text));
+}
+
 function model() {
   return document.querySelector('input[name="model"]:checked').value;
 }
@@ -180,15 +197,15 @@ function mediaDuration(f) {
 function refuseLength(seconds) {
   file = null;
   fileInfo.textContent = '';
-  setError(t('This file is {length} long. The browser version stops at {max} minutes; the free desktop app '
-    + 'transcribes files of any length.', { length: minutes(seconds), max: MAX_SECONDS / 60 }));
+  setError(t('This file is {length} long. The limit here is {max} minutes.',
+    { length: minutes(seconds), max: MAX_SECONDS / 60 }));
+  showDownload('length');
 }
 
 async function pick(f) {
   if (busy) return;  // Downloads use the running file's name and duration.
   const current = ++selection;
   setError('');
-  show(resultBox, false);
   file = null;
   fileInfo.textContent = '';
   runBtn.disabled = true;
@@ -271,11 +288,11 @@ function onMessage(event) {
   } else if (m.type === 'done') {
     chunks = m.chunks;
     textOut.value = (m.text || '').trim();
-    show(resultBox, true);
     show(progressBox, false);
     statusLine.textContent = '';
     finish();
-    if (!textOut.value) setError(t('No speech was found in this file.'));
+    if (textOut.value) showDownload('result');
+    else setError(t('No speech was found in this file.'));
   } else if (m.type === 'error') {
     show(progressBox, false);
     statusLine.textContent = '';
@@ -302,7 +319,6 @@ async function run() {
   removeBtn.disabled = true;
   show(removeNote, false);
   setError('');
-  show(resultBox, false);
   show(progressBox, true);
   screenNote();
   keepAwake();
@@ -361,6 +377,7 @@ function init() {
     return;
   }
   card.hidden = false;
+  if (activeLimit) activeLimit.textContent = t('Limit of {max} min per file.', { max: MAX_SECONDS / 60 });
   // Whisper in the browser does not detect the language: start from the page's language (a translated page),
   // else the browser's own.
   const pageLang = (document.documentElement.lang || 'en').slice(0, 2).toLowerCase();

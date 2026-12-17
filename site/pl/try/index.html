@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Darmowa transkrypcja audio online, bez przesyłania (Whisper)</title>
-<meta name="description" content="Transkrybuj nagrania audio lub wideo w przeglądarce bez przesyłania plików i rejestracji. Otrzymasz tekst oraz pliki SRT i VTT. Do 10 minut na komputerze lub 5 na telefonie.">
+<title>Whisper online – Darmowa transkrypcja bez wysyłania pliku</title>
+<meta name="description" content="Zamień nagranie audio lub wideo na tekst w przeglądarce za pomocą modelu Whisper. Bez wysyłania pliku i rejestracji. Zapisz jako TXT, SRT lub VTT. Do 10 minut na komputerze lub 5 na telefonie.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Darmowa transkrypcja audio online, bez przesyłania (Whisper)">
-<meta property="og:description" content="Transkrybuj nagrania audio lub wideo w przeglądarce bez przesyłania plików i rejestracji. Otrzymasz tekst oraz pliki SRT i VTT. Do 10 minut na komputerze lub 5 na telefonie.">
+<meta property="og:title" content="Whisper online – Darmowa transkrypcja bez wysyłania pliku">
+<meta property="og:description" content="Zamień nagranie audio lub wideo na tekst w przeglądarce za pomocą modelu Whisper. Bez wysyłania pliku i rejestracji. Zapisz jako TXT, SRT lub VTT. Do 10 minut na komputerze lub 5 na telefonie.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/pl/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="pl_PL">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Darmowa transkrypcja audio online, bez przesyłania (Whisper)">
-<meta name="twitter:description" content="Transkrybuj nagrania audio lub wideo w przeglądarce bez przesyłania plików i rejestracji. Otrzymasz tekst oraz pliki SRT i VTT. Do 10 minut na komputerze lub 5 na telefonie.">
+<meta name="twitter:title" content="Whisper online – Darmowa transkrypcja bez wysyłania pliku">
+<meta name="twitter:description" content="Zamień nagranie audio lub wideo na tekst w przeglądarce za pomocą modelu Whisper. Bez wysyłania pliku i rejestracji. Zapisz jako TXT, SRT lub VTT. Do 10 minut na komputerze lub 5 na telefonie.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -117,12 +117,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -131,7 +132,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -146,12 +149,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/pl/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/pl/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Transkrybuj nagrania audio lub wideo w przeglądarce bez przesyłania plików i rejestracji. Otrzymasz tekst oraz pliki SRT i VTT. Do 10 minut na komputerze lub 5 na telefonie.",
+      "description": "Zamień nagranie audio lub wideo na tekst w przeglądarce za pomocą modelu Whisper. Bez wysyłania pliku i rejestracji. Zapisz jako TXT, SRT lub VTT. Do 10 minut na komputerze lub 5 na telefonie.",
       "featureList": [
         "Transkrybuj plik MP3, WAV, M4A, OGG lub MP4 o długości do 10 minut (5 na telefonie)",
         "Whisper Small (250 MB) lub Large v3 Turbo (730 MB, WebGPU) działa w karcie przeglądarki",
@@ -160,7 +163,7 @@
         "Bez rejestracji i za darmo"
       ],
       "inLanguage": "pl",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -201,18 +204,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Czy mój dźwięk jest przesyłany?",
+          "name": "Czy mogę używać Whisper online bez konta?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nie. Dźwięk pozostaje w przeglądarce. Pobiera ona model z Hugging Face i środowisko uruchomieniowe z jsDelivr."
+            "text": "Tak. Ta bezpłatna wersja demonstracyjna uruchamia model Whisper od OpenAI na Twoim urządzeniu. Wybierz jeden z 16 języków nagrania."
           }
         },
         {
           "@type": "Question",
-          "name": "Kiedy warto używać aplikacji komputerowej?",
+          "name": "Czy mój dźwięk jest przesyłany?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Użyj aplikacji komputerowej do dłuższych nagrań, przetwarzania wsadowego lub oznaczania mówców. Szybkość zależy od modelu i sprzętu."
+            "text": "Nie. Przeglądarka pobiera model z Hugging Face i środowisko uruchomieniowe z jsDelivr. Dźwięk pozostaje na Twoim urządzeniu."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Co mogę zapisać?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Skopiuj tekst lub pobierz plik TXT, SRT albo VTT. Do oznaczania mówców lub przetwarzania wsadowego użyj aplikacji na komputer."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Który model wybrać?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Zacznij od Small (około 250 MB, WebAssembly). Large v3 Turbo (około 730 MB) wymaga WebGPU."
           }
         },
         {
@@ -229,14 +248,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Przeglądarka może zapisać model w pamięci podręcznej. W kroku 2 wybierz Usuń pobrane modele lub wyczyść dane witryny."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Jakie przeglądarki?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Mały model korzysta z WebAssembly. Duży wymaga WebGPU."
           }
         }
       ]
@@ -322,10 +333,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Ścieżka nawigacyjna"><a href="/pl/">Strona główna</a> › Wypróbuj w przeglądarce</nav>
     <article>
-      <h1>Transkrybuj dźwięk na tekst online, za darmo, bez przesyłania</h1>
-      <p class="guide-lede">Transkrybuj nagrania audio lub wideo w przeglądarce bez przesyłania plików i rejestracji. Otrzymasz tekst oraz pliki SRT i VTT.</p>
-      <p class="guide-sub">MP3 na tekst, WAV na tekst, audio lub wideo na napisy SRT i VTT: jedna strona, wszystko na Twoim urządzeniu.</p>
-      <p class="guide-sub">Upuść tutaj plik o długości do 10 minut (5 na telefonie). Do dłuższych plików użyj <a href="/pl/#download">aplikacji komputerowej</a>.</p>
+      <h1>Zamień dźwięk na tekst online za darmo z Whisper</h1>
+      <p class="guide-lede">Wybierz plik i język nagrania. Dźwięk zostaje na tej karcie. Zapisz tekst lub napisy bez rejestracji.</p>
+      <p class="guide-sub">Jeden plik naraz. Do 10 minut na komputerze lub 5 na telefonie. <a href="/pl/#download">Dłuższy plik?</a></p>
 
       <noscript><p class="try-err">Ta strona wymaga języka JavaScript, aby uruchomić model mowy w Twojej przeglądarce.</p></noscript>
 
@@ -336,6 +346,7 @@
             <span>Upuść plik audio lub wideo tutaj, albo</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -370,6 +381,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>Przeglądarka pobiera model z Hugging Face i zapisuje go w pamięci podręcznej, jeśli jest wystarczająco dużo miejsca.</p>
+          <p class="try-note">Środowisko uruchomieniowe przeglądarki z jsDelivr.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Usuń pobrane modele</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Wygląda na to, że korzystasz z danych mobilnych lub trybu oszczędzania danych. Plik modelu jest duży; zalecane jest użycie Wi-Fi.</p>
         </section>
@@ -385,6 +397,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/pl/#download">Pobierz bezpłatną aplikację na komputer</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -396,22 +409,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">Pobierz VTT</button>
             <button class="btn btn-ghost" type="button" data-copy>Kopiuj tekst</button>
           </div>
+          <div data-result-download hidden>
+            <p>Dłuższe nagrania lub oznaczanie mówców? Zapisz transkrypcję przed opuszczeniem strony.</p>
+            <a class="btn btn-primary" href="/pl/#download">Pobierz bezpłatną aplikację na komputer</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>Dłuższe pliki i lepsza dokładność</h2>
-        <p>Bezpłatna transkrypcja na komputerze z kolejką zadań, oznaczeniami mówców, eksportem do Worda i PDF, obsługą linków do YouTube i napisami na żywo. Domyślnie pliki nie są przesyłane.</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Pobierz bezpłatną aplikację</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>Długie nagrania i oznaczanie mówców</h2>
+        <p>Aplikacja na komputer obsługuje też przetwarzanie wsadowe i eksport do formatów Word i PDF.</p>
+        <a class="btn btn-primary btn-lg" href="/pl/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Pobierz bezpłatną aplikację na komputer</a>
       </div>
 
       <h2>Pytania</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Czy mój dźwięk jest przesyłany?</h3><div class="faq-a"><p>Nie. Dźwięk pozostaje w przeglądarce. Pobiera ona model z Hugging Face i środowisko uruchomieniowe z jsDelivr.</p></div></article>
-        <article class="qa"><h3>Kiedy warto używać aplikacji komputerowej?</h3><div class="faq-a"><p>Użyj aplikacji komputerowej do dłuższych nagrań, przetwarzania wsadowego lub oznaczania mówców. Szybkość zależy od modelu i sprzętu.</p></div></article>
+        <article class="qa"><h3>Czy mogę używać Whisper online bez konta?</h3><div class="faq-a"><p>Tak. Ta bezpłatna wersja demonstracyjna uruchamia model Whisper od OpenAI na Twoim urządzeniu. Wybierz jeden z 16 języków nagrania.</p></div></article>
+        <article class="qa"><h3>Czy mój dźwięk jest przesyłany?</h3><div class="faq-a"><p>Nie. Przeglądarka pobiera model z Hugging Face i środowisko uruchomieniowe z jsDelivr. Dźwięk pozostaje na Twoim urządzeniu.</p></div></article>
+        <article class="qa"><h3>Co mogę zapisać?</h3><div class="faq-a"><p>Skopiuj tekst lub pobierz plik TXT, SRT albo VTT. Do oznaczania mówców lub przetwarzania wsadowego użyj aplikacji na komputer.</p></div></article>
+        <article class="qa"><h3>Który model wybrać?</h3><div class="faq-a"><p>Zacznij od Small (około 250 MB, WebAssembly). Large v3 Turbo (około 730 MB) wymaga WebGPU.</p></div></article>
         <article class="qa"><h3>Jakie pliki działają?</h3><div class="faq-a"><p>Wypróbuj MP3, WAV, M4A, OGG, MP4 lub WebM. Obsługiwane formaty zależą od przeglądarki. Do 10 minut na komputerze lub 5 na telefonie.</p></div></article>
         <article class="qa"><h3>Czy model jest zachowywany i czy mogę go usunąć?</h3><div class="faq-a"><p>Przeglądarka może zapisać model w pamięci podręcznej. W kroku 2 wybierz <strong>Usuń pobrane modele</strong> lub wyczyść dane witryny.</p></div></article>
-        <article class="qa"><h3>Jakie przeglądarki?</h3><div class="faq-a"><p>Mały model korzysta z WebAssembly. Duży wymaga WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -438,7 +456,8 @@
   "Model files removed from this browser: {n}.": "Pliki modelu usunięte z przeglądarki: {n}.",
   "Could not remove all model files. Try again.": "Nie udało się usunąć wszystkich plików modelu. Spróbuj ponownie.",
   "No downloaded model was found in this browser.": "W przeglądarce nie znaleziono pobranego modelu.",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Ten plik ma długość {length}. Wersja przeglądarkowa zatrzymuje się na {max} minutach; darmowa aplikacja komputerowa transkrybuje pliki o dowolnej długości.",
+  "This file is {length} long. The limit here is {max} minutes.": "Długość pliku to {length}. Tutaj limit wynosi {max} minut.",
+  "Limit of {max} min per file.": "Limit {max} min na plik.",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Trwa transkrypcja w tej przeglądarce… jak dotąd {time} (może to zająć mniej więcej tyle samo czasu co plik audio, lub więcej na telefonie).",
   "No speech was found in this file.": "W tym pliku nie znaleziono mowy.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Ta przeglądarka nie obsługuje technologii WebGPU, której wymaga model Large. Wybierz model Small.",
@@ -455,6 +474,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

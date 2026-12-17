@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Brezplačna spletna transkripcija zvoka, brez nalaganja (Whisper)</title>
-<meta name="description" content="Prepišite zvočni ali videoposnetek v brskalniku brez nalaganja datotek ali registracije. Dobite besedilo ter datoteki SRT in VTT. Do 10 minut v računalniku ali 5 na telefonu.">
+<title>Whisper na spletu – Brezplačen prepis brez pošiljanja datotek</title>
+<meta name="description" content="Prepišite zvok ali video z modelom Whisper v brskalniku brez pošiljanja datoteke in registracije. Shranite kot TXT, SRT ali VTT. Do 10 minut v računalniku ali 5 na telefonu.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Brezplačna spletna transkripcija zvoka, brez nalaganja (Whisper)">
-<meta property="og:description" content="Prepišite zvočni ali videoposnetek v brskalniku brez nalaganja datotek ali registracije. Dobite besedilo ter datoteki SRT in VTT. Do 10 minut v računalniku ali 5 na telefonu.">
+<meta property="og:title" content="Whisper na spletu – Brezplačen prepis brez pošiljanja datotek">
+<meta property="og:description" content="Prepišite zvok ali video z modelom Whisper v brskalniku brez pošiljanja datoteke in registracije. Shranite kot TXT, SRT ali VTT. Do 10 minut v računalniku ali 5 na telefonu.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/sl/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="sl_SI">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Brezplačna spletna transkripcija zvoka, brez nalaganja (Whisper)">
-<meta name="twitter:description" content="Prepišite zvočni ali videoposnetek v brskalniku brez nalaganja datotek ali registracije. Dobite besedilo ter datoteki SRT in VTT. Do 10 minut v računalniku ali 5 na telefonu.">
+<meta name="twitter:title" content="Whisper na spletu – Brezplačen prepis brez pošiljanja datotek">
+<meta name="twitter:description" content="Prepišite zvok ali video z modelom Whisper v brskalniku brez pošiljanja datoteke in registracije. Shranite kot TXT, SRT ali VTT. Do 10 minut v računalniku ali 5 na telefonu.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -117,12 +117,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -131,7 +132,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -146,12 +149,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/sl/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/sl/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Prepišite zvočni ali videoposnetek v brskalniku brez nalaganja datotek ali registracije. Dobite besedilo ter datoteki SRT in VTT. Do 10 minut v računalniku ali 5 na telefonu.",
+      "description": "Prepišite zvok ali video z modelom Whisper v brskalniku brez pošiljanja datoteke in registracije. Shranite kot TXT, SRT ali VTT. Do 10 minut v računalniku ali 5 na telefonu.",
       "featureList": [
         "Prepiši datoteko MP3, WAV, M4A, OGG ali MP4 do 10 minut (5 na telefonu)",
         "Whisper Small (250 MB) ali Large v3 Turbo (730 MB, WebGPU) se izvaja v zavihku brskalnika",
@@ -160,7 +163,7 @@
         "Brez registracije in brezplačno"
       ],
       "inLanguage": "sl",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -201,18 +204,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Ali se moj zvok naloži?",
+          "name": "Ali lahko uporabljam Whisper na spletu brez računa?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ne. Zvok ostane v brskalniku. Ta prenese model s spletnega mesta Hugging Face in izvajalno okolje iz storitve jsDelivr."
+            "text": "Da. Ta brezplačna predstavitev zažene model Whisper podjetja OpenAI v vaši napravi. Izberite enega od 16 jezikov govora."
           }
         },
         {
           "@type": "Question",
-          "name": "Kdaj naj uporabim namizno aplikacijo?",
+          "name": "Ali se moj zvok pošlje v strežnik?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Namizno aplikacijo uporabite za daljše posnetke, paketno obdelavo ali označevanje govorcev. Hitrost je odvisna od modela in strojne opreme."
+            "text": "Ne. Brskalnik prenese model s storitve Hugging Face in izvajalno okolje s storitve jsDelivr. Zvok ostane v vaši napravi."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Kaj lahko shranim?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Kopirajte besedilo ali prenesite TXT, SRT ali VTT. Za označevanje govorcev ali paketno obdelavo uporabite namizno aplikacijo."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Kateri model naj izberem?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Začnite z modelom Small (približno 250 MB, WebAssembly). Large v3 Turbo (približno 730 MB) zahteva WebGPU."
           }
         },
         {
@@ -229,14 +248,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Brskalnik lahko model shrani v predpomnilnik. V 2. koraku izberite Odstrani prenesene modele ali počistite podatke spletnega mesta."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Kateri brskalniki?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Mali model uporablja WebAssembly. Veliki potrebuje WebGPU."
           }
         }
       ]
@@ -322,10 +333,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Drobtinice"><a href="/sl/">Domov</a> › Poskusite v brskalniku</nav>
     <article>
-      <h1>Prepiši zvok v besedilo na spletu, brezplačno, brez nalaganja</h1>
-      <p class="guide-lede">Prepišite zvočni ali videoposnetek v brskalniku brez nalaganja datotek ali registracije. Dobite besedilo ter datoteki SRT in VTT.</p>
-      <p class="guide-sub">MP3 v besedilo, WAV v besedilo, zvok ali video v podnapise SRT in VTT: ena stran, vse v vaši napravi.</p>
-      <p class="guide-sub">Sem spustite datoteko, dolgo do 10 minut (5 na telefonu). Za daljše datoteke uporabite <a href="/sl/#download">namizno aplikacijo</a>.</p>
+      <h1>Brezplačno prepišite zvok na spletu z modelom Whisper</h1>
+      <p class="guide-lede">Izberite datoteko in jezik govora. Zvok ostane v tem zavihku. Besedilo ali podnapise shranite brez registracije.</p>
+      <p class="guide-sub">Po eno datoteko. Do 10 minut v računalniku ali 5 na telefonu. <a href="/sl/#download">Daljši posnetek?</a></p>
 
       <noscript><p class="try-err">Ta stran potrebuje JavaScript za izvajanje govornega modela v vašem brskalniku.</p></noscript>
 
@@ -336,6 +346,7 @@
             <span>Sem povlecite zvočno ali video datoteko, ali</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -370,6 +381,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>Brskalnik prenese model s spletnega mesta Hugging Face in ga shrani v predpomnilnik, če je dovolj prostora.</p>
+          <p class="try-note">Izvajalno okolje za brskalnik zagotavlja jsDelivr.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Odstrani prenesene modele</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Zdi se, da uporabljate mobilne podatke ali način varčevanja s podatki. Prenos modela je velik; Wi-Fi je boljši.</p>
         </section>
@@ -385,6 +397,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/sl/#download">Prenesite brezplačno namizno aplikacijo</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -396,22 +409,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">Prenesi VTT</button>
             <button class="btn btn-ghost" type="button" data-copy>Kopiraj besedilo</button>
           </div>
+          <div data-result-download hidden>
+            <p>Daljši posnetki ali oznake govorcev? Preden zapustite stran, shranite prepis.</p>
+            <a class="btn btn-primary" href="/sl/#download">Prenesite brezplačno namizno aplikacijo</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>Daljše datoteke in boljša natančnost</h2>
-        <p>Brezplačen prepis v računalniku s čakalno vrsto, oznakami govorcev, izvozom v Word in PDF, povezavami do videoposnetkov na platformi YouTube in podnapisi v živo. Privzeto se datoteke ne nalagajo na strežnik.</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Prenesi brezplačno aplikacijo</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>Dolgi posnetki in oznake govorcev</h2>
+        <p>Namizna aplikacija podpira tudi paketno obdelavo in izvoz v Word in PDF.</p>
+        <a class="btn btn-primary btn-lg" href="/sl/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Prenesite brezplačno namizno aplikacijo</a>
       </div>
 
       <h2>Vprašanja</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Ali se moj zvok naloži?</h3><div class="faq-a"><p>Ne. Zvok ostane v brskalniku. Ta prenese model s spletnega mesta Hugging Face in izvajalno okolje iz storitve jsDelivr.</p></div></article>
-        <article class="qa"><h3>Kdaj naj uporabim namizno aplikacijo?</h3><div class="faq-a"><p>Namizno aplikacijo uporabite za daljše posnetke, paketno obdelavo ali označevanje govorcev. Hitrost je odvisna od modela in strojne opreme.</p></div></article>
+        <article class="qa"><h3>Ali lahko uporabljam Whisper na spletu brez računa?</h3><div class="faq-a"><p>Da. Ta brezplačna predstavitev zažene model Whisper podjetja OpenAI v vaši napravi. Izberite enega od 16 jezikov govora.</p></div></article>
+        <article class="qa"><h3>Ali se moj zvok pošlje v strežnik?</h3><div class="faq-a"><p>Ne. Brskalnik prenese model s storitve Hugging Face in izvajalno okolje s storitve jsDelivr. Zvok ostane v vaši napravi.</p></div></article>
+        <article class="qa"><h3>Kaj lahko shranim?</h3><div class="faq-a"><p>Kopirajte besedilo ali prenesite TXT, SRT ali VTT. Za označevanje govorcev ali paketno obdelavo uporabite namizno aplikacijo.</p></div></article>
+        <article class="qa"><h3>Kateri model naj izberem?</h3><div class="faq-a"><p>Začnite z modelom Small (približno 250 MB, WebAssembly). Large v3 Turbo (približno 730 MB) zahteva WebGPU.</p></div></article>
         <article class="qa"><h3>Katere datoteke delujejo?</h3><div class="faq-a"><p>Poskusite MP3, WAV, M4A, OGG, MP4 ali WebM. Podpora je odvisna od brskalnika. Do 10 minut v računalniku ali 5 na telefonu.</p></div></article>
         <article class="qa"><h3>Ali se model ohrani in ali ga lahko izbrišem?</h3><div class="faq-a"><p>Brskalnik lahko model shrani v predpomnilnik. V 2. koraku izberite <strong>Odstrani prenesene modele</strong> ali počistite podatke spletnega mesta.</p></div></article>
-        <article class="qa"><h3>Kateri brskalniki?</h3><div class="faq-a"><p>Mali model uporablja WebAssembly. Veliki potrebuje WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -438,7 +456,8 @@
   "Model files removed from this browser: {n}.": "Datoteke modela odstranjene iz tega brskalnika: {n}.",
   "Could not remove all model files. Try again.": "Vseh datotek modela ni bilo mogoče odstraniti. Poskusite znova.",
   "No downloaded model was found in this browser.": "V tem brskalniku ni bil najden noben prenesen model.",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Ta datoteka je dolga {length}. Različica brskalnika se ustavi pri {max} minutah; brezplačna namizna aplikacija prepisuje datoteke poljubne dolžine.",
+  "This file is {length} long. The limit here is {max} minutes.": "Datoteka traja {length}. Omejitev tukaj je {max} minut.",
+  "Limit of {max} min per file.": "Do {max} min na datoteko.",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Prepisovanje v tem brskalniku… {time} do zdaj (lahko traja približno tako dolgo kot zvok, ali dlje na telefonu).",
   "No speech was found in this file.": "V tej datoteki ni bil najden govor.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Ta brskalnik nima WebGPU, ki ga potrebuje model Large. Izberite Small.",
@@ -455,6 +474,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

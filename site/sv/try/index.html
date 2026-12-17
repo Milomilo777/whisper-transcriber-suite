@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gratis ljudtranskribering online, ingen uppladdning (Whisper)</title>
-<meta name="description" content="Transkribera ljud eller video i webbläsaren utan att ladda upp filer eller registrera dig. Få text, SRT och VTT. Upp till 10 minuter på dator eller 5 på mobil.">
+<title>Whisper online – Gratis transkribering utan uppladdning</title>
+<meta name="description" content="Transkribera ljud eller video med Whisper i webbläsaren. Ingen uppladdning eller registrering. Spara som TXT, SRT eller VTT. Upp till 10 minuter på dator eller 5 på mobil.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Gratis ljudtranskribering online, ingen uppladdning (Whisper)">
-<meta property="og:description" content="Transkribera ljud eller video i webbläsaren utan att ladda upp filer eller registrera dig. Få text, SRT och VTT. Upp till 10 minuter på dator eller 5 på mobil.">
+<meta property="og:title" content="Whisper online – Gratis transkribering utan uppladdning">
+<meta property="og:description" content="Transkribera ljud eller video med Whisper i webbläsaren. Ingen uppladdning eller registrering. Spara som TXT, SRT eller VTT. Upp till 10 minuter på dator eller 5 på mobil.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/sv/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="sv_SE">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Gratis ljudtranskribering online, ingen uppladdning (Whisper)">
-<meta name="twitter:description" content="Transkribera ljud eller video i webbläsaren utan att ladda upp filer eller registrera dig. Få text, SRT och VTT. Upp till 10 minuter på dator eller 5 på mobil.">
+<meta name="twitter:title" content="Whisper online – Gratis transkribering utan uppladdning">
+<meta name="twitter:description" content="Transkribera ljud eller video med Whisper i webbläsaren. Ingen uppladdning eller registrering. Spara som TXT, SRT eller VTT. Upp till 10 minuter på dator eller 5 på mobil.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -117,12 +117,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -131,7 +132,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -146,12 +149,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/sv/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/sv/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Transkribera ljud eller video i webbläsaren utan att ladda upp filer eller registrera dig. Få text, SRT och VTT. Upp till 10 minuter på dator eller 5 på mobil.",
+      "description": "Transkribera ljud eller video med Whisper i webbläsaren. Ingen uppladdning eller registrering. Spara som TXT, SRT eller VTT. Upp till 10 minuter på dator eller 5 på mobil.",
       "featureList": [
         "Transkribera en MP3, WAV, M4A, OGG eller MP4-fil på upp till 10 minuter (5 på en telefon)",
         "Whisper Small (250 MB) eller Large v3 Turbo (730 MB, WebGPU) körs i webbläsarfliken",
@@ -160,7 +163,7 @@
         "Ingen registrering och ingen kostnad"
       ],
       "inLanguage": "sv",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -201,18 +204,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Laddas mitt ljud upp?",
+          "name": "Kan jag använda Whisper online utan konto?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nej. Ljudet stannar i din webbläsare. Den hämtar modellen från Hugging Face och körmiljön från jsDelivr."
+            "text": "Ja. Den här kostnadsfria demon kör OpenAI:s Whisper-modell på din enhet. Välj mellan 16 talade språk."
           }
         },
         {
           "@type": "Question",
-          "name": "När ska jag använda datorappen?",
+          "name": "Laddas mitt ljud upp?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Använd datorappen för längre inspelningar, satsvis bearbetning eller för att markera vem som talar. Hastigheten beror på modellen och maskinvaran."
+            "text": "Nej. Webbläsaren hämtar modellen från Hugging Face och körmiljön från jsDelivr. Ljudet stannar på din enhet."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Vad kan jag spara?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Kopiera texten eller hämta TXT, SRT eller VTT. Använd datorappen för att märka ut talare eller bearbeta flera filer åt gången."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Vilken modell ska jag välja?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Börja med Small (cirka 250 MB, WebAssembly). Large v3 Turbo (cirka 730 MB) kräver WebGPU."
           }
         },
         {
@@ -229,14 +248,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Webbläsaren kan spara modellen i cacheminnet. Välj Ta bort nedladdade modeller i steg 2 eller rensa webbplatsdata."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Vilka webbläsare?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Den lilla modellen använder WebAssembly. Den stora kräver WebGPU."
           }
         }
       ]
@@ -322,10 +333,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Brödsmulor"><a href="/sv/">Hem</a> › Prova i webbläsaren</nav>
     <article>
-      <h1>Transkribera ljud till text online, gratis, utan uppladdning</h1>
-      <p class="guide-lede">Transkribera ljud eller video i webbläsaren utan att ladda upp filer eller registrera dig. Få text, SRT och VTT.</p>
-      <p class="guide-sub">MP3 till text, WAV till text, ljud eller video till SRT- och VTT-undertexter: en sida, allt på din enhet.</p>
-      <p class="guide-sub">Släpp en fil på upp till 10 minuter här (5 på mobilen). Använd <a href="/sv/#download">skrivbordsappen</a> för längre filer.</p>
+      <h1>Transkribera ljud gratis online med Whisper</h1>
+      <p class="guide-lede">Välj en fil och det språk som talas. Ljudet stannar på den här fliken. Spara text eller undertexter utan att registrera dig.</p>
+      <p class="guide-sub">En fil i taget. Upp till 10 minuter på dator eller 5 på mobil. <a href="/sv/#download">Längre fil?</a></p>
 
       <noscript><p class="try-err">Den här sidan behöver JavaScript för att köra talmodellen i din webbläsare.</p></noscript>
 
@@ -336,6 +346,7 @@
             <span>Släpp en ljud- eller videofil här, eller</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -370,6 +381,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>Webbläsaren hämtar modellen från Hugging Face och sparar den i cacheminnet om det finns plats.</p>
+          <p class="try-note">Körmiljö för webbläsaren från jsDelivr.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Ta bort nedladdade modeller</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Du verkar vara på mobildata eller i datasparläge. Modellnedladdningen är stor; Wi-Fi är bättre.</p>
         </section>
@@ -385,6 +397,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/sv/#download">Hämta den kostnadsfria datorappen</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -396,22 +409,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">Ladda ned VTT</button>
             <button class="btn btn-ghost" type="button" data-copy>Kopiera text</button>
           </div>
+          <div data-result-download hidden>
+            <p>Längre inspelningar eller talarmarkeringar? Spara transkriptionen innan du lämnar sidan.</p>
+            <a class="btn btn-primary" href="/sv/#download">Hämta den kostnadsfria datorappen</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>Längre filer och bättre noggrannhet</h2>
-        <p>Gratis transkribering på dator med jobbkö, talaretiketter, export till Word och PDF, YouTube-länkar och direkttextning. Som standard laddas inga filer upp.</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Ladda ned gratisappen</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>Långa inspelningar och talarmarkeringar</h2>
+        <p>Datorappen kan också bearbeta flera filer åt gången och exportera till Word och PDF.</p>
+        <a class="btn btn-primary btn-lg" href="/sv/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Hämta den kostnadsfria datorappen</a>
       </div>
 
       <h2>Frågor</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Laddas mitt ljud upp?</h3><div class="faq-a"><p>Nej. Ljudet stannar i din webbläsare. Den hämtar modellen från Hugging Face och körmiljön från jsDelivr.</p></div></article>
-        <article class="qa"><h3>När ska jag använda datorappen?</h3><div class="faq-a"><p>Använd datorappen för längre inspelningar, satsvis bearbetning eller för att markera vem som talar. Hastigheten beror på modellen och maskinvaran.</p></div></article>
+        <article class="qa"><h3>Kan jag använda Whisper online utan konto?</h3><div class="faq-a"><p>Ja. Den här kostnadsfria demon kör OpenAI:s Whisper-modell på din enhet. Välj mellan 16 talade språk.</p></div></article>
+        <article class="qa"><h3>Laddas mitt ljud upp?</h3><div class="faq-a"><p>Nej. Webbläsaren hämtar modellen från Hugging Face och körmiljön från jsDelivr. Ljudet stannar på din enhet.</p></div></article>
+        <article class="qa"><h3>Vad kan jag spara?</h3><div class="faq-a"><p>Kopiera texten eller hämta TXT, SRT eller VTT. Använd datorappen för att märka ut talare eller bearbeta flera filer åt gången.</p></div></article>
+        <article class="qa"><h3>Vilken modell ska jag välja?</h3><div class="faq-a"><p>Börja med Small (cirka 250 MB, WebAssembly). Large v3 Turbo (cirka 730 MB) kräver WebGPU.</p></div></article>
         <article class="qa"><h3>Vilka filer fungerar?</h3><div class="faq-a"><p>Prova MP3, WAV, M4A, OGG, MP4 eller WebM. Stödet varierar mellan webbläsare. Upp till 10 minuter på dator eller 5 på mobil.</p></div></article>
         <article class="qa"><h3>Behålls modellen, och kan jag ta bort den?</h3><div class="faq-a"><p>Webbläsaren kan spara modellen i cacheminnet. Välj <strong>Ta bort nedladdade modeller</strong> i steg 2 eller rensa webbplatsdata.</p></div></article>
-        <article class="qa"><h3>Vilka webbläsare?</h3><div class="faq-a"><p>Den lilla modellen använder WebAssembly. Den stora kräver WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -438,7 +456,8 @@
   "Model files removed from this browser: {n}.": "Modellfiler borttagna från den här webbläsaren: {n}.",
   "Could not remove all model files. Try again.": "Det gick inte att ta bort alla modellfiler. Försök igen.",
   "No downloaded model was found in this browser.": "Ingen nedladdad modell hittades i den här webbläsaren.",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Den här filen är {length} lång. Webbläsarversionen stannar vid {max} minuter; den gratis skrivbordsappen transkriberar filer av valfri längd.",
+  "This file is {length} long. The limit here is {max} minutes.": "Filen är {length} lång. Gränsen här är {max} minuter.",
+  "Limit of {max} min per file.": "Högst {max} min per fil.",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Transkriberar i den här webbläsaren… {time} hittills (det kan ta ungefär lika lång tid som ljudet, eller längre på en telefon).",
   "No speech was found in this file.": "Inget tal hittades i den här filen.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Den här webbläsaren har ingen WebGPU, vilket Large-modellen behöver. Välj Small.",
@@ -455,6 +474,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

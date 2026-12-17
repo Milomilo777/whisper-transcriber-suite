@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ilmainen äänen transkriptio verkossa, ei latausta (Whisper)</title>
-<meta name="description" content="Litteroi ääntä tai videota selaimessasi ilman tiedostojen lähettämistä tai rekisteröitymistä. Saat tekstin sekä SRT- ja VTT-tiedostot. Enintään 10 minuuttia tietokoneella tai 5 puhelimella.">
+<title>Whisper verkossa – Ilmainen litterointi ilman lähetystä</title>
+<meta name="description" content="Litteroi ääntä tai videota Whisperillä selaimessa. Tiedostoa ei lähetetä eikä rekisteröitymistä tarvita. Tallenna TXT-, SRT- tai VTT-muodossa. Tietokoneella enintään 10 minuuttia, puhelimella 5 minuuttia.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Ilmainen äänen transkriptio verkossa, ei latausta (Whisper)">
-<meta property="og:description" content="Litteroi ääntä tai videota selaimessasi ilman tiedostojen lähettämistä tai rekisteröitymistä. Saat tekstin sekä SRT- ja VTT-tiedostot. Enintään 10 minuuttia tietokoneella tai 5 puhelimella.">
+<meta property="og:title" content="Whisper verkossa – Ilmainen litterointi ilman lähetystä">
+<meta property="og:description" content="Litteroi ääntä tai videota Whisperillä selaimessa. Tiedostoa ei lähetetä eikä rekisteröitymistä tarvita. Tallenna TXT-, SRT- tai VTT-muodossa. Tietokoneella enintään 10 minuuttia, puhelimella 5 minuuttia.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/fi/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="fi_FI">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Ilmainen äänen transkriptio verkossa, ei latausta (Whisper)">
-<meta name="twitter:description" content="Litteroi ääntä tai videota selaimessasi ilman tiedostojen lähettämistä tai rekisteröitymistä. Saat tekstin sekä SRT- ja VTT-tiedostot. Enintään 10 minuuttia tietokoneella tai 5 puhelimella.">
+<meta name="twitter:title" content="Whisper verkossa – Ilmainen litterointi ilman lähetystä">
+<meta name="twitter:description" content="Litteroi ääntä tai videota Whisperillä selaimessa. Tiedostoa ei lähetetä eikä rekisteröitymistä tarvita. Tallenna TXT-, SRT- tai VTT-muodossa. Tietokoneella enintään 10 minuuttia, puhelimella 5 minuuttia.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -117,12 +117,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -131,7 +132,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -146,12 +149,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/fi/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/fi/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Litteroi ääntä tai videota selaimessasi ilman tiedostojen lähettämistä tai rekisteröitymistä. Saat tekstin sekä SRT- ja VTT-tiedostot. Enintään 10 minuuttia tietokoneella tai 5 puhelimella.",
+      "description": "Litteroi ääntä tai videota Whisperillä selaimessa. Tiedostoa ei lähetetä eikä rekisteröitymistä tarvita. Tallenna TXT-, SRT- tai VTT-muodossa. Tietokoneella enintään 10 minuuttia, puhelimella 5 minuuttia.",
       "featureList": [
         "Litteroi MP3-, WAV-, M4A-, OGG- tai MP4-tiedosto, joka on enintään 10 minuuttia pitkä (5 puhelimella)",
         "Whisper Small (250 MB) tai Large v3 Turbo (730 MB, WebGPU) toimii selainvälilehdessä",
@@ -160,7 +163,7 @@
         "Ei rekisteröitymistä eikä maksua"
       ],
       "inLanguage": "fi",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -201,18 +204,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Ladataanko ääneni palvelimelle?",
+          "name": "Voinko käyttää Whisperiä verkossa ilman tiliä?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Ei. Ääni pysyy selaimessasi. Selain lataa mallin Hugging Face -palvelusta ja ajoympäristön jsDelivr-palvelusta."
+            "text": "Kyllä. Tämä ilmainen demo suorittaa OpenAI:n Whisper-mallin laitteellasi. Valitse yksi 16 puhutusta kielestä."
           }
         },
         {
           "@type": "Question",
-          "name": "Milloin työpöytäsovellusta kannattaa käyttää?",
+          "name": "Ladataanko ääneni palvelimelle?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Käytä työpöytäsovellusta pidempiin tallenteisiin, eräkäsittelyyn tai puhujien merkitsemiseen. Nopeus riippuu mallista ja laitteistosta."
+            "text": "Ei. Selain lataa mallin Hugging Facesta ja ajoympäristön jsDelivristä. Ääni pysyy laitteellasi."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Mitä voin tallentaa?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Kopioi teksti tai lataa TXT-, SRT- tai VTT-tiedosto. Käytä työpöytäsovellusta puhujien merkitsemiseen tai eräkäsittelyyn."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Mikä malli kannattaa valita?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Aloita mallilla Small (noin 250 Mt, WebAssembly). Large v3 Turbo (noin 730 Mt) vaatii WebGPU:n."
           }
         },
         {
@@ -229,14 +248,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Selain voi tallentaa mallin välimuistiin. Valitse vaiheessa 2 Poista ladatut mallit tai tyhjennä sivuston tiedot."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Mitkä selaimet?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Pieni malli käyttää WebAssembly-tekniikkaa. Suuri vaatii WebGPU-tuen."
           }
         }
       ]
@@ -322,10 +333,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Murupolku"><a href="/fi/">Etusivu</a> › Kokeile selaimessa</nav>
     <article>
-      <h1>Litteroi ääni tekstiksi verkossa, ilmaiseksi, ilman latausta</h1>
-      <p class="guide-lede">Litteroi ääntä tai videota selaimessasi ilman tiedostojen lähettämistä tai rekisteröitymistä. Saat tekstin sekä SRT- ja VTT-tiedostot.</p>
-      <p class="guide-sub">MP3 tekstiksi, WAV tekstiksi, ääni tai video SRT- ja VTT-tekstityksiksi: yksi sivu, kaikki laitteellasi.</p>
-      <p class="guide-sub">Pudota tähän enintään 10 minuutin tiedosto (puhelimella 5 minuuttia). Käytä pidempiin tiedostoihin <a href="/fi/#download">työpöytäsovellusta</a>.</p>
+      <h1>Litteroi ääntä maksutta verkossa Whisperillä</h1>
+      <p class="guide-lede">Valitse tiedosto ja puhuttu kieli. Ääni pysyy tässä välilehdessä. Tallenna teksti tai tekstitys ilman rekisteröitymistä.</p>
+      <p class="guide-sub">Yksi tiedosto kerrallaan. Tietokoneella enintään 10 minuuttia, puhelimella 5 minuuttia. <a href="/fi/#download">Pidempi tiedosto?</a></p>
 
       <noscript><p class="try-err">Tämä sivu tarvitsee JavaScriptiä puhemallin suorittamiseen selaimessasi.</p></noscript>
 
@@ -336,6 +346,7 @@
             <span>Pudota ääni- tai videotiedosto tähän, tai</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -370,6 +381,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>Selain lataa mallin Hugging Face -palvelusta ja tallentaa sen välimuistiin, jos tilaa on riittävästi.</p>
+          <p class="try-note">Selaimen ajoympäristö tulee jsDelivristä.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Poista ladatut mallit</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Näytät olevan mobiilidatassa tai tiedonsäästötilassa. Mallin lataus on suuri; Wi-Fi on parempi.</p>
         </section>
@@ -385,6 +397,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/fi/#download">Lataa maksuton työpöytäsovellus</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -396,22 +409,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">Lataa VTT</button>
             <button class="btn btn-ghost" type="button" data-copy>Kopioi teksti</button>
           </div>
+          <div data-result-download hidden>
+            <p>Pidempiä tallenteita tai puhujamerkintöjä? Tallenna litterointi ennen kuin poistut sivulta.</p>
+            <a class="btn btn-primary" href="/fi/#download">Lataa maksuton työpöytäsovellus</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>Pidemmät tiedostot ja parempi tarkkuus</h2>
-        <p>Maksuton litterointiohjelma tietokoneelle. Mukana työjono, puhujamerkinnät, vienti Word- ja PDF-muotoon, YouTube-linkit ja reaaliaikainen tekstitys. Oletuksena tiedostoja ei lähetetä palvelimelle.</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Lataa ilmainen sovellus</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>Pitkät tallenteet ja puhujamerkinnät</h2>
+        <p>Työpöytäsovellus tukee myös eräkäsittelyä sekä vientiä Word- ja PDF-tiedostoiksi.</p>
+        <a class="btn btn-primary btn-lg" href="/fi/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Lataa maksuton työpöytäsovellus</a>
       </div>
 
       <h2>Kysymykset</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Ladataanko ääneni palvelimelle?</h3><div class="faq-a"><p>Ei. Ääni pysyy selaimessasi. Selain lataa mallin Hugging Face -palvelusta ja ajoympäristön jsDelivr-palvelusta.</p></div></article>
-        <article class="qa"><h3>Milloin työpöytäsovellusta kannattaa käyttää?</h3><div class="faq-a"><p>Käytä työpöytäsovellusta pidempiin tallenteisiin, eräkäsittelyyn tai puhujien merkitsemiseen. Nopeus riippuu mallista ja laitteistosta.</p></div></article>
+        <article class="qa"><h3>Voinko käyttää Whisperiä verkossa ilman tiliä?</h3><div class="faq-a"><p>Kyllä. Tämä ilmainen demo suorittaa OpenAI:n Whisper-mallin laitteellasi. Valitse yksi 16 puhutusta kielestä.</p></div></article>
+        <article class="qa"><h3>Ladataanko ääneni palvelimelle?</h3><div class="faq-a"><p>Ei. Selain lataa mallin Hugging Facesta ja ajoympäristön jsDelivristä. Ääni pysyy laitteellasi.</p></div></article>
+        <article class="qa"><h3>Mitä voin tallentaa?</h3><div class="faq-a"><p>Kopioi teksti tai lataa TXT-, SRT- tai VTT-tiedosto. Käytä työpöytäsovellusta puhujien merkitsemiseen tai eräkäsittelyyn.</p></div></article>
+        <article class="qa"><h3>Mikä malli kannattaa valita?</h3><div class="faq-a"><p>Aloita mallilla Small (noin 250 Mt, WebAssembly). Large v3 Turbo (noin 730 Mt) vaatii WebGPU:n.</p></div></article>
         <article class="qa"><h3>Mitkä tiedostot toimivat?</h3><div class="faq-a"><p>Kokeile muotoja MP3, WAV, M4A, OGG, MP4 tai WebM. Tuki vaihtelee selaimen mukaan. Enintään 10 minuuttia tietokoneella tai 5 puhelimella.</p></div></article>
         <article class="qa"><h3>Säilytetäänkö malli, ja voinko poistaa sen?</h3><div class="faq-a"><p>Selain voi tallentaa mallin välimuistiin. Valitse vaiheessa 2 <strong>Poista ladatut mallit</strong> tai tyhjennä sivuston tiedot.</p></div></article>
-        <article class="qa"><h3>Mitkä selaimet?</h3><div class="faq-a"><p>Pieni malli käyttää WebAssembly-tekniikkaa. Suuri vaatii WebGPU-tuen.</p></div></article>
       </div>
     </article>
   </div>
@@ -438,7 +456,8 @@
   "Model files removed from this browser: {n}.": "Mallitiedostot poistettu tästä selaimesta: {n}.",
   "Could not remove all model files. Try again.": "Kaikkia mallitiedostoja ei voitu poistaa. Yritä uudelleen.",
   "No downloaded model was found in this browser.": "Tästä selaimesta ei löytynyt ladattua mallia.",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Tämä tiedosto on {length} pitkä. Selainversio pysähtyy {max} minuuttiin; ilmainen työpöytäsovellus litteroi kaikenpituisia tiedostoja.",
+  "This file is {length} long. The limit here is {max} minutes.": "Tiedoston kesto on {length}. Raja on täällä {max} minuuttia.",
+  "Limit of {max} min per file.": "Enintään {max} min tiedostoa kohti.",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Litteroidaan tässä selaimessa… {time} tähän mennessä (se voi kestää suunnilleen yhtä kauan kuin ääni, tai kauemmin puhelimella).",
   "No speech was found in this file.": "Tästä tiedostosta ei löytynyt puhetta.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Tässä selaimessa ei ole WebGPU:ta, jota Large-malli tarvitsee. Valitse Small.",
@@ -455,6 +474,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

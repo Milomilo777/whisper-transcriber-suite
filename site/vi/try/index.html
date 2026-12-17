@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Phiên âm âm thanh trực tuyến miễn phí, không cần tải lên (Whisper)</title>
-<meta name="description" content="Chuyển âm thanh hoặc video thành văn bản ngay trong trình duyệt mà không cần tải tệp lên hay đăng ký. Nhận văn bản và tệp SRT, VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.">
+<title>Whisper trực tuyến – Chép lời miễn phí không cần tải lên</title>
+<meta name="description" content="Chép lời âm thanh hoặc video bằng Whisper trong trình duyệt mà không cần tải tệp lên hay đăng ký. Lưu dạng TXT, SRT hoặc VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Phiên âm âm thanh trực tuyến miễn phí, không cần tải lên (Whisper)">
-<meta property="og:description" content="Chuyển âm thanh hoặc video thành văn bản ngay trong trình duyệt mà không cần tải tệp lên hay đăng ký. Nhận văn bản và tệp SRT, VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.">
+<meta property="og:title" content="Whisper trực tuyến – Chép lời miễn phí không cần tải lên">
+<meta property="og:description" content="Chép lời âm thanh hoặc video bằng Whisper trong trình duyệt mà không cần tải tệp lên hay đăng ký. Lưu dạng TXT, SRT hoặc VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/vi/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="vi_VN">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Phiên âm âm thanh trực tuyến miễn phí, không cần tải lên (Whisper)">
-<meta name="twitter:description" content="Chuyển âm thanh hoặc video thành văn bản ngay trong trình duyệt mà không cần tải tệp lên hay đăng ký. Nhận văn bản và tệp SRT, VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.">
+<meta name="twitter:title" content="Whisper trực tuyến – Chép lời miễn phí không cần tải lên">
+<meta name="twitter:description" content="Chép lời âm thanh hoặc video bằng Whisper trong trình duyệt mà không cần tải tệp lên hay đăng ký. Lưu dạng TXT, SRT hoặc VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -117,12 +117,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -131,7 +132,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -146,12 +149,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/vi/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/vi/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Chuyển âm thanh hoặc video thành văn bản ngay trong trình duyệt mà không cần tải tệp lên hay đăng ký. Nhận văn bản và tệp SRT, VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.",
+      "description": "Chép lời âm thanh hoặc video bằng Whisper trong trình duyệt mà không cần tải tệp lên hay đăng ký. Lưu dạng TXT, SRT hoặc VTT. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.",
       "featureList": [
         "Phiên âm tệp MP3, WAV, M4A, OGG hoặc MP4 dài tối đa 10 phút (5 phút trên điện thoại)",
         "Whisper Small (250 MB) hoặc Large v3 Turbo (730 MB, WebGPU) chạy ngay trong thẻ trình duyệt",
@@ -160,7 +163,7 @@
         "Không cần đăng ký và không mất phí"
       ],
       "inLanguage": "vi",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -201,18 +204,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Âm thanh của tôi có bị tải lên không?",
+          "name": "Tôi có thể dùng Whisper trực tuyến mà không cần tài khoản không?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Không. Âm thanh vẫn ở trong trình duyệt của bạn. Trình duyệt tải mô hình từ Hugging Face và môi trường thực thi từ jsDelivr."
+            "text": "Có. Bản dùng thử miễn phí này chạy mô hình Whisper của OpenAI trên thiết bị của bạn. Chọn một trong 16 ngôn ngữ nói."
           }
         },
         {
           "@type": "Question",
-          "name": "Khi nào tôi nên dùng ứng dụng cho máy tính?",
+          "name": "Âm thanh của tôi có bị tải lên không?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Dùng ứng dụng cho máy tính khi xử lý bản ghi dài, xử lý hàng loạt hoặc gắn nhãn người nói. Tốc độ phụ thuộc vào mô hình và phần cứng."
+            "text": "Không. Trình duyệt tải mô hình từ Hugging Face và môi trường chạy từ jsDelivr. Âm thanh vẫn ở trên thiết bị của bạn."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Tôi có thể lưu những gì?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Sao chép văn bản hoặc tải TXT, SRT hay VTT xuống. Để gắn nhãn người nói hoặc xử lý hàng loạt, hãy dùng ứng dụng máy tính."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Nên chọn mô hình nào?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Bắt đầu với Small (khoảng 250 MB, WebAssembly). Large v3 Turbo (khoảng 730 MB) cần WebGPU."
           }
         },
         {
@@ -229,14 +248,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "Trình duyệt có thể lưu mô hình vào bộ nhớ đệm. Chọn Xóa các mô hình đã tải xuống ở bước 2 hoặc xóa dữ liệu trang web."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Hỗ trợ trình duyệt nào?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Mô hình nhỏ dùng WebAssembly. Mô hình lớn cần WebGPU."
           }
         }
       ]
@@ -322,10 +333,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/vi/">Trang chủ</a> › Dùng thử trên trình duyệt</nav>
     <article>
-      <h1>Phiên âm âm thanh thành văn bản trực tuyến, miễn phí, không cần tải lên</h1>
-      <p class="guide-lede">Chuyển âm thanh hoặc video thành văn bản ngay trong trình duyệt mà không cần tải tệp lên hay đăng ký. Nhận văn bản và tệp SRT, VTT.</p>
-      <p class="guide-sub">MP3 sang văn bản, WAV sang văn bản, âm thanh hoặc video sang phụ đề SRT và VTT: một trang duy nhất, xử lý hoàn toàn trên thiết bị của bạn.</p>
-      <p class="guide-sub">Thả tệp dài tối đa 10 phút vào đây (5 phút trên điện thoại). Với tệp dài hơn, hãy dùng <a href="/vi/#download">ứng dụng máy tính</a>.</p>
+      <h1>Chuyển âm thanh thành văn bản trực tuyến miễn phí với Whisper</h1>
+      <p class="guide-lede">Chọn tệp và ngôn ngữ được nói. Âm thanh vẫn ở trong thẻ này. Lưu văn bản hoặc phụ đề mà không cần đăng ký.</p>
+      <p class="guide-sub">Mỗi lần một tệp. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại. <a href="/vi/#download">Tệp dài hơn?</a></p>
 
       <noscript><p class="try-err">Trang này cần JavaScript để chạy mô hình giọng nói trên trình duyệt của bạn.</p></noscript>
 
@@ -336,6 +346,7 @@
             <span>Kéo thả một tệp âm thanh hoặc video vào đây, hoặc</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -370,6 +381,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>Trình duyệt tải mô hình từ Hugging Face và lưu vào bộ nhớ đệm nếu còn đủ chỗ.</p>
+          <p class="try-note">Môi trường chạy trong trình duyệt do jsDelivr cung cấp.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Xóa các mô hình đã tải xuống</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>Có vẻ như bạn đang dùng mạng dữ liệu di động hoặc đang ở chế độ tiết kiệm dữ liệu. Bản tải xuống mô hình có kích thước lớn; sẽ tốt hơn nếu dùng Wi-Fi.</p>
         </section>
@@ -385,6 +397,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/vi/#download">Tải ứng dụng máy tính miễn phí</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -396,22 +409,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">Tải xuống VTT</button>
             <button class="btn btn-ghost" type="button" data-copy>Sao chép văn bản</button>
           </div>
+          <div data-result-download hidden>
+            <p>Bản ghi dài hơn hay cần nhãn người nói? Hãy lưu bản chép lời trước khi rời trang này.</p>
+            <a class="btn btn-primary" href="/vi/#download">Tải ứng dụng máy tính miễn phí</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>Tệp có độ dài lớn hơn và độ chính xác cao hơn</h2>
-        <p>Ứng dụng chuyển giọng nói thành văn bản miễn phí trên máy tính có hàng đợi, nhãn người nói, tính năng xuất sang Word và PDF, hỗ trợ liên kết YouTube và phụ đề trực tiếp. Theo mặc định, ứng dụng không tải tệp lên.</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Tải xuống ứng dụng miễn phí</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>Bản ghi dài và nhãn người nói</h2>
+        <p>Ứng dụng máy tính cũng hỗ trợ xử lý hàng loạt và xuất tệp Word và PDF.</p>
+        <a class="btn btn-primary btn-lg" href="/vi/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Tải ứng dụng máy tính miễn phí</a>
       </div>
 
       <h2>Câu hỏi</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Âm thanh của tôi có bị tải lên không?</h3><div class="faq-a"><p>Không. Âm thanh vẫn ở trong trình duyệt của bạn. Trình duyệt tải mô hình từ Hugging Face và môi trường thực thi từ jsDelivr.</p></div></article>
-        <article class="qa"><h3>Khi nào tôi nên dùng ứng dụng cho máy tính?</h3><div class="faq-a"><p>Dùng ứng dụng cho máy tính khi xử lý bản ghi dài, xử lý hàng loạt hoặc gắn nhãn người nói. Tốc độ phụ thuộc vào mô hình và phần cứng.</p></div></article>
+        <article class="qa"><h3>Tôi có thể dùng Whisper trực tuyến mà không cần tài khoản không?</h3><div class="faq-a"><p>Có. Bản dùng thử miễn phí này chạy mô hình Whisper của OpenAI trên thiết bị của bạn. Chọn một trong 16 ngôn ngữ nói.</p></div></article>
+        <article class="qa"><h3>Âm thanh của tôi có bị tải lên không?</h3><div class="faq-a"><p>Không. Trình duyệt tải mô hình từ Hugging Face và môi trường chạy từ jsDelivr. Âm thanh vẫn ở trên thiết bị của bạn.</p></div></article>
+        <article class="qa"><h3>Tôi có thể lưu những gì?</h3><div class="faq-a"><p>Sao chép văn bản hoặc tải TXT, SRT hay VTT xuống. Để gắn nhãn người nói hoặc xử lý hàng loạt, hãy dùng ứng dụng máy tính.</p></div></article>
+        <article class="qa"><h3>Nên chọn mô hình nào?</h3><div class="faq-a"><p>Bắt đầu với Small (khoảng 250 MB, WebAssembly). Large v3 Turbo (khoảng 730 MB) cần WebGPU.</p></div></article>
         <article class="qa"><h3>Những loại tệp nào được hỗ trợ?</h3><div class="faq-a"><p>Hãy thử MP3, WAV, M4A, OGG, MP4 hoặc WebM. Định dạng được hỗ trợ tùy thuộc vào trình duyệt. Tối đa 10 phút trên máy tính hoặc 5 phút trên điện thoại.</p></div></article>
         <article class="qa"><h3>Mô hình có được giữ lại không và tôi có thể xóa không?</h3><div class="faq-a"><p>Trình duyệt có thể lưu mô hình vào bộ nhớ đệm. Chọn <strong>Xóa các mô hình đã tải xuống</strong> ở bước 2 hoặc xóa dữ liệu trang web.</p></div></article>
-        <article class="qa"><h3>Hỗ trợ trình duyệt nào?</h3><div class="faq-a"><p>Mô hình nhỏ dùng WebAssembly. Mô hình lớn cần WebGPU.</p></div></article>
       </div>
     </article>
   </div>
@@ -438,7 +456,8 @@
   "Model files removed from this browser: {n}.": "Đã xóa các tệp mô hình khỏi trình duyệt này: {n}.",
   "Could not remove all model files. Try again.": "Không thể xóa tất cả các tệp mô hình. Hãy thử lại.",
   "No downloaded model was found in this browser.": "Không tìm thấy mô hình đã tải xuống nào trong trình duyệt này.",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Tệp này dài {length}. Phiên bản trên trình duyệt sẽ ngừng ở phút thứ {max}; ứng dụng miễn phí dành cho máy tính có thể phiên âm tệp có độ dài bất kỳ.",
+  "This file is {length} long. The limit here is {max} minutes.": "Tệp này dài {length}. Giới hạn ở đây là {max} phút.",
+  "Limit of {max} min per file.": "Tối đa {max} phút mỗi tệp.",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Đang phiên âm trong trình duyệt này… cho đến hiện tại là {time} (có thể sẽ mất khoảng thời gian bằng độ dài của tệp âm thanh hoặc lâu hơn một chút nếu phiên âm trên điện thoại).",
   "No speech was found in this file.": "Không tìm thấy giọng nói nào trong tệp này.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Trình duyệt này không có WebGPU, một tính năng cần thiết để chạy bản Large. Vui lòng chọn bản Small.",
@@ -455,6 +474,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>

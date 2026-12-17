@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gratis online audiotranscriptie, geen upload (Whisper)</title>
-<meta name="description" content="Transcribeer audio of video in je browser zonder bestanden te uploaden of je te registreren. Je krijgt tekst, SRT en VTT. Maximaal 10 minuten op een computer of 5 op een telefoon.">
+<title>Whisper online – Gratis transcriberen zonder upload</title>
+<meta name="description" content="Transcribeer audio of video met Whisper in je browser. Geen upload of registratie. Sla op als TXT, SRT of VTT. Tot 10 minuten op een computer of 5 op een telefoon.">
 <meta name="author" content="translation-robot">
 <meta name="theme-color" content="#f5f7fb">
 <meta name="color-scheme" content="light">
@@ -57,8 +57,8 @@
 <!-- i18n:hreflang:end -->
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Gratis online audiotranscriptie, geen upload (Whisper)">
-<meta property="og:description" content="Transcribeer audio of video in je browser zonder bestanden te uploaden of je te registreren. Je krijgt tekst, SRT en VTT. Maximaal 10 minuten op een computer of 5 op een telefoon.">
+<meta property="og:title" content="Whisper online – Gratis transcriberen zonder upload">
+<meta property="og:description" content="Transcribeer audio of video met Whisper in je browser. Geen upload of registratie. Sla op als TXT, SRT of VTT. Tot 10 minuten op een computer of 5 op een telefoon.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/nl/try/">
 <meta property="og:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 <meta property="og:image:width" content="1200">
@@ -67,8 +67,8 @@
 <meta property="og:site_name" content="Whisper Transcriber Suite">
 <meta property="og:locale" content="nl_NL">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Gratis online audiotranscriptie, geen upload (Whisper)">
-<meta name="twitter:description" content="Transcribeer audio of video in je browser zonder bestanden te uploaden of je te registreren. Je krijgt tekst, SRT en VTT. Maximaal 10 minuten op een computer of 5 op een telefoon.">
+<meta name="twitter:title" content="Whisper online – Gratis transcriberen zonder upload">
+<meta name="twitter:description" content="Transcribeer audio of video met Whisper in je browser. Geen upload of registratie. Sla op als TXT, SRT of VTT. Tot 10 minuten op een computer of 5 op een telefoon.">
 <meta name="twitter:image" content="https://whisper-transcriber-suite.com/assets/social-card-2026-09b.png">
 
 <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
@@ -117,12 +117,13 @@
   .try-card > * { min-width: 0; }
   .try-card [hidden], .try-card[hidden] { display: none !important; }
   .try-step h2 { margin: 0 0 8px; font-size: 1.12rem; letter-spacing: -0.02em; }
-  .drop { display: grid; place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
+  .drop { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; gap: 8px; min-height: 120px; padding: 18px; border: 2px dashed var(--line-2); border-radius: var(--r); text-align: center; color: var(--ink-2); cursor: pointer; }
   .drop.over, .drop:focus-within { border-color: var(--teal); }
   .drop input[type=file] { max-width: 100%; font-size: 1rem; }
   .try-row { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: center; }
-  .try-row label { display: inline-flex; gap: 8px; align-items: center; min-height: 44px; }
-  .try-row select { min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
+  .try-row label { display: inline-flex; min-width: 0; gap: 8px; align-items: center; min-height: 44px; }
+  .try-row label:only-child { flex-wrap: wrap; }
+  .try-row select { max-width: 100%; min-height: 44px; font-size: 1rem; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--line-2); background: #fff; }
   .try-note { font-size: 0.92rem; color: var(--muted); }
   .try-warn { padding: 10px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f0c36d; color: #6b4a00; }
   .try-err { padding: 10px 14px; border-radius: 10px; background: #fdecec; border: 1px solid #e8a3a3; color: #7a1d1d; }
@@ -131,7 +132,9 @@
   .try-out { width: 100%; min-height: 220px; padding: 12px; border-radius: 10px; border: 1px solid var(--line-2); font: 0.95rem/1.6 var(--font-body, system-ui); resize: vertical; }
   .try-actions { display: flex; flex-wrap: wrap; gap: 10px; }
   .try-actions .btn { min-height: 44px; }
+  .try-card .btn, .guide-cta-box .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.25; }
   @media (max-width: 760px) {
+    .drop { padding-inline: 10px; }
     .guide { padding-top: 92px; }
     .guide-steps li { padding-block: 16px; padding-inline: 62px 16px; }
     .guide-steps li::before { inset-inline-start: 14px; }
@@ -146,12 +149,12 @@
     {
       "@type": "WebApplication",
       "@id": "https://whisper-transcriber-suite.com/nl/try/#webapp",
-      "name": "Whisper Transcriber Suite: try it in the browser",
+      "name": "Whisper Transcriber Suite",
       "url": "https://whisper-transcriber-suite.com/nl/try/",
       "applicationCategory": "MultimediaApplication",
       "operatingSystem": "Any (a current web browser)",
       "browserRequirements": "Requires WebAssembly; the Large model requires WebGPU",
-      "description": "Transcribeer audio of video in je browser zonder bestanden te uploaden of je te registreren. Je krijgt tekst, SRT en VTT. Maximaal 10 minuten op een computer of 5 op een telefoon.",
+      "description": "Transcribeer audio of video met Whisper in je browser. Geen upload of registratie. Sla op als TXT, SRT of VTT. Tot 10 minuten op een computer of 5 op een telefoon.",
       "featureList": [
         "Transcribeer een MP3, WAV, M4A, OGG of MP4-bestand van maximaal 10 minuten (5 op een telefoon)",
         "Whisper Small (250 MB) of Large v3 Turbo (730 MB, WebGPU) draait in het browsertabblad",
@@ -160,7 +163,7 @@
         "Geen registratie en geen kosten"
       ],
       "inLanguage": "nl",
-      "dateModified": "2026-10-26",
+      "dateModified": "2026-12-17",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -201,18 +204,34 @@
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "Wordt mijn audio geüpload?",
+          "name": "Kan ik Whisper online gebruiken zonder account?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Nee. De audio blijft in je browser. Die downloadt het model van Hugging Face en de runtime van jsDelivr."
+            "text": "Ja. Deze gratis demo draait het Whisper-model van OpenAI op je apparaat. Kies een van de 16 gesproken talen."
           }
         },
         {
           "@type": "Question",
-          "name": "Wanneer kan ik het beste de desktopapp gebruiken?",
+          "name": "Wordt mijn audio geüpload?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Gebruik de desktopapp voor langere opnamen, batchverwerking of sprekerlabels. De snelheid hangt af van het model en de hardware."
+            "text": "Nee. Je browser downloadt het model van Hugging Face en de runtime van jsDelivr. De audio blijft op je apparaat."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Wat kan ik opslaan?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Kopieer de tekst of download TXT, SRT of VTT. Gebruik de desktopapp voor sprekerlabels of batchverwerking."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Welk model kies ik?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Begin met Small (ongeveer 250 MB, WebAssembly). Large v3 Turbo (ongeveer 730 MB) vereist WebGPU."
           }
         },
         {
@@ -229,14 +248,6 @@
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "De browser kan het model in de cache opslaan. Kies in stap 2 Gedownloade modellen verwijderen of wis de sitegegevens."
-          }
-        },
-        {
-          "@type": "Question",
-          "name": "Welke browsers?",
-          "acceptedAnswer": {
-            "@type": "Answer",
-            "text": "Het kleine model gebruikt WebAssembly. Het grote heeft WebGPU nodig."
           }
         }
       ]
@@ -322,10 +333,9 @@
   <div class="guide-wrap">
     <nav class="crumbs" aria-label="Kruimelpad"><a href="/nl/">Home</a> › Probeer in de browser</nav>
     <article>
-      <h1>Transcribeer audio online naar tekst, gratis, zonder upload</h1>
-      <p class="guide-lede">Transcribeer audio of video in je browser zonder bestanden te uploaden of je te registreren. Je krijgt tekst, SRT en VTT.</p>
-      <p class="guide-sub">MP3 naar tekst, WAV naar tekst, audio of video naar SRT- en VTT-ondertitels: één pagina, allemaal op uw apparaat.</p>
-      <p class="guide-sub">Sleep hier een bestand van maximaal 10 minuten naartoe (5 op een telefoon). Gebruik voor langere bestanden de <a href="/nl/#download">desktopapp</a>.</p>
+      <h1>Gratis online audio transcriberen met Whisper</h1>
+      <p class="guide-lede">Kies een bestand en de gesproken taal. De audio blijft in dit tabblad. Sla tekst of ondertitels op zonder registratie.</p>
+      <p class="guide-sub">Eén bestand per keer. Tot 10 minuten op een computer of 5 op een telefoon. <a href="/nl/#download">Langer bestand?</a></p>
 
       <noscript><p class="try-err">Deze pagina heeft JavaScript nodig om het spraakmodel in uw browser te draaien.</p></noscript>
 
@@ -336,6 +346,7 @@
             <span>Sleep een audio- of videobestand hierheen, of</span>
             <input type="file" accept="audio/*,video/*" data-file>
           </label>
+          <p class="try-note" data-active-limit></p>
           <p class="try-note" data-file-info aria-live="polite"></p>
         </section>
 
@@ -370,6 +381,7 @@
           </div>
           <p class="try-warn" data-lang-note hidden></p>
           <p class="try-note" data-model-info>Je browser downloadt het model van Hugging Face en slaat het op in de cache als er genoeg ruimte is.</p>
+          <p class="try-note">Browserruntime van jsDelivr.</p>
           <p class="try-note"><button class="btn btn-ghost" type="button" data-remove-models>Gedownloade modellen verwijderen</button> <span data-remove-note aria-live="polite" hidden></span></p>
           <p class="try-warn" data-net-warn hidden>U lijkt op mobiele data of in databesparende modus te zijn. De modeldownload is groot; wifi is beter.</p>
         </section>
@@ -385,6 +397,7 @@
             <p class="try-note" data-awake></p>
           </div>
           <p class="try-err" data-error role="alert" hidden></p>
+          <p class="try-note" data-length-download hidden><a class="btn btn-primary" href="/nl/#download">Download de gratis desktopapp</a></p>
         </section>
 
         <section class="try-step" aria-labelledby="try-result-title" data-result hidden>
@@ -396,22 +409,27 @@
             <button class="btn btn-ghost" type="button" data-save="vtt">VTT downloaden</button>
             <button class="btn btn-ghost" type="button" data-copy>Tekst kopiëren</button>
           </div>
+          <div data-result-download hidden>
+            <p>Langere opnamen of sprekerlabels? Sla je transcript op voordat je deze pagina verlaat.</p>
+            <a class="btn btn-primary" href="/nl/#download">Download de gratis desktopapp</a>
+          </div>
         </section>
       </div>
 
-      <div class="guide-cta-box">
-        <h2>Langere bestanden en betere nauwkeurigheid</h2>
-        <p>Gratis transcriptie op je computer met een wachtrij, sprekerlabels, export naar Word en PDF, YouTube-links en live ondertiteling. Standaard worden er geen bestanden geüpload.</p>
-        <a class="btn btn-primary btn-lg" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest" rel="noopener"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download de gratis app</a>
+      <div class="guide-cta-box" data-default-download>
+        <h2>Lange opnamen en sprekerlabels</h2>
+        <p>De desktopapp verwerkt ook meerdere bestanden tegelijk en exporteert naar Word en PDF.</p>
+        <a class="btn btn-primary btn-lg" href="/nl/#download"><svg class="i" aria-hidden="true"><use href="#i-download"/></svg>Download de gratis desktopapp</a>
       </div>
 
       <h2>Vragen</h2>
       <div class="faq-list">
-        <article class="qa"><h3>Wordt mijn audio geüpload?</h3><div class="faq-a"><p>Nee. De audio blijft in je browser. Die downloadt het model van Hugging Face en de runtime van jsDelivr.</p></div></article>
-        <article class="qa"><h3>Wanneer kan ik het beste de desktopapp gebruiken?</h3><div class="faq-a"><p>Gebruik de desktopapp voor langere opnamen, batchverwerking of sprekerlabels. De snelheid hangt af van het model en de hardware.</p></div></article>
+        <article class="qa"><h3>Kan ik Whisper online gebruiken zonder account?</h3><div class="faq-a"><p>Ja. Deze gratis demo draait het Whisper-model van OpenAI op je apparaat. Kies een van de 16 gesproken talen.</p></div></article>
+        <article class="qa"><h3>Wordt mijn audio geüpload?</h3><div class="faq-a"><p>Nee. Je browser downloadt het model van Hugging Face en de runtime van jsDelivr. De audio blijft op je apparaat.</p></div></article>
+        <article class="qa"><h3>Wat kan ik opslaan?</h3><div class="faq-a"><p>Kopieer de tekst of download TXT, SRT of VTT. Gebruik de desktopapp voor sprekerlabels of batchverwerking.</p></div></article>
+        <article class="qa"><h3>Welk model kies ik?</h3><div class="faq-a"><p>Begin met Small (ongeveer 250 MB, WebAssembly). Large v3 Turbo (ongeveer 730 MB) vereist WebGPU.</p></div></article>
         <article class="qa"><h3>Welke bestanden werken?</h3><div class="faq-a"><p>Probeer MP3, WAV, M4A, OGG, MP4 of WebM. De ondersteuning verschilt per browser. Maximaal 10 minuten op een computer of 5 op een telefoon.</p></div></article>
         <article class="qa"><h3>Wordt het model bewaard, en kan ik het verwijderen?</h3><div class="faq-a"><p>De browser kan het model in de cache opslaan. Kies in stap 2 <strong>Gedownloade modellen verwijderen</strong> of wis de sitegegevens.</p></div></article>
-        <article class="qa"><h3>Welke browsers?</h3><div class="faq-a"><p>Het kleine model gebruikt WebAssembly. Het grote heeft WebGPU nodig.</p></div></article>
       </div>
     </article>
   </div>
@@ -438,7 +456,8 @@
   "Model files removed from this browser: {n}.": "Modelbestanden verwijderd uit deze browser: {n}.",
   "Could not remove all model files. Try again.": "Niet alle modelbestanden konden worden verwijderd. Probeer het opnieuw.",
   "No downloaded model was found in this browser.": "Er is geen gedownload model gevonden in deze browser.",
-  "This file is {length} long. The browser version stops at {max} minutes; the free desktop app transcribes files of any length.": "Dit bestand is {length} lang. De browserversie stopt bij {max} minuten; de gratis desktop-app transcribeert bestanden van elke lengte.",
+  "This file is {length} long. The limit here is {max} minutes.": "Dit bestand duurt {length}. De limiet is hier {max} minuten.",
+  "Limit of {max} min per file.": "Maximaal {max} min per bestand.",
   "Transcribing in this browser… {time} so far (it can take about as long as the audio, or longer on a phone).": "Bezig met transcriberen in deze browser… {time} tot nu toe (het kan ongeveer net zo lang duren als de audio, of langer op een telefoon).",
   "No speech was found in this file.": "Er is geen spraak gevonden in dit bestand.",
   "This browser has no WebGPU, which the Large model needs. Pick Small.": "Deze browser heeft geen WebGPU, wat het Large-model nodig heeft. Kies Small.",
@@ -455,6 +474,6 @@
 }
 </script>
 <script src="/js/lang.js?v=20261020a" defer></script>
-<script type="module" src="/try/try.js?v=20261212b"></script>
+<script type="module" src="/try/try.js?v=20261217a"></script>
 </body>
 </html>
