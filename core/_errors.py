@@ -31,6 +31,15 @@ OUT_OF_MEMORY_NOTE = (
 )
 
 
+class PublicationChanged(RuntimeError):
+    """The original recording and folder must still match before export."""
+
+    def __init__(self, *, unverified: bool) -> None:
+        self.unverified = unverified
+        super().__init__("Could not verify the recording or its folder." if unverified
+                         else "The recording or its folder changed.")
+
+
 def fmt_err(action: str, exc: BaseException | object) -> str:
     """Format an exception into a user-friendly string.
 
