@@ -84,6 +84,59 @@ def test_missing_rerun_locates_before_loading_and_accepts_a_restored_file(tmp_pa
     assert app.queue[-1].file_path == str(path)
 
 
+def test_rerun_rechecks_queued_source_without_worker_clue(tmp_path, run_batch_checks_inline):
+    from core.task import source_unchanged
+
+    path = tmp_path / "گفتگو.wav"
+    path.write_bytes(b"queued")
+    failed = TranscriptionTask(str(path))
+    failed.source_identity = media_audio.repair_identity(path)
+    path.unlink()
+    assert not source_unchanged(failed)
+    failed.status = "error"
+    app = run_batch_checks_inline(ui.App.__new__(ui.App))
+    app.queue = [failed]
+    app.log = app.refresh = Mock()
+    app._locate_task_file = Mock()
+    load = Mock(side_effect=lambda app: path.write_bytes(b"unrelated"))
+    app.transcription_service = SimpleNamespace(ensure_worker_ready=load)
+    app._rerun_task(failed)
+    load.assert_not_called()
+    app._locate_task_file.assert_called_once_with(failed)
+
+    path.write_bytes(b"restored")
+    app._rerun_task(failed)
+    load.assert_called_once()
+    assert len(app.queue) == 2
+    assert not source_unchanged(app.queue[-1])
+
+
+def test_bulk_rerun_isolates_unreadable_paths(tmp_path, monkeypatch, run_batch_checks_inline):
+    app = run_batch_checks_inline(ui.App.__new__(ui.App))
+    paths = [tmp_path / name for name in ("denied.wav", "ready.wav")]
+    for path in paths:
+        path.touch()
+    failed, ready = [TranscriptionTask(str(path)) for path in paths]
+    failed.status = ready.status = "error"
+    app.queue = [failed, ready]
+    app.log = Mock()
+    app.refresh = Mock()
+    app._locate_task_file = Mock()
+    app.transcription_service = SimpleNamespace(ensure_worker_ready=Mock(return_value=True))
+    identity = media_audio.repair_identity
+
+    def inaccessible(path):
+        if path == paths[0]:
+            raise PermissionError("busy")
+        return identity(path)
+
+    monkeypatch.setattr(media_audio, "repair_identity", inaccessible)
+    app._bulk_rerun(list(app.queue))
+    assert len(app.queue) == 3 and app.queue[-1].file_path == ready.file_path
+    app._locate_task_file.assert_not_called()
+    assert "denied.wav" in str(app.log.call_args_list)
+
+
 def test_missing_bulk_rerun_skips_missing_and_removed_tasks(tmp_path, run_batch_checks_inline):
     app = run_batch_checks_inline(ui.App.__new__(ui.App))
     failed, removed, ready = [TranscriptionTask(str(tmp_path / name))

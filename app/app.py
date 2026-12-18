@@ -6495,11 +6495,10 @@ class App(tk.Tk):
         return False
 
     def _bulk_rerun(self, tasks: list[Any]) -> None:
-        # A disconnected drive can take seconds to answer. Check known
-        # missing inputs off the UI thread before loading a model again.
+        # A drive can disappear while a job is waiting, before the worker
+        # can return a failure code. Check failed inputs off the UI thread.
         candidates = {id(t): t.file_path for t in tasks if getattr(t, "status", "") == "error"
-                      and not getattr(t, "repair_name", None)
-                      and (getattr(t, "failure_clue", None) or {}).get("observed_code") == "file_not_found"}
+                      and not getattr(t, "repair_name", None)}
         request = object()
         for t in tasks:
             t._rerun_request = request
@@ -6509,7 +6508,21 @@ class App(tk.Tk):
         selected = [(t, t.file_path, t.status) for t in tasks]
         selection = task_settings.model_selection(self.app_config)
 
-        def checked(missing: set[int]) -> None:
+        def inspect_inputs() -> dict[int, tuple[int, int, int] | None]:
+            from core.media_audio import repair_identity
+
+            checked_files: dict[int, tuple[int, int, int] | None] = {}
+            for key, path in candidates.items():
+                try:
+                    checked_files[key] = repair_identity(Path(path))
+                except (FileNotFoundError, NotADirectoryError):
+                    checked_files[key] = None
+                except (OSError, ValueError):
+                    # Unknown is distinct from missing. Only skip this row.
+                    continue
+            return checked_files
+
+        def checked(identities: dict[int, tuple[int, int, int] | None]) -> None:
             if selection != task_settings.model_selection(self.app_config):
                 self.log(_("Cancelled."))
                 return
@@ -6519,7 +6532,9 @@ class App(tk.Tk):
                 if (id(task) not in queued or task.file_path != path or task.status != status
                         or task._rerun_request is not request):
                     continue
-                if id(task) in missing:
+                if id(task) in candidates and id(task) not in identities:
+                    self.log(f"{path}: " + _("Could not check the files or folders."))
+                elif id(task) in identities and identities[id(task)] is None:
                     if len(selected) == 1:
                         self._locate_task_file(task)
                         return
@@ -6527,11 +6542,12 @@ class App(tk.Tk):
                 else:
                     ready.append(task)
             if ready:
-                App._start_reruns(self, ready)
+                App._start_reruns(self, ready, identities)
 
-        self._run_input_check(lambda: {key for key, p in candidates.items() if missing_input_file(p)}, checked)
+        self._run_input_check(inspect_inputs, checked)
 
-    def _start_reruns(self, tasks: list[Any]) -> None:
+    def _start_reruns(self, tasks: list[Any],
+                      identities: dict[int, tuple[int, int, int] | None] | None = None) -> None:
         if not all(_confirm_task_model(self, task) for task in tasks):
             return
         selection = _model_selection(self)
@@ -6548,6 +6564,8 @@ class App(tk.Tk):
                 )
                 continue
             nt = TranscriptionTask(t.file_path)
+            if identities is not None:
+                nt.source_identity = identities.get(id(t))
             nt.open_when_done = bool(getattr(t, "open_when_done", False))
             nt.audio_track = getattr(t, "audio_track", None)
             nt.repair_name = getattr(t, "repair_name", None)

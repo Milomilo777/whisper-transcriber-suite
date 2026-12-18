@@ -21,6 +21,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Cancelling microphone startup leaves a changed recording file intact.
 - Store packages that include download tools now find the bundled Tiny model on first launch.
 - Unexplained decoding, language detection and finishing errors now suggest what to try next.
+- Retry checks for missing recordings even when a job failed before the worker started.
 - Transcript shortcuts work immediately on opening. Find and replace starts in the Find field and closes with Escape.
 - When a source disappears or changes during a job, the queue explains how to select it again.
 - If an export is blocked, the recovery message now explains how to convert the saved transcript into subtitles.

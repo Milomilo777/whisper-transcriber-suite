@@ -43,8 +43,11 @@ def widgets(monkeypatch):
 
 
 @pytest.mark.parametrize("model_ready", [False, True])
-def test_queue_rerun_requests_the_model_once(widgets, model_ready):
-    app = _AppStub()
+def test_queue_rerun_requests_the_model_once(widgets, model_ready, tmp_path, monkeypatch, run_batch_checks_inline):
+    monkeypatch.chdir(tmp_path)
+    for name in ("one.wav", "two.wav", "three.wav"):
+        (tmp_path / name).touch()
+    app = run_batch_checks_inline(_AppStub())
     app.queue = [TranscriptionTask(name) for name in ("one.wav", "two.wav", "three.wav")]
     app.queue[0].status = "finished"
     app.queue[1].status = "error"
@@ -62,6 +65,8 @@ def test_queue_rerun_requests_the_model_once(widgets, model_ready):
     assert [task.file_path for task in app.queue[3:]] == (
         ["one.wav", "two.wav"] if model_ready else []
     )
+    if model_ready:
+        assert app.queue[-1].source_identity is not None
 
 
 @pytest.fixture
