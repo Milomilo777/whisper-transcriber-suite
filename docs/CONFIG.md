@@ -615,7 +615,7 @@ requires a module in the [generated registry list](../core/telemetry_registry.js
 |---|---|
 | `failure_site` | `worker.decode`, `worker.vad`, `worker.features`, `worker.language`, `worker.segments`, `worker.postprocess`, `worker.output`, `worker.prepare`, `worker.model`, `parent.watchdog`, `parent.worker_exit`, `other` |
 | `exception_family` | `MemoryError`, `RuntimeError`, `OSError`, `PermissionError`, `FileNotFoundError`, `TimeoutError`, `ValueError`, `TypeError`, `KeyError`, `IndexError`, `UnicodeError`, `AssertionError`, `subprocess.TimeoutExpired`, `subprocess.CalledProcessError`, `av.InvalidDataError`, `other` |
-| `observed_code` | `numpy_alloc_failed`, `ct2_bad_alloc`, `cuda_out_of_memory`, `cublas_missing`, `cudnn_missing`, `av_invalid_data`, `no_audio_stream`, `probe_timeout`, `disk_full`, `access_denied`, `file_not_found`, `none`, `native_access_violation`, `dll_not_found`, `illegal_instruction`, `stack_overflow`, `killed_by_signal`, `worker_exit_unclassified`, `model_load_failed`, `tokenizer_error`, `network_reset`, `ffmpeg_missing`, `codec_unsupported`, `corrupt_media`, `worker_import_failed`, `ct2_cpu_oom`, `ct2_onednn_error`, `ct2_mkl_error`, `worker_os_terminated`, `worker_os_memory_exhausted`, `worker_system_exit`, `worker_python_error`, `worker_native_abort`, `worker_exit_without_report`, `blas_alloc_failed`, `ort_bad_alloc` |
+| `observed_code` | `numpy_alloc_failed`, `ct2_bad_alloc`, `cuda_out_of_memory`, `cublas_missing`, `cudnn_missing`, `av_invalid_data`, `no_audio_stream`, `probe_timeout`, `disk_full`, `access_denied`, `file_not_found`, `none`, `native_access_violation`, `dll_not_found`, `illegal_instruction`, `stack_overflow`, `killed_by_signal`, `worker_exit_unclassified`, `model_load_failed`, `tokenizer_error`, `network_reset`, `ffmpeg_missing`, `codec_unsupported`, `corrupt_media`, `worker_import_failed`, `ct2_cpu_oom`, `ct2_onednn_error`, `ct2_mkl_error`, `worker_os_terminated`, `worker_os_memory_exhausted`, `worker_system_exit`, `worker_python_error`, `worker_native_abort`, `worker_exit_without_report`, `blas_alloc_failed`, `ort_bad_alloc`, `publication_changed`, `publication_unverified`, `audio_input_changed`, `audio_input_unverified`, `decode_value_error`, `frame_decode_value_error`, `frame_group_value_error`, `resample_value_error`, `probe_failed`, `nvidia_window_error`, `nvidia_runner_error`, `cpp_binding_error`, `vad_inference_error`, `native_heap_corruption` |
 | `classifier_version` | `1`, `2` |
 | `os_error` | integer `0` to `4294967295`, step `1` |
 | `exit_code` | integer `-2147483648` to `4294967295`, step `1` |
@@ -672,12 +672,26 @@ requires a module in the [generated registry list](../core/telemetry_registry.js
 | cuda_out_of_memory | Anchored CUDA out-of-memory message with a library frame. |
 | cublas_missing | Recognized cuBLAS library-load message. |
 | cudnn_missing | Recognized cuDNN library-load message. |
-| av_invalid_data | PyAV InvalidDataError. |
+| av_invalid_data | PyAV InvalidDataError, audio preparation failure or a recognized invalid-data diagnostic from the duration probe. |
 | no_audio_stream | The app's audio-stream check found no audio. |
 | probe_timeout | The app's duration probe explicitly timed out. |
 | disk_full | ENOSPC or Windows error 112. |
 | access_denied | EACCES or Windows error 5. |
 | file_not_found | FileNotFoundError or ENOENT. |
+| publication_changed | The recording or its folder no longer matched the original export identity. |
+| publication_unverified | The recording or its folder could not be verified for export. |
+| audio_input_changed | The decoder input no longer matched its original file identity. |
+| audio_input_unverified | The decoder could not establish an initial identity for a later read. |
+| decode_value_error | ValueError in the Faster-Whisper audio decoder. |
+| frame_decode_value_error | ValueError while iterating decoded frames. |
+| frame_group_value_error | ValueError while grouping audio frames. |
+| resample_value_error | ValueError while resampling audio frames. |
+| probe_failed | The duration probe exited unsuccessfully without a recognized diagnostic. |
+| nvidia_window_error | An error occurred while decoding an NVIDIA ASR audio window. |
+| nvidia_runner_error | An error occurred in the NVIDIA ASR model call. |
+| cpp_binding_error | An error occurred in the whisper.cpp binding during transcription. |
+| vad_inference_error | An error occurred in the Faster-Whisper voice activity model call. |
+| native_heap_corruption | Windows exit 0xC0000374. |
 | none | No recognized cause was observed. |
 | native_access_violation | Windows exit 0xC0000005. |
 | dll_not_found | Windows exit 0xC0000135 or 0xC0000139. |

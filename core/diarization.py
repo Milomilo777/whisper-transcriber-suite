@@ -97,7 +97,10 @@ class DiarSegment:
     speaker: str
 
 
-def _prepare_audio_16k_mono(audio_path: str) -> tuple[Any, int]:
+_Clip = tuple[float, float | None]
+
+
+def _prepare_audio_16k_mono(audio_path: str, *, clip: _Clip | None = None) -> tuple[Any, int]:
     """Return (float32 mono ndarray, sample_rate=16000) for sherpa-onnx.
 
     sherpa-onnx's diarization API needs the audio at a specific
@@ -110,10 +113,18 @@ def _prepare_audio_16k_mono(audio_path: str) -> tuple[Any, int]:
     import numpy as np  # bundled with faster-whisper
 
     ffmpeg = bundled_binary("ffmpeg")
-    cmd = [
-        ffmpeg,
-        "-loglevel", "error",
-        "-i", audio_path,
+    cmd = [ffmpeg, "-loglevel", "error"]
+    # Match the ASR slice, without decoding the prefix or making a second WAV.
+    if clip is not None:
+        cmd += ["-ss", f"{clip[0]:.3f}"]
+    cmd += ["-i", audio_path]
+    if clip is not None:
+        if clip[1] is not None:
+            cmd += ["-t", f"{clip[1] - clip[0]:.3f}"]
+        # Direct float downmix can be louder than the PCM16 ASR slice.
+        # Match that mix before converting to the model's float samples.
+        cmd += ["-af", "aresample=16000:ochl=mono:osf=s16"]
+    cmd += [
         "-ac", "1",
         "-ar", "16000",
         "-f", "f32le",
@@ -208,11 +219,14 @@ def diarize(
     cluster_threshold: float = DEFAULT_CLUSTER_THRESHOLD,
     progress_cb: Callable[[float], None] | None = None,
     cancelled: Callable[[], bool] | None = None,
+    clip: _Clip | None = None,
 ) -> list[DiarSegment]:
     """Run offline speaker diarization on ``audio_path`` in a worker process.
 
     Parameters:
         audio_path: any file ffmpeg can read.
+        clip: optional (start, end) in seconds, with None for EOF.
+            Both final and fallback turns use the original timeline.
         num_speakers: pass a positive int to force a known speaker
             count, or ``-1`` for automatic counting.
         cluster_threshold: a custom threshold uses native automatic clustering.
@@ -245,7 +259,10 @@ def diarize(
     try:
         from .transcriber import get_duration
 
-        duration = float(get_duration(audio_path))
+        if clip is not None and clip[1] is not None:
+            duration = clip[1] - clip[0]
+        else:
+            duration = float(get_duration(audio_path)) - (clip[0] if clip else 0.0)
     except Exception:  # noqa: BLE001 - only sizes the time limit
         duration = 0.0
     overall_timeout_s = max(WORKER_MIN_TIMEOUT_S, duration * WORKER_TIMEOUT_PER_AUDIO_S)
@@ -310,6 +327,7 @@ def diarize(
             "audio_path": audio_path,
             "num_speakers": num_speakers,
             "cluster_threshold": cluster_threshold,
+            **({"clip": clip} if clip is not None else {}),
         }) + "\n")
         process.stdin.flush()
         process.stdin.close()
@@ -328,6 +346,12 @@ def diarize(
     # before that the overall limit, which grows with the audio, applies.
     progressed = False
     last_fraction = 0.0
+
+    def _turns(rows: list[dict[str, Any]]) -> list[DiarSegment]:
+        # Clustering indexes the slice samples. Shift only at the IPC boundary.
+        offset = clip[0] if clip else 0.0
+        return [DiarSegment(float(s["start"]) + offset, float(s["end"]) + offset, str(s["speaker"]))
+                for s in rows]
 
     def _retain_fallback(reason: str) -> bool:
         nonlocal segments, fallback
@@ -417,18 +441,14 @@ def diarize(
             process.wait(timeout=10.0)
         except Exception:  # noqa: BLE001 - the result is already in hand
             _stop(force=True)
-        return [
-            DiarSegment(start=float(s["start"]), end=float(s["end"]), speaker=str(s["speaker"]))
-            for s in segments
-        ]
+        return _turns(segments)
     except Exception as error:  # noqa: BLE001 - optional relabelling/delivery cannot lose good turns
         if fallback is None:
             raise
         if cancelled is not None and cancelled():
             return []
         _log_relabel_failure("Speaker relabelling delivery", error)
-        return [DiarSegment(float(s["start"]), float(s["end"]), str(s["speaker"]))
-                for s in fallback]
+        return _turns(fallback)
     finally:
         # Whatever left the loop (a raising progress callback, a malformed
         # result, an interrupt), the worker must not outlive this call.
@@ -444,11 +464,13 @@ def _diarize_impl(
     progress_cb: Callable[[float], None] | None = None,
     cancelled: Callable[[], bool] | None = None,
     fallback_cb: Callable[[list[DiarSegment]], None] | None = None,
+    clip: _Clip | None = None,
 ) -> list[DiarSegment]:
     """Diarize ``audio_path`` in THIS process (the worker's side of ``diarize``).
 
     Call ``diarize`` instead: loading sherpa-onnx here can crash the caller
-    (issue #7). Same parameters and result as ``diarize``.
+    (issue #7). Worker turns are relative to the clip until the parent
+    restores the original timeline.
 
     Parameters:
         audio_path: any file ffmpeg can read.
@@ -524,7 +546,8 @@ def _diarize_impl(
 
     sd = sherpa_onnx.OfflineSpeakerDiarization(config)
 
-    samples, _sr = _prepare_audio_16k_mono(audio_path)
+    samples, _sr = (_prepare_audio_16k_mono(audio_path, clip=clip) if clip is not None
+                    else _prepare_audio_16k_mono(audio_path))
     use_spectral = num_speakers <= 0 and cluster_threshold == DEFAULT_CLUSTER_THRESHOLD
 
     def _on_progress(processed: int, total: int) -> int:

@@ -102,6 +102,92 @@ def test_av_invalid_data_is_a_family_not_message_matching():
     assert clue.observed_code(error) == "av_invalid_data"
 
 
+@pytest.mark.parametrize("frame,code", [
+    ("decode_audio", "decode_value_error"),
+    ("_ignore_invalid_frames", "frame_decode_value_error"),
+    ("_group_frames", "frame_group_value_error"),
+    ("_resample_frames", "resample_value_error"),
+])
+def test_decoder_value_errors_use_the_innermost_known_frame(frame, code):
+    error = injected("faster_whisper.audio", frame, ValueError("private recording.mp4"))
+    if frame != "decode_audio":
+        for outer in ("_resample_frames", "decode_audio"):
+            error = injected("faster_whisper.audio", outer, error)
+    row = clue.worker_clue(error)
+    assert row["observed_code"] == code and row["failure_site"] == "worker.decode"
+    assert "private" not in str(row)
+    assert clue.observed_code(injected("other", frame, ValueError("private"))) == "none"
+
+
+def test_unknown_probe_exit_is_distinct_from_invalid_data():
+    for detail, code in [("private capture", "probe_failed"),
+                         ("Invalid data found when processing input", "av_invalid_data")]:
+        exc = RuntimeError("probe")
+        exc.__cause__ = subprocess.CalledProcessError(1, ["ffprobe"], stderr="private: " + detail)
+        row = clue.worker_clue(injected("core.transcriber", "get_duration", exc))
+        assert row["observed_code"] == code and "private" not in str(row)
+
+
+@pytest.mark.parametrize("module,function,code", [
+    ("core.backends.nvidia_asr", "_decode_window", "nvidia_window_error"),
+    ("core.backends.nvidia_asr", "__call__", "nvidia_runner_error"),
+    ("pywhispercpp.model", "transcribe", "cpp_binding_error"),
+    ("faster_whisper.vad", "__call__", "vad_inference_error"),
+])
+def test_inference_boundaries_do_not_guess_causes(module, function, code):
+    exc = injected(module, function, RuntimeError("private"))
+    assert clue.worker_clue(exc)["observed_code"] == code
+    assert clue.observed_code(injected("unknown", function, RuntimeError("private"))) == "none"
+    missing = injected(module, function, FileNotFoundError("private"))
+    assert clue.observed_code(missing) == "file_not_found"
+
+
+def test_windows_heap_status_overrides_generic_breadcrumb(monkeypatch):
+    monkeypatch.setattr(clue.sys, "platform", "win32")
+    assert clue.exit_observed_code(0xC0000374) == "native_heap_corruption"
+    row = clue.parent_clue("parent.worker_exit", exit_code=0xC0000374 - 2**32,
+                           event={"observed_code": "worker_exit_without_report", "last_stage": "language"})
+    assert row["observed_code"] == "native_heap_corruption"
+    assert row["exit_code"] == str(0xC0000374) and row["last_stage"] == "language"
+
+
+@pytest.mark.parametrize("code,button", [
+    ("av_invalid_data", "repair"), ("probe_failed", None),
+    ("numpy_alloc_failed", "smaller"), ("ct2_bad_alloc", "smaller"),
+])
+def test_queue_offers_recovery_only_for_known_failures(monkeypatch, code, button):
+    from unittest.mock import Mock
+    from app.app import App
+    from core._errors import OUT_OF_MEMORY_NOTE
+    from core.task import TranscriptionTask
+    from tests.core.test_worker_lifecycle_c251b import _Alive, _app, _svc
+
+    task = TranscriptionTask("recording.m4a")
+    task.status = "running"
+    repair, smaller = Mock(), Mock()
+    repair.winfo_manager.return_value = smaller.winfo_manager.return_value = ""
+    app = _app(queue_failure_var=Mock(), queue_failure_label=Mock(),
+               queue_repair_button=repair, queue_smaller_model_button=smaller,
+               _selected_tasks=lambda: [task])
+    service = _svc(app)
+    app.workers = [{"id": 1, "token": "tok1", "ready": True, "task": task,
+                    "model_name": "faster-whisper-small", "spawn_backend": "faster_whisper",
+                    "process": _Alive(), "device": "cpu", "last_event_at": 0}]
+    monkeypatch.setattr(service, "finish_task", lambda *a, **k: None)
+    app.worker_events.put({"event": "error", "_pid": 4242, "_worker_id": 1, "_token": "tok1",
+                           "message": "failure", "observed_code": code,
+                           "failure_site": "worker.language" if button == "smaller" else "worker.prepare"})
+    service.poll()
+    assert task.status == "error"
+    App._sync_queue_failure_line(app)
+    assert repair.pack.called == (button == "repair")
+    assert smaller.pack.called == (button == "smaller")
+    if button == "repair":
+        assert task.error_reason == "The audio could not be decoded."
+    elif button == "smaller":
+        assert task.error_reason == OUT_OF_MEMORY_NOTE
+
+
 def test_random_and_hostile_messages_never_trigger_a_code():
     rng = random.Random(129)
     alphabet = "abcdefghijklmnopqrstuvwxyz /_\\0123456789.:"

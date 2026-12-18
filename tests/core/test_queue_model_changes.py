@@ -58,6 +58,100 @@ def test_reruns_check_saved_languages_before_loading(monkeypatch):
     assert app.queue == [task]
 
 
+def test_missing_rerun_locates_before_loading_and_accepts_a_restored_file(tmp_path, run_batch_checks_inline):
+    path = tmp_path / "گفتگو.mp3"
+    failed = TranscriptionTask(str(path))
+    failed.status = "error"
+    failed.failure_clue = {"observed_code": "file_not_found", "failure_site": "worker.prepare"}
+    failed.clip_start = 60
+    app = run_batch_checks_inline(ui.App.__new__(ui.App))
+    app.queue = [failed]
+    app.log = Mock()
+    app.refresh = Mock()
+    app._locate_task_file = Mock()
+    load = Mock(return_value=True)
+    app.transcription_service = SimpleNamespace(ensure_worker_ready=load)
+
+    app._rerun_task(failed)
+    app._locate_task_file.assert_called_once_with(failed)
+    load.assert_not_called()
+    assert app.queue == [failed]
+
+    path.touch()
+    app._rerun_task(failed)
+    load.assert_called_once()
+    assert len(app.queue) == 2 and app.queue[-1].clip_start == 60
+    assert app.queue[-1].file_path == str(path)
+
+
+def test_missing_bulk_rerun_skips_missing_and_removed_tasks(tmp_path, run_batch_checks_inline):
+    app = run_batch_checks_inline(ui.App.__new__(ui.App))
+    failed, removed, ready = [TranscriptionTask(str(tmp_path / name))
+                              for name in ("gone.wav", "removed.wav", "ready.wav")]
+    failed.status = "error"
+    failed.failure_clue = {"observed_code": "file_not_found", "failure_site": "worker.decode"}
+    removed.status = ready.status = "finished"
+    app.queue = [failed, removed, ready]
+    app.log = Mock()
+    app.refresh = Mock()
+    app._locate_task_file = Mock()
+    app.transcription_service = SimpleNamespace(ensure_worker_ready=Mock(return_value=True))
+    pending = []
+    app._run_input_check = lambda work, done: pending.append(lambda: done(work()))
+    app._bulk_rerun(list(app.queue))
+    assert len(pending) == 1
+    app.queue.remove(removed)
+    pending[0]()
+    assert len(app.queue) == 3 and app.queue[-1].file_path == ready.file_path
+    app._locate_task_file.assert_not_called()
+    assert "gone.wav" in str(app.log.call_args_list)
+
+
+def test_missing_rerun_rejects_stale_checks_and_engine_switches(tmp_path, run_batch_checks_inline):
+    app = run_batch_checks_inline(ui.App.__new__(ui.App))
+    path = tmp_path / "missing.wav"
+    task = TranscriptionTask(str(path))
+    task.status = "error"
+    task.failure_clue = {"observed_code": "file_not_found"}
+    app.queue = [task]
+    app.log = Mock()
+    app.refresh = Mock()
+    app._locate_task_file = Mock()
+    app.transcription_service = SimpleNamespace(ensure_worker_ready=Mock(return_value=True))
+    pending = []
+    app._run_input_check = lambda work, done: pending.append(lambda: done(work()))
+    app._rerun_task(task)
+    app._rerun_task(task)
+    pending[1]()
+    pending[0]()
+    app._locate_task_file.assert_called_once_with(task)
+
+    path.touch()
+    app._rerun_task(task)
+    app.app_config["transcribe_backend"] = "cloud_stt"
+    pending[2]()
+    app.transcription_service.ensure_worker_ready.assert_not_called()
+    assert app.queue == [task]
+
+
+def test_direct_rerun_supersedes_pending_bulk_check(tmp_path, run_batch_checks_inline):
+    app = run_batch_checks_inline(ui.App.__new__(ui.App))
+    missing, ready = [TranscriptionTask(str(tmp_path / name)) for name in ("gone.wav", "ready.wav")]
+    missing.status, ready.status = "error", "finished"
+    missing.failure_clue = {"observed_code": "file_not_found"}
+    app.queue = [missing, ready]
+    app.log = Mock()
+    app.refresh = Mock()
+    app.transcription_service = SimpleNamespace(ensure_worker_ready=Mock(return_value=True))
+    pending = []
+    app._run_input_check = lambda work, done: pending.append(lambda: done(work()))
+    app._bulk_rerun(list(app.queue))
+    app._rerun_task(ready)
+    app.queue[-1].status = "finished"
+    pending[0]()
+    assert len(app.queue) == 3
+
+
 def _show_memory_advice(host):
     app = host
     app.log = Mock()

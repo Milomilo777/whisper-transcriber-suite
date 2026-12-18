@@ -33,6 +33,7 @@ from typing import Any, Callable, Iterator
 from .backends.faster_whisper_be import BatchedInferencePipeline, WhisperModel, segment_decode_end
 
 from . import _checkpoint
+from ._errors import PublicationChanged as _PublicationChanged
 from . import language_prior as _language_prior
 from .language_prior import normalize_whisper_language as _normalize_language
 from .failure_clue import phase as _clue_phase
@@ -1628,18 +1629,24 @@ def _publication_stamp(path: str) -> tuple[int, ...] | None:
     return (*media[:4], folder.st_dev, folder.st_ino)
 
 
+def _check_publication(path: str, expected: tuple[int, ...] | None) -> None:
+    if expected is not None:
+        current = _publication_stamp(path)
+        if current != expected:
+            raise _PublicationChanged(unverified=not expected or current is None)
+
+
 def _guard_publication(
     task: TranscriptionTask, segments: list[dict[str, Any]], language: str,
     chapters: list[dict[str, Any]] | None = None,
 ) -> None:
     """A different disk can reuse the same mount point while the decoder runs."""
-    expected = getattr(task, "publication_stamp", None)
-    if expected is None or _publication_stamp(task.file_path) == expected:
-        return
-    reason = "The recording or its folder changed. The transcript was saved separately."
-    # Never associate the recovered words with the replacement recording.
-    kept = _keep_output_recovery("", segments, language, chapters, reason)
-    raise _OutputRecoveryError(reason, kept)
+    try:
+        _check_publication(task.file_path, getattr(task, "publication_stamp", None))
+    except _PublicationChanged as error:
+        # Never associate the recovered words with the replacement recording.
+        kept = _keep_output_recovery("", segments, language, chapters, str(error))
+        raise _OutputRecoveryError(str(error), kept, segments) from error
 
 
 def _note_run_identity(task: "TranscriptionTask", *, observed: os.stat_result | None = None) -> None:
@@ -1940,9 +1947,7 @@ def _save_partial_subtitles(
         text = get_writer("srt")(bounded, task.file_path)
         import hashlib
         from .convert import _publish_new_output
-        expected = getattr(task, "publication_stamp", None)
-        if expected is not None and _publication_stamp(task.file_path) != expected:
-            raise _PublicationChanged("The recording or its folder changed during export.")
+        _check_publication(task.file_path, getattr(task, "publication_stamp", None))
         payload = text.encode("utf-8")
         path = _publish_new_output(path, payload)
         written.append(path)
@@ -2034,12 +2039,10 @@ class _WrittenOutputs(list[str]):
         self.errors: list[tuple[str, str]] = []
 
 
-class _PublicationChanged(RuntimeError):
-    """The original source or destination disappeared while rendering an export."""
-
-
 class _OutputRecoveryError(RuntimeError):
-    def __init__(self, message: str, recovery_path: str) -> None:
+    def __init__(self, message: str, recovery_path: str, segments: list[dict[str, Any]]) -> None:
+        if any(str(s.get("text") or "").strip() for s in segments if isinstance(s, dict)):
+            message += " Open saved JSON with File > Convert transcript."
         super().__init__(f"{message} Recovery data: {recovery_path}")
         self.recovery_path = recovery_path
 
@@ -2193,7 +2196,7 @@ def _write_outputs(
         except Exception as recovery_error:
             logger.warning("Could not keep completed output recovery: %s", recovery_error)
             raise error
-        raise _OutputRecoveryError(str(error), kept) from (error.__cause__ or error)
+        raise _OutputRecoveryError(str(error), kept, segments_data) from (error.__cause__ or error)
 
 
 def _keep_output_recovery(
@@ -2439,8 +2442,7 @@ def _write_outputs_impl(
                 pass
 
     def check_destination() -> None:
-        if publication_stamp is not None and _publication_stamp(audio_path) != publication_stamp:
-            raise _PublicationChanged("The recording or its folder changed during export.")
+        _check_publication(audio_path, publication_stamp)
 
     try:
         index = 0
@@ -3083,8 +3085,14 @@ def _run_post_pipeline(
                 if progress_cb:
                     progress_cb(0.0)
                 check_input()
+                clip = None
+                if _clip_timestamps_arg(task) is not None:
+                    start = float(task.clip_start or 0.0)
+                    end = float(task.clip_end or 0.0)
+                    clip = (start, end if end > start else None)
                 diar_segments = _diar.diarize(
                     _audio_input(task),
+                    **({"clip": clip} if clip is not None else {}),
                     num_speakers=num_speakers,
                     cluster_threshold=threshold,
                     progress_cb=_diar_progress,
@@ -3096,8 +3104,8 @@ def _run_post_pipeline(
                 task.speaker_labels_missing = (
                     has_speech and not any(s.get("speaker") for s in segments_data)
                 )
-                if _clip_timestamps_arg(task) is not None:
-                    # Diarisation reads the entire recording, even for a clip.
+                if clip is not None:
+                    # A turn without a matching cue is absent from the transcript.
                     speakers = sorted({str(s["speaker"]) for s in segments_data if s.get("speaker")})
                 else:
                     speakers = sorted({s.speaker for s in diar_segments})

@@ -2617,9 +2617,12 @@ class TranscriptionService:
                         else:
                             failed = worker["task"]
                             message = event.get("message", "Worker error")
-                            if (event.get("failure_site") in ("worker.prepare", "worker.decode")
-                                    and event.get("observed_code") == "file_not_found"):
-                                message = _("File not found: check the path, or click Browse files...")
+                            if not event.get("recovery_only"):
+                                if (event.get("failure_site") in ("worker.prepare", "worker.decode")
+                                        and event.get("observed_code") == "file_not_found"):
+                                    message = _("File not found: check the path, or click Browse files...")
+                                elif event.get("observed_code") == "audio_input_changed":
+                                    message = "The selected file changed. Choose it again."
                             if _user_cancelled(failed):
                                 # The user's Cancel wins over a failure that follows
                                 # it (a backend raising while it stops): the task

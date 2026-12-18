@@ -9,6 +9,14 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The guides explain how to check GPU use, queue a folder, pick an audio track and transcribe bilingual recordings.
 
 - The update bar shows both versions in your language and gives installation tips for your download. If the browser fails to open, you can try again from the bar.
+- Anonymous error reports now distinguish more audio decoding and engine failures using fixed codes.
+
+### Fixed
+
+- When a source disappears or changes during a job, the queue explains how to select it again.
+- If an export is blocked, the recovery message now explains how to convert the saved transcript into subtitles.
+- If a file is still missing when you retry, Locate file opens before the model loads. Batch retries skip those files.
+- Identify speakers now processes only the selected time range, uses the same stereo mix as transcription and keeps speaker labels on the original timeline.
 
 ### Fixed
 
