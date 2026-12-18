@@ -29,7 +29,7 @@ import time
 from pathlib import Path
 from typing import Callable, Generator, Literal
 
-from . import _proc, offline, storage
+from . import _proc, distribution, offline, storage
 from .keep_awake import keep_awake
 from .config import user_cache_dir
 
@@ -715,6 +715,8 @@ def activate() -> None:
     import. Bundled wins when something is bundled; on-demand fills in
     whatever the slim tree doesn't ship (torch, google-cloud-speech, etc.).
     """
+    if distribution.is_store_build():
+        return
     d = extras_dir()
     if os.path.isdir(d) and d not in sys.path:
         sys.path.append(d)
@@ -724,7 +726,7 @@ def can_install() -> bool:
     """False in a PyInstaller build (the macOS .app): there sys.executable is
     the app itself, not a Python with pip, so ``<app> -m pip`` cannot run.
     The Windows builds ship a real embedded Python and are not frozen."""
-    return not getattr(sys, "frozen", False)
+    return not distribution.is_store_build() and not getattr(sys, "frozen", False)
 
 
 FROZEN_INSTALL_MESSAGE = (

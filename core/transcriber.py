@@ -32,7 +32,7 @@ from typing import Any, Callable, Iterator
 
 from .backends.faster_whisper_be import BatchedInferencePipeline, WhisperModel, segment_decode_end
 
-from . import _checkpoint
+from . import _checkpoint, distribution
 from . import language_prior as _language_prior
 from .language_prior import normalize_whisper_language as _normalize_language
 from .failure_clue import phase as _clue_phase
@@ -3550,6 +3550,13 @@ def _runtime_overrides_scope(
         task_layer = _task_settings.from_command(
             getattr(task, "task_settings", None)
         ) or {}
+
+        # Reject options for unavailable features in resumed jobs and project
+        # files. Keep the worker's resolved paths and selected local model.
+        limits = distribution.runtime_overrides()
+        if limits:
+            overrides = {k: v for k, v in overrides.items() if k not in limits}
+            task_layer = {k: v for k, v in task_layer.items() if k not in limits}
 
         keys_to_track = (
             set(overrides)

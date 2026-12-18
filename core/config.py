@@ -25,7 +25,7 @@ from typing import Any, Mapping
 
 import platformdirs
 
-from core import offline
+from core import distribution, offline
 from core.paths import APP_AUTHOR as APP_AUTHOR
 from core.paths import APP_NAME as APP_NAME
 from core.paths import PROFILE_ENV as PROFILE_ENV
@@ -488,7 +488,7 @@ DEFAULT_CONFIG = {
     #     tray instead of exiting (app.py close handler + widgets.tray).
     #   telemetry_opt_in  — gates the usage stats (core.stats POSTs a
     #     per-transcription row to stats_url) plus the optional launch ping /
-    #     Sentry crash reports. ON by default for this distribution; a user can
+    #     Sentry crash reports. Opt-in in Store builds, otherwise on by default. A user can
     #     turn it off in the Advanced dialog, and that OFF choice is saved in
     #     config.json (see save_config) and survives restarts and upgrades.
     #     The online config can never set it (LOCAL_ONLY_KEYS). The launch
@@ -496,7 +496,7 @@ DEFAULT_CONFIG = {
     #     SENTRY_DSN env vars are ALSO set (a plain build sets neither), so this
     #     default only activates the stats_url POST.
     "minimise_to_tray": False,
-    "telemetry_opt_in": True,
+    "telemetry_opt_in": distribution.telemetry_default(),
     #   install_id — random UUID4 that tags usage-stats rows so distinct installs can be
     #     counted (core.stats.install_id_for). "" until the first row is sent; deleted when
     #     telemetry_opt_in is turned off. Local only.
@@ -2267,7 +2267,8 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
     # otherwise ``"" or default`` would silently restore the default URL
     # and still phone home for a privacy/offline-conscious user.
     config_url = ""
-    if fetch_online:
+    limits = distribution.runtime_overrides()
+    if fetch_online and "config_url" not in limits:
         if "config_url" in local:
             config_url = str(local["config_url"] or "")
         else:
@@ -2305,6 +2306,8 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
 
     online = _unexpired_online(online)
     merged = merge_config_sources(DEFAULT_CONFIG, online, local)
+    if "telemetry_opt_in" not in local:
+        merged["telemetry_opt_in"] = distribution.telemetry_default()
     merged["gpu_temperature_limit_c"] = gpu_temperature_ceiling(merged)
     merged["prevent_idle_sleep"] = idle_sleep_prevention_enabled(merged)
     if "stats_url" in local:
@@ -2371,18 +2374,25 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
         used_before or os.path.exists(config_path() + ".corrupt")
     ):
         merged["quick_start_done"] = True
-    # A new install starts on Large v3 Turbo, the Transcribe tab's "Balanced" accuracy. A
+    # A new Store profile starts with the packaged Tiny model. Direct downloads
+    # start on Large v3 Turbo, the Transcribe tab's "Balanced" accuracy. A
     # config.json from before keeps the model it ran with: DEFAULT_CONFIG stays Large v3,
     # which is what a saved file without the key has always meant, and no saved value is
     # rewritten. The next save writes the pick, so it reads the same way later.
     # A locked file (read_closed) or one holding only counters follows the same
     # new-or-existing rule as the quick start and the formats above.
+    store = distribution.is_store_build()
     if (
         "whisper_model" not in local and "model" not in local
-        and not (used_before or read_closed or os.path.exists(config_path() + ".corrupt"))
+        and (store or not (used_before or read_closed or os.path.exists(config_path() + ".corrupt")))
     ):
-        merged["whisper_model"] = FRESH_INSTALL_MODEL_SLUG
-        merged["model"] = dict(FRESH_INSTALL_MODEL)
+        if store:
+            from .store_seed import MODEL, SLUG
+
+            merged["whisper_model"], merged["model"] = SLUG, dict(MODEL)
+        else:
+            merged["whisper_model"] = FRESH_INSTALL_MODEL_SLUG
+            merged["model"] = dict(FRESH_INSTALL_MODEL)
         baseline["whisper_model"] = merged["whisper_model"]
         baseline["model"] = copy.deepcopy(merged["model"])
     # Plain text joined the default formats for new installs only: a config.json
@@ -2496,6 +2506,9 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
     from .backends import mlx_whisper_be as _mlx
 
     _mlx.resolve_engine_choice(merged, baseline)
+    # Apply policy last. A restriction is not an edit to a saved preference.
+    merged.update(limits)
+    baseline.update(limits)
     result = _apply_runtime_fallbacks(merged)
     # The derived model_path and an unmounted download_folder cleared for
     # this session are not changes to save (see the _persistable_* helpers).
@@ -2897,11 +2910,12 @@ def save_config(config: dict[str, Any]) -> None:
                 for key, closed in _PRIVACY_CLOSED.items():
                     if key in to_persist:
                         to_persist[key] = offline.coerce_flag(to_persist[key], closed)
+            default_consent = distribution.telemetry_default()
             if (
                 not damaged and "telemetry_opt_in" in to_persist
-                and to_persist["telemetry_opt_in"] == DEFAULT_CONFIG["telemetry_opt_in"]
+                and default_consent and to_persist["telemetry_opt_in"]
             ):
-                # Store the usage-stats choice only when it departs from the
+                # Direct builds store the usage-stats choice only if it differs from the
                 # default: a user's OFF survives every save and reload, while
                 # an untouched default is not pinned into config.json, so a
                 # later change of the default still reaches users who never
@@ -2909,11 +2923,11 @@ def save_config(config: dict[str, Any]) -> None:
                 del to_persist["telemetry_opt_in"]
             old_disabled_id = (
                 on_disk is not None
-                and not offline.coerce_flag(on_disk.get("telemetry_opt_in", not damaged), False)
+                and not offline.coerce_flag(on_disk.get("telemetry_opt_in", not damaged and default_consent), False)
                 and to_persist.get("install_id") == on_disk.get("install_id")
             )
             if ("install_id" in to_persist
-                    and (old_disabled_id or not to_persist.get("telemetry_opt_in", True))):
+                    and (old_disabled_id or not to_persist.get("telemetry_opt_in", default_consent))):
                 # An opt-out also revokes an identity sent by a stale window.
                 to_persist["install_id"] = ""
 

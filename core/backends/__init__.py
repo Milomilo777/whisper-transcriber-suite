@@ -38,6 +38,7 @@ Currently supported:
 """
 from __future__ import annotations
 
+from .. import distribution
 from .base import Backend, LanguageInfo
 
 
@@ -48,6 +49,8 @@ def get_backend(name: str) -> Backend:
     stale config never blocks the user from transcribing.
     """
     name = (name or "").strip().lower() or "faster_whisper"
+    if distribution.is_store_build() and name != "faster_whisper":
+        raise distribution.StoreFeatureUnavailable("This build only includes Faster-Whisper.")
     if name == "whisper_cpp":
         from .whisper_cpp import WhisperCppBackend
         return WhisperCppBackend()

@@ -18,6 +18,7 @@ import os
 from dataclasses import dataclass
 from typing import Any, Callable, Mapping
 
+from .. import distribution
 from .._gc_import_guard import gc_disabled_import
 from . import mlx_whisper_be as _mlx
 
@@ -34,6 +35,8 @@ _APPLE_SILICON_CHOICE = (
 
 def engine_choices(apple_silicon: bool) -> list[tuple[str, str]]:
     """The picker entries; the MLX engine is listed only on an Apple-silicon Mac."""
+    if distribution.is_store_build():
+        return [entry for entry in _BASE_CHOICES if entry[1] == "faster_whisper"]
     choices = list(_BASE_CHOICES)
     if apple_silicon:
         choices.insert(1, _APPLE_SILICON_CHOICE)
@@ -116,6 +119,8 @@ def default_engine(cfg: Mapping[str, Any] | None = None) -> str:
 
     Everything else stays offline on faster-whisper.
     """
+    if distribution.is_store_build():
+        return FALLBACK_ENGINE
     explicit = str((cfg or {}).get("gcloud_stt_credentials_json") or "").strip()
     if explicit and os.path.isfile(explicit):
         return "google_cloud_stt"
