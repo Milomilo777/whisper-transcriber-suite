@@ -373,6 +373,8 @@ class StoreBuildTests(unittest.TestCase):
         args, kwargs = calls[0]
         self.assertEqual([Path(path).resolve() for path in args[0]], [(self.source / "gui.py").resolve()])
         datas = [(Path(source).resolve(), destination) for source, destination in kwargs["datas"]]
+        self.assertEqual(sorted(path.name for path, dest in datas if dest == "store-tiny"),
+                         ["config.json", "model.bin", "tokenizer.json", "vocabulary.txt"])
         self.assertIn((marker.resolve(), "."), datas)
         self.assertIn(((self.source / "assets").resolve(), "assets"), datas)
         self.assertIn(((self.source / "LICENSE").resolve(), "."), datas)

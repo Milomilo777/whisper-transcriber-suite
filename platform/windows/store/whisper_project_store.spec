@@ -68,13 +68,14 @@ def _store_local_inputs(kwargs):
         ("bin/ffmpeg.exe", "bin"), ("bin/ffprobe.exe", "bin"),
         ("platform/windows/store/COPYING.GPLv3.txt", "."),
     ])
-    for filename in ("config.json", "model.bin", "tokenizer.json", "vocabulary.txt"):
-        kwargs["datas"].append(("bin/models/tiny/" + filename, "store-tiny"))
 
 
 def Analysis(*args, **kwargs):
     if _store_omit:
         _store_local_inputs(kwargs)
+    # Both policies run the same first-launch model installer.
+    for filename in ("config.json", "model.bin", "tokenizer.json", "vocabulary.txt"):
+        kwargs.setdefault("datas", []).append(("bin/models/tiny/" + filename, "store-tiny"))
     # PyInstaller's internal specpath remains this wrapper directory, so make
     # root-spec relative inputs explicit rather than relying only on cwd.
     args = ([_store_absolute(path) for path in args[0]], *args[1:])
