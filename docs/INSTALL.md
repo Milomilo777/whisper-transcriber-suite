@@ -41,6 +41,26 @@ The app is not notarized by Apple, so the first launch is blocked with
 macOS remembers the choice. Running from source on a Mac:
 [platform/macos/README.md](../platform/macos/README.md).
 
+#### How do I make an SRT from a video on a Mac?
+
+Both Intel and Apple silicon Macs can create subtitles locally. Open
+**Advanced settings… → Output formats**, tick **SRT** and click **Save**.
+On **Transcribe**, use **Browse files…** to select a video, choose its
+spoken **Language** and click **Transcribe**. With the default naming,
+`lecture.mp4` gets a `lecture.srt` beside it. Keep both files together
+to use the subtitles in a player.
+
+#### Which model should I try on an M1 or newer Mac?
+
+Start with **Accuracy → Fast** (Small) for a draft. On **Transcribe**, try a
+short file with names or background noise. Note the mistakes and the time it
+took, then try **Balanced** (Large v3 Turbo) on the same file. Each model
+needs its own download on first use.
+
+On Apple silicon, look for **GPU - MLX** during transcription. To check the
+engine, open **Advanced settings… → Model & engine** and look for **Apple
+silicon (MLX)**. It needs a supported model. Intel Macs use the CPU.
+
 ### If you picked Portable
 
 Unzip the archive anywhere convenient (`C:\Apps\`, your Desktop, a USB
@@ -177,10 +197,10 @@ Turn the check off under **Advanced → App behaviour**.
 ### Transcribe (audio/video → subtitles)
 
 1. Open the **Transcribe** tab
-2. **Browse** → pick an audio or video file (mp3, mp4, wav, m4a, mkv, …)
+2. **Browse files…** → pick an audio or video file (mp3, mp4, wav, m4a, mkv, …)
 3. Click **Transcribe**
 4. Watch the **Transcription Queue** tab for progress
-5. When done, three files are written next to your input:
+5. On a fresh install, three files are written next to your input:
    - `<filename>.srt` — subtitle file
    - `<filename>.json` — segments with precise timestamps
    - `<filename>.txt` — plain transcript text
@@ -190,6 +210,47 @@ Keyboard: `Ctrl+O` browse · `Ctrl+Enter` transcribe · `Esc` cancel ·
 In the transcript viewer, use `Ctrl+F` to find and replace, `Ctrl+S` to save, `Ctrl+Z` to undo a cue edit,
 and `Ctrl+Y` to redo it. On a Mac, use `Cmd` in place of `Ctrl`.
 
+#### How do I get plain text without timestamps?
+
+Open the **TXT** file. It has one line per segment and keeps any speaker labels.
+If you also need subtitles, select both **TXT** and **SRT** under **Advanced
+settings… → Output formats**, then **Save** before transcribing. Keep **JSON**
+selected too if you want to review the result in the viewer.
+
+#### Can I transcribe just the middle of a recording?
+
+Yes. To transcribe minutes 30 through 50, open **Transcribe → More options**
+and enter `0:30:00` to `0:50:00` in **Time range**. Click **Transcribe**.
+Subtitle times still refer to the original recording. Reset both fields to
+`0:00:00` for the whole file. An interrupted range starts over at its beginning.
+
+#### How do I keep Dutch speech in Dutch?
+
+Choose **Dutch** under **Language** and use a multilingual Whisper model
+such as Small. Under **More options**, leave **Output: English translation** off.
+An English-only model such as `small.en` is unsuitable for Dutch.
+
+#### What if the speakers switch between two languages?
+
+Use **Mixed-language audio (experimental)** for a local file. It requires
+Faster-Whisper. For a French and English interview, follow these steps.
+
+1. In **Advanced settings… → Model & engine**, select **Faster-Whisper** and save.
+2. On **Transcribe**, set **Language** to French. Choose **Accuracy → Fast** (Small)
+   so you can clear **Output: English translation** under **More options**.
+3. Tick **Mixed-language audio (experimental)**, set **Second language** to
+   English and click **Transcribe**.
+
+The app estimates the language of each stretch of speech. Check the text
+where the speakers switch languages. Watched folders use one language.
+
+#### How do I check for repeated lines or words during silence?
+
+Keep **JSON** selected, then open **Last result → View transcript**. Turn off
+**Reading view** if active, clear the search box and press `F8` to visit
+flagged lines throughout the recording.
+Listen before removing a repetition, since the speaker may have said it twice.
+
 In the viewer's list, hover over a line or select it with the arrow keys. The note below
 the list shows its number and all the reasons for a warning. A line may overlap the previous
 line, last less than one second, contain suspect text or have a word with low confidence.
@@ -198,8 +259,8 @@ often misheard, or text where the app detected no speech. It can also flag lines
 from audio Whisper skipped on its first pass. These flags can remain after an edit.
 **Suspect text** means the transcript has a flag without a known reason.
 The confidence warning uses the lowest available word score (below 60% or below 85%).
-Missing scores add no warning. Use **Next flagged line** or `F8` to cycle through the
-visible warnings, including when you have filtered the list with a search.
+Missing scores add no warning. With a search active, **Next flagged line**
+and `F8` cycle only through matching lines.
 
 ### Download Videos (from YouTube and other sites)
 

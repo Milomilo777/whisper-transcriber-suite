@@ -6,6 +6,8 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Changed
 
+- The guides explain how to check GPU use, queue a folder, pick an audio track and transcribe bilingual recordings.
+
 - The update bar shows both versions in your language and gives installation tips for your download. If the browser fails to open, you can try again from the bar.
 
 ## [2.6.0] - 2026-12-16
