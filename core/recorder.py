@@ -34,6 +34,7 @@ import stat
 import threading
 import time
 import wave
+import weakref
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -127,9 +128,60 @@ class InputDevice:
     name: str
     max_input_channels: int
     default_samplerate: float
+    host_name: str = ""
 
 
-def _check_mic_host(sd: Any, info: Any) -> None:
+# Reinitialisation invalidates every stream and device number in the process.
+# Serialize enumeration and probe-through-launch. A timed-out Stop still owns
+# its stream until the capture thread (including native close) really exits.
+_audio_lock = threading.RLock()
+_captures: weakref.WeakSet[threading.Thread] = weakref.WeakSet()
+_uncertain_stream = threading.Event()
+_last_scan: list[InputDevice] | None = None
+
+
+def last_mic_scan() -> list[InputDevice] | None:
+    """The most recent worker snapshot, replaced (never mutated) on rescan."""
+    return _last_scan
+
+
+def _rescan_if_idle(sd: Any) -> bool:
+    global _last_scan
+    if _uncertain_stream.is_set() or any(thread.is_alive() for thread in _captures):
+        return False
+    # get_stream covers sounddevice's convenience API. The app's raw input
+    # and loopback streams are both covered by _captures above.
+    if hasattr(sd, "get_stream"):
+        try:
+            stream = sd.get_stream()
+        except RuntimeError:  # No play/rec/playrec call yet.
+            stream = None
+        if stream is not None and not getattr(stream, "closed", False):
+            return False
+    initialize = getattr(sd, "_initialize", None)
+    terminate = getattr(sd, "_terminate", None)
+    count = getattr(sd, "_initialized", 1)
+    if not callable(initialize) or not callable(terminate) or count not in (0, 1):
+        return False
+    _last_scan = []  # Invalidate even if initialization fails.
+    if count:  # A previous failed initialization can leave the count at zero.
+        terminate()
+    initialize()
+    _last_scan = _list_mic_devices()
+    return True
+
+
+def rescan_mic_devices() -> list[InputDevice] | None:
+    """Refresh PortAudio on a worker. Leave the picker alone if busy."""
+    with _audio_lock:
+        if not mic_available():
+            return []
+        if not _rescan_if_idle(__import__("sounddevice")):
+            return None
+        return _last_scan
+
+
+def _check_mic_host(sd: Any, info: Any) -> str:
     """Require an input whose host implements the recorder's blocking reads."""
     if int(info.get("max_input_channels", 0)) <= 0:
         raise ValueError("The selected device has no microphone input")
@@ -146,6 +198,7 @@ def _check_mic_host(sd: Any, info: Any) -> None:
             f"{name} does not support this microphone recording mode."
             " Choose the same microphone's Windows WASAPI or MME entry."
         )
+    return name
 
 
 def list_mic_devices() -> list[InputDevice]:
@@ -154,6 +207,11 @@ def list_mic_devices() -> list[InputDevice]:
     Returns an empty list when sounddevice isn't installed (rather
     than raising) so the UI can fall back to "default device" mode.
     """
+    with _audio_lock:
+        return _list_mic_devices()
+
+
+def _list_mic_devices() -> list[InputDevice]:
     if not mic_available():
         return []
     try:
@@ -164,8 +222,9 @@ def list_mic_devices() -> list[InputDevice]:
                 channels = int(info.get("max_input_channels", 0))
                 if channels <= 0:
                     continue
-                _check_mic_host(sd, info)
+                host = _check_mic_host(sd, info)
                 out.append(InputDevice(
+                    host_name=host,
                     index=idx,
                     name=str(info.get("name", f"Device {idx}")),
                     max_input_channels=channels,
@@ -302,6 +361,7 @@ class Recorder:
     session_owns_sleep: bool = field(default=False, kw_only=True, repr=False)
     _sleep_done: threading.Event = field(default_factory=threading.Event, init=False, repr=False)
     _thread: Optional[threading.Thread] = field(default=None, repr=False)
+    expected_mic: tuple[str, str] | None = field(default=None, kw_only=True)
     _mic_device_index: Optional[int] = field(default=None, init=False, repr=False)
     _started_at: float = 0.0
     _stopped_at: float = 0.0
@@ -333,6 +393,16 @@ class Recorder:
 
     def start(self) -> None:
         """Begin recording in a background daemon thread."""
+        # The reference clip button can run on Tk. Never wait there for
+        # a device scan or perform a native rescan for a reference clip.
+        if not _audio_lock.acquire(blocking=not self.recover_reference):
+            raise RecorderUnavailable("Audio device discovery in progress. Try again.")
+        try:
+            self._start_locked()
+        finally:
+            _audio_lock.release()
+
+    def _start_locked(self) -> None:
         if self._thread is not None and self._thread.is_alive():
             raise RuntimeError("Recorder is already running")
         self._frames.clear()
@@ -351,10 +421,20 @@ class Recorder:
                 raise RecorderUnavailable(mic_availability_reason())
             try:
                 import sounddevice as sd  # type: ignore[import-not-found]
-                info = cast("dict[str, Any]", sd.query_devices(self.device_index, kind="input"))
+                try:
+                    info = cast("dict[str, Any]", sd.query_devices(self.device_index, kind="input"))
+                except Exception:
+                    # Only retry a missing default, never use an old explicit
+                    # number after refreshing or retry a failed stream open.
+                    if (self.device_index is not None or self.recover_reference
+                            or self.startup_cancel.is_set() or not _rescan_if_idle(sd)):
+                        raise
+                    info = cast("dict[str, Any]", sd.query_devices(None, kind="input"))
                 if self.startup_cancel.is_set():
                     raise RecorderUnavailable("Recording cancelled")
-                _check_mic_host(sd, info)
+                host = _check_mic_host(sd, info)
+                if self.expected_mic is not None and (info.get("name"), host) != self.expected_mic:
+                    raise RecorderUnavailable("The microphone changed. Refresh and select it again.")
                 selected = info.get("index")
                 if type(selected) is not int or selected < 0:
                     raise ValueError("The selected microphone index could not be verified")
@@ -397,6 +477,7 @@ class Recorder:
                 done.set()
 
         self._thread = threading.Thread(target=capture, daemon=True)
+        _captures.add(self._thread)
         self._thread.start()
 
     def stop(self, *, timeout: float = 5.0, interrupted: bool = False) -> str:
@@ -565,6 +646,7 @@ class Recorder:
         wrote_any_frames = False
         reading = False
         opening = False
+        opened: Any = None
         try:
             if self.sample_seconds_left <= 0:
                 return
@@ -660,6 +742,14 @@ class Recorder:
                 logger.exception("Mic recording failed: %s", e)
         finally:
             self._stream = None
+            # sounddevice starts on __enter__ and stops before close on
+            # __exit__. Either can raise and leave an open native handle.
+            if opened is not None and getattr(opened, "closed", True) is False:
+                try:
+                    opened.close(ignore_errors=False)
+                except Exception:
+                    _uncertain_stream.set()
+                    logger.exception("Could not confirm microphone stream closure")
             if wf is not None:
                 try:
                     wf.close()
@@ -754,6 +844,7 @@ class Recorder:
                     try:
                         stream.close()
                     except Exception:  # noqa: BLE001
+                        _uncertain_stream.set()
                         logger.exception("Failed to close loopback stream")
         except Exception as e:  # noqa: BLE001
             self.last_error = str(e)

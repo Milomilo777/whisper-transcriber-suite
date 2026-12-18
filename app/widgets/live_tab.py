@@ -316,7 +316,7 @@ def _download_finished(app: Any, slug: str, error: str | None) -> None:
     app._live_model_downloading = False
     try:
         app.live_model_dl_btn.configure(state="normal", text=pgettext("button", "Download"))
-        if getattr(app, "live_session", None) is None:
+        if getattr(app, "live_session", None) is None and not getattr(app, "_live_scanning", False):
             app.live_start_btn.configure(state="normal")
     except Exception:  # noqa: BLE001
         logger.debug("Could not reset the download button", exc_info=True)
@@ -814,6 +814,7 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app._live_en_only_kept = set()
 
     app.live_source_var = tk.StringVar(value=_SOURCE_MIC)
+    app._live_scanning = False
     app.live_device_var = tk.StringVar(value=translate(_DEFAULT_DEVICE))
     # English by default (owner request): naming the language is faster
     # and more reliable than auto-detect on short live chunks.
@@ -872,9 +873,10 @@ def build_live_tab(app: Any, parent: Any) -> None:
         src, textvariable=app.live_device_var, state="readonly", width=48,
     )
     app.live_device_combo.grid(row=1, column=1, sticky="ew", padx=8, pady=6)
-    ttk.Button(
-        src, text=pgettext("button", "Refresh"), command=lambda: _refresh_devices(app),
-    ).grid(row=1, column=2, sticky="w", padx=(0, 8), pady=6)
+    app.live_refresh_btn = ttk.Button(
+        src, text=pgettext("button", "Refresh"), command=lambda: _rescan_devices(app),
+    )
+    app.live_refresh_btn.grid(row=1, column=2, sticky="w", padx=(0, 8), pady=6)
 
     ttk.Label(src, text=_("Language:")).grid(row=2, column=0, sticky="e", padx=8, pady=6)
     # Same name->code table the Transcribe tab uses, so the two agree.
@@ -1027,21 +1029,76 @@ def build_live_tab(app: Any, parent: Any) -> None:
 def _refresh_devices(app: Any) -> None:
     from core import live as _live
 
-    names = [translate(_DEFAULT_DEVICE)]
-    app.live_device_map = {}
     try:
-        for dev in _live.list_input_devices():
-            label = f"{dev.index}: {dev.name}"
-            names.append(label)
-            app.live_device_map[label] = dev.index
-    except Exception:  # noqa: BLE001
+        devices = _live.list_input_devices()
+    except Exception:
         logger.exception("Listing input devices failed")
+        devices = []
+    _apply_devices(app, devices)
+
+
+def _apply_devices(app: Any, devices: list[Any]) -> None:
+    from core.recorder import last_mic_scan
+
+    app._live_mic_scan = last_mic_scan()
+    previous = app.live_device_var.get()
+    old = getattr(app, "live_device_keys", {})
+    selected = old.get(previous)
+    default = translate(_DEFAULT_DEVICE)
+    labels = {f"{dev.index}: {dev.name}": dev for dev in devices}
+    keys = {label: (dev.name, getattr(dev, "host_name", "")) for label, dev in labels.items()}
+    # An index may now point at another microphone. When identical names
+    # on the same host cannot be distinguished, require a fresh selection.
+    choice = default if previous == default else ""
+    if selected and list(old.values()).count(selected) == 1 and list(keys.values()).count(selected) == 1:
+        choice = next(label for label, key in keys.items() if key == selected)
+    app.live_device_keys = keys
+    app.live_device_map = {label: dev.index for label, dev in labels.items()}
+    app.live_device_combo.configure(values=[default, *labels])
+    app.live_device_var.set(choice)
+
+
+def _rescan_devices(app: Any) -> None:
+    from core import recorder
+
+    if (getattr(app, "_live_scanning", False) or app.live_start_btn.instate(["disabled"])
+            or app.live_session is not None or getattr(app, "_live_startup", None) is not None
+            or getattr(app, "vc_recorder", None) is not None):
+        return
+    app._live_language_check = None
+    app._live_scanning = True
+    button = app.live_refresh_btn
+    button.configure(state="disabled")
+    app.live_start_btn.configure(state="disabled")
+    result: list[None | list[recorder.InputDevice]] = []
+
+    def worker() -> None:
+        try:
+            result.append(recorder.rescan_mic_devices())
+        except Exception:
+            logger.exception("Could not refresh microphones")
+            result.append([])
+
+    def settle() -> None:
+        if (app.live_refresh_btn is not button or getattr(app, "_closing", False)
+                or not button.winfo_exists()):
+            return
+        if not result:
+            app.after(_POLL_MS, settle)
+            return
+        app._live_scanning = False
+        button.configure(state="normal")
+        if not getattr(app, "_live_model_downloading", False):
+            app.live_start_btn.configure(state="normal")
+        if result[0] is not None:
+            _apply_devices(app, result[0])
+
     try:
-        app.live_device_combo.configure(values=names)
-        if app.live_device_var.get() not in names:
-            app.live_device_var.set(names[0])
-    except Exception:  # noqa: BLE001
-        logger.debug("Could not refresh the device list", exc_info=True)
+        threading.Thread(target=worker, name="live-rescan", daemon=True).start()
+    except RuntimeError:
+        logger.exception("Could not launch microphone refresh")
+        result.append(None)
+    settle()
 
 
 def _sync_device_state(app: Any) -> None:
@@ -1081,6 +1138,8 @@ def _set_running(app: Any, running: bool) -> None:
     try:
         app.live_start_btn.configure(state=("disabled" if running else "normal"))
         app.live_stop_btn.configure(state=("normal" if running else "disabled"))
+        if getattr(app, "live_refresh_btn", None) is not None:
+            app.live_refresh_btn.configure(state=("disabled" if running else "normal"))
         for widget in (app.live_source_combo, app.live_lang_combo):
             widget.configure(state=("disabled" if running else "readonly"))
         app.live_model_btn.configure(state=("disabled" if running else "normal"))
@@ -1089,6 +1148,13 @@ def _set_running(app: Any, running: bool) -> None:
             else "normal"
         ))
         if not running:
+            # A failed default probe can re-enumerate all devices on the
+            # startup worker. Publish even after cancellation or failure.
+            from core.recorder import last_mic_scan
+
+            scan = last_mic_scan()
+            if scan is not None and hasattr(app, "_live_mic_scan") and app._live_mic_scan is not scan:
+                _apply_devices(app, scan)
             _sync_device_state(app)
         else:
             app.live_device_combo.configure(state="disabled")
@@ -1135,10 +1201,15 @@ def _mac_mic_gate(app: Any, mode: str) -> bool:
 def _start(app: Any) -> None:
     from core import live as _live
 
-    if _exit_in_progress(app) or app.live_start_btn.instate(["disabled"]):
+    if (_exit_in_progress(app) or app.live_start_btn.instate(["disabled"])
+            or getattr(app, "_live_scanning", False)):
         return
     source = app.live_source_var.get()
     mode = "loopback" if source == _SOURCE_SYSTEM else "mic"
+    if mode == "mic" and hasattr(app, "live_device_keys") and not app.live_device_var.get():
+        app.live_device_combo.focus_set()
+        app.live_device_combo.event_generate("<Down>")
+        return
     if not _live.is_available(mode):
         show_error(
             app, _("Cannot listen yet"),
@@ -1172,6 +1243,8 @@ def _start_session(app: Any, mode: str) -> None:
     language = _selected_language_code(app)
     model_snapshot = dict(app.app_config)
     device_index = _selected_device_index(app) if mode == "mic" else None
+    expected_mic = (getattr(app, "live_device_keys", {}).get(app.live_device_var.get())
+                    if device_index is not None else None)
     work_dir = _live.session_work_dir()
     keep = _keep_recording(app)
     viz = getattr(app, "live_visualizer", None)
@@ -1241,6 +1314,7 @@ def _start_session(app: Any, mode: str) -> None:
                 work_dir=work_dir,
                 mode=mode,
                 device_index=device_index,
+                expected_mic=expected_mic,
                 language=language,
                 keep_recording=keep,
                 on_meter=_meter,

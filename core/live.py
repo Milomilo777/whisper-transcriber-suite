@@ -450,6 +450,7 @@ class LiveSession:
     work_dir: str
     mode: str = "mic"                      # "mic" | "loopback"
     device_index: Optional[int] = None
+    expected_mic: tuple[str, str] | None = field(default=None, kw_only=True)
     language: Optional[str] = None
     #: Keep ``live-session.wav`` after the session. Off by default: the
     #: full-session recording is 115-345 MB per hour and used to pile up
@@ -578,6 +579,7 @@ class LiveSession:
             sample_rate=self.config.sample_rate,
             on_frames=self._on_frames,
         )
+        rec.expected_mic = self.expected_mic
         rec.reserved_output = self._recording_identity
         rec.startup_cancel = self.startup_cancel
         # The consumer spans capture (including silence) and the final

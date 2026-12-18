@@ -4,6 +4,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ## [Unreleased]
 
+- Live can now find a newly connected microphone with Refresh or when starting without an input device.
 - Fix Windows keyboard shortcuts such as Ctrl+F with non-Latin keyboard layouts.
 - Prepare a Microsoft Store edition for local CPU transcription with optional diagnostics off by default.
 
