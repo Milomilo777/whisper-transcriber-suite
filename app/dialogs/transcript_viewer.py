@@ -931,6 +931,37 @@ def _strip_fillers(text: str, pattern: re.Pattern[str]) -> str:
     return re.sub(rf"\s*{hole}\s*", remove_site, cleaned).strip()
 
 
+def _focus_on_open(window: tk.Toplevel, target: tk.Misc) -> None:
+    """Let Tk map the window first. Never force focus back from another app."""
+    from app import desktop_alert
+
+    aqua = mac_native.is_aqua(window)
+    origin = window.focus_displayof()
+
+    def foreground() -> bool:
+        if aqua:
+            return desktop_alert.window_has_focus(window.master)
+        current = window.focus_displayof()
+        return current is not None and (current is origin or current is window)
+
+    def activate() -> None:
+        if target.winfo_viewable() and foreground():
+            target.focus_set()
+
+    def mapped(event: tk.Event) -> None:
+        if event.widget is target:
+            target.unbind("<Map>", binding)
+            window.after_idle(activate)
+
+    if foreground():
+        window.deiconify()
+        window.lift()
+        if target.winfo_viewable():
+            window.after_idle(activate)
+        else:
+            binding = target.bind("<Map>", mapped, add="+")
+
+
 class TranscriptViewer(tk.Toplevel):
     """Modal viewer for a saved transcript JSON.
 
@@ -4669,7 +4700,9 @@ class FindReplaceDialog(tk.Toplevel):
         body.pack(fill="both", expand=True)
 
         ttk.Label(body, text=pgettext("field", "Find")).grid(row=0, column=0, sticky="w", pady=4)
-        ttk.Entry(body, textvariable=self.find_var, width=42).grid(
+        self.bind("<Escape>", lambda _event: self.destroy())
+        self.find_entry = ttk.Entry(body, textvariable=self.find_var, width=42)
+        self.find_entry.grid(
             row=0, column=1, sticky="ew", padx=(6, 0)
         )
         ttk.Label(body, text=pgettext("field", "Replace")).grid(row=1, column=0, sticky="w", pady=4)
@@ -4702,9 +4735,7 @@ class FindReplaceDialog(tk.Toplevel):
         self.last_match_pos = -1
 
     def show(self) -> None:
-        self.deiconify()
-        self.lift()
-        self.focus_force()
+        _focus_on_open(self, self.find_entry)
 
     def _needle(self) -> str:
         return self.find_var.get() or ""
@@ -5127,6 +5158,7 @@ def open_viewer(
     allow_media_guess: bool = True,
     initial_segment_index: int | None = None,
     output_paths: list[str] | None = None,
+    activate: bool = True,
 ) -> "TranscriptViewer | None":
     """Open the viewer, or bring forward the one already showing this JSON.
 
@@ -5214,15 +5246,14 @@ def open_viewer(
             if language and not existing.language:
                 existing.language = language
                 existing._refresh_quality()
-            existing.deiconify()
-            existing.lift()
-            existing.focus_force()
+            if activate and master is not None:
+                _focus_on_open(existing, existing)
             if initial_seek_seconds is not None:
                 existing._seek_to(initial_seek_seconds)
                 existing._select_segment_near(initial_seek_seconds, initial_segment_index)
             return existing
         _OPEN_VIEWERS.pop(key, None)
-    return TranscriptViewer(
+    viewer = TranscriptViewer(
         master, json_path, media_path=media_path,
         initial_seek_seconds=initial_seek_seconds, language=language, playback_path=playback_path,
         allow_media_guess=allow_media_guess,
@@ -5230,3 +5261,6 @@ def open_viewer(
         output_paths=output_paths,
         confirm_legacy_exports=manual_selection and output_paths is None,
     )
+    if activate and master is not None:
+        _focus_on_open(viewer, viewer)
+    return viewer

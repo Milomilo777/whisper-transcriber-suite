@@ -3631,7 +3631,7 @@ class TranscriptionService:
                 logger.exception("Could not show the last-result card")
             if getattr(task, "open_when_done", False):
                 try:
-                    self.app.open_sample_result(task)
+                    self.app.open_sample_result(task, automatic=True)
                 except Exception:  # noqa: BLE001
                     logger.exception("Could not open the sample clip result")
             else:

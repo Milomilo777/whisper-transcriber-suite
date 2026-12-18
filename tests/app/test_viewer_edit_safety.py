@@ -570,3 +570,93 @@ def test_the_caption_is_cleared_when_no_segment_is_active(root, tmp_path) -> Non
     finally:
         dlg.destroy()
         _close(viewer)
+
+
+def test_keyboard_focus_on_open_and_find(root, tmp_path, monkeypatch):
+    root.deiconify()
+    root.update()
+    root.focus_force()
+    root.update()
+    saved = []
+    monkeypatch.setattr(tv.TranscriptViewer, "_save_changes", lambda self: saved.append(self))
+    viewer = tv.open_viewer(root, _write_outputs(tmp_path, ["json"]))
+    assert viewer is not None
+    try:
+        root.update()
+        assert root.focus_get().winfo_toplevel() is viewer
+        root.focus_get().event_generate(tv.shortcuts.bind_sequences("s")[0])
+        assert saved == [viewer]
+        root.focus_get().event_generate(tv.shortcuts.bind_sequences("f")[0])
+        root.update()
+        dialog = viewer._find_dialog
+        assert dialog is not None
+        entry = root.focus_get()
+        assert str(entry.cget("textvariable")) == str(dialog.find_var)
+        entry.event_generate("<Escape>")
+        root.update()
+        assert not dialog.winfo_exists()
+    finally:
+        _close(viewer)
+
+
+def test_keyboard_focus_lost_before_reopen(root, tmp_path, monkeypatch):
+    path = _write_outputs(tmp_path, ["json"])
+    viewer = _open(root, path)
+    try:
+        monkeypatch.setattr(viewer, "focus_displayof", lambda: None)
+        forced = []
+        monkeypatch.setattr(viewer, "focus_force", lambda: forced.append(True))
+        monkeypatch.setattr(viewer, "lift", lambda: forced.append(True))
+        monkeypatch.setattr(viewer, "deiconify", lambda: forced.append(True))
+        assert tv.open_viewer(root, path) is viewer
+        root.update()
+        assert not forced
+    finally:
+        _close(viewer)
+
+
+def test_keyboard_focus_lost_while_mapping(root, monkeypatch):
+    window = tk.Toplevel(root)
+    focused = []
+    monkeypatch.setattr(window, "focus_displayof", lambda: root)
+    monkeypatch.setattr(window, "winfo_viewable", lambda: True)
+    monkeypatch.setattr(window, "focus_set", lambda: focused.append(True))
+    tv._focus_on_open(window, window)
+    monkeypatch.setattr(window, "focus_displayof", lambda: None)
+    root.update()
+    assert not focused
+
+
+def test_automatic_viewer_never_requests_focus(root, tmp_path, monkeypatch):
+    path = _write_outputs(tmp_path, ["json"])
+    root.deiconify()
+    root.update()
+    root.focus_force()
+    root.update()
+    requests = []
+    monkeypatch.setattr(tv, "_focus_on_open", lambda *args: requests.append(args))
+    viewer = tv.open_viewer(root, path, activate=False)
+    try:
+        assert tv.open_viewer(root, path, activate=False) is viewer
+        root.update()
+        assert root.focus_get() is root
+        assert not requests
+    finally:
+        _close(viewer)
+
+
+def test_aqua_focus_uses_native_activation(root, monkeypatch):
+    from app import desktop_alert
+
+    window = tk.Toplevel(root)
+    monkeypatch.setattr(tv.mac_native, "is_aqua", lambda w: True)
+    monkeypatch.setattr(window, "focus_displayof", lambda: root)
+    raised = []
+    monkeypatch.setattr(window, "lift", lambda: raised.append(True))
+    monkeypatch.setattr(desktop_alert, "window_has_focus", lambda w: False)
+    tv._focus_on_open(window, window)
+    assert not raised
+    monkeypatch.setattr(window, "focus_displayof", lambda: None)
+    monkeypatch.setattr(desktop_alert, "window_has_focus", lambda w: True)
+    tv._focus_on_open(window, window)
+    assert raised

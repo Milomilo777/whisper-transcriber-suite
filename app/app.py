@@ -5579,9 +5579,17 @@ class App(tk.Tk):
         self.log("Queued the sample clip; its transcript opens when it is done.")
         self.refresh()
 
-    def open_sample_result(self, task: TranscriptionTask) -> None:
+    def open_sample_result(self, task: TranscriptionTask, *, automatic: bool = False) -> None:
         """Show a finished transcript in the viewer or open its first transcript file."""
         json_path = self._task_json_output(task)
+        if automatic:
+            # A completed sample must not activate a window or launch another app.
+            if json_path and os.path.isfile(json_path):
+                _open_transcript_viewer(
+                    self, json_path, language=task_transcript_language(task),
+                    media_path=task.file_path, output_paths=task.output_paths, activate=False,
+                )
+            return
         if json_path and os.path.isfile(json_path):
             self.open_transcript_viewer_for(
                 task.file_path, json_path, task_transcript_language(task), output_paths=task.output_paths,

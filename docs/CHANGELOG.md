@@ -13,6 +13,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- Transcript shortcuts work immediately on opening. Find and replace starts in the Find field and closes with Escape.
 - When a source disappears or changes during a job, the queue explains how to select it again.
 - If an export is blocked, the recovery message now explains how to convert the saved transcript into subtitles.
 - If a file is still missing when you retry, Locate file opens before the model loads. Batch retries skip those files.

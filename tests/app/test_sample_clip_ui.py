@@ -281,5 +281,28 @@ def test_a_finished_sample_task_triggers_the_viewer_and_a_normal_one_does_not():
         service._post_usage_stats = MagicMock()  # type: ignore[method-assign]
         worker = {"task": task}
         service.finish_task(worker)
+        if flag:
+            app.open_sample_result.assert_called_once_with(task, automatic=True)
         results.append(app.open_sample_result.call_count)
     assert results == [1, 0]
+
+
+def test_automatic_sample_does_not_activate_or_launch_files(tmp_path, monkeypatch):
+    import app.app as app_mod
+
+    js = tmp_path / "sample.json"
+    js.write_text("[]", encoding="utf-8")
+    srt = tmp_path / "sample.srt"
+    srt.write_text("1", encoding="utf-8")
+    task = TranscriptionTask("sample.mp3")
+    task.output_paths = [str(js), str(srt)]
+    fake = MagicMock()
+    fake._task_json_output = app_mod.App._task_json_output
+    opened = MagicMock()
+    monkeypatch.setattr(app_mod, "_open_transcript_viewer", opened)
+    app_mod.App.open_sample_result(fake, task, automatic=True)
+    assert opened.call_args.kwargs["activate"] is False
+    js.unlink()
+    app_mod.App.open_sample_result(fake, task, automatic=True)
+    fake._open_file.assert_not_called()
+    assert opened.call_count == 1
