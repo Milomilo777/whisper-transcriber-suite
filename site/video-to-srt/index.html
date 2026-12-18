@@ -293,7 +293,14 @@
         <figcaption>For one file, choose a language and accuracy, then click Transcribe.</figcaption>
       </figure>
 
-      <h2>Subtitles in another language</h2>
+<!-- i18n:en-only -->
+      <h2>How do I subtitle the commentary track on an MKV?</h2>
+      <div class="guide-body">
+        <p>Choose the commentary track when you queue the file. On <b>Transcribe</b>, open the MKV and click <b>Transcribe</b>. If the app detects more than one audio track, <b>Choose audio track</b> opens. Check the track number, language and title where available, then click <b>Add to queue</b>.</p>
+        <p>The <b>Language</b> setting tells Whisper what language to expect. It cannot switch from the main soundtrack to the commentary.</p>
+      </div>
+<!-- i18n:localized
+-->      <h2>Subtitles in another language</h2>
       <div class="guide-body">
         <p>For manual transcription, turn off Transcribe after download and Make subtitled video. For links, download first and transcribe the saved file. For English subtitles from non-English speech, open <b>More options</b> and tick <b>Output: English translation</b>; the files get an .en-translated name. It is off by default and does not work with every engine or model. For other languages, an optional AI Tools tab in the transcript viewer can write a bilingual SRT once you set up its AI layer (a local model you install, or an online provider you choose); it is off by default.</p>
       </div>
@@ -301,13 +308,20 @@
       <div class="guide-body">
         <p>Open <b>View transcript</b> from the <b>Last result</b> card (it needs the JSON output, ticked by default). <b>Find &amp; Replace</b> and <b>Remove fillers</b> change the text; for line-by-line edits, use any subtitle editor. Right-click a segment and choose <b>Edit timestamp...</b> to change that one segment's start and end; the other segments do not move.</p>
         <p>Press F8 to jump to the next flagged line and see why it needs review.</p>
-        <p>Preview and apply line breaks in SRT, WebVTT and ASS without changing the timing.</p>
+<!-- i18n:en-only -->
+        <p><b>Can I split a long subtitle over two lines without moving it?</b> Yes. In the viewer, open <b>Subtitle Quality</b> and select a long line in the findings. If <b>Suggested break</b> appears, check the preview and click <b>Apply line break</b>. This keeps the same start and end times. It won’t turn one subtitle into two separately timed subtitles.</p>
+<!-- i18n:localized
+        <p>Preview and apply line breaks in SRT, WebVTT and ASS without changing the timing.</p>-->
         <p>Click <b>Save changes (Ctrl+S)</b>: the app saves the transcript, then rebuilds the .srt and the other text files next to it from the edited transcript, replacing them. A file you changed elsewhere is left alone, and the app says it still holds the old text. A PDF is never rebuilt. On Windows, <b>Open in Subtitle Edit</b> opens the subtitle file in that free editor, which has a waveform view for fine-tuning timing.</p>
       </div>
       <h2>3. Burn it in (optional)</h2>
       <div class="guide-body">
         <p><b>From a link:</b> keep the mode on <b>Audio and video</b>, tick <b>Make subtitled video</b> and click <b>Download</b>. The app downloads, transcribes and draws the subtitles into a new file named after the video with -subbed.mp4 on the end. The download and the transcript are kept, and an existing -subbed.mp4 is never replaced.</p>
-        <p><b>From a file you already transcribed:</b> open the <b>Transcription Queue</b> tab, right-click the finished row and choose <b>Burn subtitles into video...</b>. It needs an SRT, so keep SRT ticked under Output formats. The result is an MP4 that phones, TVs and browsers play. Re-encoding takes a while; how long depends on your computer.</p>
+<!-- i18n:en-only -->
+        <p><b>Can I burn captions into my own MP4 without a watermark?</b> Yes. The app draws the subtitles locally and adds no watermark. Transcribe your video with a local engine and <b>SRT</b> selected under <b>Output formats</b>. Check the subtitles before burning them in.</p>
+        <p>In <b>Transcription Queue</b>, right-click the finished row and choose <b>Burn subtitles into video...</b>. In <b>Save burned-in video as...</b>, choose a new name such as <code>lecture-subbed.mp4</code>. Re-encoding takes time. The captions are part of the picture, so you cannot turn them off in the player.</p>
+<!-- i18n:localized
+        <p><b>From a file you already transcribed:</b> open the <b>Transcription Queue</b> tab, right-click the finished row and choose <b>Burn subtitles into video...</b>. It needs an SRT, so keep SRT ticked under Output formats. The result is an MP4 that phones, TVs and browsers play. Re-encoding takes a while; how long depends on your computer.</p>-->
       </div>
 
       <h2>Good to know</h2>
