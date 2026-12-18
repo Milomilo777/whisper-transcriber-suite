@@ -165,8 +165,10 @@ def test_stale_second_version_marker_is_rejected():
         check_page(damaged, "en", ROOT / "site", relative)
 
 
-def test_readiness_document_is_explicitly_a_draft():
-    text = (ROOT / "RELEASE-PAGE-READY.md").read_text(encoding="utf-8")
+def test_readiness_document_records_publication_checks():
+    assert not (ROOT / "RELEASE-PAGE-READY.md").exists()
+    text = (ROOT / "docs/RELEASE_READINESS_2.4.0.md").read_text(encoding="utf-8")
+    assert "[published release notes](releases/2.4.0.md)" in text
     assert "PUBLICATION METADATA / ARTIFACTS VERIFIED" in text
     assert "Persian interface" in text
     assert "Persian approval is OPEN" not in text

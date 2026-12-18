@@ -23,6 +23,8 @@ resolution or maintainer disposition before publication. The app payload remains
 | Final release verdict | READY TO PUBLISH: technical checks passed or carry the explicitly accepted scope/limitations. The app payload remains frozen at the source above. The independent Overview-first site adjustment does not hold this verdict. | Release integration lead | 19:40 |
 | Publication action | OWNER ACTION: the maintainer performs tagging, uploading and publication only after explicit owner confirmation; prepared publish-time metadata stays separate. | Maintainer | After confirmation |
 
-Artifact values are in [the unpublished release draft](releases/2.4.0.md).
-Preparation and remaining publication steps are in
-[release-page readiness](../RELEASE-PAGE-READY.md).
+## PUBLICATION METADATA / ARTIFACTS VERIFIED
+
+The [published release notes](releases/2.4.0.md) list all four shipping files.
+The Persian interface passed catalog checks as part of the 42-language review.
+Build identities and verification digests belong in private local records.
