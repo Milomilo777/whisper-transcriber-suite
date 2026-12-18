@@ -18,6 +18,7 @@ Threading, which is the whole trick here:
 """
 from __future__ import annotations
 
+import importlib
 import logging
 import os
 import queue
@@ -786,7 +787,8 @@ _WINDOWS_BLOCKED = N_("Windows is blocking the microphone — choose Open System
 
 
 def _mic_value(machine: bool, suffix: str) -> str | None:
-    import winreg
+    # By name: the type stubs declare winreg's API on Windows only.
+    winreg: Any = importlib.import_module("winreg")
 
     root = winreg.HKEY_LOCAL_MACHINE if machine else winreg.HKEY_CURRENT_USER
     path = r"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
