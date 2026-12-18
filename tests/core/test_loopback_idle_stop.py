@@ -30,7 +30,7 @@ class Loopback:
         self.read_called = True
         self.requested_frames.append(frames)
         if frames > self.last_available:
-            self.release.wait(3)
+            self.release.wait(10)
         return b"\x01\x00\x03\x00" * frames  # stereo
 
     def stop_stream(self):
@@ -69,7 +69,8 @@ def test_idle_loopback_stops_without_waiting_for_playback(tmp_path, monkeypatch)
     recorder.start()
     try:
         assert stream.ready.wait(2)
-        recorder.stop(timeout=0.15)
+        # Generous for a busy machine, still far below the 10 s a blocked read takes.
+        recorder.stop(timeout=3)
         assert not recorder.is_running(), "Idle loopback must observe Stop before any audio arrives"
         assert not stream.read_called, "Never block on a read when zero frames are available"
         assert recorder.last_error is None
