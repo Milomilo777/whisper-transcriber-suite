@@ -18,6 +18,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 ### Fixed
 
 - Long transcriptions keep their processed audio when another window cleans up old files.
+- Cancelling microphone startup leaves a changed recording file intact.
 - Transcript shortcuts work immediately on opening. Find and replace starts in the Find field and closes with Escape.
 - When a source disappears or changes during a job, the queue explains how to select it again.
 - If an export is blocked, the recovery message now explains how to convert the saved transcript into subtitles.

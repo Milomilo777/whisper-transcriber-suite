@@ -827,9 +827,10 @@ class LiveSession:
                 try:
                     stamp = os.stat(path, follow_symlinks=False)
                     original = self._recording_identity
-                    if original is not None and self._recorder is None:
-                        # A failed device probe never handed this reservation
-                        # to a recorder. It may only retire the empty version.
+                    if original is not None and (self._recorder is None
+                                                 or getattr(self._recorder, "mic_opened_at", 0.0) is None):
+                        # Before the microphone opens we own only the exact
+                        # empty reservation, including on a cancelled open.
                         self._owned[path] = original if _same_version(original, stamp) else None
                     else:
                         self._owned[path] = (

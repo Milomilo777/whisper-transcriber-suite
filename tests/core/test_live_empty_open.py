@@ -45,6 +45,29 @@ def test_refused_open_retires_empty_reservation(mic, keep):
     assert not Path(session.work_dir).exists()
 
 
+def test_changed_reservation_survives_cancel_while_opening(mic):
+    entered, release = threading.Event(), threading.Event()
+
+    def opening(**kwargs):
+        entered.set()
+        release.wait(5)
+        _deny()
+
+    session = mic(opening)
+    path = Path(session.recording_path)
+    try:
+        assert entered.wait(3)
+        path.write_bytes(b"partial")
+        session.keep_recording = False
+        session.startup_cancel.set()
+    finally:
+        release.set()
+        session._recorder._thread.join(3)
+        session.stop()
+        session.finish_recording()
+    assert path.read_bytes() == b"partial"
+
+
 def test_changed_reservation_survives_refusal(mic):
     session = mic(_deny)
     session._recorder._thread.join(3)
