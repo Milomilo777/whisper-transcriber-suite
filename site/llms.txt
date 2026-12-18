@@ -56,7 +56,10 @@ Choose an audio track to transcribe, recover readable audio from damaged files, 
 - [Free offline Whisper transcription on Windows](https://whisper-transcriber-suite.com/windows-offline-transcription/). For a folder of videos, select SRT before adding the files. Look for GPU - CUDA during a job to check NVIDIA acceleration. The guide covers setup, watched folders and recovery after a restart.
 - [Dated Whisper app comparison](https://whisper-transcriber-suite.com/compare/): local transcription apps for Windows and Mac, with official sources.
 - [Transcribe a YouTube video to text](https://whisper-transcriber-suite.com/youtube-to-text/): paste a link, download with yt-dlp, transcribe locally, save TXT, DOCX, PDF or SRT.
-- [Convert a video to SRT subtitles](https://whisper-transcriber-suite.com/video-to-srt/). Choose an audio track, check line breaks without changing the timing, or burn subtitles into an MP4 without adding a watermark. Includes VTT and ASS.
+- [Convert a video to SRT subtitles](https://whisper-transcriber-suite.com/video-to-srt/). Choose an audio track and check line breaks without changing the timing. Includes VTT and ASS.
+- [Burn subtitles into your own MP4](https://whisper-transcriber-suite.com/burn-subtitles-into-mp4/). Generate the SRT locally and start the burn from the finished queue row. The new video has permanent captions and no added watermark.
+- [Video to SRT on a Mac](https://whisper-transcriber-suite.com/mac-video-to-srt/). Choose the Apple silicon or Intel download, check GPU or CPU use and find the subtitle file in Finder.
+- [Save live captions offline on Windows](https://whisper-transcriber-suite.com/windows-live-captions/). Capture system sound or a microphone, one source at a time. Save text and optionally keep the WAV.
 - [Transcribe with speaker labels](https://whisper-transcriber-suite.com/speaker-labels/): who said what in an interview, renaming speakers, Word and PDF export.
 
 ## Other languages
@@ -83,7 +86,7 @@ The website, including the three guides and the in-browser page, is also publish
 - [MacWhisper alternative for Windows and Mac](https://whisper-transcriber-suite.com/compare/macwhisper/): desktop compatibility, free and Pro features, and Apple Silicon models.
 - [Vibe vs Whisper Transcriber Suite](https://whisper-transcriber-suite.com/compare/vibe/): GPU backends, packaging, shared PDF and HTTP support, and desktop queue controls.
 - [Privacy and usage statistics](https://whisper-transcriber-suite.com/privacy/): local speech processing, automatic usage records, how to opt out, and Work offline.
-- [Local Whisper API and MCP server](https://whisper-transcriber-suite.com/local-api-mcp/): OpenAI-compatible transcription, JSON jobs, and local assistant tools.
+- [Local Whisper API and MCP server](https://whisper-transcriber-suite.com/local-api-mcp/). Give Claude or Cursor access to local media in an allowed folder, test an OpenAI-compatible transcription request in PowerShell or queue a JSON job.
 
 ## Optional
 - [Adaptive denoise](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/DENOISE.md): the optional pre-process that measures each recording and only cleans it when that helps.

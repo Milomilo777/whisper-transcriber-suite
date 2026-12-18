@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do I burn subtitles into my MP4 without a watermark?</title>
+<meta name="description" content="Generate subtitles on your PC, check the SRT and save a new MP4 with permanent captions. Learn which file to use if you transcribed the video twice.">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/burn-subtitles-into-mp4/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How do I burn subtitles into my MP4 without a watermark?">
+<meta property="og:description" content="Generate subtitles on your PC, check the SRT and save a new MP4 with permanent captions. Learn which file to use if you transcribed the video twice.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/burn-subtitles-into-mp4/">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<link rel="stylesheet" href="/guide.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://whisper-transcriber-suite.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Burn subtitles into an MP4",
+          "item": "https://whisper-transcriber-suite.com/burn-subtitles-into-mp4/"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "headline": "How do I burn subtitles into my MP4 without a watermark?",
+      "url": "https://whisper-transcriber-suite.com/burn-subtitles-into-mp4/",
+      "description": "Generate subtitles on your PC, check the SRT and save a new MP4 with permanent captions. Learn which file to use if you transcribed the video twice.",
+      "mainEntityOfPage": "https://whisper-transcriber-suite.com/burn-subtitles-into-mp4/",
+      "dateModified": "2026-12-18",
+      "about": {"@id": "https://whisper-transcriber-suite.com/#app"},
+      "inLanguage": "en"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header plain-guide-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/">Whisper Transcriber Suite</a>
+    <a class="btn btn-primary btn-sm" href="/#download">Download</a>
+  </div>
+</header>
+
+<main id="main" class="wrap plain-guide">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; Burn subtitles into an MP4</nav>
+  <article>
+    <h1>How do I burn subtitles into my MP4 without a watermark?</h1>
+    <p class="plain-lede">Whisper Transcriber Suite can generate subtitles for free on your PC and burn them into a new MP4 with no watermark. The default engine transcribes without uploading your video, then you start the burn yourself from <strong>Transcription Queue</strong>.</p>
+    <p class="guide-download"><a class="btn btn-primary" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest">Download for Windows</a></p>
+
+    <p class="guide-note"><strong>Do you need a new video?</strong> Burn in the captions if everyone must see them, even in a player with subtitles switched off. If viewers should be able to hide them or change languages, keep a <a href="/video-to-srt/">separate SRT file</a>.</p>
+
+    <h2>Make subtitles from your own file</h2>
+    <ol>
+      <li>On <strong>Transcribe</strong>, open <strong>Advanced settings… → Model &amp; engine</strong>. Check <strong>Engine</strong> before adding a private video. Choose <strong>Faster-Whisper</strong>. Cloud engines send audio to a provider.</li>
+      <li>Under <strong>Output formats</strong>, select <strong>SRT</strong> for the burn and <strong>JSON</strong> for the transcript viewer. Click <strong>Save</strong>.</li>
+      <li>Click <strong>Browse files...</strong> and pick one video, for example <code>lecture.mp4</code>. Set <strong>Language</strong> to the language you hear.</li>
+      <li>For the full video in its original language, open <strong>More options</strong>, clear <strong>Output: English translation</strong> if available and set both <strong>Time range</strong> fields to <code>0:00:00</code>. Then click <strong>Transcribe</strong>. Allow the first model download. Once it’s installed, you can use <strong>File → Work offline</strong>.</li>
+      <li>If <strong>Choose audio track</strong> opens, pick the soundtrack you want in the final video and click <strong>Add to queue</strong>. Check the track title so you don’t accidentally subtitle the commentary.</li>
+    </ol>
+
+    <h2>Check the words before you make them permanent</h2>
+    <p>In <strong>Transcription Queue</strong>, right-click the finished video and choose <strong>View transcript</strong>. Check names and the timing of the first and last lines. If you edit anything, click <strong>Save changes</strong> and check the SRT on disk. The app can leave a hand-edited SRT unchanged.</p>
+    <p>Already have a finished job? Use the row that produced the SRT you checked. If you ran the video twice, each row can point to a different file.</p>
+
+    <h2>Save a second MP4</h2>
+    <ol>
+      <li>Right-click that finished row and choose <strong>Burn subtitles into video...</strong>. In <strong>Save burned-in video as...</strong>, pick an unused name such as <code>lecture-subbed.mp4</code>. Keep the original video and SRT for future corrections.</li>
+      <li>Leave the app open while it re-encodes the video. Play the new MP4 with your player’s subtitle track turned off. If you still see the words, they’re part of the picture. Check that the sound matches them.</li>
+    </ol>
+
+    <h2>What if the captions are missing or out of date?</h2>
+    <p><strong>No SRT found</strong> means the job has no usable SRT on disk. Select SRT under <strong>Output formats</strong> and transcribe again. If you already have an unrelated subtitle file and only want to attach it, use a video editor that lets you import an SRT directly.</p>
+    <p>If you see <strong>Some files were not updated</strong>, stop and open the SRT to check the text. Resolve the mismatch before burning, or the old words can end up in the picture.</p>
+    <p>Starting with a link instead? The <a href="/youtube-to-text/">YouTube guide</a> covers downloads. See <a href="/privacy/">what uses the network</a> before choosing a cloud engine.</p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE">License</a>
+      <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

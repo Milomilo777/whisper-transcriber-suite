@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do I save offline live captions on Windows?</title>
+<meta name="description" content="Caption PC sound or a microphone in the Live tab, test the source before a call, save a text file and recover interrupted recordings.">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/windows-live-captions/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How do I save offline live captions on Windows?">
+<meta property="og:description" content="Caption PC sound or a microphone in the Live tab, test the source before a call, save a text file and recover interrupted recordings.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/windows-live-captions/">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<link rel="stylesheet" href="/guide.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://whisper-transcriber-suite.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Live captions on Windows",
+          "item": "https://whisper-transcriber-suite.com/windows-live-captions/"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "headline": "How do I save offline live captions on Windows?",
+      "url": "https://whisper-transcriber-suite.com/windows-live-captions/",
+      "description": "Caption PC sound or a microphone in the Live tab, test the source before a call, save a text file and recover interrupted recordings.",
+      "mainEntityOfPage": "https://whisper-transcriber-suite.com/windows-live-captions/",
+      "dateModified": "2026-12-18",
+      "about": {"@id": "https://whisper-transcriber-suite.com/#app"},
+      "inLanguage": "en"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header plain-guide-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/">Whisper Transcriber Suite</a>
+    <a class="btn btn-primary btn-sm" href="/#download">Download</a>
+  </div>
+</header>
+
+<main id="main" class="wrap plain-guide">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; Live captions on Windows</nav>
+  <article>
+    <h1>How do I save offline live captions on Windows?</h1>
+    <p class="plain-lede">Whisper Transcriber Suite shows live captions in its <strong>Live</strong> tab for free on Windows and lets you save the text after you stop. It works offline after a model download and takes <strong>one source at a time</strong>, either your computer’s sound or your microphone.</p>
+    <p class="guide-download"><a class="btn btn-primary" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest">Download for Windows</a></p>
+
+    <p class="guide-note"><strong>Need both sides of a call?</strong> Live cannot capture system sound and your microphone together. With permission, use a meeting recorder that mixes both sides into one track. Open that recording on <strong>Transcribe</strong> afterwards. For both sides live, choose a captioning tool with simultaneous inputs.</p>
+
+    <h2>Choose what you want to hear</h2>
+    <p>Open <strong>Live</strong> and set <strong>Source</strong> before the conversation starts.</p>
+    <ul>
+      <li><strong>System audio (what you hear)</strong> captures what plays through the default Windows output. Use it for a lecture or the other side of a call. It can also pick up notifications.</li>
+      <li><strong>Microphone</strong> captures the input device you select. Use it for your own voice or a speaker in the room.</li>
+    </ul>
+    <figure>
+      <a href="/assets/shots/live.webp"><img src="/assets/shots/live.webp" alt="Live tab with Microphone selected, a model download button, Start listening and the input meter" width="1180" height="668" loading="lazy"></a>
+      <figcaption>The example shows Microphone. For a video playing on your PC, change Source to System audio before starting.</figcaption>
+    </figure>
+
+    <h2>Test it before going offline</h2>
+    <ol>
+      <li>Set <strong>Language</strong> if you know it. Short phrases can fool automatic detection. Under <strong>Model</strong>, try <strong>Tiny</strong> first. Click <strong>Download</strong> if offered, wait for it to finish, then turn on <strong>File → Work offline</strong>.</li>
+      <li>Tick <strong>Keep the audio</strong> if you want a WAV recording as well. Click <strong>Start listening</strong> and wait for <strong>Listening…</strong> while the model loads. Play a few spoken sentences or speak into the microphone, then pause. Check that the input meter moves and the words appear.</li>
+      <li>If the meter stays flat for system audio, make sure something is playing through the default output. If the meter moves, allow a few seconds for captions. Live processes phrases at pauses. It doesn’t type each word as you speak.</li>
+    </ol>
+
+    <h2>Save the last sentence too</h2>
+    <p>Click <strong>Stop</strong> and wait for pending speech to finish. <strong>Discard rest</strong> skips what’s waiting. Choose <strong>Save transcript…</strong> to write a <code>.txt</code> file. <strong>Copy all</strong> puts text on the clipboard and leaves it marked as unsaved.</p>
+    <p>If the status line reports dropped speech, the model fell behind. Try a smaller model next time. If you kept the WAV, find its location in the log. Transcribe it as a file to review gaps or <a href="/speaker-labels/">add speaker labels</a>. Live itself doesn’t label speakers or translate.</p>
+
+    <h2>After a crash</h2>
+    <p>Live writes audio to a local cache even when <strong>Keep the audio</strong> is off. Reopen <strong>Live</strong> and check <strong>Interrupted recordings</strong>. Choose <strong>Open folder</strong> for saved text or <strong>Save copy for transcription…</strong> for available audio. The final moments may be missing. See the <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/LIVE.md#recover-an-interrupted-recording">recovery instructions</a>.</p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE">License</a>
+      <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

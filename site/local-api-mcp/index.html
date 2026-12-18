@@ -3,15 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Local Whisper API and MCP server for transcription</title>
-<meta name="description" content="Use the local OpenAI-compatible Whisper API, JSON job API or MCP tools to transcribe audio on your computer from scripts, Open WebUI or AI assistants.">
+<title>How do I transcribe local files with MCP or the OpenAI API?</title>
+<meta name="description" content="Connect Claude or Cursor to local files via MCP or use an OpenAI transcription client on Windows. Includes a PowerShell test and compatibility limits.">
 <link rel="canonical" href="https://whisper-transcriber-suite.com/local-api-mcp/">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Local Whisper API and MCP server for transcription">
-<meta property="og:description" content="Use the local OpenAI-compatible Whisper API, JSON job API or MCP tools to transcribe audio on your computer from scripts, Open WebUI or AI assistants.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How do I transcribe local files with MCP or the OpenAI API?">
+<meta property="og:description" content="Connect Claude or Cursor to local files via MCP or use an OpenAI transcription client on Windows. Includes a PowerShell test and compatibility limits.">
 <meta property="og:url" content="https://whisper-transcriber-suite.com/local-api-mcp/">
 <link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
 <link rel="stylesheet" href="/styles.css?v=20261126geo">
+<link rel="stylesheet" href="/guide.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -35,8 +36,12 @@
     },
     {
       "@type": "TechArticle",
-      "headline": "Local Whisper API and MCP server for transcription",
+      "headline": "How do I transcribe local files with MCP or the OpenAI API?",
       "url": "https://whisper-transcriber-suite.com/local-api-mcp/",
+      "description": "Connect Claude or Cursor to local files via MCP or use an OpenAI transcription client on Windows. Includes a PowerShell test and compatibility limits.",
+      "mainEntityOfPage": "https://whisper-transcriber-suite.com/local-api-mcp/",
+      "dateModified": "2026-12-18",
+      "about": {"@id": "https://whisper-transcriber-suite.com/#app"},
       "inLanguage": "en"
     }
   ]
@@ -55,8 +60,10 @@
 <main id="main" class="wrap plain-guide">
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; Local Whisper API and MCP server</nav>
   <article>
-    <h1>Local Whisper API and MCP server for transcription</h1>
-    <p class="plain-lede">Whisper Transcriber Suite provides an OpenAI-compatible endpoint, a JSON job API and Model Context Protocol (MCP) tools. With a local engine selected, these interfaces transcribe audio and video on the host computer without per-minute cloud fees.</p>
+    <h1>How do I transcribe local files with MCP or the OpenAI API?</h1>
+    <p class="plain-lede">Whisper Transcriber Suite is a free local MCP server for Claude and Cursor and supports OpenAI-compatible transcription requests on Windows. With a local engine selected, it transcribes audio and video on your computer through <code>transcribe_file</code> or <code>POST /v1/audio/transcriptions</code>.</p>
+    <p class="guide-download"><a href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest">Download Whisper Transcriber Suite</a></p>
+    <p class="guide-note">For a script, <a href="#openai">test a Windows transcription request</a>. For an assistant, <a href="#mcp">give Claude or Cursor access to one folder</a>. For a long recording, <a href="#jobs">queue a job and check back later</a>.</p>
 
     <h2>What runs locally</h2>
     <p>The server uses the engine and model configured on the host. To keep transcription local, select a local backend and prepare its model in the desktop app before starting the server. If the host selects a cloud engine, that engine can send audio to its provider and incur charges. An AI assistant connected through MCP can read the transcripts you request and may send them to its own model provider.</p>
@@ -77,8 +84,14 @@
     <pre class="dl-code full-comparison"><code>python gui.py serve --token mysecret</code></pre>
     <p>Useful flags include <code>--port</code> / <code>-p</code>, <code>--host</code>, <code>--max-upload-mb</code>, <code>--https</code>, <code>--webhook</code>, <code>--webhook-secret</code> and <code>--webhook-header</code>. Unlike the app toggle, the CLI exits with code 1 if the requested port is already in use. When a token is set, send it as <code>X-Auth-Token: &lt;token&gt;</code> or <code>Authorization: Bearer &lt;token&gt;</code>.</p>
 
-    <h2>OpenAI-compatible API</h2>
-    <p>The shell examples use Bash. Replace the sample password, port and file path with your own values.</p>
+    <h2 id="openai">Can I use my OpenAI transcription request on Windows?</h2>
+    <p>Yes, for basic transcription if you can change your client’s base URL. Select a local engine, download its model and click <strong>Web / LAN access → Start web access</strong>. For the default local HTTP address with no password, open PowerShell in a folder containing <code>meeting.wav</code> and run this one line. Use the port shown in the app if it changed.</p>
+    <pre class="dl-code"><code>curl.exe -4 http://localhost:8765/v1/audio/transcriptions -F "file=@meeting.wav" -F "model=whisper-1"</code></pre>
+    <p>Wait for JSON with a <code>text</code> field. To get subtitles instead, append <code>-F "response_format=srt"</code>. If you set an access password, include the authorization header shown below.</p>
+    <p><strong>Where compatibility ends.</strong> The server ignores <code>prompt</code>, <code>temperature</code> and <code>timestamp_granularities[]</code>. If your workflow depends on these controls or requires streaming responses, use a service that implements those features.</p>
+
+    <h2>OpenAI-compatible API reference</h2>
+    <p>The following shell examples use Bash. Replace the sample password, port and file path with your own values.</p>
     <p>Point OpenAI-compatible clients at <code>http://&lt;host&gt;:8765/v1</code>. Two routes are served: <code>GET /v1/models</code> (returns <code>whisper-1</code>) and <code>POST /v1/audio/transcriptions</code> (synchronous multipart upload that holds the request open until transcription completes).</p>
     <p>Required fields are <code>file</code> and <code>model</code> (pass <code>whisper-1</code>; the server uses the model configured in the app). Optional fields are <code>language</code> (ISO code, or empty for auto-detect) and <code>response_format</code>: <code>json</code> (default), <code>text</code>, <code>srt</code>, <code>verbose_json</code> or <code>vtt</code>. <code>diarized_json</code> is not supported and returns HTTP 400.</p>
     <pre class="dl-code full-comparison"><code># 1. Is it up? (needs the token because one is set)
@@ -108,7 +121,7 @@ AUDIO_STT_OPENAI_API_BASE_URL=http://localhost:8765/v1
 AUDIO_STT_OPENAI_API_KEY=mysecret
 AUDIO_STT_MODEL=whisper-1</code></pre>
 
-    <h2>JSON job API</h2>
+    <h2 id="jobs">JSON job API</h2>
     <p>For longer files or scripts that prefer submit-then-poll, use the asynchronous <code>/api/jobs</code> routes. Upload a file (put the <code>file</code> part first), poll <code>GET /api/jobs/&lt;id&gt;</code> until <code>status</code> is <code>finished</code>, then download any requested format:</p>
     <pre class="dl-code full-comparison"><code>curl -H "X-Auth-Token: mysecret" http://localhost:8765/api/jobs \
   -F file=@meeting.wav -F formats=srt,txt -F language=en
@@ -128,7 +141,18 @@ curl -H "X-Auth-Token: mysecret" -o meeting.srt \
   -d '{"url": "https://www.youtube.com/watch?v=VIDEO_ID", "formats": ["srt"], "language": "en"}'</code></pre>
     <p>Additional routes include <code>GET /api/health</code>, <code>GET /api/formats</code>, <code>GET /api/options</code>, <code>GET /api/jobs</code>, <code>GET /api/jobs/&lt;id&gt;/outputs</code>, and <code>POST /api/jobs/&lt;id&gt;/cancel</code>, <code>/pause</code> and <code>/resume</code>. Per-job fields also support <code>language2</code> (experimental mixed-language audio on faster-whisper), <code>diarization_enabled</code>, <code>word_timestamps</code>, <code>vad_enabled</code>, <code>demucs_enabled</code>, <code>clip_start</code> and <code>clip_end</code>. An optional completion webhook sends a JSON POST when a job finishes or fails.</p>
 
-    <h2>MCP server for AI assistants</h2>
+    <h2 id="mcp">How can Claude or Cursor transcribe a local file over MCP?</h2>
+    <p>First choose a local engine and download its model in the app. A connected assistant may send the transcript to its model provider. For sensitive text, use the desktop app alone.</p>
+    <ol>
+      <li>Put a short recording in a dedicated folder. Close the app and edit <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/CONFIG.md">its local config.json</a> yourself. Set <code>mcp_allowed_folders</code> to a list containing that folder’s absolute path. On Windows, double each backslash in the JSON string. Grant only a folder the assistant may read and write. Keep the rest of the settings intact and don’t paste your configuration into a chat.</li>
+      <li>For <strong>Claude Code</strong>, reopen the app, click <strong>Web / LAN access → Start web access</strong> and use <strong>Help → Copy MCP setup</strong>. The command includes the current port. If you use no password, remove <code>--header</code> and its quoted value. Otherwise replace the password placeholder privately. Run the edited command in a terminal.</li>
+      <li>If you use <strong>Cursor</strong> instead, skip the Claude command and follow the <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/AI_ASSISTANTS.md#cursor">Cursor stdio setup</a> on the computer holding the recording. A remote LAN client cannot submit local paths.</li>
+      <li>Give your assistant the full path to the recording and ask it to run the following steps. Replace the bracketed text with the actual path.</li>
+    </ol>
+    <p class="guide-note">Use <code>transcribe_file</code> with <code>path</code> set to [full path to recording] and <code>formats</code> set to <code>["txt"]</code>. Check <code>job_status</code> with the returned <code>job_id</code>. When finished, use <code>get_result</code> with the same ID and <code>format</code> set to <code>txt</code>.</p>
+    <p>If the path is refused, check that the file is inside the folder you granted and that you’re using stdio or a loopback connection. Avoid granting access to your entire home folder.</p>
+
+    <h2>MCP connection details and tools</h2>
     <p>The server implements the Model Context Protocol (revision <code>2025-06-18</code>, also accepting <code>2025-03-26</code>) over Streamable HTTP at <code>POST /mcp</code> (single JSON response per POST, no SSE stream, <code>Content-Type: application/json</code> required, 1 MB body cap). Use the same <code>X-Auth-Token</code> or <code>Authorization: Bearer</code> header when a password is set.</p>
     <p>Register the running HTTP server with <strong>Claude Code</strong> (or use <strong>Help → Copy MCP setup</strong> in the app to copy this command with your live port filled in; omit <code>--header</code> if no password is set):</p>
     <pre class="dl-code full-comparison"><code>claude mcp add --transport http whisper http://localhost:8765/mcp --header "Authorization: Bearer mysecret"</code></pre>

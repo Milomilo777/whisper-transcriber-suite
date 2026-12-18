@@ -1,0 +1,23 @@
+/* Reading column for standalone English guides. */
+.plain-guide { max-width: 800px; overflow-wrap: anywhere; }
+.plain-guide h1 { max-width: none; font-size: clamp(1.95rem, 4vw, 3.1rem); text-wrap: balance; }
+.plain-guide h2 { text-wrap: balance; scroll-margin-top: 1em; }
+.plain-guide p, .plain-guide ul, .plain-guide ol { max-width: none; }
+.plain-guide ol, .plain-guide ul { padding-inline-start: 1.4em; }
+.plain-guide li { padding-inline-start: .25em; }
+.plain-guide li::marker { font-weight: 700; color: var(--teal-ink); }
+.plain-guide .guide-download { margin: 20px 0 24px; }
+.plain-guide .guide-note { background: var(--teal-soft); border-inline-start: 4px solid var(--teal); padding: 14px 18px; border-radius: 4px; }
+.plain-guide figure { margin: 24px 0; }
+.plain-guide figure img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.plain-guide figcaption { color: var(--muted); font-size: .92rem; margin-top: 8px; }
+.plain-guide .dl-code { white-space: pre-wrap; font-size: .85rem; }
+.plain-guide .compare-table thead th:first-child { width: 25%; }
+@media (max-width: 760px) {
+  .plain-guide .compare-table { min-width: 0; }
+  .plain-guide .compare-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .plain-guide .compare-table :is(tbody, tr, td, th[scope="row"]) { display: block; width: 100%; }
+  .plain-guide .compare-table th[scope="row"] { background: var(--surface-2); }
+  .plain-guide .compare-table td:nth-child(2)::before { content: "Arguments: "; font-weight: 600; }
+  .plain-guide .compare-table td:nth-child(3)::before { content: "Returns: "; font-weight: 600; }
+}

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How do I turn a video into an SRT file on a Mac?</title>
+<meta name="description" content="Choose the right Mac download, check whether Whisper is using MLX or the CPU and find your SRT in Finder. Includes Intel and Apple silicon requirements.">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/mac-video-to-srt/">
+<meta property="og:type" content="article">
+<meta property="og:title" content="How do I turn a video into an SRT file on a Mac?">
+<meta property="og:description" content="Choose the right Mac download, check whether Whisper is using MLX or the CPU and find your SRT in Finder. Includes Intel and Apple silicon requirements.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/mac-video-to-srt/">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<link rel="stylesheet" href="/guide.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://whisper-transcriber-suite.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Video to SRT on a Mac",
+          "item": "https://whisper-transcriber-suite.com/mac-video-to-srt/"
+        }
+      ]
+    },
+    {
+      "@type": "TechArticle",
+      "headline": "How do I turn a video into an SRT file on a Mac?",
+      "url": "https://whisper-transcriber-suite.com/mac-video-to-srt/",
+      "description": "Choose the right Mac download, check whether Whisper is using MLX or the CPU and find your SRT in Finder. Includes Intel and Apple silicon requirements.",
+      "mainEntityOfPage": "https://whisper-transcriber-suite.com/mac-video-to-srt/",
+      "dateModified": "2026-12-18",
+      "about": {"@id": "https://whisper-transcriber-suite.com/#app"},
+      "inLanguage": "en"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header plain-guide-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/">Whisper Transcriber Suite</a>
+    <a class="btn btn-primary btn-sm" href="/#download">Download</a>
+  </div>
+</header>
+
+<main id="main" class="wrap plain-guide">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; Video to SRT on a Mac</nav>
+  <article>
+    <h1>How do I turn a video into an SRT file on a Mac?</h1>
+    <p class="plain-lede">Whisper Transcriber Suite turns a recorded video into a timed SRT file for free on your Mac, without uploading the recording when you use the default local engine. Intel Macs use the CPU, and Apple silicon Macs can use the GPU through MLX.</p>
+    <p class="guide-download"><a class="btn btn-primary" href="https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest">Download for Mac</a></p>
+
+    <h2>Which Mac download do I need?</h2>
+    <p>Check <strong>Apple menu → About This Mac</strong> for the chip or processor and your macOS version. Match them to the end of the file name in the release assets.</p>
+    <ul>
+      <li><strong>Apple silicon</strong> needs macOS 14 or newer. Choose <code>macOS-arm64.dmg</code>.</li>
+      <li><strong>Intel</strong> needs macOS 12 or newer. Choose <code>macOS-x64.dmg</code>.</li>
+    </ul>
+    <p>Open the disk image and drag the app into <strong>Applications</strong>. The app isn’t notarized. If macOS blocks the first launch, check the <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md#on-a-mac">Mac installation steps</a>. On an older system, try the <a href="/try/">browser tool for a short clip</a> if your browser supports it.</p>
+
+    <h2>Check the engine with a short clip</h2>
+    <ol>
+      <li>On <strong>Transcribe</strong>, open <strong>Advanced settings… → Model &amp; engine</strong>. Check <strong>Engine</strong> before adding a private video. Choose <strong>Faster-Whisper</strong> on Intel or <strong>Apple silicon (MLX)</strong> on a supported Apple silicon Mac. Cloud engines send audio to a provider.</li>
+      <li>Under <strong>Output formats</strong>, tick <strong>SRT</strong> and click <strong>Save</strong>. Choose <strong>Browse files...</strong> and select one short video.</li>
+      <li>Set <strong>Language</strong> to the spoken language and <strong>Accuracy</strong> to <strong>Fast</strong> for a draft.</li>
+      <li>For the full video in its original language, open <strong>More options</strong>, clear <strong>Output: English translation</strong> if available and set both <strong>Time range</strong> fields to <code>0:00:00</code>. Then click <strong>Transcribe</strong>. The model needs a download the first time you use it.</li>
+      <li>On an M-series Mac, look for <strong>GPU - MLX</strong> during the job. If you see CPU, check that you installed the arm64 build. MLX needs a supported model and a native Apple silicon process. On Intel, seeing CPU is expected.</li>
+    </ol>
+    <figure>
+      <a href="/assets/shots/transcribe.webp"><img src="/assets/shots/transcribe.webp" alt="Transcribe tab with Language and Accuracy below the file picker and Advanced settings on the right" width="1180" height="668" loading="lazy"></a>
+      <figcaption>Check the model name under Accuracy. This example shows Balanced with Large v3 Turbo already downloaded.</figcaption>
+    </figure>
+    <p>Try <strong>Balanced</strong> on the same clip if Fast misses names. Save a copy of the first SRT before rerunning. Compare the words and elapsed time, then use the better setting for your full video. Download the model you plan to use before switching on <strong>File → Work offline</strong>.</p>
+
+    <h2>Where is the SRT in Finder?</h2>
+    <p>By default, <code>lecture.mp4</code> gets a <code>lecture.srt</code> beside it. In <strong>Transcription Queue</strong>, right-click the finished row and choose <strong>Reveal in Finder</strong>. Finder may highlight a different output from the same job. Look in that folder for the file ending in <code>.srt</code>.</p>
+    <p class="guide-note">Open the video in a player that supports external subtitles and load the SRT. Check a line near the end for drift. You can <a href="/video-to-srt/">correct timings and line breaks</a> or <a href="/burn-subtitles-into-mp4/">make a copy with permanent captions</a>.</p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE">License</a>
+      <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
