@@ -3083,8 +3083,14 @@ def _run_post_pipeline(
                 if progress_cb:
                     progress_cb(0.0)
                 check_input()
+                clip = None
+                if _clip_timestamps_arg(task) is not None:
+                    start = float(task.clip_start or 0.0)
+                    end = float(task.clip_end or 0.0)
+                    clip = (start, end if end > start else None)
                 diar_segments = _diar.diarize(
                     _audio_input(task),
+                    **({"clip": clip} if clip is not None else {}),
                     num_speakers=num_speakers,
                     cluster_threshold=threshold,
                     progress_cb=_diar_progress,
@@ -3096,8 +3102,8 @@ def _run_post_pipeline(
                 task.speaker_labels_missing = (
                     has_speech and not any(s.get("speaker") for s in segments_data)
                 )
-                if _clip_timestamps_arg(task) is not None:
-                    # Diarisation reads the entire recording, even for a clip.
+                if clip is not None:
+                    # A turn without a matching cue is absent from the transcript.
                     speakers = sorted({str(s["speaker"]) for s in segments_data if s.get("speaker")})
                 else:
                     speakers = sorted({s.speaker for s in diar_segments})

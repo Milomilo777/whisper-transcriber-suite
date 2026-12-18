@@ -8,6 +8,8 @@ it holds, alive whatever happens here.
 
 Protocol (newline-delimited JSON):
   stdin, one line:  ``{"audio_path", "num_speakers", "cluster_threshold"}``
+                    plus optional ``"clip": [start, end or null]`` in seconds.
+                    Worker times are relative to the decoded audio.
   stdout events:    ``{"event": "progress", "fraction"}`` (0.0-1.0, repeated),
                     ``{"event": "fallback", "segments": [...]}`` before
                     optional speaker relabelling (retained on a later crash),
@@ -45,9 +47,11 @@ def main() -> int:
         audio_path = request["audio_path"]
         from core import diarization
 
+        clip = request.get("clip")
         segments = diarization._diarize_impl(
             audio_path,
             num_speakers=int(request.get("num_speakers", -1)),
+            clip=(clip[0], clip[1]) if clip is not None else None,
             cluster_threshold=float(request.get("cluster_threshold", diarization.DEFAULT_CLUSTER_THRESHOLD)),
             progress_cb=lambda fraction: _emit({"event": "progress", "fraction": float(fraction)}),
             fallback_cb=lambda turns: _emit({"event": "fallback", "segments": [

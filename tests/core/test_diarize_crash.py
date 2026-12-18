@@ -127,6 +127,46 @@ def test_request_reaches_the_worker(fake_worker, tmp_path):
         "audio_path": "ü ö/talk.wav", "num_speakers": 3, "cluster_threshold": 0.7}
 
 
+@pytest.mark.parametrize("event", ["done", "fallback"])
+@pytest.mark.parametrize("start,end", [(600.25, 690.5), (600.25, None), (0., 15.)])
+def test_clip_worker_gets_range_and_returns_original_times(fake_worker, monkeypatch, event, start, end):
+    from core import transcriber as tr
+
+    fake_worker(f"""
+        assert request["clip"] == [{start}, {end}]
+        emit({{"event": "{event}", "segments": [
+            {{"start": 1., "end": 3., "speaker": "A"}},
+            {{"start": 4., "end": 6., "speaker": "B"}}]}})
+        sys.exit(1 if "{event}" == "fallback" else 0)
+    """)
+    monkeypatch.setattr(tr, "_release_asr_for_diarization", lambda: None)
+    monkeypatch.setattr(tr, "config", {"diarization_enabled": True, "auto_chapters_enabled": False,
+                                      "hallucination_detect_enabled": False})
+    task = tr.TranscriptionTask("talk.wav")
+    task.clip_start, task.clip_end = start, end
+    rows = [{"start": start + i, "end": start + i + 1, "text": "hello"} for i in (1, 3, 4)]
+    assert tr._run_post_pipeline(task, rows, "en", None) == 2
+    assert [r.get("speaker") for r in rows] == ["A", None, "B"]
+    assert [r["start"] for r in rows] == [start + i for i in (1, 3, 4)]
+
+
+@pytest.mark.parametrize("end", [None, 690.5])
+def test_clip_decode_seeks_before_input_and_bounds_output(monkeypatch, end):
+    def decode(cmd, *, stdout, **kwargs):
+        assert cmd[cmd.index("-ss") + 1] == "600.250"
+        assert cmd.index("-ss") < cmd.index("-i")
+        if end is None:
+            assert "-t" not in cmd
+        else:
+            assert cmd.index("-t") > cmd.index("-i")
+            assert cmd[cmd.index("-t") + 1] == "90.250"
+        stdout.write(bytes(16))
+
+    monkeypatch.setattr(diarization.subprocess, "run", decode)
+    samples, rate = diarization._prepare_audio_16k_mono("talk.wav", clip=(600.25, end))
+    assert len(samples) == 4 and rate == 16000
+
+
 def test_native_crash_becomes_a_readable_error(fake_worker):
     fake_worker("""
         sys.stderr.write("The requested API version [24] is not available, only API "
@@ -326,7 +366,8 @@ def _run_worker_main(monkeypatch, capsys, request: str) -> tuple[int, list[dict[
 def test_worker_main_reports_segments(monkeypatch, capsys):
     monkeypatch.setitem(sys.modules, "sherpa_onnx", object())
 
-    def fake_impl(path, *, num_speakers, cluster_threshold, progress_cb, fallback_cb=None):
+    def fake_impl(path, *, num_speakers, cluster_threshold, progress_cb, fallback_cb=None, clip=None):
+        assert clip is None
         assert (path, num_speakers, cluster_threshold) == ("a.wav", 2, 0.4)
         progress_cb(0.5)
         return [diarization.DiarSegment(0.0, 1.0, "Speaker 00")]
@@ -339,6 +380,30 @@ def test_worker_main_reports_segments(monkeypatch, capsys):
     assert rc == 0
     assert events == [{"event": "progress", "fraction": 0.5},
                       {"event": "done", "segments": [{"start": 0.0, "end": 1.0, "speaker": "Speaker 00"}]}]
+
+
+def test_worker_main_limits_decoding_to_requested_range(monkeypatch, capsys):
+    from types import SimpleNamespace
+
+    def config(*args, **kwargs):
+        return SimpleNamespace(validate=lambda: True)
+
+    monkeypatch.setitem(sys.modules, "sherpa_onnx", SimpleNamespace(
+        OfflineSpeakerDiarizationConfig=config, OfflineSpeakerSegmentationModelConfig=config,
+        OfflineSpeakerSegmentationPyannoteModelConfig=config, SpeakerEmbeddingExtractorConfig=config,
+        FastClusteringConfig=config, OfflineSpeakerDiarization=config,
+    ))
+    monkeypatch.setattr(diarization, "availability_reason", lambda: "")
+    calls = []
+
+    def decode(path, *, clip=None):
+        calls.append((path, clip))
+        raise diarization.DiarizationUnavailable("stop before inference")
+
+    monkeypatch.setattr(diarization, "_prepare_audio_16k_mono", decode)
+    rc, events = _run_worker_main(monkeypatch, capsys, '{"audio_path": "a.wav", "clip": [600,690]}')
+    assert rc == 1 and events[0]["error"] == "stop before inference"
+    assert calls == [("a.wav", (600, 690))]
 
 
 def test_worker_main_reports_a_missing_package(monkeypatch, capsys):
@@ -574,7 +639,8 @@ def test_worker_main_reports_segments_with_unicode(monkeypatch, capsys):
     monkeypatch.setitem(sys.modules, "sherpa_onnx", object())
     label = "".join(map(chr, (0x633, 0x62E, 0x646, 0x631, 0x627, 0x646))) + " 00"  # Persian "speaker 00"
 
-    def fake_impl(path, *, num_speakers, cluster_threshold, progress_cb, fallback_cb=None):
+    def fake_impl(path, *, num_speakers, cluster_threshold, progress_cb, fallback_cb=None, clip=None):
+        assert clip is None
         return [diarization.DiarSegment(0.0, 1.0, label)]
 
     monkeypatch.setattr(diarization, "_diarize_impl", fake_impl)

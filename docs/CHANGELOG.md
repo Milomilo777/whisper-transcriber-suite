@@ -8,6 +8,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - The update bar shows both versions in your language and gives installation tips for your download. If the browser fails to open, you can try again from the bar.
 
+### Fixed
+
+- Identify speakers now processes only the selected time range and keeps speaker labels on the original timeline.
+
 ## [2.6.0] - 2026-12-16
 
 ### Added
