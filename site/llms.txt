@@ -85,6 +85,7 @@ The website, including the three guides and the in-browser page, is also publish
 - [Subtitle Edit vs Whisper Transcriber Suite](https://whisper-transcriber-suite.com/compare/subtitle-edit/): waveform timing, subtitle burn-in and local speech engines, plus how to use both tools together.
 - [MacWhisper alternative for Windows and Mac](https://whisper-transcriber-suite.com/compare/macwhisper/): desktop compatibility, free and Pro features, and Apple Silicon models.
 - [Vibe vs Whisper Transcriber Suite](https://whisper-transcriber-suite.com/compare/vibe/): GPU backends, packaging, shared PDF and HTTP support, and desktop queue controls.
+- [Microsoft Store privacy and support](https://whisper-transcriber-suite.com/store/): local data, optional reporting and deletion requests.
 - [Privacy and usage statistics](https://whisper-transcriber-suite.com/privacy/): local speech processing, automatic usage records, how to opt out, and Work offline.
 - [Local Whisper API and MCP server](https://whisper-transcriber-suite.com/local-api-mcp/). Give Claude or Cursor access to local media in an allowed folder, test an OpenAI-compatible transcription request in PowerShell or queue a JSON job.
 

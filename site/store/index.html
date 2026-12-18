@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Microsoft Store edition — privacy and support — Offline Whisper</title>
+<meta name="description" content="How Whisper Transcriber Suite for Microsoft Store handles recordings, usage statistics and problem reports. Get help or request deletion.">
+<link rel="canonical" href="https://whisper-transcriber-suite.com/store/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Microsoft Store edition — privacy and support — Offline Whisper">
+<meta property="og:description" content="How Whisper Transcriber Suite for Microsoft Store handles recordings, usage statistics and problem reports. Get help or request deletion.">
+<meta property="og:url" content="https://whisper-transcriber-suite.com/store/">
+<link rel="icon" href="/assets/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="/styles.css?v=20261126geo">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://whisper-transcriber-suite.com/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Store edition",
+          "item": "https://whisper-transcriber-suite.com/store/"
+        }
+      ]
+    },
+    {
+      "@type": "WebPage",
+      "name": "Microsoft Store edition — privacy and support",
+      "url": "https://whisper-transcriber-suite.com/store/",
+      "inLanguage": "en"
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="site-header plain-guide-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/">Whisper Transcriber Suite</a>
+    <a class="btn btn-primary btn-sm" href="/#download">Download</a>
+  </div>
+</header>
+
+<main id="main" class="wrap plain-guide">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a> &rsaquo; Store edition</nav>
+  <article>
+    <h1>Microsoft Store edition</h1>
+    <p class="plain-lede">Whisper Transcriber Suite processes speech on your PC. Your recordings, transcripts and job history stay there. The included Tiny model works offline.</p>
+
+    <h2>Audio and local files</h2>
+    <p>Live captions use your microphone or computer audio only while listening. Windows may ask for permission to use your microphone. Stop listening to end capture.</p>
+    <p>Windows keeps settings, history and downloaded models in the app’s LocalState folder for your account. Uninstalling removes that data. Save transcripts and subtitles you want to keep in a separate folder.</p>
+
+    <h2>Network connections</h2>
+    <p>If you request another model, the app requests files over HTTPS from Hugging Face and may also try HF Mirror (hf-mirror.com). Each service you connect to sees your IP address and the files requested. Neither receives your recording.</p>
+    <p>Usage statistics start off. To help us understand usage and diagnose failures, select <strong>Help → Usage statistics</strong>. The app then sends job details to the built-in Whisper Transcriber Suite statistics service over HTTPS. This encrypts data in transit. The service can see your IP address.</p>
+    <ul>
+      <li>Job details include model, language, audio length, processing time, word count and outcome. They exclude file names, audio and transcript text.</li>
+      <li>System details include app and Windows versions, CPU type and count, memory range and the country code from your Windows region setting.</li>
+      <li>A random installation ID links jobs. Failure and recovery details may include a run ID, error codes, exception types, code locations, technical categories and fingerprints.</li>
+    </ul>
+    <p>With statistics on, you can also choose <strong>Help → Report a problem…</strong>. When you click Send, the app sends your message, app version, Windows version and processor architecture to the same service over HTTPS. Leave out personal details.</p>
+    <p>Clear <strong>Help → Usage statistics</strong> to stop future reports and erase the local installation ID. A request in progress may finish.</p>
+
+    <h2>How long we keep data</h2>
+    <p>Our cleanup targets for active records are 35 days for job details and reports, and 400 days of inactivity for installation records. Cleanup can take longer. Archives and backups may retain copies. We keep daily totals without installation IDs indefinitely.</p>
+
+    <h2 id="support">Support and deletion requests</h2>
+    <p><a href="/#contact">Email the project</a> for help, to report incorrect captions or to request deletion of statistics or a problem report. Mention the Microsoft Store edition. Keep private information out of public posts.</p>
+  </article>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <nav class="footer-nav" aria-label="Footer">
+      <a href="/">Home</a>
+      <a href="https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/LICENSE">License</a>
+      <a href="/llms.txt">llms.txt</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
