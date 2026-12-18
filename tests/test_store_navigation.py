@@ -118,3 +118,27 @@ def test_chapter_hint_matches_edition(monkeypatch, store):
     monkeypatch.setattr(viewer.tokens, "themed", lambda n: n)
     viewer.TranscriptViewer._build_chapters_panel(Mock(), Mock())
     assert ("AI Layer" in label.call_args.kwargs["text"]) is (not store)
+
+
+@pytest.mark.parametrize("store", [True, False])
+def test_statistics_only_shows_available_jobs(monkeypatch, store):
+    from app.dialogs import statistics
+    edition(monkeypatch, store)
+    labels = Mock()
+    monkeypatch.setattr(statistics.tk, "Toplevel", Mock())
+    monkeypatch.setattr(statistics.ttk, "Frame", Mock())
+    monkeypatch.setattr(statistics.ttk, "Label", labels)
+    monkeypatch.setattr(statistics.ttk, "Button", Mock())
+    monkeypatch.setattr(statistics, "place_over", Mock())
+    monkeypatch.setattr(statistics, "px", lambda n: n)
+    host = Mock()
+    host.history.stats.return_value = dict(downloads_finished=0, downloads_total=0,
+                                           transcriptions_finished=0, transcriptions_total=0,
+                                           transcription_minutes=0, top_languages=[])
+    host.winfo_width.return_value = host.winfo_height.return_value = 800
+    host.winfo_rootx.return_value = host.winfo_rooty.return_value = 0
+    monkeypatch.setattr(statistics.sys, "platform", "win32")
+    statistics.show_statistics(host)
+    names = [call.kwargs["text"] for call in labels.call_args_list]
+    assert "Transcriptions" in names
+    assert ("Downloads" in names) is (not store)
