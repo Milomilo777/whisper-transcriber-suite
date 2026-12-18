@@ -5,8 +5,8 @@ Read order: `AGENTS.md` (repository rules, they win) → this file → `CODEX.lo
 
 ## Model defaults (`.codex/config.toml`)
 
-- Main agent and every subagent: `gpt-6.1-sol`, reasoning effort `medium`. Quality comes from the
-  two-round review below, not from a higher effort.
+- Main agent and subagents use `gpt-6.3-astra`. Choose reasoning effort per job. Use high for
+  implementation, medium for audits and low for coordination. Keep the two-round review below.
 
 ## How each unit of work is done
 

@@ -1,10 +1,7 @@
-# owner 2026-11-11: high for agent and subagents, xhigh for the critic
 # Up to 6 parallel subagent threads.
-model = "gpt-6.1-sol"
-model_reasoning_effort = "high"
+model = "gpt-6.3-astra"
 
 [agents]
 enabled = true
 max_concurrent_threads_per_session = 6
-default_subagent_model = "gpt-6.1-sol"
-default_subagent_reasoning_effort = "high"
+default_subagent_model = "gpt-6.3-astra"
