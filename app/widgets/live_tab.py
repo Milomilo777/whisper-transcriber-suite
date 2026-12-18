@@ -42,7 +42,7 @@ from app.theme import script_fonts, tokens
 from app.widgets.error_dialog import show_error
 from app.widgets.tabs import translated_choice_var
 from app.widgets.tooltip import help_icon, section_labelframe
-from core import recording_recovery
+from core import distribution, recording_recovery
 from core.writers.base import replace_lone_surrogates
 from core.keep_awake import keep_awake
 
@@ -782,6 +782,16 @@ class _InterruptedRecordings:
         self._background(work, saving=destination is not None)
 
 
+def _open_microphone_settings(app: Any) -> None:
+    # The OS handles permission changes. Only open its privacy page on click.
+    try:
+        launch = getattr(os, "startfile", None)
+        if launch is not None:
+            launch("ms-settings:privacy-microphone")
+    except OSError as exc:
+        show_error(app, _("Open failed"), _("Open System Settings"), detail=str(exc))
+
+
 def build_live_tab(app: Any, parent: Any) -> None:
     """Construct the Live tab onto ``parent`` and wire it to ``app``."""
     from core import live as _live
@@ -851,6 +861,11 @@ def build_live_tab(app: Any, parent: Any) -> None:
     app.live_source_combo.bind(
         "<<ComboboxSelected>>", lambda _e: _sync_device_state(app)
     )
+
+    if distribution.is_store_build():
+        ttk.Button(
+            src, text=_("Open System Settings"), command=lambda: _open_microphone_settings(app),
+        ).grid(row=0, column=2, sticky="w", padx=(0, 8), pady=6)
 
     ttk.Label(src, text=_("Device:")).grid(row=1, column=0, sticky="e", padx=8, pady=6)
     app.live_device_combo = ttk.Combobox(

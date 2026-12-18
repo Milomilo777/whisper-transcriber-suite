@@ -34,7 +34,7 @@ from app.theme import tokens
 from core import hardware as _hw
 from core import hub as _hub
 from core import language_models as _lm
-from core import storage
+from core import distribution, storage
 from core.language_defaults import recommended_model
 
 logger = logging.getLogger(__name__)
@@ -72,6 +72,10 @@ def language_options() -> list[tuple[str, str]]:
 
 def should_show(config: dict[str, Any]) -> bool:
     """True for a new install: a config without ``quick_start_done`` counts as done."""
+    # The packaged app starts with a bundled model and managed storage.
+    # Quick start would replace that model and offer a video download folder.
+    if distribution.is_store_build():
+        return False
     return bool(config.get("quick_start_enabled", True)) and not bool(
         config.get("quick_start_done", True)
     )
