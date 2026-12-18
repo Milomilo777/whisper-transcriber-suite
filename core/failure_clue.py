@@ -20,6 +20,7 @@ from typing import Any, Mapping
 
 from ._errors import PublicationChanged
 from .media_audio import AudioPreparationError
+from .paths import AudioInputChanged
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +48,7 @@ SITE_FRAMES: dict[tuple[str, str | None], str] = {
     ("core.transcriber", "_rescue_collapsed"): "worker.postprocess",
     ("core.transcriber", "_write_outputs"): "worker.output",
     ("core.transcriber", "_guard_publication"): "worker.output",
+    ("core.paths", "check"): "worker.decode",
     ("core.transcriber", "get_duration"): "worker.prepare",
     ("core.transcriber", "require_audio_stream"): "worker.prepare",
     ("core.media_audio", "prepare_audio_track"): "worker.prepare",
@@ -169,6 +171,8 @@ def is_ort_bad_alloc(exc: BaseException) -> bool:
 
 
 def observed_code(exc: BaseException) -> str:
+    if isinstance(exc, AudioInputChanged):
+        return "audio_input_unverified" if exc.unverified else "audio_input_changed"
     if isinstance(exc, PublicationChanged):
         return "publication_unverified" if exc.unverified else "publication_changed"
     if isinstance(exc, SystemExit) and exc.code not in (None, 0):

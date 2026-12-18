@@ -1044,6 +1044,11 @@ def _report_error(
         written = getattr(task, "output_paths", None)
         if written:
             payload.update(_output_fields(written))
+        # A changed source can leave a profile recovery copy without any
+        # normal outputs. Keep the recovery location in the local message.
+        from .backends.base import PartialResultError
+        if isinstance(exc, PartialResultError) and exc.segments:
+            payload["recovery_only"] = True
         if _try_emit_failure(event, payload):
             return
     except BaseException:

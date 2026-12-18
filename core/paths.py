@@ -60,26 +60,37 @@ def _published_audio_render(path: str) -> bool:
     return entry.parent == cache_dir()
 
 
+class AudioInputChanged(OSError):
+    """The decoder cannot safely reopen its original input."""
+
+    def __init__(self, *, unverified: bool) -> None:
+        self.unverified = unverified
+        super().__init__("the source file could not be verified" if unverified else "the source file changed")
+
+
 def audio_input_guard(path: str, *, require_stamp: bool = False) -> Callable[[], None]:
     """Check that a later read still refers to the same decoder input."""
-    def stamp() -> tuple[int, int, int, int, int] | None:
+    def stamp(*, required: bool = False) -> tuple[int, int, int, int, int] | None:
         try:
             st = os.stat(path)
         except OSError:
+            if required:
+                raise
             return None
         return st.st_dev, st.st_ino, st.st_size, st.st_mtime_ns, st.st_ctime_ns
 
     original = stamp()
 
     def check() -> None:
-        current = stamp()
-        if current == original and (original is not None or not require_stamp):
+        # Preserve the OS error when a previously readable path disappears.
+        current = stamp(required=require_stamp or original is not None)
+        if current == original:
             return
         # A second reader refreshes mtime. New renders replace the whole file.
         if (original and current and original[1] and current[:3] == original[:3]
                 and _published_audio_render(path)):
             return
-        raise OSError("the source file changed or could not be verified")
+        raise AudioInputChanged(unverified=original is None)
 
     return check
 

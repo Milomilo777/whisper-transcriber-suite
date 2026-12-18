@@ -615,7 +615,7 @@ requires a module in the [generated registry list](../core/telemetry_registry.js
 |---|---|
 | `failure_site` | `worker.decode`, `worker.vad`, `worker.features`, `worker.language`, `worker.segments`, `worker.postprocess`, `worker.output`, `worker.prepare`, `worker.model`, `parent.watchdog`, `parent.worker_exit`, `other` |
 | `exception_family` | `MemoryError`, `RuntimeError`, `OSError`, `PermissionError`, `FileNotFoundError`, `TimeoutError`, `ValueError`, `TypeError`, `KeyError`, `IndexError`, `UnicodeError`, `AssertionError`, `subprocess.TimeoutExpired`, `subprocess.CalledProcessError`, `av.InvalidDataError`, `other` |
-| `observed_code` | `numpy_alloc_failed`, `ct2_bad_alloc`, `cuda_out_of_memory`, `cublas_missing`, `cudnn_missing`, `av_invalid_data`, `no_audio_stream`, `probe_timeout`, `disk_full`, `access_denied`, `file_not_found`, `none`, `native_access_violation`, `dll_not_found`, `illegal_instruction`, `stack_overflow`, `killed_by_signal`, `worker_exit_unclassified`, `model_load_failed`, `tokenizer_error`, `network_reset`, `ffmpeg_missing`, `codec_unsupported`, `corrupt_media`, `worker_import_failed`, `ct2_cpu_oom`, `ct2_onednn_error`, `ct2_mkl_error`, `worker_os_terminated`, `worker_os_memory_exhausted`, `worker_system_exit`, `worker_python_error`, `worker_native_abort`, `worker_exit_without_report`, `blas_alloc_failed`, `ort_bad_alloc`, `publication_changed`, `publication_unverified` |
+| `observed_code` | `numpy_alloc_failed`, `ct2_bad_alloc`, `cuda_out_of_memory`, `cublas_missing`, `cudnn_missing`, `av_invalid_data`, `no_audio_stream`, `probe_timeout`, `disk_full`, `access_denied`, `file_not_found`, `none`, `native_access_violation`, `dll_not_found`, `illegal_instruction`, `stack_overflow`, `killed_by_signal`, `worker_exit_unclassified`, `model_load_failed`, `tokenizer_error`, `network_reset`, `ffmpeg_missing`, `codec_unsupported`, `corrupt_media`, `worker_import_failed`, `ct2_cpu_oom`, `ct2_onednn_error`, `ct2_mkl_error`, `worker_os_terminated`, `worker_os_memory_exhausted`, `worker_system_exit`, `worker_python_error`, `worker_native_abort`, `worker_exit_without_report`, `blas_alloc_failed`, `ort_bad_alloc`, `publication_changed`, `publication_unverified`, `audio_input_changed`, `audio_input_unverified` |
 | `classifier_version` | `1`, `2` |
 | `os_error` | integer `0` to `4294967295`, step `1` |
 | `exit_code` | integer `-2147483648` to `4294967295`, step `1` |
@@ -680,6 +680,8 @@ requires a module in the [generated registry list](../core/telemetry_registry.js
 | file_not_found | FileNotFoundError or ENOENT. |
 | publication_changed | The recording or its folder no longer matched the original export identity. |
 | publication_unverified | The recording or its folder could not be verified for export. |
+| audio_input_changed | The decoder input no longer matched its original file identity. |
+| audio_input_unverified | The decoder could not establish an initial identity for a later read. |
 | none | No recognized cause was observed. |
 | native_access_violation | Windows exit 0xC0000005. |
 | dll_not_found | Windows exit 0xC0000135 or 0xC0000139. |
