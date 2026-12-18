@@ -3,10 +3,14 @@
 2.6.0 is the latest release (2026-12-16, tag `v2.6.0`); its changes are listed in the [changelog](CHANGELOG.md).
 New work on `master` ships with the next release.
 
+## On master since 2.6.0
+
+- Update notices now show both versions in the interface language. The app gives installation tips
+  after it opens a package link in the browser. See the [unreleased changes](CHANGELOG.md#unreleased).
+
 ## Open
 
-- Update notice: the bar is being translated into all interface languages and gains install guidance after the
-  download page opens. It is reviewed but not on `master` yet; its Tk tests still have to run on a real desktop.
+- Confirm the update bar's Tk tests on a real desktop.
 - Mixed-language recordings can still lose some speech in hard cases.
 - Language-model jobs on the local server do not report a GPU-to-CPU fallback (deliberate for now: they are not
   judged by the Whisper device settings).

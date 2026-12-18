@@ -14,7 +14,7 @@ components. Building on an older host does not lower that requirement.
 stops the build. This matches the final bundle verifier rather than using a
 successful smoke run as an exception to metadata checks.
 
-The 2.4.0 Intel Mac package requires macOS 12 Monterey or later; the
+The 2.6.0 Intel Mac package requires macOS 12 Monterey or later. The
 Apple-silicon package requires macOS 14 Sonoma or later. Intel Deno and
 protobuf require 12.0 and ONNX Runtime requires 11.0, so the Intel bundle
 declares `LSMinimumSystemVersion` 12.0.
@@ -143,28 +143,25 @@ repo-root spec on Apple silicon, starting from Homebrew's ffmpeg in `bin/`
 
 ## Next macOS release — the short checklist
 
-What v1.9.0 and v1.9.3 did, in order; repeat it for the next version.
-
-1. Bump the version (`core/__init__.py`, `pyproject.toml`, both `.iss`, README badge, CHANGELOG) and push.
-2. **arm64 (Apple silicon):** `gh workflow run macos-app.yml --ref master`, wait until both jobs are green,
-   then `gh run download <run-id> -n macos-dmg-arm64`. In the job log, note `[mac-spec] highest bundled minos`
-   (14.0 for v1.9.0) for the release notes. The job has already smoke-tested the app on real Apple silicon.
-3. **x64 (Intel):** use a build/test host that meets the bundled dependencies'
-   computed minimum (macOS 12.0 for the current 2.4.0 payloads). From a fresh clone,
+1. Get explicit release approval. Before any local build or workflow dispatch, arrange verification
+   of each resulting DMG on a real Mac or supervised macOS VM. CI smoke tests alone are insufficient.
+   Prepare the release commit following [the release process](RELEASE_PROCESS.md).
+2. **CI builds both architectures.** With the approved commit on `master`, run
+   `gh workflow run macos-app.yml --ref master`. Check the run's commit and both build jobs.
+   Download `macos-dmg-arm64` and `macos-dmg-x86_64` with `gh run download <run-id> -n <artifact>`.
+   These contain the Apple silicon and Intel DMGs respectively. Check the bundled minimum
+   versions in the logs against the release notes and verify the actual DMGs as arranged.
+3. **For a local Intel build**, use a build/test host that meets the bundled dependencies'
+   computed minimum (macOS 12.0 for the 2.6.0 Intel payloads). From a fresh clone,
    run `bash platform/macos/build_mac.sh` in a logged-in desktop session. It runs
    `verify_mac_bundle.sh`, `smoke_test_app.sh` and `test_dmg.sh`; all must pass.
    A higher `WTS_MACOS_MIN` is allowed; a lower value is rejected. CI artifacts
    must be verified on a supported real system before release.
-4. Create the release with the dmgs (no `.sha256` files) and
-   its release notes (written in the release body; they are no longer kept as files in the repository). **New tag every time, even for a mac-only fix** — see
-   AGENTS.md "Guardrails": never `delete-asset` + `upload` mac dmgs onto
-   an already-published tag to avoid a new release page. Cut vX.Y.(Z+1) instead, even same-day, even if
-   only macOS changed. If the Windows assets aren't uploaded yet, use
-   `--latest=false` (README's "Download for Windows" points at `releases/latest`). Mark it Latest with
-   `gh release edit vX.Y.Z --latest` once they are. If the version's release already exists (Windows
-   files first), `gh release upload` the four mac files into it — without `--clobber`, never over a
-   file that is already there.
-5. Test the Terminal one-liner from the release notes against the published release. It downloads with
+4. Follow [the release process](RELEASE_PROCESS.md) for approval, tagging and publication.
+   Use `docs/releases/X.Y.Z.md` for the release body and include each verified Mac DMG
+   in the draft alongside the other release assets. Omit `.sha256` sidecars.
+   Never replace a published asset. Even a Mac-only fix needs a new patch release and tag.
+5. If the release notes include a Terminal one-liner, test it against the published release. It downloads with
    `curl`, so there's no quarantine flag and no Gatekeeper dialog. Verified for v1.9.0 and v1.9.3 x64 on 10.15. The one-liner picks x64 on
    Apple-silicon Macs below the arm64 dmg's floor (macOS 14), where it runs through Rosetta.
 6. Before the build, check the dependency pins are still right: `av<19` (PyAV 19 broke faster-whisper

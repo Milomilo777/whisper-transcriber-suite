@@ -77,7 +77,8 @@ on a writable network share with `--basetemp` to test native filesystem behavior
 use a new, dedicated test directory because pytest clears its base directory.
 
 - **`tests\` (everything except `tests\smoke\`)** — *hermetic* unit
-  tests. No Whisper model, no network, no GUI window. Fast (seconds).
+  tests. They need no real Whisper model or external network. Some tests create
+  Tk windows and need a working display.
   These are the ones `run_tests.bat` runs. An autouse fixture in
   `tests\conftest.py` points every platformdirs per-user folder (config,
   data, cache, log) at a temp tree, so a run never touches your real app
@@ -122,8 +123,8 @@ use a new, dedicated test directory because pytest clears its base directory.
 python gui.py
 ```
 
-(Needs the dependencies above. The first transcription downloads the
-~3 GB Whisper model once.)
+(Needs the dependencies above. A fresh profile defaults to Large v3 Turbo,
+about 1.6 GB. The first transcription downloads the selected model if it is missing.)
 
 For a manual or click-through GUI test that must not touch your own settings,
 history or models, give the run its own profile: set `WTS_PROFILE_DIR` to an empty

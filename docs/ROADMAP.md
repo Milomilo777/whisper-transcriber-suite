@@ -1,6 +1,6 @@
 # Roadmap
 
-What has shipped through v2.5.0, what is open, and what the project deliberately does not do.
+What has shipped through v2.6.0, what is open, and what the project deliberately does not do.
 See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the current shape of the code and
 [`CHANGELOG.md`](CHANGELOG.md) for what each version added.
 
@@ -17,11 +17,11 @@ Effort labels: **XS** under an hour · **S** half a day · **M** one to three da
 | Phase | Status | Shipped | Open |
 |---|---|---|---|
 | 0 — correctness baseline | **Done** | Non-blocking yt-dlp updates (ask / auto / never, once a day), bundled ffprobe, atomic `config.json` writes with a backup, no bare `except` | — |
-| 1 — foundation | **Done** | sv-ttk Light/Dark/System theme; per-user paths (`%LOCALAPPDATA%\WhisperTranscriberSuite` on Windows); rotating logs; `gui.py` split into the `app/` package; hermetic test suite in CI; pyright (basic) on `app/` and `core/`; opt-in Sentry crash reports | 1.7 strict typing on `core/` |
-| 2 — Whisper as a serious transcription tool | **Mostly done** | VAD, word timestamps, language detection, 14 output formats, batched GPU inference, CTranslate2 device detection, model picker with downloads, prompt and hotwords (Advanced dialog), translate to English, drag and drop, folder watcher, 2.10 named presets | 2.11 automatic subtitle line splitting, a custom Hugging Face model ID |
+| 1 — foundation | **Done** | sv-ttk Light/Dark/System theme; per-user paths (`%LOCALAPPDATA%\WhisperTranscriberSuite` on Windows); rotating logs; `gui.py` split into the `app/` package; hermetic test suite in CI; pyright (basic) on `app/` and `core/`; optional Sentry crash reports when configured | 1.7 strict typing on `core/` |
+| 2 — Whisper as a serious transcription tool | **Mostly done** | VAD, word timestamps, language detection, 14 output formats, batched GPU inference, CTranslate2 device detection, model picker with downloads, prompt and hotwords (Advanced dialog), translate to English, drag and drop, folder watcher, 2.10 named presets | 2.11 automatic subtitle cue splitting, a custom Hugging Face model ID |
 | 2-oTranscribe — format compatibility | **Done** | `.otr` import and export, ELAN, InqScribe, Express Scribe; in-app editor (see Phase 4) | — |
 | 3 — yt-dlp as a serious downloader | **Partly done** | JSON progress, SQLite history with crash resume, SponsorBlock categories, cookies from the browser, auto-transcribe after download, own yt-dlp updater, 3.8 per-task speed limit | 3.4 extra yt-dlp arguments, 3.7 parallel downloads, 3.8 scheduler, 3.9 simple mode |
-| 4 — editor and viewer | **Mostly done** | Transcript viewer with click-to-seek, edit-back with timestamps, speaker rename, filler-word removal per language, word-confidence colours, 4.6 subtitle quality panel | 4.3 gap/silence panel |
+| 4 — editor and viewer | **Mostly done** | Transcript viewer with click-to-seek, edit-back with timestamps, speaker rename, filler-word removal per language, word-confidence colours, 4.6 subtitle quality panel and line break suggestions | 4.3 gap/silence panel |
 | 5 — power features | **Done** except 5.1b | Speaker diarization (sherpa-onnx), vocal separation, Live tab (microphone and system audio), local HTTP API (stdlib `core/server/`, OpenAI-compatible routes, MCP), CLI (`gui.py transcribe` / `serve`), Windows installer and Portable ZIP, macOS DMG, update check (notify only, by design), pluggable backends, text to speech (Kokoro, OmniVoice voice cloning) | 5.1b system-wide dictation hotkey |
 | 6 — CJK polish | **Partly done** | Backends incl. NVIDIA Parakeet and whisper.cpp; hallucination flags and a repetition-loop guard; stable-ts alignment (opt-in) | 6.2 Chinese punctuation, 6.3 width-aware CJK line splitting in the writers, 6.4 Simplified/Traditional, 6.5 CJK numerals, 6.8 sound-event tags, SenseVoice backend |
 | 7 — hardening and operations | **Ongoing** | 42 interface languages (2.1.0), 7.6 language-specialised models; design decisions in [`DECISIONS.md`](DECISIONS.md) | 7.6 additional models and desktop per-file routing |
@@ -53,16 +53,21 @@ Effort labels: **XS** under an hour · **S** half a day · **M** one to three da
   Download tab. Scheduling remains open. See
   [the bandwidth guide](FEATURE_240_DOWNLOAD_RATE.md).
 
-For work after 2.5.0, see [BOARD.md](BOARD.md).
+### Shipped in 2.6.0
+
+- The transcript viewer can preview, apply and undo line breaks within existing subtitle cues.
+  SRT, WebVTT and ASS exports keep those breaks and the original timings.
+
+For work after 2.6.0, see [BOARD.md](BOARD.md).
 
 ## Open items
 
 ### Transcription (Phase 2)
 
-- **2.11 Automatic subtitle line splitting** (M). Raw segments are often too long for screen subtitles. A
+- **2.11 Automatic subtitle cue splitting** (M). Raw segments are often too long for screen subtitles. A
   post-processor that uses word timestamps to emit blocks within common limits (about 42 characters a line,
   2 lines, 17 characters a second, at least 0.83 s on screen). `core/subtitle_qc.py` already measures these
-  limits; nothing reflows the text yet.
+  limits. The viewer can wrap text within a cue, but splitting it into separately timed cues is still open.
 - **Custom model ID** (S). Let a user type any faster-whisper-compatible Hugging Face repository instead of picking
   from the catalog.
 - **1.7 Strict typing on `core/`** (M). pyright runs in basic mode on `app/` and `core/`; strict mode on `core/`

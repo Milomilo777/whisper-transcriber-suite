@@ -102,9 +102,8 @@ Keep these in every clone; they protect users and release history.
   not with `gh release delete-asset` + `upload`, not even for one platform's files. GitHub deletes
   the asset object either way and its download count is lost for good. To ship a fix, cut a new
   patch version with new file names. To fix a file name, rename the asset through the API
-  (`PATCH /repos/{owner}/{repo}/releases/assets/{id}`), which keeps the count. The "rebuild
-  without bumping the version" recipes still shown in `docs/BUILD.md` and
-  `docs/RELEASE_PROCESS.md` are retired.
+  (`PATCH /repos/{owner}/{repo}/releases/assets/{id}`), which keeps the count. The old recipes for rebuilding a published
+  release without bumping the version are retired.
 - `README.md` "Download" section: every release adds its own per-version download badge
   (`https://raw.githubusercontent.com/Milomilo777/whisper-transcriber-suite/master/docs/badges/vX.Y.Z.svg`).
   Keep all earlier badges. Only `download-badges.yml` writes `docs/badges/` on `master`.

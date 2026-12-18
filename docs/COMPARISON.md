@@ -15,7 +15,7 @@ Vibe, Buzz, noScribe and aTrain.
 - Facts about the other apps come from each project's own README, docs,
   website and GitHub API, all read on the date above. Every fact has a source
   link in [Sources for the other apps](#sources-for-the-other-apps).
-- Facts about WTS describe release v2.5.0 and were checked against this
+- Facts about WTS describe the direct edition of v2.6.0 and were checked against this
   repository's code and docs; the file behind each one is in
   [Where the WTS facts come from](#where-the-wts-facts-come-from).
 - "Not stated" means the cited source was read and says nothing on the point.
@@ -70,9 +70,9 @@ Vibe, Buzz, noScribe and aTrain.
   (English included).
 - **You want a Linux package.** WTS runs on Linux from source, set up by an
   install script; there is no .deb, .rpm, Flatpak or Snap.
-- **You want no data sent by default.** After each transcription that finishes
-  in the desktop app, WTS sends one usage-statistics row (model, language,
-  durations, system facts; no file name) unless you turn the switch off; see
+- **You want no data sent by default.** The direct edition sends a usage-statistics
+  row after transcription (model, language, durations, system facts, no file name)
+  unless you turn the switch off. The Microsoft Store edition defaults to off. See
   [Usage statistics](CONFIG.md#usage-statistics-p4-4) and the full list of
   [network connections](CONFIG.md#network-use).
 
@@ -80,8 +80,8 @@ Vibe, Buzz, noScribe and aTrain.
 
 | | Whisper Transcriber Suite | Subtitle Edit | Vibe | Buzz | noScribe | aTrain |
 |---|---|---|---|---|---|---|
-| Latest stable version | v2.5.0 (2026-11-26) | v5.2.0 (2026-09-10) | v3.2.2 (2026-09-05) | v1.4.5 (2026-08-23) | v0.7.2 (2026-06-02) | v1.4.1 (2026-01-28); v1.5.0 release candidates since 2026-08-19 |
-| Source version | v2.6.0 (2026-12-09) | — | — | — | — | — |
+| Latest stable version | v2.6.0 (2026-12-16) | v5.2.0 (2026-09-10) | v3.2.2 (2026-09-05) | v1.4.5 (2026-08-23) | v0.7.2 (2026-06-02) | v1.4.1 (2026-01-28); v1.5.0 release candidates since 2026-08-19 |
+| Source version | v2.6.0 (2026-12-16) | — | — | — | — | — |
 | Licence | BSD-3-Clause | MIT | MIT | MIT | GPL-3.0 | AGPL-3.0 |
 | Price | Free, no paid tier | Free; donations | Free; support link, no paid tier stated | Free, no paid tier stated | Free; donations | Free; Microsoft Store price not checked |
 | Windows | 10 or 11, 64-bit: installer and portable ZIP | 10 22H2 or newer: x64 installer and zip, ARM64 zip | x64 installer | Yes (README sends Windows users to SourceForge) | Standard and CUDA installers | 10 and 11, from the Microsoft Store |
@@ -112,7 +112,7 @@ Vibe, Buzz, noScribe and aTrain.
 | Local-network mode: browser page, JSON job API, OpenAI-compatible `/v1/audio/transcriptions`, optional HTTPS | [SERVER.md](SERVER.md), [`core/server/httpd.py`](../core/server/httpd.py), [`core/server/tls.py`](../core/server/tls.py) |
 | Interface in 42 languages, picker in Advanced settings | [`app/locales/`](../app/locales/), [`app/i18n.py`](../app/i18n.py), [TRANSLATING.md](TRANSLATING.md) |
 | README in 41 more languages | [`docs/i18n/`](i18n/) |
-| Usage statistics on by default, no file name | [CONFIG.md](CONFIG.md#usage-statistics-p4-4), [`core/stats.py`](../core/stats.py), [`core/config.py`](../core/config.py) |
+| Usage statistics on by default in the direct edition, off by default in the Microsoft Store edition, no file name | [CONFIG.md](CONFIG.md#usage-statistics-p4-4), [`core/stats.py`](../core/stats.py), [`core/config.py`](../core/config.py), [`core/distribution.py`](../core/distribution.py) |
 
 ## Sources for the other apps
 

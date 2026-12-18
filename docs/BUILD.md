@@ -1,9 +1,7 @@
 # Build
 
-**Release file names decide the order on the release page.** GitHub lists a
-release's files alphabetically (case-insensitive) with no manual order. The
-owner wants the Windows installer first, then the Portable ZIP, then the Mac
-builds, *without* number prefixes (2026-09-24), so the names are:
+**Release file names** keep the installer, Portable ZIP and Mac disk images
+in this order when sorted alphabetically without regard to case.
 
 | Order | File |
 |---|---|
@@ -45,9 +43,8 @@ python -c "import shutil; shutil.make_archive(r'dist_installer\WhisperTranscribe
 :: Output: dist_installer\WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip
 ```
 
-Re-shipping the SAME version is retired: a fix for already published
-files always gets a new patch version (see "Rebuild without bumping
-the version" below for why).
+Never replace a published asset. A fix requires a new patch version and new
+filenames. See the [release process](RELEASE_PROCESS.md).
 
 ## Unshipped / optional pipelines
 
@@ -56,11 +53,11 @@ macOS spec (`platform/macos/pyinstaller/whisper_project_mac.spec`)
 instead, because a Windows-style tree cannot become a working `.app`.
 
 ```cmd
-:: Method A — Portable single-file exe (~447 MB; NOT the shipped "Portable" — unpublished)
+:: Method A — Portable single-file exe (unpublished)
 pyinstaller --noconfirm --clean whisper_project_onefile.spec
 :: Output: dist\WhisperTranscriberSuite-v1.0.3-Portable.exe  (the exe name is hardcoded in the spec)
 
-:: Method B — Compact installer (~326 MB; unshipped, optional)
+:: Method B — Compact installer (unpublished)
 pyinstaller --noconfirm --clean --distpath dist_onedir whisper_project_onedir.spec
 "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer.iss
 :: Output: dist_installer\WhisperTranscriberSuite-vX.Y.Z-Setup-Compact.exe
@@ -68,7 +65,7 @@ pyinstaller --noconfirm --clean --distpath dist_onedir whisper_project_onedir.sp
 
 ## Prerequisites
 
-* Python 3.10+ on PATH (used to invoke PyInstaller and pip).
+* Python 3.11+ on PATH (used to invoke PyInstaller and pip).
 * `pip install pyinstaller` in the working environment.
 * `bin\ffmpeg.exe`, `bin\ffprobe.exe`, `bin\yt-dlp.exe`, `bin\deno.exe`
   and `bin\diarization\{segmentation,embedding}.onnx` in the
@@ -103,9 +100,7 @@ points to that temp dir at runtime.
 
 Output: `dist\WhisperTranscriberSuite-v1.0.3-Portable.exe` — the exe name is
 hardcoded in the spec (`name='WhisperTranscriberSuite-v1.0.3-Portable'`), not
-derived from the release version (~447 MB; the bundled
-`stable_whisper` + transitive `torch` pushed the v0.7.0 ~190 MB up by
-the audit-2 polish push).
+derived from the release version.
 
 ## Method B — Compact installer
 
@@ -125,12 +120,9 @@ Then wrap it in an Inno Setup installer:
 "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer.iss
 ```
 
-The installer uses LZMA2 ultra compression, packs the ~478 MB
-onedir tree to ~137 MB, ships per-user / per-machine shortcuts, and
-gives users a real Add/Remove Programs entry.
+The installer uses LZMA2 ultra compression and creates an Add/Remove Programs entry.
 
 Output: `dist_installer\WhisperTranscriberSuite-vX.Y.Z-Setup-Compact.exe`
-(~137 MB).
 
 ## Method C — Standard installer with embeddable Python
 
@@ -152,7 +144,8 @@ The batch script:
    so we cannot use it directly.
 2. Extracts it with the Windows-native `tar.exe`.
 3. Verifies tkinter is importable.
-4. Adds the Visual C++ runtime DLLs `msvcp140.dll` and `msvcp140_1.dll`
+4. Adds the Visual C++ runtime DLLs `msvcp140.dll`, `msvcp140_1.dll`,
+   `msvcp140_atomic_wait.dll` and `vcruntime140_threads.dll`
    to `python\`, next to the `vcruntime140*.dll` that
    python-build-standalone already carries (the `msvc-runtime` entry of
    `platform\windows\build-deps.json`, size and SHA-256 checked, see
@@ -198,9 +191,6 @@ Then wrap the tree in an Inno Setup installer:
 ```
 
 Output: `dist_installer\WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe`
-(~150-400 MB depending on which optional heavy deps — torch/stable-ts
-— happen to be present; the batch script prunes them from
-`embed_build\`, see its "slim" step).
 
 Method C's shortcuts launch `pythonw.exe gui.py` rather than a
 frozen exe, so the entire Python source tree lives on disk after
@@ -216,12 +206,12 @@ python -c "import shutil; shutil.make_archive(r'dist_installer\WhisperTranscribe
 ```
 
 `WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip` and
-`WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe` are the two files that get
-uploaded to a new GitHub release (see `docs/RELEASE_PROCESS.md`; the
-"Rebuild without bumping the version" section below is retired).
+`WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe` are the two Windows application
+downloads for a new GitHub release. See [the release process](RELEASE_PROCESS.md)
+for the corresponding FFmpeg source archive and other assets.
 
-**Visual C++ runtime DLLs.** The tree carries `msvcp140.dll` and
-`msvcp140_1.dll` itself (app-local deployment, which Microsoft allows
+**Visual C++ runtime DLLs.** The tree carries `msvcp140.dll`, `msvcp140_1.dll`,
+`msvcp140_atomic_wait.dll` and `vcruntime140_threads.dll` (app-local deployment, which Microsoft allows
 for these files when they are shipped unmodified; see
 `THIRD_PARTY_NOTICES.md`), so the installer and the Portable ZIP start on
 a Windows 10 PC that never installed the Visual C++ Redistributable. They
@@ -327,114 +317,20 @@ still has a valid Microsoft signature (`Get-AuthenticodeSignature`) and
 that the wheel's `vcruntime140.dll` and `vcruntime140_1.dll` equal the
 ones in `embed_build\python\`.
 
-## Rebuild without bumping the version — RETIRED, do not use (2026-08-23)
+## macOS packages
 
-**This whole recipe is retired.** `--clobber` deletes the existing
-asset and uploads a fresh one, which silently resets that asset's
-GitHub download count to zero (confirmed via `cli/cli` issue #8822) —
-discovered after this exact pattern had already been used at least
-once (the v1.7.0 GC-lock-fix re-upload). See AGENTS.md "Guardrails"
-for the replacement rule: cut a new patch version instead. Left below for
-historical reference only.
+Read the [macOS build notes](MACOS_BUILD_NOTES.md) first. Arrange verification
+on a real Mac or supervised macOS VM before building or dispatching the workflow.
+For an approved release, check the disk images against the
+[public release check](RELEASE_PROCESS.md#public-release-check) and include them
+when creating the release. Keep verification digests in private local records.
 
-<details>
-<summary>Original recipe (do not follow)</summary>
-
-Use this when the source changed (a bug fix, a UI tweak, a new writer,
-…) but the release is meant to stay the SAME version number — i.e. you
-are refreshing an already-published release's assets in place, not
-cutting a new one. Confirm this is really what's wanted before
-running Step 4 (it overwrites public, already-downloaded release
-assets under the same tag).
-
-**Step 1 — confirm the version is genuinely unchanged:**
-
-```cmd
-findstr /C:"__version__" core\__init__.py
-findstr /C:"MyAppVersion" installer_embed.iss
-findstr /C:"^version" pyproject.toml
-```
-
-All three must already show the version you intend to ship — this
-recipe does NOT bump anything.
-
-**Step 2 — validate the source first** (this is the same bar as any
-commit — see AGENTS.md):
-
-```cmd
-python -m pyright app core
-python -m pytest tests\ --ignore=tests\smoke
-```
-
-Both must be clean before building — the build below has no separate
-CI gate to catch a regression.
-
-**Step 3 — full rebuild + package:**
-
-```cmd
-build_embed_installer.bat
-"%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer_embed.iss
-python -c "import shutil; shutil.make_archive(r'dist_installer\WhisperTranscriberSuite-Portable-Windows-vX.Y.Z', 'zip', r'embed_build')"
-```
-
-`build_embed_installer.bat` always does a **full** rebuild (deletes
-and redownloads `embed_build\` from scratch) so the result is not
-sensitive to whatever was left over from a previous build — slower
-than an incremental refresh, but nothing to get wrong. It ends with
-its own sanity imports (full stack, core modules, `gui.py` parses)
-and fails loudly (non-zero exit) if anything's missing. Google Cloud
-STT's own client libraries (`google-cloud-speech`, `grpc`, protobuf)
-are deliberately NOT part of this bundle — they install on demand via
-`core/optional_deps.py` the first time a user picks their own
-service-account JSON; only the app's lightweight wrapper module
-(`core.backends.google_cloud_stt`, which needs none of those at
-import time) is sanity-checked here.
-
-**Step 4 — update the existing GitHub release's assets in place**
-(same tag, no new tag, no version bump):
-
-```cmd
-gh release upload vX.Y.Z ^
-    dist_installer\WhisperTranscriberSuite-Installer-Windows-vX.Y.Z.exe ^
-    dist_installer\WhisperTranscriberSuite-Portable-Windows-vX.Y.Z.zip ^
-    --clobber
-```
-
-`--clobber` replaces the existing assets of the same name rather than
-erroring that they already exist. This is the step users' next
-download actually sees — anyone who already downloaded the old
-asset is unaffected (their file doesn't change under them), but
-`gh release view vX.Y.Z` afterwards should show fresh
-`createdAt`/size for both assets. Optionally follow with `gh release
-edit vX.Y.Z --notes-file <notes file>` if the release
-notes body should also mention what changed in this refresh.
-
-**Step 4b — macOS (can't build a `.dmg` on Windows):** read
-[`docs/MACOS_BUILD_NOTES.md`](MACOS_BUILD_NOTES.md) first. Either build on a
-real Mac with `bash platform/macos/build_mac.sh` (one command: venv, tools,
-PyInstaller, checks, `.dmg`), or dispatch the CI workflow — it
-builds AND tests (real transcription with the frozen app, GUI launch,
-bundled ffmpeg/yt-dlp) on Apple-silicon and Intel runners and uploads
-`WhisperTranscriberSuite-vX.Y.Z-macOS-{arm64,x64}.dmg`. Release pages and assets follow the [public release check](RELEASE_PROCESS.md#public-release-check):
-keep verification digests in private local records.
-
-```cmd
-gh workflow run macos-app.yml --ref master
-gh run list --workflow=macos-app.yml -L 1
-gh run watch <run-id> --exit-status
-gh run download <run-id> --dir some_temp_dir
-:: upload to a NEW release/version only - never --clobber (see AGENTS.md)
-python tools/check_public_release.py --notes docs/releases/X.Y.Z.md --assets some_temp_dir\macos-dmg-arm64\WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg some_temp_dir\macos-dmg-x86_64\WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg
-gh release upload vX.Y.Z some_temp_dir\macos-dmg-arm64\WhisperTranscriberSuite-vX.Y.Z-macOS-arm64.dmg some_temp_dir\macos-dmg-x86_64\WhisperTranscriberSuite-vX.Y.Z-macOS-x64.dmg
-```
-Check each job's log for `[mac-spec] highest bundled minos` — that is the
-real minimum macOS of that .dmg; put it in the release notes.
+Check each build log for `[mac-spec] LSMinimumSystemVersion` and record
+the declared minimum for each disk image in the release notes. This value
+can exceed the highest deployment target among the bundled binaries.
 
 `macos-app.yml` runs on manual dispatch or a push to its own build branches,
-which are listed in the workflow. Pushes to `master` do not trigger it. The repo is
-public, so this no longer burns paid private-repo macOS minutes.
-
-</details>
+which are listed in the workflow. Pushes to `master` do not trigger it.
 
 ## llama.cpp runtime pins
 
