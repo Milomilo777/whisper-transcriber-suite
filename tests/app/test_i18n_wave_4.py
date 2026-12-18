@@ -511,7 +511,16 @@ def capture_all(mp: pytest.MonkeyPatch, root: tk.Tk, tmp_path: Path) -> dict[str
 
 
 def _expected_for_platform(expected: dict[str, Rows]) -> dict[str, Rows]:
-    """Adjust the Windows-captured Download tab fixture for the macOS 'safari' cookies entry."""
+    """Account for Windows microphone settings and the macOS Safari cookies entry."""
+    if sys.platform == "win32":
+        source = ".!frame7.!labelframe."
+        for state in ("live_built", "live_menu_after"):
+            rows = expected[state]
+            refresh = rows.index([source + "!button", "Refresh"])
+            rows[refresh] = [source + "!button2", "Refresh"]
+            device = rows.index([source + "!label2", "Device:"])
+            rows.insert(device, [source + "!button", "Open System Settings"])
+        return expected
     if sys.platform != "darwin":
         return expected
     adjusted = dict(expected)
