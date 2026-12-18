@@ -425,7 +425,7 @@ def test_quick_start_sample_retry_does_not_consume_first_file_guidance(resume_st
 
     service.finish_task({"task": retry})
 
-    app.open_sample_result.assert_called_once_with(retry)
+    app.open_sample_result.assert_called_once_with(retry, automatic=True)
     app.offer_first_file_result.assert_not_called()
     app.note_job_success.assert_not_called()
 

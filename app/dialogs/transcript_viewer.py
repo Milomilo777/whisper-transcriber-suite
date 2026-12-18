@@ -5246,7 +5246,7 @@ def open_viewer(
             if language and not existing.language:
                 existing.language = language
                 existing._refresh_quality()
-            if activate and master is not None:
+            if activate and isinstance(master, tk.Misc):
                 _focus_on_open(existing, existing)
             if initial_seek_seconds is not None:
                 existing._seek_to(initial_seek_seconds)
@@ -5261,6 +5261,6 @@ def open_viewer(
         output_paths=output_paths,
         confirm_legacy_exports=manual_selection and output_paths is None,
     )
-    if activate and master is not None:
+    if activate and isinstance(master, tk.Misc):
         _focus_on_open(viewer, viewer)
     return viewer
