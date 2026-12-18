@@ -6416,6 +6416,43 @@ class App(tk.Tk):
         return False
 
     def _bulk_rerun(self, tasks: list[Any]) -> None:
+        # A disconnected drive can take seconds to answer. Check known
+        # missing inputs off the UI thread before loading a model again.
+        candidates = {id(t): t.file_path for t in tasks if getattr(t, "status", "") == "error"
+                      and not getattr(t, "repair_name", None)
+                      and (getattr(t, "failure_clue", None) or {}).get("observed_code") == "file_not_found"}
+        request = object()
+        for t in tasks:
+            t._rerun_request = request
+        if not candidates:
+            App._start_reruns(self, tasks)
+            return
+        selected = [(t, t.file_path, t.status) for t in tasks]
+        selection = task_settings.model_selection(self.app_config)
+
+        def checked(missing: set[int]) -> None:
+            if selection != task_settings.model_selection(self.app_config):
+                self.log(_("Cancelled."))
+                return
+            queued = {id(t) for t in self.queue}
+            ready = []
+            for task, path, status in selected:
+                if (id(task) not in queued or task.file_path != path or task.status != status
+                        or task._rerun_request is not request):
+                    continue
+                if id(task) in missing:
+                    if len(selected) == 1:
+                        self._locate_task_file(task)
+                        return
+                    self.log(_("That file is no longer at:\n{path}", path=path))
+                else:
+                    ready.append(task)
+            if ready:
+                App._start_reruns(self, ready)
+
+        self._run_input_check(lambda: {key for key, p in candidates.items() if missing_input_file(p)}, checked)
+
+    def _start_reruns(self, tasks: list[Any]) -> None:
         if not all(_confirm_task_model(self, task) for task in tasks):
             return
         selection = _model_selection(self)

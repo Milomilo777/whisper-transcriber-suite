@@ -10,6 +10,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 ### Fixed
 
+- If a file is still missing when you retry, Locate file opens before the model loads. Batch retries skip those files.
 - Identify speakers now processes only the selected time range and keeps speaker labels on the original timeline.
 
 ## [2.6.0] - 2026-12-16
