@@ -87,8 +87,9 @@ def runtime_overrides() -> dict[str, object]:
         "gpu_temperature_limit_enabled": False, "apple_silicon_engine": False,
         "ai_enabled": False, "demucs_enabled": False, "voiceprint_enabled": False,
         "server_share_lan": False, "finish_webhook_url": "", "star_dont_ask": True,
-        "update_check_enabled": False, "yt_dlp_update_mode": "off", "config_url": "",
+        "update_check_enabled": False, "yt_dlp_update_mode": "never", "config_url": "",
         "alignment": "none", "diarization_enabled": False,
+        "model_path": "", "storage_folder": "", "hub_folder": "",
     }
 
 
