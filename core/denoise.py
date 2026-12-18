@@ -951,7 +951,14 @@ def _denoise_audio_inner(
                 logger.warning("Source changed while removing noise. Discarding the render.")
                 return audio_path
             check_input()
-            os.replace(str(staging), str(target))
+            try:
+                os.replace(str(staging), str(target))
+            except PermissionError:
+                # A concurrent reader may already hold the winning render.
+                if key and _cache_hit(target) and key == audio_cache_key(audio_path, effective):
+                    check_input()
+                    return str(target)
+                raise
         except OSError as e:
             logger.info("Could not move denoised render into place: %s", e)
             return audio_path

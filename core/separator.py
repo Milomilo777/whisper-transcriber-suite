@@ -250,6 +250,13 @@ def separate_vocals(
         return audio_path
 
 
+def _cache_hit(cached: Path) -> bool:
+    try:
+        return cached.exists() and cached.stat().st_size > _MIN_STEM_BYTES and not truncated_wave(cached)
+    except OSError:
+        return False
+
+
 def _separate_vocals_inner(
     audio_path: str,
     *,
@@ -260,14 +267,7 @@ def _separate_vocals_inner(
     check_input = audio_input_guard(audio_path)
     key = _cache_key(audio_path, model)
     cached = _cached_vocals_path(audio_path, model, key=key)
-    hit = False
-    try:
-        hit = cached.exists() and cached.stat().st_size > _MIN_STEM_BYTES and not truncated_wave(cached)
-    except OSError:
-        # A concurrent prune removed the stem between exists() and
-        # stat() -- treat as a miss and regenerate it.
-        hit = False
-    if hit:
+    if _cache_hit(cached):
         if not key or key != _cache_key(audio_path, model):
             return audio_path
         check_input()
@@ -339,6 +339,9 @@ def _separate_vocals_inner(
         try:
             os.replace(str(found), str(cached))
         except OSError:
+            if key and _cache_hit(cached) and key == _cache_key(audio_path, model):
+                check_input()
+                return str(cached)
             # Cross-drive replace can fail; fall back to copy+remove --
             # but copy into a staging file and rename into place.
             # copyfile() writes non-atomically, and a truncated file
@@ -357,6 +360,9 @@ def _separate_vocals_inner(
                 os.replace(staging, str(cached))
                 staging = None
             except OSError as e:
+                if key and _cache_hit(cached) and key == _cache_key(audio_path, model):
+                    check_input()
+                    return str(cached)
                 if log:
                     log(f"Could not cache vocals stem: {e}")
                 # Caller needs the stem on disk, but finally: sweeps

@@ -70,6 +70,21 @@ def track_audio_readers(stack: ExitStack) -> None:
     stack.callback(_audio_readers.reset, _audio_readers.set(stack))
 
 
+def _lock_audio(fd: int, *, exclusive: bool) -> None:
+    if os.name == "nt":
+        return  # The open handle already denies deletion.
+    import fcntl
+
+    try:
+        mode = fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH
+        fcntl.flock(fd, mode | fcntl.LOCK_NB)
+    except OSError as exc:
+        # On mounts without flock, keep the existing age and identity
+        # checks. Contention and unexpected errors must still stop us.
+        if exc.errno not in (errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP):
+            raise
+
+
 def retain_audio(path: str | Path) -> None:
     """Pin a shared render or repair for this job, including across pauses."""
     stack = _audio_readers.get()
@@ -78,10 +93,8 @@ def retain_audio(path: str | Path) -> None:
     # A Windows read handle denies deletion. On Unix the reaper cooperates
     # with a shared advisory lock. Both are released even on worker exit.
     stream = stack.enter_context(open(path, "rb"))
+    _lock_audio(stream.fileno(), exclusive=False)
     if os.name != "nt":
-        import fcntl
-
-        fcntl.flock(stream.fileno(), fcntl.LOCK_SH | fcntl.LOCK_NB)
         if not os.path.samestat(os.fstat(stream.fileno()), os.stat(path)):
             raise AudioInputChanged(unverified=False)
 
@@ -92,12 +105,10 @@ def remove_idle_audio(path: Path) -> bool:
         if os.name == "nt":
             path.unlink()
         else:
-            import fcntl
-
             if path.is_symlink() or not path.is_file():
                 return False
             with path.open("rb") as stream:
-                fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                _lock_audio(stream.fileno(), exclusive=True)
                 if not os.path.samestat(os.fstat(stream.fileno()), path.stat()):
                     return False
                 path.unlink()

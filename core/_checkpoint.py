@@ -1136,14 +1136,37 @@ def retain_repair(path: Path, stack: ExitStack) -> None:
     # A Windows read handle on the WAV would also prevent replacement by
     # an external editor. Leave that to the resume identity check. Each
     # reader's empty marker disappears on close, including process exit.
-    with _repair_lock(path.parent):
-        stack.enter_context(tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}.reader-"))
+    try:
+        with _repair_lock(path.parent):
+            stack.enter_context(tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}.reader-"))
+    except OSError as exc:
+        if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+            raise
+        # A slow sweep may already have checked the markers. Pin the WAV
+        # directly in this exceptional case, even if that delays edits.
+        stack.enter_context(path.open("rb"))
 
 
 def _remove_idle_repair(path: Path) -> bool:
     # Both callers hold the repair lock across this check and removal.
-    if os.name == "nt" and any(p.name.startswith(f".{path.name}.reader-") for p in path.parent.iterdir()):
-        return False
+    if os.name == "nt":
+        prefix = f".{path.name}.reader-"
+        for marker in path.parent.iterdir():
+            if not marker.name.startswith(prefix) or not re.fullmatch(r"[a-z0-9_]{8}", marker.name[len(prefix):]):
+                continue
+            try:
+                # An ordinary open cannot share a live delete-on-close
+                # handle. Only an abandoned, empty marker can be removed.
+                if marker.is_symlink() or not marker.is_file():
+                    return False
+                with marker.open("rb") as stream:
+                    if stream.read(1):
+                        return False
+                marker.unlink()
+            except FileNotFoundError:
+                continue
+            except OSError:
+                return False
     return remove_idle_audio(path)
 
 
