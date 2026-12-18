@@ -9,7 +9,9 @@ checkpoint, ends the task, reads the queued ``shutdown`` and exits inside the sa
 from __future__ import annotations
 
 import json
+import subprocess
 import threading
+import time
 from queue import Queue
 from types import SimpleNamespace
 from typing import Any
@@ -33,11 +35,13 @@ class _Proc:
     def __init__(self, alive: bool = True) -> None:
         self.alive = alive
         self.pid = 99
+        self.shutdown = threading.Event()
 
     def poll(self) -> int | None:
         return None if self.alive else 0
 
     def wait(self, timeout: float | None = None) -> int:
+        assert self.shutdown.wait(10), "Worker did not receive shutdown"
         self.alive = False
         return 0
 
@@ -62,8 +66,11 @@ def _capture(svc: TranscriptionService, monkeypatch: pytest.MonkeyPatch) -> list
     lock = threading.Lock()
 
     def _write(worker: dict[str, Any], msg: str) -> None:
+        command = json.loads(msg)
         with lock:
-            sent.append((worker["id"], json.loads(msg)))
+            sent.append((worker["id"], command))
+        if command["action"] == "shutdown":
+            worker["process"].shutdown.set()
 
     monkeypatch.setattr(svc, "_locked_stdin_write", _write)
     return sent
@@ -141,6 +148,8 @@ def test_a_failing_cancel_write_still_lets_the_shutdown_through(
         seen.append(action)
         if action == "cancel":
             raise RuntimeError("worker stdin is None")
+        if action == "shutdown":
+            _worker["process"].shutdown.set()
 
     monkeypatch.setattr(svc, "_locked_stdin_write", _write)
 
@@ -177,32 +186,24 @@ def test_a_plain_stop_all_also_requests_busy_worker_checkpoints(
 # ------------------------------------------------------------- the longer exit grace
 
 
-class _LateProc:
-    """A worker that needs ``exit_after`` seconds to finish its task and exit."""
+class _LateProc(_Proc):
+    """Consume the granted wait budget, independent of setup and writer scheduling."""
 
     def __init__(self, exit_after: float) -> None:
-        import time
-
-        self.pid = 5
-        self._end = time.monotonic() + exit_after
-        self.terminated = False
-
-    def poll(self) -> int | None:
-        import time
-
-        return 0 if (self.terminated or time.monotonic() >= self._end) else None
+        super().__init__()
+        self.exit_after = exit_after
+        self.waited = 0.0
 
     def wait(self, timeout: float | None = None) -> int:
-        import subprocess
-        import time
-
-        left = self._end - time.monotonic()
-        if self.terminated or left <= 0:
+        if not self.alive:
             return 0
+        assert self.shutdown.wait(5), "Worker did not receive shutdown"
+        left = self.exit_after - self.waited
         if timeout is not None and timeout < left:
-            time.sleep(timeout)
+            self.waited += timeout
             raise subprocess.TimeoutExpired("worker", timeout)
-        time.sleep(left)
+        self.waited += left
+        self.alive = False
         return 0
 
 
@@ -218,8 +219,10 @@ def _watch_terminate(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
 
     def _kill(proc: _LateProc, force: bool = False) -> None:
         killed.append(proc)
-        proc.terminated = True
+        proc.alive = False
 
+    # Each stop here waits on one worker. Only its simulated wait consumes time.
+    monkeypatch.setattr(time, "monotonic", lambda: 0.0)
     monkeypatch.setattr(ts_mod, "kill_process_tree", _kill)
     return killed
 
@@ -240,8 +243,6 @@ def test_a_busy_worker_gets_the_longer_grace_on_exit(monkeypatch: pytest.MonkeyP
 
 
 def test_the_longer_grace_is_still_bounded(monkeypatch: pytest.MonkeyPatch) -> None:
-    import time
-
     svc, app = _service()
     worker, proc = _late_worker(_Task(), exit_after=60.0)
     app.workers.append(worker)
@@ -251,11 +252,10 @@ def test_the_longer_grace_is_still_bounded(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(TranscriptionService, "EXIT_CANCEL_GRACE_S", 0.6)
     monkeypatch.setattr(TranscriptionService, "STOP_TERMINATE_S", 0.2)
 
-    started = time.monotonic()
     svc.stop_all(cancel_running=True)
 
     assert killed == [proc]  # terminated once the longer grace ran out
-    assert time.monotonic() - started < 3.0
+    assert proc.waited == 0.6
 
 
 def test_other_stop_all_callers_and_idle_workers_keep_the_short_grace(

@@ -54,39 +54,54 @@ def fake_worker(monkeypatch, tmp_path):
     return use
 
 
-def test_heartbeat_while_waiting_for_the_first_progress(fake_worker, monkeypatch):
+def _observe_progress(fake_worker, tmp_path, body: str) -> list[float]:
+    # Keep the child alive until the parent has had a chance to poll. A fixed
+    # sleep lets a delayed parent read progress and done in the same batch.
+    fake_worker(textwrap.dedent("""
+        deadline = time.monotonic() + 10
+        def wait_for(fraction, count):
+            marker = os.path.join(os.path.dirname(__file__), f"seen-{fraction}-{count}")
+            while not os.path.exists(marker) and time.monotonic() < deadline:
+                time.sleep(0.01)
+    """) + textwrap.dedent(body))
+    seen: list[float] = []
+
+    def record(fraction: float) -> None:
+        seen.append(fraction)
+        (tmp_path / f"seen-{fraction}-{seen.count(fraction)}").touch()
+
+    assert diarization.diarize("talk.wav", progress_cb=record) == []
+    return seen
+
+
+def test_heartbeat_while_waiting_for_the_first_progress(fake_worker, monkeypatch, tmp_path):
     """A silent worker still produces periodic progress_cb calls."""
-    fake_worker("""
-        time.sleep(2.0)
+    monkeypatch.setattr(diarization, "SEGMENTATION_HEARTBEAT_S", 0.5)
+    t0 = time.monotonic()
+    seen = _observe_progress(fake_worker, tmp_path, """
+        wait_for(0.0, 3)
         emit({"event": "done", "segments": []})
     """)
-    monkeypatch.setattr(diarization, "SEGMENTATION_HEARTBEAT_S", 0.5)
-
-    seen: list[float] = []
-    t0 = time.monotonic()
-    assert diarization.diarize("talk.wav", progress_cb=seen.append) == []
     assert time.monotonic() - t0 >= 1.5
 
     # The worker emitted nothing, so every call was a heartbeat.
     assert seen and all(f == 0.0 for f in seen)
-    assert len(seen) >= 2
+    assert len(seen) >= 3
 
 
-def test_heartbeat_never_resets_after_real_progress_arrives(fake_worker, monkeypatch):
+def test_heartbeat_never_resets_after_real_progress_arrives(fake_worker, monkeypatch, tmp_path):
     """After the worker's own progress events no 0.0 heartbeats interleave."""
-    fake_worker("""
-        time.sleep(1.2)
+    monkeypatch.setattr(diarization, "SEGMENTATION_HEARTBEAT_S", 0.3)
+    seen = _observe_progress(fake_worker, tmp_path, """
+        wait_for(0.0, 1)
         emit({"event": "progress", "fraction": 0.5})
         emit({"event": "progress", "fraction": 1.0})
-        time.sleep(0.3)
+        wait_for(1.0, 2)
         emit({"event": "done", "segments": []})
     """)
-    monkeypatch.setattr(diarization, "SEGMENTATION_HEARTBEAT_S", 0.3)
-
-    seen: list[float] = []
-    assert diarization.diarize("talk.wav", progress_cb=seen.append) == []
 
     assert 0.5 in seen and seen[-1] == 1.0
     assert seen == sorted(seen)
     assert 0.0 in seen  # heartbeats ran before the first real progress
     assert 0.0 not in seen[seen.index(0.5):]  # ...and never restarted at zero
+    assert seen.count(1.0) >= 2  # a heartbeat followed the worker's final progress

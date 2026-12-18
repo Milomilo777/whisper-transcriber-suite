@@ -372,12 +372,14 @@ def test_park_timeout_does_not_ack_a_control_applied_at_registration(
     monkeypatch, recorded
 ):
     """The timer may fire after registration; it must find nothing to ack."""
-    monkeypatch.setattr(worker, "CONTROL_PARK_TIMEOUT_S", 0.05)
+    monkeypatch.setattr(worker, "CONTROL_PARK_TIMEOUT_S", 60.0)
     worker._route_control("pause", "h1")
+    entry = worker._parked_controls["h1"][0]
 
     task = _task(task_id="h1")
     worker._register_task(task)
-    time.sleep(0.15)
+    entry.deadline = 0.0
+    worker._expire_parked_controls()
 
     assert [e for e in recorded if e["event"] == "control_unmatched"] == []
     assert task.paused is True

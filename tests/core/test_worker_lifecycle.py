@@ -211,19 +211,33 @@ class _LineStdin:
 
 
 _GRANDPARENT = (
-    "import subprocess, sys, time\n"
-    "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'])\n"
-    "open(sys.argv[1], 'w').write(str(child.pid))\n"
+    "import os, subprocess, sys, time\n"
+    "child = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)'], "
+    "creationflags=getattr(subprocess, 'CREATE_NO_WINDOW', 0))\n"
+    "with open(sys.argv[1] + '.tmp', 'w') as f: f.write(str(child.pid))\n"
+    "os.replace(sys.argv[1] + '.tmp', sys.argv[1])\n"
     "time.sleep(60)\n"
 )
 
 
-def test_update_timeout_kills_the_whole_tree(tmp_path: Path):
+def test_update_timeout_kills_the_whole_tree(tmp_path: Path, monkeypatch):
     psutil = pytest.importorskip("psutil")
     from core import yt_dlp_update as ydu
 
     pid_file = tmp_path / "child.pid"
-    t0 = time.monotonic()
+    # Start the real communicate timeout only once there is a tree to kill.
+    started = []
+
+    class ReadyTree(subprocess.Popen):
+        def communicate(self, *args, **kwargs):
+            if not started:
+                deadline = time.monotonic() + 20
+                while not pid_file.exists() and self.poll() is None and time.monotonic() < deadline:
+                    time.sleep(0.02)
+                started.append(time.monotonic())
+            return super().communicate(*args, **kwargs)
+
+    monkeypatch.setattr(ydu.subprocess, "Popen", ReadyTree)
     with pytest.raises(subprocess.TimeoutExpired):
         ydu.run_killing_tree(
             [sys.executable, "-c", _GRANDPARENT, str(pid_file)],
@@ -231,7 +245,7 @@ def test_update_timeout_kills_the_whole_tree(tmp_path: Path):
         )
     # subprocess.run only returned once the child ended by itself (~60 s):
     # the "timeout" let the update run on.
-    assert time.monotonic() - t0 < 30
+    assert time.monotonic() - started[0] < 30
     child = int(pid_file.read_text())
     deadline = time.monotonic() + 10
     alive = True

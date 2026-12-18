@@ -146,14 +146,27 @@ def test_no_restart_loop_the_consumed_argv_never_carries_the_option() -> None:
 
 
 def test_a_real_process_is_waited_for() -> None:
-    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(1.5)"])
+    child = subprocess.Popen(
+        [sys.executable, "-c", "import sys, time; sys.stdin.read(); time.sleep(1.5)"],
+        stdin=subprocess.PIPE, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    assert child.stdin is not None
+
+    pipe = child.stdin
+
+    def alive(pid: int) -> bool:
+        running = process_exit.pid_alive(pid)
+        pipe.close()  # Start the countdown only once the poller has seen the child.
+        return running
+
     try:
         assert process_exit.pid_alive(child.pid) is True
         start = time.monotonic()
-        process_exit.consume_wait_for_pid(["g", "--wait-for-pid", str(child.pid)], timeout=15)
+        process_exit.consume_wait_for_pid(["g", "--wait-for-pid", str(child.pid)], timeout=15, alive=alive)
         assert time.monotonic() - start > 0.5
         assert process_exit.pid_alive(child.pid) is False
     finally:
+        pipe.close()
         child.wait(timeout=20)
     assert process_exit.pid_alive(child.pid) is False
     assert process_exit.pid_alive(0) is False

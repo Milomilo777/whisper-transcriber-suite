@@ -13,6 +13,7 @@ from core import _checkpoint, diarization as diar
 from core.backends.base import LanguageInfo
 from core.task import TranscriptionTask
 from core.transcriber import _run_post_pipeline as real_post
+from tests.core.test_diarization_heartbeat import _observe_progress
 from tests.core.test_diarize_crash import fake_worker  # noqa: F401
 from tests.core.test_loop_guard_transcriber import Engine, Info, Seg, _wire, _write_prior_checkpoint, t  # noqa: F401
 
@@ -109,15 +110,13 @@ def test_worker_environment_caps_threads_without_changing_parent(fake_worker, mo
     assert os.environ["OMP_NUM_THREADS"] == "13"
 
 
-def test_heartbeat_continues_after_worker_progress(fake_worker, monkeypatch):
-    fake_worker("""
+def test_heartbeat_continues_after_worker_progress(fake_worker, monkeypatch, tmp_path):
+    monkeypatch.setattr(diar, "SEGMENTATION_HEARTBEAT_S", 0.1)
+    seen = _observe_progress(fake_worker, tmp_path, """
         emit({"event": "progress", "fraction": 0.5})
-        time.sleep(0.65)
+        wait_for(0.5, 3)
         emit({"event": "done", "segments": []})
     """)
-    monkeypatch.setattr(diar, "SEGMENTATION_HEARTBEAT_S", 0.1)
-    seen = []
-    diar.diarize("fake.wav", progress_cb=seen.append)
     after_progress = seen[seen.index(0.5):]
     assert len(after_progress) >= 3
     assert after_progress == [0.5] * len(after_progress)

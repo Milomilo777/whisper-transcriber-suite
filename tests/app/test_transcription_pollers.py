@@ -157,24 +157,22 @@ def test_reader_logs_a_line_it_cannot_route_and_keeps_reading(monkeypatch: Any,
     svc = TranscriptionService(app)  # type: ignore[arg-type]
     proc = _ScriptedProc(['{"event": "ready"}\n', '{"event": "heartbeat"}\n'])
     monkeypatch.setattr(ts_mod.subprocess, "Popen", lambda *_a, **_k: proc)
-    real_queue = app.worker_events
+    put = app.worker_events.put
+    first = True
 
-    class _FlakyQueue:
-        calls = 0
+    def reject_first(event: dict[str, Any]) -> None:
+        nonlocal first
+        if first:
+            first = False
+            raise RuntimeError("queue rejected the event")
+        put(event)
 
-        def put(self, event: dict[str, Any]) -> None:
-            _FlakyQueue.calls += 1
-            if _FlakyQueue.calls == 1:
-                raise RuntimeError("queue rejected the event")
-            real_queue.put(event)
-
-    app.worker_events = _FlakyQueue()
+    monkeypatch.setattr(app.worker_events, "put", reject_first)
     with caplog.at_level(logging.ERROR):
         svc.start_worker()
-        app.worker_events = real_queue  # the reader keeps a reference to app only
         events = _events_until_exit(app)
 
-    assert [e.get("event") for e in events][-1] == "worker_exit"
+    assert [e.get("event") for e in events] == ["heartbeat", "worker_exit"]
     assert "queue rejected the event" in caplog.text
 
 
@@ -194,8 +192,6 @@ class _SlowProc:
     def wait(self, timeout: float | None = None) -> int:
         if not self.alive:
             return -9
-        if timeout:
-            time.sleep(timeout)
         self.waited.append(timeout or 0.0)
         raise subprocess.TimeoutExpired("worker", timeout or 0.0)
 
@@ -220,12 +216,15 @@ def test_stop_all_waits_once_for_all_workers_not_once_per_worker(monkeypatch: An
     monkeypatch.setattr(ts_mod.TranscriptionService, "STOP_GRACE_S", 0.3)
     monkeypatch.setattr(ts_mod.TranscriptionService, "STOP_TERMINATE_S", 0.2)
 
-    started = time.monotonic()
-    svc.stop_all()
-    elapsed = time.monotonic() - started
+    # Every timed-out wait consumes its full timeout on the service's clock.
+    def elapsed() -> float:
+        return sum(sum(proc.waited) for proc in procs)
 
-    # Sequential stopping took 3 x (0.3 + 0.2) = 1.5 s; one shared deadline about 0.5 s.
-    assert elapsed < 1.2, f"stop_all took {elapsed:.2f} s"
+    with monkeypatch.context() as patch:
+        patch.setattr(time, "monotonic", elapsed)
+        svc.stop_all()
+
+    assert elapsed() == pytest.approx(0.3 + 0.2)
     assert sorted(killed) == [(0, False), (0, True), (1, False), (1, True), (2, False), (2, True)]
 
 

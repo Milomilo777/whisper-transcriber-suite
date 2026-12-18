@@ -209,7 +209,11 @@ def test_pause_during_conversion_does_not_claim_the_announced_output(env, monkey
 
     def pause_when_converting() -> None:
         deadline = time.monotonic() + 30
-        while time.monotonic() < deadline and not (folder / "Title A.mp3").exists():
+        output = folder / "Title A.mp3"
+        # The converter opens the file before its buffered write is visible.
+        while time.monotonic() < deadline:
+            if output.exists() and output.read_bytes() == b"trunc":
+                break
             time.sleep(0.05)
         task.paused = True                        # what pause_download does, then it kills yt-dlp
         kill_download_tree(task.process)

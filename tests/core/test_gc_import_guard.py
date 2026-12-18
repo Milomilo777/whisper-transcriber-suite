@@ -35,7 +35,7 @@ def test_ai_install_click_returns_while_isolated_engine_probe_runs(monkeypatch):
 
     def deep(*args, **kwargs):
         probing.set()
-        assert release_probe.wait(5)
+        assert release_probe.wait(30)
         return availability.EngineStatus("nvidia_asr", True)
 
     def other_import():
@@ -43,7 +43,7 @@ def test_ai_install_click_returns_while_isolated_engine_probe_runs(monkeypatch):
             unrelated_guard_entered.set()
 
     def observe():
-        verdict.append(returned.wait(1))
+        verdict.append(returned.wait(10))
         release_probe.set()
 
     def runtime():
@@ -64,7 +64,7 @@ def test_ai_install_click_returns_while_isolated_engine_probe_runs(monkeypatch):
     watcher = threading.Thread(target=observe, daemon=True)
     try:
         importer.start()
-        parent_guard_available = unrelated_guard_entered.wait(1)
+        parent_guard_available = unrelated_guard_entered.wait(10)
         watcher.start()
         AdvancedDialog._install_ai_model(SimpleNamespace(app=app))
         returned.set()
@@ -137,7 +137,7 @@ def test_gc_disabled_import_releases_the_guard_when_the_body_raises():
 
     t = threading.Thread(target=second, daemon=True)
     t.start()
-    t.join(timeout=2.0)
+    t.join(timeout=10)
     assert entered.is_set(), "guard lock was not released after the body raised"
     assert not t.is_alive()
     assert gc.isenabled() is True
@@ -162,29 +162,30 @@ def test_gc_disabled_import_serializes_across_two_different_callers():
     def first():
         with gc_disabled_import():
             entered.set()
-            release.wait(timeout=5.0)
+            release.wait(timeout=30)
 
     t1 = threading.Thread(target=first, daemon=True)
     t1.start()
-    assert entered.wait(timeout=2.0), "first caller never entered the guard"
+    try:
+        assert entered.wait(timeout=10), "first caller never entered the guard"
 
-    def second():
-        with gc_disabled_import():
-            second_entered.set()
+        def second():
+            with gc_disabled_import():
+                second_entered.set()
 
-    t2 = threading.Thread(target=second, daemon=True)
-    t2.start()
-    # The second caller must NOT be able to enter while the first still
-    # holds the guard -- give it a real chance to (wrongly) race through.
-    assert not second_entered.wait(timeout=0.3), (
-        "a second guarded caller entered while the first still held the "
-        "guard -- the lock is not actually shared"
-    )
-
-    release.set()
-    t1.join(timeout=3.0)
-    assert second_entered.wait(timeout=3.0), (
+        t2 = threading.Thread(target=second, daemon=True)
+        t2.start()
+        # The second caller must NOT be able to enter while the first still
+        # holds the guard -- give it a real chance to (wrongly) race through.
+        assert not second_entered.wait(timeout=0.3), (
+            "a second guarded caller entered while the first still held the "
+            "guard -- the lock is not actually shared"
+        )
+    finally:
+        release.set()
+    t1.join(timeout=10)
+    assert second_entered.wait(timeout=10), (
         "second caller never got in after the first released the guard"
     )
-    t2.join(timeout=3.0)
+    t2.join(timeout=10)
     assert gc.isenabled(), "GC must end up enabled after both guards exit"

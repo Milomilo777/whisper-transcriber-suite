@@ -51,6 +51,14 @@ def root():
         window.destroy()
 
 
+def _wait_until(window: tk.Misc, ready) -> None:
+    deadline = time.monotonic() + 5
+    while not ready():
+        assert time.monotonic() < deadline, "Notice timer did not advance"
+        window.update()
+        time.sleep(0.005)
+
+
 def _pump(window: tk.Misc, ms: int) -> None:
     end = time.monotonic() + ms / 1000
     while time.monotonic() < end:
@@ -68,7 +76,7 @@ def test_a_notice_shows_at_the_bottom_edge_and_hides_by_itself(root, fast):
     root.update()
     info = host.frame.place_info()
     assert float(info["rely"]) == 1.0 and info["anchor"] == "sw"
-    _pump(root, 500)
+    _wait_until(root, lambda: not host.visible)
     assert not host.visible
     assert not host.frame.winfo_manager()
 
@@ -85,7 +93,7 @@ def test_a_notice_stays_while_the_pointer_is_over_it(root, fast):
     _pump(root, 450)
     assert host.visible  # well past its time, but hovered
     host._on_leave()
-    _pump(root, 300)
+    _wait_until(root, lambda: not host.visible)
     assert not host.visible
 
 
@@ -94,7 +102,7 @@ def test_a_notice_that_expired_while_hovered_hides_when_the_pointer_leaves(root,
     host = host_for(root)
     # the timer is already running when the pointer arrives late
     host._hovered = True
-    _pump(root, 450)
+    _wait_until(root, lambda: host._expired_while_hovered)
     assert host.visible  # the timer ran out while hovered, the notice waits
     host._on_leave()
     assert not host.visible
@@ -135,9 +143,9 @@ def test_the_next_notice_follows_when_one_hides(root, fast):
     notify(root, "first")
     notify(root, "second", "warning")
     host = host_for(root)
-    _pump(root, 220)
+    _wait_until(root, lambda: host.current == ("second", "warning"))
     assert host._text.get() == "second" and host.current == ("second", "warning")
-    _pump(root, 400)
+    _wait_until(root, lambda: not host.visible)
     assert not host.visible
 
 
@@ -342,7 +350,7 @@ def test_pointer_on_a_sibling_whose_path_starts_like_the_notice_is_outside(root,
     monkeypatch.setattr(host.frame, "winfo_containing", lambda x, y: late)
     host._on_leave()
     assert not host._hovered
-    _pump(root, 500)
+    _wait_until(root, lambda: not host.visible)
     assert not host.visible
 
 
@@ -359,9 +367,21 @@ def test_the_same_message_again_extends_the_notice(root, monkeypatch):
     monkeypatch.setattr(notice_mod, "BASE_MS", 200)
     monkeypatch.setattr(notice_mod, "PER_CHAR_MS", 0)
     notify(root, "Type a question first.", "warning")
-    _pump(root, 130)
+    host = host_for(root)
+    original = host._after_id
+    assert original is not None
+    durations = []
+    arm = host._arm_timer
+
+    def rearm(ms):
+        durations.append(ms)
+        arm(ms)
+
+    monkeypatch.setattr(host, "_arm_timer", rearm)
     notify(root, "Type a question first.", "warning")
-    _pump(root, 130)
-    assert host_for(root).visible  # 260 ms in: the first timer alone would have ended at 200
-    _pump(root, 300)
-    assert not host_for(root).visible
+    timers = root.tk.splitlist(root.tk.call("after", "info"))
+    assert durations == [200]
+    assert original not in timers
+    assert host._after_id in timers and host.visible
+    _wait_until(root, lambda: not host.visible)
+    assert not host.visible

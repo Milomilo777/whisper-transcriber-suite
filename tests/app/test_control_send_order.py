@@ -158,7 +158,7 @@ def test_delayed_sends_cannot_write_to_a_restarted_worker(monkeypatch):
     new_writer = real_thread(target=scheduled[2], daemon=True)
     new_writer.start()
     try:
-        new_writer.join(timeout=1)
+        new_writer.join(timeout=10)
         assert not new_writer.is_alive(), "replacement waited for a ticket on the old pipe"
     finally:
         for send in scheduled[:2]:

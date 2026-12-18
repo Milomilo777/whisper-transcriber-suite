@@ -12,15 +12,26 @@ from app.widgets import hardware_wizard as ui
 from core import hardware as hw
 
 
-def pump(root, seconds=0.15, budget=2000):
+def pump(root, seconds=0.15, budget=2000, *, until=None):
     end = time.monotonic() + seconds
     count = 0
     while time.monotonic() < end and count < budget:
+        if until is not None and until():
+            break
         if root.tk.dooneevent(_tkinter.ALL_EVENTS | _tkinter.DONT_WAIT):
             count += 1
         else:
             time.sleep(0.001)
     return count
+
+
+def finish_probe(root, wizard):
+    thread = wizard._probe_thread
+    assert thread is not None
+    thread.join(timeout=10)
+    assert not thread.is_alive()
+    pump(root, 10, until=lambda: not wizard._busy)
+    assert not wizard._busy
 
 
 @pytest.fixture
@@ -39,11 +50,8 @@ def window(monkeypatch, tmp_path):
     root.grab_set()
     wizard = ui.HardwareWizard(root)
     wizard.withdraw()
-    assert wizard._probe_thread is not None
-    wizard._probe_thread.join(timeout=1)
-    pump(root, 0.08)
-    assert not wizard._busy
     try:
+        finish_probe(root, wizard)
         yield root, wizard
     finally:
         if wizard.winfo_exists():
@@ -105,8 +113,7 @@ def test_hardware_worker_start_failure_allows_retry(window, monkeypatch, operati
     assert not wizard.reprobe_btn.instate(["disabled"])
     assert not wizard.diag_btn.instate(["disabled"])
     wizard._reprobe()
-    wizard._probe_thread.join(timeout=1)
-    pump(root)
+    finish_probe(root, wizard)
     assert not wizard._busy and "no thread" not in wizard.status_var.get()
 
 
@@ -122,7 +129,7 @@ def test_repeated_selections_leave_timer_heartbeats_responsive(window):
         wizard.tree.focus(row)
         wizard.tree.selection_set(row)
         pump(root, 0.04, 512)
-    pump(root, 0.1, 512)
+    pump(root, 10, 512, until=lambda: len(ticks) == 8 and wizard._selected_idx == 0)
     assert len(ticks) == 8, "Selection processing starved the real Tk timer queue"
     assert wizard._selected_idx == 0
 
@@ -131,7 +138,7 @@ def test_slow_probe_times_out_without_pinning_cpu_and_late_result_is_ignored(win
     root, wizard = window
     wizard.tree.focus("1")
     wizard.tree.selection_set("1")
-    pump(root, 0.04)
+    pump(root, 10, until=lambda: wizard._user_picked)
     assert wizard._user_picked and wizard._selected_idx == 1
     release = threading.Event()
     entered = threading.Event()
@@ -139,17 +146,17 @@ def test_slow_probe_times_out_without_pinning_cpu_and_late_result_is_ignored(win
     def blocked():
         calls.append(1)
         entered.set()
-        assert release.wait(5)
+        assert release.wait(30)
         return hw.CudaStatus(False, False)
     monkeypatch.setattr(hw, "cuda_status", blocked)
     monkeypatch.setattr(ui.HardwareWizard, "PROBE_TIMEOUT_S", 0.03, raising=False)
     wizard._reprobe()
     thread = wizard._probe_thread
-    assert entered.wait(1)
+    assert entered.wait(10)
     ticks = []
     root.after(10, lambda: ticks.append(1))
     try:
-        pump(root, 0.15)
+        pump(root, 10, until=lambda: ticks and not wizard._busy)
         assert ticks == [1]
         assert not wizard._busy, "A blocked detector leaves the wizard disabled forever"
         assert not wizard.reprobe_btn.instate(["disabled"])
@@ -163,7 +170,8 @@ def test_slow_probe_times_out_without_pinning_cpu_and_late_result_is_ignored(win
     finally:
         release.set()
         assert thread is not None
-        thread.join(timeout=1)
+        thread.join(timeout=10)
+        assert not thread.is_alive()
     pump(root, 0.08)
     assert wizard._tiers == selected
     assert wizard._probe_result is None
@@ -175,11 +183,11 @@ def test_cancel_returns_while_detector_is_blocked_and_restores_master_grab(windo
     entered = threading.Event()
     def blocked():
         entered.set()
-        assert release.wait(5)
+        assert release.wait(30)
         return hw.CudaStatus(False, False)
     monkeypatch.setattr(hw, "cuda_status", blocked)
     wizard._reprobe()
-    assert entered.wait(1)
+    assert entered.wait(10)
     thread = wizard._probe_thread
     started = time.monotonic()
     try:
@@ -189,27 +197,29 @@ def test_cancel_returns_while_detector_is_blocked_and_restores_master_grab(windo
         assert root.grab_current() is root
         ticks = []
         root.after(10, lambda: ticks.append(1))
-        pump(root, 0.05)
+        pump(root, 10, until=lambda: ticks)
         assert ticks == [1]
     finally:
         release.set()
         assert thread is not None
-        thread.join(timeout=1)
+        thread.join(timeout=10)
+        assert not thread.is_alive()
     assert wizard._probe_result is None, "Cancelled wizard retained its obsolete worker result"
 
 
 def test_repeated_completed_reprobes_keep_one_poll_and_a_live_timer(window):
     root, wizard = window
     ticks = []
-    for _ in range(5):
+    for expected in range(1, 6):
         wizard._reprobe()
         poll = wizard._probe_after_id
+        assert poll is not None
         wizard._schedule_probe_poll()
         assert wizard._probe_after_id == poll
         assert wizard._probe_thread is not None
-        wizard._probe_thread.join(timeout=1)
         root.after(10, lambda: ticks.append(1))
-        pump(root, 0.08)
+        finish_probe(root, wizard)
+        pump(root, 10, until=lambda: len(ticks) == expected)
         assert not wizard._busy
         assert wizard._probe_after_id is None
         assert len(wizard._tiers) == 2
@@ -220,31 +230,32 @@ def test_timeout_can_retry_once_old_detector_finishes(window, monkeypatch):
     root, wizard = window
     release = threading.Event()
     def blocked():
-        assert release.wait(5)
+        assert release.wait(30)
         return hw.CudaStatus(False, False)
     monkeypatch.setattr(hw, "cuda_status", blocked)
+    normal_timeout = ui.HardwareWizard.PROBE_TIMEOUT_S
     monkeypatch.setattr(ui.HardwareWizard, "PROBE_TIMEOUT_S", 0.03)
     wizard._reprobe()
     thread = wizard._probe_thread
     try:
-        pump(root, 0.15)
+        pump(root, 10, until=lambda: not wizard._busy)
         assert not wizard._busy
         assert wizard._selected_idx == -1
         wizard.tree.focus("0")
         wizard.tree.selection_set("0")
-        pump(root, 0.04)
+        pump(root, 10, until=lambda: wizard._user_picked)
         assert wizard._user_picked
         assert not wizard.save_btn.instate(["disabled"])
     finally:
         release.set()
         assert thread is not None
-        thread.join(timeout=1)
+        thread.join(timeout=10)
+        assert not thread.is_alive()
     monkeypatch.setattr(hw, "cuda_status", lambda: hw.CudaStatus(False, False))
-    monkeypatch.setattr(ui.HardwareWizard, "PROBE_TIMEOUT_S", 1)
+    monkeypatch.setattr(ui.HardwareWizard, "PROBE_TIMEOUT_S", normal_timeout)
     wizard._reprobe()
     assert wizard._probe_thread is not thread
-    wizard._probe_thread.join(timeout=1)
-    pump(root, 0.08)
+    finish_probe(root, wizard)
     assert not wizard._busy
     assert len(wizard._tiers) == 2
     assert not wizard._user_picked

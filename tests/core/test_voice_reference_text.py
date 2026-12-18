@@ -35,12 +35,16 @@ def render(command, **kwargs):
 subprocess.run = render
 vc._transcribe_reference = lambda path: "reference speech"
 with vc.prepare_reference([sys.argv[1]], consent_accepted=True) as prepared:
-    Path(sys.argv[2]).write_text(json.dumps({"path": prepared.path}), encoding="utf-8")
+    receipt = Path(sys.argv[2])
+    draft = receipt.with_suffix(".tmp")
+    draft.write_text(json.dumps({"path": prepared.path}), encoding="utf-8")
+    draft.replace(receipt)
     time.sleep(30)  # The parent forcibly ends this owned worker below.
 '''
     env = dict(os.environ, WTS_PROFILE_DIR=str(profile), TEMP=str(global_temp), TMP=str(global_temp), TMPDIR=str(global_temp))
     child = subprocess.Popen([sys.executable, "-c", script, str(source), str(receipt)],
                              env=env, cwd=Path(__file__).resolve().parents[2],
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
         deadline = time.monotonic() + 10

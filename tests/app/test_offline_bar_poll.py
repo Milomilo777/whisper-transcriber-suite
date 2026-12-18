@@ -11,6 +11,7 @@ from __future__ import annotations
 import threading
 import time
 import tkinter as tk
+from queue import Queue
 from types import SimpleNamespace
 from typing import Callable
 
@@ -156,7 +157,7 @@ def test_a_bar_hidden_during_a_poll_does_not_start_polling_again(root):
 
 
 def test_reopening_a_bar_discards_the_previous_sessions_poll(root):
-    posted = _Bridge()
+    posted: Queue[Callable[[], None]] = Queue()
     release = threading.Event()
     calls = []
 
@@ -166,7 +167,7 @@ def test_reopening_a_bar_discards_the_previous_sessions_poll(root):
             assert release.wait(timeout=5)
         return offline.ConnectionCheck(time.time(), True, processes=len(calls))
 
-    bar = osm.OfflineStatusBar(root, post_to_main=posted, poll=poll)
+    bar = osm.OfflineStatusBar(root, post_to_main=posted.put, poll=poll)
     anchor = tk.Frame(root)
     anchor.pack()
     try:
@@ -174,14 +175,9 @@ def test_reopening_a_bar_discards_the_previous_sessions_poll(root):
         bar.hide()
         bar.show(before=anchor)
         release.set()
-        deadline = time.monotonic() + 2
-        while not posted.queue and time.monotonic() < deadline:
-            time.sleep(0.01)
-        posted.queue.pop(0)()
+        posted.get(timeout=10)()  # stale completion starts a fresh poll
         assert bar.check is None
-        while bar.check is None and time.monotonic() < deadline:
-            posted.drain()
-            time.sleep(0.01)
+        posted.get(timeout=10)()
         assert bar.check is not None and bar.check.processes == 2
     finally:
         release.set()

@@ -39,11 +39,20 @@ _CHILD = textwrap.dedent(
         if mode == "crash":
             raise RuntimeError("window could not be built")
         if mode == "download":
+            started = threading.Event()
+            release = threading.Event()
+            def work(i):
+                started.set()
+                release.wait(20)
+                time.sleep(6)
             def download_like():
                 with ThreadPoolExecutor(max_workers=4) as ex:
-                    list(ex.map(lambda i: time.sleep(6), range(8)))  # 2 rounds x 6 s
+                    list(ex.map(work, range(8)))  # 2 rounds x 6 s
             threading.Thread(target=download_like, daemon=True).start()
-            time.sleep(0.4)
+            assert started.wait(20)
+            with open(log_path + ".closed", "w") as marker:
+                marker.write(str(time.monotonic()))
+            release.set()
         print("stdout-marker")  # block-buffered on a pipe: only a flush gets it out
         logging.getLogger("t").info("log-marker")
 
@@ -60,12 +69,16 @@ def _run_child(tmp_path: Path, mode: str) -> tuple[subprocess.CompletedProcess[s
     script = tmp_path / "child.py"
     script.write_text(_CHILD, encoding="utf-8")
     log = tmp_path / "child.log"
-    started = time.monotonic()
     proc = subprocess.run(
         [sys.executable, str(script), str(_REPO), mode, str(log)],
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         capture_output=True, text=True, timeout=60, check=False,
     )
-    elapsed = time.monotonic() - started
+    finished = time.monotonic()
+    marker = tmp_path / "child.log.closed"
+    if mode == "download":
+        assert marker.exists(), proc.stderr
+    elapsed = finished - float(marker.read_text()) if mode == "download" else 0.0
     return proc, elapsed, log.read_text(encoding="utf-8") if log.exists() else ""
 
 
@@ -73,8 +86,8 @@ def test_a_running_download_pool_does_not_keep_the_process_alive(tmp_path: Path)
     proc, elapsed, log = _run_child(tmp_path, "download")
 
     assert proc.returncode == 0, proc.stderr
-    # Without the exit the interpreter joined the pool: 12 s. Interpreter start-up
-    # and imports stay far below the margin.
+    # Without the exit the interpreter joined the pool for 12 s.
+    # Measure from the child closing its window, excluding cold imports.
     assert elapsed < 8.0, f"the process lingered for {elapsed:.1f} s after the window closed"
     assert "stdout-marker" in proc.stdout  # buffered output was flushed first
     assert "log-marker" in log  # and so were the logs

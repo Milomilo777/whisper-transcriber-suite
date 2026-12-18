@@ -10,11 +10,10 @@ it stays ``interrupted`` so its checkpoint is resumed.
 """
 from __future__ import annotations
 
-import threading
 import time
 import types
 from pathlib import Path
-from queue import Queue
+from queue import Empty, Queue
 from typing import Any
 
 import pytest
@@ -198,20 +197,30 @@ def test_outputs_that_are_not_really_on_disk_do_not_count(tmp_path: Path, kind: 
     assert _row(db, rid)["status"] == "interrupted"
 
 
-def test_a_done_event_that_arrives_late_is_still_picked_up(tmp_path: Path) -> None:
+def test_a_done_event_that_arrives_late_is_still_picked_up(tmp_path: Path, monkeypatch) -> None:
     svc, app, db, rid, task = _setup(tmp_path)
     srt = _write(tmp_path / "talk.srt")
 
-    def _late() -> None:
-        time.sleep(0.4)  # the reader thread drains the pipe after the process ended
-        app.worker_events.put(_done(task, [srt]))
-        app.worker_events.put(_exit())
+    # Model 400 ms of empty polls before the reader delivers the final
+    # events. Reading past worker_exit would burn the remaining budget.
+    elapsed = 0.0
+    events = [_done(task, [srt]), _exit()]
 
-    threading.Thread(target=_late, daemon=True).start()
+    def read(timeout):
+        nonlocal elapsed
+        assert timeout > 0
+        if elapsed < 0.4:
+            elapsed += timeout
+            raise Empty
+        return events.pop(0)
+
+    app.worker_events.get = read
     started = time.monotonic()
-
-    assert svc.settle_done_on_exit(wait_s=3.0) == 1
-    assert time.monotonic() - started < 2.0  # returned as soon as the worker's pipe ended
+    with monkeypatch.context() as patch:
+        patch.setattr(time, "monotonic", lambda: elapsed)
+        assert svc.settle_done_on_exit(wait_s=3.0) == 1
+    assert time.monotonic() - started < 2.0
+    assert not events and 0.4 <= elapsed < 2.0
     assert _row(db, rid)["status"] == "finished"
 
 

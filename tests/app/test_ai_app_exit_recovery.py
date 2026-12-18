@@ -29,18 +29,18 @@ def test_close_decline_keeps_later_unsaved_provider_result_reachable(tmp_path, m
     monkeypatch.setattr(_threads, "safe_thread", spawn)
     def work(runner):
         entered.set()
-        assert release.wait(3)
+        assert release.wait(30)
         return "completed while closing, with failed storage"
     asked = []
     monkeypatch.setattr(tv.messagebox, "askyesno", lambda *a, **kw: asked.append(kw) or False)
     tv.TranscriptViewer._run_ai_task(state, "Ask", work, "en")
-    assert entered.wait(1)
+    assert entered.wait(10)
     try:
         tv.TranscriptViewer._on_close(state)
         closed_early = state._closing
     finally:
         release.set()
-        threads[0].join(timeout=2)
+        threads[0].join(timeout=10)
     assert not threads[0].is_alive()
     assert not closed_early and not destroyed, "The owner of a running response disappeared without consent"
     assert asked == [{"parent": state, "default": "no"}]

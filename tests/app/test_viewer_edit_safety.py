@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 from typing import Any
 
 import pytest
@@ -248,11 +249,25 @@ def se_calls(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
 def test_subtitle_edit_after_yes_shows_the_unsaved_edits(root, tmp_path, notices, se_calls, monkeypatch) -> None:
     json_path = _write_outputs(tmp_path, ["srt", "json"])
     monkeypatch.setattr(tv.messagebox, "askyesnocancel", lambda *a, **k: True)
+    launched = []
+    record = tv.subtitle_edit_ui.open_in_subtitle_edit
+
+    def capture(parent, cfg, path):
+        launched.append(_read(path))
+        record(parent, cfg, path)
+
+    monkeypatch.setattr(tv.subtitle_edit_ui, "open_in_subtitle_edit", capture)
     viewer = _open(root, json_path)
     try:
         _edit_first_segment(viewer, "Unsaved edit")
         viewer._open_in_subtitle_edit()
+        # A pending save defers the launch to a Tk timer.
+        deadline = time.monotonic() + 10
+        while not se_calls and time.monotonic() < deadline:
+            root.update()
+            time.sleep(0.01)
         assert se_calls == [str(tmp_path / "talk.srt")]
+        assert "Unsaved edit" in launched[0]
         assert "Unsaved edit" in _read(se_calls[0])
         assert viewer._dirty is False
     finally:

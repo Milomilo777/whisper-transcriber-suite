@@ -121,12 +121,26 @@ def test_cancelled_voice_worker_is_waited_for_before_a_new_one(tmp_path: Path, m
     stub = tmp_path / "stub_worker.py"
     stub.write_text(_STUB, encoding="utf-8")
 
+    started = threading.Event()
+    allow_kill = threading.Event()
+
     class Stub(vcs.VoiceCloneWorker):
         STOP_GRACE_S = 2.0
+
+        def _handle(self, msg):
+            super()._handle(msg)
+            if msg.get("event") == "started":
+                started.set()
+
+        @staticmethod
+        def _kill_process_tree(proc):
+            assert allow_kill.wait(15)
+            vcs.VoiceCloneWorker._kill_process_tree(proc)
 
         def start(self) -> None:
             self._process = subprocess.Popen(
                 [sys.executable, "-u", str(stub)], stdin=subprocess.PIPE,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
             self._reader = threading.Thread(target=self._read_loop, daemon=True)
             self._reader.start()
@@ -146,16 +160,18 @@ def test_cancelled_voice_worker_is_waited_for_before_a_new_one(tmp_path: Path, m
 
         g = threading.Thread(target=gen)
         g.start()
-        time.sleep(0.5)
+        assert started.wait(10), "The stub never started generation"
         stopper = threading.Thread(target=w.stop)  # the tab's Cancel
         stopper.start()
         g.join(5)
         assert errors  # generate() gave up at once; the tab enables Generate
         assert not w.is_running() and old.poll() is None  # ... while it still lives
+        allow_kill.set()
         assert w.wait_for_exit(timeout=10)
         assert old.poll() is not None
         stopper.join(10)
     finally:
+        allow_kill.set()
         if old.poll() is None:
             old.kill()
 

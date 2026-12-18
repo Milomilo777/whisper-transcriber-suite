@@ -30,8 +30,14 @@ def _wait_for_tickers_to_stop(timeout: float = 2.0) -> bool:
 
 def test_liveness_tick_emits_periodic_lines():
     lines: list[str] = []
-    with liveness_tick(lines.append, "alignment", interval_seconds=0.02):
-        time.sleep(0.2)
+    emitted = threading.Event()
+
+    def record(line: str) -> None:
+        lines.append(line)
+        emitted.set()
+
+    with liveness_tick(record, "alignment", interval_seconds=0.02):
+        assert emitted.wait(10), "No liveness tick arrived"
     assert any("alignment - still working..." in s for s in lines)
 
 

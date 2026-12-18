@@ -667,7 +667,9 @@ def test_cancel_from_another_thread_ends_the_answer_and_the_next_one_is_served(m
     assert stream.cancelled
     assert 3 <= len(got) < 200
     deadline = time.monotonic() + 5
-    while not gone_file.exists() and time.monotonic() < deadline:
+    while time.monotonic() < deadline:
+        if gone_file.exists() and gone_file.read_text(encoding="utf-8").endswith("\n"):
+            break
         time.sleep(0.05)
     assert gone_file.read_text(encoding="utf-8").startswith("gone ")
     with server.open_chat([{"role": "user", "content": "again"}]) as second:
@@ -734,6 +736,7 @@ def test_read_timeout_is_an_error_not_a_hang(model, tmp_path, monkeypatch):
     monkeypatch.setenv("FAKE_LLAMA_PIECES", "5")
     monkeypatch.setenv("FAKE_LLAMA_PIECE_DELAY", "3")
     server = make(model, tmp_path, read_timeout_s=0.5)
+    server.start()  # Model loading has a separate timeout.
     started = time.monotonic()
     with pytest.raises(lls.LocalLLMError, match="Lost the connection"):
         server.chat([{"role": "user", "content": "q"}])
