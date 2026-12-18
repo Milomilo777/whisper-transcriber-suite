@@ -1626,6 +1626,7 @@
     "Whisper skipped this part on the first pass": "Whisper が初回にこの部分をスキップしました",
     "Will stop once loading finishes…": "読み込みが完了したら停止します…",
     "Windows Explorer right-click \"Transcribe with Whisper Transcriber Suite\" (optional install task)": "Windows エクスプローラーの右クリック メニュー「Whisper Transcriber Suite で文字起こし」（インストール時の任意のタスク）",
+    "Windows is blocking the microphone — choose Open System Settings to allow access.": "Windows がマイクへのアクセスをブロックしているため、「システム設定を開く」を選んで許可してください。",
     "With Auto, any speech that is not English will come out as wrong English text: made-up words or a rough English translation, not what was said.": "「自動」では、英語以外の音声は誤った英語のテキストとして出力されます。実際に話された内容ではなく、でたらめな単語や大まかな英訳になります。",
     "With HTTPS on, the phone first warns about the certificate: this app made it itself, so continue to the page.": "HTTPS が有効な場合、スマートフォンに証明書に関する警告が最初に表示されます。これは本アプリが自己生成した証明書であるため、そのままページへ進んでください。",
     "With word timestamps": "単語ごとのタイムスタンプ付き",

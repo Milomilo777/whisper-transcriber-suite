@@ -782,6 +782,37 @@ class _InterruptedRecordings:
         self._background(work, saving=destination is not None)
 
 
+_WINDOWS_BLOCKED = N_("Windows is blocking the microphone — choose Open System Settings to allow access.")
+
+
+def _mic_value(machine: bool, suffix: str) -> str | None:
+    import winreg
+
+    root = winreg.HKEY_LOCAL_MACHINE if machine else winreg.HKEY_CURRENT_USER
+    path = r"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone"
+    if suffix:
+        path += "\\" + suffix
+    try:
+        with winreg.OpenKey(root, path) as key:
+            value, kind = winreg.QueryValueEx(key, "Value")
+            return value if kind == winreg.REG_SZ else None
+    except OSError:
+        return None
+
+
+def _windows_mic_blocked() -> bool:
+    """Read explicit refusals afresh, including after the first Windows prompt."""
+    if sys.platform != "win32":
+        return False
+    if _mic_value(True, "") == "Deny" or _mic_value(False, "") == "Deny":
+        return True
+    try:
+        scope = distribution._package_family_name() if distribution.is_store_build() else "NonPackaged"
+    except (distribution.StoreBuildError, OSError, AttributeError):
+        return False
+    return _mic_value(False, scope) == "Deny"
+
+
 def _open_microphone_settings(app: Any) -> None:
     # The OS handles permission changes. Only open its privacy page on click.
     try:
@@ -863,7 +894,7 @@ def build_live_tab(app: Any, parent: Any) -> None:
         "<<ComboboxSelected>>", lambda _e: _sync_device_state(app)
     )
 
-    if distribution.is_store_build():
+    if sys.platform == "win32" or distribution.is_store_build():
         ttk.Button(
             src, text=_("Open System Settings"), command=lambda: _open_microphone_settings(app),
         ).grid(row=0, column=2, sticky="w", padx=(0, 8), pady=6)
@@ -1206,6 +1237,11 @@ def _start(app: Any) -> None:
         return
     source = app.live_source_var.get()
     mode = "loopback" if source == _SOURCE_SYSTEM else "mic"
+    if mode == "mic" and _windows_mic_blocked():
+        message = translate(_WINDOWS_BLOCKED)
+        app.live_status_var.set(message)
+        show_error(app, _("Microphone access"), message)
+        return
     if mode == "mic" and hasattr(app, "live_device_keys") and not app.live_device_var.get():
         app.live_device_combo.focus_set()
         app.live_device_combo.event_generate("<Down>")
@@ -1376,7 +1412,7 @@ def _start_session(app: Any, mode: str) -> None:
             # error and _set_running never reset to False (same bug class
             # fixed in app/widgets/voice_clone_tab.py, 2026-09-14).
             failure = e
-            complete(lambda: _start_failed(app, failure))
+            complete(lambda: _start_failed(app, failure, mode if session is not None else ""))
             return
         complete(lambda: _started(app, transcriber, session))
 
@@ -1564,7 +1600,7 @@ def _started(app: Any, transcriber: Any, session: Any) -> None:
     _schedule_poll(app)
 
 
-def _start_failed(app: Any, error: Exception) -> None:
+def _start_failed(app: Any, error: Exception, mode: str = "") -> None:
     app._live_cancel_pending = False
     app.live_session = None
     app.live_transcriber = None
@@ -1576,6 +1612,11 @@ def _start_failed(app: Any, error: Exception) -> None:
             viz.set_active(False)
     except Exception:  # noqa: BLE001
         logger.debug("Could not deactivate visualizer", exc_info=True)
+    if mode == "mic" and _windows_mic_blocked():
+        message = translate(_WINDOWS_BLOCKED)
+        app.live_status_var.set(message)
+        show_error(app, _("Microphone access"), message, detail=str(error))
+        return
     show_error(
         app, _("Could not start listening"),
         _("The live session could not be started."), detail=str(error),
@@ -1998,6 +2039,9 @@ def _check_health(app: Any) -> None:
         reason = str(session.capture_error() or "")
     except Exception:  # noqa: BLE001
         logger.debug("Could not read the capture state", exc_info=True)
+    if reason and getattr(session, "mode", None) == "mic" and _windows_mic_blocked():
+        _fail_live(app, translate(_WINDOWS_BLOCKED), detail=reason)
+        return
     transcriber = getattr(app, "live_transcriber", None)
     if not reason and transcriber is not None:
         try:
@@ -2026,7 +2070,7 @@ def _check_health(app: Any) -> None:
         app.live_status_var.set(_("Listening…"))
 
 
-def _fail_live(app: Any, reason: str) -> None:
+def _fail_live(app: Any, reason: str, *, detail: str = "") -> None:
     """Stop a session that can no longer work and say why, once.
 
     Goes through the normal Stop path, so chunks already captured are
@@ -2039,7 +2083,7 @@ def _fail_live(app: Any, reason: str) -> None:
     interrupted = getattr(app.live_session, "mark_interrupted", None)
     if callable(interrupted):
         interrupted()
-    app.log(f"Live error: {reason}")
+    app.log(f"Live error: {detail or reason}")
     if getattr(app, "_live_draining", False):
         return  # already stopping; _stopped shows the reason
     _stop(app)
@@ -2048,9 +2092,9 @@ def _fail_live(app: Any, reason: str) -> None:
     # the transcript updates until it is closed.
     app.after(0, lambda: show_error(
         app, _("Live transcription stopped"),
-        _("Listening stopped because of a problem with the audio source or "
+        reason if detail else _("Listening stopped because of a problem with the audio source or "
           "the speech model. The text so far is kept."),
-        detail=reason,
+        detail=detail or reason,
     ))
 
 

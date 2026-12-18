@@ -1655,6 +1655,7 @@
     "Whisper skipped this part on the first pass": "Whisper ha saltato questa parte al primo passaggio",
     "Will stop once loading finishes…": "Si fermerà al termine del caricamento…",
     "Windows Explorer right-click \"Transcribe with Whisper Transcriber Suite\" (optional install task)": "Clic destro in Esplora risorse di Windows \"Trascrivi con Whisper Transcriber Suite\" (attività di installazione facoltativa)",
+    "Windows is blocking the microphone — choose Open System Settings to allow access.": "Windows blocca l’accesso al microfono — seleziona «Apri Impostazioni di Sistema» per consentirlo.",
     "With Auto, any speech that is not English will come out as wrong English text: made-up words or a rough English translation, not what was said.": "Con Automatico, qualsiasi parlato non in inglese risulterà in testo inglese errato: parole inventate o una traduzione inglese approssimativa, non ciò che è stato detto.",
     "With HTTPS on, the phone first warns about the certificate: this app made it itself, so continue to the page.": "Con HTTPS attivo, il telefono mostra prima un avviso sul certificato: è stato creato direttamente da questa app, quindi continua verso la pagina.",
     "With word timestamps": "Con marche temporali per parola",

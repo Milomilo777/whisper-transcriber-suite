@@ -1655,6 +1655,7 @@
     "Whisper skipped this part on the first pass": "Το Whisper παρέλειψε αυτό το τμήμα την πρώτη φορά",
     "Will stop once loading finishes…": "Θα σταματήσει μόλις ολοκληρωθεί η φόρτωση…",
     "Windows Explorer right-click \"Transcribe with Whisper Transcriber Suite\" (optional install task)": "Εντολή «Transcribe with Whisper Transcriber Suite» στο μενού δεξιού κλικ της Εξερεύνησης των Windows (προαιρετική επιλογή εγκατάστασης)",
+    "Windows is blocking the microphone — choose Open System Settings to allow access.": "Τα Windows αποκλείουν την πρόσβαση στο μικρόφωνο — επιλέξτε «Άνοιγμα Ρυθμίσεων συστήματος» για να την επιτρέψετε.",
     "With Auto, any speech that is not English will come out as wrong English text: made-up words or a rough English translation, not what was said.": "Αν επιλέξετε «Αυτόματα», η ομιλία σε άλλες γλώσσες θα αποδοθεί λανθασμένα στα αγγλικά. Αντί για όσα ειπώθηκαν, θα δείτε επινοημένες λέξεις ή μια πρόχειρη μετάφραση στα αγγλικά.",
     "With HTTPS on, the phone first warns about the certificate: this app made it itself, so continue to the page.": "Με ενεργοποιημένο το HTTPS, το τηλέφωνο αρχικά θα προειδοποιήσει για το πιστοποιητικό: δημιουργήθηκε από την ίδια την εφαρμογή, οπότε συνεχίστε στη σελίδα.",
     "With word timestamps": "Με χρονικές σημάνσεις ανά λέξη",

@@ -1655,6 +1655,7 @@
     "Whisper skipped this part on the first pass": "Nilaktawan ng Whisper ang bahaging ito sa unang beses",
     "Will stop once loading finishes…": "Hihinto kapag tapos na ang pag-load…",
     "Windows Explorer right-click \"Transcribe with Whisper Transcriber Suite\" (optional install task)": "Opsyong “Transcribe with Whisper Transcriber Suite” sa menu na lalabas kapag nag-right-click sa Windows Explorer (opsyonal sa pag-install)",
+    "Windows is blocking the microphone — choose Open System Settings to allow access.": "Hinaharangan ng Windows ang access sa mikropono — piliin ang “Buksan ang System Settings” para payagan ito.",
     "With Auto, any speech that is not English will come out as wrong English text: made-up words or a rough English translation, not what was said.": "Kapag “Awtomatiko” ang pinili mo, ang anumang sinabi sa wikang hindi Ingles ay lalabas bilang maling text sa Ingles. Makikita mo ang mga gawa-gawang salita o di-eksaktong salin sa Ingles sa halip na ang mismong sinabi.",
     "With HTTPS on, the phone first warns about the certificate: this app made it itself, so continue to the page.": "Kapag naka-on ang HTTPS, magbababala muna ang telepono tungkol sa sertipiko: ang app na ito mismo ang gumawa nito, kaya magpatuloy sa pahina.",
     "With word timestamps": "May timestamp sa bawat salita",

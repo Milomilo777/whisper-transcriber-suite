@@ -1684,6 +1684,7 @@
     "Whisper skipped this part on the first pass": "Whisper tuto část při prvním průchodu přeskočil",
     "Will stop once loading finishes…": "Zastaví se po dokončení načítání…",
     "Windows Explorer right-click \"Transcribe with Whisper Transcriber Suite\" (optional install task)": "Položka „Transcribe with Whisper Transcriber Suite“ v nabídce pravého tlačítka Průzkumníka Windows (volitelná úloha instalace)",
+    "Windows is blocking the microphone — choose Open System Settings to allow access.": "Windows blokuje přístup k mikrofonu — povolíte ho volbou „Otevřít Nastavení systému“.",
     "With Auto, any speech that is not English will come out as wrong English text: made-up words or a rough English translation, not what was said.": "Pokud zvolíte „Automaticky“ a nahrávka není v angličtině, místo přepisu dostanete chybný anglický text: vymyšlená slova nebo hrubý překlad do angličtiny.",
     "With HTTPS on, the phone first warns about the certificate: this app made it itself, so continue to the page.": "Při zapnutém HTTPS telefon nejprve upozorní na certifikát: tato aplikace si jej vytvořila sama, takže pokračujte na stránku.",
     "With word timestamps": "S časovými značkami slov",

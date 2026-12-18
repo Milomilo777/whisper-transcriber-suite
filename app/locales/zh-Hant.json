@@ -1626,6 +1626,7 @@
     "Whisper skipped this part on the first pass": "Whisper 在首次轉錄時略過了這段",
     "Will stop once loading finishes…": "載入完成後將停止…",
     "Windows Explorer right-click \"Transcribe with Whisper Transcriber Suite\" (optional install task)": "Windows 檔案總管右鍵選單「使用 Whisper Transcriber Suite 轉錄」（選用安裝工作）",
+    "Windows is blocking the microphone — choose Open System Settings to allow access.": "Windows 已封鎖麥克風存取權，請選取「開啟系統設定」以允許存取。",
     "With Auto, any speech that is not English will come out as wrong English text: made-up words or a rough English translation, not what was said.": "選擇「自動」時，任何非英語語音都會輸出為錯誤的英文文字：捏造的字詞或粗略的英文翻譯，而不是實際說的內容。",
     "With HTTPS on, the phone first warns about the certificate: this app made it itself, so continue to the page.": "開啟 HTTPS 時，手機會先顯示憑證警告：這是本應用程式自行建立的憑證，因此請直接繼續前往該頁面。",
     "With word timestamps": "含逐詞時間戳記",

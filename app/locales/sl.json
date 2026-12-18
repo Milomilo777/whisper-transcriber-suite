@@ -1713,6 +1713,7 @@
     "Whisper skipped this part on the first pass": "Whisper je prvič preskočil ta del",
     "Will stop once loading finishes…": "Ustavljeno bo, ko se nalaganje konča …",
     "Windows Explorer right-click \"Transcribe with Whisper Transcriber Suite\" (optional install task)": "Ukaz »Transcribe with Whisper Transcriber Suite« v priročnem meniju Raziskovalca v sistemu Windows (izbirna možnost ob namestitvi)",
+    "Windows is blocking the microphone — choose Open System Settings to allow access.": "Windows blokira dostop do mikrofona — če ga želite dovoliti, izberite »Odpri Sistemske nastavitve«.",
     "With Auto, any speech that is not English will come out as wrong English text: made-up words or a rough English translation, not what was said.": "Če izberete »Samodejno«, se bo govor v drugih jezikih prikazal kot napačno angleško besedilo: izmišljene besede ali približen prevod v angleščino namesto dejansko izrečenih besed.",
     "With HTTPS on, the phone first warns about the certificate: this app made it itself, so continue to the page.": "Če je vklopljen HTTPS, vas telefon najprej opozori na potrdilo. Ustvarila ga je aplikacija sama, zato lahko nadaljujete na spletno stran.",
     "With word timestamps": "S časovnimi žigi besed",

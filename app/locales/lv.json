@@ -1684,6 +1684,7 @@
     "Whisper skipped this part on the first pass": "Pirmajā reizē Whisper izlaida šo daļu",
     "Will stop once loading finishes…": "Apstāsies, tiklīdz ielāde būs pabeigta…",
     "Windows Explorer right-click \"Transcribe with Whisper Transcriber Suite\" (optional install task)": "Windows Explorer konteksta izvēlnes vienums „Transcribe with Whisper Transcriber Suite” (neobligāts instalēšanas uzdevums)",
+    "Windows is blocking the microphone — choose Open System Settings to allow access.": "Windows bloķē piekļuvi mikrofonam — lai to atļautu, izvēlieties “Atvērt Sistēmas iestatījumus”.",
     "With Auto, any speech that is not English will come out as wrong English text: made-up words or a rough English translation, not what was said.": "Ja izvēlēta opcija „Automātiski”, runa citās valodās tiks kļūdaini atveidota angliski. Izrunātā teksta vietā redzēsiet izdomātus vārdus vai aptuvenu tulkojumu angļu valodā.",
     "With HTTPS on, the phone first warns about the certificate: this app made it itself, so continue to the page.": "Kad HTTPS ir ieslēgts, tālrunis vispirms brīdina par sertifikātu: šī lietotne to izveidoja pati, tāpēc turpiniet uz lapu.",
     "With word timestamps": "Ar vārdu laikspiedoliem",

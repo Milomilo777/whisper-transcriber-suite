@@ -1626,6 +1626,7 @@
     "Whisper skipped this part on the first pass": "Whisper đã bỏ qua đoạn này ở lượt đầu",
     "Will stop once loading finishes…": "Sẽ dừng khi tải xong…",
     "Windows Explorer right-click \"Transcribe with Whisper Transcriber Suite\" (optional install task)": "Menu chuột phải trong Windows Explorer \"Chép lời bằng Whisper Transcriber Suite\" (tác vụ cài đặt tùy chọn)",
+    "Windows is blocking the microphone — choose Open System Settings to allow access.": "Windows đang chặn quyền truy cập micrô — chọn “Mở Cài đặt hệ thống” để cho phép truy cập.",
     "With Auto, any speech that is not English will come out as wrong English text: made-up words or a rough English translation, not what was said.": "Với Tự động, mọi lời nói không phải tiếng Anh sẽ ra văn bản tiếng Anh sai: từ bịa ra hoặc bản dịch tiếng Anh thô, không phải những gì đã nói.",
     "With HTTPS on, the phone first warns about the certificate: this app made it itself, so continue to the page.": "Khi bật HTTPS, điện thoại trước tiên sẽ cảnh báo về chứng chỉ: chứng chỉ này do chính ứng dụng tạo ra, vì vậy hãy tiếp tục truy cập trang.",
     "With word timestamps": "Có dấu thời gian từng từ",

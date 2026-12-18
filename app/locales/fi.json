@@ -1655,6 +1655,7 @@
     "Whisper skipped this part on the first pass": "Whisper ohitti tämän kohdan ensimmäisellä kerralla",
     "Will stop once loading finishes…": "Pysähtyy, kun lataus on valmis…",
     "Windows Explorer right-click \"Transcribe with Whisper Transcriber Suite\" (optional install task)": "Windowsin Resurssienhallinnan hiiren kakkospainikkeen valinta ”Transcribe with Whisper Transcriber Suite” (valinnainen asennustehtävä)",
+    "Windows is blocking the microphone — choose Open System Settings to allow access.": "Windows estää mikrofonin käytön — salli käyttö valitsemalla ”Avaa Järjestelmäasetukset”.",
     "With Auto, any speech that is not English will come out as wrong English text: made-up words or a rough English translation, not what was said.": "Automaattisella asetuksella kaikki muu kuin englanninkielinen puhe muuttuu virheelliseksi englanninkieliseksi tekstiksi: keksittyjä sanoja tai karkea englanninkielinen käännös, ei sitä, mitä sanottiin.",
     "With HTTPS on, the phone first warns about the certificate: this app made it itself, so continue to the page.": "Kun HTTPS on käytössä, puhelin varoittaa ensin varmenteesta: tämä sovellus loi sen itse, joten jatka sivulle.",
     "With word timestamps": "Sanojen aikaleimoilla",

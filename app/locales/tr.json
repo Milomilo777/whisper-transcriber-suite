@@ -1655,6 +1655,7 @@
     "Whisper skipped this part on the first pass": "Whisper ilk seferde bu kısmı atladı",
     "Will stop once loading finishes…": "Yükleme bitince duracak…",
     "Windows Explorer right-click \"Transcribe with Whisper Transcriber Suite\" (optional install task)": "Windows Gezgini sağ tık menüsünde \"Transcribe with Whisper Transcriber Suite\" (isteğe bağlı kurulum görevi)",
+    "Windows is blocking the microphone — choose Open System Settings to allow access.": "Windows mikrofon erişimini engelliyor — izin vermek için “Sistem Ayarları'nı aç” seçeneğini seçin.",
     "With Auto, any speech that is not English will come out as wrong English text: made-up words or a rough English translation, not what was said.": "Otomatik ile İngilizce olmayan her konuşma yanlış İngilizce metin olarak çıkar: söyleneni değil, uydurma kelimeleri veya kaba bir İngilizce çeviriyi alırsınız.",
     "With HTTPS on, the phone first warns about the certificate: this app made it itself, so continue to the page.": "HTTPS açıkken telefon önce sertifika hakkında uyarı verir: sertifikayı bu uygulamanın kendisi oluşturmuştur, bu yüzden sayfaya devam edin.",
     "With word timestamps": "Sözcük zaman damgalarıyla",

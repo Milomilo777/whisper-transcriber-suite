@@ -47,6 +47,7 @@ from .recording_recovery import MAX_PCM_BYTES, CaptureLease
 logger = logging.getLogger(__name__)
 
 
+_WINDOWS = os.name == "nt"
 SAMPLE_RATE = 16_000
 #: How long stop() waits for the capture thread before aborting its stream.
 _ABORT_GRACE_S = 0.5
@@ -375,6 +376,9 @@ class Recorder:
     #: too early. The audio is unrecoverable; the count + the warning log
     #: are what makes the shortened timeline traceable.
     _overflow_blocks: int = 0
+    # None while Windows Live waits for the microphone consent prompt.
+    # Other captures retain their original start time and gap monitoring.
+    mic_opened_at: float | None = field(default=0.0, init=False, repr=False)
     _last_capture_poll: float | None = field(default=None, init=False, repr=False)
     _capture_stalled: bool = field(default=False, init=False, repr=False)
     #: The open microphone stream while the capture thread owns it, so
@@ -456,7 +460,12 @@ class Recorder:
             raise ValueError(f"Unknown recorder mode: {self.mode!r}")
         if self.startup_cancel.is_set():
             raise RecorderUnavailable("Recording cancelled")
-        self._last_capture_poll = self._started_at if self._mic_deadline is not None else time.time()
+        if _WINDOWS and self.mode == "mic" and self.reserved_output is not None:
+            self.mic_opened_at = None
+            self._last_capture_poll = None
+        else:
+            self.mic_opened_at = 0.0
+            self._last_capture_poll = self._started_at if self._mic_deadline is not None else time.time()
         # A previous request may still be winding down when this recorder
         # is reused. Never clear an earlier take's completion signal.
         done = self._sleep_done = threading.Event()
@@ -543,6 +552,10 @@ class Recorder:
             self._reference_lease = None
 
     def _finish_output(self) -> str:
+        if self.mic_opened_at is None:
+            # No stream ever opened. Leave Live's empty reservation intact
+            # for ownership-checked retirement instead of writing a WAV.
+            return self.output_path
         try:
             info = os.stat(self.output_path)
         except FileNotFoundError:
@@ -678,6 +691,9 @@ class Recorder:
                 stream_kwargs["samplerate"] = native
                 opened = sd.RawInputStream(**stream_kwargs)
             with opened as stream, ExitStack() as listening:
+                if self.mic_opened_at is None:
+                    self.mic_opened_at = time.monotonic()
+                    self._capture_tick()
                 # Native teardown may block long after the final read.
                 listening.callback(self._capture_tick, finished=True)
                 # The requested rate is a hint; a fixed-rate device (or a

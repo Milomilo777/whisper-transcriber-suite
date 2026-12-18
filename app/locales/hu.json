@@ -1655,6 +1655,7 @@
     "Whisper skipped this part on the first pass": "A Whisper elsőre kihagyta ezt a részt",
     "Will stop once loading finishes…": "A betöltés végeztével leáll…",
     "Windows Explorer right-click \"Transcribe with Whisper Transcriber Suite\" (optional install task)": "„Transcribe with Whisper Transcriber Suite” a Windows Intéző jobb gombos menüjében (választható telepítési feladat)",
+    "Windows is blocking the microphone — choose Open System Settings to allow access.": "A Windows letiltotta a mikrofon elérését — az engedélyezéshez válassza a „Rendszerbeállítások megnyitása” lehetőséget.",
     "With Auto, any speech that is not English will come out as wrong English text: made-up words or a rough English translation, not what was said.": "Automatikus beállítással minden nem angol beszéd hibás angol szövegként jelenik meg: kitalált szavak vagy durva angol fordítás, nem az, ami elhangzott.",
     "With HTTPS on, the phone first warns about the certificate: this app made it itself, so continue to the page.": "Bekapcsolt HTTPS esetén a telefon először figyelmeztet a tanúsítványra: ezt maga az alkalmazás készítette, így folytassa az oldal megnyitását.",
     "With word timestamps": "Szavankénti időbélyegekkel",

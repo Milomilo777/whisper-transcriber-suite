@@ -1684,6 +1684,7 @@
     "Whisper skipped this part on the first pass": "Pirmą kartą „Whisper“ praleido šią dalį",
     "Will stop once loading finishes…": "Bus sustabdyta, kai baigsis įkėlimas…",
     "Windows Explorer right-click \"Transcribe with Whisper Transcriber Suite\" (optional install task)": "„Windows“ failų naršyklės kontekstinio meniu komanda „Transcribe with Whisper Transcriber Suite“ (pasirenkama diegiant)",
+    "Windows is blocking the microphone — choose Open System Settings to allow access.": "„Windows“ blokuoja prieigą prie mikrofono — norėdami ją leisti, pasirinkite „Atidaryti Sistemos nustatymus“.",
     "With Auto, any speech that is not English will come out as wrong English text: made-up words or a rough English translation, not what was said.": "Pasirinkus „Automatiškai“, bet kokia ne anglų kalba pasakyta frazė bus netiksliai užrašyta angliškai. Vietoj to, kas pasakyta, matysite išgalvotus žodžius arba apytikslį vertimą į anglų kalbą.",
     "With HTTPS on, the phone first warns about the certificate: this app made it itself, so continue to the page.": "Įjungus HTTPS, telefone pirmiausia rodomas įspėjimas apie sertifikatą. Jį sukūrė pati programa, todėl galite pereiti į tinklalapį.",
     "With word timestamps": "Su žodžių laiko žymomis",

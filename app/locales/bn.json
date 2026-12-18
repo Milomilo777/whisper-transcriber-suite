@@ -1655,6 +1655,7 @@
     "Whisper skipped this part on the first pass": "প্রথমবার Whisper এই অংশটি বাদ দিয়েছিল",
     "Will stop once loading finishes…": "লোড হওয়া শেষ হলে থামবে…",
     "Windows Explorer right-click \"Transcribe with Whisper Transcriber Suite\" (optional install task)": "Windows Explorer-এ ডান ক্লিক করলে “Transcribe with Whisper Transcriber Suite” বিকল্পটি দেখানো (ইনস্টলেশনের সময় বেছে নেওয়া যায়)",
+    "Windows is blocking the microphone — choose Open System Settings to allow access.": "Windows মাইক্রোফোন ব্যবহারে বাধা দিচ্ছে — অনুমতি দিতে “সিস্টেম সেটিংস খুলুন” বেছে নিন।",
     "With Auto, any speech that is not English will come out as wrong English text: made-up words or a rough English translation, not what was said.": "স্বয়ংক্রিয়-তে ইংরেজি নয় এমন যেকোনো কথা ভুল ইংরেজি লেখা হয়ে আসবে: বানানো শব্দ বা মোটামুটি ইংরেজি অনুবাদ, যা বলা হয়েছিল তা নয়।",
     "With HTTPS on, the phone first warns about the certificate: this app made it itself, so continue to the page.": "HTTPS চালু থাকলে, ফোনটি প্রথমে সার্টিফিকেট সম্পর্কে সতর্ক করতে পারে: এই অ্যাপটি নিজেই এটি তৈরি করেছে, তাই পৃষ্ঠায় এগিয়ে যান।",
     "With word timestamps": "শব্দের সময়চিহ্নসহ",

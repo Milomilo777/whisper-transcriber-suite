@@ -1655,6 +1655,7 @@
     "Whisper skipped this part on the first pass": "Whisper sloeg dit deel de eerste keer over",
     "Will stop once loading finishes…": "Stopt zodra het laden klaar is…",
     "Windows Explorer right-click \"Transcribe with Whisper Transcriber Suite\" (optional install task)": "De optie ‘Transcribe with Whisper Transcriber Suite’ in het snelmenu van Windows Verkenner (optioneel bij de installatie)",
+    "Windows is blocking the microphone — choose Open System Settings to allow access.": "Windows blokkeert de toegang tot de microfoon — kies ‘Systeeminstellingen openen’ om toegang toe te staan.",
     "With Auto, any speech that is not English will come out as wrong English text: made-up words or a rough English translation, not what was said.": "Met Automatisch komt alle spraak die niet Engels is eruit als verkeerde Engelse tekst: verzonnen woorden of een ruwe Engelse vertaling, niet wat er gezegd is.",
     "With HTTPS on, the phone first warns about the certificate: this app made it itself, so continue to the page.": "Als HTTPS is ingeschakeld, waarschuwt de telefoon eerst voor het certificaat: deze app heeft dit zelf aangemaakt, dus ga door naar de pagina.",
     "With word timestamps": "Met tijdstempels per woord",

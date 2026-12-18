@@ -1684,6 +1684,7 @@
     "Whisper skipped this part on the first pass": "Whisper a omis această parte la prima trecere",
     "Will stop once loading finishes…": "Se va opri după terminarea încărcării…",
     "Windows Explorer right-click \"Transcribe with Whisper Transcriber Suite\" (optional install task)": "Opțiunea „Transcribe with Whisper Transcriber Suite” din meniul contextual al aplicației Explorer (opțională la instalare)",
+    "Windows is blocking the microphone — choose Open System Settings to allow access.": "Windows blochează accesul la microfon — selectați „Deschideți Configurări sistem” pentru a permite accesul.",
     "With Auto, any speech that is not English will come out as wrong English text: made-up words or a rough English translation, not what was said.": "Cu Automat, orice vorbire care nu este în engleză va ieși ca text englezesc greșit: cuvinte inventate sau o traducere aproximativă în engleză, nu ce s-a spus.",
     "With HTTPS on, the phone first warns about the certificate: this app made it itself, so continue to the page.": "Cu HTTPS activat, telefonul afișează mai întâi un avertisment despre certificat: această aplicație l-a creat singură, deci continuați către pagină.",
     "With word timestamps": "Cu marcaje de timp pentru fiecare cuvânt",
