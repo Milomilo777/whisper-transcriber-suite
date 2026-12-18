@@ -12,7 +12,7 @@ import pytest
 from core import _checkpoint as cp, denoise, paths, separator
 
 
-@pytest.mark.parametrize("error", [errno.ENOSYS, errno.ENOTSUP, errno.EAGAIN, errno.EACCES])
+@pytest.mark.parametrize("error", [errno.ENOSYS, errno.ENOTSUP, errno.ENOLCK, errno.EAGAIN, errno.EACCES])
 def test_flock_failure(tmp_path, monkeypatch, error):
     path = tmp_path / "audio.wav"
     path.touch()
@@ -26,7 +26,7 @@ def test_flock_failure(tmp_path, monkeypatch, error):
     import fcntl
 
     monkeypatch.setattr(fcntl, "flock", Mock(side_effect=OSError(error, "flock")))
-    unsupported = error in (errno.ENOSYS, errno.ENOTSUP)
+    unsupported = error in (errno.ENOSYS, errno.ENOTSUP, errno.ENOLCK)
     with ExitStack() as stack:
         paths.track_audio_readers(stack)
         if unsupported:

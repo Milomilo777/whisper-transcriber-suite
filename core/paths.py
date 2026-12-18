@@ -79,9 +79,9 @@ def _lock_audio(fd: int, *, exclusive: bool) -> None:
         mode = fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH
         fcntl.flock(fd, mode | fcntl.LOCK_NB)
     except OSError as exc:
-        # On mounts without flock, keep the existing age and identity
+        # On mounts without flock (NFS reports ENOLCK), keep the existing age and identity
         # checks. Contention and unexpected errors must still stop us.
-        if exc.errno not in (errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP):
+        if exc.errno not in (errno.ENOSYS, errno.ENOTSUP, errno.EOPNOTSUPP, errno.ENOLCK):
             raise
 
 

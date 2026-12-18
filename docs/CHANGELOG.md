@@ -14,6 +14,7 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - The guides explain how to check GPU use, queue a folder, pick an audio track and transcribe bilingual recordings.
 - The update bar shows both versions in your language and gives installation tips for your download. If the browser fails to open, you can try again from the bar.
 - Anonymous error reports now distinguish more audio decoding and engine failures using fixed codes.
+- Prepare a Microsoft Store edition for local CPU transcription with optional diagnostics off by default.
 
 ### Fixed
 
@@ -31,7 +32,6 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - Live shows how to allow microphone access when Windows blocks it.
 - Live can now find a newly connected microphone with Refresh or when starting without an input device.
 - Fix Windows keyboard shortcuts such as Ctrl+F with non-Latin keyboard layouts.
-- Prepare a Microsoft Store edition for local CPU transcription with optional diagnostics off by default.
 
 ## [2.6.0] - 2026-12-16
 
