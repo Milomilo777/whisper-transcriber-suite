@@ -2277,6 +2277,8 @@ def _write_outputs_impl(
     # Not list()-ed: a malformed override must reach the TypeError guard
     # below instead of raising here, so the value stays typed as Any.
     fmts: Any = formats or config.get("output_formats") or ["srt", "json"]
+    if isinstance(fmts, list) and fmts:
+        fmts = distribution.filter_output_formats(fmts) or ["srt", "json"]
     # Catch the "user asked for formats but every name we got is
     # unknown" case up front — otherwise the function silently
     # returns [] and the caller reports "Done in 0.02s, Wrote 0

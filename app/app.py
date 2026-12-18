@@ -3048,7 +3048,7 @@ class App(tk.Tk):
         from core import convert as _convert
 
         src_ext = os.path.splitext(in_path)[1].lower().lstrip(".")
-        all_targets = list(_convert.CONVERT_TARGETS)
+        all_targets = _convert.convert_targets()
         ordered = [f for f in self._COMMON_CONVERT_FORMATS if f in all_targets]
         ordered += sorted(f for f in all_targets if f not in ordered)
         labels = {f: f"{f} (.{_convert.output_extension_for(f)})" for f in ordered}

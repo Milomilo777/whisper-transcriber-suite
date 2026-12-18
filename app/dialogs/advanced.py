@@ -220,6 +220,8 @@ _DENOISE_LEVELS: tuple[str, ...] = ("auto", "light", "medium", "strong")
 
 def _format_label(name: str) -> str:
     """Checkbox label of output format ``name`` in the interface language."""
+    if not distribution.filter_output_formats([name]):
+        return ""
     label = _FORMAT_LABELS.get(name, name.upper())
     if name in _UNTRANSLATED_FORMAT_LABELS or name not in _FORMAT_LABELS:
         return label  # a product name, the English-only export, or a format id
@@ -228,6 +230,8 @@ def _format_label(name: str) -> str:
 
 def _format_help(name: str) -> str:
     """Hover help of output format ``name`` in the interface language."""
+    if not distribution.filter_output_formats([name]):
+        return ""
     text = _FORMAT_HELP.get(name, "")
     if not text or name == "smtv_docx":
         return text  # the video-site team's export stays English-only

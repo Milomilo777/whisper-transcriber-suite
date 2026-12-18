@@ -2500,6 +2500,11 @@ def load_config(*, fetch_online: bool = True, cached_only: bool = False) -> dict
     if len(cleaned_formats) != len(formats):
         logger.warning("Invalid output format entries; keeping valid choices")
         merged["output_formats"] = cleaned_formats or list(DEFAULT_CONFIG["output_formats"])
+    if store:
+        allowed = distribution.filter_output_formats(cleaned_formats)
+        if allowed != cleaned_formats:
+            merged["output_formats"] = allowed or list(DEFAULT_CONFIG["output_formats"])
+            baseline["output_formats"] = list(merged["output_formats"])
     merged["sponsorblock_categories"] = [
         category for category in merged["sponsorblock_categories"] if isinstance(category, str)
     ]

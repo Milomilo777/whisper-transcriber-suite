@@ -9,7 +9,7 @@ from unittest.mock import Mock
 
 import pytest
 
-from core import backends, config, distribution, hardware, history, hub, optional_deps, problem_report, stats, storage
+from core import backends, config, convert, distribution, hardware, history, hub, optional_deps, problem_report, stats, storage
 from core.backends import availability
 
 
@@ -149,3 +149,78 @@ def test_store_failed_seed_does_not_publish_half_a_model(store, tmp_path, monkey
     with pytest.raises(FileNotFoundError):
         store_seed.install(store)
     assert list(hub.default_hub_folder().iterdir()) == []
+
+
+def test_store_output_choices_and_help(store, capsys):
+    import gui
+    from app.dialogs import advanced
+    from core import writers
+
+    key = "smtv_docx"
+    assert key not in writers.supported_formats()
+    assert "docx" in writers.supported_formats()
+    assert not advanced._format_label(key)
+    assert not advanced._format_help(key)
+    assert key not in convert.convert_targets()
+    with pytest.raises(convert.ConvertError, match="Unknown output format"):
+        convert.convert_file("dummy", key, segments=[])
+    with pytest.raises(convert.ConvertError) as error:
+        convert.convert_file("dummy", "unknown", segments=[])
+    assert key not in str(error.value)
+    parser = gui._build_argparser()
+    with pytest.raises(SystemExit) as help_exit:
+        parser.parse_args(["transcribe", "--help"])
+    assert help_exit.value.code == 0
+    assert key not in capsys.readouterr().out
+    with pytest.raises(SystemExit) as invalid:
+        parser.parse_args(["transcribe", "dummy", "--formats", key])
+    assert invalid.value.code == 2
+
+
+@pytest.mark.parametrize("key", ["smtv_docx", "Smtv_Docx"])
+@pytest.mark.parametrize("other", [[], ["txt", "docx"]])
+def test_store_legacy_output_formats(store, other, key):
+    from app.services.transcription_service import output_formats_for
+    from core.presets import PresetStore
+
+    path = Path(config.config_path())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    formats = [key, *other]
+    old = {"output_formats": formats, "hotwords": "sample"}
+    path.write_text(json.dumps(old), encoding="utf-8")
+    cfg = config.load_config(fetch_online=False)
+    assert cfg["output_formats"] == (other or config.DEFAULT_CONFIG["output_formats"])
+    cfg["hotwords"] = "unrelated"
+    config.save_config(cfg)
+    assert json.loads(path.read_text(encoding="utf-8"))["output_formats"] == formats
+    presets = PresetStore(store / "presets.json")
+    presets.path.write_text(json.dumps({"version": 1, "presets": {"old": old}}), encoding="utf-8")
+    settings = presets.load()["old"]
+    assert settings.get("output_formats", []) == other
+    assert settings["hotwords"] == "sample"
+    task = SimpleNamespace(output_formats=formats)
+    assert output_formats_for(task, ["srt"]) == (other or ["srt"])
+
+
+def test_store_worker_handles_legacy_formats(store, tmp_path):
+    from core import transcriber
+
+    base = str(tmp_path / "سخن")
+    paths = transcriber._write_outputs(
+        base, [{"start": 0, "end": 1, "text": "سلام"}], base + ".wav", ["smtv_docx"],
+    )
+    assert {Path(path).suffix for path in paths} == {".json", ".srt"}
+    assert "سلام" in Path(base + ".srt").read_text(encoding="utf-8")
+
+
+def test_direct_output_choices_preserved(monkeypatch):
+    from app.dialogs import advanced
+    from core import presets, writers
+
+    monkeypatch.setattr(distribution, "is_store_build", lambda: False)
+    key = "smtv_docx"
+    assert key in writers.supported_formats()
+    assert advanced._format_label(key) and advanced._format_help(key)
+    assert key in convert.CONVERT_TARGETS
+    old = {"output_formats": [key]}
+    assert presets.capture_settings(old) == old

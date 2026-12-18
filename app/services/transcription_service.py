@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, Any, Literal
 
 from app import desktop_alert
 from app.domain.task_outputs import is_sidecar_json, pick_transcript_json, task_transcript_json
-from core import task_settings
+from core import distribution, task_settings
 from core._errors import OUT_OF_MEMORY_NOTE
 from core._proc import WORKER_STOP_EXIT_CODE, new_session_kwargs
 from core._proc import stop_transcription_tree as kill_process_tree
@@ -133,7 +133,11 @@ def output_formats_for(
     Pass the project read during preflight, or {} on the UI thread to
     defer that read to the background check or dispatch thread.
     """
-    formats = list(getattr(task, "output_formats", None) or configured or ["srt", "json"])
+    formats = (
+        distribution.filter_output_formats(list(getattr(task, "output_formats", None) or []))
+        or distribution.filter_output_formats(list(configured or []))
+        or ["srt", "json"]
+    )
     if (getattr(task, "file_path", None) and not getattr(task, "comparison_source", None)
             and not getattr(task, "preserve_existing_run", False)
             and not getattr(task, "retry_output_id", "")):

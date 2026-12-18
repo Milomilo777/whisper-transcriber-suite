@@ -73,6 +73,15 @@ def is_store_build() -> bool:
     return _store_metadata() is not None
 
 
+def filter_output_formats(formats: list[str]) -> list[str]:
+    """Ignore the organisation-specific export in Store choices and saved jobs."""
+    kept = [
+        fmt for fmt in formats
+        if not isinstance(fmt, str) or fmt.strip().casefold() != "smtv_docx"
+    ]
+    return kept if len(kept) < len(formats) and is_store_build() else formats
+
+
 def telemetry_default() -> bool:
     """Only the direct edition opts in by default."""
     return not is_store_build()
