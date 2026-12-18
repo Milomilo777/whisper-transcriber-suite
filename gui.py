@@ -408,17 +408,20 @@ def _log_missing_stdio(command: str) -> str | None:
 
 def _build_argparser() -> argparse.ArgumentParser:
     from core.writers import supported_formats
+    from core.distribution import is_store_build
 
+    store = is_store_build()
     p = argparse.ArgumentParser(
         prog="WhisperTranscriberSuite",
-        description=(
+        description="Offline transcription" if store else (
             "Offline transcription + downloader. Run without arguments to "
             "launch the desktop app. Add --safe-mode to launch with the "
             "user config backed up + reset to defaults (recovery)."
         ),
     )
     sub = p.add_subparsers(dest="command")
-    sub.add_parser("mcp", help="Run the MCP stdio server for AI assistants (no UI)")
+    if not store:
+        sub.add_parser("mcp", help="Run the MCP stdio server for AI assistants (no UI)")
 
     tr = sub.add_parser("transcribe", help="Transcribe a file and exit (no UI)")
     tr.add_argument("file", help="audio/video file to transcribe")
@@ -434,10 +437,13 @@ def _build_argparser() -> argparse.ArgumentParser:
         help="output formats for this run only (default: the app's saved "
              "formats); not saved",
     )
-    tr.add_argument(
-        "--diarization", action="store_true",
-        help="enable speaker diarization for this transcription only (not saved)",
-    )
+    if store:
+        tr.set_defaults(diarization=False)
+    else:
+        tr.add_argument(
+            "--diarization", action="store_true",
+            help="enable speaker diarization for this transcription only (not saved)",
+        )
     tr.add_argument(
         "--model", "-m", default="",
         help="Whisper model, e.g. tiny, small, medium, large-v3, "
@@ -445,6 +451,9 @@ def _build_argparser() -> argparse.ArgumentParser:
              "on first use and saved as the app's model, like picking it in "
              "the app. Only for Faster-Whisper and Apple-silicon MLX",
     )
+
+    if store:
+        return p
 
     sv = sub.add_parser(
         "serve",
@@ -592,6 +601,10 @@ def main() -> int:
     # end before anything takes a lock, reads the config or writes to it.
     from core import process_exit
     sys.argv = process_exit.consume_wait_for_pid(sys.argv)
+
+    from core.distribution import launch_allowed
+    if not launch_allowed(sys.argv[1:]):
+        return 2
 
     if "--worker" in sys.argv:
         from core.worker_exit import enable_native_trace, record_bootstrap_error

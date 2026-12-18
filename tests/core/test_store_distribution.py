@@ -175,3 +175,23 @@ def test_runtime_hook_calls_bootstrap(monkeypatch):
     hook = Path(__file__).resolve().parents[2] / "platform/windows/store/runtime_hook.py"
     runpy.run_path(str(hook))
     assert calls == [True]
+
+def test_store_launch_scope(store_runtime):
+    import gui
+
+    assert distribution.runtime_overrides()["device"] == "cpu"
+    assert not distribution.telemetry_default()
+    for mode in ("serve", "mcp", "--voice-clone-worker", "--diarize-worker"):
+        assert not distribution.launch_allowed([mode])
+    assert distribution.launch_allowed(["--worker"])
+    assert distribution.launch_allowed(["C:/clips/سلام.wav"])
+    help_text = gui._build_argparser().format_help()
+    assert all(word not in help_text for word in ("serve", "mcp", "downloader"))
+
+
+def test_direct_launch_scope(monkeypatch):
+    monkeypatch.setattr(sys, "frozen", False, raising=False)
+    assert distribution.runtime_overrides() == {}
+    assert distribution.telemetry_default()
+    assert distribution.launch_allowed(["serve"])
+    assert distribution.launch_allowed(["mcp"])

@@ -2,6 +2,10 @@
 
 All notable changes to this project. Follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+- Prepare a Microsoft Store edition for local CPU transcription with optional diagnostics off by default.
+
 ## [2.6.0] - 2026-12-16
 
 ### Added
