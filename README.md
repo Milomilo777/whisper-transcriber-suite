@@ -417,7 +417,7 @@ The Transcribe tab asks for an **Accuracy** level instead of an engine and a mod
 
 ### Whisper models
 
-All of these download once from the Hugging Face Hub, resume if a download is cut, and can live on another
+All of these download once from the Hugging Face Hub (with hf-mirror.com as a fallback for models in the shipped manifest, checked file by file for size and SHA-256), resume if a download is cut, and can live on another
 drive (**Advanced → Model folder → Change…**).
 
 | Model | Download | Notes |
@@ -954,7 +954,7 @@ The app does use the network for:
 - downloading a model or an optional component the first time it is needed;
 - its online settings at startup and a daily update check on GitHub, which
   only tells you about a new version;
-- usage statistics, on by default, after each transcription that ends (finished, failed or cancelled): model,
+- usage statistics, on by default in the direct edition and off in the Microsoft Store edition, after each transcription that ends (finished, failed or cancelled): model,
   language, durations, word count, app version, operating system, CPU and
   memory size, region and a random install id (made by the app, not derived from your name, computer or
   files, deleted when you turn the statistics off), never the file's name. Turn them off under
@@ -970,7 +970,7 @@ also sends transcript text if you select **Also send the transcript text**, even
 |---|---|---|
 | Online settings of the app | at startup | Work offline |
 | Update check (GitHub) | at most once a day, and on Help → Check for updates… | Advanced → App behaviour, or Work offline |
-| Usage statistics | after each transcription that ends in the app (finished, failed or cancelled) | Help → Usage statistics |
+| Usage statistics (default on in the direct edition, off in the Microsoft Store edition) | after each transcription that ends in the app (finished, failed or cancelled) | Help → Usage statistics |
 | Model and component downloads | the first time each one is needed | Work offline refuses them |
 | Video downloads, subtitles, yt-dlp updates | when you start them | Work offline |
 | Cloud engines (audio to Google) | only if you pick one | do not pick them |

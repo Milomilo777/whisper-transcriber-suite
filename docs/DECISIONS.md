@@ -460,7 +460,14 @@ fixture in the first place.
 
 ## 0010 — Models download only from the Hugging Face Hub
 
-**Status:** Accepted
+**Status:** Amended 2026-12-18
+
+**Amendment (2026-12-18).** The Hub-only rule below describes the original decision.
+For repositories pinned in `core/model_manifest.json`, the downloader tries
+`huggingface.co` first and can resume from `hf-mirror.com`. Before installing a
+downloaded file from either host, it checks the byte count and SHA-256 digest
+against the shipped manifest. Other catalog repositories use the Hub client.
+The retired ZIP and MD5 settings remain ignored.
 
 **Date:** 2026-10-08
 

@@ -516,7 +516,8 @@ def resolve_model_entry(slug: str) -> dict[str, Any] | None:
 
 # Keys of the retired zip mirror. Never read: an old config.json or a
 # hand-edited ``model_catalog`` pin that still holds them cannot make the
-# app download from anywhere but the Hugging Face Hub.
+# app use an arbitrary URL. Pinned downloads can fall back from huggingface.co
+# to hf-mirror.com. Each downloaded file must match the manifest size and SHA-256.
 _RETIRED_MIRROR_KEYS = frozenset({"url", "md5"})
 
 
@@ -531,7 +532,7 @@ def _merged_catalog(config: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
     entry-by-entry so a bad online payload never breaks the picker — the
     built-ins still show.
 
-    Models come only from the Hugging Face Hub, so an entry needs a
+    Models are identified by Hugging Face repository, so an entry needs a
     non-empty ``hf_repo`` (its own or the built-in one it overlays). The
     retired mirror keys ``url``/``md5`` are dropped from every entry, so a
     hand-edited pin in an old config.json cannot point a download at
@@ -904,7 +905,7 @@ def _download_via_huggingface(
     cancel_event: threading.Event | None = None,
     hf_repo: str | None = None,
 ) -> bool:
-    """Fetch the model from the Hugging Face Hub into ``model_path``.
+    """Fetch the specified Hugging Face repository into ``model_path``.
 
     Repositories in the shipped manifest use pinned, hash-verified Range
     downloads with fallback hosts. Other repositories delegate to

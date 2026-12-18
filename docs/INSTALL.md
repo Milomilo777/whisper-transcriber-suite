@@ -9,7 +9,8 @@ This guide is for someone who doesn't know Python or programming and just wants 
 - **Windows 10 or 11** (64-bit)
 - At least **8 GB RAM** (CPU); or an **NVIDIA GPU with CUDA** for 10× speedup
 - About **5 GB free disk space** (1.5 GB app + 3 GB model + working space)
-- Internet connection once for the model download (offline afterwards)
+- Internet access to download a model. Once installed, that model can transcribe local files
+  offline. To stop background requests too, turn on [Work offline](WORK_OFFLINE.md).
 
 ---
 
@@ -131,7 +132,9 @@ required" dialog appears with its size. Click **Download**. Small is about
 500 MB; the default Large v3 Turbo is about 1.6 GB; Large v3 is about 3 GB —
 the larger models take 10–30 minutes at average speeds.
 
-If the CDN download fails, you can install the model manually (see Troubleshooting below).
+For the default model the app tries `huggingface.co` first, then `hf-mirror.com` if needed.
+It checks the size and SHA-256 of each file against the manifest shipped with the app.
+If the download fails, you can install the model manually (see Troubleshooting below).
 
 Once the download finishes, the app is ready to use.
 
@@ -307,10 +310,9 @@ This is free and usually already installed on Windows 10/11.
 
 ### The exe won't run — antivirus removes it
 
-PyInstaller-built binaries are sometimes flagged as tampered by antivirus engines. Fix:
-1. Open Windows Security → Virus & threat protection → Exclusions
-2. Add the `WhisperTranscriberSuite\` folder as an exclusion
-3. Re-extract the ZIP
+The Windows installer and portable ZIP use embedded Python. If your antivirus blocks
+a file, leave it quarantined. Report the release version, package name and detection
+name in a GitHub issue so the affected package can be checked.
 
 ### "Model folder missing" or "Existing model failed to load"
 
@@ -339,8 +341,9 @@ This needs **Python**, installable from https://python.org (tick "Add to PATH" d
 
 ### The model download stops or fails
 
-- Start the transcription again: the download continues where it stopped
-  (huggingface.co resumes), it does not start from zero.
+- Start the transcription again. For models in the bundled manifest, a request to
+  huggingface.co resumes a partial file when the server accepts the requested byte range.
+  If the file fails verification, the app may download it again from the beginning.
 - A model folder without `model.bin` is an unfinished download, not a model; the app offers to
   download it again.
 - The error box says why it failed. "Not enough free disk space" names the space needed: free it

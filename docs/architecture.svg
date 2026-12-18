@@ -49,7 +49,7 @@
     Offline transcription (faster-whisper) + media downloader (yt-dlp) — Tkinter desktop, Windows-first
   </text>
   <text x="750" y="92" text-anchor="middle" class="caption">
-    v0.4 after Session 5 — Phase 1b (split) + Phase 2a (Whisper) + Phase 3a (yt-dlp) + PyInstaller build
+    Selected components of the direct Windows edition — file transcription and video downloads
   </text>
 
   <!-- ============== USER ============== -->
@@ -66,18 +66,18 @@
 
     <!-- entry + App -->
     <rect x="70" y="250" width="190" height="40" rx="6" class="box box-ui-sub"/>
-    <text x="165" y="275" text-anchor="middle" class="box-label">gui.py  (11 lines)</text>
+    <text x="165" y="275" text-anchor="middle" class="box-label">gui.py</text>
 
     <rect x="280" y="250" width="190" height="40" rx="6" class="box box-ui-sub"/>
     <text x="375" y="270" text-anchor="middle" class="box-label">app/app.py</text>
-    <text x="375" y="285" text-anchor="middle" class="arrow-label">App class · 489 lines</text>
+    <text x="375" y="285" text-anchor="middle" class="arrow-label">App class</text>
 
     <rect x="490" y="250" width="240" height="40" rx="6" class="box box-ui-sub"/>
     <text x="610" y="270" text-anchor="middle" class="box-label">app/observability.py</text>
-    <text x="610" y="285" text-anchor="middle" class="arrow-label">Sentry (only with SENTRY_DSN)</text>
+    <text x="610" y="285" text-anchor="middle" class="arrow-label">Sentry (statistics enabled + DSN)</text>
 
     <!-- Tabs -->
-    <text x="70" y="315" class="layer-label">Tabs</text>
+    <text x="70" y="315" class="layer-label">Tabs used in this example</text>
     <rect x="70" y="325" width="200" height="40" rx="6" class="box box-ui-sub"/>
     <text x="170" y="350" text-anchor="middle" class="box-label">Transcribe</text>
     <rect x="280" y="325" width="200" height="40" rx="6" class="box box-ui-sub"/>
@@ -150,7 +150,7 @@
     <text x="940" y="385" text-anchor="middle" class="box-label">faster-whisper · CTranslate2</text>
     <text x="940" y="399" text-anchor="middle" class="arrow-label">CUDA fp16 or CPU int8 (auto-detect)</text>
 
-    <text x="800" y="425" class="arrow-label">Holds model in memory across jobs (~3 GB)</text>
+    <text x="800" y="425" class="arrow-label">Holds model in memory across jobs</text>
   </g>
 
   <!-- ============== EXTERNAL PROCESSES ============== -->
@@ -183,7 +183,7 @@
 
     <rect x="238" y="700" width="158" height="42" rx="6" class="box box-core-sub"/>
     <text x="317" y="720" text-anchor="middle" class="box-label">model_manager.py</text>
-    <text x="317" y="734" text-anchor="middle" class="arrow-label">resumable ZIP · MD5</text>
+    <text x="317" y="734" text-anchor="middle" class="arrow-label">pinned files · SHA-256</text>
 
     <rect x="406" y="700" width="158" height="42" rx="6" class="box box-core-sub"/>
     <text x="485" y="720" text-anchor="middle" class="box-label">history.py</text>
@@ -202,10 +202,10 @@
     <text x="569" y="786" text-anchor="middle" class="arrow-label">.otr ↔ SRT bidirectional</text>
 
     <rect x="70" y="806" width="662" height="36" rx="6" class="box box-test"/>
-    <text x="401" y="828" text-anchor="middle" class="file-label">tests/ — 137 tests, 77% coverage on core/  (pytest + responses)</text>
+    <text x="401" y="828" text-anchor="middle" class="file-label">tests/ — pytest suite · see docs/TESTING.md</text>
 
     <rect x="70" y="852" width="662" height="36" rx="6" class="box box-test"/>
-    <text x="401" y="874" text-anchor="middle" class="file-label">whisper_project.spec · build.bat · BUILD.md — PyInstaller --onedir build pipeline</text>
+    <text x="401" y="874" text-anchor="middle" class="file-label">build_embed_installer.bat · installer_embed.iss · docs/BUILD.md</text>
   </g>
 
   <!-- ============== FILESYSTEM ============== -->
@@ -221,7 +221,7 @@
     <text x="1115" y="588" text-anchor="middle" class="file-label">logs\app.log   (rotation 5 MB × 3 backups)</text>
 
     <rect x="800" y="612" width="630" height="36" rx="6" class="box box-fs"/>
-    <text x="1115" y="634" text-anchor="middle" class="file-label">Cache\models\models--Systran--faster-whisper-large-v3   (≈ 3 GB, MD5-verified)</text>
+    <text x="1115" y="634" text-anchor="middle" class="file-label">Cache\models\   (default model folder)</text>
 
     <rect x="800" y="658" width="630" height="36" rx="6" class="box box-fs"/>
     <text x="1115" y="680" text-anchor="middle" class="file-label">history.db   SQLite — downloads, transcriptions, restore on launch</text>
@@ -230,9 +230,9 @@
     <rect x="800" y="730" width="630" height="36" rx="6" class="box box-fs"/>
     <text x="1115" y="752" text-anchor="middle" class="file-label">&lt;title&gt;.{srt, vtt, tsv, txt, json, lrc, otr, mp4, mp3, m4a, ...}</text>
 
-    <text x="800" y="788" class="arrow-label">Distribution (PyInstaller --onedir output)</text>
+    <text x="800" y="788" class="arrow-label">Windows installer and portable ZIP</text>
     <rect x="800" y="798" width="630" height="36" rx="6" class="box box-fs"/>
-    <text x="1115" y="820" text-anchor="middle" class="file-label">dist\WhisperTranscriberSuite\   WhisperTranscriberSuite.exe · _internal\ · bin\(ffmpeg,ffprobe,yt-dlp)</text>
+    <text x="1115" y="820" text-anchor="middle" class="file-label">embed_build\   python\ · app\ · core\ · bin\ (ffmpeg, ffprobe, yt-dlp)</text>
 
     <text x="800" y="858" class="arrow-label">Quarantined / migration artifacts</text>
     <rect x="800" y="868" width="630" height="22" rx="6" class="box box-fs"/>
@@ -245,9 +245,9 @@
     <text x="70" y="945" class="layer-label">External services  (network)</text>
 
     <rect x="70" y="960" width="320" height="60" rx="6" class="box box-external"/>
-    <text x="230" y="982" text-anchor="middle" class="box-label">huggingface.co (Whisper models)</text>
-    <text x="230" y="1000" text-anchor="middle" class="arrow-label">resumable download, files checked</text>
-    <text x="230" y="1014" text-anchor="middle" class="arrow-label">against the Hub</text>
+    <text x="230" y="982" text-anchor="middle" class="box-label">Pinned Whisper models</text>
+    <text x="230" y="1000" text-anchor="middle" class="arrow-label">huggingface.co · fallback: hf-mirror.com</text>
+    <text x="230" y="1014" text-anchor="middle" class="arrow-label">resume · verify size and SHA-256 against manifest</text>
 
     <rect x="410" y="960" width="320" height="60" rx="6" class="box box-external"/>
     <text x="570" y="982" text-anchor="middle" class="box-label">YouTube · Vimeo · 1000+ sites</text>
@@ -262,7 +262,7 @@
     <rect x="1090" y="960" width="320" height="60" rx="6" class="box box-external"/>
     <text x="1250" y="982" text-anchor="middle" class="box-label">github.com/yt-dlp releases</text>
     <text x="1250" y="1000" text-anchor="middle" class="arrow-label">opt-in auto-update (daily, gated)</text>
-    <text x="1250" y="1014" text-anchor="middle" class="arrow-label">never blocks a download</text>
+    <text x="1250" y="1014" text-anchor="middle" class="arrow-label">downloads wait for an active update</text>
   </g>
 
   <!-- ============== ARROWS / FLOWS ============== -->

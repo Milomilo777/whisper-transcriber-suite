@@ -3,7 +3,7 @@
 Two views are provided. Pick the one that fits your need.
 
 - **Simple overview** — a Mermaid flowchart, renders inline on GitHub markdown. Good for "what talks to what" at a glance.
-- **Full system diagram** — the colored SVG at [`architecture.svg`](architecture.svg) (1500 × 1100 px, layered, drop shadows, every subsystem labeled). Good for "where exactly does this file live, and what writes to it."
+- **Full system diagram** — the colored SVG at [`architecture.svg`](architecture.svg) (1500 × 1100 px, layered, drop shadows, selected subsystems labeled). Good for "where exactly does this file live, and what writes to it."
 
 For the long-form prose description (threading rules, cancellation contract, worker stdio protocol, design rationale), see [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
@@ -17,8 +17,8 @@ flowchart TB
 
     subgraph App ["Tk App  (single thread)"]
         direction TB
-        Entry["gui.py · 11 lines<br/>→ app/app.py · 489 lines"]
-        Tabs["3 tabs: Transcribe · Queue · Download Videos"]
+        Entry["gui.py → app/app.py"]
+        Tabs["Tabs include Transcribe · Transcription Queue · Live<br/>Download Videos · Clone Your Voice / Text to Voice · Web / LAN access"]
         Services["Services: transcription · download · format · integrations"]
         Queues[("Event queues: worker · format · download")]
         Entry --> Tabs --> Services --> Queues
@@ -38,7 +38,7 @@ flowchart TB
         FFP["ffprobe.exe"]
     end
 
-    subgraph Core ["core/  pure Python · 137 tests"]
+    subgraph Core ["core/ · Python modules"]
         Config["config.py · atomic save · drive fallback"]
         Hist["history.py · SQLite"]
         Log["logging_setup.py · rotating handler"]
@@ -56,7 +56,7 @@ flowchart TB
     Outputs[("User folder · &lt;title&gt;.srt .vtt .tsv .txt .json .lrc .otr · .mp4 .mp3 .m4a")]
 
     subgraph Net ["External network"]
-        Mirror["huggingface.co · Whisper models"]
+        Mirror["Pinned Whisper models · huggingface.co<br/>Fallback: hf-mirror.com · size and SHA-256 checked"]
         Sites["YouTube · 1000+ sites"]
         OTRWeb["otranscribe.com"]
         GH["github.com/yt-dlp releases"]
@@ -70,10 +70,10 @@ flowchart TB
     Vendored --> Outputs
     App <--> Core
     Core -.read/write.-> FS
-    Trans -.fetch.-> Mirror
+    App -.model download.-> Mirror
     YTD -.fetch.-> Sites
     Services -.opens browser.-> OTRWeb
-    YTD -.opt-in daily check.-> GH
+    YTD -.optional daily update.-> GH
 
     classDef user fill:#fce7f3,stroke:#db2777,stroke-width:2px,color:#0f172a
     classDef ui fill:#dbeafe,stroke:#2563eb,stroke-width:2px,color:#0f172a
@@ -97,7 +97,7 @@ Legend: pink = user · blue = UI · green = `core/` · orange = transcription wo
 
 ## Full system diagram
 
-The colored detailed view, with every subsystem and every file path labeled:
+The detailed view follows file transcription and video downloads in the direct Windows edition. For all network connections, see [Network use](CONFIG.md#network-use).
 
 ![Whisper Transcriber Suite — system architecture](architecture.svg)
 
