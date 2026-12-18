@@ -155,6 +155,7 @@ def test_clip_decode_seeks_before_input_and_bounds_output(monkeypatch, end):
     def decode(cmd, *, stdout, **kwargs):
         assert cmd[cmd.index("-ss") + 1] == "600.250"
         assert cmd.index("-ss") < cmd.index("-i")
+        assert cmd[cmd.index("-af") + 1] == "aresample=16000:ochl=mono:osf=s16"
         if end is None:
             assert "-t" not in cmd
         else:
@@ -165,6 +166,27 @@ def test_clip_decode_seeks_before_input_and_bounds_output(monkeypatch, end):
     monkeypatch.setattr(diarization.subprocess, "run", decode)
     samples, rate = diarization._prepare_audio_16k_mono("talk.wav", clip=(600.25, end))
     assert len(samples) == 4 and rate == 16000
+
+
+def test_stereo_clip_matches_the_transcription_slice(tmp_path):
+    import shutil
+    import wave
+    import numpy as np
+    from core import transcriber as tr
+
+    if not shutil.which(diarization.bundled_binary("ffmpeg")):
+        pytest.skip("ffmpeg is absent")
+    source = tmp_path / "stereo.wav"
+    frames = np.arange(3 * 44100)
+    audio = np.column_stack([np.sin(frames * frequency) for frequency in (0.05, 0.11)])
+    with wave.open(str(source), "wb") as stream:
+        stream.setparams((2, 2, 44100, 0, "NONE", "not compressed"))
+        stream.writeframes((audio * 12000).astype("<i2").tobytes())
+    sliced = tr._slice_audio_from(str(source), 1., tmp_path, end_seconds=2.)
+    reference, _ = diarization._prepare_audio_16k_mono(sliced)
+    direct, _ = diarization._prepare_audio_16k_mono(str(source), clip=(1., 2.))
+    assert len(reference) == 16000
+    np.testing.assert_allclose(direct, reference, atol=1 / 32768, rtol=0)
 
 
 def test_native_crash_becomes_a_readable_error(fake_worker):
