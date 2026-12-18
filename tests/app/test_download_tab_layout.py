@@ -70,3 +70,51 @@ def test_saved_speed_limit_is_visible_in_download_options(tmp_path):
             save.assert_called()
         finally:
             app.destroy()
+
+
+def test_retyping_link_clears_title_and_closes_caption_gap(tmp_path):
+    try:
+        root = tk.Tk()
+        root.destroy()
+    except tk.TclError:
+        pytest.skip("No display available for Tkinter tests")
+    with patch("core.config.user_config_dir", return_value=tmp_path / "c"), \
+         patch("core.config.user_data_dir", return_value=tmp_path / "d"), \
+         patch("core.config.user_cache_dir", return_value=tmp_path / "k"), \
+         patch("core.stats.post_stats_async", return_value=False), \
+         patch("app.app.load_config", return_value=dict(DEFAULT_CONFIG)), \
+         patch("app.app.save_config"):
+        app = App()
+        try:
+            app.nb.select(app.t3)
+            url = "https://example.invalid/first"
+            app.download_url_var.set(url)
+            app.format_service._handle_event("formats", url, {
+                "title": "Previous video", "subtitles": {"en": [{"ext": "vtt"}]},
+            })
+            app.update_idletasks()
+            assert "Previous video" in app.format_status_var.get()
+            assert app.caption_bar_label.winfo_ismapped()
+            form = app.caption_bar_label.master.master
+            folder = next(w for w in form.grid_slaves(row=1)
+                          if "textvariable" in w.keys() and str(w["textvariable"]) == str(app.download_folder_var))
+            quality = app.audio_format_combo
+            old_y = quality.winfo_rooty()
+
+            # Only flush geometry work. The delayed lookup must not run yet.
+            app.download_url_var.set("h")
+            app.update_idletasks()
+            assert not app.caption_bar_label.winfo_ismapped()
+            assert quality.winfo_ismapped()
+            assert folder.winfo_ismapped()
+            folder_y = folder.winfo_rooty()
+            assert folder_y + folder.winfo_height() <= quality.winfo_rooty()
+            assert quality.winfo_rooty() < old_y
+            assert app.format_status_var.get() == ""
+            new_y = quality.winfo_rooty()
+            app.download_url_var.set("ht")
+            app.update_idletasks()
+            assert folder.winfo_rooty() == folder_y
+            assert quality.winfo_rooty() == new_y
+        finally:
+            app.destroy()
