@@ -15,7 +15,7 @@ from typing import Any
 from app.dpi import place_over
 from app.i18n import _, pgettext
 from app.theme import tokens
-from core import problem_report as pr
+from core import distribution, problem_report as pr
 from core._threads import safe_thread
 
 _POLL_MS = 100
@@ -38,7 +38,9 @@ def open_problem_report(parent: tk.Misc, config: dict[str, Any], github_url: str
     ttk.Label(
         body, wraplength=460, justify="left",
         foreground=tokens.themed(tokens.TEXT_MUTED),
-        text=_("Describe what you did and what happened. Your message is sent to the project with "
+        text=_("Your message, app version and operating system will be sent to the project. "
+               "Do not include private information.") if distribution.is_store_build() else
+             _("Describe what you did and what happened. Your message is sent to the project with "
                "the app version and your operating system. Do not include private information in your message. "
                "No logs or settings are attached automatically. There is no reply; for a conversation, use GitHub."),
     ).grid(row=1, column=0, sticky="w", pady=(4, 8))
@@ -59,10 +61,11 @@ def open_problem_report(parent: tk.Misc, config: dict[str, Any], github_url: str
 
     footer = ttk.Frame(dlg, padding=(16, 4, 16, 14))
     footer.pack(fill="x")
-    gh = ttk.Label(footer, text=_("Have a GitHub account? Report it there"),
-                   foreground=tokens.themed(tokens.LINK), cursor="hand2")
-    gh.pack(side="left")
-    gh.bind("<Button-1>", lambda _e: webbrowser.open(github_url))
+    if not distribution.is_store_build():
+        gh = ttk.Label(footer, text=_("Have a GitHub account? Report it there"),
+                       foreground=tokens.themed(tokens.LINK), cursor="hand2")
+        gh.pack(side="left")
+        gh.bind("<Button-1>", lambda _e: webbrowser.open(github_url))
     send_btn = ttk.Button(footer, text=_("Send"), style="Accent.TButton")
     send_btn.pack(side="right")
     ttk.Button(footer, text=_("Cancel"), command=dlg.destroy).pack(side="right", padx=(0, 8))

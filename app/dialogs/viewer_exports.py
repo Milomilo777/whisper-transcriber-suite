@@ -327,6 +327,7 @@ def write_atomically(
     ``check_missing`` also checks an expected absent target. ``create_only``
     publishes only to a new name. Return the staged file's stamp.
     """
+    from core import distribution
     from core.paths import windows_io_path
     part = windows_io_path(os.path.join(
         os.path.dirname(os.path.abspath(path)), f".viewer-{uuid.uuid4().hex}.part",
@@ -337,7 +338,7 @@ def write_atomically(
         # A failed server archive can leave History pointing inside a job.
         # Protect staging and publication from a concurrent cleanup retry.
         for folder in Path(os.path.abspath(path)).parents:
-            if re.fullmatch(r"[0-9a-fA-F]{32}", folder.name):
+            if re.fullmatch(r"[0-9a-fA-F]{32}", folder.name) and not distribution.is_store_build():
                 from core.server.jobs import history_output_lock
 
                 locks.enter_context(history_output_lock(folder, editing=True))
