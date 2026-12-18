@@ -75,7 +75,7 @@ class StorePackageTests(unittest.TestCase):
             (self.assets / name).write_bytes(png(*size))
         self.options = dict(payload=self.payload, assets=self.assets,
                             destination=self.root / "stage", identity="Example.Whisper",
-                            publisher="CN=Example", version="2.4.0.0", download_policy="retain")
+                            publisher="CN=Example", publisher_display_name="Example", version="2.4.0.0", download_policy="retain")
 
     def stage(self, **changes):
         return builder.stage_package(**(self.options | changes))
@@ -125,6 +125,38 @@ class StorePackageTests(unittest.TestCase):
         self.assertEqual({node.attrib["Name"] for node in capabilities},
                          {"runFullTrust", "internetClient", "microphone"})
         self.assertEqual(manifest.find("f:Identity", ns).attrib["Publisher"], "CN=Example")
+
+    def test_publisher_display_name_and_english_listing_with_in_app_locales(self):
+        locales = self.payload / "app/locales"
+        locales.mkdir(parents=True)
+        for tag in ("en", "fa", "pt-BR", "zh-Hans"):
+            (locales / (tag + ".json")).write_text("{}", encoding="utf-8")
+        for invalid in (" ", "control\n", "x" * 257):
+            with self.assertRaises(ValueError):
+                self.stage(publisher_display_name=invalid)
+        label = "Test & \u0641\u0627"
+        self.stage(publisher_display_name=label)
+        manifest = ET.parse(self.options["destination"] / "AppxManifest.xml")
+        ns = {"f": builder.FOUNDATION_NS}
+        self.assertEqual(manifest.find("f:Properties/f:PublisherDisplayName", ns).text, label)
+        self.assertEqual([node.attrib["Language"] for node in manifest.findall("f:Resources/f:Resource", ns)],
+                         ["en-us"])
+
+    def test_omit_refuses_arbitrary_extra_tools_and_server_pages(self):
+        for tool in ("yt-dlp.exe", "deno.exe"):
+            (self.payload / "bin" / tool).unlink()
+        (self.payload / "STORE_BUILD.json").write_text(json.dumps({
+            "schema": 1, "variant": "microsoft-store", "runtime_guards": True,
+            "download_policy": "omit",
+        }), encoding="utf-8")
+        for name in ("nested/pip.exe", "bin/extra.dll", "core/server/static/index.html"):
+            extra = self.payload / name
+            extra.parent.mkdir(parents=True, exist_ok=True)
+            extra.write_bytes(b"excluded")
+            with self.assertRaisesRegex(ValueError, "forbidden"):
+                self.stage(download_policy="omit")
+            extra.unlink()
+        self.stage(download_policy="omit")
 
     def _mutate_after_asset_validation(self, mutate):
         validate = builder._validate_png

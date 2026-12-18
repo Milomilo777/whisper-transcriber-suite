@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import sys
 import stat
 import tempfile
 from types import ModuleType, SimpleNamespace
@@ -28,6 +29,9 @@ def load_module(name, path):
 
 payload_builder = load_module("store_payload_builder", STORE / "build_payload.py")
 assets_builder = load_module("store_assets_builder", STORE / "make_assets.py")
+with patch.dict(sys.modules, {"build_payload": payload_builder, "make_assets": assets_builder,
+                              "build_msix": load_module("store_msix", STORE / "build_msix.py")}):
+    store_builder = load_module("store_builder", STORE / "build_store.py")
 
 
 class StoreBuildTests(unittest.TestCase):
@@ -109,6 +113,81 @@ class StoreBuildTests(unittest.TestCase):
             self.build(download_policy="omit")
         self.assertFalse(self.options["build_dir"].exists())
         self.assertEqual(self.calls, [])
+
+    def test_omit_requires_and_accepts_real_distribution_policy(self):
+        (self.source / "core/distribution.py").write_bytes((REPO / "core/distribution.py").read_bytes())
+        receipt = self.build(download_policy="omit")
+        self.assertEqual(receipt["download_policy"], "omit")
+        self.assertTrue(receipt["source_inputs_verified"])
+
+    def test_omit_spec_filters_tools_and_optional_packages(self):
+        (self.source / "core/distribution.py").write_bytes((REPO / "core/distribution.py").read_bytes())
+        marker = STORE / "fixtures/marker-omit.json"
+        (self.source / "whisper_project_onedir.spec").write_text(
+            "result = Analysis(['gui.py'], datas=[('bin', 'bin'), "
+            "('app/locales', 'app/locales'), ('core/server/static', 'core/server/static')], "
+            "hiddenimports=['core.server.mcp', 'core.transcriber', 'torch', 'app.widgets.smtv_tab'])",
+            encoding="utf-8")
+        def analysis(*args, **kwargs):
+            self.assertIn("core.server", kwargs["excludes"])
+            self.assertIn("sherpa_onnx", kwargs["excludes"])
+            self.assertIn("torch", kwargs["excludes"])
+            self.assertEqual(kwargs["hiddenimports"], ["core.transcriber", "core.distribution"])
+            datas = [(Path(name).name, target) for name, target in kwargs["datas"]]
+            self.assertIn(("locales", "app/locales"), datas)
+            self.assertIn(("COPYING.GPLv3.txt", "."), datas)
+            self.assertEqual(sorted(name for name, target in datas if target == "store-tiny"),
+                             ["config.json", "model.bin", "tokenizer.json", "vocabulary.txt"])
+            self.assertNotIn(("static", "core/server/static"), datas)
+            self.assertEqual(sorted(name for name, target in datas if target == "bin"),
+                             ["ffmpeg.exe", "ffprobe.exe"])
+            return SimpleNamespace(datas=[], binaries=[])
+        namespace = {"SPECPATH": str(self.source / "platform/windows/store"),
+                     "Analysis": analysis, "EXE": lambda: None}
+        code = (STORE / "whisper_project_store.spec").read_text(encoding="utf-8-sig")
+        with patch.dict("os.environ", {"WTS_STORE_MARKER_PATH": str(marker)}), \
+                patch("sys.platform", "win32"), patch.object(importlib.util, "find_spec", return_value=None):
+            exec(compile(code, "store.spec", "exec"), namespace)
+        self.assertIn("result", namespace)
+
+    def test_one_command_separates_test_and_partner_identity(self):
+        args = ["build_store.py", "--makeappx", str(self.makeappx),
+                "--output-dir", str(self.root / "final")]
+        identity = ["--identity", "Example.Whisper", "--publisher", "CN=Example",
+                    "--publisher-display-name", "Example & Co"]
+        with patch.object(store_builder, "build_payload") as freeze, \
+                patch.object(store_builder, "make_assets"), \
+                patch.object(store_builder, "stage_package") as stage, \
+                patch.object(store_builder, "verify_inputs"), \
+                patch.object(store_builder, "pack_msix") as pack:
+            for invalid in (identity[:-2], identity + ["--test-unsigned"], identity + ["--test-version", "1.0.0.0"]):
+                with patch.object(sys, "argv", args + invalid), self.assertRaises(SystemExit):
+                    store_builder.main()
+            freeze.assert_not_called()
+            with patch.object(sys, "argv", args + identity):
+                store_builder.main()
+            self.assertEqual(freeze.call_args.kwargs["download_policy"], "omit")
+            self.assertEqual(stage.call_args.kwargs["publisher_display_name"], "Example & Co")
+            self.assertFalse(stage.call_args.kwargs["test_unsigned"])
+            self.assertEqual(pack.call_count, 1)
+            args[-1] = str(self.root / "unsigned")
+            with patch.object(sys, "argv", args + ["--test-unsigned", "--test-version", "1.0.0.0"]):
+                store_builder.main()
+            self.assertEqual(pack.call_count, 3)
+            self.assertEqual(stage.call_args_list[1].kwargs["version"], "1.0.0.0")
+            self.assertTrue(all(call.kwargs["test_unsigned"] for call in stage.call_args_list[1:]))
+
+    def test_submission_rejects_missing_license_and_unpinned_model(self):
+        pins = json.loads((REPO / "core/model_manifest.json").read_text(encoding="utf-8"))
+        inventory = {"app/store-tiny/" + name: pin["sha256"] for name, pin in
+                     pins["Systran/faster-whisper-tiny"]["files"].items()}
+        with self.assertRaisesRegex(ValueError, "GPLv3"):
+            store_builder.verify_inputs(REPO, inventory)
+        inventory["app/COPYING.GPLv3.txt"] = hashlib.sha256((STORE / "COPYING.GPLv3.txt").read_bytes()).hexdigest()
+        store_builder.verify_inputs(REPO, inventory)
+        inventory["app/store-tiny/model.bin"] = "bad"
+        with self.assertRaisesRegex(ValueError, "model.bin"):
+            store_builder.verify_inputs(REPO, inventory)
 
     def test_existing_or_overlapping_output_is_preserved(self):
         self.options["dist_dir"].mkdir()

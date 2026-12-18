@@ -1,4 +1,4 @@
-# Delegate the maintained ONEDIR build; keep all normal dependency collection.
+# Delegate the maintained ONEDIR build and narrow collection for the local-only edition.
 # pyright: reportUndefinedVariable=false
 import json as _store_json
 import os as _store_os
@@ -20,8 +20,11 @@ if (not isinstance(_store_policy, dict) or type(_store_policy.get("schema")) is 
         or _store_policy.get("runtime_guards") is not True
         or _store_policy.get("download_policy") not in {"retain", "omit"}):
     raise ValueError("Invalid Store build marker")
-if _store_policy["download_policy"] == "omit":
-    raise ValueError("Download-omitting application guards are not wired; only retain builds are available")
+_store_omit = _store_policy["download_policy"] == "omit"
+if _store_omit:
+    import runpy
+    if runpy.run_path(str(_store_root / "core/distribution.py")).get("STORE_OMIT_SUPPORTED") is not True:
+        raise ValueError("Download-omitting application guards are not wired")
 _store_hook = _store_root / "platform/windows/store/runtime_hook.py"
 if not _store_hook.is_file() or not (_store_root / "core/distribution.py").is_file():
     raise ValueError("Store runtime hook and distribution policy module are required")
@@ -38,7 +41,40 @@ def _store_absolute(value):
     return str(path if path.is_absolute() else _store_root / path)
 
 
+def _store_local_inputs(kwargs):
+    # Do not collect the entire developer bin directory or optional dependencies
+    # discovered by collect_all in the general-purpose spec.
+    excluded = (
+        "app.widgets.voice_clone_tab", "app.widgets.smtv_tab", "app.widgets.book_panel",
+        "app.services.voice_clone_service", "core.server", "core.phone_link",
+        "core.voice_clone", "core.voice_clone_worker", "core.tts_job", "core.tts_kokoro",
+        "core.llama_runtime", "core.local_llm_server", "core.diarization_worker",
+        "pip", "ensurepip", "yt_dlp", "pywhispercpp", "_pywhispercpp",
+        "stable_whisper", "whisper", "tiktoken", "sherpa_onnx", "torch", "torchaudio",
+        "nvidia", "nemo", "transformers", "google.cloud", "google.auth", "google.oauth2",
+        "google.api_core", "grpc", "proto",
+    )
+    kwargs["excludes"] = [*kwargs.get("excludes", []), *excluded]
+    kwargs["hiddenimports"] = [
+        name for name in kwargs.get("hiddenimports", [])
+        if not any(name == root or name.startswith(root + ".") for root in excluded)
+    ]
+    for key in ("datas", "binaries"):
+        optional = {pair for prefix in ("whisper_cpp", "alignment", "_gcloud")
+                    for pair in globals().get(prefix + "_" + key, [])}
+        kwargs[key] = [pair for pair in kwargs.get(key, [])
+                       if pair not in optional and pair[1] not in ("bin", "core/server/static")]
+    kwargs["datas"].extend([
+        ("bin/ffmpeg.exe", "bin"), ("bin/ffprobe.exe", "bin"),
+        ("platform/windows/store/COPYING.GPLv3.txt", "."),
+    ])
+    for filename in ("config.json", "model.bin", "tokenizer.json", "vocabulary.txt"):
+        kwargs["datas"].append(("bin/models/tiny/" + filename, "store-tiny"))
+
+
 def Analysis(*args, **kwargs):
+    if _store_omit:
+        _store_local_inputs(kwargs)
     # PyInstaller's internal specpath remains this wrapper directory, so make
     # root-spec relative inputs explicit rather than relying only on cwd.
     args = ([_store_absolute(path) for path in args[0]], *args[1:])
