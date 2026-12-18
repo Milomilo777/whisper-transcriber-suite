@@ -57,8 +57,33 @@ def bind_sequences(key: str) -> list[str]:
 
 def bind_shortcut(widget: tk.Misc, key: str, func: Callable[[], Any]) -> None:
     """Bind the platform's shortcut for ``key`` on ``widget`` to ``func()``."""
+    windows = sys.platform == "win32" and not is_mac()
+
+    def invoke(event: tk.Event) -> Any:
+        # Windows Tk uses bit 17 for Alt (including AltGr), Mod1 for NumLock.
+        if windows and isinstance(event.state, int) and event.state & 0x20000:
+            return None
+        return func()
+
     for seq in bind_sequences(key):
-        widget.bind(seq, lambda _e: func())
+        widget.bind(seq, invoke)
+
+    if not windows or len(key) != 1 or not key.isascii() or not key.isalpha():
+        return
+
+    # Tk picks the most specific sequence per bind tag. Share one fallback
+    # per window so rebinding a letter replaces its previous action too.
+    actions: dict[int, Callable[[tk.Event], Any]] = widget.__dict__.setdefault("_shortcut_actions", {})
+    if not actions:
+        def fallback(event: tk.Event) -> Any:
+            symbol = event.keysym
+            if len(symbol) == 1 and symbol.isascii() and symbol.isalpha():
+                return None  # Respect the layout even for unbound Latin letters.
+            action = actions.get(event.keycode) if isinstance(event.keycode, int) else None
+            return action(event) if action else None
+
+        widget.bind("<Control-KeyPress>", fallback, add="+")
+    actions[ord(key.upper())] = invoke
 
 
 def menu_item(text: str, key: str, *, gap: int = 0) -> dict[str, Any]:
