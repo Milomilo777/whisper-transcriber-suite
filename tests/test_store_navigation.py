@@ -39,7 +39,7 @@ def test_main_tabs_build_only_available_tools(monkeypatch, store):
 def test_store_privacy_and_prompts(monkeypatch):
     edition(monkeypatch, True)
     links = [url for label, url in ui.build_about_links()]
-    assert "https://whisper-transcriber-suite.com/privacy/" in links
+    assert "https://whisper-transcriber-suite.com/store/" in links
     assert all("github.com" not in url for url in links)
     network = " ".join(offline_status.network_use_lines({"telemetry_opt_in": False}))
     assert "model download" in network

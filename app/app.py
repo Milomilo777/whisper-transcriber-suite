@@ -888,7 +888,7 @@ def _report_unreadable(app: Any, paths: list[str]) -> None:
 
 # A section is (title, [(subsection_title, [bullet, ...]), ...]).
 AboutSection = tuple[str, list[tuple[str, list[str]]]]
-_PRIVACY_POLICY = "https://whisper-transcriber-suite.com/privacy/"
+_PRIVACY_POLICY = "https://whisper-transcriber-suite.com/store/"
 
 
 def new_issue_url() -> str:
