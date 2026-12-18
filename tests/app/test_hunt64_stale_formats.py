@@ -8,6 +8,26 @@ from app.services import format_service as fs
 from tests.app.test_link_handoff import URL, _download_tab_app
 
 
+def test_edit_only_clears_the_probe_result():
+    app = _download_tab_app(URL, pending="")
+    app.format_lookup_after = None
+    service = fs.FormatService(app)
+    payload = {"title": "First video", "duration": 60}
+    service._handle_event("formats", URL, payload)
+    assert "First video" in app.format_status_var.get()
+    app.download_url_var.set("")
+    service.schedule_lookup()
+    assert app.format_status_var.get() == ""
+
+    app.download_url_var.set(URL)
+    service.schedule_lookup()
+    service._handle_event("formats", URL, payload)
+    app.format_status_var.set("Installing helper")
+    app.download_url_var.set("h")
+    service.schedule_lookup()
+    assert app.format_status_var.get() == "Installing helper"
+
+
 def test_late_probe_does_not_reset_the_selected_resolution(monkeypatch):
     app = _download_tab_app(URL, pending="")
     app.format_events = Queue()

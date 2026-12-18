@@ -8,6 +8,10 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 
 - The update bar shows both versions in your language and gives installation tips for your download. If the browser fails to open, you can try again from the bar.
 
+### Fixed
+
+- Download Videos clears the previous video's title as soon as you edit the link.
+
 ## [2.6.0] - 2026-12-16
 
 ### Added

@@ -110,6 +110,7 @@ class FormatService:
     def __init__(self, app: "App") -> None:
         self.app = app
         self._lookup_revision = 0
+        self._found_status = ""
         self._request = object()
 
     def _store_lookup_blocked(self) -> bool:
@@ -154,6 +155,11 @@ class FormatService:
         self.app.audio_format_map = {}
         self.app.video_format_map = {}
         self.app.format_lookup_error = ""
+        # The helper installer also writes this label. Clear only our previous
+        # result, before continuous typing can defer the next lookup indefinitely.
+        if self._found_status and self.app.format_status_var.get() == self._found_status:
+            self.app.format_status_var.set("")
+        self._found_status = ""
         # The previous link's title, language and caption tracks go with its formats: the
         # "Use the subtitles" button built from them stayed on and queued the new link under
         # the old link's title, language and caption kind within the same wait.
@@ -616,10 +622,11 @@ class FormatService:
 
             seconds = payload.get("duration")
             if isinstance(seconds, (int, float)) and seconds > 0:
-                app.format_status_var.set(_("Found: {title} ({length})", title=elide_middle(title, 70),
-                                            length=clock_length(float(seconds))))
+                self._found_status = _("Found: {title} ({length})", title=elide_middle(title, 70),
+                                       length=clock_length(float(seconds)))
             else:
-                app.format_status_var.set(_("Found: {title}", title=elide_middle(title, 70)))
+                self._found_status = _("Found: {title}", title=elide_middle(title, 70))
+            app.format_status_var.set(self._found_status)
         elif audio_values or video_values:
             app.format_status_var.set(_(
                 "{audio} audio and {video} video formats loaded",
