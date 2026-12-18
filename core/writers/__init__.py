@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from typing import Callable
 
+from .. import distribution
 from . import (
     ass,
     bilingual_srt,
@@ -94,7 +95,7 @@ def is_binary(name: str) -> bool:
 
 
 def supported_formats() -> list[str]:
-    return sorted(list(WRITERS.keys()) + list(BINARY_WRITERS.keys()))
+    return distribution.filter_output_formats(sorted([*WRITERS, *BINARY_WRITERS]))
 
 
 # Registry key -> on-disk extension, for the keys whose name is not the

@@ -24,6 +24,7 @@ from app.widgets import WidgetResult
 from app.widgets.disclosure import Disclosure
 from app.widgets.tooltip import bind_tooltip, help_icon, section_labelframe
 from app.widgets.wrap_row import WrapRow
+from core import distribution
 from core.config import effective_word_timestamps
 
 if TYPE_CHECKING:
@@ -812,7 +813,7 @@ def file_ready_state(text: str, duration: float | None = None, *, probe: bool = 
     path = _clean_pasted_path(text or "")
     if not path:
         return "empty", ""
-    if path.startswith(("http://", "https://")):
+    if path.startswith(("http://", "https://")) and not distribution.is_store_build():
         return "link", _("Link: it downloads first, then transcribes.")
     if not os.path.isfile(path):
         return "missing", _("File not found: check the path, or click Browse files...")
@@ -882,6 +883,8 @@ def empty_state_headline(dnd_ready: bool, has_sample: bool) -> str:
     its bundled file, so each phrase appears only when it works. Pure (no Tk).
     One whole sentence per case, so a translation can order it freely.
     """
+    if distribution.is_store_build():
+        return _("Choose an audio or video file.")
     if dnd_ready:
         if has_sample:
             return _("Drop a file here, paste a link, or try the sample")
@@ -962,6 +965,58 @@ def _check_diarization_availability(app: "App", check: ttk.Checkbutton) -> None:
         apply(False, None)
 
 
+def _build_speaker_controls(
+    app: "App", opts_toggles: ttk.Frame, opts_line2: ttk.Frame, auto_label: str,
+) -> None:
+    # Feature toggles — friendly phrasing instead of "diarization" /
+    # "Word timestamps". The research's vocabulary mapping: Aiko ships
+    # "Produce timestamps" and "Skip silent parts"; speaker-detection
+    # is universally framed as "Identify / detect speakers".
+    def _on_diar_check_changed() -> None:
+        app._save_transcribe_prefs()
+        app._sync_diarization_speakers_option()
+
+    app.diarization_check = ttk.Checkbutton(
+        opts_toggles,
+        text=_("Identify speakers"),
+        variable=app.diarization_var,
+        command=_on_diar_check_changed,
+    )
+    app.diarization_check.state(["disabled"])
+    app.diarization_check.pack(side="left", padx=(0, 4))
+
+    app.diarization_help_icon = help_icon(
+        opts_toggles,
+        _("Splits the transcript by who is speaking (SPEAKER_00, SPEAKER_01, "
+          "...). Adds processing time and needs the optional sherpa-onnx "
+          "component to be installed."),
+    )
+    app.diarization_help_icon.pack(side="left", padx=(0, 20))
+
+    app.diarization_speakers_label = ttk.Label(opts_line2, text=_("Speakers:"))
+    app.diarization_speakers_label.pack(side="left")
+    # diarization_speakers_var keeps "Auto" or a number (App saves it as -1 or the count).
+    speaker_values = [auto_label] + [str(i) for i in range(2, 11)]
+    app.diarization_speakers_combo = ttk.Combobox(
+        opts_line2,
+        textvariable=translated_choice_var(
+            opts_line2, app.diarization_speakers_var, {"Auto": auto_label}),
+        values=speaker_values,
+        state="readonly",
+        width=5,
+    )
+    app.diarization_speakers_combo.pack(side="left", padx=(6, 2))
+    app.diarization_speakers_combo.bind(
+        "<<ComboboxSelected>>", lambda _e: app._save_transcribe_prefs()
+    )
+    bind_tooltip(
+        app.diarization_speakers_combo,
+        _("Force the detector to find exactly this many people, or leave on Auto.")
+    )
+
+    app._sync_diarization_speakers_option()
+
+
 def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     """Beginner-friendly Transcribe tab.
 
@@ -995,6 +1050,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     # ── all vars created up-front (some have no UI surface; they're
     #     still referenced by config save + test suite + Advanced
     #     dialog, so we initialise them either way) ───────────────────
+    store = distribution.is_store_build()
     app.fv = tk.StringVar()
     app.vad_enabled_var = tk.BooleanVar(
         value=bool(app.app_config.get("vad_enabled", True))
@@ -1049,13 +1105,14 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         anchor="center",
         justify="center",
     ).pack(fill="x")
-    ttk.Label(
-        empty_state,
-        text=translate(EMPTY_STATE_LINK_HINT),
-        foreground=tokens.themed(tokens.TEXT_MUTED),
-        anchor="center",
-        justify="center",
-    ).pack(fill="x", pady=(2, 0))
+    if not store:
+        ttk.Label(
+            empty_state,
+            text=translate(EMPTY_STATE_LINK_HINT),
+            foreground=tokens.themed(tokens.TEXT_MUTED),
+            anchor="center",
+            justify="center",
+        ).pack(fill="x", pady=(2, 0))
     ttk.Label(
         empty_state,
         text=translate(EMPTY_STATE_FORMATS),
@@ -1068,13 +1125,14 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     app.transcribe_browse_row = browse_row
     browse_row.pack()
     ttk.Button(browse_row, text=_("Browse files..."), command=app.browse).pack(side="left")
-    help_icon(
-        browse_row,
-        _("Pick an audio or video file to transcribe locally (mp3, wav, mp4, "
-          "mkv, and most other common formats). The file is processed on "
-          "this machine and never leaves it unless you pick a cloud Engine "
-          "below."),
-    ).pack(side="left", padx=(6, 0))
+    if not store:
+        help_icon(
+            browse_row,
+            _("Pick an audio or video file to transcribe locally (mp3, wav, mp4, "
+              "mkv, and most other common formats). The file is processed on "
+              "this machine and never leaves it unless you pick a cloud Engine "
+              "below."),
+        ).pack(side="left", padx=(6, 0))
     # The sample comes second: picking your own file is the main action (it sat above
     # Browse: screenshot review, 2026-10-21). Shown and hidden with the empty state.
     sample_row: ttk.Frame | None = None
@@ -1091,7 +1149,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         padx=15, pady=(2, 8),
     )
     # "Selected file" hid that a link works here too (screenshot review, 2026-10-21).
-    ttk.Label(file_row, text=_("File or video link:")).pack(side="left")
+    ttk.Label(file_row, text=_("Input") if store else _("File or video link:")).pack(side="left")
     file_entry = ttk.Entry(file_row, textvariable=app.fv)
     file_entry.pack(side="left", fill="x", expand=True, padx=(8, 0))
     app.file_entry = file_entry  # App._show_file scrolls it to the end of a long path
@@ -1340,6 +1398,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
         app.transcribe_accuracy_check_link.bind(key, lambda _e: app.open_model_advisor())
     bind_tooltip(
         app.transcribe_accuracy_check_link,
+        _("Best model for this computer") if store else
         _("Checks this computer's NVIDIA GPU (and its memory) or CPU and RAM "
           "and suggests the fastest and the most accurate model that fit."),
     )
@@ -1380,53 +1439,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     opts_line2 = ttk.Frame(more.body)
     opts_line2.pack(fill="x", pady=(6, 0))
 
-    # Feature toggles — friendly phrasing instead of "diarization" /
-    # "Word timestamps". The research's vocabulary mapping: Aiko ships
-    # "Produce timestamps" and "Skip silent parts"; speaker-detection
-    # is universally framed as "Identify / detect speakers".
-    def _on_diar_check_changed() -> None:
-        app._save_transcribe_prefs()
-        app._sync_diarization_speakers_option()
-
-    app.diarization_check = ttk.Checkbutton(
-        opts_toggles,
-        text=_("Identify speakers"),
-        variable=app.diarization_var,
-        command=_on_diar_check_changed,
-    )
-    app.diarization_check.state(["disabled"])
-    app.diarization_check.pack(side="left", padx=(0, 4))
-
-    app.diarization_help_icon = help_icon(
-        opts_toggles,
-        _("Splits the transcript by who is speaking (SPEAKER_00, SPEAKER_01, "
-          "...). Adds processing time and needs the optional sherpa-onnx "
-          "component to be installed."),
-    )
-    app.diarization_help_icon.pack(side="left", padx=(0, 20))
-
-    app.diarization_speakers_label = ttk.Label(opts_line2, text=_("Speakers:"))
-    app.diarization_speakers_label.pack(side="left")
-    # diarization_speakers_var keeps "Auto" or a number (App saves it as -1 or the count).
-    speaker_values = [auto_label] + [str(i) for i in range(2, 11)]
-    app.diarization_speakers_combo = ttk.Combobox(
-        opts_line2,
-        textvariable=translated_choice_var(
-            opts_line2, app.diarization_speakers_var, {"Auto": auto_label}),
-        values=speaker_values,
-        state="readonly",
-        width=5,
-    )
-    app.diarization_speakers_combo.pack(side="left", padx=(6, 2))
-    app.diarization_speakers_combo.bind(
-        "<<ComboboxSelected>>", lambda _e: app._save_transcribe_prefs()
-    )
-    bind_tooltip(
-        app.diarization_speakers_combo,
-        _("Force the detector to find exactly this many people, or leave on Auto.")
-    )
-
-    app._sync_diarization_speakers_option()
+    if not store:
+        _build_speaker_controls(app, opts_toggles, opts_line2, auto_label)
 
     ttk.Checkbutton(
         opts_toggles,
@@ -1674,7 +1688,7 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     )
     device_badge.pack(side="right", padx=(0, 16))
     app.register_device_badge_label(
-        device_badge, tier_label=_("Open the Hardware wizard for accelerator details.")
+        device_badge, tier_label="" if store else _("Open the Hardware wizard for accelerator details.")
     )
 
     parent.columnconfigure(0, weight=1)
@@ -1712,7 +1726,8 @@ def build_transcribe_tab(app: "App", parent: ttk.Frame) -> None:
     app.last_result_body = ttk.Frame(app.last_result_frame)
     app.last_result_title_var = tk.StringVar(value="")
     app.last_result_files_frame = ttk.Frame(app.last_result_body)
-    _check_diarization_availability(app, app.diarization_check)
+    if not store:
+        _check_diarization_availability(app, app.diarization_check)
 
 
 def build_queue_tab(app: "App", parent: ttk.Frame) -> None:

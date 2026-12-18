@@ -8,7 +8,7 @@ holds at most :data:`MAX_CHARS` characters.
 
 Nothing else is sent: no file names, paths, logs, settings or computer name. The person sees the
 full text before sending, and Work offline blocks the send like every other network call. A
-report is an explicit action, so it is sent even when the usage-statistics switch is off.
+report is an explicit action. In Store builds it also requires usage-statistics consent.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ import urllib.request
 from typing import Any
 
 from core import __version__ as _APP_VERSION
-from core import offline
+from core import distribution, offline
 from core.stats import program_version_label
 from core.verified_download import urlopen_https_only
 
@@ -146,6 +146,8 @@ def send(config: dict[str, Any], text: str, *, timeout: float = 15.0) -> None:
 
     Blocking: call it from a worker thread.
     """
+    if distribution.is_store_build() and config.get("telemetry_opt_in") is not True:
+        raise ProblemReportError("Usage statistics are off.")
     payloads = build_payloads(text)
     if offline.is_offline():
         raise ProblemReportError(

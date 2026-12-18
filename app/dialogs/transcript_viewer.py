@@ -62,7 +62,7 @@ from app.widgets.platform import (
     is_darwin, open_async, open_file, open_folder, reveal_label,
 )
 from app.widgets.tooltip import help_icon
-from core import paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
+from core import distribution, paths as core_paths, segment_ops, subtitle_edit, subtitle_qc
 from core.media_types import MEDIA_EXTENSIONS
 from core.paths import path_key
 from core.search import find_folded_span, folded_contains
@@ -1063,7 +1063,9 @@ class TranscriptViewer(tk.Toplevel):
         self._cue_drafts: set[EditCueDialog | EditTimestampDialog] = set()
         self._row_menu: tk.Menu | None = None
 
-        self.vlc_mod, self.vlc_unavailable_reason = _try_load_vlc()
+        self.vlc_mod, self.vlc_unavailable_reason = (
+            (None, "") if distribution.is_store_build() else _try_load_vlc()
+        )
         self.vlc_instance: Any = None
         self.vlc_player: Any = None
         self.vlc_seek_after: str | None = None
@@ -1091,6 +1093,10 @@ class TranscriptViewer(tk.Toplevel):
 
         self._build_widgets()
         self._load_segments()
+        if distribution.is_store_build() and not any(
+            _seg_text(seg, "speaker").strip() for seg in self.segments
+        ):
+            self.tree.configure(displaycolumns=("time", "text"))
         if not playback_path and self.segments and self.segments[0].get("audio_repaired") is True:
             self.media_path = _managed_repair_path(media_path)
             self._refresh_media_label()
@@ -1144,7 +1150,7 @@ class TranscriptViewer(tk.Toplevel):
                    command=self._save_shareable_page).pack(
             side="right", padx=(0, 4)
         )
-        if subtitle_edit.is_supported():
+        if not distribution.is_store_build() and subtitle_edit.is_supported():
             ttk.Button(
                 topbar, text=translate(subtitle_edit_ui.BUTTON_TEXT),
                 command=self._open_in_subtitle_edit,
@@ -1282,10 +1288,12 @@ class TranscriptViewer(tk.Toplevel):
         self._right_notebook.pack(fill="both", expand=True)
         media_tab = ttk.Frame(self._right_notebook, padding=(4, 6, 0, 0))
         chapters_tab = ttk.Frame(self._right_notebook, padding=(4, 6, 0, 0))
-        ai_tab = ttk.Frame(self._right_notebook, padding=(4, 6, 0, 0))
+        ai_tab = None
         self._right_notebook.add(media_tab, text=_("Media"))
         self._right_notebook.add(chapters_tab, text=_("Chapters"))
-        self._right_notebook.add(ai_tab, text=_("AI Tools"))
+        if not distribution.is_store_build():
+            ai_tab = ttk.Frame(self._right_notebook, padding=(4, 6, 0, 0))
+            self._right_notebook.add(ai_tab, text=_("AI Tools"))
         quality_tab = ttk.Frame(self._right_notebook, padding=6)
         self._right_notebook.add(quality_tab, text=_("Subtitle Quality"))
         self._build_quality_panel(quality_tab)
@@ -1293,7 +1301,8 @@ class TranscriptViewer(tk.Toplevel):
         rtl_layout.mirror_notebook(self._right_notebook)
         self._build_media_panel(media_tab)
         self._build_chapters_panel(chapters_tab)
-        self._build_ai_panel(ai_tab)
+        if ai_tab is not None:
+            self._build_ai_panel(ai_tab)
 
     def _build_reading_controls(self, parent: ttk.Frame, scroll: ttk.Scrollbar) -> None:
         self._reading_enabled = tk.BooleanVar(master=self)
@@ -1743,6 +1752,14 @@ class TranscriptViewer(tk.Toplevel):
         ttk.Label(parent, text=_("Media"), font=("TkDefaultFont", 10, "bold")).pack(
             anchor="w"
         )
+        if distribution.is_store_build():
+            # Embedded playback loads external player libraries. Use the
+            # registered player and keep the active caption visible here.
+            ttk.Button(parent, text=_("Open in system player"),
+                       command=self._open_in_system_player).pack(anchor="w", pady=8)
+            self._words_lbl = ttk.Label(parent, text="", justify="left", wraplength=px(380))
+            self._words_lbl.pack(anchor="w", fill="x")
+            return
         # The video frame — VLC will render into this widget id when
         # available. Always pack it so the layout doesn't shift when
         # VLC is missing; just keep it blank.
@@ -1882,7 +1899,8 @@ class TranscriptViewer(tk.Toplevel):
         )
         self._chapters_empty_label = ttk.Label(
             parent,
-            text=_("No chapters detected for this transcript.\n\n"
+            text=_("No chapters detected for this transcript.") if distribution.is_store_build() else
+                 _("No chapters detected for this transcript.\n\n"
                    "Turn on 'Generate auto-chapter markers' in Advanced "
                    "Settings' AI Layer section before transcribing to get "
                    "chapters here."),
@@ -3611,6 +3629,8 @@ class TranscriptViewer(tk.Toplevel):
     # -- VLC + karaoke ---------------------------------------------------
 
     def _init_vlc_player(self) -> None:
+        if self.vlc_mod is None:
+            return
         try:
             options = ["--no-xlib", "--quiet"]
             if sys.platform == "win32":
@@ -4850,9 +4870,11 @@ def _result_discard_approved(
 
 
 def _ai_needs_discard(viewer: "TranscriptViewer", decisions: _ResultDiscardDecisions) -> bool:
+    pending = getattr(viewer, "_ai_pending_result", None)
+    if pending is None:
+        return False
     from core.llm import SavedAIResult, ai_result_is_saved
 
-    pending = getattr(viewer, "_ai_pending_result", None)
     return isinstance(pending, SavedAIResult) and not (
         _result_discard_approved(decisions, viewer, "ai", pending, pending.text)
         or ai_result_is_saved(pending)
@@ -4874,9 +4896,11 @@ def _bilingual_needs_discard(viewer: "TranscriptViewer", decisions: _ResultDisca
 
 def _confirm_ai_discard(viewer: "TranscriptViewer", decisions: _ResultDiscardDecisions) -> bool:
     """Record an explicit discard of this exact response for this exit attempt."""
+    pending = getattr(viewer, "_ai_pending_result", None)
+    if pending is None:
+        return True
     from core.llm import SavedAIResult
 
-    pending = getattr(viewer, "_ai_pending_result", None)
     if not isinstance(pending, SavedAIResult) or not _ai_needs_discard(viewer, decisions):
         return True
     body = pending.text
@@ -4980,6 +5004,8 @@ def _confirm_completed_results(
 
 def refresh_ai_status(master: object) -> None:
     """Show the saved provider in every open AI panel before the next action."""
+    if distribution.is_store_build():
+        return
     for viewer in list(_OPEN_VIEWERS.values()):
         try:
             if viewer.master is master and not viewer._closing and viewer.winfo_exists():

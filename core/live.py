@@ -450,6 +450,7 @@ class LiveSession:
     work_dir: str
     mode: str = "mic"                      # "mic" | "loopback"
     device_index: Optional[int] = None
+    expected_mic: tuple[str, str] | None = field(default=None, kw_only=True)
     language: Optional[str] = None
     #: Keep ``live-session.wav`` after the session. Off by default: the
     #: full-session recording is 115-345 MB per hour and used to pile up
@@ -578,6 +579,7 @@ class LiveSession:
             sample_rate=self.config.sample_rate,
             on_frames=self._on_frames,
         )
+        rec.expected_mic = self.expected_mic
         rec.reserved_output = self._recording_identity
         rec.startup_cancel = self.startup_cancel
         # The consumer spans capture (including silence) and the final
@@ -756,7 +758,8 @@ class LiveSession:
             started = self._started_at
             last_frames = self._last_frames_at
             silent_seconds = self._silent_seconds
-        if now - started < grace_s:
+        opened = getattr(self._recorder, "mic_opened_at", 0.0)
+        if opened is None or now - max(started, opened) < grace_s:
             return "ok"
         if not last_frames or now - last_frames >= grace_s:
             return "no_audio"
@@ -784,7 +787,8 @@ class LiveSession:
             threading.Thread(
                 target=self._finish_when_idle, name="live-cleanup", daemon=True
             ).start()
-            if self.keep_recording and os.path.isfile(self.recording_path):
+            if (self.keep_recording and getattr(self._recorder, "mic_opened_at", 0.0) is not None
+                    and os.path.isfile(self.recording_path)):
                 return self.recording_path
             return ""
         return self._finish_now()
@@ -878,7 +882,14 @@ class LiveSession:
             if own_audio and self.keep_recording:
                 return self.recording_path
             return ""
-        if self._lease is not None and (self._capture_failed or self.last_error or self._failed_chunks):
+        # Failed or cancelled before Windows opened the microphone. Only
+        # retire the exact empty reservation, never a partial take.
+        if (own_audio and recording is not None and self._recording_identity is not None
+                and getattr(self._recorder, "mic_opened_at", 0.0) is None
+                and _same_version(self._recording_identity, recording)):
+            self._remove_own(self.recording_path)
+            own_audio = False
+        elif self._lease is not None and (self._capture_failed or self.last_error or self._failed_chunks):
             # A disk, device or worker failure can leave the only copy of
             # speech in the WAV, even without any text.
             self._lease.release()

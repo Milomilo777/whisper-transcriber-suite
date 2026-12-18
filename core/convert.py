@@ -65,7 +65,7 @@ from collections.abc import Iterable
 from typing import Any
 from xml.etree import ElementTree as ET
 
-from . import writers as _writers
+from . import distribution, writers as _writers
 from .integrations import otranscribe as _otr
 from .paths import windows_io_path
 from .writers.base import coerce_seconds
@@ -78,6 +78,7 @@ __all__ = [
     "PARSE_FORMATS",
     "OUTPUT_FORMATS",
     "CONVERT_TARGETS",
+    "convert_targets",
     "output_extension_for",
     "parse_to_segments",
     "dedupe_rolling_captions",
@@ -105,9 +106,13 @@ OUTPUT_FORMATS: tuple[str, ...] = tuple(sorted(_writers.WRITERS.keys()))
 # docstring for why the other binary writers — docx / pdf — are not here).
 _SMTV_DOCX = "smtv_docx"
 
-# Every target ``convert_file`` accepts, text + the one binary exception.
-# This is what UI format pickers should enumerate (see app.app._ask_convert_format).
-CONVERT_TARGETS: tuple[str, ...] = OUTPUT_FORMATS + (_SMTV_DOCX,)
+
+def convert_targets() -> tuple[str, ...]:
+    """Targets available to the conversion dialog in this edition."""
+    return tuple(distribution.filter_output_formats([*OUTPUT_FORMATS, _SMTV_DOCX]))
+
+
+CONVERT_TARGETS: tuple[str, ...] = convert_targets()
 
 # Registry-key -> on-disk extension overrides for the default output path:
 # the transcriber's own table (core.writers.FORMAT_EXTENSIONS), so a converted
@@ -975,10 +980,11 @@ def convert_file(
     failure, and lets the writer's own ``OSError`` surface on a write failure.
     """
     fmt = (out_format or "").lower().lstrip(".")
-    if fmt != _SMTV_DOCX and fmt not in _writers.WRITERS:
+    targets = convert_targets()
+    if fmt not in targets:
         raise ConvertError(
             f"Unknown output format {out_format!r}. "
-            f"Choose one of: {', '.join(CONVERT_TARGETS)}."
+            f"Choose one of: {', '.join(targets)}."
         )
 
     segments = segments if segments is not None else parse_to_segments(in_path)

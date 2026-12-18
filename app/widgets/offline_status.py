@@ -30,7 +30,7 @@ from urllib.parse import urlsplit
 from app import rtl_shaping
 from app.i18n import N_, _, ngettext, pgettext, plain, translate
 from app.theme import tokens
-from core import offline, updates, yt_dlp_update
+from core import distribution, offline, updates, yt_dlp_update
 from core.backends.availability import normalise_engine
 from core.config import DEFAULT_CONFIG, effective_stats_url
 from core.finish_hooks import webhook_url_allowed
@@ -146,7 +146,8 @@ def _has_web_endpoint(value: object) -> bool:
 def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = False,
                       server_backend: str = "") -> list[str]:
     """Describe network use allowed by the current settings when online."""
-    cloud_label = _CLOUD_BACKENDS.get(normalise_engine(config.get("transcribe_backend")))
+    store = distribution.is_store_build()
+    cloud_label = None if store else _CLOUD_BACKENDS.get(normalise_engine(config.get("transcribe_backend")))
     lines: list[str] = []
     if cloud_label is None:
         lines.append(_("- One-time model download: each local model downloads if it is missing."))
@@ -159,13 +160,13 @@ def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = 
                     engine=translate(server_cloud)) if server_cloud
                   else _("- One-time model download: each local model downloads if it is missing."))
         lines.append(_("Web / LAN access") + " " + detail)
-    if _has_web_endpoint(config.get("config_url", DEFAULT_CONFIG["config_url"])):
+    if not store and _has_web_endpoint(config.get("config_url", DEFAULT_CONFIG["config_url"])):
         lines.append(_("- App configuration: fetched automatically."))
-    if updates.automatic_check_enabled(config):
+    if not store and updates.automatic_check_enabled(config):
         lines.append(_("- Update check: contacts GitHub automatically."))
-    if yt_dlp_update.update_mode(config) == "auto":
+    if not store and yt_dlp_update.update_mode(config) == "auto":
         lines.append(_("- The video downloader may update before downloads."))
-    consent = config.get("telemetry_opt_in", DEFAULT_CONFIG["telemetry_opt_in"])
+    consent = config.get("telemetry_opt_in", distribution.telemetry_default())
     if offline.coerce_flag(consent, False):
         if _has_web_endpoint(effective_stats_url(config)):
             lines.append(_("- Optional usage statistics: sends run details and an install ID, "
@@ -174,6 +175,8 @@ def network_use_lines(config: dict[str, Any], *, server_webhook_enabled: bool = 
             lines.append(_("- Launch ping: sends a separate install ID along with app and system details."))
         if os.environ.get("SENTRY_DSN", "").strip():
             lines.append(_("- Crash reports: may be sent automatically."))
+    if store:
+        return lines
     if (config.get("ai_enabled") and str(config.get("llm_provider") or "").strip().lower() == "remote"
             and _has_web_endpoint(config.get("llm_remote_base_url"))
             and str(config.get("llm_remote_model") or "").strip()):
@@ -259,7 +262,8 @@ def log_text(
         word = _KIND_WORDS.get(ev.kind)
         kind = translate(word) if word is not None else ev.kind
         lines.append("  " + _clock(ev.when) + "  " + kind + "  " + ev.feature + target)  # + keeps `kind`'s identity
-    lines += ["", *(translate(line) for line in LIMITS)]
+    limits = (LIMITS[0], *LIMITS[2:4]) if distribution.is_store_build() else LIMITS
+    lines += ["", *(translate(line) for line in limits)]
     return rtl_shaping.join("\n", lines)  # keeps the shaped lines' logical text for the copy
 
 

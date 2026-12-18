@@ -11,6 +11,7 @@ import re
 from pathlib import Path
 from typing import Any, Mapping
 
+from core import distribution
 from core.config import (
     DEFAULT_CONFIG, _PROJECT_KEY_RANGES, _SAVE_LOCK, _config_file_lock,
     _write_text_atomic, user_config_dir,
@@ -57,9 +58,12 @@ def capture_settings(config: Mapping[str, Any]) -> dict[str, Any]:
             low, high = _PROJECT_KEY_RANGES[key]
             if not low <= value <= high:
                 continue
-        if key == "output_formats" and (not isinstance(value, list) or not value or any(
-                not isinstance(v, str) or v not in _FORMATS for v in value)):
-            continue
+        if key == "output_formats":
+            if not isinstance(value, list):
+                continue
+            value = distribution.filter_output_formats(value)
+            if not value or any(not isinstance(v, str) or v not in _FORMATS for v in value):
+                continue
         if key == "denoise_level" and value not in {"auto", "off", "light", "medium", "strong"}:
             continue
         # The store enforces its byte limit on the whole bundle. Dropping

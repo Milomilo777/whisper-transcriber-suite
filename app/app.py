@@ -74,8 +74,6 @@ from app.widgets.platform import folder_action_label, folder_label, reveal_label
 from app.widgets.live_tab import build_live_tab, stop_live_session
 from app.widgets.live_tab import apply_theme as live_tab_theme
 from app.widgets.live_tab import save_before_exit as live_save_before_exit
-from app.widgets.smtv_tab import build_smtv_tab
-from app.widgets.voice_clone_tab import VoiceCompletion, build_voice_clone_tab, stop_voice_clone_worker
 from app.widgets.tabs import (
     build_download_tab,
     build_queue_tab,
@@ -86,7 +84,7 @@ from app.widgets.tabs import (
 from app.widgets.tray import TrayController
 from app.widgets.update_bar import FirstFileBar
 from core import __version__ as _APP_VERSION
-from core import offline, subtitle_edit, task_settings
+from core import distribution, offline, subtitle_edit, task_settings
 from app.theme import (
     mac_appearance, script_fonts, system_appearance, theme_colours, tokens, win_chrome, win_taskbar,
 )
@@ -115,6 +113,10 @@ from core.watcher import FolderWatcher, is_media_file
 
 if TYPE_CHECKING:
     from app.widgets.offline_status import NetworkLogWindow
+
+if TYPE_CHECKING or not distribution.is_store_build():
+    from app.widgets.smtv_tab import build_smtv_tab
+    from app.widgets.voice_clone_tab import VoiceCompletion, build_voice_clone_tab, stop_voice_clone_worker
 
 logger = logging.getLogger(__name__)
 _CheckResult = TypeVar("_CheckResult")
@@ -886,6 +888,7 @@ def _report_unreadable(app: Any, paths: list[str]) -> None:
 
 # A section is (title, [(subsection_title, [bullet, ...]), ...]).
 AboutSection = tuple[str, list[tuple[str, list[str]]]]
+_PRIVACY_POLICY = "https://whisper-transcriber-suite.com/store/"
 
 
 def new_issue_url() -> str:
@@ -940,6 +943,21 @@ def build_about_sections() -> list[AboutSection]:
     "what does this app actually do" reference and is intentionally
     exhaustive. Pure data: no Tk, no I/O — safe to call from a test.
     """
+    if distribution.is_store_build():
+        return [
+            (_("Transcription engine"), [
+                (_("Input"), [
+                    _("Any audio or video file ffmpeg can read"),
+                    _("Drag-and-drop one or many files onto the window"),
+                    _("Work offline: one switch that keeps the app off the network"),
+                ]),
+                (_("Check privacy…"), [
+                    _("Speech is processed on this computer. Additional models download from Hugging Face."),
+                    _("This edition stores models, settings and history separately. Uninstalling removes them."),
+                    _("Usage statistics and error reports are off by default. You can change this in Help."),
+                ]),
+            ]),
+        ]
     return [
         (_("What's new in this version"), [
             (_("Highlights"), [
@@ -1208,6 +1226,12 @@ def build_about_links() -> list[tuple[str, str]]:
     URL is sourced from ``core.updates`` so it tracks the repo move note
     there (single source of truth for the GitHub coordinates).
     """
+    if distribution.is_store_build():
+        return [
+            (_("Privacy policy"), _PRIVACY_POLICY),
+            ("FFmpeg 9.0.2 (GPLv3+) — source", "https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz"),
+            ("FFmpeg — GPLv3", (Path(sys.executable).parent / "COPYING.GPLv3.txt").as_uri()),
+        ]
     from core.updates import RELEASES_PAGE_URL
 
     return [
@@ -1603,14 +1627,15 @@ class App(tk.Tk):
         self.title(self._base_title)
         # Make any on-demand-installed optional packages importable so
         # feature-availability checks (e.g. stable-ts alignment) see them.
-        try:
-            from core.optional_deps import activate as _activate_extras
-            from core.optional_deps import start_leftover_sweep as _sweep_extras
-            _activate_extras()
-            # Undo what an install cut short by a crash or an exit left behind.
-            _sweep_extras()
-        except Exception:  # noqa: BLE001
-            pass
+        if not distribution.is_store_build():
+            try:
+                from core.optional_deps import activate as _activate_extras
+                from core.optional_deps import start_leftover_sweep as _sweep_extras
+                _activate_extras()
+                # Undo what an install cut short by a crash or an exit left behind.
+                _sweep_extras()
+            except Exception:  # noqa: BLE001
+                pass
         self._install_icon()
         # High-DPI scaling: pick up the system DPI so fonts and
         # paddings don't shrink to dollhouse size on 150 % displays.
@@ -1775,7 +1800,8 @@ class App(tk.Tk):
         # The gentle star invitation (core.star_invite): local counters in
         # app_config, the bar is built on first use.
         self._star_bar: Any = None
-        self._star_stamp_first_run()
+        if not distribution.is_store_build():
+            self._star_stamp_first_run()
         # One-time first-file guidance after Quick start (app.widgets.update_bar.FirstFileBar).
         self._first_file_bar: FirstFileBar | None = None
         self._awaiting_first_result = False
@@ -1887,23 +1913,25 @@ class App(tk.Tk):
 
         self.after(100, self._on_start)
         self.after(300, self.loop)
-        self.after(1200, self._refresh_online_config)
+        if not distribution.is_store_build():
+            self.after(1200, self._refresh_online_config)
 
-        # GitHub update check (on by default). Fired ~4 s after launch
-        # so it never competes with first-paint / model-setup work. The
-        # check runs on a daemon thread; it is gated by
-        # update_check_enabled AND a once-per-day throttle, and it stays
-        # SILENT unless an update is actually available (no nagging when
-        # up to date, offline, or on a private repo); a found update shows
-        # the quiet bar, never a dialog. See _run_update_check /
-        # core.updates.
-        self.after(4000, self._maybe_quiet_update_check)
-        # Re-read the versions of the bundled and the updated yt-dlp copy when
-        # either changed since they were recorded (after an app update);
-        # local only, and a no-op until the copy exists.
-        self.after(6000, self._refresh_yt_dlp_versions)
+            # GitHub update check (on by default). Fired ~4 s after launch
+            # so it never competes with first-paint / model-setup work. The
+            # check runs on a daemon thread; it is gated by
+            # update_check_enabled AND a once-per-day throttle, and it stays
+            # SILENT unless an update is actually available (no nagging when
+            # up to date, offline, or on a private repo); a found update shows
+            # the quiet bar, never a dialog. See _run_update_check /
+            # core.updates.
+            self.after(4000, self._maybe_quiet_update_check)
+            # Re-read the versions of the bundled and the updated yt-dlp copy when
+            # either changed since they were recorded (after an app update);
+            # local only, and a no-op until the copy exists.
+            self.after(6000, self._refresh_yt_dlp_versions)
 
-        self._start_optional_telemetry()
+        if not distribution.is_store_build() or self.app_config.get("telemetry_opt_in") is True:
+            self._start_optional_telemetry()
 
     def _refresh_online_config(self) -> None:
         """Warm the cache without replacing choices already edited in this window."""
@@ -2059,11 +2087,12 @@ class App(tk.Tk):
         row = choice.language_model
         model = (f"{row.name} ({row.model}, engine {row.engine})" if row is not None
                  else self.app_config.get('whisper_model'))
-        self.log(
-            f"Quick start: model {model}, downloads go to "
-            f"{self.app_config.get('download_folder')}. The model downloads on the first "
-            "transcription."
-        )
+        if not distribution.is_store_build():
+            self.log(
+                f"Quick start: model {model}, downloads go to "
+                f"{self.app_config.get('download_folder')}. The model downloads on the first "
+                "transcription."
+            )
         if offer_first_file and not self._closing:
             from core._threads import safe_thread
 
@@ -2084,7 +2113,7 @@ class App(tk.Tk):
         # picks where models live; we just don't preload the model.
         from core import hub as _hub
 
-        if _hub.is_hub_configured(self.app_config):
+        if distribution.is_store_build() or _hub.is_hub_configured(self.app_config):
             return
 
         try:
@@ -2193,33 +2222,36 @@ class App(tk.Tk):
             label=_("Import oTranscribe (.otr) → SRT..."),
             command=self.integrations_service.import_otr_to_srt,
         )
-        h.add_command(label=_("Open oTranscribe website..."),
-                      command=self.integrations_service.open_otranscribe)
+        if not distribution.is_store_build():
+            h.add_command(label=_("Open oTranscribe website..."),
+                          command=self.integrations_service.open_otranscribe)
         h.add_separator()
         h.add_command(label=folder_label(_("Open log folder"), _("Open Log Folder in Finder")),
                       command=self.open_log_folder)
-        # For AI assistants: the `claude mcp add` command for this app's MCP
-        # endpoint, with the live port filled in (the password stays a
-        # placeholder — the clipboard never carries the real one).
-        h.add_command(label=_("Copy MCP setup"), command=self.copy_mcp_setup)
-        h.add_separator()
-        # Manual update check — always runs (ignores the once-per-day
-        # throttle the quiet launch check obeys) and DOES report the
-        # "you're up to date" / "couldn't reach the server" cases, unlike
-        # the silent launch check. Never downloads/installs anything.
-        # _refresh_update_signs adds a dot to this item (and, off macOS, to the
-        # "Help" title) while a newer version is known (the passive sign).
-        h.add_command(label=translate(_CHECK_FOR_UPDATES_LABEL),
-                      command=self._check_for_updates_manual)
-        self._help_menu = h
-        self._check_updates_index = h.index("end")
+        if not distribution.is_store_build():
+            # For AI assistants: the `claude mcp add` command for this app's MCP
+            # endpoint, with the live port filled in (the password stays a
+            # placeholder — the clipboard never carries the real one).
+            h.add_command(label=_("Copy MCP setup"), command=self.copy_mcp_setup)
+            h.add_separator()
+            # Manual update check — always runs (ignores the once-per-day
+            # throttle the quiet launch check obeys) and DOES report the
+            # "you're up to date" / "couldn't reach the server" cases, unlike
+            # the silent launch check. Never downloads/installs anything.
+            # _refresh_update_signs adds a dot to this item (and, off macOS, to the
+            # "Help" title) while a newer version is known (the passive sign).
+            h.add_command(label=translate(_CHECK_FOR_UPDATES_LABEL),
+                          command=self._check_for_updates_manual)
+            self._help_menu = h
+            self._check_updates_index = h.index("end")
         h.add_separator()
         # The usage-statistics switch, reachable without opening Advanced.
         # Same config key as the Advanced → App behaviour checkbox: the dialog
         # reads app_config when it opens, and open_advanced_dialog re-syncs
         # this item after the dialog closes, so the two never disagree.
         self.telemetry_opt_in_var = tk.BooleanVar(
-            value=bool(self.app_config.get("telemetry_opt_in", True))
+            value=(self.app_config.get("telemetry_opt_in") is True if distribution.is_store_build()
+                   else bool(self.app_config.get("telemetry_opt_in", True)))
         )
         h.add_checkbutton(
             label=_("Usage statistics"),
@@ -2232,8 +2264,16 @@ class App(tk.Tk):
         # mac_native.install), so Help does not repeat it.
         h.add_separator()
         h.add_command(label=_("Check privacy…"), command=lambda: self.open_network_log())
+        if distribution.is_store_build():
+            import webbrowser
+            h.add_command(label=_("Privacy policy"), command=lambda: webbrowser.open(_PRIVACY_POLICY))
+            # The report form uses the same consent switch as statistics.
+            self._report_menu = h
         h.add_command(label=_("Report a problem…"),
                       command=lambda: self._open_problem_report(self))
+        if distribution.is_store_build():
+            self._report_menu_index = h.index("end")
+            App._sync_report_menu(self)
         if not aqua:
             h.add_command(label=translate(_ABOUT_MENU_LABEL), command=self._show_about)
         m.add_cascade(label=pgettext("menu", "File"), menu=f)
@@ -2575,17 +2615,25 @@ class App(tk.Tk):
                 save_config(self.app_config)
         except Exception as e:
             logger.exception("Failed to save the usage-statistics choice")
-            self.telemetry_opt_in_var.set(bool(self.app_config.get("telemetry_opt_in", True)))
+            self.telemetry_opt_in_var.set(bool(self.app_config.get("telemetry_opt_in", distribution.telemetry_default())))
             self.log(f"Could not save preference: {e}")
         else:
             self.log("Usage statistics: on." if on else "Usage statistics: off (nothing is sent).")
+        App._sync_report_menu(self)
         self._refresh_network_log_window()
+
+    def _sync_report_menu(self) -> None:
+        menu = _inst_attr(self, "_report_menu")
+        if menu is not None:
+            state = "normal" if self.app_config.get("telemetry_opt_in") is True else "disabled"
+            menu.entryconfigure(self._report_menu_index, state=state)
 
     def _sync_telemetry_menu(self) -> None:
         """Make the Help menu item show the current config (after the Advanced dialog)."""
         var = getattr(self, "telemetry_opt_in_var", None)
         if var is not None:
-            var.set(bool(self.app_config.get("telemetry_opt_in", True)))
+            var.set(bool(self.app_config.get("telemetry_opt_in", distribution.telemetry_default())))
+        App._sync_report_menu(self)
 
     def _toggle_work_offline(self) -> None:
         """File → Work offline: apply and store the ticked state."""
@@ -2806,22 +2854,23 @@ class App(tk.Tk):
             justify="left",
             foreground=tokens.themed(tokens.TEXT_MUTED),
         ).pack(anchor="w", pady=(4, 0))
-        # Passive update sign: the newest version seen, unless skipped.
-        from core import updates as _updates
-        newer = _updates.passive_sign_version(self.app_config, _app_ver)
-        if newer:
-            ttk.Label(
-                header,
-                text=_("Version {version} is available. Help → Check for updates… shows it.",
-                   version=newer),
-            ).pack(anchor="w", pady=(4, 0))
-        # One quiet line: the repo page (never /stargazers, it has no Star button).
-        star_line = ttk.Label(
-            header, text=translate(_STAR_ABOUT_LINE), foreground=tokens.themed(tokens.LINK),
-            cursor="hand2",
-        )
-        star_line.pack(anchor="w", pady=(4, 0))
-        star_line.bind("<Button-1>", lambda _e: self._star_open_page())
+        if not distribution.is_store_build():
+            # Passive update sign: the newest version seen, unless skipped.
+            from core import updates as _updates
+            newer = _updates.passive_sign_version(self.app_config, _app_ver)
+            if newer:
+                ttk.Label(
+                    header,
+                    text=_("Version {version} is available. Help → Check for updates… shows it.",
+                       version=newer),
+                ).pack(anchor="w", pady=(4, 0))
+            # One quiet line: the repo page (never /stargazers, it has no Star button).
+            star_line = ttk.Label(
+                header, text=translate(_STAR_ABOUT_LINE), foreground=tokens.themed(tokens.LINK),
+                cursor="hand2",
+            )
+            star_line.pack(anchor="w", pady=(4, 0))
+            star_line.bind("<Button-1>", lambda _e: self._star_open_page())
 
         body_frame = ttk.Frame(dlg, padding=(16, 4, 16, 8))
         body_frame.pack(fill="both", expand=True)
@@ -2892,24 +2941,26 @@ class App(tk.Tk):
         footer = ttk.Frame(dlg, padding=(16, 6, 16, 14))
         footer.pack(fill="x")
         ttk.Button(footer, text=_("OK"), command=dlg.destroy).pack(side="right")
-        ttk.Button(footer, text=_("Report a problem…"),
-                   command=lambda: self._open_problem_report(dlg)).pack(side="right", padx=(0, 8))
-        # The project's home is this repository; translation-robot co-wrote it.
-        credit = ttk.Label(
-            credit_row,
-            text=_("{site}  ·  co-author: {author}",
-                   site="github.com/Milomilo777/whisper-transcriber-suite",
-                   author="translation-robot"),
-            foreground=tokens.themed(tokens.LINK), cursor="hand2",
-        )
-        credit.pack(side="left")
+        if not distribution.is_store_build() or self.app_config.get("telemetry_opt_in") is True:
+            ttk.Button(footer, text=_("Report a problem…"),
+                       command=lambda: self._open_problem_report(dlg)).pack(side="right", padx=(0, 8))
+        if not distribution.is_store_build():
+            # The project's home is this repository; translation-robot co-wrote it.
+            credit = ttk.Label(
+                credit_row,
+                text=_("{site}  ·  co-author: {author}",
+                       site="github.com/Milomilo777/whisper-transcriber-suite",
+                       author="translation-robot"),
+                foreground=tokens.themed(tokens.LINK), cursor="hand2",
+            )
+            credit.pack(side="left")
 
-        def _open_repo(_e: object) -> None:
-            import webbrowser
-            from core.updates import REPO_URL
-            webbrowser.open(REPO_URL)
+            def _open_repo(_e: object) -> None:
+                import webbrowser
+                from core.updates import REPO_URL
+                webbrowser.open(REPO_URL)
 
-        credit.bind("<Button-1>", _open_repo)
+            credit.bind("<Button-1>", _open_repo)
 
         dlg.bind("<Escape>", lambda _e: dlg.destroy())
         dlg.update_idletasks()
@@ -2922,6 +2973,8 @@ class App(tk.Tk):
         """About → Report a problem: a short message without a GitHub account."""
         from app.dialogs.problem_report import open_problem_report
 
+        if distribution.is_store_build() and self.app_config.get("telemetry_opt_in") is not True:
+            return
         open_problem_report(parent, self.app_config, new_issue_url())
 
     def show_statistics(self) -> None:
@@ -3011,7 +3064,7 @@ class App(tk.Tk):
         from core import convert as _convert
 
         src_ext = os.path.splitext(in_path)[1].lower().lstrip(".")
-        all_targets = list(_convert.CONVERT_TARGETS)
+        all_targets = _convert.convert_targets()
         ordered = [f for f in self._COMMON_CONVERT_FORMATS if f in all_targets]
         ordered += sorted(f for f in all_targets if f not in ordered)
         labels = {f: f"{f} (.{_convert.output_extension_for(f)})" for f in ordered}
@@ -3339,14 +3392,16 @@ class App(tk.Tk):
             # separate, independent one -- see core.voice_clone_worker) plus
             # any in-progress mic recording must not outlive the window.
             try:
-                stop_voice_clone_worker(self)
+                if not distribution.is_store_build():
+                    stop_voice_clone_worker(self)
             except Exception:  # noqa: BLE001
                 pass
             # A pip install (any window's) is stopped like a Cancel, then waited
             # for: its merge phase cannot be interrupted, and the process ends
             # right after this teardown.
             try:
-                _stop_installs_on_exit()
+                if not distribution.is_store_build():
+                    _stop_installs_on_exit()
             except Exception:  # noqa: BLE001
                 logger.exception("Could not stop installs on exit")
             # Stop the in-process web / LAN server so its socket + worker
@@ -3463,19 +3518,22 @@ class App(tk.Tk):
         # keep it last when adding a new one.
         self.nb.add(self.t1, text=pgettext("tab", "Transcribe"))
         self.nb.add(self.t2, text=_("Transcription Queue"))
-        self.nb.add(self.t3, text=_("Download Videos"))
+        direct = not distribution.is_store_build()
+        if direct:
+            self.nb.add(self.t3, text=_("Download Videos"))
         self.nb.add(self.t6, text=pgettext("tab", "Live"))
         # Clone Your Voice / Text to Voice is opt-in at install time
         # (no_voice_clone.flag via voice_clone_tab_enabled); it is simply
         # not added when disabled. The voice-clone worker is spawned
         # lazily on first Generate, so a skipped tab leaves nothing to
         # tear down.
-        self._voice_clone_tab_visible = voice_clone_tab_enabled()
+        self._voice_clone_tab_visible = direct and voice_clone_tab_enabled()
         if self._voice_clone_tab_visible:
             self.nb.add(self.t7, text=_("Clone Your Voice / Text to Voice"))
-        self.nb.add(self.t5, text=_("Web / LAN access"))
-        # The video-site tab stays English-only (never wrapped, never in a catalog).
-        self.nb.add(self.t8, text="Supreme Master TV")
+        if direct:
+            self.nb.add(self.t5, text=_("Web / LAN access"))
+            # The video-site tab stays English-only (never wrapped, never in a catalog).
+            self.nb.add(self.t8, text="Supreme Master TV")
         # The taller tabs scroll when the window is shorter than their
         # content (e.g. a 768 px laptop screen) instead of cutting it off;
         # on a big window they fill it exactly as before.
@@ -3486,11 +3544,12 @@ class App(tk.Tk):
         build_transcribe_tab(self, fit_or_scroll(self.t1))
         build_queue_tab(self, self.t2)
         build_live_tab(self, fit_or_scroll(self.t6))
-        build_download_tab(self, fit_or_scroll(self.t3))
-        build_smtv_tab(self, self.t8)
-        build_server_tab(self, fit_or_scroll(self.t5))
-        if self._voice_clone_tab_visible:
-            build_voice_clone_tab(self, fit_or_scroll(self.t7))
+        if direct:
+            build_download_tab(self, fit_or_scroll(self.t3))
+            build_smtv_tab(self, self.t8)
+            build_server_tab(self, fit_or_scroll(self.t5))
+            if self._voice_clone_tab_visible:
+                build_voice_clone_tab(self, fit_or_scroll(self.t7))
         # Right-to-left interface (app.rtl_layout): mirror each finished tab once, right-align
         # the tab strip and reverse its order. The video-site tab keeps its English layout.
         # Widgets packed later use rtl_layout.pack_kw at their call site. (Plain function
@@ -4415,6 +4474,8 @@ class App(tk.Tk):
         Offers a one-language model when the picked language has one that is not in use,
         and the way back when such a model is in use for another language or Auto.
         """
+        if distribution.is_store_build():
+            return
         row = _inst_attr(self, "language_model_row")
         var = _inst_attr(self, "language_model_hint_var")
         button = _inst_attr(self, "language_model_button")
@@ -4874,7 +4935,9 @@ class App(tk.Tk):
         # The device and its compute type are data ("cuda (float16)"); each hover text is one
         # whole message.
         device = f"{dev or 'cpu'} ({ct})" if ct else (dev or "cpu")
-        if kind == "cpu_downgraded" and req:
+        if distribution.is_store_build():
+            tip = _("Transcribing on {device}", device=device)
+        elif kind == "cpu_downgraded" and req:
             tip = _(
                 "Requested {requested} but it was unavailable. Transcribing on {device}. "
                 "CPU is much slower than a GPU. If you have an NVIDIA card, "
@@ -4961,6 +5024,8 @@ class App(tk.Tk):
         ``dialog=False`` only logs: a worker that fell back to the CPU in the middle of a batch
         must not open a window nobody may be there to close.
         """
+        if distribution.is_store_build():
+            return
         if downgraded:
             msg = _(
                 "Your GPU could not be used, so transcription is running on "
@@ -5050,6 +5115,8 @@ class App(tk.Tk):
         installed), False if declined/failed — the caller then proceeds
         without the feature (the worker skips it gracefully).
         """
+        if distribution.is_store_build():
+            return False
         import threading
 
         import core.optional_deps as optional_deps
@@ -5191,6 +5258,9 @@ class App(tk.Tk):
         # download flow is the established way to fetch network
         # media; we just connect the dots.
         if text.startswith(("http://", "https://")):
+            if distribution.is_store_build():
+                self.browse()
+                return
             try:
                 self.download_url_var.set(text)
                 if hasattr(self, "auto_transcribe_var"):
@@ -5230,6 +5300,7 @@ class App(tk.Tk):
             self.log(f"Not queued: {name} is not an audio or video file.")
             show_error(
                 self, _("Cannot transcribe this file"),
+                _("{name} is not an audio or video file.", name=name) if distribution.is_store_build() else
                 _("{name} is not an audio or video file. Choose an audio or video file, "
                   "or paste a video link.", name=name),
             )
@@ -8358,7 +8429,7 @@ class App(tk.Tk):
         # Windows only: open the best subtitle file in Subtitle Edit
         # (waveform editor) for fine timing work.
         subtitle_output = None if no_speech else subtitle_edit.pick_subtitle_file(existing)
-        if subtitle_output is not None and subtitle_edit.is_supported():
+        if subtitle_output is not None and not distribution.is_store_build() and subtitle_edit.is_supported():
             ttk.Button(
                 button_row, text=translate(subtitle_edit_ui.BUTTON_TEXT),
                 command=lambda outputs=list(existing): open_result_subtitle(
@@ -8606,7 +8677,7 @@ class App(tk.Tk):
         """
         if self._closing:
             return
-        from core import distribution, updates as _updates
+        from core import updates as _updates
 
         if distribution.is_store_build():
             if manual:
@@ -8805,6 +8876,8 @@ class App(tk.Tk):
         Called from the task-done handler (main thread) after the queue rows
         are final, so the finished job itself is no longer "running".
         """
+        if distribution.is_store_build():
+            return
         from core import star_invite
         if self._closing:
             return
@@ -9280,7 +9353,7 @@ class App(tk.Tk):
         try:
             self._main_thread_calls.put_nowait(fn)
         except Full:
-            if isinstance(fn, VoiceCompletion):
+            if not distribution.is_store_build() and isinstance(fn, VoiceCompletion):
                 # Only one voice operation runs at a time. The next step
                 # cannot post its result until this handoff has run.
                 self.__dict__["_pending_voice_completion"] = fn
@@ -9417,7 +9490,11 @@ class App(tk.Tk):
 
     def _maybe_offer_crash_resume(self) -> None:
         """Offer to resume interrupted jobs and failures with saved checkpoints."""
-        from core.server.jobs import is_staged_history_row
+        def staged(row: dict[str, Any]) -> bool:
+            if distribution.is_store_build():
+                return False
+            from core.server.jobs import is_staged_history_row
+            return is_staged_history_row(row)
 
         def bounds(row: dict[str, Any]) -> tuple[float, float]:
             options = row.get("run_options")
@@ -9449,7 +9526,7 @@ class App(tk.Tk):
         try:
             failed = [
                 r for r in history.list_resumable_transcription_failures()
-                if not is_staged_history_row(r) and not clipped(r) and _failed_checkpoint(r) is not None
+                if not staged(r) and not clipped(r) and _failed_checkpoint(r) is not None
             ]
         except Exception:
             failed = []
@@ -9458,7 +9535,7 @@ class App(tk.Tk):
             r for r in rows
             if r.get("status") == "interrupted"
             and r.get("file_path")
-            and not is_staged_history_row(r)
+            and not staged(r)
             and os.path.isfile(r["file_path"])
         ]
         try:
@@ -10032,7 +10109,9 @@ class App(tk.Tk):
         _report_unreadable(self, unreadable)
         if unreadable and self._closing:
             return
-        if urls and hasattr(self, "download_url_var"):
+        if urls and distribution.is_store_build():
+            self.log("Only local audio and video files can be added.")
+        elif urls and hasattr(self, "download_url_var"):
             self.download_url_var.set(urls[0])
             self.nb.select(self.t3)
             self.log(f"Pasted URL into Download tab: {urls[0]}")
@@ -10050,7 +10129,11 @@ class App(tk.Tk):
                 self.log(f"Picked: {os.path.basename(paths[0])} (drag-and-drop)")
             else:
                 self._bulk_enqueue(paths)
-        if unsupported:
+        if distribution.is_store_build() and (unsupported or (
+            not paths and not urls and not folders and not unreadable and not empty_payload
+        )):
+            self.log("Drop a media file or a folder of media files.")
+        elif unsupported:
             self.log(
                 f"Ignored {len(unsupported)} dropped item(s) that aren't "
                 f"usable (e.g. {unsupported[0]}). Drop a media file, a "

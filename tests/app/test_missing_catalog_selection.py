@@ -11,7 +11,7 @@ def test_missing_selection_survives_an_unrelated_advanced_save(tmp_path, monkeyp
                model={"name": "former-multilingual", "hf_repo": "example/former"},
                model_path=str(tmp_path))
     dialog = _fake_dialog(
-        _fake_app(cfg), _whisper_model=_V(cfg["whisper_model"]), _initial_prompt=_V("updated"),
+        _fake_app(cfg), _store=False, _whisper_model=_V(cfg["whisper_model"]), _initial_prompt=_V("updated"),
         _model_downloaded=lambda slug: False, _hub_folder_display=_V(str(tmp_path)),
         _model_picker_disabled_reason=Mock(), _show_model_info=Mock(), _download_selected_model=Mock(),
         _change_model_folder=Mock(), _open_model_folder=Mock(), _download_whisper_cpp_model=Mock(),

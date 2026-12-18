@@ -20,7 +20,7 @@ from app.i18n import N_, _, pgettext, translate
 from app.model_text import localize_size_text
 from app.theme import tokens
 from core import hardware as _hw
-from core import offline
+from core import distribution, offline
 
 if TYPE_CHECKING:
     from app.app import App
@@ -49,6 +49,8 @@ def advisor_summary(
         cpu = _("the CPU, {ram} GB memory", ram=ram)
     else:
         cpu = _("the CPU")
+    if distribution.is_store_build():
+        return cpu
     if force_cpu:
         return _(
             "The settings run transcription on the CPU, so these are for {cpu}. "
@@ -75,7 +77,7 @@ def advisor_summary(
 def _run_advisor_check(config: dict[str, Any], result: dict[str, Any]) -> None:
     """Run the blocking hardware check off the Tk thread, holding no Tk objects."""
     try:
-        status = _hw.isolated_cuda_status()
+        status = _hw.CudaStatus(False, False) if distribution.is_store_build() else _hw.isolated_cuda_status()
         force_cpu = _hw.cpu_forced(config)
         ram_gb = _hw.system_ram_gb()
         cores = _hw.physical_cpu_cores()

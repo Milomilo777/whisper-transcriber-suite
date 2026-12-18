@@ -268,3 +268,199 @@ def test_unverifiable_resolved_input_index_is_refused(tmp_path, monkeypatch, ind
 
     sys.modules["sounddevice"].query_devices = invalid_index
     _assert_refused_without_mutation(tmp_path, backend, 5)
+
+
+def _hotplug_backend(monkeypatch):
+    backend = DeviceBackend(monkeypatch, default_input=-1)
+    backend.device_errors[-1] = RuntimeError("Error querying device -1")
+    sd = sys.modules["sounddevice"]
+    calls = []
+
+    def initialize():
+        calls.append("init")
+        backend.default_input = 5
+
+    monkeypatch.setattr(sd, "_initialize", initialize, raising=False)
+    monkeypatch.setattr(sd, "_terminate", lambda: calls.append("term"), raising=False)
+    return backend, calls
+
+
+def test_start_rescans_missing_default_once(tmp_path, monkeypatch):
+    backend, calls = _hotplug_backend(monkeypatch)
+    from app.widgets import live_tab
+    from unittest.mock import Mock
+
+    app = Mock()
+    app.live_device_var.get.return_value = "Default input device"
+    app.live_device_keys = {}
+    live_tab._apply_devices(app, [])
+    backend.allow_stream = True
+    take = backend.recorder = rec.Recorder(str(tmp_path / "take.wav"))
+    take.start()
+    take._thread.join(timeout=2)
+    take.stop()
+    assert calls == ["term", "init"]
+    assert [stream["device"] for stream in backend.opened] == [5]
+    live_tab._set_running(app, False)
+    assert app.live_device_map["5: WASAPI input A"] == 5
+
+
+@pytest.mark.parametrize("mode", ["mic", "loopback"])
+def test_refresh_never_terminates_during_capture(tmp_path, monkeypatch, mode):
+    import threading
+
+    backend, calls = _hotplug_backend(monkeypatch)
+    entered = threading.Event()
+    release = threading.Event()
+    monkeypatch.setattr(rec, "loopback_available", lambda: True)
+    take = rec.Recorder(str(tmp_path / "active.wav"), mode=mode, device_index=5)
+
+    def hold():
+        entered.set()
+        release.wait(timeout=5)
+
+    monkeypatch.setattr(take, f"_{mode}_loop", hold)
+    take.start()
+    try:
+        assert entered.wait(timeout=2)
+        take.stop(timeout=0)
+        assert take.is_running()
+        assert rec.rescan_mic_devices() is None
+        with pytest.raises(rec.RecorderUnavailable):
+            rec.Recorder(str(tmp_path / "second.wav")).start()
+        assert calls == []
+    finally:
+        release.set()
+        take.stop()
+    rec.rescan_mic_devices()
+    assert calls == ["term", "init"]
+
+
+def test_refresh_follows_mic_by_name_and_host(monkeypatch):
+    from app.widgets import live_tab
+    from unittest.mock import Mock
+
+    backend = DeviceBackend(monkeypatch)
+    backend.devices[1]["name"] = backend.devices[5]["name"]
+    label = ["Default input device"]
+    app = types.SimpleNamespace(
+        live_device_combo=Mock(),
+        live_device_var=types.SimpleNamespace(get=lambda: label[0], set=lambda s: label.__setitem__(0, s)),
+    )
+    live_tab._refresh_devices(app)
+    label[0] = "5: WASAPI input A"
+    backend.devices[5], backend.devices[8] = backend.devices[8], backend.devices[5]
+    live_tab._refresh_devices(app)
+    assert live_tab._selected_device_index(app) == 8
+
+    # Removing the chosen mic must not start capture on the default instead.
+    backend.devices.pop(8)
+    live_tab._refresh_devices(app)
+    assert label[0] == ""
+
+
+def test_renumbered_input_never_opens_wrong_device(tmp_path, monkeypatch):
+    backend = DeviceBackend(monkeypatch)
+    take = rec.Recorder(str(tmp_path / "moved.wav"), device_index=5,
+                        expected_mic=("WASAPI input B", "Windows WASAPI"))
+    with pytest.raises(rec.RecorderUnavailable, match="changed"):
+        take.start()
+    assert not backend.opened
+
+
+def test_still_no_default_stops_after_one_scan(tmp_path, monkeypatch):
+    backend, calls = _hotplug_backend(monkeypatch)
+    backend.device_errors[5] = RuntimeError("Still unavailable")
+    with pytest.raises(rec.RecorderUnavailable, match="Still unavailable"):
+        rec.Recorder(str(tmp_path / "nothing.wav")).start()
+    assert calls == ["term", "init"]
+    assert not backend.opened
+
+
+def test_refresh_guards_stopped_but_unclosed_playback(monkeypatch):
+    _, calls = _hotplug_backend(monkeypatch)
+    stream = types.SimpleNamespace(active=False, closed=False)
+    monkeypatch.setattr(sys.modules["sounddevice"], "get_stream", lambda: stream, raising=False)
+    assert rec.rescan_mic_devices() is None
+    assert calls == []
+    stream.closed = True
+    assert rec.rescan_mic_devices()
+    assert calls == ["term", "init"]
+
+
+def test_refresh_button_runs_once_off_tk_and_publishes_on_tk(monkeypatch):
+    import threading
+    from unittest.mock import Mock
+    from app.widgets import live_tab
+
+    polls = []
+    entered = threading.Event()
+    allow = threading.Event()
+    worker = []
+    label = ["Default input device"]
+    app = types.SimpleNamespace(
+        live_device_combo=Mock(), live_refresh_btn=Mock(), live_start_btn=Mock(), live_session=None,
+        live_device_var=types.SimpleNamespace(get=lambda: label[0], set=lambda s: label.__setitem__(0, s)),
+        after=lambda delay, fn: polls.append(fn),
+    )
+    app.live_start_btn.instate.return_value = False
+
+    def scan():
+        worker.append(threading.current_thread())
+        entered.set()
+        allow.wait(5)
+        return [rec.InputDevice(4, "USB Mic", 1, 48000, "MME")]
+
+    monkeypatch.setattr(rec, "rescan_mic_devices", scan)
+    try:
+        live_tab._rescan_devices(app)
+        assert entered.wait(2)
+        assert worker[0] is not threading.current_thread()
+        live_tab._rescan_devices(app)
+        assert len(polls) == 1
+        app.live_start_btn.configure.assert_called_with(state="disabled")
+    finally:
+        allow.set()
+    worker[0].join(2)
+    app.live_device_combo.configure.assert_not_called()
+    polls.pop()()
+    assert app.live_device_map == {"4: USB Mic": 4}
+    app.live_start_btn.configure.assert_called_with(state="normal")
+    app.live_session = object()
+    live_tab._rescan_devices(app)
+    assert not polls and len(worker) == 1
+
+
+@pytest.mark.parametrize("close_fails", [False, True])
+def test_failed_stream_start_must_close_before_refresh(tmp_path, monkeypatch, close_fails):
+    import threading
+
+    _, calls = _hotplug_backend(monkeypatch)
+    monkeypatch.setattr(rec, "_uncertain_stream", threading.Event())
+
+    class Stream:
+        closed = False
+
+        def __enter__(self):
+            raise OSError("Failed to start")
+
+        def __exit__(self, *args):
+            pytest.fail("Context was never entered")
+
+        def close(self, ignore_errors=True):
+            calls.append("close")
+            if close_fails:
+                if not ignore_errors:
+                    raise OSError("Failed to close")
+                return
+            self.closed = True
+
+    stream = Stream()
+    monkeypatch.setattr(sys.modules["sounddevice"], "RawInputStream", lambda **kwargs: stream)
+    take = rec.Recorder(str(tmp_path / "failed.wav"), device_index=5)
+    take.start()
+    take._thread.join(timeout=2)
+    take.stop()
+    assert "Failed to start" in take.last_error
+    rec.rescan_mic_devices()
+    assert calls == (["close"] if close_fails else ["close", "term", "init"])

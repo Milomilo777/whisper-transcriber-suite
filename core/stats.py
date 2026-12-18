@@ -59,6 +59,7 @@ except ImportError:  # pragma: no cover - exercised via a blocked import in test
     psutil = None  # type: ignore[assignment]
 
 from core import __version__ as _PROGRAM_VERSION
+from core import distribution
 from .text_metrics import count_words
 from .verified_download import urlopen_https_only
 
@@ -526,6 +527,8 @@ def consent_generation() -> int:
 
 def automatic_stats_allowed(config: dict[str, Any]) -> bool:
     """Use the configured statistics switch without a UI-readiness dependency."""
+    if not distribution.telemetry_default():
+        return config.get("telemetry_opt_in") is True
     return bool(config.get("telemetry_opt_in", True))
 
 
@@ -543,7 +546,8 @@ def _saved_consent_allows(path: Path) -> bool:
             saved = _read_saved_stats_config(path)
         except FileNotFoundError:
             saved = {}
-        if saved is None or offline.flag_from(saved) or saved.get("telemetry_opt_in", True) is not True:
+        if (saved is None or offline.flag_from(saved)
+                or saved.get("telemetry_opt_in", distribution.telemetry_default()) is not True):
             return False
         if "telemetry_opt_in" not in saved or offline.CONFIG_KEY not in saved:
             # Missing choices mean defaults only for an undamaged profile.

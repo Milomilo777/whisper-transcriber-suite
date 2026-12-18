@@ -18,6 +18,11 @@ All notable changes to this project. Follows [Keep a Changelog](https://keepacha
 - If a file is still missing when you retry, Locate file opens before the model loads. Batch retries skip those files.
 - Identify speakers now processes only the selected time range, uses the same stereo mix as transcription and keeps speaker labels on the original timeline.
 - Download Videos clears the previous video's title as soon as you edit the link.
+- Live shows how to allow microphone access when Windows blocks it.
+
+- Live can now find a newly connected microphone with Refresh or when starting without an input device.
+- Fix Windows keyboard shortcuts such as Ctrl+F with non-Latin keyboard layouts.
+- Prepare a Microsoft Store edition for local CPU transcription with optional diagnostics off by default.
 
 ## [2.6.0] - 2026-12-16
 

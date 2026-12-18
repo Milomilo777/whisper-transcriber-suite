@@ -32,7 +32,7 @@ from typing import Any, Callable, Iterator
 
 from .backends.faster_whisper_be import BatchedInferencePipeline, WhisperModel, segment_decode_end
 
-from . import _checkpoint
+from . import _checkpoint, distribution
 from ._errors import PublicationChanged as _PublicationChanged
 from . import language_prior as _language_prior
 from .language_prior import normalize_whisper_language as _normalize_language
@@ -2280,6 +2280,8 @@ def _write_outputs_impl(
     # Not list()-ed: a malformed override must reach the TypeError guard
     # below instead of raising here, so the value stays typed as Any.
     fmts: Any = formats or config.get("output_formats") or ["srt", "json"]
+    if isinstance(fmts, list) and fmts:
+        fmts = distribution.filter_output_formats(fmts) or ["srt", "json"]
     # Catch the "user asked for formats but every name we got is
     # unknown" case up front — otherwise the function silently
     # returns [] and the caller reports "Done in 0.02s, Wrote 0
@@ -3558,6 +3560,13 @@ def _runtime_overrides_scope(
         task_layer = _task_settings.from_command(
             getattr(task, "task_settings", None)
         ) or {}
+
+        # Reject options for unavailable features in resumed jobs and project
+        # files. Keep the worker's resolved paths and selected local model.
+        limits = distribution.runtime_overrides()
+        if limits:
+            overrides = {k: v for k, v in overrides.items() if k not in limits}
+            task_layer = {k: v for k, v in task_layer.items() if k not in limits}
 
         keys_to_track = (
             set(overrides)

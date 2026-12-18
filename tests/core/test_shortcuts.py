@@ -44,6 +44,74 @@ def test_bind_sequences_per_platform(monkeypatch):
     assert shortcuts.bind_sequences("Return") == ["<Command-Return>"]
 
 
+def test_windows_layout_shortcuts(monkeypatch):
+    from types import SimpleNamespace
+
+    _platform(monkeypatch, "win32")
+    bindings = {}
+    calls = []
+
+    def bind(sequence, callback, add=None):
+        if not add:
+            bindings[sequence] = []
+        bindings.setdefault(sequence, []).append(callback)
+
+    widget = SimpleNamespace(bind=bind)
+    for key in "ofszyq":
+        shortcuts.bind_shortcut(widget, key, lambda k=key: calls.append(k))
+
+    def press(symbol, vk, state=4):
+        calls.clear()
+        event = SimpleNamespace(keysym=symbol, keycode=ord(vk), state=state)
+        # Tk picks the most specific sequence for each bind tag.
+        for callback in bindings.get(f"<Control-{symbol}>", bindings.get("<Control-KeyPress>", [])):
+            callback(event)
+        return calls[:]
+
+    for key in "ofszyq":
+        assert press("Arabic_beh", key.upper()) == [key]
+    assert press("??", "F", 0xC) == ["f"]  # NumLock
+    assert press("Z", "Y") == ["z"]
+    assert press("a", "Q") == []
+    assert press("f", "F", 0x20004) == []
+    assert press("Cyrillic_a", "F", 0x20004) == []
+    shortcuts.bind_shortcut(widget, "F", lambda: calls.append("new"))
+    assert press("Arabic_beh", "F") == ["new"]
+    shortcuts.bind_shortcut(widget, "Return", lambda: calls.append("add"))
+    assert press("Return", "\r", 0x20004) == []
+    assert press("Return", "\r") == ["add"]
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Windows native Text bindings')
+def test_text_field_owns_undo_redo():
+    import tkinter as tk
+
+    from app.dialogs.transcript_viewer import TranscriptViewer
+
+    root = tk.Tk()
+    try:
+        field = tk.Text(root, undo=True)
+        field.pack()
+        calls = []
+        for key in "zy":
+            shortcuts.bind_shortcut(root, key, lambda: TranscriptViewer._history_shortcut(
+                root, lambda: calls.append(1)))
+        root.update()
+        field.focus_force()
+        root.update()
+        field.insert("end", "one")
+        field.edit_separator()
+        field.insert("end", "two")
+        field.edit_separator()
+        field.event_generate("<Control-z>")
+        assert field.get("1.0", "end-1c") == "one"
+        field.event_generate("<Control-y>")
+        assert field.get("1.0", "end-1c") == "onetwo"
+        assert calls == []
+    finally:
+        root.destroy()
+
+
 def test_menu_item_windows_keeps_exact_legacy_labels(monkeypatch):
     _platform(monkeypatch, "win32")
     assert shortcuts.menu_item("Browse...", "o", gap=26) == {

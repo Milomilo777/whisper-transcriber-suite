@@ -71,8 +71,10 @@ def _another_reader(folder: Path) -> bool:
 
 
 def selected_root() -> Path | None:
-    from . import config
+    from . import config, distribution
 
+    if distribution.is_store_build():
+        return None
     path = config.config_path()
     status, data = config._read_config_file(path, retry_seconds=0.1)
     if status == "unreadable":

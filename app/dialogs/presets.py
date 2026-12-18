@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any
 from app.dpi import place_over
 from app.domain.languages import SUBTITLE_LANGUAGES, subtitle_language_label, transcribe_language_names
 from app.i18n import _
+from core import distribution
 from core.config import LoadedConfig, _persistable_model_path, save_config
 from core.model_manager import catalog_resolve_entry
 from core.presets import PresetChangedError, PresetStore, capture_settings, valid_name
@@ -34,6 +35,9 @@ def apply_settings(app: App, settings: dict[str, Any]) -> None:
     if any(worker.get("task") is not None for worker in app.transcription_service.active_workers()):
         raise ValueError(_("Wait for running transcriptions to finish before applying a preset."))
     cleaned = capture_settings(settings)
+    # A copied preset must not re-enable unavailable components.
+    for key in distribution.runtime_overrides():
+        cleaned.pop(key, None)
     language = cleaned.pop("language", None)
     if language == "Automatic":
         language = "Auto"

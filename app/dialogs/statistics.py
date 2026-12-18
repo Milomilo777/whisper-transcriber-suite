@@ -13,6 +13,7 @@ from app.dpi import place_over, px
 from app.i18n import _, pgettext
 from app.widgets.error_dialog import show_error
 from app.widgets.notice import notify
+from core import distribution
 
 if TYPE_CHECKING:
     from app.app import App
@@ -46,11 +47,6 @@ def show_statistics(app: "App") -> None:
 
     rows = [
         (
-            _("Downloads"),
-            _("{finished} / {total} finished",
-              finished=s["downloads_finished"], total=s["downloads_total"]),
-        ),
-        (
             _("Transcriptions"),
             _("{finished} / {total} finished",
               finished=s["transcriptions_finished"], total=s["transcriptions_total"]),
@@ -67,6 +63,12 @@ def show_statistics(app: "App") -> None:
             or pgettext("no languages", "none"),
         ),
     ]
+    if not distribution.is_store_build():
+        rows.insert(0, (
+            _("Downloads"),
+            _("{finished} / {total} finished",
+              finished=s["downloads_finished"], total=s["downloads_total"]),
+        ))
     for i, (label, value) in enumerate(rows):
         ttk.Label(
             body, text=label, font=("TkDefaultFont", 9, "bold"),

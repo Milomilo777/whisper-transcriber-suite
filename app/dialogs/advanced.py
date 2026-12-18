@@ -30,7 +30,7 @@ from core.backends.availability import (
     engine_value_for_label,
     format_engine_status,
 )
-from core import offline, storage, subtitle_edit, tts_plan
+from core import distribution, offline, storage, subtitle_edit, tts_plan
 from core.config import (
     DEFAULT_CONFIG,
     LoadedConfig,
@@ -220,6 +220,8 @@ _DENOISE_LEVELS: tuple[str, ...] = ("auto", "light", "medium", "strong")
 
 def _format_label(name: str) -> str:
     """Checkbox label of output format ``name`` in the interface language."""
+    if not distribution.filter_output_formats([name]):
+        return ""
     label = _FORMAT_LABELS.get(name, name.upper())
     if name in _UNTRANSLATED_FORMAT_LABELS or name not in _FORMAT_LABELS:
         return label  # a product name, the English-only export, or a format id
@@ -228,6 +230,8 @@ def _format_label(name: str) -> str:
 
 def _format_help(name: str) -> str:
     """Hover help of output format ``name`` in the interface language."""
+    if not distribution.filter_output_formats([name]):
+        return ""
     text = _FORMAT_HELP.get(name, "")
     if not text or name == "smtv_docx":
         return text  # the video-site team's export stays English-only
@@ -395,6 +399,7 @@ class AdvancedDialog(tk.Toplevel):
     def __init__(self, app: "App") -> None:
         super().__init__(app)
         self.app = app
+        self._store = distribution.is_store_build()
         self.title(_("Advanced settings"))
         self.transient(app)
         self.grab_set()
@@ -634,6 +639,9 @@ class AdvancedDialog(tk.Toplevel):
         # the window wider than a genuinely small screen allows either.
         self.minsize(width, height)
 
+        if self._store:
+            return
+
         # Auto-verify the Google Cloud key on open so the user can see at a
         # glance that the configured key works — no need to click "Test
         # connection". Only while Google Cloud is the picked engine (its
@@ -749,6 +757,49 @@ class AdvancedDialog(tk.Toplevel):
         # by _sync_engine_sections — someone on the default Faster-Whisper
         # engine never sees the Gemini / Google Cloud / Parakeet setup.
         engine = self._build_engine_section(body)
+        if self._store:
+            # Do not construct the optional sections, start probes or leave
+            # links to controls that cannot be used in this distribution.
+            self._engine_section = engine
+            self._engine_setup_frames: dict[str, tk.Widget] = {}
+            self._nav_targets: list[tuple[str, tk.Widget]] = [
+                (N_("Model & engine"), engine),
+                (N_("Output formats"), self._build_outputs_section(body)),
+                (N_("Silence & noise"), self._build_noise_section(body)),
+                (N_("Prompt & hotwords"), self._build_prompt_section(body)),
+                (N_("Watched folder"), self._build_watch_section(body)),
+                (N_("App behaviour"), self._build_misc_section(body)),
+            ]
+            self._sync_model_picker_engine_state()
+            self._refresh_nav()
+        else:
+            self._build_full_sections(body, engine)
+
+        buttons = ttk.Frame(main)
+        # Packed at the bottom before the scroll area, so a short window
+        # squeezes the scrolling content, never the Save/Cancel row.
+        buttons.pack(side="bottom", fill="x", pady=(8, 0), before=content_container)
+        ttk.Button(buttons, text=_("Cancel"), command=self._on_close).pack(side="right", padx=(8, 0))
+        ttk.Button(buttons, text=_("Save"), command=self._save_and_close).pack(side="right")
+        ttk.Button(
+            buttons, text=_("Restore transcription defaults"),
+            command=self._restore_transcription_defaults,
+        ).pack(side="left")
+        if self._store:
+            return
+        help_icon(
+            buttons,
+            _("Resets the Silence & noise settings (VAD, denoise, Demucs, "
+            "hallucination flagging), word-timing refinement and "
+            "auto-chapters back to their defaults — plus GPU batch size, "
+            "which no longer has a control of its own. Nothing is saved "
+            "until you click Save, so Cancel undoes this too. Output "
+            "formats, the hotwords/prompt text, model/engine choice, "
+            "watched folder, and any cloud credentials are left untouched "
+            "— those are deliberate choices, not per-job tuning knobs."),
+        ).pack(side="left", padx=(4, 0))
+
+    def _build_full_sections(self, body: ttk.Frame, engine: ttk.LabelFrame) -> None:
         # The two cloud engines are optional extras almost nobody uses (they
         # upload audio): their setup is a single pale, collapsed line that
         # opens on click, even while that engine is picked (owner request).
@@ -770,7 +821,7 @@ class AdvancedDialog(tk.Toplevel):
         misc = self._build_misc_section(body)
 
         self._engine_section = engine
-        self._engine_setup_frames: dict[str, tk.Widget] = {
+        self._engine_setup_frames = {
             "cloud_stt": gemini,
             "google_cloud_stt": gcloud,
             "nvidia_asr": nvidia,
@@ -778,7 +829,7 @@ class AdvancedDialog(tk.Toplevel):
         # "Jump to" links in on-screen order; hidden sections are skipped.
         # The labels are English keys (_NAV_GROUP_CAPTIONS looks them up);
         # _refresh_nav shows them translated.
-        self._nav_targets: list[tuple[str, tk.Widget]] = [
+        self._nav_targets = [
             (N_("Model & engine"), engine),
             (N_("Gemini setup"), gemini),
             (N_("Google Cloud setup"), gcloud),
@@ -792,28 +843,6 @@ class AdvancedDialog(tk.Toplevel):
             (N_("App behaviour"), misc),
         ]
         self._sync_engine_sections()
-
-        buttons = ttk.Frame(main)
-        # Packed at the bottom before the scroll area, so a short window
-        # squeezes the scrolling content, never the Save/Cancel row.
-        buttons.pack(side="bottom", fill="x", pady=(8, 0), before=content_container)
-        ttk.Button(buttons, text=_("Cancel"), command=self._on_close).pack(side="right", padx=(8, 0))
-        ttk.Button(buttons, text=_("Save"), command=self._save_and_close).pack(side="right")
-        ttk.Button(
-            buttons, text=_("Restore transcription defaults"),
-            command=self._restore_transcription_defaults,
-        ).pack(side="left")
-        help_icon(
-            buttons,
-            _("Resets the Silence & noise settings (VAD, denoise, Demucs, "
-            "hallucination flagging), word-timing refinement and "
-            "auto-chapters back to their defaults — plus GPU batch size, "
-            "which no longer has a control of its own. Nothing is saved "
-            "until you click Save, so Cancel undoes this too. Output "
-            "formats, the hotwords/prompt text, model/engine choice, "
-            "watched folder, and any cloud credentials are left untouched "
-            "— those are deliberate choices, not per-job tuning knobs."),
-        ).pack(side="left", padx=(4, 0))
 
     def _refresh_nav(self) -> None:
         """(Re)build the "Jump to" links for the sections currently shown.
@@ -1108,7 +1137,7 @@ class AdvancedDialog(tk.Toplevel):
     def _build_engine_section(self, body: ttk.Frame) -> ttk.LabelFrame:
         """"Model & engine": which model and engine run the transcription,
         where downloaded models live, and the optional word-timing pass."""
-        engine = section_labelframe(
+        engine = ttk.LabelFrame(body, text=_("Model & engine")) if self._store else section_labelframe(
             body, _("Model & engine"),
             _("Which Whisper model and engine run the transcription, where "
             "downloaded models are kept, and an optional word-timing "
@@ -1172,6 +1201,9 @@ class AdvancedDialog(tk.Toplevel):
         ttk.Entry(
             folder_row, textvariable=self._hub_folder_display, state="readonly",
         ).pack(side="left", fill="x", expand=True)
+        if self._store:
+            engine.columnconfigure(1, weight=1)
+            return engine
         ttk.Button(
             folder_row, text=_("Change..."), command=self._change_model_folder,
         ).pack(side="left", padx=(6, 0))
@@ -1464,7 +1496,7 @@ class AdvancedDialog(tk.Toplevel):
         it sets — they used to be spread over the VAD, "Model & engine"
         and "AI Layer" sections.
         """
-        noise = section_labelframe(
+        noise = ttk.LabelFrame(body, text=_("Silence & noise")) if self._store else section_labelframe(
             body, _("Silence & noise"),
             _("How the audio is prepared before the model hears it: skip "
             "silent stretches (VAD), reduce background noise, or isolate "
@@ -1552,16 +1584,17 @@ class AdvancedDialog(tk.Toplevel):
         ).grid(row=5, column=3, sticky="w", padx=(0, 8), pady=(0, 6))
         self._sync_denoise_level_state()
 
-        ttk.Checkbutton(
-            noise, text=_("Pre-process noisy audio with Demucs vocals separation"),
-            variable=self._demucs_enabled,
-        ).grid(row=6, column=0, columnspan=3, sticky="w", padx=8, pady=4)
-        help_icon(
-            noise,
-            _("Demucs isolates vocals from background music/noise before "
-            "transcribing. Can improve accuracy on noisy recordings; "
-            "adds processing time."),
-        ).grid(row=6, column=3, sticky="w", padx=(0, 8), pady=4)
+        if not self._store:
+            ttk.Checkbutton(
+                noise, text=_("Pre-process noisy audio with Demucs vocals separation"),
+                variable=self._demucs_enabled,
+            ).grid(row=6, column=0, columnspan=3, sticky="w", padx=8, pady=4)
+            help_icon(
+                noise,
+                _("Demucs isolates vocals from background music/noise before "
+                "transcribing. Can improve accuracy on noisy recordings; "
+                "adds processing time."),
+            ).grid(row=6, column=3, sticky="w", padx=(0, 8), pady=4)
 
         # Hallucination detector toggle (v0.8).
         ttk.Checkbutton(
@@ -1581,6 +1614,8 @@ class AdvancedDialog(tk.Toplevel):
             noise, text=_("Apply noisy-audio preset"),
             command=self._apply_noisy_audio_preset,
         ).grid(row=8, column=0, sticky="w", padx=8, pady=(8, 10))
+        if self._store:
+            return noise
         help_icon(
             noise,
             _("One click for a non-studio recording (street noise, a "
@@ -1862,7 +1897,7 @@ class AdvancedDialog(tk.Toplevel):
 
     def _build_misc_section(self, body: ttk.Frame) -> ttk.LabelFrame:
         """"App behaviour": tray, usage statistics, Work offline, update notice."""
-        misc = section_labelframe(
+        misc = ttk.LabelFrame(body, text=_("App behaviour")) if self._store else section_labelframe(
             body, _("App behaviour"),
             _("General app behaviour: whether closing the window minimises "
             "to the system tray instead of exiting, whether usage "
@@ -1898,9 +1933,17 @@ class AdvancedDialog(tk.Toplevel):
                 foreground=tokens.themed(tokens.TEXT_MUTED),
             ).pack(side="left", padx=(8, 0))
         ttk.Checkbutton(
-            misc, text=_("Send usage statistics (on by default; also in the Help menu)"),
+            misc,
+            text=(_("Usage statistics") if self._store else
+                  _("Send usage statistics (on by default; also in the Help menu)")),
             variable=self._telemetry_opt_in,
         ).pack(anchor="w", padx=8, pady=4)
+        if self._store:
+            ttk.Label(
+                misc,
+                text=_("- Optional usage statistics: sends run details and an install ID, without file names or audio."),
+                wraplength=px(520), justify="left", foreground=tokens.themed(tokens.TEXT_MUTED),
+            ).pack(anchor="w", padx=28, pady=(0, 4))
         ttk.Checkbutton(
             misc, text=_("Keep the computer awake"),
             variable=self._prevent_idle_sleep,
@@ -1916,6 +1959,9 @@ class AdvancedDialog(tk.Toplevel):
             offline_row, text=_("Work offline (also in the File menu)"),
             variable=self._work_offline,
         ).pack(side="left", padx=8, pady=4)
+        if self._store:
+            self._build_ui_language_choice(misc)
+            return misc
         help_icon(
             offline_row,
             _("When on, the app makes no network connection at all: no update "
@@ -2818,6 +2864,11 @@ class AdvancedDialog(tk.Toplevel):
         )
         cfg["watched_folder"] = new_watched
         cfg["watched_folder_enabled"] = new_watched_enabled
+        # Restrict changes made by the dialog, including Restore defaults.
+        # Leave computed paths (e.g. a resolved Tiny cache) intact.
+        for key, value in distribution.runtime_overrides().items():
+            if cfg.get(key) != before.get(key):
+                cfg[key] = value
         turned_stats_off = bool(before.get("telemetry_opt_in", True)) and not cfg.get("telemetry_opt_in", True)
         revoked_install_id = cfg.get("install_id")
         if turned_stats_off and "install_id" in cfg:

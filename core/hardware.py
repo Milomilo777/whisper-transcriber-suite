@@ -41,6 +41,7 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Any, Callable, TypeVar
 
+from . import distribution
 from ._gc_import_guard import gc_disabled_import
 from .config import user_data_dir
 
@@ -1435,6 +1436,8 @@ def resolve_device_for(config: dict[str, Any]) -> DeviceSelection:
     more: the engine is CTranslate2, and a torch that sees the GPU says
     nothing about whether CTranslate2 can use it.
     """
+    if distribution.is_store_build():
+        return DeviceSelection("cpu", "int8")
     # A missing, null or blank "device" means auto (as in the wizard helper
     # below), not an empty engine name. A blank "compute_type" (null or ""
     # from a hand-edited config.json) is not a compute type either:

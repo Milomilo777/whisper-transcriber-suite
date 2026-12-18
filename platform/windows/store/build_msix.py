@@ -174,7 +174,8 @@ def _identity(identity: str, publisher: str, version: str, test_unsigned: bool) 
     return identity, publisher
 
 
-def _manifest(identity: str, publisher: str, version: str, display_name: str) -> bytes:
+def _manifest(identity: str, publisher: str, version: str, display_name: str,
+              publisher_display_name: str) -> bytes:
     ET.register_namespace("", FOUNDATION_NS)
     ET.register_namespace("uap", UAP_NS)
     ET.register_namespace("rescap", RESCAP_NS)
@@ -187,7 +188,7 @@ def _manifest(identity: str, publisher: str, version: str, display_name: str) ->
                               "Version": version, "ProcessorArchitecture": "x64"})
     properties = element(root, "Properties")
     element(properties, "DisplayName", text=display_name)
-    element(properties, "PublisherDisplayName", text="Whisper Transcriber Suite")
+    element(properties, "PublisherDisplayName", text=publisher_display_name)
     element(properties, "Logo", text="Assets\\StoreLogo.png")
     dependencies = element(root, "Dependencies")
     element(dependencies, "TargetDeviceFamily", {"Name": "Windows.Desktop", "MinVersion": "10.0.19041.0",
@@ -233,13 +234,19 @@ def _validate_payload(payload: Path, files: list[Path], download_policy: str) ->
         name = path.name.lower()
         if name in FORBIDDEN_NAMES or (name.startswith("unins") and name.endswith(".exe")):
             raise ValueError(f"Known forbidden Store payload file: {path.relative_to(payload)}")
-        if download_policy == "omit" and name in DOWNLOAD_TOOL_NAMES:
+        relative = path.relative_to(payload).as_posix().casefold()
+        if download_policy == "omit" and (
+            name in DOWNLOAD_TOOL_NAMES or relative.startswith("core/server/")
+            or ((relative.startswith("bin/") or name.endswith((".exe", ".bat", ".cmd", ".ps1")))
+                and relative not in {"whispertranscribersuite.exe", "bin/ffmpeg.exe", "bin/ffprobe.exe"})
+        ):
             raise ValueError(f"Download-omitting profile contains a forbidden tool: {path.relative_to(payload)}")
 
 
 def stage_package(*, payload: Path, assets: Path, destination: Path, identity: str,
                   publisher: str, version: str, download_policy: str, test_unsigned: bool = False,
-                  display_name: str = "Whisper Transcriber Suite") -> dict[str, str]:
+                  display_name: str = "Whisper Transcriber Suite",
+                  publisher_display_name: str | None = None) -> dict[str, str]:
     """Create a new staging tree; never update an existing directory.
 
     All runtime executables and DLLs must already be in the explicit ONEDIR
@@ -258,6 +265,11 @@ def stage_package(*, payload: Path, assets: Path, destination: Path, identity: s
         raise ValueError("Download policy must be explicitly retain or omit")
     if not display_name.strip() or len(display_name) > 256 or any(ord(char) < 32 for char in display_name):
         raise ValueError("Display name must contain 1-256 printable characters")
+    if publisher_display_name is None and download_policy == "retain":
+        publisher_display_name = display_name  # legacy fixture API
+    if (not publisher_display_name or not publisher_display_name.strip()
+            or len(publisher_display_name) > 256 or any(ord(char) < 32 for char in publisher_display_name)):
+        raise ValueError("Publisher display name must contain 1-256 printable characters")
     files = _files(payload)
     _files(assets)
     _validate_payload(payload, files, download_policy)
@@ -281,7 +293,8 @@ def stage_package(*, payload: Path, assets: Path, destination: Path, identity: s
         _validate_payload(temporary / "app", _files(temporary / "app"), download_policy)
         for name, size in ASSET_SIZES.items():
             _validate_png(temporary / "Assets" / name, size)
-        (temporary / "AppxManifest.xml").write_bytes(_manifest(identity, publisher, version, display_name))
+        (temporary / "AppxManifest.xml").write_bytes(
+            _manifest(identity, publisher, version, display_name, publisher_display_name))
         inventory = {path.relative_to(temporary).as_posix(): _hash(path) for path in _files(temporary)}
         (temporary / "payload-sha256.json").write_text(json.dumps(inventory, sort_keys=True, indent=2) + "\n", encoding="utf-8")
         # Normalize metadata (1980-01-02T00:00:00Z stays >= 1980 in every local timezone for ZIP/MakeAppx);
@@ -310,7 +323,8 @@ def pack_msix(stage: Path, output: Path, makeappx: Path) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".store-pack-", dir=output.parent) as folder:
         pending = Path(folder) / "package.msix"
-        subprocess.run([str(makeappx.resolve()), "pack", "/d", str(stage.resolve()), "/p", str(pending), "/o"], check=True)
+        subprocess.run([str(makeappx.resolve()), "pack", "/d", str(stage.resolve()), "/p", str(pending), "/o"],
+                       check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         if not pending.is_file() or pending.stat().st_size == 0:
             raise ValueError("MakeAppx did not produce a nonempty package")
         if _verified_stage_inventory(stage) != before:
@@ -327,6 +341,7 @@ def main() -> None:
     parser.add_argument("--stage", type=Path, required=True)
     parser.add_argument("--identity", required=True)
     parser.add_argument("--publisher", required=True)
+    parser.add_argument("--publisher-display-name", required=True)
     parser.add_argument("--version", required=True)
     parser.add_argument("--download-policy", choices=("retain", "omit"), required=True)
     parser.add_argument("--test-unsigned", action="store_true")
@@ -336,7 +351,8 @@ def main() -> None:
     if bool(args.makeappx) != bool(args.output):
         parser.error("--makeappx and --output must be supplied together")
     inventory = stage_package(payload=args.payload, assets=args.assets, destination=args.stage,
-        identity=args.identity, publisher=args.publisher, version=args.version,
+        identity=args.identity, publisher=args.publisher, publisher_display_name=args.publisher_display_name,
+        version=args.version,
         download_policy=args.download_policy, test_unsigned=args.test_unsigned)
     if args.makeappx:
         pack_msix(args.stage, args.output, args.makeappx)

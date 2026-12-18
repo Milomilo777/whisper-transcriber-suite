@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import runpy
 import shutil
 import stat
 import subprocess
@@ -13,6 +14,7 @@ import subprocess
 PYINSTALLER_VERSION = "6.22.3"
 SOURCE_TREES = ("app", "core", "assets", "bin", "platform/windows")
 CACHE_DIRECTORIES = {"__pycache__", ".pytest_cache", ".mypy_cache", ".ruff_cache"}
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 PROBE = """import importlib.metadata as m,json,sys
 print(json.dumps({'python':sys.version,'platform':sys.platform,'dependencies':{d.metadata['Name']:d.version for d in m.distributions() if d.metadata.get('Name')}},sort_keys=True))
 """
@@ -30,9 +32,9 @@ def _source_revision(repo_root: Path) -> tuple[str, str]:
     # Git emits paths as UTF-8 bytes; decoding with the ambient Windows code page
     # raises UnicodeDecodeError for a non-ASCII path on a legacy-locale machine.
     revision = subprocess.run(["git", "rev-parse", "HEAD"], cwd=str(repo_root),
-        check=True, capture_output=True, text=True, encoding="utf-8").stdout.strip()
+        check=True, creationflags=NO_WINDOW, capture_output=True, text=True, encoding="utf-8").stdout.strip()
     status = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all"],
-        cwd=str(repo_root), check=True, capture_output=True, text=True,
+        cwd=str(repo_root), check=True, creationflags=NO_WINDOW, capture_output=True, text=True,
         encoding="utf-8").stdout.strip()
     return revision, status
 
@@ -73,7 +75,7 @@ def _input_digest(inputs: dict[str, str]) -> str:
 
 def _probe_environment(python: Path) -> dict:
     return json.loads(subprocess.run([str(python), "-c", PROBE], check=True,
-        capture_output=True, text=True).stdout)
+        creationflags=NO_WINDOW, capture_output=True, text=True).stdout)
 
 
 def _freeze_source(repo_root: Path, destination: Path, inputs: dict[str, str]) -> None:
@@ -100,8 +102,10 @@ def build_payload(*, repo_root: Path, python: Path, build_dir: Path, dist_dir: P
     invoke MakeAppx. Scratch mode is explicitly recorded and never a release gate.
     """
     if download_policy == "omit":
-        raise ValueError("Download-omitting application guards are not wired; only retain builds are available")
-    if download_policy != "retain":
+        policy = runpy.run_path(str(Path(repo_root) / "core/distribution.py"))
+        if policy.get("STORE_OMIT_SUPPORTED") is not True:
+            raise ValueError("Download-omitting application guards are not wired")
+    elif download_policy != "retain":
         raise ValueError("An explicit retain or omit download policy is required")
     raw_outputs = tuple(Path(path) for path in (build_dir, dist_dir, work_dir))
     repo_root, python, build_dir, dist_dir, work_dir, makeappx = (
@@ -134,7 +138,7 @@ def build_payload(*, repo_root: Path, python: Path, build_dir: Path, dist_dir: P
         raise ValueError("Build from committed source, or explicitly select --scratch-fixture")
     source_inputs = _source_inputs(repo_root)
     source_date_epoch = subprocess.run(["git", "show", "-s", "--format=%ct", revision],
-        cwd=str(repo_root), check=True, capture_output=True, text=True,
+        cwd=str(repo_root), check=True, creationflags=NO_WINDOW, capture_output=True, text=True,
         encoding="utf-8").stdout.strip()
     if not source_date_epoch.isdecimal():
         raise ValueError("Git did not return a numeric source commit timestamp")
@@ -181,7 +185,7 @@ def build_payload(*, repo_root: Path, python: Path, build_dir: Path, dist_dir: P
         _freeze_source(repo_root, snapshot, source_inputs)
         with (build_dir / "pyinstaller.log").open("x", encoding="utf-8") as log:
             subprocess.run(command, cwd=str(snapshot), env=environment, check=True,
-                           stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
+                           creationflags=NO_WINDOW, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, text=True)
         executable = dist_dir / "WhisperTranscriberSuite/WhisperTranscriberSuite.exe"
         packaged_marker = executable.parent / "STORE_BUILD.json"
         if not executable.is_file() or executable.stat().st_size == 0 or not packaged_marker.is_file():
