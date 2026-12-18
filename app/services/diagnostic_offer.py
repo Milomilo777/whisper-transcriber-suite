@@ -24,6 +24,7 @@ from app.i18n import _
 from core import diagnostic, offline, stats
 from core import problem_report as pr
 from core._threads import safe_thread
+from core.failure_clue import UNEXPLAINED_CODES
 
 logger = logging.getLogger(__name__)
 
@@ -55,7 +56,7 @@ class DiagnosticOffer:
         if not record:
             return
         clue = getattr(task, "failure_clue", None) or {}
-        if clue.get("observed_code", "none") != "none":
+        if clue.get("observed_code", "none") not in UNEXPLAINED_CODES:
             return  # a known cause: the anonymous row already says everything useful
         line = diagnostic.compose(
             record, site=str(clue.get("failure_site", "")), device=str(clue.get("device", "")),

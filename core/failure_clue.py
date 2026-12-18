@@ -184,6 +184,8 @@ _ENGINE_CALLS = {
     ("pywhispercpp.model", "transcribe"): "cpp_binding_error",
     ("faster_whisper.vad", "__call__"): "vad_inference_error",
 }
+# The cause is still unknown for these: the app keeps offering to send details.
+UNEXPLAINED_CODES = frozenset({"none", "probe_failed", *_DECODE_VALUES.values(), *_ENGINE_CALLS.values()})
 
 
 def _call_code(exc: BaseException) -> str:

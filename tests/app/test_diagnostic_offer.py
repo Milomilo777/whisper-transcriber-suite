@@ -63,6 +63,16 @@ def test_known_cause_is_not_offered(env):
     assert env.shown == []
 
 
+@pytest.mark.parametrize("code", [
+    "decode_value_error", "frame_decode_value_error", "frame_group_value_error", "resample_value_error",
+    "nvidia_window_error", "nvidia_runner_error", "cpp_binding_error", "vad_inference_error", "probe_failed",
+])
+def test_code_that_only_names_the_failing_call_is_still_offered(env, code):
+    env.offer.note(_task(code=code))
+    env.run()
+    assert len(env.shown) == 1
+
+
 @pytest.mark.parametrize("key,value", [
     ("telemetry_opt_in", False), ("diagnostic_offer", False), ("work_offline", True), ("stats_url", ""),
     ("diagnostic_offer_last", 1_000_000.0 - 3600),
