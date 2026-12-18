@@ -44,12 +44,15 @@ def test_replace_keeps_retrying_a_busy_target_beyond_a_fixed_attempt_count(
     (tmp_path / "audio.wav").write_bytes(b"x")
 
     real_replace = cp.os.replace
-    busy_until = time.monotonic() + 0.5
+    # The shipped window must outlast the old ~0.2 s. A wide one here keeps
+    # the attempt count independent of how slow the test machine is.
+    assert cp._REPLACE_RETRY_SECONDS >= 0.5
+    monkeypatch.setattr(cp, "_REPLACE_RETRY_SECONDS", 30.0)
     calls = []
 
     def busy_replace(src, dst):
-        calls.append(time.monotonic())
-        if time.monotonic() < busy_until:
+        calls.append(dst)
+        if len(calls) <= 8:
             raise PermissionError(13, "Access is denied")
         return real_replace(src, dst)
 
@@ -60,7 +63,7 @@ def test_replace_keeps_retrying_a_busy_target_beyond_a_fixed_attempt_count(
         segments=[{"start": 0.0, "end": 1.0, "text": "a"}],
         checkpoint_time=time.time(),
     )
-    assert len(calls) > 5
+    assert len(calls) > 8
     assert cp.load_checkpoint(source) is not None
     assert list(tmp_path.glob("*.tmp")) == []
 

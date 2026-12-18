@@ -24,7 +24,10 @@ with wave.open(str(path), 'wb') as stream:
     stream.setsampwidth(2)
     stream.setframerate(16000)
     stream.writeframes(b'\0\0' * 1600)
-Path(ready).write_text(json.dumps({'path': str(path), 'pid': os.getpid()}), encoding='utf-8')
+# Publish the finished file in one step: the parent reads it as soon as it exists.
+draft = Path(ready + '.draft')
+draft.write_text(json.dumps({'path': str(path), 'pid': os.getpid()}), encoding='utf-8')
+os.replace(draft, ready)
 sys.stdin.read(1)
 """
     process = subprocess.Popen([(getattr(sys, "_base_executable", None) or sys.executable), "-c", script, str(tmp_path), key, str(ready)],
