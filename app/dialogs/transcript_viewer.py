@@ -1093,6 +1093,10 @@ class TranscriptViewer(tk.Toplevel):
 
         self._build_widgets()
         self._load_segments()
+        if distribution.is_store_build() and not any(
+            _seg_text(seg, "speaker").strip() for seg in self.segments
+        ):
+            self.tree.configure(displaycolumns=("time", "text"))
         if not playback_path and self.segments and self.segments[0].get("audio_repaired") is True:
             self.media_path = _managed_repair_path(media_path)
             self._refresh_media_label()
