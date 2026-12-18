@@ -1049,6 +1049,21 @@ def _report_error(
         from .backends.base import PartialResultError
         if isinstance(exc, PartialResultError) and exc.segments:
             payload["recovery_only"] = True
+        elif event == "error" and not written and not getattr(exc, "recovery_path", None):
+            # Keep the original detail and the observed code. A long run
+            # alone does not distinguish bad media from memory pressure.
+            hint = ""
+            if failure_site == "worker.prepare" and clue.get("observed_code") == "probe_failed":
+                hint = "Check that the recording plays. Try exporting a WAV copy and transcribing it."
+            elif failure_site == "worker.decode" and type(exc) is ValueError:
+                hint = "Check that the recording plays. Try a shorter section with Time range."
+            elif failure_site == "worker.language" and isinstance(exc, OSError):
+                hint = "Check that the recording and model drive are available, then retry."
+            elif (failure_site == "worker.postprocess" and type(exc) is RuntimeError
+                  and clue.get("observed_code") == "none" and not _memory_failure(exc)):
+                hint = "Use Resume if available, or retry the transcription."
+            if hint:
+                payload["message"] = f"{hint} {payload['message']}"
         if _try_emit_failure(event, payload):
             return
     except BaseException:

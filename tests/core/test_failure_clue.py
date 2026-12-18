@@ -44,6 +44,28 @@ def test_fault_at_worker_site(module, function, site):
     assert clue.worker_clue(exc)["failure_site"] == site
 
 
+@pytest.mark.parametrize("module,function,exc,hint", [
+    ("faster_whisper.audio", "decode_audio", ValueError("unclassified"), "Time range"),
+    ("faster_whisper.transcribe", "detect_language", OSError("unclassified"), "drive"),
+    ("core.transcriber", "_run_post_pipeline", RuntimeError("unclassified"), "retry"),
+])
+def test_unclassified_worker_errors_offer_next_step_without_guessing_cause(
+    monkeypatch, module, function, exc, hint,
+):
+    from core import worker
+    from core.task import TranscriptionTask
+
+    events = []
+    monkeypatch.setattr(worker, "emit", lambda event, **data: events.append(data))
+    task = TranscriptionTask("recording.wav")
+    task._failure_device = "cpu"
+    worker._report_error(injected(module, function, exc), task)
+    event, = events
+    assert hint in event["message"] and "unclassified" in event["message"]
+    assert event["observed_code"] in {"none", "decode_value_error"}
+    assert "memory" not in event["message"].lower()
+
+
 def test_nested_frame_wins_and_unmapped_frames_use_phase():
     exc = injected("unmapped", "run", ValueError("x"))
     task = SimpleNamespace(_failure_site="worker.segments")
@@ -126,6 +148,20 @@ def test_unknown_probe_exit_is_distinct_from_invalid_data():
         exc.__cause__ = subprocess.CalledProcessError(1, ["ffprobe"], stderr="private: " + detail)
         row = clue.worker_clue(injected("core.transcriber", "get_duration", exc))
         assert row["observed_code"] == code and "private" not in str(row)
+
+
+def test_unrecognized_probe_failure_offers_a_playback_check(monkeypatch):
+    from core import worker
+
+    exc = RuntimeError("ffprobe failed")
+    exc.__cause__ = subprocess.CalledProcessError(1, ["ffprobe"], stderr="input: End of file")
+    events = []
+    monkeypatch.setattr(worker, "emit", lambda event, **data: events.append(data))
+    worker._report_error(injected("core.transcriber", "get_duration", exc),
+                         SimpleNamespace(_failure_device="cpu"))
+    event, = events
+    assert event["observed_code"] == "probe_failed"
+    assert "plays" in event["message"] and "WAV" in event["message"]
 
 
 @pytest.mark.parametrize("module,function,code", [
