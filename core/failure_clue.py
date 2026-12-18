@@ -170,6 +170,37 @@ def is_ort_bad_alloc(exc: BaseException) -> bool:
             and _ORT_BAD_ALLOC.fullmatch(_safe_message(exc)) is not None)
 
 
+# These codes identify a failing call, never an inferred cause. Library
+# frames are not part of the public top_frame allow-list.
+_DECODE_VALUES = {
+    "decode_audio": "decode_value_error",
+    "_ignore_invalid_frames": "frame_decode_value_error",
+    "_group_frames": "frame_group_value_error",
+    "_resample_frames": "resample_value_error",
+}
+_ENGINE_CALLS = {
+    ("core.backends.nvidia_asr", "_decode_window"): "nvidia_window_error",
+    ("core.backends.nvidia_asr", "__call__"): "nvidia_runner_error",
+    ("pywhispercpp.model", "transcribe"): "cpp_binding_error",
+    ("faster_whisper.vad", "__call__"): "vad_inference_error",
+}
+
+
+def _call_code(exc: BaseException) -> str:
+    code = "none"
+    tb = exc.__traceback__
+    while tb is not None:
+        frame = tb.tb_frame
+        module = frame.f_globals.get("__name__", "")
+        function = frame.f_code.co_name
+        if module == "faster_whisper.audio" and isinstance(exc, ValueError):
+            code = _DECODE_VALUES.get(function, code)
+        elif not isinstance(exc, (MemoryError, OSError)):
+            code = _ENGINE_CALLS.get((module, function), code)
+        tb = tb.tb_next
+    return code
+
+
 def observed_code(exc: BaseException) -> str:
     if isinstance(exc, AudioInputChanged):
         return "audio_input_unverified" if exc.unverified else "audio_input_changed"
@@ -208,6 +239,7 @@ def observed_code(exc: BaseException) -> str:
             if (detail == "Invalid data found when processing input"
                     or re.fullmatch(r"\[[^\]]+\] (?:moov atom not found|EBML header parsing failed)", detail)):
                 return "av_invalid_data"
+        return "probe_failed"
     if isinstance(exc, RuntimeError) and _has_frame(exc.__traceback__, "core.transcriber", "require_audio_stream"):
         if str(exc).endswith(" has no audio track, so there is nothing to transcribe."):
             return "no_audio_stream"
@@ -223,7 +255,7 @@ def observed_code(exc: BaseException) -> str:
                 return code
         if _tokenizer_frame(exc.__traceback__) and _TOKENIZER_PATTERN.fullmatch(message):
             return "tokenizer_error"
-    return "none"
+    return _call_code(exc)
 
 
 def _tokenizer_frame(tb: TracebackType | None) -> bool:
@@ -569,7 +601,7 @@ def exit_observed_code(value: Any) -> str:
     windows = {0xC0000005: "native_access_violation", 0xC0000135: "dll_not_found",
                0xC0000139: "dll_not_found", 0xC000001D: "illegal_instruction",
                0xC00000FD: "stack_overflow", 0xC0000409: "stack_overflow",
-               0x40010004: "worker_os_terminated",
+               0x40010004: "worker_os_terminated", 0xC0000374: "native_heap_corruption",
                0xC0000017: "worker_os_memory_exhausted", 0xC000012D: "worker_os_memory_exhausted"}
     if sys.platform == "win32" and code in windows:
         return windows[code]
