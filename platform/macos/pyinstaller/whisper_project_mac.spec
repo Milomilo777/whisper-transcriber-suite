@@ -564,6 +564,7 @@ a = Analysis(
         'core.language_prior',
         'core.hub',
         'core.storage',
+        'core.store_seed',
         'core.logging_setup',
         'core.media_types',
         'core.model_manager',

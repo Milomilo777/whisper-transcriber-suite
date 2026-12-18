@@ -198,6 +198,7 @@
         "core.star_invite",
         "core.stats",
         "core.storage",
+        "core.store_seed",
         "core.subtitle_edit",
         "core.subtitle_qc",
         "core.synthetic_audio",
