@@ -1790,6 +1790,10 @@ def _check_processed_source(task: TranscriptionTask, before: os.stat_result | No
 
 
 def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
+    from core.paths import track_audio_readers
+
+    track_audio_readers(stack)
+
     def ready() -> bool:
         # Optional post-processing reopens this file, even when the decoder
         # itself reads a temporary denoised or clipped copy.
@@ -1802,6 +1806,7 @@ def _prepare_task_input(task: TranscriptionTask, stack: ExitStack) -> bool:
         path = media_audio.repair_input(_checkpoint.partials_dir(), repair_name)
         if path is None:
             raise FileNotFoundError("The repaired audio copy is missing.")
+        _checkpoint.retain_repair(path, stack)
         task.repair_identity = media_audio.repair_identity(path)
         task._prepared_audio = str(path)
         stack.callback(setattr, task, "_prepared_audio", None)

@@ -20,6 +20,8 @@ import logging
 import os
 import sys
 import unicodedata
+from contextlib import ExitStack
+from contextvars import ContextVar
 from ntpath import normcase as _windows_normcase
 from pathlib import Path
 from typing import Callable, Iterable
@@ -58,6 +60,50 @@ def _published_audio_render(path: str) -> bool:
     else:
         return False
     return entry.parent == cache_dir()
+
+
+_audio_readers: ContextVar[ExitStack | None] = ContextVar("audio_readers", default=None)
+
+
+def track_audio_readers(stack: ExitStack) -> None:
+    """Keep processed audio available across lazy decoding and later re-reads."""
+    stack.callback(_audio_readers.reset, _audio_readers.set(stack))
+
+
+def retain_audio(path: str | Path) -> None:
+    """Pin a shared render or repair for this job, including across pauses."""
+    stack = _audio_readers.get()
+    if stack is None:
+        return
+    # A Windows read handle denies deletion. On Unix the reaper cooperates
+    # with a shared advisory lock. Both are released even on worker exit.
+    stream = stack.enter_context(open(path, "rb"))
+    if os.name != "nt":
+        import fcntl
+
+        fcntl.flock(stream.fileno(), fcntl.LOCK_SH | fcntl.LOCK_NB)
+        if not os.path.samestat(os.fstat(stream.fileno()), os.stat(path)):
+            raise AudioInputChanged(unverified=False)
+
+
+def remove_idle_audio(path: Path) -> bool:
+    """Skip a busy or unverifiable entry. Age alone cannot prove it is idle."""
+    try:
+        if os.name == "nt":
+            path.unlink()
+        else:
+            import fcntl
+
+            if path.is_symlink() or not path.is_file():
+                return False
+            with path.open("rb") as stream:
+                fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                if not os.path.samestat(os.fstat(stream.fileno()), path.stat()):
+                    return False
+                path.unlink()
+        return True
+    except OSError:
+        return False
 
 
 class AudioInputChanged(OSError):

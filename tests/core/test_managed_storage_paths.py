@@ -164,6 +164,56 @@ def test_track_scratch_moves_but_resume_inputs_stay_with_the_checkpoint(monkeypa
     assert repair.exists()
 
 
+def test_active_repair_survives_last_checkpoint_removal(monkeypatch, tmp_path):
+    from core import _checkpoint, _proc, transcriber
+    from core.task import TranscriptionTask
+
+    monkeypatch.setattr(_checkpoint, "partials_dir", lambda: tmp_path)
+    monkeypatch.setattr(storage, "temp_dir", lambda: None)
+    monkeypatch.setattr(_proc, "pid_may_be_alive", lambda pid: False)
+    repair = tmp_path / "repaired-audio-1-abcdefgh.wav"
+    repair.write_bytes(b"repaired")
+    os.utime(repair, (1, 1))
+    task = TranscriptionTask("lecture.mkv")
+    task.repair_name = repair.name
+    with ExitStack() as stack:
+        assert transcriber._prepare_task_input(task, stack)
+        # The original creator exited. Another window has retired the checkpoint.
+        assert _checkpoint.sweep_partials() == 0
+        _checkpoint.discard_unused_repair(repair, task.repair_identity)
+        assert repair.read_bytes() == b"repaired"
+    assert _checkpoint.sweep_partials() == 1
+
+
+def test_second_process_cannot_reap_a_shared_render(tmp_path):
+    import subprocess
+    import sys
+    from core.paths import retain_audio, track_audio_readers
+
+    render = tmp_path / ("a" * 32 + "_denoised.wav")
+    render.write_bytes(b"processed")
+
+    def reap():
+        code = ("import sys; from pathlib import Path; from core.paths import remove_idle_audio; "
+                "print(remove_idle_audio(Path(sys.argv[1])))")
+        result = subprocess.run(
+            [sys.executable, "-c", code, str(render)], check=True, capture_output=True,
+            timeout=30, creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+        )
+        return result.stdout.strip()
+
+    with ExitStack() as stack:
+        track_audio_readers(stack)
+        retain_audio(render)
+        with ExitStack() as other:
+            track_audio_readers(other)
+            retain_audio(render)
+        assert reap() == b"False"
+        assert render.read_bytes() == b"processed"
+    assert reap() == b"True"
+    assert not render.exists()
+
+
 def test_scratch_sweep_only_removes_abandoned_media(monkeypatch, tmp_path):
     from core import _checkpoint, _proc
 

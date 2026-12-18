@@ -72,7 +72,7 @@ from ._liveness_tick import liveness_tick
 from ._proc import new_session_kwargs
 from .config import user_cache_dir
 from .storage import cache_root, ensure_directory
-from .paths import audio_cache_key, audio_input_guard, bundled_binary, truncated_wave
+from .paths import audio_cache_key, audio_input_guard, bundled_binary, remove_idle_audio, retain_audio, truncated_wave
 
 logger = logging.getLogger(__name__)
 
@@ -554,11 +554,8 @@ def prune_cache(budget_mb: int | None = None, *, keep: str | None = None) -> int
         if total + size <= budget_bytes or is_keeper or in_use:
             total += size
             continue
-        try:
-            p.unlink()
+        if remove_idle_audio(p):
             removed += 1
-        except OSError:
-            pass
     return removed
 
 
@@ -804,7 +801,7 @@ def denoise_audio(
     if not enabled:
         return audio_path
     try:
-        return _denoise_audio_inner(
+        result = _denoise_audio_inner(
             audio_path,
             level=level,
             duration_s=duration_s,
@@ -812,6 +809,9 @@ def denoise_audio(
             work_dir=work_dir,
             log=log,
         )
+        if cache and result != audio_path:
+            retain_audio(result)
+        return result
     except Exception as e:  # noqa: BLE001
         # Belt and braces: a denoise failure must never cost the user
         # their transcription.

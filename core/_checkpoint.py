@@ -29,13 +29,14 @@ import re
 import tempfile
 import time
 from collections.abc import Iterator
-from contextlib import contextmanager, nullcontext
+from contextlib import ExitStack, contextmanager, nullcontext
 from contextvars import ContextVar
 from pathlib import Path
 from typing import Any, BinaryIO, Literal
 
 from . import storage
 from .config import user_data_dir
+from .paths import remove_idle_audio, retain_audio
 
 logger = logging.getLogger(__name__)
 
@@ -1127,6 +1128,25 @@ def recovery_header(source_path: str) -> dict[str, Any] | None:
     return header
 
 
+def retain_repair(path: Path, stack: ExitStack) -> None:
+    """An older worker may have created this repair before the current run."""
+    if os.name != "nt":
+        retain_audio(path)
+        return
+    # A Windows read handle on the WAV would also prevent replacement by
+    # an external editor. Leave that to the resume identity check. Each
+    # reader's empty marker disappears on close, including process exit.
+    with _repair_lock(path.parent):
+        stack.enter_context(tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}.reader-"))
+
+
+def _remove_idle_repair(path: Path) -> bool:
+    # Both callers hold the repair lock across this check and removal.
+    if os.name == "nt" and any(p.name.startswith(f".{path.name}.reader-") for p in path.parent.iterdir()):
+        return False
+    return remove_idle_audio(path)
+
+
 def discard_unused_repair(path: Path, identity: tuple[int, int, int]) -> None:
     """Serialize last-holder cleanup with publication under any source key."""
     from .media_audio import repair_identity
@@ -1138,7 +1158,7 @@ def discard_unused_repair(path: Path, identity: tuple[int, int, int]) -> None:
                 if data is None or data.get("repair_name") == path.name:
                     return
         if not path.is_symlink() and repair_identity(path) == identity:
-            path.unlink()
+            _remove_idle_repair(path)
 
 
 def sweep_partials(
@@ -1240,12 +1260,8 @@ def sweep_partials(
                         if isinstance(name := data.get("repair_name"), str):
                             needed.add(name)
                 for repair in repairs:
-                    if repair.name not in needed:
-                        try:
-                            repair.unlink()
-                            removed += 1
-                        except OSError:
-                            continue
+                    if repair.name not in needed and _remove_idle_repair(repair):
+                        removed += 1
         except OSError:
             return removed
     return removed

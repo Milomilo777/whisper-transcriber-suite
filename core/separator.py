@@ -40,7 +40,7 @@ from ._gc_import_guard import gc_disabled_import
 from ._liveness_tick import liveness_tick
 from .config import user_cache_dir
 from .storage import cache_root, ensure_directory
-from .paths import audio_cache_key, audio_input_guard, truncated_wave
+from .paths import audio_cache_key, audio_input_guard, remove_idle_audio, retain_audio, truncated_wave
 
 logger = logging.getLogger(__name__)
 
@@ -173,11 +173,8 @@ def prune_cache(budget_mb: int | None = None, *, keep: str | None = None) -> int
         if total + size <= budget_bytes or is_keeper or in_use:
             total += size
             continue
-        try:
-            p.unlink()
+        if remove_idle_audio(p):
             removed += 1
-        except OSError:
-            pass
     return removed
 
 
@@ -238,7 +235,10 @@ def separate_vocals(
         _notify(log, f"Demucs skipped: {availability_reason()}")
         return audio_path
     try:
-        return _separate_vocals_inner(audio_path, model=model, log=log)
+        result = _separate_vocals_inner(audio_path, model=model, log=log)
+        if result != audio_path:
+            retain_audio(result)
+        return result
     except Exception as e:  # noqa: BLE001
         # Belt and braces, mirroring denoise_audio(): a filesystem error
         # before or during the cache work -- a full / read-only cache

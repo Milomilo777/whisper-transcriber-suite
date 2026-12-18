@@ -150,6 +150,51 @@ def test_restart_never_splices_a_replacement_file(t, monkeypatch, tmp_path, duri
     assert not (tmp_path / "slice0.wav").exists()
 
 
+@pytest.mark.parametrize("kind", ["denoised", "vocals"])
+def test_cache_pressure_during_long_decode_keeps_restart_audio(t, monkeypatch, tmp_path, kind):
+    import os
+    from core import denoise, separator
+    from core.task import TranscriptionTask
+
+    audio = tmp_path / "lecture.wav"
+    audio.write_bytes(b"source")
+    render = tmp_path / ("a" * 32 + f"_{kind}.wav")
+    render.write_bytes(b"processed")
+    newer = tmp_path / ("b" * 32 + f"_{kind}.wav")
+    newer.write_bytes(b"x" * 1024**2)
+    cache = denoise if kind == "denoised" else separator
+    monkeypatch.setattr(cache, "cache_dir", lambda: tmp_path)
+    if kind == "denoised":
+        monkeypatch.setitem(t.config, "denoise_enabled", True)
+        monkeypatch.setattr(denoise, "_denoise_audio_inner", lambda *a, **kw: str(render))
+    else:
+        monkeypatch.setitem(t.config, "demucs_enabled", True)
+        monkeypatch.setattr(separator, "is_available", lambda: True)
+        monkeypatch.setattr(separator, "_separate_vocals_inner", lambda *a, **kw: str(render))
+
+    engine = Engine([Seg(0, 5, "first"), *run_of("echo", 5, 10)], [Seg(0, 2, "rest")])
+    slices, written = _wire(t, monkeypatch, tmp_path, engine)
+    decode = engine.transcribe
+
+    def under_pressure(path, **kwargs):
+        if not engine.calls:
+            assert Path(path) == render
+            old = time.time() - 37 * 60
+            os.utime(render, (old, old))
+            cache.prune_cache(budget_mb=1, keep=str(newer))
+        return decode(path, **kwargs)
+
+    monkeypatch.setattr(engine, "transcribe", under_pressure)
+    task = TranscriptionTask(str(audio))
+    task.language = "en"
+    t.transcribe(task)
+    assert slices and slices[0][0] == str(render)
+    assert written["segs"][-1]["text"] == "rest"
+    assert render.read_bytes() == b"processed"
+    assert cache.prune_cache(budget_mb=1, keep=str(newer)) == 1
+    assert not render.exists()
+
+
 def test_loop_restarts_without_conditioning_and_pinned_language(t, monkeypatch, tmp_path):
     from core.task import TranscriptionTask
 
