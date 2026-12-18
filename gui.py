@@ -566,6 +566,10 @@ def _hold_app_mutex() -> None:
     namespace (a copy running in another user session), and keep both until
     this process exits."""
     global _app_mutex
+    from core.distribution import is_store_build
+
+    if is_store_build():
+        return  # The direct installer never replaces this package's files.
     if sys.platform != "win32" or _app_mutex is not None:
         return
     import ctypes

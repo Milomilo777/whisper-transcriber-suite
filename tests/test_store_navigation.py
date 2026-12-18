@@ -93,3 +93,28 @@ def test_store_menu_respects_statistics_switch(monkeypatch):
         host.app_config["telemetry_opt_in"] = consent
         ui.App._sync_report_menu(host)
         host._report_menu.entryconfigure.assert_called_with(7, state=state)
+
+def test_store_does_not_lock_direct_installer(monkeypatch):
+    import ctypes
+    import gui
+    edition(monkeypatch, True)
+    monkeypatch.setattr(gui.sys, "platform", "win32")
+    monkeypatch.setattr(gui, "_app_mutex", None)
+    loader = Mock()
+    monkeypatch.setattr(ctypes, "WinDLL", loader, raising=False)
+    gui._hold_app_mutex()
+    loader.assert_not_called()
+    assert distribution.runtime_overrides()["cpu_warning_shown"] is True
+
+
+@pytest.mark.parametrize("store", [True, False])
+def test_chapter_hint_matches_edition(monkeypatch, store):
+    from app.dialogs import transcript_viewer as viewer
+    edition(monkeypatch, store)
+    label = Mock()
+    monkeypatch.setattr(viewer.ttk, "Label", label)
+    monkeypatch.setattr(viewer.ttk, "Treeview", Mock())
+    monkeypatch.setattr(viewer, "px", lambda n: n)
+    monkeypatch.setattr(viewer.tokens, "themed", lambda n: n)
+    viewer.TranscriptViewer._build_chapters_panel(Mock(), Mock())
+    assert ("AI Layer" in label.call_args.kwargs["text"]) is (not store)

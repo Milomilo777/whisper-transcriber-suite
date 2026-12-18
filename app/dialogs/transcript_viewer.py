@@ -1895,7 +1895,8 @@ class TranscriptViewer(tk.Toplevel):
         )
         self._chapters_empty_label = ttk.Label(
             parent,
-            text=_("No chapters detected for this transcript.\n\n"
+            text=_("No chapters detected for this transcript.") if distribution.is_store_build() else
+                 _("No chapters detected for this transcript.\n\n"
                    "Turn on 'Generate auto-chapter markers' in Advanced "
                    "Settings' AI Layer section before transcribing to get "
                    "chapters here."),
@@ -3624,6 +3625,8 @@ class TranscriptViewer(tk.Toplevel):
     # -- VLC + karaoke ---------------------------------------------------
 
     def _init_vlc_player(self) -> None:
+        if self.vlc_mod is None:
+            return
         try:
             options = ["--no-xlib", "--quiet"]
             if sys.platform == "win32":

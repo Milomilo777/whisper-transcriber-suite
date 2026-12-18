@@ -84,7 +84,7 @@ def runtime_overrides() -> dict[str, object]:
         return {}
     return {
         "transcribe_backend": "faster_whisper", "device": "cpu", "compute_type": "int8",
-        "gpu_temperature_limit_enabled": False, "apple_silicon_engine": False,
+        "cpu_warning_shown": True, "gpu_temperature_limit_enabled": False, "apple_silicon_engine": False,
         "ai_enabled": False, "demucs_enabled": False, "voiceprint_enabled": False,
         "server_share_lan": False, "finish_webhook_url": "", "star_dont_ask": True,
         "update_check_enabled": False, "yt_dlp_update_mode": "never", "config_url": "",
