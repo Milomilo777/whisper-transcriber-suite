@@ -518,3 +518,12 @@ class StoreAssetTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_store_tiny_notice():
+    from pathlib import Path
+
+    notices = (Path(__file__).resolve().parents[1] / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+    assert "https://huggingface.co/Systran/faster-whisper-tiny" in notices
+    assert "Copyright (c) 2022 OpenAI" in notices
+    assert "Permission is hereby granted" in notices

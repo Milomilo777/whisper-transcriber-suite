@@ -145,8 +145,10 @@ installs only if you opt into that specific feature.
 
 - The **Whisper** speech-to-text model weights (e.g.
   `Systran/faster-whisper-large-v3`) are distributed under the model's own
-  license (Whisper is MIT from OpenAI). The model is downloaded at first
-  run, not bundled in the installer.
+  license. Direct installations download Whisper models on demand. The
+  Microsoft Store edition includes [Whisper Tiny](https://huggingface.co/Systran/faster-whisper-tiny)
+  converted for CTranslate2. The MIT license below applies to these weights.
+  The Store edition omits the other engines, speaker models and video download tools.
 - **NVIDIA Parakeet TDT 0.6B v3** (`nvidia/parakeet-tdt-0.6b-v3`, the default model of the optional
   NVIDIA ASR engine) — CC-BY-4.0, © NVIDIA Corporation
   (https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3). Downloaded from Hugging Face only when that
@@ -197,12 +199,13 @@ no licence) from huggingface.co; the visitor's audio stays in the browser.
 |---|---|---|
 | **SiriWave** ([kopiro/siriwave](https://github.com/kopiro/siriwave)) — iOS 9-style curve maths, spawn/despawn behaviour, colours and animation defaults | MIT | `app/widgets/audio_visualizer.py` (Live tab wave display), ported from TypeScript to numpy + Pillow. |
 
-SiriWave license:
+Whisper Tiny and SiriWave license:
 
 ```
 MIT License
 
-Copyright (c) 2020 Flavio Maria De Stefano
+Copyright (c) 2022 OpenAI (Whisper Tiny)
+Copyright (c) 2020 Flavio Maria De Stefano (SiriWave)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
