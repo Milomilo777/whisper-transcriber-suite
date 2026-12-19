@@ -49,6 +49,7 @@ Choose an audio track to transcribe, recover readable audio from damaged files, 
 
 ## Download
 - [Latest release](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest): v2.6.0 — free Windows installer, Windows portable ZIP and macOS DMG, no account or sign-up required; Linux builds from source.
+- [Microsoft Store edition](https://apps.microsoft.com/detail/9P2LJD875RBF) (Windows x64, free): passed Microsoft's Store certification, which covers that package only. It transcribes local files and live speech on the CPU, with no video links, GPU acceleration, speaker labels, AI tools, API or MCP. The full app is the download from the website or GitHub Releases.
 - [All releases](https://github.com/Milomilo777/whisper-transcriber-suite/releases): full version history, every past release kept published with its own changelog.
 - [Support the project — Buy Me a Coffee](https://buymeacoffee.com/mehraz1358): funds continued cross-platform development and testing.
 
@@ -137,7 +138,7 @@ If offered, retry with a smaller model. Your saved text is kept.
 
 ### Is Whisper Transcriber Suite free?
 
-Yes. The app is free under BSD-3-Clause. For the full app, download the model on first use, then transcribe offline.
+Yes. The app is free under BSD-3-Clause. Download the model on first use, then transcribe offline.
 
 ### Does it upload my audio or video anywhere?
 
@@ -146,6 +147,10 @@ No upload by default. Cloud transcription sends audio. File → Work offline blo
 ### What platforms does it run on?
 
 Windows, macOS and Linux. Published downloads are a Windows installer, a Windows portable ZIP, and a macOS DMG; Linux runs from source.
+
+### Is the app in the Microsoft Store?
+
+Yes. A free edition for Windows passed Microsoft's Store certification, which covers only that edition. It transcribes local files and live speech on the CPU. It has no video links, GPU acceleration, speaker labels, AI tools or API. For the full app, use the downloads on this website.
 
 ### What transcript formats can it produce?
 
@@ -276,6 +281,8 @@ Latest release: **[releases page](https://github.com/Milomilo777/whisper-transcr
 
 Linux runs from source: [platform/linux/README.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/platform/linux/README.md).
 
+There is also a free edition for Windows in the [Microsoft Store](https://apps.microsoft.com/detail/9P2LJD875RBF). It passed Microsoft's Store certification, which covers that package only, and has fewer features: local files and live captions on the CPU, without video links, GPU acceleration, speaker labels, AI tools, LAN sharing, the API or MCP. For the full app, use the files above.
+
 Package details and downloads by version
 
 The 2.5.0 Intel package requires macOS 12 or later. Earlier releases retain their stated compatibility requirements.
@@ -288,7 +295,7 @@ ffmpeg and yt-dlp are bundled. On first launch a quick start window picks
 the speech model for your language: Fast (Small, about 500 MB) or Best
 quality (up to about 3 GB); it downloads once, on first use. Plan for 8 GB
 of RAM; on a CPU the Large models take about 1.5–2.5 times the length of
-the audio and Small about half, an NVIDIA GPU is much faster. The Windows builds from GitHub are not code-signed and the Mac builds are not
+the audio and Small about half, an NVIDIA GPU is much faster. The Windows builds are not code-signed and the Mac builds are not
 notarized, so SmartScreen and Gatekeeper warn on first launch;
 [docs/INSTALL.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md) shows what to click. To update, run the
 newer installer over the old one; settings are kept.
@@ -347,7 +354,7 @@ From your first download to a saved transcript
 
 1. **Download** the Windows installer (or the Mac `.dmg`) from the
    [latest release](https://github.com/Milomilo777/whisper-transcriber-suite/releases/latest) and install it.
-   Windows SmartScreen and macOS Gatekeeper warn the first time because the Windows builds from GitHub are unsigned and the Mac app is not notarized;
+   Windows SmartScreen and macOS Gatekeeper warn the first time because the Windows builds are unsigned and the Mac app is not notarized;
    [docs/INSTALL.md](https://github.com/Milomilo777/whisper-transcriber-suite/blob/master/docs/INSTALL.md) shows what to click.
 2. **Quick start window:** on the first launch, pick your main language, Fast or Best quality and a download
    folder. Each choice shows the model, its download size and a rough time per minute of audio on your
@@ -542,7 +549,7 @@ The Transcribe tab asks for an **Accuracy** level instead of an engine and a mod
 
 ### Whisper models
 
-All of these download once from the Hugging Face Hub, resume if a download is cut, and can live on another
+All of these download once from the Hugging Face Hub (with hf-mirror.com as a fallback for models in the shipped manifest, checked file by file for size and SHA-256), resume if a download is cut, and can live on another
 drive (**Advanced → Model folder → Change…**).
 
 | Model | Download | Notes |
@@ -981,6 +988,8 @@ and engine chosen in its settings ([docs/SERVER.md](https://github.com/Milomilo7
 
 ### The API
 
+The MCP server is also listed on [Glama](https://glama.ai/mcp/servers/Milomilo777/whisper-transcriber-suite) and [mcpservers.org](https://mcpservers.org/servers/milomilo777/whisper-transcriber-suite).
+
 The same server offers a JSON job API, an **OpenAI-compatible** speech-to-text route and an **MCP** endpoint for
 AI assistants. Start it from the tab, or choose one of these two commands.
 For access from this computer only (no firewall prompt), run
@@ -1038,9 +1047,9 @@ With the default settings your audio and transcripts stay on your computer.
 The app does use the network for:
 
 - downloading a model or an optional component the first time it is needed;
-- in the full app, online settings at startup and a daily update check on GitHub, which
+- its online settings at startup and a daily update check on GitHub, which
   only tells you about a new version;
-- usage statistics, on by default in the full app and off in the Store edition, after each transcription that ends (finished, failed or cancelled): model,
+- usage statistics, on by default in the direct edition and off in the Microsoft Store edition, after each transcription that ends (finished, failed or cancelled): model,
   language, durations, word count, app version, operating system, CPU and
   memory size, region and a random install id (made by the app, not derived from your name, computer or
   files, deleted when you turn the statistics off), never the file's name. Turn them off under
@@ -1054,9 +1063,9 @@ also sends transcript text if you select **Also send the transcript text**, even
 
 | What | When | Turn it off |
 |---|---|---|
-| Online settings (full app only) | at startup | Work offline |
-| Update check (GitHub, full app only) | at most once a day, and on Help → Check for updates… | Advanced → App behaviour, or Work offline |
-| Usage statistics (full app default on, Store edition default off) | after each transcription that ends in the app (finished, failed or cancelled) | Help → Usage statistics |
+| Online settings of the app | at startup | Work offline |
+| Update check (GitHub) | at most once a day, and on Help → Check for updates… | Advanced → App behaviour, or Work offline |
+| Usage statistics (default on in the direct edition, off in the Microsoft Store edition) | after each transcription that ends in the app (finished, failed or cancelled) | Help → Usage statistics |
 | Model and component downloads | the first time each one is needed | Work offline refuses them |
 | Video downloads, subtitles, yt-dlp updates | when you start them | Work offline |
 | Cloud engines (audio to Google) | only if you pick one | do not pick them |
@@ -1087,7 +1096,7 @@ the window title ends in *— Work offline* ([docs/WORK_OFFLINE.md](https://gith
 
 Upgrade or remove the app
 
-- **Update:** the full app checks GitHub at most once a day and shows a quiet bar (What's new, Download, Later, Skip
+- **Update:** the app checks GitHub at most once a day and shows a quiet bar (What's new, Download, Later, Skip
   this version) when a new version exists. It never downloads or installs anything by itself. Run the newer
   installer over the old one; settings, history and models are kept. For the Portable ZIP, replace the folder.
   **Help → Check for updates…** checks on demand.
@@ -1159,7 +1168,7 @@ output for MAXQDA, ATLAS.ti or NVivo (aTrain), or a full subtitle editor with ma
 
 Limitations and workarounds
 
-- Windows builds from GitHub are not code-signed and Mac builds are not notarized, so the first launch shows a warning.
+- Windows builds are not code-signed and Mac builds are not notarized, so the first launch shows a warning.
 - GPU acceleration works with NVIDIA graphics cards (CUDA) and, on M-series Macs, with the Apple-silicon GPU (MLX).
 - Linux has no package (no .deb, Flatpak or Snap); it installs from source with a script.
 - Capturing the system audio in Live works on Windows only. Live has no speaker labels and no translation.
@@ -1202,7 +1211,7 @@ from the server's job webhook.
 
 Answer
 
-The full app requests online settings at startup, a daily update check on GitHub, model downloads the first time, the downloads
+Its online settings at startup, a daily update check on GitHub, model downloads the first time, the downloads
 you start, and usage statistics after each transcription that ends (finished, failed or cancelled). Those statistics have no audio, no file
 names and no transcript text, and **Help → Usage statistics** turns them off. See
 [What leaves your computer](#what-leaves-your-computer).
